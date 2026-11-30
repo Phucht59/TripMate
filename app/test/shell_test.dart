@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tripmate/app/shell.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   for (final width in [390.0, 1440.0]) {

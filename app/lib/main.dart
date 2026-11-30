@@ -2,8 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'app/shell.dart';
 
@@ -29,8 +29,9 @@ Future<void> main() async {
   }
   try {
     final demoApp = await Firebase.initializeApp(demoProjectId: project);
-    if (demoApp.options.projectId != project)
+    if (demoApp.options.projectId != project) {
       throw StateError('Unexpected project');
+    }
     final auth = FirebaseAuth.instanceFor(app: demoApp);
     await auth.useAuthEmulator(host, 9099, automaticHostMapping: false);
     final db = FirebaseFirestore.instanceFor(app: demoApp);
@@ -82,25 +83,28 @@ class _GateState extends State<_Gate> {
           .doc('members/${user.uid}')
           .get(const GetOptions(source: Source.server));
       if (member.data()?['enabled'] != true ||
-          auth.currentUser?.uid != user.uid)
+          auth.currentUser?.uid != user.uid) {
         throw StateError('Denied');
-      if (mounted)
+      }
+      if (mounted) {
         setState(() {
           role = selected;
           busy = false;
         });
+      }
     } catch (_) {
       try {
         await widget.auth.signOut();
       } catch (_) {
         /* gate remains closed */
       }
-      if (mounted)
+      if (mounted) {
         setState(() {
           role = null;
           busy = false;
           message = 'Access unavailable. Seed the demo and check membership/emulator.';
         });
+      }
     }
   }
 
@@ -116,17 +120,18 @@ class _GateState extends State<_Gate> {
     } catch (_) {
       /* remain signed out in UI */
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           busy = false;
           message = 'Select a seeded fictional account.';
         });
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    if (role != null)
+    if (role != null) {
       return ProviderScope(
         key: ValueKey(role),
         overrides: [
@@ -134,6 +139,7 @@ class _GateState extends State<_Gate> {
         ],
         child: TripMateShellApp(onSignOut: signOut),
       );
+    }
     return MaterialApp(
       home: Scaffold(
         appBar: AppBar(title: const Text('TripMate local fixture')),

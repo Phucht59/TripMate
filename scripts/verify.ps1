@@ -38,7 +38,7 @@ try {
     if($WithWebBuild){
         Step 'WEB_ASSETS' (Join-Path $Root 'firebase') 'node' @('prepare-web.mjs')
         if ($results[$results.Count - 1].status -eq 'PASS') {
-            Step 'WEB_BUILD' (Join-Path $Root 'app') 'flutter' @('build','web','--no-pub','--no-web-resources-cdn','--dart-define=TRIPMATE_MODE=LOCAL_UI_PREVIEW')
+            Step 'WEB_BUILD' (Join-Path $Root 'app') 'flutter' @('build','web','--no-pub','--no-web-resources-cdn','--no-wasm-dry-run','--dart-define=TRIPMATE_MODE=LOCAL_FIXTURE')
         }
     }
     if($WithEmulator){

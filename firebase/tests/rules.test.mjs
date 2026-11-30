@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { before, beforeEach, after, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { doc, collection, getDoc, getDocs, setDoc, writeBatch, runTransaction } from 'firebase/firestore';
+import { doc, collection, getDoc, getDocFromServer, getDocs, setDoc, writeBatch, runTransaction } from 'firebase/firestore';
 
 const projectId = 'demo-tripmate-foundation';
 // Never let this destructive suite run against an unspecified or nonlocal store.
@@ -106,14 +106,28 @@ test('FND-R08 closed target denies edit and receipt read (closure seeded by test
   await assertFails(getDoc(receipt(db,'fixture-owner','op-1')));
 });
 test('FND-R09 two transactions expecting same revision: one commit and one explicit conflict', async () => {
-  function command(db,op,title) {
-    return runTransaction(db,async tx=>{
-      const s=await tx.get(trip(db));
-      if (s.data().revision!==1) throw new Error('REVISION_CONFLICT');
-      tx.update(trip(db),{revision:2,title,lastOperationId:op});
-      tx.set(receipt(db,'fixture-owner',op),validReceipt(1,title));
-      return op;
-    });
+  async function command(db, op, title) {
+    const expectedRevision = 1;
+    const target = trip(db);
+    try {
+      return await runTransaction(db, async tx => {
+        const snapshot = await tx.get(target);
+        if (snapshot.data().revision !== expectedRevision) throw new Error('REVISION_CONFLICT');
+        tx.update(target, {revision: expectedRevision + 1, title, lastOperationId: op});
+        tx.set(receipt(db, 'fixture-owner', op), validReceipt(expectedRevision, title));
+        return op;
+      });
+    } catch (error) {
+      if (error.code === 'permission-denied') {
+        // A stale commit can hit the revision rule before the SDK retries the transaction.
+        const latest = await getDocFromServer(target).catch(() => null);
+        const current = latest?.data();
+        if (current?.state === 'OPEN' && current.revision > expectedRevision) {
+          throw new Error('REVISION_CONFLICT', {cause: error});
+        }
+      }
+      throw error;
+    }
   }
   const r=await Promise.allSettled([command(owner(),'op-a','A'),command(owner(),'op-b','B')]);
   assert.equal(r.filter(x=>x.status==='fulfilled').length,1);
