@@ -1,0 +1,5 @@
+# Design reference (not an implemented UI)
+
+- mobile-direction-reference.png: owner-selected editorial/light mobile direction; this approves the direction, not every pictured control.
+- web-candidate-01.png and web-candidate-02.png: wide desktop redesign references, not final UI approval. User requires better use of laptop space, light minimalism and a synchronized calendar. The calendar must derive from Trips/confirmed dates/revision, not a second store or automatic external calendar integration. Use a compact itinerary and calendar at desktop widths; make saved places/details conditional; do not force a social feed into every planner view. On narrow widths switch to a sequential layout. Today, Explore, Trips, Community remain primary destinations.
+- Mock maps, budgets, booking, progress, collaboration, external routing and social counts in images are illustrative, not implementation commitments. No AI. All imagery is reference material only, not real catalog data. B03 neutral shell tests navigation, not visual quality. Final UI components/tokens and motion work follow actual prototype review.

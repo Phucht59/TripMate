@@ -1,0 +1,33 @@
+# Never commit real credentials, real or restricted records, or machine logs.
+.env
+.env.*
+!.env.example
+**/*service-account*.json
+**/*serviceAccount*.json
+**/google-services.json
+**/GoogleService-Info.plist
+**/firebase_options.dart
+**/*.jks
+**/*.keystore
+**/key.properties
+**/local.properties
+**/node_modules/
+**/.dart_tool/
+**/build/
+**/.gradle/
+**/.idea/
+**/.firebase/
+**/.venv/
+**/__pycache__/
+**/.pytest_cache/
+**/firebase-debug*.log
+**/firestore-debug*.log
+**/ui-debug*.log
+.local/
+data/raw/
+data/staged/
+data/private/
+data/backups/
+docs/evidence/*
+!docs/evidence/README.md
+# Lockfiles are intentionally NOT ignored.

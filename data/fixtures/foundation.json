@@ -1,0 +1,7 @@
+{
+  "schema": "foundation-spike-v1",
+  "synthetic": true,
+  "purpose": "Neutral UI and authority spike; no real city, users, POIs or travel claims",
+  "routeIds": ["today", "explore", "trips", "community"],
+  "trip": {"id": "trip-a", "ownerId": "fixture-owner", "revision": 1, "title": "Synthetic city trip", "state": "OPEN", "lastOperationId": ""}
+}

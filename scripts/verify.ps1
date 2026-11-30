@@ -1,0 +1,66 @@
+param([switch]$WithEmulator,[switch]$WithWebBuild)
+. "$PSScriptRoot/common.ps1"
+Assert-NoCredentialEnv
+$lock=Require-Locks
+Assert-ToolVersions $lock
+if ($WithEmulator) {
+    Require-LoopbackPortsFree
+    if (Test-Path (Join-Path $LocalDir 'interactive-demo.pid')){throw 'Stop interactive demo before destructive ephemeral test run.'}
+}
+$runId=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
+$runDir=Join-Path $EvidenceDir "foundation-$runId"
+New-Item -ItemType Directory $runDir | Out-Null
+$results=New-Object 'System.Collections.Generic.List[object]'
+$ids=@('DART_ANALYZE','DART_UNIT_WIDGET','PYTHON_FIXTURE','WEB_BUILD','FIRESTORE_RULES')
+function Step([string]$Id,[string]$Dir,[string]$Exe,[string[]]$ArgsList) {
+    Push-Location $Dir
+    try {
+        Write-Host "=== $Id ==="
+        if(-not (Get-Command $Exe -ErrorAction SilentlyContinue)){throw "Missing executable: $Exe"}
+        $global:LASTEXITCODE=$null
+        & $Exe @ArgsList
+        $exitCode=$LASTEXITCODE
+        if($null -eq $exitCode){throw "No native exit code for $Id"}
+        $status=if($exitCode -eq 0){'PASS'}else{'FAIL'}
+        $results.Add([ordered]@{id=$Id; status=$status; exitCode=$exitCode})
+        if($exitCode -ne 0){Write-Warning "$Id failed; inspect console output."}
+    } catch {
+        $results.Add([ordered]@{id=$Id;status='BLOCKED';reason='Invocation failed; inspect terminal.'})
+    } finally {Pop-Location}
+}
+$oldPreference=$ErrorActionPreference
+try {
+    $ErrorActionPreference='Continue'
+    Step 'DART_ANALYZE' (Join-Path $Root 'app') 'flutter' @('analyze','--no-pub')
+    Step 'DART_UNIT_WIDGET' (Join-Path $Root 'app') 'flutter' @('test','--no-pub')
+    $py=Join-Path $Root 'data_pipeline/.venv/Scripts/python.exe'
+    if(Test-Path $py){Step 'PYTHON_FIXTURE' (Join-Path $Root 'data_pipeline') $py @('verify_fixture.py')}else{$results.Add([ordered]@{id='PYTHON_FIXTURE';status='BLOCKED';reason='Missing pinned Python venv'})}
+    if($WithWebBuild){
+        Step 'WEB_BUILD' (Join-Path $Root 'app') 'flutter' @('build','web','--no-pub','--dart-define=TRIPMATE_MODE=LOCAL_UI_PREVIEW')
+    }
+    if($WithEmulator){
+        Set-DemoEnv 'canonical-ephemeral'
+        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','npm run test:rules')
+    }
+} finally {
+    $ErrorActionPreference=$oldPreference
+    foreach($id in $ids){if(-not ($results | Where-Object {$_.id -eq $id})){$results.Add([ordered]@{id=$id;status='NOT_RUN'})}}
+    $lockAfter='UNCHANGED'
+    try{$null=Require-Locks}catch{$lockAfter='DRIFT'}
+    Push-Location $Root
+    try {
+        $commit=(& git rev-parse --verify -q HEAD | Out-String).Trim()
+        if($LASTEXITCODE -ne 0 -or -not $commit){$commit='UNCOMMITTED'}
+        $dirty=[bool]((& git status --porcelain | Out-String).Trim())
+    } finally {Pop-Location}
+    $receipt=[ordered]@{
+        runId=$runId; mode='LOCAL_FIXTURE'; commit=$commit; dirty=$dirty;
+        toolchainHash=(Get-FileHash (Join-Path $Root 'toolchain.lock.json') -Algorithm SHA256).Hash.ToLowerInvariant();
+        fixtureHash=(Get-FileHash (Join-Path $Root 'data/fixtures/foundation.json') -Algorithm SHA256).Hash.ToLowerInvariant();
+        lockCheckAfter=$lockAfter; steps=@($results.ToArray());
+        scope='Command exit results only. Parent AS/AX/DAT/ZT/UAT/SUAT/DC stay NOT_RUN until individually reviewed. No proof of external egress denial, real device, recovery or cloud.'
+    }
+    $receipt | ConvertTo-Json -Depth 8 | Set-Content -Encoding UTF8 (Join-Path $runDir 'receipt.json')
+    Write-Host "Receipt: docs/evidence/foundation-$runId/receipt.json"
+    if($lockAfter -eq 'DRIFT' -or ($results | Where-Object {$_.status -in @('FAIL','BLOCKED')})){throw 'Foundation checks did not complete cleanly. Review receipts; do not advance the gate.'}
+}

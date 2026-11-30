@@ -1,0 +1,122 @@
+[
+  {
+    "id": "FND-U01",
+    "kind": "Dart",
+    "focus": "Exact revision",
+    "relatedParents": "DC-11; FE-26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-U02",
+    "kind": "Dart",
+    "focus": "Invalid intent",
+    "relatedParents": "DC-18; FE-26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-U03",
+    "kind": "Dart",
+    "focus": "No false confirmation",
+    "relatedParents": "DC-13; FE-26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-W01",
+    "kind": "Widget",
+    "focus": "Four routes at 390 logical px",
+    "relatedParents": "SUAT-01/11; UAT-13",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-W02",
+    "kind": "Widget",
+    "focus": "Four routes at 1440 logical px",
+    "relatedParents": "SUAT-01/11; UAT-13",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R01",
+    "kind": "Rules",
+    "focus": "Membership and owned trip read",
+    "relatedParents": "DC-08/18; FE-01/02",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R02",
+    "kind": "Rules",
+    "focus": "Broad query, private sibling, role escalation",
+    "relatedParents": "DC-08/18",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R03",
+    "kind": "Rules",
+    "focus": "Atomic revision and receipt",
+    "relatedParents": "DC-11/26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R04",
+    "kind": "Rules",
+    "focus": "Partial write and forged receipt denied",
+    "relatedParents": "DC-18/26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R05",
+    "kind": "Rules",
+    "focus": "Extra fields, owner and receipt mismatch",
+    "relatedParents": "DC-18/26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R06",
+    "kind": "Rules",
+    "focus": "Other member and actor spoof denied",
+    "relatedParents": "DC-08/18",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R07",
+    "kind": "Rules",
+    "focus": "Stale and changed replay denied",
+    "relatedParents": "DC-11/12",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R08",
+    "kind": "Rules",
+    "focus": "Closed target edit and receipt denied",
+    "relatedParents": "DC-12; AX-01/04",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-R09",
+    "kind": "Rules",
+    "focus": "Concurrent stale revision conflict",
+    "relatedParents": "DC-11/26",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  },
+  {
+    "id": "FND-P01",
+    "kind": "Python",
+    "focus": "Synthetic fixture route grain and digest",
+    "relatedParents": "DC-01/27; ZT-12",
+    "status": "NOT_RUN",
+    "note": "Partial spike only; does not pass related parent."
+  }
+]

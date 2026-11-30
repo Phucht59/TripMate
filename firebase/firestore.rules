@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // B03 deliberately narrow synthetic spike; never deploy. All other paths denied.
+    function signedIn() { return request.auth != null; }
+    function member() {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.enabled == true;
+    }
+    function tripPath(id) { return /databases/$(database)/documents/spikeTrips/$(id); }
+    function receiptPath(uid, op) {
+      return /databases/$(database)/documents/spikeActors/$(uid)/receipts/$(op);
+    }
+    function validOp(op) { return op is string && op.matches('^[A-Za-z0-9_-]{1,64}$'); }
+    function validTitle(t) { return t is string && t.size() > 0 && t.size() <= 120; }
+    function receiptMatches(r, id, rev, title) {
+      return r.keys().hasAll(['targetId','kind','baseRevision','committedRevision','title']) &&
+        r.keys().hasOnly(['targetId','kind','baseRevision','committedRevision','title']) &&
+        r.kind == 'RENAME_SPIKE' && r.targetId == id && r.baseRevision is int && r.committedRevision is int && r.baseRevision == rev &&
+        r.committedRevision == rev + 1 && r.title == title;
+    }
+    match /members/{uid} {
+      allow get: if member() && request.auth.uid == uid;
+      allow list, create, update, delete: if false;
+    }
+    match /spikeTrips/{id} {
+      allow get: if member() && resource.data.ownerId == request.auth.uid;
+      allow list, create, delete: if false;
+      allow update: if member() && resource.data.ownerId == request.auth.uid &&
+        resource.data.state == 'OPEN' &&
+        request.resource.data.keys().hasAll(['ownerId','state','revision','title','lastOperationId']) &&
+        request.resource.data.keys().hasOnly(['ownerId','state','revision','title','lastOperationId']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revision','title','lastOperationId']) &&
+        request.resource.data.revision is int &&
+        request.resource.data.revision == resource.data.revision + 1 &&
+        validTitle(request.resource.data.title) && validOp(request.resource.data.lastOperationId) &&
+        !exists(receiptPath(request.auth.uid, request.resource.data.lastOperationId)) &&
+        existsAfter(receiptPath(request.auth.uid, request.resource.data.lastOperationId)) &&
+        receiptMatches(getAfter(receiptPath(request.auth.uid, request.resource.data.lastOperationId)).data,
+          id, resource.data.revision, request.resource.data.title);
+    }
+    match /spikeActors/{uid}/receipts/{op} {
+      allow get: if member() && request.auth.uid == uid &&
+        exists(tripPath(resource.data.targetId)) &&
+        get(tripPath(resource.data.targetId)).data.ownerId == uid &&
+        get(tripPath(resource.data.targetId)).data.state == 'OPEN';
+      allow list, update, delete: if false;
+      allow create: if member() && request.auth.uid == uid && validOp(op) &&
+        request.resource.data.targetId is string && request.resource.data.targetId.matches('^[A-Za-z0-9_-]{1,64}$') &&
+        exists(tripPath(request.resource.data.targetId)) &&
+        get(tripPath(request.resource.data.targetId)).data.ownerId == uid &&
+        get(tripPath(request.resource.data.targetId)).data.state == 'OPEN' &&
+        existsAfter(tripPath(request.resource.data.targetId)) &&
+        getAfter(tripPath(request.resource.data.targetId)).data.lastOperationId == op &&
+        getAfter(tripPath(request.resource.data.targetId)).data.revision == get(tripPath(request.resource.data.targetId)).data.revision + 1 &&
+        receiptMatches(request.resource.data, request.resource.data.targetId,
+          get(tripPath(request.resource.data.targetId)).data.revision,
+          getAfter(tripPath(request.resource.data.targetId)).data.title);
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

@@ -1,0 +1,82 @@
+[
+  {
+    "file": "TRIP-ADD01_Personal_Project_Zero_Budget_v0.1.md",
+    "sha256": "f117a84d803f251baf2bf1397099aa5fb33e38d9d3926cc74f5c38fb4b9195b8"
+  },
+  {
+    "file": "TRIP-D01_Product_Charter_v0.1.md",
+    "sha256": "a2ce137e4e5b1af671593a2e7bc8071bd1af243297ff3c9567fe4d43fe51b6f4"
+  },
+  {
+    "file": "TRIP-D02_Market_Competitor_Research_v0.1.md",
+    "sha256": "9fd6fc4f5c3ccc9c5fa51c63ff51ddec29cfcaa47f56f1696e1184a2c0011689"
+  },
+  {
+    "file": "TRIP-D03_Target_Users_and_Personas_v0.1.md",
+    "sha256": "c0a3e606ab53ab9f05a7e3a7a408d1fa2748ed5f8036df6ee9aa0beba083a8cd"
+  },
+  {
+    "file": "TRIP-D04_User_Problems_and_JTBD_v0.1.md",
+    "sha256": "f769d1db082f3d3b7ec67ce5060d890e46c8ee9f0e2148c2b6805d0e7909567b"
+  },
+  {
+    "file": "TRIP-D05_Travel_Journey_Mapping_v0.1.md",
+    "sha256": "528c5c14917761ebf51f158203fd3561c8e5ae3bf14459a9eca4c481631f8e23"
+  },
+  {
+    "file": "TRIP-D06_Living_Guide_Product_Model_v0.1.md",
+    "sha256": "a283846a1df39b1f51f6bb5e2eae91fa9051696d854c0698e66052beaffeb256"
+  },
+  {
+    "file": "TRIP-D07_Feature_Architecture_v0.1.md",
+    "sha256": "ce0a1d9924b7c8bee59e4bc4c1e6fdc779c60d4190d8c5db6201be6be8ef8cd8"
+  },
+  {
+    "file": "TRIP-D08_Data_Sources_Licensing_and_API_Feasibility_v0.1.md",
+    "sha256": "4c7072c872cf66608ab9ec5e12f6fc384c53864729b1c6afd19456758d896948"
+  },
+  {
+    "file": "TRIP-D09_Zero_Cost_Development_and_Resource_Strategy_v0.1.md",
+    "sha256": "52b4cd84031fdb3cdd5626ef0b6b3837deb21c6fb200b3f0ff1a9181f8a01284"
+  },
+  {
+    "file": "TRIP-D10_MVP_Scope_and_Success_Criteria_v0.1.md",
+    "sha256": "72c53dc9340b5c33b6e3b229d9761297244fd93e301335d23f98620ce1023cd6"
+  },
+  {
+    "file": "TRIP-D11_Risk_Assessment_v0.1.md",
+    "sha256": "848fbd16e361315d58404891f51ecdbf7ff873cb6f362f10acff3693ba9f158c"
+  },
+  {
+    "file": "TRIP-D12_Phase_0_Review_and_Approval_v0.1.md",
+    "sha256": "5f4e9f525224b800c69f5793c6f19e361b628394ba81f72dbf7c744fa8bcaff7"
+  },
+  {
+    "file": "TRIP-P1-01_Owner_Decision_and_Portable_Baseline_v0.1.md",
+    "sha256": "e2dd866e893a487c0c6e96cd1af39307f74626d8b166e32ba303e7b5f10f0df2"
+  },
+  {
+    "file": "TRIP-P1-02_Product_Definition_and_UX_PRD_v0.1.md",
+    "sha256": "845ad896cc81164835679d1ddc24adb3a72f3200526ff0e66b1d45c79fd18115"
+  },
+  {
+    "file": "TRIP-P1-02_Product_Definition_and_UX_PRD_v0.2.md",
+    "sha256": "8eef18bf71315f277ba9c03dd12f32c0ee4bcebe472620ebbab117b3f989a97a"
+  },
+  {
+    "file": "TRIP-P1-03_Data_and_Domain_Contracts_v0.1.md",
+    "sha256": "efc56089b765cfdd6a6506e5a32b174aa0c24fab61de722ad5c2dc2f2b1e8124"
+  },
+  {
+    "file": "TRIP-P1-04_Engineering_and_Technology_Selection_v0.1.md",
+    "sha256": "28639e5bd292e559e1eda45b696b23314577c8412c1e0cabad9f2bb02d672e77"
+  },
+  {
+    "file": "TRIP-P1-05_Build_Handoff_and_Implementation_Readiness_v0.1.md",
+    "sha256": "9edc7a7f051691c0d1df3beff0eda06aa34ff0fc0347a626cb1783638785de05"
+  },
+  {
+    "file": "phucs-ecosystem-foundation-v0.1.md",
+    "sha256": "318c2ca168be5dec91c2a6f52dcc2db80aa3a54facaa374dae7ec72dd4811bc8"
+  }
+]

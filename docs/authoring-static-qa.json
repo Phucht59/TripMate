@@ -1,0 +1,23 @@
+{
+  "status": "AUTHORING_STATIC_QA_ONLY",
+  "checks": [
+    "20 source copies match SHA-256 and original files",
+    "128 unique parent IDs, exact source lines, all NOT_RUN",
+    "15 unique candidate IDs, NOT_RUN",
+    "JSON configuration and manifests parse",
+    "demo config loopback only, no cloud services",
+    "Python fixture source parses (AST only)",
+    "Both Node modules pass syntax check, not emulator execution",
+    "default-deny fallback present; no allow true blanket",
+    "git ignore checks: six sensitive/generated paths ignored; five lock/evidence paths retained"
+  ],
+  "windowsInventory": "NOT_RUN",
+  "flutterAnalyze": "NOT_RUN",
+  "flutterTests": "NOT_RUN",
+  "firestoreRulesCompileAndExecution": "NOT_RUN",
+  "duckdbExecution": "NOT_RUN",
+  "powershellExecution": "NOT_RUN",
+  "cloud": "NOT_ADMITTED",
+  "toolchainLock": "GENERATED_ON_HOST_ONLY",
+  "note": "Static checks do not establish runtime, syntax of Dart/PowerShell, rules compilation, or canonical product acceptance."
+}
