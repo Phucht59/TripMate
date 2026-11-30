@@ -88,6 +88,10 @@ The script refuses to overwrite an existing/partially generated `app/`, refuses 
 
 Review generated `app/pubspec.lock`, `firebase/package-lock.json`, `data_pipeline/requirements.lock.txt`, and `toolchain.lock.json` (versions and SHA-256 of resolution artifacts). These files are not shipped as fake locks. `setup.ps1` records Flutter stable framework revision, engine/Dart, Node/npm, Python, Java, Git, repo-local Firebase CLI, and Gradle wrapper properties. Actual Android SDK/build-tools and native Gradle dependencies, emulator artifact versions and browser/OS are still to be documented. Lockfiles pin the resolved graph, not the entire OS or native build environment. npm direct dependencies are saved exact; Flutter direct semver ranges remain but committed lock is authoritative. Do not run bulk upgrades. If resolution fails, preserve logs/partial dir; inspect, fix compatible versions in a new sibling extraction or resume manually with explicit review. Never use `--force`/`--legacy-peer-deps` to bypass compatibility. A missing lock means setup incomplete, not permission to regenerate silently.
 
+On a machine using the project-local SDK installation, run `. .\.local\activate.ps1` in each new PowerShell before invoking the TripMate scripts. This selects the local Flutter SDK, JDK 21, and Android SDK for that shell.
+
+For web, the setup and run scripts stage the Firebase JS modules from the exact npm lock and use Flutter's bundled web renderer. After `npm ci`, run `node firebase/prepare-web.mjs` from the repo root before invoking Flutter directly for web. Use `--no-web-resources-cdn` for a direct web run or build.
+
 After reviewing changes and excluding secrets/raw logs:
 
 ```powershell

@@ -11,7 +11,7 @@ $runId=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
 $runDir=Join-Path $EvidenceDir "foundation-$runId"
 New-Item -ItemType Directory $runDir | Out-Null
 $results=New-Object 'System.Collections.Generic.List[object]'
-$ids=@('DART_ANALYZE','DART_UNIT_WIDGET','PYTHON_FIXTURE','WEB_BUILD','FIRESTORE_RULES')
+$ids=@('DART_ANALYZE','DART_UNIT_WIDGET','PYTHON_FIXTURE','WEB_ASSETS','WEB_BUILD','FIRESTORE_RULES')
 function Step([string]$Id,[string]$Dir,[string]$Exe,[string[]]$ArgsList) {
     Push-Location $Dir
     try {
@@ -36,7 +36,10 @@ try {
     $py=Join-Path $Root 'data_pipeline/.venv/Scripts/python.exe'
     if(Test-Path $py){Step 'PYTHON_FIXTURE' (Join-Path $Root 'data_pipeline') $py @('verify_fixture.py')}else{$results.Add([ordered]@{id='PYTHON_FIXTURE';status='BLOCKED';reason='Missing pinned Python venv'})}
     if($WithWebBuild){
-        Step 'WEB_BUILD' (Join-Path $Root 'app') 'flutter' @('build','web','--no-pub','--dart-define=TRIPMATE_MODE=LOCAL_UI_PREVIEW')
+        Step 'WEB_ASSETS' (Join-Path $Root 'firebase') 'node' @('prepare-web.mjs')
+        if ($results[$results.Count - 1].status -eq 'PASS') {
+            Step 'WEB_BUILD' (Join-Path $Root 'app') 'flutter' @('build','web','--no-pub','--no-web-resources-cdn','--dart-define=TRIPMATE_MODE=LOCAL_UI_PREVIEW')
+        }
     }
     if($WithEmulator){
         Set-DemoEnv 'canonical-ephemeral'

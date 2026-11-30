@@ -24,6 +24,7 @@
 **/firestore-debug*.log
 **/ui-debug*.log
 .local/
+app/web/firebase-sdk/
 data/raw/
 data/staged/
 data/private/

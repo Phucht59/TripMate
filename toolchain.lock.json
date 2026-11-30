@@ -1,0 +1,25 @@
+﻿{
+    "recordedAt":  "2026-11-30T10:26:58.3028936Z",
+    "versions":  {
+                     "flutter":  "3.50.1",
+                     "channel":  "stable",
+                     "frameworkRevision":  "ae9b586f34a8443573f82ef57c3bf914a908cbf7",
+                     "engineRevision":  "4d35714800b9266b6693a58e1225ecd7e9e45ed7",
+                     "dart":  "3.14.0",
+                     "node":  "v24.19.0",
+                     "npm":  "11.17.0",
+                     "python":  "Python 3.12.10",
+                     "git":  "git version 2.55.0.windows.5",
+                     "java":  "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
+                 },
+    "files":  {
+                  "app/pubspec.yaml":  "e9f8bb388b7573ca6ce7b32d09a25f728db11f486951e7025845983961655eaf",
+                  "app/pubspec.lock":  "176b7d11f2aad3c3dd71048fd0246852608118796681ba71be8382e8a30da2dd",
+                  "firebase/package.json":  "8d8a0e937a01f0ad0a7c50c1d1e8d417c1d43a8db11b7c88d5a02be6111f569a",
+                  "firebase/package-lock.json":  "b8ad9f59b3d624b924a5250e8a81571a4194ad35256f601bcf9017aa4687504e",
+                  "data_pipeline/requirements.lock.txt":  "5c53419d02b00e275a66ff7484dcf1a078eb70b6dcc106b8d5840c5c43d5141a",
+                  "app/android/gradle/wrapper/gradle-wrapper.properties":  "5d14f39df41f95407e301a9cead60945018841b166c5f88195da3fa338e8c90e"
+              },
+    "firebaseCli":  "15.37.0",
+    "note":  "Actual initial resolution, not a complete reproducible OS/Gradle environment. Review license and compatibility before committing."
+}

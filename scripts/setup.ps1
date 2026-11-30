@@ -23,6 +23,7 @@ try {
     Remove-Item 'app/test/widget_test.dart' -ErrorAction SilentlyContinue
     Copy-Item 'scaffold/lib/*' 'app/lib/' -Recurse -Force
     Copy-Item 'scaffold/test/*' 'app/test/' -Recurse -Force
+    Copy-Item 'scaffold/web/flutter_bootstrap.js' 'app/web/'
     # The Android emulator uses HTTP for synthetic data; debug only.
     $debugManifest='app/android/app/src/debug/AndroidManifest.xml'
     @'
@@ -39,7 +40,9 @@ try {
     } finally {Pop-Location}
     Push-Location firebase
     try {
-        Invoke-Checked npm.cmd @('install','--save-dev','--save-exact','--no-audit','--no-fund','firebase-tools','@firebase/rules-unit-testing','firebase')
+        # firebase_core_web 4.2.0 targets Firebase JS SDK 13.3.0. Keep these versions compatible on re-pin.
+        Invoke-Checked npm.cmd @('install','--save-dev','--save-exact','--no-audit','--no-fund','firebase-tools','@firebase/rules-unit-testing','firebase@13.3.0')
+        Invoke-Checked node @('prepare-web.mjs')
         Invoke-Checked (Firebase-Cli) @('--version')
     } finally {Pop-Location}
     Push-Location data_pipeline

@@ -22,7 +22,8 @@ if ($Mode -eq 'Fixture') {
     foreach($p in @(9099,8080)) {if(-not (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue)){throw "Emulator port $p not listening."}}
 }
 if ($Target -eq 'Web') {
-    $argsList=@('run','-d','chrome','--web-hostname','127.0.0.1','--web-port','7357','--no-pub')
+    Invoke-Checked node @((Join-Path $Root 'firebase/prepare-web.mjs'))
+    $argsList=@('run','-d','chrome','--web-hostname','127.0.0.1','--web-port','7357','--no-pub','--no-web-resources-cdn')
 } else {
     if ($AndroidDeviceId -notmatch '^emulator-\d+$') {throw 'Specify an existing Android emulator ID from flutter devices. Physical phone/ADB reverse not admitted by this script.'}
     $hostValue='10.0.2.2'

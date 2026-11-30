@@ -26,16 +26,16 @@ Future<void> main() async {
     return;
   }
   try {
-    await Firebase.initializeApp(demoProjectId: project);
-    if (Firebase.app().options.projectId != project) throw StateError('Unexpected project');
-    final auth = FirebaseAuth.instance;
+    final demoApp = await Firebase.initializeApp(demoProjectId: project);
+    if (demoApp.options.projectId != project) throw StateError('Unexpected project');
+    final auth = FirebaseAuth.instanceFor(app: demoApp);
     await auth.useAuthEmulator(host, 9099, automaticHostMapping: false);
-    final db = FirebaseFirestore.instance;
+    final db = FirebaseFirestore.instanceFor(app: demoApp);
     db.settings = const Settings(persistenceEnabled: false);
     db.useFirestoreEmulator(host, 8080, automaticHostMapping: false);
     if (kIsWeb) await auth.setPersistence(Persistence.NONE);
     await auth.signOut(); // No retained fixture session on process start.
-    runApp(const _Gate());
+    runApp(_Gate(auth: auth, db: db));
   } catch (_) {
     blocked('Local emulator bootstrap failed. Check the local host and SDK; no cloud fallback.');
   }
@@ -43,7 +43,10 @@ Future<void> main() async {
 void blocked(String reason) => runApp(MaterialApp(home: Scaffold(body: Center(child: Text(reason)))));
 
 class _Gate extends StatefulWidget {
-  const _Gate();
+  const _Gate({required this.auth, required this.db});
+
+  final FirebaseAuth auth;
+  final FirebaseFirestore db;
   @override
   State<_Gate> createState() => _GateState();
 }
@@ -54,22 +57,22 @@ class _GateState extends State<_Gate> {
   Future<void> signIn(String selected) async {
     setState(() { busy = true; message = 'Checking local membership...'; });
     try {
-      final auth = FirebaseAuth.instance;
+      final auth = widget.auth;
       await auth.signOut();
       final user = (await auth.signInWithEmailAndPassword(email: '$selected@tripmate.test', password: fixturePassword)).user;
       if (user == null) throw StateError('No fixture user');
-      final member = await FirebaseFirestore.instance.doc('members/${user.uid}').get(const GetOptions(source: Source.server));
+      final member = await widget.db.doc('members/${user.uid}').get(const GetOptions(source: Source.server));
       if (member.data()?['enabled'] != true || auth.currentUser?.uid != user.uid) throw StateError('Denied');
       if (mounted) setState(() { role = selected; busy = false; });
     } catch (_) {
-      try { await FirebaseAuth.instance.signOut(); } catch (_) { /* gate remains closed */ }
+      try { await widget.auth.signOut(); } catch (_) { /* gate remains closed */ }
       if (mounted) setState(() { role = null; busy = false; message = 'Access unavailable. Seed the demo and check membership/emulator.'; });
     }
   }
   Future<void> signOut() async {
     // Remove the shell immediately; no sensitive records are retained in this spike.
     setState(() { role = null; busy = true; message = 'Ending fixture session...'; });
-    try { await FirebaseAuth.instance.signOut(); } catch (_) { /* remain signed out in UI */ } finally {
+    try { await widget.auth.signOut(); } catch (_) { /* remain signed out in UI */ } finally {
       if (mounted) setState(() { busy = false; message = 'Select a seeded fictional account.'; });
     }
   }
