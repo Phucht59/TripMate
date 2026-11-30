@@ -28,7 +28,11 @@ Future<void> main() async {
     return;
   }
   try {
-    final demoApp = await Firebase.initializeApp(demoProjectId: project);
+    // The native Firestore delegate looks up the default Firebase app.
+    final demoApp = await Firebase.initializeApp(
+      name: android ? defaultFirebaseAppName : null,
+      demoProjectId: project,
+    );
     if (demoApp.options.projectId != project) {
       throw StateError('Unexpected project');
     }
