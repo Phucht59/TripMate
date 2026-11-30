@@ -44,6 +44,11 @@ abstract final class Editorial {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: white,
+        isDense: true,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 12,
+        ),
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
       ),
     );
@@ -65,7 +70,7 @@ class PageFrame extends StatelessWidget {
         child: ListView(
           padding: EdgeInsets.fromLTRB(
             wide ? 38 : 18,
-            wide ? 30 : 18,
+            wide ? 24 : 14,
             wide ? 38 : 18,
             32,
           ),

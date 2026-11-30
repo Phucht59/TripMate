@@ -171,6 +171,7 @@ def validate(source_dir):
                 or source.get("status") not in ("eligible", "withdrawn")
                 or source.get("audience") != "members" or source.get("withdrawal") != "suppress"
                 or source.get("operations") != ["display", "store"]
+                or source.get("privateTripCopy") not in (None, "durable-v1")
                 or not all(text(source.get(field), 280) for field in
                            ("version", "ref", "terms", "attribution"))
                 or not valid_date(source.get("retrievedOn"))

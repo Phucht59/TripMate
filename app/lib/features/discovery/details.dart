@@ -52,6 +52,8 @@ class _ContentDetailState extends State<_ContentDetail> {
               runSpacing: 8,
               children: [
                 _SaveButton(widget.repo, card.ref),
+                if (card.ref.kind == ContentKind.guide)
+                  TripSourceAction(card.ref.key, template: false),
                 OutlinedButton.icon(
                   onPressed: refresh,
                   icon: const Icon(Icons.refresh),
@@ -156,6 +158,8 @@ class _ContentDetailState extends State<_ContentDetail> {
                   ),
                 ),
               ],
+              if (data['templateKey'] case final String templateKey)
+                TripSourceAction(templateKey, template: true),
               if (card.authorId == widget.repo.profileId)
                 TextButton(
                   onPressed: () => _withdraw(card.ref.id),

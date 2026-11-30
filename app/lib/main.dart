@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'app/design.dart';
 import 'app/shell.dart';
 import 'features/discovery/repository.dart';
+import 'features/trips/repository.dart';
 
 const mode = String.fromEnvironment('TRIPMATE_MODE', defaultValue: 'UNSET');
 const host = String.fromEnvironment('TRIPMATE_HOST', defaultValue: '127.0.0.1');
@@ -148,7 +149,12 @@ class _GateState extends State<_Gate> {
     if (role != null) {
       return ProviderScope(
         key: ValueKey(role),
-        overrides: [discoveryProvider.overrideWithValue(discovery)],
+        overrides: [
+          discoveryProvider.overrideWithValue(discovery),
+          tripsProvider.overrideWithValue(
+            FirestoreTrips(widget.db, discovery!.uid),
+          ),
+        ],
         child: TripMateShellApp(onSignOut: signOut),
       );
     }

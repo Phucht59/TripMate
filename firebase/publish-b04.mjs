@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
+import { projectTripSources } from './project-b05.mjs';
 
 const raw = new URL('../data/staged/b04/current.json', import.meta.url);
 const allowed = { destinations: 5, places: 50, guides: 10, profiles: 5, posts: 40 };
@@ -41,11 +42,13 @@ export async function publishB04(db) {
   }
 
   const root = 'catalogReleases/' + releaseId;
+  const {sources: tripSources, templatePost, templateKey} = await projectTripSources(releaseId, release);
   await runTransaction(db, async transaction => {
     const ref = path => doc(db, path);
     const guideVersion = (id, version) => ref('guideVersions/' + id + '/versions/' + version);
     const postVersion = ({id, version}) => ref('posts/' + id + '/versions/' + version);
     const guarded = [
+      ...tripSources.map(([key]) => ref(root + '/tripSources/' + key)),
       ...release.guides.map(({id, version}) => guideVersion(id, version)),
       ...release.posts.flatMap(post => [ref('posts/' + post.id), postVersion(post)]),
     ];
@@ -54,6 +57,10 @@ export async function publishB04(db) {
     const existing = new Map();
     for (const document of guarded) existing.set(document.path, await transaction.get(document));
     const writes = [];
+    for (const [key, content] of tripSources) {
+      const target = ref(root + '/tripSources/' + key);
+      immutable(writes, existing.get(target.path), target, content);
+    }
     for (const kind of ['destinations', 'places']) {
       for (const {id, ...row} of release[kind]) {
         writes.push([ref(root + '/' + kind + '/' + id), {schema: 1, ...row}]);
@@ -80,6 +87,7 @@ export async function publishB04(db) {
       writes.push([header, {
         schema: 1, releaseId, authorId, title, version, status: 'published',
         audience: 'members', ...(image ? {image} : {}), publishedAt: Timestamp.fromDate(new Date(publishedAt)),
+        ...(id === templatePost ? {templateKey} : {}),
       }]);
     }
     writes.push([ref('catalog/current'), {

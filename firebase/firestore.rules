@@ -140,6 +140,139 @@ service cloud.firestore {
          request.resource.data.schema == 1 && request.resource.data.savedAt == request.time &&
          bookmarkTarget(request.resource.data, id);
     }
+    function metaPath(id) {
+      return /databases/$(database)/documents/tripMeta/$(id);
+    }
+    function planPath(id) {
+      return /databases/$(database)/documents/tripPlans/$(id);
+    }
+    function operationPath(op) {
+      return /databases/$(database)/documents/users/$(request.auth.uid)/tripOperations/$(op);
+    }
+    function sourcePath(release, key) {
+      return /databases/$(database)/documents/catalogReleases/$(release)/tripSources/$(key);
+    }
+    function copySourceCurrent(source) {
+      let parent = source.parent;
+      return source.policy == 'durable-v1' && currentRelease(source.releaseId) &&
+        ((source.kind == 'guide' && currentCopyGuide(source, source.key.split(':')[1])) ||
+         (source.kind == 'template' && currentTemplate(source, parent)));
+    }
+    function currentCopyGuide(source, guide) {
+      return validGuide(source.releaseId, guide, source.version) &&
+        exists(/databases/$(database)/documents/guideVersions/$(guide)/versions/$(source.version));
+    }
+    function currentTemplate(source, parent) {
+      let post = get(/databases/$(database)/documents/posts/$(parent.postId)).data;
+      return post.status == 'published' && post.audience == 'members' &&
+        post.releaseId == source.releaseId && post.version == parent.version && post.templateKey == source.key &&
+        activeProfile(post.authorId) &&
+        exists(/databases/$(database)/documents/posts/$(parent.postId)/versions/$(parent.version));
+    }
+    match /catalogReleases/{release}/tripSources/{key} {
+      allow get: if member() && copySourceCurrent(resource.data);
+    }
+    function tripIdValid(id) {
+      return id is string && id.matches('^[A-Za-z0-9]{20}$');
+    }
+    function isTripOwner(meta) {
+      return meta.ownerId == request.auth.uid;
+    }
+    function visibleTrip(meta) {
+      return meta.state in ['OPEN', 'CLOSED'] && isTripOwner(meta);
+    }
+    function operationIsFresh(issuedAt) {
+      return issuedAt is timestamp && issuedAt >= request.time - duration.value(24, 'h') &&
+        issuedAt <= request.time + duration.value(2, 'm');
+    }
+    function validTripDates(meta) {
+      return meta.zone in ['Etc/UTC', 'Europe/Lisbon', 'Asia/Ho_Chi_Minh', 'America/New_York'] &&
+        (meta.startDay == null ||
+         (meta.startDay is int && meta.startDay >= 18262 && meta.startDay <= 47475));
+    }
+    function operationLinked(meta, id, kind) {
+      let target = operationPath(meta.lastOperationId);
+      let operation = getAfter(target).data;
+      return tripIdValid(meta.lastOperationId) && !exists(target) &&
+        operation.targetId == id && operation.kind == kind && operation.revision == meta.revision;
+    }
+    function validOrigin(meta, plan) {
+      return (meta.origin == null &&
+          plan.days == [{'label': 'Start planning', 'stops': []}] &&
+          validBlankDestination(meta)) ||
+        (meta.origin is map && validCopiedPlan(meta, plan, meta.origin));
+    }
+    function validBlankDestination(meta) {
+      let release = catalogId();
+      let destination = get(/databases/$(database)/documents/catalogReleases/$(release)/destinations/$(meta.destinationId)).data;
+      return destination.name == meta.destinationName;
+    }
+    function validCopiedPlan(meta, plan, origin) {
+      let source = get(sourcePath(origin.releaseId, origin.key)).data;
+      return origin == {'releaseId': source.releaseId, 'key': source.key, 'digest': source.digest,
+        'version': source.version, 'kind': source.kind, 'sourceId': source.sourceId,
+        'rightsVersion': source.rightsVersion, 'policy': source.policy, 'title': source.title,
+        'attribution': source.attribution} && copySourceCurrent(source) &&
+        meta.destinationId == source.destinationId && meta.destinationName == source.destinationName &&
+        plan.days == source.days;
+    }
+    function validCreation(meta, id) {
+      let plan = getAfter(planPath(id)).data;
+      return meta.keys().hasOnly(['schema', 'ownerId', 'title', 'state', 'revision', 'origin',
+        'destinationId', 'destinationName', 'zone', 'startDay', 'lastOperationId', 'createOperationId',
+        'createdAt', 'updatedAt']) && meta.schema == 1 && tripIdValid(id) && isTripOwner(meta) &&
+        meta.state == 'OPEN' && meta.revision is int && meta.revision == 1 &&
+        meta.createOperationId == meta.lastOperationId &&
+        meta.createdAt == request.time && meta.updatedAt == request.time &&
+        validTitle(meta.title) && meta.title.matches('.*[^\\s].*') &&
+        validId(meta.destinationId) && validTripDates(meta) && validOrigin(meta, plan) &&
+        operationLinked(meta, id, 'CREATE');
+    }
+    function validClose(before, after, id) {
+      return before.state == 'OPEN' && after.state == 'CLOSED' &&
+        after.diff(before).affectedKeys().hasOnly(['state', 'revision', 'updatedAt', 'lastOperationId']) &&
+        operationLinked(after, id, 'CLOSE');
+    }
+    function validRemoval(after, id) {
+      return after.state == 'DELETED' && after.schema == 1 && isTripOwner(after) &&
+        after.keys().hasOnly(['schema', 'state', 'ownerId', 'revision', 'updatedAt', 'lastOperationId']) &&
+        !existsAfter(planPath(id)) && operationLinked(after, id, 'DELETE');
+    }
+    match /tripMeta/{id} {
+      allow get: if member() && isTripOwner(resource.data);
+      allow list: if member() && visibleTrip(resource.data) && bounded();
+      allow create: if member() && validCreation(request.resource.data, id);
+      allow update: if member() && visibleTrip(resource.data) &&
+        request.resource.data.updatedAt == request.time &&
+        request.resource.data.revision is int &&
+        request.resource.data.revision == resource.data.revision + 1 &&
+        (validClose(resource.data, request.resource.data, id) || validRemoval(request.resource.data, id));
+    }
+    match /tripPlans/{id} {
+      allow get: if member() && visibleTrip(get(metaPath(id)).data);
+      allow create: if member() && !exists(metaPath(id)) &&
+        isTripOwner(getAfter(metaPath(id)).data) && getAfter(metaPath(id)).data.createdAt == request.time &&
+        request.resource.data.keys().hasOnly(['schema', 'tripId', 'days']) &&
+        request.resource.data.schema == 1 && request.resource.data.tripId == id;
+      allow delete: if member() && visibleTrip(get(metaPath(id)).data) &&
+        getAfter(metaPath(id)).data.state == 'DELETED';
+    }
+    function validTripOperation(op, entry) {
+      let path = metaPath(entry.targetId);
+      let meta = getAfter(path).data;
+      return tripIdValid(op) && tripIdValid(entry.targetId) && isTripOwner(meta) &&
+        entry.keys().hasOnly(['targetId', 'kind', 'revision', 'issuedAt', 'committedAt']) &&
+        entry.revision is int && entry.committedAt == request.time && operationIsFresh(entry.issuedAt) &&
+        meta.lastOperationId == op && meta.revision == entry.revision && meta.updatedAt == request.time &&
+        (entry.kind == 'CREATE' ? !exists(path) && meta.state == 'OPEN' :
+         (exists(path) && get(path).data.revision + 1 == meta.revision &&
+          ((entry.kind == 'CLOSE' && meta.state == 'CLOSED') ||
+           (entry.kind == 'DELETE' && meta.state == 'DELETED'))));
+    }
+    match /users/{uid}/tripOperations/{op} {
+      allow get: if member() && request.auth.uid == uid;
+      allow create: if member() && request.auth.uid == uid && validTripOperation(op, request.resource.data);
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

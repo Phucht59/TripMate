@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/discovery/repository.dart';
 import '../features/discovery/screens.dart';
+import '../features/trips/repository.dart';
+import '../features/trips/workspace.dart';
 import 'design.dart';
 
 const names = ['Today', 'Explore', 'Trips', 'Community'];
@@ -38,6 +40,19 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
                 GoRoute(
                   path: paths[i],
                   builder: (context, state) => _Page(index: i),
+                  routes: [
+                    if (i == 2)
+                      GoRoute(
+                        path: ':tripId',
+                        builder: (context, state) => Consumer(
+                          builder: (_, ref, _) => TripDetail(
+                            ref.watch(tripsProvider),
+                            state.pathParameters['tripId']!,
+                            key: ValueKey(state.pathParameters['tripId']),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -69,6 +84,8 @@ class _Page extends ConsumerWidget {
     final repo = ref.watch(discoveryProvider);
     if (index == 1) return ExploreScreen(repo);
     if (index == 3) return CommunityScreen(repo);
+    final trips = ref.watch(tripsProvider);
+    if (index == 2 && trips != null) return TripsScreen(trips);
     return PageFrame(
       children: [
         Text(
@@ -115,6 +132,7 @@ class _Shell extends ConsumerWidget {
     final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: wide ? 56 : 50,
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -181,6 +199,7 @@ class _Shell extends ConsumerWidget {
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
+              height: 66,
               selectedIndex: index,
               onDestinationSelected: go,
               backgroundColor: Editorial.white,

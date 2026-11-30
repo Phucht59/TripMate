@@ -1,0 +1,15 @@
+# B05 Private Trip Workspace
+
+Trips supports blank creation and independent creation from an exact guide or a seeded Community itinerary template. The creator explicitly reviews the source, selects the destination and named timezone, and chooses dated or undated planning. The four primary tabs remain in the same shell. The workspace uses a short trip overview, itinerary day controls and a calendar beside the itinerary when it fits. On narrow screens, calendar dates scroll back to the selected itinerary day. The calendar derives from the local civil start day and consecutive itinerary days in the selected zone.
+
+## Fixture authority
+
+- The existing catalog publisher builds bounded copy projections from the validated release and the local template fixture. It checks the explicit durable-copy policy and the rights of each copied place field. The template is an immutable relative itinerary linked to the current version of a seeded Community post. The reusable projection has no private Trip reference.
+- The copy transaction reads the receipt first, then the current catalog and the previewed projection. Rules validate the exact current eligible source and enforce equality with its permitted itinerary and provenance fields at commit. Copied content is limited to relative day labels, approved place identities and approved place names. Source withdrawal prevents future copies. Existing copies retain these explicitly durable fields.
+- Trip metadata, its bounded plan and the immutable actor-scoped operation receipt are written atomically using Firestore transactions and Rules cross-document validation. A fresh random Trip ID namespaces the embedded relative day and item ordinals, giving each initial day and item its own stable logical ID. This slice keeps the itinerary read-only. [Firestore transaction and Rules reference](https://firebase.google.com/docs/firestore/manage-data/transactions)
+- A receipt keeps the operation identity, target, kind, issuance and revision. The repository reconciles an existing receipt against the original typed intent and immutable creation metadata. The local fixture admits new commits within 24 hours of issuance, with two minutes of clock tolerance. An uncertain create keeps its original draft and operation in the authenticated session. Restart clears the session, so Trips is the confirmed result after a cold restart.
+- Closing leaves the trip readable by its owner. Deletion atomically removes the bounded plan and leaves a minimal tombstone and operation receipt. B10 owns grant-aware lifecycle and B12 owns retention, account deletion and recovery. Cloud Firebase and external services stay disabled.
+
+## Verification
+
+Run `scripts/verify.ps1 -WithWebBuild -WithEmulator` from the pinned Windows setup. The suite includes the B01–B04 regressions, B05 Dart tests and B05 direct Firestore Rules and integration tests. Chrome is the primary runtime. Record screenshots, runtime checks, the data-integrity results and native resource measurements under `docs/evidence/b05/`. Keep the inherited scenario register tied to individual acceptance evidence.

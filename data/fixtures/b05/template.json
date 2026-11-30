@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "id": "library-and-lanes",
+  "version": "v1",
+  "postId": "reading-room",
+  "postVersion": "v1",
+  "sourceId": "editorial",
+  "destinationId": "porto-vela",
+  "title": "Library and lantern lanes",
+  "days": [
+    {"name": "The reading room", "stops": ["tide-library", "shell-square"]},
+    {"name": "The lantern lanes", "stops": ["lantern-court", "mariners-arch"]}
+  ]
+}

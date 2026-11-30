@@ -50,7 +50,7 @@ try {
     }
     if($WithEmulator){
         Set-DemoEnv 'canonical-ephemeral'
-        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','node --test --test-concurrency=1 tests/rules.test.mjs tests/b04.test.mjs')
+        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','node --test --test-concurrency=1 tests/rules.test.mjs tests/b04.test.mjs tests/b05.test.mjs')
     }
 } finally {
     $ErrorActionPreference=$oldPreference

@@ -109,10 +109,10 @@ class _ExploreScreenState extends State<ExploreScreen> {
                   ),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 6),
         Wrap(
-          runSpacing: 8,
-          spacing: 8,
+          runSpacing: 0,
+          spacing: 6,
           children: [
             ChoiceChip(
               label: const Text('All types'),
@@ -153,7 +153,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
             ),
           ],
         ),
-        const SizedBox(height: 22),
+        const SizedBox(height: 14),
         if (!active) ...[
           Text('Featured destination', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 10),
