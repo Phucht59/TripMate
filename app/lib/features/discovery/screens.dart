@@ -1,0 +1,22 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/design.dart';
+import 'repository.dart';
+import 'views.dart';
+
+part 'explore.dart';
+part 'community.dart';
+part 'details.dart';
+
+Future<bool?> openContent(
+  BuildContext context,
+  DiscoveryRepository repo,
+  ContentRef ref,
+) => openPanel(context, ref.kind.label, _ContentDetail(repo, ref));
+Future<bool?> _openProfile(
+  BuildContext context,
+  DiscoveryRepository repo,
+  String id,
+) => openPanel(context, 'Profile', CommunityScreen(repo, author: id));
+Future<bool?> openSaved(BuildContext context, DiscoveryRepository repo) =>
+    openPanel(context, 'Saved', _SavedScreen(repo));

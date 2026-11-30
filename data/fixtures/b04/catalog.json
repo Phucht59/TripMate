@@ -1,0 +1,386 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "region": "porto-vela",
+  "destinations": [
+    {
+      "id": "porto-vela",
+      "sourceId": "editorial",
+      "name": "Porto Vela",
+      "area": "The Amber Coast",
+      "description": "Quiet quays, tiled lanes and long afternoons above a fictional coastal harbor.",
+      "image": "harbor"
+    }
+  ],
+  "places": [
+    {
+      "id": "amber-quay",
+      "sourceId": "waterfront",
+      "destinationId": "porto-vela",
+      "name": "Amber Quay",
+      "category": "Waterfront",
+      "description": "The old landing opens onto a sheltered stretch of water.",
+      "image": "harbor",
+      "address": "76 Amber Walk",
+      "coordinates": [
+        35.1,
+        18.09
+      ],
+      "facts": [
+        {
+          "label": "Visiting hours",
+          "value": "Daylight visits suggested",
+          "status": "stale",
+          "checkedOn": "2026-10-01"
+        },
+        {
+          "label": "Step-free access",
+          "status": "unknown"
+        },
+        {
+          "label": "Promenade surface",
+          "value": "Paved path in the fixture survey",
+          "status": "checked",
+          "checkedOn": "2026-11-20",
+          "validThrough": "2026-12-15"
+        }
+      ]
+    },
+    {
+      "id": "lantern-court",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Lantern Court",
+      "category": "Culture",
+      "description": "An open courtyard with a small collection of painted tiles.",
+      "image": "terrace",
+      "address": "12 Copper Lane"
+    },
+    {
+      "id": "cedar-terrace",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Cedar Terrace",
+      "category": "Outdoors",
+      "description": "Stone steps climb to a quiet terrace above the harbor.",
+      "image": "terrace",
+      "address": "4 Cedar Steps"
+    },
+    {
+      "id": "salt-market",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Salt Market",
+      "category": "Food",
+      "description": "A covered market built around a central stone arcade.",
+      "image": "harbor",
+      "address": "8 Market Row"
+    },
+    {
+      "id": "mariners-arch",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Mariner’s Arch",
+      "category": "Culture",
+      "description": "A carved arch marks the entrance to the quay."
+    },
+    {
+      "id": "reed-garden",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Reed Garden",
+      "category": "Outdoors",
+      "description": "A little garden follows the edge of the inlet."
+    },
+    {
+      "id": "tide-library",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Tide Library",
+      "category": "Culture",
+      "description": "A reading room set back from the busiest street."
+    },
+    {
+      "id": "olive-stairs",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Olive Stairs",
+      "category": "Outdoors",
+      "description": "A stepped lane shaded by old trees."
+    },
+    {
+      "id": "tessera-workshop",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Tessera Workshop",
+      "category": "Culture",
+      "description": "A studio courtyard known for glazed clay."
+    },
+    {
+      "id": "shell-square",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Shell Square",
+      "category": "Culture",
+      "description": "A quiet meeting point between two lanes."
+    },
+    {
+      "id": "copper-pier",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Copper Pier",
+      "category": "Waterfront",
+      "description": "A short pier looking back at the roofline."
+    },
+    {
+      "id": "saffron-cafe",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Saffron Café",
+      "category": "Food",
+      "description": "A corner cafe with a few tables beneath an awning."
+    },
+    {
+      "id": "moon-steps",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Moon Steps",
+      "category": "Outdoors",
+      "description": "Broad steps trace a gentle curve toward the hill."
+    },
+    {
+      "id": "blue-point",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Blue Point",
+      "category": "Waterfront",
+      "description": "A sheltered point with a clear view of the estuary."
+    },
+    {
+      "id": "bakers-passage",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Baker’s Passage",
+      "category": "Food",
+      "description": "A narrow arcade leading into the market."
+    },
+    {
+      "id": "windward-gate",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Windward Gate",
+      "category": "Culture",
+      "description": "A gate at the edge of the oldest lanes."
+    },
+    {
+      "id": "gull-lookout",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Gull Lookout",
+      "category": "Outdoors",
+      "description": "A high viewpoint framed by low stone walls."
+    },
+    {
+      "id": "rose-bench",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Rose Bench",
+      "category": "Outdoors",
+      "description": "A resting spot along the terrace path."
+    },
+    {
+      "id": "low-tide-walk",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Low Tide Walk",
+      "category": "Waterfront",
+      "description": "A walkway following the shape of the inlet."
+    },
+    {
+      "id": "fig-kitchen",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Fig Kitchen",
+      "category": "Food",
+      "description": "A small courtyard kitchen off the main square."
+    }
+  ],
+  "guides": [
+    {
+      "id": "weekend-by-the-water",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "A weekend by the water",
+      "description": "Two unhurried days between the harbor and the hill.",
+      "image": "harbor",
+      "version": "v2",
+      "days": [
+        {
+          "name": "Along the quay",
+          "stops": [
+            "amber-quay",
+            "salt-market",
+            "copper-pier"
+          ]
+        },
+        {
+          "name": "Up to the terraces",
+          "stops": [
+            "cedar-terrace",
+            "lantern-court"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lanes-and-lanterns",
+      "sourceId": "editorial",
+      "destinationId": "porto-vela",
+      "name": "Lanes and lanterns",
+      "description": "A one-day route through courtyards and quiet squares.",
+      "image": "terrace",
+      "version": "v1",
+      "days": [
+        {
+          "name": "A slow walk inland",
+          "stops": [
+            "lantern-court",
+            "tide-library",
+            "shell-square"
+          ]
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "id": "mira",
+      "sourceId": "editorial",
+      "name": "Mira Vale",
+      "bio": "Collecting quiet corners, long walks and window seats."
+    },
+    {
+      "id": "theo",
+      "sourceId": "editorial",
+      "name": "Theo Rowan",
+      "bio": "I build trips around markets and the places I can reach on foot."
+    },
+    {
+      "id": "jun",
+      "sourceId": "editorial",
+      "name": "Jun Lark",
+      "bio": "Field notes from slow weekends and short ferry rides."
+    }
+  ],
+  "posts": [
+    {
+      "id": "slow-morning",
+      "sourceId": "editorial",
+      "authorId": "mira",
+      "title": "A slow morning at Amber Quay",
+      "body": "I started at the water and took the longer way back. The sun caught the roofs just as the harbor began to wake up.",
+      "publishedAt": "2026-11-25T09:00:00Z",
+      "version": "v1",
+      "image": "harbor",
+      "attachment": {
+        "kind": "place",
+        "id": "amber-quay"
+      }
+    },
+    {
+      "id": "hill-walk",
+      "sourceId": "editorial",
+      "authorId": "theo",
+      "title": "The long way up to Cedar Terrace",
+      "body": "I left extra time for the steps and for a stop wherever the street opened onto the water.",
+      "publishedAt": "2026-11-24T09:00:00Z",
+      "version": "v1",
+      "image": "terrace",
+      "attachment": {
+        "kind": "guide",
+        "id": "weekend-by-the-water",
+        "version": "v2"
+      }
+    },
+    {
+      "id": "lanterns",
+      "sourceId": "editorial",
+      "authorId": "jun",
+      "title": "A pocket of quiet in Lantern Court",
+      "body": "A few minutes in the tiled courtyard were enough to reset the pace of the whole afternoon.",
+      "publishedAt": "2026-11-23T09:00:00Z",
+      "version": "v1",
+      "image": "terrace",
+      "attachment": {
+        "kind": "place",
+        "id": "lantern-court"
+      }
+    },
+    {
+      "id": "market-turn",
+      "sourceId": "editorial",
+      "authorId": "theo",
+      "title": "Through the market arcade",
+      "body": "I took the small passage off the square instead of following the main lane.",
+      "publishedAt": "2026-11-22T09:00:00Z",
+      "version": "v1",
+      "attachment": {
+        "kind": "place",
+        "id": "salt-market"
+      }
+    },
+    {
+      "id": "gulls",
+      "sourceId": "editorial",
+      "authorId": "mira",
+      "title": "A pause at Gull Lookout",
+      "body": "It was worth leaving space in the afternoon for this short detour.",
+      "publishedAt": "2026-11-21T09:00:00Z",
+      "version": "v1",
+      "attachment": {
+        "kind": "place",
+        "id": "gull-lookout"
+      }
+    },
+    {
+      "id": "stone-arch",
+      "sourceId": "editorial",
+      "authorId": "jun",
+      "title": "Around the stone arch",
+      "body": "I saved the arch as a simple starting point for another walk.",
+      "publishedAt": "2026-11-20T09:00:00Z",
+      "version": "v1",
+      "attachment": {
+        "kind": "place",
+        "id": "mariners-arch"
+      }
+    },
+    {
+      "id": "reading-room",
+      "sourceId": "editorial",
+      "authorId": "mira",
+      "title": "Finding the little reading room",
+      "body": "The library sits away from the busiest streets, which makes it an easy place to slow down.",
+      "publishedAt": "2026-11-19T09:00:00Z",
+      "version": "v1",
+      "attachment": {
+        "kind": "place",
+        "id": "tide-library"
+      }
+    },
+    {
+      "id": "evening-lanes",
+      "sourceId": "editorial",
+      "authorId": "theo",
+      "title": "An evening through the lanes",
+      "body": "I kept this walk short enough to leave time for the market.",
+      "publishedAt": "2026-11-18T09:00:00Z",
+      "version": "v1",
+      "attachment": {
+        "kind": "guide",
+        "id": "lanes-and-lanterns",
+        "version": "v1"
+      }
+    }
+  ]
+}

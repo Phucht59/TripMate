@@ -58,6 +58,88 @@ service cloud.firestore {
           get(tripPath(request.resource.data.targetId)).data.revision,
           getAfter(tripPath(request.resource.data.targetId)).data.title);
     }
+
+    // B04 catalog release and post pointers carry no private planning records.
+    function catalogId() {
+      return get(/databases/$(database)/documents/catalog/current).data.releaseId;
+    }
+    function bounded() {
+      return request.query.limit != null && request.query.limit > 0 && request.query.limit <= 20;
+    }
+    function currentRelease(release) {
+      return release == catalogId();
+    }
+    function published(row) {
+      return row.status == 'published' && row.audience == 'members' &&
+        currentRelease(row.releaseId);
+    }
+    function guideCard(release, guide) {
+      return /databases/$(database)/documents/catalogReleases/$(release)/guides/$(guide);
+    }
+    function validGuide(release, guide, version) {
+      let card = guideCard(release, guide);
+      return exists(card) && get(card).data.version == version;
+    }
+    function activeProfile(id) {
+      let profile = /databases/$(database)/documents/profiles/$(id);
+      return exists(profile) && get(profile).data.status == 'active' &&
+        currentRelease(get(profile).data.releaseId);
+    }
+    match /catalog/current {
+      allow get: if member();
+    }
+    match /catalogReleases/{release}/{collection}/{id} {
+      allow get: if member() && currentRelease(release) &&
+        collection in ['destinations', 'places', 'guides'];
+      allow list: if member() && currentRelease(release) && bounded() &&
+        collection in ['destinations', 'places', 'guides'];
+    }
+    match /guideVersions/{guide}/versions/{version} {
+      allow get: if member() && validGuide(catalogId(), guide, version);
+    }
+    match /profiles/{profile} {
+      allow get: if member() && activeProfile(profile);
+    }
+    match /posts/{post} {
+      allow get: if member() && published(resource.data) && activeProfile(resource.data.authorId);
+      // The operator atomically maintains this projection when a profile is withdrawn.
+      allow list: if member() && bounded() && published(resource.data);
+      // The only B04 publication mutation is an irreversible author withdrawal.
+      allow update: if member() && published(resource.data) &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.profileId == resource.data.authorId &&
+        request.resource.data.status == 'removed' &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
+      match /versions/{version} {
+        allow get: if member() &&
+          published(get(/databases/$(database)/documents/posts/$(post)).data) &&
+          activeProfile(get(/databases/$(database)/documents/posts/$(post)).data.authorId) &&
+          get(/databases/$(database)/documents/posts/$(post)).data.version == version;
+      }
+    }
+    function validId(id) {
+      return id is string && id.matches('^[a-z0-9][a-z0-9-]{0,47}$');
+    }
+    function bookmarkTarget(data, id) {
+      let target = data.targetId;
+      let release = catalogId();
+      let post = /databases/$(database)/documents/posts/$(target);
+      return validId(target) && (
+        (data.kind == 'place' && data.versionId == '' && id == 'place:' + target &&
+         exists(/databases/$(database)/documents/catalogReleases/$(release)/places/$(target))) ||
+        (data.kind == 'guide' && data.versionId is string && data.versionId.matches('^v[1-9][0-9]{0,5}$') &&
+         id == 'guide:' + target + ':' + data.versionId && validGuide(release, target, data.versionId)) ||
+        (data.kind == 'post' && data.versionId == '' && id == 'post:' + target &&
+         exists(post) && published(get(post).data) && activeProfile(get(post).data.authorId))
+      );
+    }
+    match /users/{uid}/bookmarks/{id} {
+      allow get, delete: if member() && request.auth.uid == uid;
+      allow list: if member() && request.auth.uid == uid && bounded();
+      allow create: if member() && request.auth.uid == uid &&
+         request.resource.data.keys().hasOnly(['schema', 'kind', 'targetId', 'versionId', 'savedAt']) &&
+         request.resource.data.schema == 1 && request.resource.data.savedAt == request.time &&
+         bookmarkTarget(request.resource.data, id);
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

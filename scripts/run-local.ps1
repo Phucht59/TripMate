@@ -1,4 +1,4 @@
-param([ValidateSet('Preview','Fixture','Emulator')][string]$Mode='Preview', [ValidateSet('Web','AndroidEmulator')][string]$Target='Web',[string]$AndroidDeviceId='')
+param([ValidateSet('Preview','Fixture','Emulator')][string]$Mode='Preview', [ValidateSet('Web','AndroidEmulator')][string]$Target='Web',[string]$AndroidDeviceId='', [switch]$LowMemory)
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 $lock=Require-Locks
@@ -8,6 +8,9 @@ if ($Mode -eq 'Emulator') {
     $marker=Join-Path $LocalDir 'interactive-demo.pid'
     if (Test-Path $marker) {throw 'Interactive marker exists. Check processes and ports before manually removing a stale marker.'}
     Set-DemoEnv 'interactive-demo'
+    if ($LowMemory) {
+        $env:JAVA_TOOL_OPTIONS = '-Xms64m -Xmx384m -XX:ActiveProcessorCount=2'
+    }
     Set-Content -Encoding ASCII $marker $PID
     Push-Location (Join-Path $Root 'firebase')
     try {

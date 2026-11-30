@@ -5,7 +5,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/design.dart';
 import 'app/shell.dart';
+import 'features/discovery/repository.dart';
 
 const mode = String.fromEnvironment('TRIPMATE_MODE', defaultValue: 'UNSET');
 const host = String.fromEnvironment('TRIPMATE_HOST', defaultValue: '127.0.0.1');
@@ -68,6 +70,7 @@ class _Gate extends StatefulWidget {
 
 class _GateState extends State<_Gate> {
   String? role;
+  FirestoreDiscovery? discovery;
   String message = 'Select a seeded fictional account. No real sign-in.';
   bool busy = false;
   Future<void> signIn(String selected) async {
@@ -93,6 +96,11 @@ class _GateState extends State<_Gate> {
       if (mounted) {
         setState(() {
           role = selected;
+          discovery = FirestoreDiscovery(
+            widget.db,
+            user.uid,
+            member.data()?['profileId'] as String? ?? '',
+          );
           busy = false;
         });
       }
@@ -105,6 +113,7 @@ class _GateState extends State<_Gate> {
       if (mounted) {
         setState(() {
           role = null;
+          discovery = null;
           busy = false;
           message = 'Access unavailable. Seed the demo and check membership/emulator.';
         });
@@ -116,6 +125,7 @@ class _GateState extends State<_Gate> {
     // Remove the shell immediately; no sensitive records are retained in this spike.
     setState(() {
       role = null;
+      discovery = null;
       busy = true;
       message = 'Ending fixture session...';
     });
@@ -138,13 +148,12 @@ class _GateState extends State<_Gate> {
     if (role != null) {
       return ProviderScope(
         key: ValueKey(role),
-        overrides: [
-          sessionLabelProvider.overrideWithValue('LOCAL_FIXTURE / $role'),
-        ],
+        overrides: [discoveryProvider.overrideWithValue(discovery)],
         child: TripMateShellApp(onSignOut: signOut),
       );
     }
     return MaterialApp(
+      theme: Editorial.theme(),
       home: Scaffold(
         appBar: AppBar(title: const Text('TripMate local fixture')),
         body: Center(

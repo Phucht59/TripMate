@@ -2,7 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-final sessionLabelProvider = Provider<String>((ref) => 'LOCAL_UI_PREVIEW');
+import '../features/discovery/repository.dart';
+import '../features/discovery/screens.dart';
+import 'design.dart';
+
 const names = ['Today', 'Explore', 'Trips', 'Community'];
 const paths = ['/today', '/explore', '/trips', '/community'];
 const icons = [
@@ -11,17 +14,11 @@ const icons = [
   Icons.luggage_outlined,
   Icons.people_outline,
 ];
-const descriptions = [
-  'Personal travel overview. No active trip in this foundation shell.',
-  'Destination, place and guide discovery will use one catalog.',
-  'Private itinerary workspace. The calendar will derive from confirmed trip dates.',
-  'Closed travel community. Posts and reusable itinerary attachments come in later slices.',
-];
 
-/// Neutral prototype, intentionally not the approved mobile visual system.
 class TripMateShellApp extends StatefulWidget {
   const TripMateShellApp({super.key, this.onSignOut});
   final VoidCallback? onSignOut;
+
   @override
   State<TripMateShellApp> createState() => _TripMateShellAppState();
 }
@@ -29,23 +26,26 @@ class TripMateShellApp extends StatefulWidget {
 class _TripMateShellAppState extends State<TripMateShellApp> {
   late final GoRouter router = GoRouter(
     initialLocation: paths[0],
+    overridePlatformDefaultLocation: true,
     routes: [
-      ShellRoute(
-        builder: (context, state, child) => _Shell(
-          selected: paths.indexOf(state.uri.path),
-          onSignOut: widget.onSignOut,
-          child: child,
-        ),
-        routes: [
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigation) =>
+            _Shell(navigation: navigation, onSignOut: widget.onSignOut),
+        branches: [
           for (var i = 0; i < paths.length; i++)
-            GoRoute(
-              path: paths[i],
-              builder: (context, state) => _Page(index: i),
+            StatefulShellBranch(
+              routes: [
+                GoRoute(
+                  path: paths[i],
+                  builder: (context, state) => _Page(index: i),
+                ),
+              ],
             ),
         ],
       ),
     ],
   );
+
   @override
   void dispose() {
     router.dispose();
@@ -54,61 +54,99 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
 
   @override
   Widget build(BuildContext context) => MaterialApp.router(
-    title: 'TripMate Foundation',
-    theme: ThemeData(colorSchemeSeed: Colors.blueGrey, useMaterial3: true),
+    title: 'TripMate',
+    theme: Editorial.theme(),
     routerConfig: router,
   );
 }
 
-class _Page extends StatelessWidget {
+class _Page extends ConsumerWidget {
   const _Page({required this.index});
   final int index;
+
   @override
-  Widget build(BuildContext context) => Align(
-    alignment: Alignment.topLeft,
-    child: SingleChildScrollView(
-      padding: const EdgeInsets.all(24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '${names[index]} workspace',
-            key: ValueKey('page-${names[index]}'),
-            style: Theme.of(context).textTheme.headlineMedium,
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.watch(discoveryProvider);
+    if (index == 1) return ExploreScreen(repo);
+    if (index == 3) return CommunityScreen(repo);
+    return PageFrame(
+      children: [
+        Text(
+          names[index],
+          key: ValueKey('page-${names[index]}'),
+          style: Theme.of(context).textTheme.displaySmall,
+        ),
+        const SizedBox(height: 16),
+        if (index == 0)
+          StatePanel(
+            'No active trip',
+            message: 'Start with a place or guide that interests you.',
+            action: FilledButton(
+              onPressed: () => context.go('/explore'),
+              child: const Text('Browse Explore'),
+            ),
+          )
+        else
+          StatePanel(
+            'No trips yet',
+            message: 'Browse your private Saved library for places and guides.',
+            action: repo == null
+                ? null
+                : OutlinedButton(
+                    onPressed: () => openSaved(context, repo),
+                    child: const Text('Open Saved'),
+                  ),
           ),
-          const SizedBox(height: 16),
-          Text(descriptions[index]),
-          const SizedBox(height: 12),
-          const Text(
-            'Synthetic foundation only. Feature actions are not implemented.',
-          ),
-        ],
-      ),
-    ),
-  );
+      ],
+    );
+  }
 }
 
 class _Shell extends ConsumerWidget {
-  const _Shell({required this.selected, required this.child, this.onSignOut});
-  final int selected;
-  final Widget child;
+  const _Shell({required this.navigation, this.onSignOut});
+  final StatefulNavigationShell navigation;
   final VoidCallback? onSignOut;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final index = selected < 0 ? 0 : selected;
-    void go(int value) => context.go(paths[value]);
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final index = navigation.currentIndex;
+    void go(int value) => navigation.goBranch(value);
+    final repo = ref.watch(discoveryProvider);
+    final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('TripMate'),
-        actions: [
-          ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 150),
-            child: Text(
-              ref.watch(sessionLabelProvider),
-              overflow: TextOverflow.ellipsis,
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.terrain, color: Editorial.clay),
+            SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'TripMate',
+                style: TextStyle(fontWeight: FontWeight.w800),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
-          ),
+          ],
+        ),
+        actions: [
+          if (repo != null)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Text(
+                  'Local demo',
+                  style: TextStyle(color: Editorial.quiet),
+                ),
+              ),
+            ),
+          if (repo != null)
+            IconButton(
+              tooltip: 'Saved',
+              onPressed: () => openSaved(context, repo),
+              icon: const Icon(Icons.bookmark_outline),
+            ),
           if (onSignOut != null)
             IconButton(
               tooltip: 'Sign out',
@@ -122,6 +160,8 @@ class _Shell extends ConsumerWidget {
           ? Row(
               children: [
                 NavigationRail(
+                  backgroundColor: Editorial.white,
+                  minWidth: 118,
                   selectedIndex: index,
                   onDestinationSelected: go,
                   labelType: NavigationRailLabelType.all,
@@ -134,15 +174,16 @@ class _Shell extends ConsumerWidget {
                   ],
                 ),
                 const VerticalDivider(width: 1),
-                Expanded(child: child),
+                Expanded(child: navigation),
               ],
             )
-          : child,
+          : navigation,
       bottomNavigationBar: wide
           ? null
           : NavigationBar(
               selectedIndex: index,
               onDestinationSelected: go,
+              backgroundColor: Editorial.white,
               destinations: [
                 for (var i = 0; i < names.length; i++)
                   NavigationDestination(icon: Icon(icons[i]), label: names[i]),

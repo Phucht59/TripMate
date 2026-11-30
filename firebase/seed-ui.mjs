@@ -1,6 +1,7 @@
 // Synthetic interactive seed only. Never call real auth, never clear data.
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { publishB04 } from './publish-b04.mjs';
 const projectId='demo-tripmate-foundation';
 if(process.env.TRIPMATE_RUN_KIND!=='interactive-demo' || process.env.GCLOUD_PROJECT!==projectId ||
    process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8080' || process.env.FIREBASE_AUTH_EMULATOR_HOST!=='127.0.0.1:9099') {
@@ -25,7 +26,8 @@ const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1'
 try {
   await env.withSecurityRulesDisabled(async c=>{
     const db=c.firestore();
-    for(const role of ['owner','member']) await setDoc(doc(db,`members/${ids[role]}`),{enabled:true});
+    for(const role of ['owner','member']) await setDoc(doc(db,`members/${ids[role]}`),{enabled:true, profileId: role === 'owner' ? 'mira' : 'theo'});
+    await publishB04(db);
     const ref=doc(db,'spikeTrips/trip-a');
     const old=await getDoc(ref);
     if(!old.exists()) await setDoc(ref,{ownerId:ids.owner,state:'OPEN',revision:1,title:'Synthetic city trip',lastOperationId:''});

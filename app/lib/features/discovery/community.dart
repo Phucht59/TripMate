@@ -1,0 +1,168 @@
+part of 'screens.dart';
+
+class CommunityScreen extends StatefulWidget {
+  const CommunityScreen(this.repo, {this.author, super.key});
+  final DiscoveryRepository? repo;
+  final String? author;
+
+  @override
+  State<CommunityScreen> createState() => _CommunityScreenState();
+}
+
+class _CommunityScreenState extends State<CommunityScreen> {
+  List<ContentCard> items = [];
+  Object? cursor;
+  Data? profile;
+  Object? failure;
+  bool loading = false;
+  bool profileUnavailable = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.repo != null) load();
+  }
+
+  Future<void> load({bool append = false}) async {
+    if (loading) return;
+    setState(() {
+      loading = true;
+      failure = null;
+      if (!append) {
+        items = [];
+        cursor = null;
+        profile = null;
+      }
+    });
+    final repo = widget.repo!;
+    try {
+      final author = widget.author;
+      final authorProfile = author == null ? null : await repo.profile(author);
+      final unavailable = author != null && authorProfile == null;
+      final page = unavailable
+          ? const ContentPage<ContentCard>([])
+          : await repo.posts(author: author, cursor: append ? cursor : null);
+      if (!mounted) return;
+      setState(() {
+        final byId = {
+          for (final card in [...items, ...page.items]) card.ref.id: card,
+        };
+        items = byId.values.toList();
+        cursor = page.cursor;
+        profile = authorProfile;
+        profileUnavailable = unavailable;
+      });
+    } catch (error) {
+      if (mounted) {
+        setState(() {
+          failure = error;
+          items = [];
+          cursor = null;
+        });
+      }
+    } finally {
+      if (mounted) setState(() => loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = widget.repo;
+    final author = widget.author;
+    return PageFrame(
+      maxWidth: 780,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                author == null
+                    ? 'Community'
+                    : profile?['name'] as String? ?? 'Profile',
+                key: author == null ? const ValueKey('page-Community') : null,
+                style: Theme.of(context).textTheme.displaySmall,
+              ),
+            ),
+            if (repo != null)
+              IconButton(
+                tooltip: 'Refresh feed',
+                onPressed: loading ? null : load,
+                icon: const Icon(Icons.refresh),
+              ),
+          ],
+        ),
+        if (author == null)
+          const Text(
+            'Recent stories from TripMate members.',
+            style: TextStyle(color: Editorial.quiet),
+          ),
+        if (profile != null) Text(profile!['bio'] as String),
+        const SizedBox(height: 18),
+        if (repo == null)
+          const StatePanel('Community requires fixture sign-in')
+        else if (failure != null)
+          failedContent(load, stale: failure is StaleFeed)
+        else if (loading && items.isEmpty)
+          loadingContent()
+        else if (profileUnavailable)
+          const StatePanel('Profile unavailable')
+        else ...[
+          if (items.isEmpty) const StatePanel('No published posts yet'),
+          for (final card in items) ...[
+            EditorialPanel(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    card.publishedOn,
+                    style: const TextStyle(color: Editorial.quiet),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    card.title,
+                    style: Theme.of(context).textTheme.headlineSmall,
+                  ),
+                  if (card.image != null) ...[
+                    const SizedBox(height: 10),
+                    BundledImage(card.image),
+                  ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.tonal(
+                        onPressed: () async {
+                          final changed = await openContent(
+                            context,
+                            repo,
+                            card.ref,
+                          );
+                          if (mounted && changed == true) await load();
+                        },
+                        child: Text('Read ${card.title}'),
+                      ),
+                      if (author == null)
+                        TextButton(
+                          onPressed: () =>
+                              _openProfile(context, repo, card.authorId),
+                          child: const Text('Author profile'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (loading)
+            loadingContent()
+          else if (cursor != null)
+            OutlinedButton(
+              onPressed: () => load(append: true),
+              child: const Text('Load more posts'),
+            ),
+        ],
+      ],
+    );
+  }
+}

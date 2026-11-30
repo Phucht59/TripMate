@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "synthetic": true,
+  "region": "porto-vela",
+  "checksum": "78fe5539ed63aa4122fdc849bf7c5802cd539b8f7f09c7a49408006a759d1936",
+  "sources": {
+    "editorial": {
+      "version": "1",
+      "ref": "TripMate original synthetic fixture",
+      "terms": "Original fictional content licensed for this private local demonstration",
+      "retrievedOn": "2026-11-26",
+      "status": "eligible",
+      "audience": "members",
+      "attribution": "TripMate synthetic editorial",
+      "operations": [
+        "display",
+        "store"
+      ],
+      "withdrawal": "suppress",
+      "fields": {
+        "destinations": [
+          "id",
+          "sourceId",
+          "name",
+          "area",
+          "description",
+          "image"
+        ],
+        "places": [
+          "id",
+          "sourceId",
+          "destinationId",
+          "name",
+          "category",
+          "description",
+          "image",
+          "address",
+          "coordinates",
+          "facts"
+        ],
+        "guides": [
+          "id",
+          "sourceId",
+          "destinationId",
+          "name",
+          "description",
+          "image",
+          "version",
+          "days"
+        ],
+        "profiles": [
+          "id",
+          "sourceId",
+          "name",
+          "bio"
+        ],
+        "posts": [
+          "id",
+          "sourceId",
+          "authorId",
+          "title",
+          "body",
+          "image",
+          "publishedAt",
+          "version",
+          "attachment"
+        ]
+      }
+    },
+    "waterfront": {
+      "version": "1",
+      "ref": "TripMate original synthetic fixture",
+      "terms": "Original fictional content licensed for this private local demonstration",
+      "retrievedOn": "2026-11-26",
+      "status": "eligible",
+      "audience": "members",
+      "attribution": "TripMate synthetic editorial",
+      "operations": [
+        "display",
+        "store"
+      ],
+      "withdrawal": "suppress",
+      "fields": {
+        "destinations": [
+          "id",
+          "sourceId",
+          "name",
+          "area",
+          "description",
+          "image"
+        ],
+        "places": [
+          "id",
+          "sourceId",
+          "destinationId",
+          "name",
+          "category",
+          "description",
+          "image",
+          "address",
+          "coordinates",
+          "facts"
+        ],
+        "guides": [
+          "id",
+          "sourceId",
+          "destinationId",
+          "name",
+          "description",
+          "image",
+          "version",
+          "days"
+        ],
+        "profiles": [
+          "id",
+          "sourceId",
+          "name",
+          "bio"
+        ],
+        "posts": [
+          "id",
+          "sourceId",
+          "authorId",
+          "title",
+          "body",
+          "image",
+          "publishedAt",
+          "version",
+          "attachment"
+        ]
+      }
+    }
+  },
+  "images": {
+    "harbor": "assets/b04/harbor.png",
+    "terrace": "assets/b04/terrace.png"
+  }
+}

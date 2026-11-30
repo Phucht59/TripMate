@@ -8,3 +8,4 @@ firebase/package.json -text
 firebase/package-lock.json -text
 data_pipeline/requirements.lock.txt -text
 toolchain.lock.json -text
+data/fixtures/b04/catalog.json -text

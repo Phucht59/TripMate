@@ -1,0 +1,91 @@
+
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { doc, runTransaction, Timestamp } from 'firebase/firestore';
+
+const raw = new URL('../data/staged/b04/current.json', import.meta.url);
+const allowed = { destinations: 5, places: 50, guides: 10, profiles: 5, posts: 40 };
+
+function canonical(value) {
+  if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
+  if (value && typeof value === 'object') {
+    return '{' + Object.keys(value).sort()
+      .map(key => JSON.stringify(key) + ':' + canonical(value[key])).join(',') + '}';
+  }
+  return JSON.stringify(value);
+}
+
+function immutable(writes, existing, ref, data) {
+  if (!existing.exists()) {
+    writes.push([ref, data]);
+  } else if (canonical(existing.data()) !== canonical(data)) {
+    throw new Error('An immutable B04 version changed. Publish it under a new version.');
+  }
+}
+
+export async function publishB04(db) {
+  const bytes = await readFile(raw, 'utf8');
+  if (Buffer.byteLength(bytes) > 384 * 1024) throw new Error('B04 release exceeds bounds');
+  const { releaseId, digest, ...release } = JSON.parse(bytes);
+  const serialized = bytes.slice(0, -1);
+  // Pipeline fields are sorted and canonical. Strip only the two publication fields
+  // so that the digest also preserves Python's representation of fixture numbers.
+  const signed = serialized
+    .replace('"digest":' + JSON.stringify(digest) + ',', '')
+    .replace('"releaseId":' + JSON.stringify(releaseId) + ',', '') + '\n';
+  if (release.schema !== 1 || release.synthetic !== true ||
+      !/^[a-f0-9]{64}$/.test(digest) || releaseId !== 'b04-' + digest.slice(0, 24) ||
+      createHash('sha256').update(signed).digest('hex') !== digest ||
+      Object.entries(allowed).some(([kind, cap]) => !Array.isArray(release[kind]) || release[kind].length > cap)) {
+    throw new Error('Invalid B04 publication');
+  }
+
+  const root = 'catalogReleases/' + releaseId;
+  await runTransaction(db, async transaction => {
+    const ref = path => doc(db, path);
+    const guideVersion = (id, version) => ref('guideVersions/' + id + '/versions/' + version);
+    const postVersion = ({id, version}) => ref('posts/' + id + '/versions/' + version);
+    const guarded = [
+      ...release.guides.map(({id, version}) => guideVersion(id, version)),
+      ...release.posts.flatMap(post => [ref('posts/' + post.id), postVersion(post)]),
+    ];
+    // Read all guarded records before writing. An author withdrawal during seeding
+    // forces a transaction retry and remains terminal.
+    const existing = new Map();
+    for (const document of guarded) existing.set(document.path, await transaction.get(document));
+    const writes = [];
+    for (const kind of ['destinations', 'places']) {
+      for (const {id, ...row} of release[kind]) {
+        writes.push([ref(root + '/' + kind + '/' + id), {schema: 1, ...row}]);
+      }
+    }
+    for (const {id, days, ...card} of release.guides) {
+      writes.push([ref(root + '/guides/' + id), {schema: 1, ...card}]);
+      const version = guideVersion(id, card.version);
+      immutable(writes, existing.get(version.path), version, {schema: 1, ...card, days});
+    }
+    for (const {id, name, bio} of release.profiles) {
+      writes.push([ref('profiles/' + id), {schema: 1, releaseId, name, bio, status: 'active'}]);
+    }
+    for (const post of release.posts) {
+      const {id, version, title, sourceId, authorId, body, image, publishedAt, attachment} = post;
+      const header = ref('posts/' + id);
+      const previous = existing.get(header.path);
+      if (previous.exists() && previous.data().status === 'removed') continue;
+      const content = {schema: 1, sourceId, title, body};
+      if (image) content.image = image;
+      if (attachment) content.attachment = attachment;
+      const exact = postVersion(post);
+      immutable(writes, existing.get(exact.path), exact, content);
+      writes.push([header, {
+        schema: 1, releaseId, authorId, title, version, status: 'published',
+        audience: 'members', ...(image ? {image} : {}), publishedAt: Timestamp.fromDate(new Date(publishedAt)),
+      }]);
+    }
+    writes.push([ref('catalog/current'), {
+      schema: 1, releaseId, digest, sources: release.sources, synthetic: true,
+    }]);
+    for (const [document, projection] of writes) transaction.set(document, projection);
+  });
+  return releaseId;
+}
