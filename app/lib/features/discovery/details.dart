@@ -79,6 +79,11 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               Text(data['address'] as String? ?? 'Address unavailable'),
+              if (data['freshness'] == 'stale')
+                Text(
+                  'Historical catalog record · ${data['observedOn']}. Current address and access are unverified.',
+                  style: const TextStyle(color: Editorial.quiet),
+                ),
               const SizedBox(height: 12),
               if ((data['facts'] as List? ?? const []).isNotEmpty)
                 TextButton.icon(
@@ -105,8 +110,10 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 7),
-              const Text(
-                'Preview only. Saving keeps this exact version in Saved.',
+              Text(
+                data['sourceId'] == 'tripmate-editorial'
+                    ? 'Editorial suggestions for relative days. Set your own dates and times when planning.'
+                    : 'Preview only. Saving keeps this exact version in Saved.',
               ),
               const SizedBox(height: 12),
               for (final (index, day) in (data['days'] as List).indexed) ...[
@@ -130,6 +137,8 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
               ],
             ],
             if (card.ref.kind == ContentKind.post) ...[
+              if (data['synthetic'] == true)
+                const Text('Fictional sandbox post'),
               TextButton(
                 onPressed: () =>
                     _openProfile(context, widget.repo, card.authorId),

@@ -44,6 +44,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
   Widget build(BuildContext context) {
     final repo = widget.repo;
     return PageFrame(
+      maxWidth: 1240,
       children: [
         Text(
           'Explore',
@@ -86,6 +87,8 @@ class _ExploreScreenState extends State<ExploreScreen> {
           card.category,
           card.description,
           destinations[card.data['destinationId']] ?? '',
+          ...(card.data['searchAliases'] as List? ?? const [])
+              .whereType<String>(),
         ]);
     final matches = [
       ...data.places.where(includes),
@@ -154,6 +157,13 @@ class _ExploreScreenState extends State<ExploreScreen> {
           ],
         ),
         const SizedBox(height: 14),
+        if (data.notice case final notice?) ...[
+          Semantics(
+            label: notice,
+            child: SelectableText(notice, style: theme.textTheme.bodySmall),
+          ),
+          const SizedBox(height: 12),
+        ],
         if (!active) ...[
           Text('Featured destination', style: theme.textTheme.headlineSmall),
           const SizedBox(height: 10),
@@ -280,6 +290,9 @@ class _Destination extends StatelessWidget {
             ],
           ),
         );
+        if (data['image'] == null) {
+          return SizedBox(width: double.infinity, child: details);
+        }
         return wide
             ? Row(
                 children: [

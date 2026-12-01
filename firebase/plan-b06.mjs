@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 
-export const zones = ['Etc/UTC', 'Europe/Lisbon', 'Asia/Ho_Chi_Minh', 'America/New_York'];
+export const zones = ['Etc/UTC', 'Europe/Lisbon', 'Asia/Ho_Chi_Minh', 'America/New_York', 'Asia/Singapore'];
 const modes = ['UNSCHEDULED', 'FLEXIBLE_LOCAL', 'FIXED_LOCAL', 'FIXED_INSTANT'];
 const minuteMs = 60000;
 const dayLength = 1440;

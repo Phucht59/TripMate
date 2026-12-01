@@ -1,6 +1,6 @@
 # TripMate
 
-Ứng dụng Flutter B01–B10 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển chạy trên Windows với Chrome hoặc Android Emulator, dùng Firebase Emulator, dữ liệu giả lập và ảnh đi kèm dự án.
+Ứng dụng Flutter B01–B11 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển dùng Firebase Emulator với tài khoản sandbox và hai catalog cục bộ, gồm bộ hồi quy giả lập và catalog Singapore đã rà soát.
 
 ## Chạy trên Chrome
 
@@ -14,6 +14,17 @@ if (Test-Path .\.local\activate.ps1) { . .\.local\activate.ps1 }
 Lệnh mở Auth và Firestore Emulator, nạp dữ liệu mẫu rồi mở Chrome tại `http://127.0.0.1:7357`. Chọn **Fixture owner** để thử workspace chuyến đi, **Fixture member** cho tài khoản `@theo`, **Fixture other** cho tài khoản `@jun` hoặc **Fixture outsider** để kiểm tra màn hình từ chối. Gõ `q` trong terminal Flutter để kết thúc phiên. Dữ liệu tạo trong phiên emulator là tạm thời.
 
 Nếu thiếu SDK hoặc dependencies, cần chạy Android, hoặc muốn giữ emulator qua nhiều lần mở ứng dụng, xem [hướng dẫn phát triển local](docs/development.md).
+
+## Catalog Singapore
+
+Nạp SDK cục bộ trước, rồi chạy hai lệnh từ thư mục gốc. Lệnh đầu tải bản GeoJSON chính thức trong giới hạn dung lượng và chỉ lưu các trường đã duyệt. Lệnh thứ hai kiểm tra rồi xuất bản catalog vào staging cục bộ.
+
+```powershell
+data_pipeline/.venv/Scripts/python.exe data_pipeline/acquire_b11.py
+data_pipeline/.venv/Scripts/python.exe data_pipeline/publish_b11.py
+```
+
+Phiên Chrome chọn catalog Singapore khi staging hợp lệ đã có. Khi Emulator chạy riêng, dùng `scripts/seed.ps1 -Catalog Singapore` để kích hoạt hoặc `scripts/seed.ps1 -Catalog Fixture` để chọn bộ giả lập. Tệp có địa điểm thật nằm trong thư mục Git bỏ qua. Trình duyệt chỉ đọc từ Emulator. [Nguồn, phạm vi cấp phép và thu hồi B11](docs/decisions/B11-singapore-catalog.md)
 
 ## Cấu trúc thư mục
 
@@ -34,7 +45,7 @@ Git bỏ qua `.local/`, dependencies đã cài, build, dữ liệu staging và b
 
 TripMate dùng project giả lập `demo-tripmate-foundation`. Chrome gọi Auth ở `127.0.0.1:9099` và Firestore ở `127.0.0.1:8080`. Android Emulator dùng `10.0.2.2` để tới hai cổng trên máy Windows. [Khởi tạo ứng dụng](app/lib/main.dart) · [Cấu hình Emulator](firebase/firebase.json) · [Firestore Rules](firebase/firestore.rules)
 
-Firebase Cloud, Hosting, Supabase, bản đồ, định tuyến, AI và các API bên ngoài đang tắt. Giữ bộ dữ liệu giả lập và ảnh cục bộ cho môi trường này. [Luồng dữ liệu và cấu hình](docs/development.md#firebase-và-api-bên-ngoài)
+Firebase Cloud, Hosting, Supabase, bản đồ, định tuyến, AI và các API chạy trong ứng dụng đang tắt. Nguồn Singapore được tải riêng bằng lệnh dành cho người vận hành. [Luồng dữ liệu và cấu hình](docs/development.md#firebase-và-api-bên-ngoài)
 
 ## Kiểm thử
 

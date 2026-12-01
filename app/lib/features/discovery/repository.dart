@@ -62,10 +62,11 @@ class ContentCard {
 }
 
 class Catalog {
-  const Catalog(this.destinations, this.places, this.guides);
+  const Catalog(this.destinations, this.places, this.guides, {this.notice});
   final List<Data> destinations;
   final List<ContentCard> places;
   final List<ContentCard> guides;
+  final String? notice;
 }
 
 enum TargetStatus { available, unavailable, superseded }
@@ -158,7 +159,13 @@ class FirestoreDiscovery implements DiscoveryRepository {
 
   String _release(DocumentSnapshot<Data> pointer) {
     final data = pointer.data();
-    if (data == null || data['schema'] != 1 || data['synthetic'] != true) {
+    if (data == null ||
+        data['schema'] != 1 ||
+        (data['synthetic'] != true &&
+            !(data['synthetic'] == false &&
+                data['edition'] == 'singapore-reviewed' &&
+                RegExp(r'^b11-[0-9a-f]{24}$')
+                    .hasMatch('${data['releaseId']}')))) {
       throw StateError('Catalog unavailable');
     }
     return data['releaseId'] as String;
@@ -181,7 +188,8 @@ class FirestoreDiscovery implements DiscoveryRepository {
 
   @override
   Future<Catalog> catalog() async {
-    final release = _release(await _pointer());
+    final pointer = await _pointer();
+    final release = _release(pointer);
     final destinations = await _catalog(
       release,
       'destinations',
@@ -210,6 +218,11 @@ class FirestoreDiscovery implements DiscoveryRepository {
       destinations.docs.map((doc) => {'id': doc.id, ...doc.data()}).toList(),
       places,
       guides.docs.map((doc) => _card(doc, ContentKind.guide)).toList(),
+      notice: pointer.data()?['synthetic'] == false
+          ? ((pointer.data()?['sources'] as Map)['stb-tourist-attractions']
+                    as Map)['attribution']
+                as String
+          : null,
     );
   }
 

@@ -11,7 +11,7 @@ $runId=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
 $runDir=Join-Path $EvidenceDir "foundation-$runId"
 New-Item -ItemType Directory $runDir | Out-Null
 $results=New-Object 'System.Collections.Generic.List[object]'
-$ids=@('DART_ANALYZE','DART_UNIT_WIDGET','PYTHON_FIXTURE','B04_PIPELINE_TESTS','B04_PUBLICATION','WEB_ASSETS','WEB_BUILD','FIRESTORE_RULES')
+$ids=@('DART_ANALYZE','DART_UNIT_WIDGET','PYTHON_FIXTURE','B04_PIPELINE_TESTS','B04_PUBLICATION','B11_PIPELINE_TESTS','WEB_ASSETS','WEB_BUILD','FIRESTORE_RULES')
 function Step([string]$Id,[string]$Dir,[string]$Exe,[string[]]$ArgsList) {
     Push-Location $Dir
     try {
@@ -38,9 +38,11 @@ try {
     if (Test-Path $py) {
         Step 'B04_PIPELINE_TESTS' (Join-Path $Root 'data_pipeline') $py @('-m','unittest','-v','test_b04')
         Step 'B04_PUBLICATION' (Join-Path $Root 'data_pipeline') $py @('publish_b04.py')
+        Step 'B11_PIPELINE_TESTS' (Join-Path $Root 'data_pipeline') $py @('-m','unittest','-v','test_b11')
     } else {
         $results.Add([ordered]@{id='B04_PIPELINE_TESTS';status='BLOCKED';reason='Missing pinned Python venv'})
         $results.Add([ordered]@{id='B04_PUBLICATION';status='BLOCKED';reason='Missing pinned Python venv'})
+        $results.Add([ordered]@{id='B11_PIPELINE_TESTS';status='BLOCKED';reason='Missing pinned Python venv'})
     }
     if($WithWebBuild){
         Step 'WEB_ASSETS' (Join-Path $Root 'firebase') 'node' @('prepare-web.mjs')
@@ -50,7 +52,7 @@ try {
     }
     if($WithEmulator){
         Set-DemoEnv 'canonical-ephemeral'
-        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','node --test --test-concurrency=1 tests/rules.test.mjs tests/b04.test.mjs tests/b05.test.mjs tests/b06.test.mjs tests/b07.test.mjs tests/b08.test.mjs tests/b09.test.mjs tests/b10.test.mjs')
+        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','node --test --test-concurrency=1 tests/rules.test.mjs tests/b04.test.mjs tests/b05.test.mjs tests/b06.test.mjs tests/b07.test.mjs tests/b08.test.mjs tests/b09.test.mjs tests/b10.test.mjs tests/b11.test.mjs')
     }
 } finally {
     $ErrorActionPreference=$oldPreference

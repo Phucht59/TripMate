@@ -223,29 +223,41 @@ class _ComposerState extends State<_Composer> {
       maxLines: 7,
       decoration: const InputDecoration(labelText: 'Travel story'),
     ),
-    Wrap(
-      spacing: 12,
-      runSpacing: 6,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        const Text('Bundled image'),
-        DropdownButton<String>(
-          value: image ?? '',
-          onChanged: (value) =>
-              setState(() => image = value == '' ? null : value),
-          items: const [
-            DropdownMenuItem(value: '', child: Text('Text only')),
-            DropdownMenuItem(
-              value: 'harbor',
-              child: Text('Harbor illustration'),
-            ),
-            DropdownMenuItem(
-              value: 'terrace',
-              child: Text('Terrace illustration'),
+    FutureBuilder(
+      future: catalog,
+      builder: (_, result) {
+        final loaded = result.data;
+        if (loaded == null) return const SizedBox.shrink();
+        if (loaded.notice != null) {
+          return const Text(
+            'Use fictional member stories in this text-only catalog.',
+          );
+        }
+        return Wrap(
+          spacing: 12,
+          runSpacing: 6,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            const Text('Bundled image'),
+            DropdownButton<String>(
+              value: image ?? '',
+              onChanged: (value) =>
+                  setState(() => image = value == '' ? null : value),
+              items: const [
+                DropdownMenuItem(value: '', child: Text('Text only')),
+                DropdownMenuItem(
+                  value: 'harbor',
+                  child: Text('Harbor illustration'),
+                ),
+                DropdownMenuItem(
+                  value: 'terrace',
+                  child: Text('Terrace illustration'),
+                ),
+              ],
             ),
           ],
-        ),
-      ],
+        );
+      },
     ),
     FutureBuilder(
       future: catalog,

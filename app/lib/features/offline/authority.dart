@@ -6,6 +6,8 @@ import 'package.dart';
 
 enum DownloadReview { current, stale, restricted }
 
+bool admitsPreparedCatalog(TripData? pointer) => pointer?['synthetic'] == true;
+
 typedef PreparedAuthorityStamp = ({
   TripData plan,
   String catalog,
@@ -64,7 +66,7 @@ class FirestorePreparedAuthority implements PreparedAuthority {
     }
     final pointer = (await trips.pointer.get(FirestoreTrips.server)).data();
     if (pointer == null ||
-        pointer['synthetic'] != true ||
+        !admitsPreparedCatalog(pointer) ||
         pointer['releaseId'] is! String ||
         pointer['digest'] is! String ||
         pointer['sources'] is! Map ||

@@ -148,6 +148,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   Text(
                     [
                       if (card.data['authorName'] case final String name) name,
+                      if (card.data['synthetic'] == true)
+                        'Fictional sandbox post',
                       card.publishedOn,
                     ].join(' · '),
                     style: const TextStyle(color: Editorial.quiet),

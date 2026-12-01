@@ -4,6 +4,7 @@ import { collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverT
 import { applyEdits, checkEnvelope, EditRejected, requireEdit } from './plan-b06.mjs';
 import { processSocial } from './publish-b09.mjs';
 import { processShare, projectViewerItinerary } from './share-b10.mjs';
+import { admittedCatalog } from './catalog-mode.mjs';
 
 const projectId = 'demo-tripmate-foundation';
 const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
@@ -50,7 +51,7 @@ export async function processEdit(db, editRef) {
       if (ids.length) {
         requireEdit(ids.every(id => typeof id === 'string' && placePattern.test(id)), 'source-unavailable');
         const catalog = (await tx.get(doc(db, 'catalog', 'current'))).data();
-        requireEdit(catalog?.synthetic === true && typeof catalog.releaseId === 'string', 'source-unavailable');
+        requireEdit(admittedCatalog(catalog) && typeof catalog.releaseId === 'string', 'source-unavailable');
         for (const id of ids) {
           const place = (await tx.get(doc(db, 'catalogReleases', catalog.releaseId, 'places', id))).data();
           if (catalog.durableTripPlaces?.[place?.sourceId] === true) places.set(id, place);

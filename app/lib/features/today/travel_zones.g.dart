@@ -346,4 +346,7 @@ const travelZoneTransitions = <String, List<(int, int)>>{
     (69002340, -240),
     (69345000, -300),
   ],
+  'Asia/Singapore': [
+    (25771680, 480),
+  ],
 };

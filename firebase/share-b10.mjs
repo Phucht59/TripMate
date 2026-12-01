@@ -1,6 +1,7 @@
 import { doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { editDigest, EditRejected, fields, requireEdit, zones } from './plan-b06.mjs';
 import { checkPublishingEnvironment } from './publish-b09.mjs';
+import { admittedCatalog } from './catalog-mode.mjs';
 
 const key = /^[A-Za-z0-9]{20}$/;
 const slug = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -19,7 +20,7 @@ export function grantStatus(grant, now) {
 }
 
 export function safeViewerItinerary(meta, plan, catalog, destination, places) {
-  if (catalog?.synthetic !== true || !matches(slug, catalog.releaseId) ||
+  if (!admittedCatalog(catalog) || !matches(slug, catalog.releaseId) ||
       !text(catalog.digest, 128) || !catalog.viewerSources?.[destination?.sourceId]?.destination ||
       !text(destination.name, 160) || !zones.includes(meta.zone) ||
       !integer(meta.revision, 1, 2147483647) ||

@@ -187,7 +187,7 @@ service cloud.firestore {
         issuedAt <= request.time + duration.value(2, 'm');
     }
     function validTripDates(meta) {
-      return meta.zone in ['Etc/UTC', 'Europe/Lisbon', 'Asia/Ho_Chi_Minh', 'America/New_York'] &&
+      return meta.zone in ['Etc/UTC', 'Europe/Lisbon', 'Asia/Ho_Chi_Minh', 'America/New_York', 'Asia/Singapore'] &&
         (meta.startDay == null ||
          (meta.startDay is int && meta.startDay >= 18262 && meta.startDay <= 47475));
     }

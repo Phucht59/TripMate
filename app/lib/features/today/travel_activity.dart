@@ -146,6 +146,10 @@ class _TravelPlaceState extends State<_TravelPlace> {
           const SizedBox(height: 8),
           Text(card.title, style: Theme.of(context).textTheme.titleSmall),
           Text(address ?? 'Address unavailable'),
+          if (card.data['freshness'] == 'stale')
+            Text(
+              'Historical catalog record · ${card.data['observedOn']}. Current address and access are unverified.',
+            ),
           Text(
             source == null
                 ? (widget.prepared

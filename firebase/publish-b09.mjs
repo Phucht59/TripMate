@@ -1,5 +1,6 @@
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore';
 import { editDigest, EditRejected, fields, normalizePlan, requireEdit } from './plan-b06.mjs';
+import { admittedCatalog } from './catalog-mode.mjs';
 
 const project = 'demo-tripmate-foundation';
 const id = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -68,7 +69,8 @@ async function projection(read, uid, draft, target) {
   const member = await read('members/' + uid);
   requireEdit(member?.enabled === true && matches(id, member.profileId), 'denied');
   const catalog = await read('catalog/current');
-  requireEdit(catalog?.synthetic === true && matches(id, catalog.releaseId), 'source-unavailable');
+  requireEdit(admittedCatalog(catalog) && matches(id, catalog.releaseId), 'source-unavailable');
+  requireEdit(catalog.synthetic || draft.image == null, 'source-unavailable');
   const root = 'catalogReleases/' + catalog.releaseId;
   const profile = await read('profiles/' + member.profileId);
   requireEdit(profile?.status === 'active' && profile.releaseId === catalog.releaseId &&
@@ -207,6 +209,7 @@ export async function processSocial(db, ref) {
       requireEdit(!(await tx.get(versionRef)).exists() && !(await tx.get(origin)).exists() &&
         (!templateRef || !(await tx.get(templateRef)).exists()), 'conflict');
       tx.set(post, {schema: 1, authorId, authorName, title, version, releaseId, status: 'published', audience: 'members',
+        ...(releaseId.startsWith('b11-') ? {synthetic:true} : {}),
         publishedAt: previous?.publishedAt ?? serverTimestamp(), ...(image === null ? {} : {image}),
         ...(template ? {templateKey: template.key} : {})});
       if (!previous) tx.set(doc(db, 'socialOwners', target), {uid});

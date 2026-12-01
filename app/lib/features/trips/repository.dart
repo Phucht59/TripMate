@@ -11,6 +11,7 @@ const zones = [
   'Europe/Lisbon',
   'Asia/Ho_Chi_Minh',
   'America/New_York',
+  'Asia/Singapore',
 ];
 const earliestTripDay = 18262;
 const latestTripStartDay = 47475;

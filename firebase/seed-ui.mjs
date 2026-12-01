@@ -1,13 +1,22 @@
-// Synthetic interactive seed only. Never call real auth, never clear data.
+// Interactive demo identities and reviewed local catalog only.
+import { stat } from 'node:fs/promises';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, writeBatch } from 'firebase/firestore';
 import { publishB04 } from './publish-b04.mjs';
+import { publishB11, singaporeRelease } from './publish-b11.mjs';
 const projectId='demo-tripmate-foundation';
 if(process.env.TRIPMATE_RUN_KIND!=='interactive-demo' || process.env.GCLOUD_PROJECT!==projectId ||
    process.env.FIRESTORE_EMULATOR_HOST!=='127.0.0.1:8080' || process.env.FIREBASE_AUTH_EMULATOR_HOST!=='127.0.0.1:9099') {
   throw new Error('Use scripts/seed.ps1 against local interactive demo only.');
 }
 const password='TripMateFixtureOnly-2026'; // public synthetic credential; never reuse.
+const requested = process.env.TRIPMATE_CATALOG ?? 'Auto';
+if (!['Auto','Fixture','Singapore'].includes(requested)) throw new Error('Unknown catalog selection');
+const staged = await stat(singaporeRelease).then(file => file.isFile(), error => {
+  if (error.code !== 'ENOENT') throw error;
+  return false;
+});
+const real = requested === 'Singapore' || (requested === 'Auto' && staged);
 async function auth(action,email) {
   const r=await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:${action}?key=demo-key`,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true}),signal:AbortSignal.timeout(10000)
@@ -33,11 +42,12 @@ try {
       batch.set(doc(db,'shareRecipients',profileId),{uid:ids[role]});
     }
     await batch.commit();
-    await publishB04(db);
+    const release = await (real ? publishB11(db) : publishB04(db));
+    console.log('Local catalog activated:', release);
     const ref=doc(db,'spikeTrips/trip-a');
     const old=await getDoc(ref);
     if(!old.exists()) await setDoc(ref,{ownerId:ids.owner,state:'OPEN',revision:1,title:'Synthetic city trip',lastOperationId:''});
     else if(old.data().ownerId!==ids.owner) throw new Error('Fixture identity mismatch; stop and start fresh interactive emulator.');
   });
-  console.log('Seeded fictional owner/member/outsider. No tokens or user IDs printed.');
+  console.log('Seeded fictional sandbox identities. No tokens or user IDs printed.');
 } finally {await env.cleanup();}
