@@ -1,8 +1,12 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/design.dart';
+import '../social/composer.dart';
+import '../social/repository.dart';
 import '../trips/creation.dart';
 import '../trips/editor_panels.dart';
+import '../trips/repository.dart';
 import 'repository.dart';
 import 'views.dart';
 

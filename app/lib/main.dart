@@ -15,6 +15,7 @@ import 'features/offline/package.dart';
 import 'features/offline/platform.dart';
 import 'features/offline/service.dart';
 import 'features/offline/status.dart';
+import 'features/social/repository.dart';
 import 'features/trips/edit_repository.dart';
 import 'features/trips/repository.dart';
 
@@ -307,6 +308,9 @@ class _GateState extends State<_Gate> with WidgetsBindingObserver {
             FirestoreTripEdits(onlineTrips.db, onlineTrips.uid),
           ),
           preparedAccessProvider.overrideWithValue(access),
+          socialProvider.overrideWithValue(
+            FirestoreSocial(onlineTrips.db, onlineTrips.uid),
+          ),
         ],
         child: TripMateShellApp(onSignOut: signOut),
       );

@@ -120,7 +120,9 @@ class _SourceReviewState extends State<_SourceReview> {
               const SizedBox(height: 18),
               for (final (index, day) in value.days.indexed) ...[
                 Text(
-                  'Day ${index + 1} · ${day['label']}',
+                  day['label'] == 'Day ${index + 1}'
+                      ? 'Day ${index + 1}'
+                      : 'Day ${index + 1} · ${day['label']}',
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 for (final stop in day['stops'] as List)

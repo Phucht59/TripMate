@@ -6,6 +6,8 @@ import '../../app/design.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
 import '../offline/status.dart';
+import '../social/composer.dart';
+import '../social/repository.dart';
 import '../today/travel_activity.dart';
 import '../today/travel_day.dart';
 import 'calendar.dart';
@@ -250,6 +252,8 @@ class _TripDetailState extends ConsumerState<TripDetail>
   Widget build(BuildContext context) {
     final prepared = ref.watch(preparedAccessProvider);
     final offline = prepared?.offline == true;
+    final social = ref.watch(socialProvider);
+    final discovery = ref.watch(discoveryProvider);
     if (offline) ref.listen(tripRefreshProvider, (_, _) => refresh());
     return PageFrame(
       maxWidth: 1400,
@@ -350,6 +354,28 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   style: const TextStyle(color: Editorial.quiet),
                 ),
               ],
+              if (!offline &&
+                  draft == null &&
+                  pending == null &&
+                  social != null &&
+                  discovery != null &&
+                  widget.repo != null)
+                TextButton.icon(
+                  icon: const Icon(Icons.edit_note),
+                  label: const Text('Create travel story'),
+                  onPressed: () async {
+                    final result = await composePost(
+                      context,
+                      social,
+                      discovery,
+                      widget.repo!,
+                      source: confirmed,
+                    );
+                    if (mounted && result == true) {
+                      ref.read(socialRefreshProvider.notifier).changed();
+                    }
+                  },
+                ),
               if (planning) ...[
                 const SizedBox(height: 12),
                 editStatus(confirmed),

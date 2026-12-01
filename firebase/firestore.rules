@@ -106,6 +106,7 @@ service cloud.firestore {
       allow list: if member() && bounded() && published(resource.data);
       // The only B04 publication mutation is an irreversible author withdrawal.
       allow update: if member() && published(resource.data) &&
+        !post.matches('^story-[a-z0-9]{20}$') &&
         get(/databases/$(database)/documents/members/$(request.auth.uid)).data.profileId == resource.data.authorId &&
         request.resource.data.status == 'removed' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
@@ -287,6 +288,57 @@ service cloud.firestore {
         request.resource.data.digest is string && request.resource.data.digest.matches('^[a-f0-9]{64}$') &&
         request.resource.data.changes is list && request.resource.data.changes.size() > 0 &&
         request.resource.data.changes.size() <= 50;
+    }
+    function validSocialDraft(draft) {
+      return draft.keys().hasAll(['post','base','title','body','image','attachment','trip']) &&
+        draft.keys().hasOnly(['post','base','title','body','image','attachment','trip']) &&
+        ((draft.post == null && draft.base == null) ||
+          (validId(draft.post) && validSocialVersion(draft.base))) &&
+        validTitle(draft.title) && draft.body is string && draft.body.size() > 0 &&
+        draft.body.size() <= 1800 && draft.image in [null, 'harbor', 'terrace'] &&
+        (draft.attachment == null ||
+          (draft.attachment is map && draft.attachment.keys().hasOnly(['kind','id','version']) &&
+           validId(draft.attachment.id) &&
+           ((draft.attachment.kind == 'place' && draft.attachment.version == '') ||
+            (draft.attachment.kind == 'guide' && validSocialVersion(draft.attachment.version))))) &&
+        (draft.trip == null ||
+          (draft.trip is map && draft.trip.keys().hasOnly(['id','revision','items']) &&
+           tripIdValid(draft.trip.id) && draft.trip.revision is int && draft.trip.revision > 0 &&
+           draft.trip.items is list && draft.trip.items.size() > 0 && draft.trip.items.size() <= 12));
+    }
+    function validSocialVersion(version) {
+      return version is string && version.matches('^v[1-9][0-9]{0,5}$');
+    }
+    match /users/{uid}/socialIntents/{op} {
+      allow get: if member() && request.auth.uid == uid;
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) &&
+        request.resource.data.keys().hasAll(['status', 'kind', 'issuedAt', 'payload']) &&
+        request.resource.data.keys().hasOnly(['status', 'kind', 'issuedAt', 'payload']) &&
+        request.resource.data.status == 'pending' &&
+        request.resource.data.kind in ['preview', 'publish', 'remove', 'cancel'] &&
+        request.resource.data.issuedAt is int && request.resource.data.payload is map &&
+        ((request.resource.data.kind == 'preview' && validSocialDraft(request.resource.data.payload)) ||
+         (request.resource.data.kind == 'publish' &&
+          request.resource.data.payload.keys().hasOnly(['preview','digest','audience']) &&
+          tripIdValid(request.resource.data.payload.preview) &&
+          request.resource.data.payload.digest is string &&
+          request.resource.data.payload.digest.matches('^[a-f0-9]{64}$') &&
+          request.resource.data.payload.audience == 'members') ||
+         (request.resource.data.kind == 'remove' &&
+          request.resource.data.payload.keys().hasOnly(['post','base']) &&
+          validId(request.resource.data.payload.post) &&
+          validSocialVersion(request.resource.data.payload.base)) ||
+         (request.resource.data.kind == 'cancel' &&
+          request.resource.data.payload.keys().hasOnly(['preview','digest']) &&
+          tripIdValid(request.resource.data.payload.preview) &&
+          request.resource.data.payload.digest is string &&
+          request.resource.data.payload.digest.matches('^[a-f0-9]{64}$')));
+    }
+    match /users/{uid}/socialReceipts/{op} {
+      allow get: if member() && request.auth.uid == uid;
+    }
+    match /users/{uid}/postOrigins/{post}/versions/{version} {
+      allow get: if member() && request.auth.uid == uid;
     }
     match /{document=**} { allow read, write: if false; }
   }

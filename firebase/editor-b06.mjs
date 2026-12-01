@@ -2,6 +2,7 @@ import { pathToFileURL } from 'node:url';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
 import { applyEdits, checkEnvelope, EditRejected, requireEdit } from './plan-b06.mjs';
+import { processSocial } from './publish-b09.mjs';
 
 const projectId = 'demo-tripmate-foundation';
 const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
@@ -93,18 +94,17 @@ async function worker() {
   try {
     await env.withSecurityRulesDisabled(async context => {
       const db = context.firestore();
-      const pending = query(collectionGroup(db, 'editIntents'), where('status', '==', 'pending'), limit(12));
       const queued = new Set();
       let tail = Promise.resolve();
-      function enqueue(ref) {
+      function enqueue(ref, processRequest) {
         if (queued.has(ref.path)) return;
         queued.add(ref.path);
         tail = tail.then(async () => {
           try {
-            await processEdit(db, ref);
+            await processRequest(db, ref);
           } catch {
             // Leave the intent pending if the emulator is temporarily unavailable.
-            if (!stopping) setTimeout(() => enqueue(ref), 2000);
+            if (!stopping) setTimeout(() => enqueue(ref, processRequest), 2000);
           } finally {
             queued.delete(ref.path);
           }
@@ -112,12 +112,16 @@ async function worker() {
       }
       let stopping = false;
       await new Promise((resolve, reject) => {
-        const unsubscribe = onSnapshot(pending, snapshot => {
-          for (const entry of snapshot.docs) enqueue(entry.ref);
-        }, reject);
+        const unsubscribe = [['editIntents', processEdit], ['socialIntents', processSocial]]
+          .map(([group, processRequest]) => {
+            const pending = query(collectionGroup(db, group), where('status', '==', 'pending'), limit(12));
+            return onSnapshot(pending, snapshot => {
+              for (const entry of snapshot.docs) enqueue(entry.ref, processRequest);
+            }, reject);
+          });
         for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
           stopping = true;
-          unsubscribe();
+          unsubscribe.forEach(stop => stop());
           resolve();
         });
       });

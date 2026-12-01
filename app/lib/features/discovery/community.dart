@@ -1,19 +1,20 @@
 part of 'screens.dart';
 
-class CommunityScreen extends StatefulWidget {
+class CommunityScreen extends ConsumerStatefulWidget {
   const CommunityScreen(this.repo, {this.author, super.key});
   final DiscoveryRepository? repo;
   final String? author;
 
   @override
-  State<CommunityScreen> createState() => _CommunityScreenState();
+  ConsumerState<CommunityScreen> createState() => _CommunityScreenState();
 }
 
-class _CommunityScreenState extends State<CommunityScreen> {
+class _CommunityScreenState extends ConsumerState<CommunityScreen> {
   List<ContentCard> items = [];
   Object? cursor;
   Data? profile;
   Object? failure;
+  bool refreshQueued = false;
   bool loading = false;
   bool profileUnavailable = false;
 
@@ -24,7 +25,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
   }
 
   Future<void> load({bool append = false}) async {
-    if (loading) return;
+    if (loading) {
+      refreshQueued = refreshQueued || !append;
+      return;
+    }
     setState(() {
       loading = true;
       failure = null;
@@ -61,7 +65,13 @@ class _CommunityScreenState extends State<CommunityScreen> {
         });
       }
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+        if (refreshQueued) {
+          refreshQueued = false;
+          await load();
+        }
+      }
     }
   }
 
@@ -69,6 +79,9 @@ class _CommunityScreenState extends State<CommunityScreen> {
   Widget build(BuildContext context) {
     final repo = widget.repo;
     final author = widget.author;
+    final social = ref.watch(socialProvider);
+    final trips = ref.watch(tripsProvider);
+    ref.listen(socialRefreshProvider, (_, _) => load());
     return PageFrame(
       maxWidth: 780,
       children: [
@@ -88,6 +101,25 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 tooltip: 'Refresh feed',
                 onPressed: loading ? null : load,
                 icon: const Icon(Icons.refresh),
+              ),
+            if (author == null &&
+                repo != null &&
+                trips != null &&
+                social != null)
+              FilledButton.icon(
+                onPressed: () async {
+                  final changed = await composePost(
+                    context,
+                    social,
+                    repo,
+                    trips,
+                  );
+                  if (mounted && changed == true) {
+                    ref.read(socialRefreshProvider.notifier).changed();
+                  }
+                },
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('New story'),
               ),
           ],
         ),
@@ -114,7 +146,10 @@ class _CommunityScreenState extends State<CommunityScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    card.publishedOn,
+                    [
+                      if (card.data['authorName'] case final String name) name,
+                      card.publishedOn,
+                    ].join(' · '),
                     style: const TextStyle(color: Editorial.quiet),
                   ),
                   const SizedBox(height: 7),

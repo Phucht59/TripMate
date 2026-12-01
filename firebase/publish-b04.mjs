@@ -92,6 +92,12 @@ export async function publishB04(db) {
     }
     writes.push([ref('catalog/current'), {
       schema: 1, releaseId, digest, sources: release.sources, synthetic: true,
+      communitySources: Object.fromEntries(Object.entries(release.sourcePolicies)
+        .filter(([, policy]) => policy.status === 'eligible' && policy.communityPublish === true)
+        .map(([id, policy]) => [id, {
+          place: ['id', 'name', 'category'].every(field => policy.fields.places?.includes(field)),
+          guide: ['id', 'name', 'version'].every(field => policy.fields.guides?.includes(field)),
+        }])),
       durableTripPlaces: Object.fromEntries(Object.entries(release.sourcePolicies)
         .filter(([, policy]) => policy.status === 'eligible' && policy.privateTripCopy === 'durable-v1' &&
           ['id', 'name'].every(field => policy.fields.places?.includes(field)))

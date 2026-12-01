@@ -1,19 +1,20 @@
 part of 'screens.dart';
 
-class _ContentDetail extends StatefulWidget {
+class _ContentDetail extends ConsumerStatefulWidget {
   const _ContentDetail(this.repo, this.reference);
   final DiscoveryRepository repo;
   final ContentRef reference;
 
   @override
-  State<_ContentDetail> createState() => _ContentDetailState();
+  ConsumerState<_ContentDetail> createState() => _ContentDetailState();
 }
 
-class _ContentDetailState extends State<_ContentDetail> {
+class _ContentDetailState extends ConsumerState<_ContentDetail> {
   DateTime reviewDate = DateTime.now();
   late Future<TargetResult> target = widget.repo.resolve(widget.reference);
-  void refresh() =>
-      setState(() => target = widget.repo.resolve(widget.reference));
+  void refresh() => setState(() {
+    target = widget.repo.resolve(widget.reference);
+  });
 
   @override
   Widget build(BuildContext context) => PageFrame(
@@ -155,6 +156,7 @@ class _ContentDetailState extends State<_ContentDetail> {
                         ContentRef.fromAttachment(
                           attachment.cast<String, dynamic>(),
                         ),
+                        actionable: true,
                       ),
                     ],
                   ),
@@ -162,17 +164,58 @@ class _ContentDetailState extends State<_ContentDetail> {
               ],
               if (data['templateKey'] case final String templateKey)
                 TripSourceAction(templateKey, template: true),
-              if (card.authorId == widget.repo.profileId)
-                TextButton(
-                  onPressed: () => _withdraw(card.ref.id),
-                  child: const Text('Remove post'),
-                ),
+              if (card.authorId == widget.repo.profileId) ...[
+                if (card.ref.id.startsWith('story-'))
+                  authorActions(card)
+                else
+                  TextButton(
+                    onPressed: () => _withdraw(card.ref.id),
+                    child: const Text('Remove post'),
+                  ),
+              ],
             ],
           ],
         );
       }),
     ],
   );
+
+  Widget authorActions(ContentCard card) {
+    final social = ref.watch(socialProvider);
+    final trips = ref.watch(tripsProvider);
+    if (social == null || trips == null) return const SizedBox.shrink();
+    return Wrap(
+      spacing: 10,
+      children: [
+        TextButton(
+          onPressed: () async {
+            final changed = await composePost(
+              context,
+              social,
+              widget.repo,
+              trips,
+              existing: card,
+            );
+            if (mounted && changed == true) {
+              ref.read(socialRefreshProvider.notifier).changed();
+              refresh();
+            }
+          },
+          child: const Text('Edit post'),
+        ),
+        TextButton(
+          onPressed: () async {
+            final removed = await removePublishedPost(context, social, card);
+            if (mounted && removed == true) {
+              ref.read(socialRefreshProvider.notifier).changed();
+              Navigator.of(context).pop(true);
+            }
+          },
+          child: const Text('Remove post'),
+        ),
+      ],
+    );
+  }
 
   Future<void> selectReviewDate() async {
     final selected = await showDatePicker(
@@ -247,9 +290,10 @@ class _Fact extends StatelessWidget {
 }
 
 class _ReferenceRow extends StatefulWidget {
-  const _ReferenceRow(this.repo, this.reference);
+  const _ReferenceRow(this.repo, this.reference, {this.actionable = false});
   final DiscoveryRepository repo;
   final ContentRef reference;
+  final bool actionable;
 
   @override
   State<_ReferenceRow> createState() => _ReferenceRowState();
@@ -261,15 +305,32 @@ class _ReferenceRowState extends State<_ReferenceRow> {
   @override
   Widget build(BuildContext context) => loadContent(
     target,
-    () => setState(() => target = widget.repo.resolve(widget.reference)),
+    () => setState(() {
+      target = widget.repo.resolve(widget.reference);
+    }),
     (result) => result.status == TargetStatus.available
-        ? TextButton(
-            onPressed: () =>
-                openContent(context, widget.repo, widget.reference),
-            child: Text(
-              '${widget.reference.kind.label} · ${result.card!.title}'
-              '${widget.reference.version.isEmpty ? '' : ' · ${widget.reference.version}'}',
-            ),
+        ? Row(
+            children: [
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton(
+                    onPressed: () =>
+                        openContent(context, widget.repo, widget.reference),
+                    child: Text(
+                      '${widget.reference.kind.label} · ${result.card!.title}'
+                      '${widget.reference.version.isEmpty ? '' : ' · ${widget.reference.version}'}',
+                    ),
+                  ),
+                ),
+              ),
+              if (widget.actionable &&
+                  widget.reference.kind == ContentKind.place)
+                AddPlaceToTrip((
+                  id: widget.reference.id,
+                  title: result.card!.title,
+                )),
+            ],
           )
         : result.status == TargetStatus.superseded
         ? TextButton(
@@ -306,8 +367,9 @@ class _SaveButtonState extends State<_SaveButton> {
       }
       if (snapshot.hasError) {
         return TextButton(
-          onPressed: () =>
-              setState(() => saved = widget.repo.isSaved(widget.reference)),
+          onPressed: () => setState(() {
+            saved = widget.repo.isSaved(widget.reference);
+          }),
           child: const Text('Retry Saved check'),
         );
       }
@@ -330,7 +392,11 @@ class _SaveButtonState extends State<_SaveButton> {
     setState(() => pending = true);
     try {
       await widget.repo.setSaved(widget.reference, value);
-      if (mounted) setState(() => saved = Future.value(value));
+      if (mounted) {
+        setState(() {
+          saved = Future.value(value);
+        });
+      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
