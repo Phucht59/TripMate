@@ -10,9 +10,10 @@ import 'app/session.dart';
 // Change only as part of the documented, explicitly approved B13B admission.
 const ReviewedSandbox? _admittedSandbox = null;
 
-Future<void> main() async {
+Future<void> main() => startCloudSandbox(_admittedSandbox);
+
+Future<void> startCloudSandbox(ReviewedSandbox? admission) async {
   WidgetsFlutterBinding.ensureInitialized();
-  final admission = _admittedSandbox;
   if (admission == null ||
       !const bool.fromEnvironment('TRIPMATE_SANDBOX_WEB_PROFILE')) {
     blocked('Cloud sandbox admission is closed.');

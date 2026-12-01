@@ -1,0 +1,64 @@
+{
+  "schema": "tripmate.b13e.gate-b.live/v1",
+  "ownerReference": null,
+  "runId": null,
+  "operatorReference": null,
+  "day": null,
+  "plan": "Spark",
+  "target": {
+    "project": "tripmate-518b6",
+    "projectNumber": "250622662177",
+    "database": "projects/tripmate-518b6/databases/(default)",
+    "webAppId": "1:250622662177:web:2018aaed388e80f719f560",
+    "region": "nam5"
+  },
+  "approvalScopes": {
+    "seed": false,
+    "activate-membership": false,
+    "open-admission": false,
+    "rest-smoke": false,
+    "flutter-smoke": false,
+    "revoke": false,
+    "remove-projection": false,
+    "restore-stale-projection": false,
+    "close-admission": false,
+    "cleanup": false
+  },
+  "approvedPolicy": "verified-d09-headroom/v1",
+  "syntheticUids": {
+    "owner": "VDu6SXRJlrd9gU0PyovjnkAgHLA3",
+    "viewer": "1LW2EuEPZpfmwWOlwqC8rb4PuPt1",
+    "outsider": "eIIA1jffxJRag6IJThZxsXH1UPC3"
+  },
+  "review": "B13C-tripmate-518b6-shared-rename-v1",
+  "artifactHashes": {
+    "firestore.rules": "b3da66de802da666afff558b01d02db71e892f138bd2964c2dc3d552903f01ba",
+    "firestore.indexes.json": "7ed45ad4ecc128eb45a5a9f25896764d185b1174d8d76f10a7ca6752edcb119c",
+    "deny-all.rules": "0ac74054628e6fd0739dab385c6745cd905eb242c371723bb09a5e00acf9b8d0",
+    "firebase.json": "e817f89d2f9776ba460ec062be7d40f827b8f910d740cff2522b72232f1cdf5a",
+    "pilot.mjs": "9934a2dfe5216814a300c4a44f4a55d8435a6f7a5092607088ce8fafccd4fc03",
+    "smoke.mjs": "ef1c551c6fbdf84bec06ee9f9fec9e22ff1ae65ac8a902cd2ece4b70939461c4"
+  },
+  "datasetSha256": null,
+  "envelopeSha256": "8094d3540f55624e87cd02c09bd4f71edc8e64eceb4c10141fc798a50c0d5329",
+  "deployedRules": {
+    "name": "projects/tripmate-518b6/releases/cloud.firestore",
+    "ruleset": "projects/tripmate-518b6/rulesets/e85fada7-1d2f-443e-aba6-8e7347ee0c5b",
+    "sha256": "b3da66de802da666afff558b01d02db71e892f138bd2964c2dc3d552903f01ba"
+  },
+  "readyIndexes": [
+    "projects/tripmate-518b6/databases/(default)/collectionGroups/tripMeta/indexes/CICAgOjXh4EK",
+    "projects/tripmate-518b6/databases/(default)/collectionGroups/recoveryJournal/indexes/CICAgJiUpoMK"
+  ],
+  "webOptionsSha256": null,
+  "flutterBuildSha256": null,
+  "controlsSha256": null,
+  "evidenceSha256": null,
+  "windowUtc": {
+    "start": null,
+    "restExpiry": null,
+    "resetBy": null,
+    "flutterExpiry": null,
+    "cleanupBy": null
+  }
+}

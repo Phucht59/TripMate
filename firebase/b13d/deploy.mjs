@@ -3,6 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
+import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { accounts, database, paths, project, projectNumber, sha256 } from '../b13c/pilot.mjs';
 import { checkImpact, configPath, d09Measurement, deployConfiguration, GateError, inventoryQuery,
@@ -23,7 +24,7 @@ const lockHash = '6ec4f912d37e9c1ca324de185a1898b968022807648ee905ef29833c730507
 const base = '4b63cedb8f82afacc83179cbea41a24dbba5b121';
 const haveNoPage = response => !response.nextPageToken && !(response.unreachable ?? []).length;
 
-async function cliSession() {
+export async function cliSession() {
   for (const name of ['GOOGLE_APPLICATION_CREDENTIALS', 'FIREBASE_TOKEN', 'GOOGLE_OAUTH_ACCESS_TOKEN',
     'GCLOUD_PROJECT', 'GOOGLE_CLOUD_PROJECT', 'FIRESTORE_EMULATOR_HOST', 'FIREBASE_AUTH_EMULATOR_HOST']) {
     requireCheck(!process.env[name], 'UNEXPECTED_AUTH_OR_PROJECT_ENVIRONMENT');
@@ -41,7 +42,7 @@ async function cliSession() {
   return {email:account.user.email, token};
 }
 
-function cloud(session, bundle) {
+export function cloud(session, bundle) {
   async function request(host, path, label, {method = 'GET', body, query, expected = 200, anonymous = false} = {}) {
     const url = new URL(`https://${host}${path}`);
     for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
@@ -181,7 +182,7 @@ function cloud(session, bundle) {
     const users = census.users ?? [];
     const signedInOrUnknown = users.filter(user =>
       user.lastLoginAt != null && user.lastLoginAt !== '0' && user.lastLoginAt !== 0).length;
-    const authMatches = users.length === 3 && signedInOrUnknown === 0 && Object.values(accounts).every(expected =>
+    const authMatches = users.length === 3 && Object.values(accounts).every(expected =>
       users.some(user => user.localId === expected.uid && user.email === expected.email && !user.disabled));
     const webApps = web.apps ?? [], channelList = channels.channels ?? [];
     const registered = webApps.length === 1 && webApps[0].appId === webAppId && webApps[0].projectId === project &&
@@ -194,10 +195,11 @@ function cloud(session, bundle) {
       syntheticAccounts:users.length, signedInOrUnknown};
   }
 
-  async function inspect() {
+  async function inspect({requireAdmissionAbsent = true} = {}) {
     const [p, dbs, billingState, grants, apps, inv, idx, active, checkedAccess, compiled, ...services] = await Promise.all([
       request(firebase, appsPath, 'PROJECT'), request(firestore, `${projectPath}/databases`, 'DATABASES'),
-      billing(), iamState(), appState(), inventory(), indexes(), currentRules(), access(),
+      billing(), iamState(), appState(), inventory(), indexes(), currentRules(),
+      requireAdmissionAbsent ? access() : Promise.resolve({}),
       query(rules, `${projectPath}:test`, 'RULES_COMPILE', {source}),
       ...[firestore, rules].map(name => request('serviceusage.googleapis.com',
         `/v1/projects/${projectNumber}/services/${name}`, 'SERVICE_STATUS')),
@@ -210,11 +212,14 @@ function cloud(session, bundle) {
       db.pointInTimeRecoveryEnablement === 'POINT_IN_TIME_RECOVERY_DISABLED',
     billing:{enabled:billingState.enabled, linked:billingState.linked, projectMatches:billingState.project === project},
     apisEnabled:services.every(service => service.state === 'ENABLED'), iamMatches:grants.matches, iam:grants,
-    noLiveApps:apps.matches, apps, inventory:inv, indexes:idx, rules:active, ...checkedAccess,
+    noLiveApps:apps.matches && apps.signedInOrUnknown === 0, apps, inventory:inv, indexes:idx, rules:active, ...checkedAccess,
     rulesCompiles:!(compiled.issues ?? []).some(issue => issue.severity === 'ERROR')};
   }
 
   return {inspect, indexes, release, rulesetHash, assertRelease, billingUnlinked,
+    webOptions:() => request(firebase, `${appsPath}/webApps/${webAppId}/config`, 'WEB_OPTIONS'),
+    monitor:(filter, start, end) => request('monitoring.googleapis.com', `/v3/projects/${project}/timeSeries`,
+      'MONITORING', {query:{filter, 'interval.startTime':start, 'interval.endTime':end, view:'FULL', pageSize:1000}}),
     wait:() => wait(15_000),
     createIndex:index => query(firestore, `${indexRoot}/${index.collectionGroup}/indexes`, 'INDEX_CREATE',
       {fields:index.fields, queryScope:index.queryScope}),
@@ -292,7 +297,9 @@ async function main() {
   }
 }
 
-main().catch(error => {
-  console.error(error instanceof GateError ? error.code : 'UNVERIFIED_LOCAL_FAILURE');
-  process.exitCode = 1;
-});
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch(error => {
+    console.error(error instanceof GateError ? error.code : 'UNVERIFIED_LOCAL_FAILURE');
+    process.exitCode = 1;
+  });
+}

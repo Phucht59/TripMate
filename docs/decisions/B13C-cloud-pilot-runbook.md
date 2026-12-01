@@ -67,6 +67,8 @@ Dòng cuối dành cho lần triển khai đã có phê duyệt Gate A hợp l�
 
 ## Gate B — Checklist vận hành live
 
+Hồ sơ B13E đưa vào guard live, ngân sách, build cô lập và quy trình phục hồi. Dùng [runbook B13E](B13E-live-pilot-runbook.md) để đối chiếu approval Gate B sau Gate A. Các bước B13C dưới đây ghi lại hợp đồng thử nghiệm ban đầu.
+
 Gate B chờ phê duyệt riêng. Sau khi Gate A xác minh thành công, Owner đối chiếu phê duyệt và bằng chứng D09 trước khi chạy từng scope. Data operator, revoke và cleanup theo quyết định Owner.
 
 1. Owner duyệt riêng các scope trong template live, hash của sáu artifact và file Web options, ngày UTC, cửa sổ tối đa 60 phút, phân công vai trò, headroom đủ cả năm ngưỡng D09 và phương án cleanup. Đối chiếu index IDs, hash Rules và toàn bộ inventory trước seed. Các cờ xác nhận cấu hình trong template live ghi nhận Gate A, và mọi triển khai lại phải qua Gate A của chính lần đó.

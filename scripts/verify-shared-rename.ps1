@@ -1,9 +1,10 @@
-param([switch]$ClosedSandbox)
+param([switch]$ClosedSandbox,[switch]$B13C)
 
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 $lock = Require-Locks
 Assert-ToolVersions $lock
+if ($ClosedSandbox -and $B13C) { throw 'Choose one browser verification profile.' }
 Require-LoopbackPortsFree @(8080,9099,4000,4400,4500,7358)
 $chrome = if ($env:CHROME_EXECUTABLE) { $env:CHROME_EXECUTABLE } else {
     Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
@@ -13,10 +14,11 @@ if (-not (Test-Path -LiteralPath $chrome -PathType Leaf)) {
 }
 
 $firebase = Join-Path $Root 'firebase'
-$project = 'tripmate-unprovisioned-test'
+$project = if ($B13C) { 'tripmate-518b6' } else { 'tripmate-unprovisioned-test' }
 $py = Join-Path $Root 'data_pipeline/.venv/Scripts/python.exe'
 $runId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
-$runDir = Join-Path $EvidenceDir "b13b-shared-$runId"
+$prefix = if ($B13C) { 'b13e-flutter' } else { 'b13b-shared' }
+$runDir = Join-Path $EvidenceDir "$prefix-$runId"
 New-Item -ItemType Directory -Path $runDir | Out-Null
 Push-Location (Join-Path $firebase 'tests/browser')
 try { Invoke-Checked 'npm.cmd' @('ci','--no-audit','--no-fund') }
@@ -38,9 +40,14 @@ if ($ClosedSandbox) {
     $web = Join-Path $LocalDir 'b13b-shared-web'
     Push-Location (Join-Path $Root 'app')
     try {
-        Invoke-Checked 'flutter' @('build','web','--no-pub','--no-web-resources-cdn',
+        $build = @('build','web','--no-pub','--no-web-resources-cdn',
             '--no-wasm-dry-run','--optimization-level=1',
             '--target=tool/shared_rename_emulator.dart',"--output=$web")
+        if ($B13C) {
+            $build += "--dart-define=TRIPMATE_BROWSER_FIXTURE_PROJECT=$project"
+            $build += '--dart-define=TRIPMATE_BROWSER_FIXTURE_REVIEW=B13C-tripmate-518b6-shared-rename-v1'
+        }
+        Invoke-Checked 'flutter' $build
     } finally { Pop-Location }
 }
 
@@ -75,9 +82,11 @@ try {
         if ($ClosedSandbox) {
             Invoke-Checked 'node' @('tests/browser/shared-rename.mjs','--closed')
         } else {
+            $browserCommand = if ($B13C) { 'node tests/browser/shared-rename.mjs --b13c' }
+                else { 'node tests/browser/shared-rename.mjs' }
             Invoke-Checked (Firebase-Cli) @('emulators:exec','--only','auth,firestore',
                 '--project',$project,'--config','firebase.json','--non-interactive',
-                'node tests/browser/shared-rename.mjs')
+                $browserCommand)
         }
     } finally { Pop-Location }
     Write-Host "Receipt: $runDir/receipt.json"

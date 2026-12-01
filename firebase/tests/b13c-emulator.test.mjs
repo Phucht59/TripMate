@@ -7,6 +7,7 @@ import { deleteDoc, doc, getDocFromServer, increment, serverTimestamp, setDoc, T
 import { accounts, database, dataset, namespace, operatorPlan, paths, project,
   ownerPath, renameDigest, review, titles, trip } from '../b13c/pilot.mjs';
 import { api, scenario } from '../b13c/smoke.mjs';
+import { envelope, measuredRest, meter } from '../b13e/accounting.mjs';
 
 const loopback = 'http://127.0.0.1:8080';
 if (process.env.TRIPMATE_RUN_KIND !== 'b13c-emulator' ||
@@ -92,14 +93,15 @@ function mockAuth(options) {
 }
 
 test('B13C-E03 independent smoke protocol runs R1–R5 against Rules on loopback', async () => {
+  const ledger = meter(envelope.rest);
   const client = api({web:{apiKey:'emulator-only'}, expiresAt:Date.parse(ends),
-    fetcher:async (target,options) => {
+    fetcher:measuredRest(async (target,options) => {
       const url = new URL(target);
       if (url.origin === 'https://identitytoolkit.googleapis.com') return mockAuth(options);
       assert.equal(url.origin,'https://firestore.googleapis.com');
       assert.ok(url.pathname.startsWith('/v1/' + database + '/documents'));
       return fetch(loopback + url.pathname + url.search,options);
-    }});
+    }, ledger)});
   const plan = operatorPlan(seed), stages = [];
   const operator = async action => {
     if (action === 'restoreStaleProjection') {
@@ -117,11 +119,15 @@ test('B13C-E03 independent smoke protocol runs R1–R5 against Rules on loopback
   assert.deepEqual(stages.filter(row => row.revision).map(row => row.revision),[1,2,3,4,5]);
   assert.equal(client.usage.renameAttempts,5);
   assert.equal(client.usage.deletes,0);
+  const charged = ledger.snapshot();
+  assert.equal(charged.requests, client.usage.requests);
+  assert.equal(charged.writes, client.usage.writes);
+  assert.equal(charged.retries, 1);
   await admin(async db => {
     assert.equal((await get(db,paths.projection)).data().revision,3);
     assert.equal((await get(db,paths.admission)).data().sparkApproved,false);
   });
-  console.log(JSON.stringify({mode:'LOOPBACK_REST_MOCK_AUTH',usage:client.usage,stages}));
+  console.log(JSON.stringify({mode:'LOOPBACK_REST_MOCK_AUTH',usage:client.usage,accounting:charged,stages}));
 });
 
 test('B13C-E04 a prebound receipt cannot authorize a partial, leaking or closed rename', async () => {

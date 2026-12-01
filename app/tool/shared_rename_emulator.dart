@@ -9,8 +9,14 @@ import 'package:tripmate/app/session.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (!kIsWeb || !loopbackOrigin(Uri.base)) throw StateError('Loopback only');
-  const project = 'tripmate-unprovisioned-test';
-  const review = 'B13B-EMULATOR-ONLY';
+  const project = String.fromEnvironment(
+    'TRIPMATE_BROWSER_FIXTURE_PROJECT',
+    defaultValue: 'tripmate-unprovisioned-test',
+  );
+  const review = String.fromEnvironment(
+    'TRIPMATE_BROWSER_FIXTURE_REVIEW',
+    defaultValue: 'B13B-EMULATOR-ONLY',
+  );
   const options = FirebaseOptions(
     apiKey: 'emulator-only',
     appId: '1:100000000000:web:synthetic',
