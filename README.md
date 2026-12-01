@@ -1,6 +1,6 @@
 # TripMate | Engineering Foundation
 
-**Scope** B01–B06 · **Target** Windows, Android Emulator and local web · **Budget** VND 0 incremental spend.
+**Scope** B01–B07 · **Target** Windows, Android Emulator and local web · **Budget** VND 0 incremental spend.
 
 The Flutter app runs with synthetic fixtures on the Firebase Emulator Suite. Follow the quick start for a fresh Windows host. Keep cloud services, AI, public hosting, external maps, Firebase Storage, paid services and Supabase disabled. Use synthetic travel data and bundled local assets.
 
@@ -14,6 +14,7 @@ The Flutter app runs with synthetic fixtures on the Firebase Emulator Suite. Fol
 | B04 / SP-05 | Responsive Explore and Community, exact guide previews, typed Saved, bounded synthetic catalog pipeline, and Firebase Emulator repositories and Rules | Use the [B04 verification workflow](docs/decisions/B04-local-discovery.md) to reproduce local results |
 | B05 | Atomic blank, guide and seeded-template trip creation, owner-only itinerary and derived calendar | See the [B05 workspace and verification notes](docs/decisions/B05-private-trip-workspace.md) |
 | B06 | Editable itinerary, civil date and anchor handling, timing review, revision conflict recovery, and local edit authority | See the [B06 planning and verification notes](docs/decisions/B06-planning-workspace.md) |
+| B07 | Today projects the confirmed itinerary in the trip's zone, with trip and day selection and eligible place text | See the [B07 travel retrieval and verification notes](docs/decisions/B07-today-travel-retrieval.md) |
 
 The B03 `spikeTrips` and `spikeActors` collections remain isolated from the P1-03 domain schema and exercise a bounded rename with a receipt. B04 applies the design references in `docs/design/` and uses separate catalog, member content and private bookmark collections. See the [B04 implementation notes](docs/decisions/B04-local-discovery.md).
 

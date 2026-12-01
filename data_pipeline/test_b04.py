@@ -96,6 +96,18 @@ class PublicationTests(unittest.TestCase):
         place = next(p for p in release["places"] if p["id"] == "amber-quay")
         self.assertNotIn("address", place)
         self.assertIn("facts", place)
+        self.assertEqual(release["sources"]["waterfront"]["placeTextCopy"], ["name"])
+
+    def test_unknown_or_unapproved_place_text_copy_is_denied(self):
+        del self.policy["sources"]["waterfront"]["placeTextCopy"]
+        self.change()
+        self.assertTrue(publish(self.source, self.out)["publishable"])
+        release = json.loads((self.out / "current.json").read_bytes())
+        self.assertEqual(release["sources"]["waterfront"]["placeTextCopy"], [])
+        self.policy["sources"]["waterfront"]["placeTextCopy"] = ["coordinates"]
+        self.change()
+        with self.assertRaisesRegex(ValueError, "invalid source policy"):
+            publish(self.source, self.out)
 
     def test_ambiguous_identities_are_quarantined_without_merging(self):
         self.data["places"][2]["name"] = "Àmber Quay"

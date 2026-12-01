@@ -167,11 +167,15 @@ def validate(source_dir):
         raise ValueError("source manifest exceeds bounds")
     for key, source in sources.items():
         denied = source.get("withdrawnFields", {}) if isinstance(source, dict) else None
+        copy_fields = source.get("placeTextCopy", []) if isinstance(source, dict) else None
         if (not valid_id(key) or not isinstance(source, dict)
                 or source.get("status") not in ("eligible", "withdrawn")
                 or source.get("audience") != "members" or source.get("withdrawal") != "suppress"
                 or source.get("operations") != ["display", "store"]
                 or source.get("privateTripCopy") not in (None, "durable-v1")
+                or not isinstance(copy_fields, list)
+                or len(copy_fields) > 2
+                or any(field not in ("name", "address") for field in copy_fields)
                 or not all(text(source.get(field), 280) for field in
                            ("version", "ref", "terms", "attribution"))
                 or not valid_date(source.get("retrievedOn"))
@@ -283,7 +287,12 @@ def validate(source_dir):
     if dq["raw"] != dq["accepted"] + dq["quarantined"]:
         raise AssertionError("input row reconciliation failed")
     projected_sources = {
-        key: {field: source[field] for field in ("version", "attribution", "retrievedOn")}
+        key: {
+            **{field: source[field] for field in ("version", "attribution", "retrievedOn")},
+            "placeTextCopy": [field for field in ("name", "address")
+                              if field in source.get("placeTextCopy", [])
+                              and field in source["fields"].get("places", [])],
+        }
         for key, source in sources.items() if source["status"] == "eligible"
     }
     release = dict(schema=1, synthetic=True, region=raw["region"],

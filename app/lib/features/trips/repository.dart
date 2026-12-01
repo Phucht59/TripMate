@@ -85,6 +85,10 @@ class TripPlan {
       days[day]['stops'][ordinal]['id'] as String? ?? '${dayId(day)}:i$ordinal';
 }
 
+class TripSnapshotStale implements Exception {
+  const TripSnapshotStale();
+}
+
 class TripDraft {
   const TripDraft(
     this.title,
@@ -214,6 +218,7 @@ class FirestoreTrips implements TripRepository {
       query = query.startAfterDocument(after as DocumentSnapshot<TripData>);
     }
     final result = await query.limit(size).get(server);
+    if (result.metadata.hasPendingWrites) throw const TripSnapshotStale();
     return TripPage([
       for (final row in result.docs) TripSummary(row.id, row.data()),
     ], result.docs.length == size ? result.docs.last : null);
@@ -224,19 +229,31 @@ class FirestoreTrips implements TripRepository {
     if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
-        final header = (await meta(id).get(server)).data();
+        final metadata = await meta(id).get(server);
+        if (metadata.metadata.hasPendingWrites) continue;
+        final header = metadata.data();
         if (header == null || header['state'] == 'DELETED') return null;
-        final details = (await plan(id).get(server)).data();
+        final itinerary = await plan(id).get(server);
+        if (itinerary.metadata.hasPendingWrites) continue;
+        final details = itinerary.data();
         if (details == null) return null;
         if (header['planRevision'] == details['revision']) {
+          final latest = await meta(id).get(server);
+          if (latest.metadata.hasPendingWrites) continue;
+          final confirmed = latest.data();
+          if (confirmed == null || confirmed['state'] == 'DELETED') return null;
+          if (confirmed['revision'] != header['revision'] ||
+              confirmed['planRevision'] != header['planRevision']) {
+            continue;
+          }
           return TripPlan(
-            TripSummary(id, header),
+            TripSummary(id, confirmed),
             details['days'] as List,
             unscheduled: details['unscheduled'] as List? ?? const [],
           );
         }
       }
-      throw StateError('Trip changed during read');
+      throw const TripSnapshotStale();
     } on FirebaseException catch (error) {
       if (error.code == 'permission-denied') return null;
       rethrow;

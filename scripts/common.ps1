@@ -60,7 +60,9 @@ function Get-SafeVersions {
     $git = (& git --version | Out-String).Trim(); if ($LASTEXITCODE -ne 0) { throw 'Git version failed' }
     # cmd merges stderr emitted by Java without PowerShell NativeCommandError behavior.
     $javaLines = & cmd.exe /d /c 'java -version 2>&1'; if ($LASTEXITCODE -ne 0) { throw 'Java version failed' }
-    $java = ($javaLines | Select-Object -First 1).ToString().Trim()
+    $java = $javaLines | Where-Object { $_ -match '^(java|openjdk) version "' } | Select-Object -First 1
+    if (-not $java) { throw 'Could not read JDK version from java -version.' }
+    $java = $java.Trim()
     return [ordered]@{ flutter=$fv.frameworkVersion; channel=$fv.channel; frameworkRevision=$fv.frameworkRevision; engineRevision=$fv.engineRevision; dart=$fv.dartSdkVersion; node=$node; npm=$npm; python=$python; git=$git; java=$java }
 }
 function Assert-ToolVersions($Lock) {

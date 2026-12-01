@@ -7,6 +7,7 @@
     "editorial": {
       "version": "1",
       "privateTripCopy": "durable-v1",
+      "placeTextCopy": ["name", "address"],
       "ref": "TripMate original synthetic fixture",
       "terms": "Original fictional content licensed for this private local demonstration",
       "retrievedOn": "2026-11-26",
@@ -71,6 +72,7 @@
     "waterfront": {
       "version": "1",
       "privateTripCopy": "durable-v1",
+      "placeTextCopy": ["name", "address"],
       "ref": "TripMate original synthetic fixture",
       "terms": "Original fictional content licensed for this private local demonstration",
       "retrievedOn": "2026-11-26",

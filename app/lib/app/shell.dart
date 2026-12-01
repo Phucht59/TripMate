@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/discovery/repository.dart';
 import '../features/discovery/screens.dart';
+import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
 import 'design.dart';
@@ -26,6 +27,7 @@ class TripMateShellApp extends StatefulWidget {
 }
 
 class _TripMateShellAppState extends State<TripMateShellApp> {
+  final todaySession = TodaySession();
   late final GoRouter router = GoRouter(
     initialLocation: paths[0],
     overridePlatformDefaultLocation: true,
@@ -39,7 +41,8 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
               routes: [
                 GoRoute(
                   path: paths[i],
-                  builder: (context, state) => _Page(index: i),
+                  builder: (context, state) =>
+                      _Page(index: i, todaySession: todaySession),
                   routes: [
                     if (i == 2)
                       GoRoute(
@@ -48,7 +51,12 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
                           builder: (_, ref, _) => TripDetail(
                             ref.watch(tripsProvider),
                             state.pathParameters['tripId']!,
-                            key: ValueKey(state.pathParameters['tripId']),
+                            initialDay:
+                                int.tryParse(
+                                  state.uri.queryParameters['day'] ?? '',
+                                ) ??
+                                0,
+                            key: ValueKey(state.uri),
                           ),
                         ),
                       ),
@@ -76,8 +84,9 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
 }
 
 class _Page extends ConsumerWidget {
-  const _Page({required this.index});
+  const _Page({required this.index, required this.todaySession});
   final int index;
+  final TodaySession todaySession;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -85,6 +94,9 @@ class _Page extends ConsumerWidget {
     if (index == 1) return ExploreScreen(repo);
     if (index == 3) return CommunityScreen(repo);
     final trips = ref.watch(tripsProvider);
+    if (index == 0 && trips != null) {
+      return TodayScreen(trips, repo, todaySession);
+    }
     if (index == 2 && trips != null) return TripsScreen(trips);
     return PageFrame(
       children: [
@@ -130,6 +142,7 @@ class _Shell extends ConsumerWidget {
     void go(int value) => navigation.goBranch(value);
     final repo = ref.watch(discoveryProvider);
     final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
+    final branch = TodayTabVisibility(index == 0, child: navigation);
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: wide ? 56 : 50,
@@ -192,10 +205,10 @@ class _Shell extends ConsumerWidget {
                   ],
                 ),
                 const VerticalDivider(width: 1),
-                Expanded(child: navigation),
+                Expanded(child: branch),
               ],
             )
-          : navigation,
+          : branch,
       bottomNavigationBar: wide
           ? null
           : NavigationBar(

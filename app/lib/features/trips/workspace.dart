@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/design.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
+import 'calendar.dart';
 import 'creation.dart';
 import 'editing.dart';
 import 'edit_repository.dart';
@@ -132,9 +133,10 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
 }
 
 class TripDetail extends ConsumerStatefulWidget {
-  const TripDetail(this.repo, this.id, {super.key});
+  const TripDetail(this.repo, this.id, {this.initialDay = 0, super.key});
   final TripRepository? repo;
   final String id;
+  final int initialDay;
 
   @override
   ConsumerState<TripDetail> createState() => _TripDetailState();
@@ -144,7 +146,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     with _WorkspaceEditing {
   late Future<TripPlan?> trip = widget.repo?.read(widget.id) ?? Future.value();
   final itinerary = GlobalKey();
-  int selected = 0;
+  late int selected = widget.initialDay;
   @override
   void initState() {
     super.initState();
@@ -473,7 +475,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     ],
                   ],
                 );
-                final calendar = _TripCalendar(
+                final calendar = TripCalendar(
                   plan,
                   active,
                   (index) => choose(index, reveal: true),
@@ -527,145 +529,6 @@ class _TripDatum extends StatelessWidget {
       Flexible(child: Text(label)),
     ],
   );
-}
-
-class _TripCalendar extends StatefulWidget {
-  const _TripCalendar(this.plan, this.selected, this.select);
-  final TripPlan plan;
-  final int selected;
-  final ValueChanged<int> select;
-  @override
-  State<_TripCalendar> createState() => _TripCalendarState();
-}
-
-class _TripCalendarState extends State<_TripCalendar> {
-  DateTime? month;
-  DateTime monthOf(DateTime date) => DateTime.utc(date.year, date.month);
-
-  @override
-  void didUpdateWidget(covariant _TripCalendar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.selected != widget.selected ||
-        oldWidget.plan.trip.id != widget.plan.trip.id ||
-        oldWidget.plan.trip.startDay != widget.plan.trip.startDay) {
-      month = null;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final plan = widget.plan;
-    final selected = plan.dateAt(widget.selected < 0 ? 0 : widget.selected);
-    if (selected == null) {
-      return const StatePanel(
-        'Trip calendar',
-        message: 'Calendar dates appear on dated trips. Use the itinerary to browse relative days.',
-      );
-    }
-    final shown = month ?? monthOf(selected);
-    final format = MaterialLocalizations.of(context);
-    final offset = shown.weekday - DateTime.monday;
-    final length = DateTime.utc(shown.year, shown.month + 1, 0).day;
-    final first = monthOf(plan.dateAt(0)!);
-    final last = monthOf(plan.dateAt(plan.days.length - 1)!);
-    return EditorialPanel(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Text(
-              'Trip calendar',
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-          ),
-          Row(
-            children: [
-              IconButton(
-                tooltip: 'Previous month',
-                onPressed: shown.isAfter(first)
-                    ? () => setState(
-                        () => month = DateTime.utc(shown.year, shown.month - 1),
-                      )
-                    : null,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              Expanded(
-                child: Text(
-                  format.formatMonthYear(shown),
-                  textAlign: TextAlign.center,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Next month',
-                onPressed: shown.isBefore(last)
-                    ? () => setState(
-                        () => month = DateTime.utc(shown.year, shown.month + 1),
-                      )
-                    : null,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              for (var index = 1; index <= 7; index++)
-                Expanded(
-                  child: Text(
-                    format.narrowWeekdays[index % 7],
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: Editorial.quiet),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          GridView.count(
-            crossAxisCount: 7,
-            shrinkWrap: true,
-            primary: false,
-            physics: const NeverScrollableScrollPhysics(),
-            childAspectRatio: 1.06,
-            children: [
-              for (var i = 0; i < offset; i++) const SizedBox.shrink(),
-              for (var day = 1; day <= length; day++)
-                calendarDay(shown, day, format),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget calendarDay(DateTime shown, int day, MaterialLocalizations format) {
-    final date = DateTime.utc(shown.year, shown.month, day);
-    final index = civilDay(date) - widget.plan.trip.startDay!;
-    if (index < 0 || index >= widget.plan.days.length) {
-      return Center(
-        child: Text('$day', style: const TextStyle(color: Editorial.quiet)),
-      );
-    }
-    final selected = index == widget.selected;
-    return Padding(
-      padding: const EdgeInsets.all(1),
-      child: Semantics(
-        selected: selected,
-        child: IconButton(
-          tooltip:
-              'Go to itinerary day ${index + 1}, ${format.formatFullDate(date)}',
-          style: IconButton.styleFrom(
-            backgroundColor: selected ? Editorial.clay : Editorial.tint,
-          ),
-          onPressed: () => widget.select(index),
-          icon: Text(
-            '$day',
-            style: TextStyle(color: selected ? Colors.white : Editorial.ink),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _LifecycleRequest extends StatefulWidget {
