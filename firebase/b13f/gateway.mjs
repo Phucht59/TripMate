@@ -1,0 +1,171 @@
+import { once } from 'node:events';
+import { createServer, request } from 'node:http';
+import { GateError, requireCheck } from '../b13d/gate-a.mjs';
+import { envelope } from '../b13e/accounting.mjs';
+import { createChannelTracker, frameReader, json, listenPath, logicalTotals, rpcOperations, rpcPath } from './webchannel.mjs';
+
+const listenBodyLimit = 128 * 1024;
+const headerLimit = 16 * 1024;
+const approvedAuthPaths = new Set(['/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',
+  '/identitytoolkit.googleapis.com/v1/accounts:lookup', '/securetoken.googleapis.com/v1/token']);
+
+function loopbackUrl(value) {
+  const url = new URL(value);
+  requireCheck(url.origin === value && url.protocol === 'http:' && url.hostname === '127.0.0.1' && url.port,
+    'LOOPBACK_UPSTREAM_REQUIRED');
+  return url;
+}
+
+export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 'http://127.0.0.1:9099',
+  caps = envelope.flutter, now = Date.now} = {}) {
+  const targets = {firestore:loopbackUrl(firestore), auth:loopbackUrl(auth)};
+  const deadline = now() + caps.seconds * 1000;
+  const stats = {httpAdmitted:0, authRequests:0, firestoreRequests:0, preflights:0, directOperations:0,
+    addTargets:0, removeTargets:0, resumeTargets:0, taggedRelistens:0, multiCommandRequests:0, receiveStreams:0, streamReopens:0,
+    documentEvents:0, resetSignals:0, documentReads:0, rulesReads:0, indexReads:0, reads:0, writes:0, deletes:0,
+    forwardedBodyBytes:0, upstreamBodyBytesObserved:0, responseHeaderBytesObserved:0, deniedByGateway:0,
+    httpErrorResponses:0, transportFailures:0, stopped:null};
+  const inFlight = new Set();
+  let shuttingDown = false;
+
+  function admit(operations) {
+    const logical = logicalTotals(operations);
+    requireCheck(['reads','writes','deletes'].every(key => stats[key] + logical[key] <= caps[key]), 'FLUTTER_LOGICAL_BUDGET');
+    for (const [key, units] of Object.entries(logical)) stats[key] += units;
+  }
+  const channels = createChannelTracker(admit, stats);
+
+  function stop(code) {
+    if (shuttingDown) return;
+    stats.stopped ??= code;
+    for (const cancel of inFlight) cancel();
+  }
+
+  async function handler(incoming, outgoing) {
+    let upstream;
+    try {
+      requireCheck(!stats.stopped && now() < deadline && !shuttingDown, 'FLUTTER_GATEWAY_CLOSED');
+      const url = new URL(incoming.url, 'http://127.0.0.1');
+      const [service] = url.pathname.slice(1).split('/', 1);
+      const origin = targets[service];
+      requireCheck(origin instanceof URL, 'FLUTTER_GATEWAY_ENDPOINT');
+      const next = new URL(origin);
+      next.pathname = url.pathname.slice(`/${service}`.length);
+      next.search = url.search;
+      const method = incoming.method;
+      const watch = service === 'firestore' && next.pathname === listenPath;
+      const preflight = method === 'OPTIONS';
+      const authRequest = service === 'auth';
+      if (authRequest) requireCheck(approvedAuthPaths.has(next.pathname) && (method === 'POST' || preflight), 'PILOT_AUTH_SCOPE');
+      requireCheck(stats.httpAdmitted < caps.requests, 'FLUTTER_HTTP_BUDGET');
+      let length = 0;
+      const pieces = [];
+      for await (const chunk of incoming) {
+        length += chunk.length;
+        requireCheck(length <= listenBodyLimit, 'FLUTTER_REQUEST_BODY_BUDGET');
+        pieces.push(chunk);
+      }
+      const body = Buffer.concat(pieces);
+      requireCheck(!stats.stopped && now() < deadline && stats.httpAdmitted < caps.requests, 'FLUTTER_HTTP_BUDGET');
+      let session;
+      if (preflight) {
+        requireCheck(authRequest || watch || rpcPath.test(next.pathname), 'PILOT_PREFLIGHT_SCOPE');
+        stats.preflights += 1;
+      } else if (watch) {
+        session = channels.route(next, method, body.toString('utf8'));
+      } else if (!authRequest) {
+        const operations = rpcOperations(next, method, body.toString('utf8'));
+        admit(operations);
+        stats.directOperations += operations.length;
+      }
+      stats.httpAdmitted += 1;
+      stats[authRequest ? 'authRequests' : 'firestoreRequests'] += 1;
+      const headers = {...incoming.headers, 'host':origin.host, 'accept-encoding':'identity'};
+      for (const key of ['connection','proxy-connection','transfer-encoding','content-length']) delete headers[key];
+      if (body.length) headers['content-length'] = String(body.length);
+      upstream = request(next, {method, headers, maxHeaderSize:headerLimit}, response => {
+        consume(response, outgoing, session, watch && !preflight).catch(error => {
+          if (!outgoing.destroyed && !(error instanceof GateError)) stats.transportFailures += 1;
+          if (error instanceof GateError) stop(error.code);
+          outgoing.destroy();
+          upstream.destroy();
+        });
+      });
+      const cancel = () => { upstream.destroy(); outgoing.destroy(); };
+      inFlight.add(cancel);
+      outgoing.once('close', () => { inFlight.delete(cancel); upstream.destroy(); });
+      upstream.once('error', () => {
+        if (!outgoing.destroyed && !shuttingDown) stats.transportFailures += 1;
+        outgoing.destroy();
+      });
+      upstream.setTimeout(75_000, () => upstream.destroy());
+      upstream.end(body);
+    } catch (error) {
+      stats.deniedByGateway += 1;
+      if (error instanceof GateError) stop(error.code);
+      else if (!stats.stopped) stop('FLUTTER_GATEWAY_UNCLASSIFIED');
+      if (!outgoing.destroyed) {
+        outgoing.writeHead(429, {'content-length':'0'}).end();
+      }
+    }
+  }
+
+  async function consume(response, outgoing, session, watch) {
+    requireCheck(!response.headers['content-encoding'] || response.headers['content-encoding'] === 'identity',
+      'FLUTTER_RESPONSE_ENCODING_UNREVIEWED');
+    const ok = response.statusCode >= 200 && response.statusCode < 300;
+    if (!ok) stats.httpErrorResponses += 1;
+    const initial = response.headers['x-http-initial-response'];
+    if (initial && session && watch && ok) channels.observed(session, json(initial));
+    stats.responseHeaderBytesObserved += response.rawHeaders.reduce((n, line) => n + Buffer.byteLength(line, 'latin1') + 2, 0);
+    const headers = {...response.headers};
+    for (const key of ['connection','transfer-encoding','content-length','keep-alive']) delete headers[key];
+    outgoing.writeHead(response.statusCode, headers);
+    const slices = [];
+    const framed = session && watch && ok ? frameReader((payload, raw) => {
+      channels.observed(session, payload);
+      slices.push(raw);
+    }) : null;
+    for await (const chunk of response) {
+      stats.upstreamBodyBytesObserved += chunk.length;
+      if (framed) framed.push(chunk);
+      else slices.push(chunk);
+      for (const slice of slices) {
+        requireCheck(!stats.stopped && now() < deadline && stats.forwardedBodyBytes + slice.length <= caps.responseBytes,
+          'FLUTTER_EGRESS_BUDGET');
+        stats.forwardedBodyBytes += slice.length;
+        if (!outgoing.write(slice)) await once(outgoing, 'drain', {signal:AbortSignal.timeout(75_000)});
+      }
+      slices.length = 0;
+    }
+    if (framed) framed.finish();
+    requireCheck(!slices.length, 'WEBCHANNEL_FRAME_BUFFERED_AT_EOF');
+    outgoing.end();
+  }
+
+  const server = createServer({maxHeaderSize:headerLimit, requestTimeout:15_000}, (req, res) => {
+    handler(req, res).catch(() => res.destroy());
+  });
+  server.on('upgrade', (_req, socket) => socket.destroy());
+  server.on('connect', (_req, socket) => socket.destroy());
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  const timer = setTimeout(() => stop('FLUTTER_TIME_BUDGET'), caps.seconds * 1000);
+  timer.unref();
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  return {
+    routeUrl(service, url) {
+      requireCheck(Object.hasOwn(targets, service) && url.origin === targets[service].origin, 'FLUTTER_UPSTREAM_MISMATCH');
+      return `${origin}/${service}${url.pathname}${url.search}`;
+    },
+    snapshot:() => ({...stats}),
+    async close() {
+      shuttingDown = true;
+      clearTimeout(timer);
+      for (const cancel of inFlight) cancel();
+      const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      server.closeAllConnections();
+      await closed;
+    },
+  };
+}

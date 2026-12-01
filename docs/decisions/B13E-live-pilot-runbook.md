@@ -18,7 +18,7 @@ node firebase/b13e/inspect.mjs --output docs/evidence/b13e-readonly-YYYYMMDDTHHM
 node firebase/b13e/inspect.mjs --offline --date YYYY-MM-DD --output docs/evidence/b13e-plan-YYYYMMDD
 ```
 
-Cloud preflight dùng phiên Firebase CLI Owner hiện có và ghi kết luận đã rút gọn. Guard và operator hiện cung cấp các module có kiểm thử. Launcher sản xuất, adapter ghi có ledger bền vững và phần giải mã logical WebChannel chưa được nối vào bất kỳ lệnh nào. CLI B13E chỉ có offline/inspect. Lệnh live lịch sử trong runbook B13C là gói chuẩn bị cũ. Phiên Gate B cần dùng guard B13E và bằng chứng mới trước khi gửi dữ liệu. Tránh copy/paste lệnh Admin REST hoặc sửa marker thủ công.
+Cloud preflight dùng phiên Firebase CLI Owner hiện có và ghi kết luận đã rút gọn. B13F đã nối ledger bền vững vào adapter. API ghi của adapter chỉ dùng trong Emulator, còn CLI cloud chỉ đọc. Bộ giải mã và cap WebChannel được kiểm chứng bằng Chromium trên loopback. Launcher sản xuất và chứng minh headroom vẫn thuộc Gate B. Lệnh live lịch sử trong runbook B13C là gói chuẩn bị cũ. Phiên Gate B cần dùng guard và bằng chứng mới trước khi gửi dữ liệu. [Hồ sơ B13F](B13F-d09-transport-controls.md)
 
 ## Build Flutter riêng
 

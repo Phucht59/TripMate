@@ -42,14 +42,17 @@ export async function cliSession() {
   return {email:account.user.email, token};
 }
 
-export function cloud(session, bundle) {
+export function cloud(session, bundle, {fetcher = fetch} = {}) {
   async function request(host, path, label, {method = 'GET', body, query, expected = 200, anonymous = false} = {}) {
     const url = new URL(`https://${host}${path}`);
     for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
-    const response = await fetch(url, {method, redirect:'error', signal:AbortSignal.timeout(10000),
+    const response = await fetcher(url, {method, redirect:'error', signal:AbortSignal.timeout(10000),
       headers:{...(anonymous ? {} : {authorization:`Bearer ${session.token}`}),
         ...(body === undefined ? {} : {'content-type':'application/json'})},
-      body:body === undefined ? undefined : JSON.stringify(body)}).catch(() => { throw new GateError(`${label}_TRANSPORT`); });
+      body:body === undefined ? undefined : JSON.stringify(body)}).catch(error => {
+      if (error instanceof GateError) throw error;
+      throw new GateError(`${label}_TRANSPORT`);
+    });
     if (response.status !== expected || expected !== 200) {
       await response.body?.cancel();
       requireCheck(response.status === expected, `${label}_HTTP_${response.status}`);

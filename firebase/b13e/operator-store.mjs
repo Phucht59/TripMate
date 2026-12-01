@@ -21,20 +21,26 @@ export async function withOperatorJournal(directory, use) {
     });
     const journal = JSON.parse(content);
     requireCheck(journal && typeof journal === 'object' && !Array.isArray(journal), 'OPERATOR_JOURNAL_INVALID');
-    const persist = async value => {
+    let pending = Promise.resolve();
+    const persist = value => {
       requireCheck(value === journal, 'OPERATOR_JOURNAL_INSTANCE_MISMATCH');
+      const checkpoint = JSON.stringify(journal, null, 2) + '\n';
+      pending = pending.then(() => save(checkpoint));
+      return pending;
+    };
+    async function save(checkpoint) {
       const destination = join(directory, `checkpoint-${randomUUID()}.tmp`);
       try {
         const handle = await open(destination, 'wx', 0o600);
         try {
-          await handle.writeFile(JSON.stringify(journal, null, 2) + '\n');
+          await handle.writeFile(checkpoint);
           await handle.sync();
         } finally { await handle.close(); }
         await rename(destination, file);
       } finally {
         await unlink(destination).catch(error => { if (error.code !== 'ENOENT') throw error; });
       }
-    };
+    }
     return await use({journal, persist});
   } finally {
     await lease.close();

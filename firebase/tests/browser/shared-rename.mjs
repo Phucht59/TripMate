@@ -13,8 +13,11 @@ import { projectViewerItinerary } from '../../share-b10.mjs';
 import { accounts as pilotAccounts, dataset, project as pilotProject, review as pilotReview,
   titles as pilotTitles, trip as pilotTrip, view as pilotView } from '../../b13c/pilot.mjs';
 import { envelope } from '../../b13e/accounting.mjs';
+import { startGateway } from '../../b13f/gateway.mjs';
 
 const b13c = process.argv.includes('--b13c');
+const b13f = process.argv.includes('--b13f');
+assert.ok(!b13f || b13c);
 const projectId = b13c ? pilotProject : 'tripmate-unprovisioned-test';
 const home = 'http://127.0.0.1:7358';
 const authOrigin = 'http://127.0.0.1:9099';
@@ -31,7 +34,7 @@ const origins = new Set();
 const errors = [];
 const commits = [];
 const network = {firestoreHttpAttempts:0, authHttpAttempts:0, blocked:0, budgetStops:0,
-  sdkCommitWriteAttempts:0, batchGetDocumentAttempts:0, queryAttempts:0, channelHttpAttempts:0,
+  sdkCommitWriteAttempts:0, sdkCommitVerifyAttempts:0, batchGetDocumentAttempts:0, queryAttempts:0, channelHttpAttempts:0,
   browserEncodedResponseBodyBytes:0, browserNetworkFailures:0, forwardedFirestoreCommitResponseBodyBytes:0};
 let loss = 'idle';
 let stage = 'startup';
@@ -39,6 +42,10 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_EXECUTABLE,
   args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'],
 });
+const gateway = b13f ? await startGateway({firestore:firestoreOrigin, auth:authOrigin}).catch(async error => {
+  await browser.close();
+  throw error;
+}) : null;
 
 async function newPage(width, owner = false) {
   const context = await browser.newContext({viewport:{width, height:980}, serviceWorkers:'block'});
@@ -78,19 +85,22 @@ async function newPage(width, owner = false) {
     if (url.origin === firestoreOrigin && url.pathname.endsWith(':runQuery')) network.queryAttempts += 1;
     if (url.origin === firestoreOrigin && url.pathname.endsWith('/channel')) network.channelHttpAttempts += 1;
     if (owner && url.origin === firestoreOrigin && loss === 'dropped') return route.abort();
+    const forwarded = gateway && url.origin !== home ?
+      {url:gateway.routeUrl(url.origin === firestoreOrigin ? 'firestore' : 'auth', url)} : {};
     if (url.origin !== firestoreOrigin || !url.pathname.endsWith('documents:commit')) {
-      return route.continue();
+      return route.continue(forwarded);
     }
     const writes = request.postDataJSON()?.writes ?? [];
-    network.sdkCommitWriteAttempts += writes.length;
+    network.sdkCommitVerifyAttempts += writes.filter(write => write.verify).length;
+    network.sdkCommitWriteAttempts += writes.filter(write => !write.verify).length;
     if (b13c && (network.sdkCommitWriteAttempts > envelope.flutter.writes || writes.some(write => write.delete))) {
       network.budgetStops += 1;
       return route.abort();
     }
     const docs = writes.flatMap(write =>
       write.update?.name ? [write.update.name.split('/documents/')[1]] : []);
-    if (!docs.some(path => path.includes('/tripOperations/'))) return route.continue();
-    const response = await route.fetch();
+    if (!docs.some(path => path.includes('/tripOperations/'))) return route.continue(forwarded);
+    const response = await route.fetch({...forwarded, maxRetries:0, maxRedirects:0});
     network.forwardedFirestoreCommitResponseBodyBytes += (await response.body()).byteLength;
     commits.push({stage, status:response.status(), docs});
     if (owner && loss === 'armed' && response.ok()) {
@@ -432,15 +442,24 @@ try {
   assert.deepEqual(errors, []);
   assert.equal(network.budgetStops, 0);
   assert.deepEqual([...origins].sort(), [...allowed].sort());
+  const controls = gateway?.snapshot();
+  if (controls) {
+    assert.equal(controls.stopped, null);
+    assert.equal(controls.deniedByGateway, 0);
+    assert.ok(controls.addTargets > 0 && controls.multiCommandRequests > 0 && controls.resumeTargets > 0 &&
+      controls.documentEvents > 0 && controls.forwardedBodyBytes > 0);
+    assert.equal(controls.writes, network.sdkCommitWriteAttempts);
+  }
   await writeFile(join(output, 'receipt.json'), JSON.stringify({
-    result:'PASS', ...result, origins:[...origins], commits, network,
+    result:'PASS', ...result, origins:[...origins], commits, network, controls,
   }, null, 2) + '\n');
 } catch (error) {
   await writeFile(join(output, 'failure.json'), JSON.stringify({
-    stage, message:String(error), origins:[...origins], commits, network,
+    stage, message:String(error), origins:[...origins], commits, network, controls:gateway?.snapshot(),
   }, null, 2) + '\n');
   throw error;
 } finally {
   await browser.close();
+  await gateway?.close();
   await Promise.all(apps.map(deleteApp));
 }

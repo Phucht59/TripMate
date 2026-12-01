@@ -2,6 +2,8 @@
 
 Gate B đang `BLOCKED`. Các ngưỡng D09 giữ nguyên cho `tripmate-518b6`, Firestore Standard `(default)` tại `nam5`, Spark và billing không liên kết. Cấu hình đang chạy lấy từ [receipt Gate A](../evidence/b13d-gate-a-deploy-20261201T1329Z/receipt.json).
 
+B13F nối adapter operator với ledger bền vững và kiểm tra WebChannel, retry và cap response body qua gateway loopback. Kết quả đó bổ sung bằng chứng kiểm soát cục bộ. Headroom lịch sử và billed outbound vẫn cần bằng chứng theo kỳ. [Hồ sơ D09 và transport B13F](B13F-d09-transport-controls.md)
+
 ## Bằng chứng và đơn vị
 
 | Loại | Số liệu và cách dùng |

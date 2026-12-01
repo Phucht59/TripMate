@@ -1,9 +1,10 @@
-param([switch]$ClosedSandbox,[switch]$B13C)
+param([switch]$ClosedSandbox,[switch]$B13C,[switch]$B13F)
 
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 $lock = Require-Locks
 Assert-ToolVersions $lock
+if ($B13F) { $B13C = $true }
 if ($ClosedSandbox -and $B13C) { throw 'Choose one browser verification profile.' }
 Require-LoopbackPortsFree @(8080,9099,4000,4400,4500,7358)
 $chrome = if ($env:CHROME_EXECUTABLE) { $env:CHROME_EXECUTABLE } else {
@@ -17,7 +18,7 @@ $firebase = Join-Path $Root 'firebase'
 $project = if ($B13C) { 'tripmate-518b6' } else { 'tripmate-unprovisioned-test' }
 $py = Join-Path $Root 'data_pipeline/.venv/Scripts/python.exe'
 $runId = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
-$prefix = if ($B13C) { 'b13e-flutter' } else { 'b13b-shared' }
+$prefix = if ($B13F) { 'b13f-flutter' } elseif ($B13C) { 'b13e-flutter' } else { 'b13b-shared' }
 $runDir = Join-Path $EvidenceDir "$prefix-$runId"
 New-Item -ItemType Directory -Path $runDir | Out-Null
 Push-Location (Join-Path $firebase 'tests/browser')
@@ -84,6 +85,7 @@ try {
         } else {
             $browserCommand = if ($B13C) { 'node tests/browser/shared-rename.mjs --b13c' }
                 else { 'node tests/browser/shared-rename.mjs' }
+            if ($B13F) { $browserCommand += ' --b13f' }
             Invoke-Checked (Firebase-Cli) @('emulators:exec','--only','auth,firestore',
                 '--project',$project,'--config','firebase.json','--non-interactive',
                 $browserCommand)

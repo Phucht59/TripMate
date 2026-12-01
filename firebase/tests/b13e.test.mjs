@@ -4,48 +4,15 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { dataset, fields, limits, paths, sha256 } from '../b13c/pilot.mjs';
-import { loadArtifacts, reviewedHashes, target, webAppId } from '../b13d/gate-a.mjs';
+import { limits, paths, sha256 } from '../b13c/pilot.mjs';
+import { loadArtifacts, target, webAppId } from '../b13d/gate-a.mjs';
 import { charge, documentBytes, documentNameBytes, envelope, measuredRest, meter, pilotStorage, proposedDeltas } from '../b13e/accounting.mjs';
-import { approvalTemplate, checkDeployment, deployed, indexNames, policy, validateApproval, validatePhase } from '../b13e/gate-b.mjs';
+import { approvalTemplate, checkDeployment, validateApproval, validatePhase } from '../b13e/gate-b.mjs';
 import { prepareOperator } from '../b13e/operator.mjs';
 import { reviewedEntrypoint } from '../b13e/build-config.mjs';
 import { runApprovedRest } from '../b13e/rest.mjs';
 import { withOperatorJournal } from '../b13e/operator-store.mjs';
-
-const day = '2026-12-01';
-const start = Date.parse(`${day}T13:00:01Z`);
-const snapshot = {
-  target, atUtc:`${day}T13:00:00Z`, databaseIsolated:true, apisEnabled:true, rules:deployed, rulesCompiles:true,
-  indexes:{ready:true, fieldOverrides:0, composite:indexNames.map(name => ({name, state:'READY'}))},
-  billing:{enabled:false, linked:false, projectMatches:true}, iamMatches:true, webOptionsVerified:true,
-  apps:{matches:true, authMatches:true, syntheticAccounts:3},
-  inventory:{allDescendantsChecked:true, anyDocument:false, rootCount:0, rootHasMore:false},
-  admissionAbsent:true, anonymousDenied:true,
-};
-const digest = 'a'.repeat(64);
-
-function context() {
-  const approval = structuredClone(approvalTemplate());
-  Object.assign(approval, {day, ownerReference:'owner-test', runId:'test-run', operatorReference:'test-operator',
-    webOptionsSha256:digest, flutterBuildSha256:digest, controlsSha256:digest,
-    datasetSha256:sha256(JSON.stringify(fields(dataset(day).documents))),
-    windowUtc:{start:`${day}T13:00:00Z`, restExpiry:`${day}T13:15:00Z`, resetBy:`${day}T13:22:00Z`,
-      flutterExpiry:`${day}T13:37:00Z`, cleanupBy:`${day}T13:50:00Z`}});
-  for (const scope of Object.keys(approval.approvalScopes)) approval.approvalScopes[scope] = true;
-  const evidence = {target, policy, controlledFrom:`${day}T13:00:00Z`, controlledThrough:`${day}T13:50:00Z`,
-    operatorAndClientCapsVerified:true, billedOutboundBoundVerified:true,
-    metrics:Object.fromEntries(Object.keys(limits).map(key => [key, {status:'PROVEN_UPPER_BOUND',
-      source:'provider-complete', sourceReference:'test-ledger-point', upperBound:1,
-      unit:key.includes('Bytes') ? 'bytes' : 'operations',
-      periodStart:key.endsWith('PerDay') ? `${day}T08:00:00Z` : `${day}T00:00:00Z`,
-      periodEnd:key.endsWith('PerDay') ? '2026-12-02T08:00:00Z' : '2027-01-01T00:00:00Z',
-      closedThrough:`${day}T13:00:00Z`}])),
-  };
-  approval.evidenceSha256 = sha256(JSON.stringify(evidence));
-  return {approval, evidence, snapshot:structuredClone(snapshot), webOptionsSha256:digest,
-    flutterBuildSha256:digest, controlsSha256:digest, artifactHashes:reviewedHashes, now:start};
-}
+import { context, day, digest, snapshot, start } from './b13e-fixture.mjs';
 
 test('Gate B requires independent exact approval and rejects seed, membership, or admission without it', () => {
   assert.deepEqual(JSON.parse(readFileSync(new URL('../b13e/gate-b-approval-template.json', import.meta.url))),

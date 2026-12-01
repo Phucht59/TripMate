@@ -73,14 +73,14 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
   const restRecord = () => ({restSmokeVerified:journal.rest['rest-smoke']?.verified,
     restCleanupVerified:journal.rest.cleanup?.verified});
 
-  async function liveCheck({expectEmpty = false} = {}) {
-    const observed = await transport.inspect();
+  async function liveCheck(activeTransport, {expectEmpty = false} = {}) {
+    const observed = await activeTransport.inspect();
     const at = Date.parse(observed.atUtc);
     requireCheck(at <= now() && now() - at < 120_000, 'OPERATOR_PREFLIGHT_STALE');
     checkDeployment(observed, {empty:expectEmpty});
   }
 
-  async function send(phase, action, writes) {
+  async function send(activeTransport, phase, action, writes) {
     validatePhase(grant, phase, action, now(), restRecord());
     const event = journal[phase][action] ??= {attempts:0, verified:false};
     requireCheck(!event.verified && event.attempts < attempts[action], 'OPERATOR_ATTEMPT_EXHAUSTED');
@@ -88,7 +88,7 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
     event.lastResult = 'UNKNOWN';
     await persist(journal);
     validatePhase(grant, phase, action, now(), restRecord());
-    try { await transport.commit(writes); }
+    try { await activeTransport.commit(writes); }
     catch (error) {
       if (!['OUTCOME_UNKNOWN','PRECONDITION_CHANGED'].includes(error?.code)) throw error;
       return false;
@@ -105,15 +105,15 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
     return {status:'VERIFIED'};
   }
 
-  async function close(phase, expiry) {
-    let row = await transport.get(paths.admission);
+  async function close(activeTransport, phase, expiry) {
+    let row = await activeTransport.get(paths.admission);
     if (row === null) return verified(phase, 'close-admission');
     requireCheck(markerMatches(row, grant.runId, phase, expiry), 'UNOWNED_ADMISSION_MARKER');
     if (v(row, 'sparkApproved', 'booleanValue') === false) return verified(phase, 'close-admission');
     requireCheck(Number.isFinite(Date.parse(row.updateTime)), 'ADMISSION_PRECONDITION_REQUIRED');
-    await send(phase, 'close-admission', [update(paths.admission, {sparkApproved:false},
+    await send(activeTransport, phase, 'close-admission', [update(paths.admission, {sparkApproved:false},
       {updateTime:row.updateTime}, ['sparkApproved'])]);
-    row = await transport.get(paths.admission);
+    row = await activeTransport.get(paths.admission);
     requireCheck(row === null || markerMatches(row, grant.runId, phase, expiry) &&
       v(row, 'sparkApproved', 'booleanValue') === false, 'CLOSURE_NOT_VERIFIED');
     return verified(phase, 'close-admission');
@@ -123,11 +123,12 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
     const smoke = action === `${phase}-smoke`;
     requireCheck(smoke || Object.hasOwn(attempts, action), 'OUTSIDE_OPERATOR_SCOPE');
     const {expiresAt} = validatePhase(grant, phase, action, now(), restRecord());
-    await liveCheck({expectEmpty:action === 'seed'});
+    const activeTransport = transport.forAction?.(action) ?? transport;
+    await liveCheck(activeTransport, {expectEmpty:action === 'seed'});
     if (smoke) {
       requireCheck(typeof startClient === 'function' && journal[phase]['open-admission']?.verified &&
         !journal[phase][action], 'SMOKE_START_UNAUTHORIZED');
-      const marker = await transport.get(paths.admission);
+      const marker = await activeTransport.get(paths.admission);
       requireCheck(markerMatches(marker, grant.runId, phase, expiresAt) &&
         v(marker, 'sparkApproved', 'booleanValue') === true, 'ADMISSION_NOT_VERIFIED');
       journal[phase][action] = {attempts:1, verified:false};
@@ -136,30 +137,30 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
       await startClient(expiresAt);
       return verified(phase, action);
     }
-    if (action === 'close-admission') return close(phase, expiresAt);
+    if (action === 'close-admission') return close(activeTransport, phase, expiresAt);
     if (action === 'cleanup') {
-      requireCheck(await transport.clientsStopped(phase) === true, 'CLIENTS_NOT_STOPPED');
-      await close(phase, expiresAt);
-      const rows = boundedRows(await transport.inventory());
+      requireCheck(await activeTransport.clientsStopped(phase) === true, 'CLIENTS_NOT_STOPPED');
+      await close(activeTransport, phase, expiresAt);
+      const rows = boundedRows(await activeTransport.inventory());
       confirmOwned(rows, plan);
       const marker = rows.get(paths.admission);
       requireCheck(!marker || markerMatches(marker, grant.runId, phase, expiresAt) &&
         v(marker, 'sparkApproved', 'booleanValue') === false, 'ADMISSION_CHANGED_DURING_CLEANUP');
       if (rows.size) {
-        await send(phase, 'cleanup', [...rows.values()].map(row => remove(row.path, {updateTime:row.updateTime})));
+        await send(activeTransport, phase, 'cleanup', [...rows.values()].map(row => remove(row.path, {updateTime:row.updateTime})));
       }
-      requireCheck(boundedRows(await transport.inventory()).size === 0 &&
-        await transport.get(paths.admission) === null, 'CLEANUP_NOT_VERIFIED');
+      requireCheck(boundedRows(await activeTransport.inventory()).size === 0 &&
+        await activeTransport.get(paths.admission) === null, 'CLEANUP_NOT_VERIFIED');
       return verified(phase, action);
     }
 
-    const rows = boundedRows(await transport.inventory());
+    const rows = boundedRows(await activeTransport.inventory());
     if (action === 'seed') {
       requireCheck(!rows.size, 'CLEAN_INVENTORY_UNVERIFIED');
       requireCheck(approval.approvalScopes['activate-membership'] && plan.seed.writes.some(write =>
         write.update.name.endsWith('/members/' + accounts.owner.uid)), 'MEMBERSHIP_SCOPE_REQUIRED');
-      await send(phase, action, plan.seed.writes);
-      const seeded = boundedRows(await transport.inventory());
+      await send(activeTransport, phase, action, plan.seed.writes);
+      const seeded = boundedRows(await activeTransport.inventory());
       requireCheck(seeded.size === Object.keys(fixture.documents).length && Object.entries(fixture.documents)
         .every(([path, value]) => seeded.has(path) && same(seeded.get(path), value)), 'SEED_NOT_VERIFIED');
       return verified(phase, action);
@@ -169,9 +170,9 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
       requireCheck(journal[phase].seed?.verified && rows.size === Object.keys(fixture.documents).length &&
         Object.entries(fixture.documents).every(([path, value]) => rows.has(path) && same(rows.get(path), value)),
       'EXACT_SEED_REQUIRED');
-      await send(phase, action, [update(paths.admission, {project, review, sparkApproved:true, expiresAt,
+      await send(activeTransport, phase, action, [update(paths.admission, {project, review, sparkApproved:true, expiresAt,
         pilotRunId:grant.runId, phase}, {exists:false})]);
-      const marker = await transport.get(paths.admission);
+      const marker = await activeTransport.get(paths.admission);
       requireCheck(markerMatches(marker, grant.runId, phase, expiresAt) &&
         v(marker, 'sparkApproved', 'booleanValue') === true, 'ADMISSION_NOT_VERIFIED');
       return verified(phase, action);
@@ -187,7 +188,7 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
       requireCheck(Boolean(row) === write.currentDocument.exists, 'CHECKPOINT_PRECONDITION_DRIFT');
       return row ? {...write, currentDocument:{updateTime:row.updateTime}} : write;
     });
-    requireCheck(await send(phase, action, writes), 'CHECKPOINT_OUTCOME_UNKNOWN');
+    requireCheck(await send(activeTransport, phase, action, writes), 'CHECKPOINT_OUTCOME_UNKNOWN');
     return verified(phase, action);
   };
 }
