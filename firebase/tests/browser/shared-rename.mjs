@@ -192,16 +192,29 @@ async function draft(page, before, after) {
   await show(page, '1 draft change');
 }
 async function save(page, revision) {
+  stage = `R${revision} submit Owner edit`;
   await press(page, 'Save changes');
+  stage = `R${revision} wait for Owner save acknowledgement`;
   await show(page, 'Changes saved.', 24000);
+  stage = `R${revision} wait for confirmed revision in Owner UI`;
   await show(page, 'Synced · Confirmed revision ' + revision);
 }
-async function reopenDeniedView(page, hash) {
+async function reopenDeniedView(page, hash, checkpoint) {
+  stage = `${checkpoint} open Viewer shared list`;
   await page.bringToFront();
   await page.evaluate(() => { location.hash = '#/trips/shared'; });
   await show(page, 'Shared with me');
+  stage = `${checkpoint} open old Viewer link and verify denial`;
   await page.evaluate(value => { location.hash = value; }, hash);
   await show(page, 'Shared access unavailable');
+}
+function safeFailureKind(error) {
+  if (error instanceof assert.AssertionError) return 'ASSERTION';
+  if (error?.name === 'TimeoutError' || error instanceof AggregateError &&
+      error.errors.length > 0 && error.errors.every(item => item?.name === 'TimeoutError')) {
+    return 'BROWSER_TIMEOUT';
+  }
+  return 'CHECK_FAILED';
 }
 const apps = [];
 async function account(role) {
@@ -379,10 +392,12 @@ async function scenario() {
     await press(ownerPage, trips);
     await draft(ownerPage, titleAt2, titleAt3);
     await save(ownerPage, 3);
+    stage = 'R3 read confirmed Owner revision from server';
     const metaAt3 = await read(owner.db, metaPath);
     assert.equal(metaAt3.revision, 3);
+    stage = 'R3 verify revoked Viewer server read is denied';
     await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
-    await reopenDeniedView(viewerPage, viewerHash);
+    await reopenDeniedView(viewerPage, viewerHash, 'R3');
 
     console.log(stage = 'test operator removes the projection before R4');
     if (live) await live.operate('remove-projection');
@@ -413,8 +428,9 @@ async function scenario() {
     if (!live) await setup(async db => {
       assert.deepEqual(await read(db, viewPath), {...originalView, revision:3});
     });
+    stage = 'R5 verify stale projection server read is denied';
     await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
-    await reopenDeniedView(viewerPage, viewerHash);
+    await reopenDeniedView(viewerPage, viewerHash, 'R5');
     const accepted = commits.filter(commit => commit.status === 200);
     assert.deepEqual(accepted.map(commit => commit.docs.filter(path => path.includes('/tripOperations/'))),
       [metaAt2, metaAt3, metaAt4, metaAt5].map(meta => [receiptPath(meta.lastOperationId)]));
@@ -433,7 +449,7 @@ async function scenario() {
       });
       await assert.rejects(read(owner.db, planPath), {code:'permission-denied'});
       await signIn(ownerPage, owner, 'Sandbox access unavailable');
-      await reopenDeniedView(viewerPage, viewerHash);
+      await reopenDeniedView(viewerPage, viewerHash, 'Admission closure');
     }
     return {
       trip, view, revisions:[metaAt2, metaAt3, metaAt4, metaAt5]
@@ -480,6 +496,7 @@ try {
 } catch (error) {
   await writeFile(join(output, 'failure.json'), JSON.stringify({
     stage, message:live ? 'BROWSER_CHECK_STOPPED' : String(error), origins:[...origins], commits, network,
+    failureKind:safeFailureKind(error),
     controls:gateway?.snapshot(),
   }, null, 2) + '\n');
   throw error;
