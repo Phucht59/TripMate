@@ -2,7 +2,7 @@ import { once } from 'node:events';
 import { createServer, request } from 'node:http';
 import { GateError, requireCheck } from '../b13d/gate-a.mjs';
 import { envelope } from '../b13e/accounting.mjs';
-import { createChannelTracker, frameReader, json, listenPath, logicalTotals, rpcOperations, rpcPath } from './webchannel.mjs';
+import { createChannelTracker, documentRead, frameReader, json, listenPath, logicalTotals, rpcOperations, rpcPath } from './webchannel.mjs';
 
 const listenBodyLimit = 128 * 1024;
 const headerLimit = 16 * 1024;
@@ -18,15 +18,22 @@ function loopbackUrl(value) {
 
 export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 'http://127.0.0.1:9099',
   caps = envelope.flutter, now = Date.now} = {}) {
-  const targets = {firestore:loopbackUrl(firestore), auth:loopbackUrl(auth)};
-  const deadline = now() + caps.seconds * 1000;
+  return serveGateway({targets:{firestore:loopbackUrl(firestore),auth:loopbackUrl(auth)},caps, now,
+    authScope:url => approvedAuthPaths.has(url.pathname)});
+}
+
+export async function serveGateway({targets, caps = envelope.flutter, now = Date.now, expires = Infinity,
+  mount = '', staticFile, authScope, openUpstream = request, live = false, firestoreReadOnly = false}) {
+  const deadline = Math.min(expires, now() + caps.seconds * 1000);
+  requireCheck(deadline > now(), 'FLUTTER_TIME_BUDGET');
   const stats = {httpAdmitted:0, authRequests:0, firestoreRequests:0, preflights:0, directOperations:0,
     addTargets:0, removeTargets:0, resumeTargets:0, taggedRelistens:0, multiCommandRequests:0, receiveStreams:0, streamReopens:0,
     documentEvents:0, resetSignals:0, documentReads:0, rulesReads:0, indexReads:0, reads:0, writes:0, deletes:0,
     forwardedBodyBytes:0, upstreamBodyBytesObserved:0, responseHeaderBytesObserved:0, deniedByGateway:0,
-    httpErrorResponses:0, transportFailures:0, stopped:null};
+    httpErrorResponses:0, transportFailures:0, localRequests:0, localHttpParseErrors:0, stopped:null};
   const inFlight = new Set();
   let shuttingDown = false;
+  let closePromise;
 
   function admit(operations) {
     const logical = logicalTotals(operations);
@@ -44,19 +51,27 @@ export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 
   async function handler(incoming, outgoing) {
     let upstream;
     try {
+      stats.localRequests += 1;
       requireCheck(!stats.stopped && now() < deadline && !shuttingDown, 'FLUTTER_GATEWAY_CLOSED');
       const url = new URL(incoming.url, 'http://127.0.0.1');
-      const [service] = url.pathname.slice(1).split('/', 1);
+      if (staticFile && !url.pathname.startsWith(mount + '/')) {
+        await staticFile(url,incoming,outgoing);
+        return;
+      }
+      requireCheck(url.pathname.startsWith(mount + '/'), 'FLUTTER_GATEWAY_ENDPOINT');
+      const [service] = url.pathname.slice(mount.length + 1).split('/', 1);
+      requireCheck(Object.hasOwn(targets,service), 'FLUTTER_GATEWAY_ENDPOINT');
       const origin = targets[service];
       requireCheck(origin instanceof URL, 'FLUTTER_GATEWAY_ENDPOINT');
       const next = new URL(origin);
-      next.pathname = url.pathname.slice(`/${service}`.length);
+      next.pathname = url.pathname.slice(`${mount}/${service}`.length);
       next.search = url.search;
       const method = incoming.method;
       const watch = service === 'firestore' && next.pathname === listenPath;
       const preflight = method === 'OPTIONS';
-      const authRequest = service === 'auth';
-      if (authRequest) requireCheck(approvedAuthPaths.has(next.pathname) && (method === 'POST' || preflight), 'PILOT_AUTH_SCOPE');
+      const authRequest = service !== 'firestore';
+      if (authRequest) requireCheck(!firestoreReadOnly && authScope(next,service) && (method === 'POST' || preflight), 'PILOT_AUTH_SCOPE');
+      if (firestoreReadOnly) requireCheck(watch || method === 'GET', 'FLUTTER_READ_ONLY_PROBE');
       requireCheck(stats.httpAdmitted < caps.requests, 'FLUTTER_HTTP_BUDGET');
       let length = 0;
       const pieces = [];
@@ -74,7 +89,9 @@ export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 
       } else if (watch) {
         session = channels.route(next, method, body.toString('utf8'));
       } else if (!authRequest) {
-        const operations = rpcOperations(next, method, body.toString('utf8'));
+        const operations = live && method === 'GET' ? [documentRead(next.pathname.slice('/v1/'.length))] :
+          rpcOperations(next, method, body.toString('utf8'));
+        if (live && method === 'GET') requireCheck(next.pathname.startsWith('/v1/') && !next.search, 'PILOT_RPC_UNREVIEWED');
         admit(operations);
         stats.directOperations += operations.length;
       }
@@ -83,7 +100,7 @@ export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 
       const headers = {...incoming.headers, 'host':origin.host, 'accept-encoding':'identity'};
       for (const key of ['connection','proxy-connection','transfer-encoding','content-length']) delete headers[key];
       if (body.length) headers['content-length'] = String(body.length);
-      upstream = request(next, {method, headers, maxHeaderSize:headerLimit}, response => {
+      upstream = openUpstream(next, {method, headers, maxHeaderSize:headerLimit}, response => {
         consume(response, outgoing, session, watch && !preflight).catch(error => {
           if (!outgoing.destroyed && !(error instanceof GateError)) stats.transportFailures += 1;
           if (error instanceof GateError) stop(error.code);
@@ -111,6 +128,7 @@ export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 
   }
 
   async function consume(response, outgoing, session, watch) {
+    if (live && (response.statusCode === 429 || response.statusCode >= 500)) throw new GateError('B13G_PROVIDER_STOP');
     requireCheck(!response.headers['content-encoding'] || response.headers['content-encoding'] === 'identity',
       'FLUTTER_RESPONSE_ENCODING_UNREVIEWED');
     const ok = response.statusCode >= 200 && response.statusCode < 300;
@@ -148,24 +166,28 @@ export async function startGateway({firestore = 'http://127.0.0.1:8080', auth = 
   });
   server.on('upgrade', (_req, socket) => socket.destroy());
   server.on('connect', (_req, socket) => socket.destroy());
+  server.on('clientError', (_error,socket) => { stats.localHttpParseErrors += 1; socket.destroy(); });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const timer = setTimeout(() => stop('FLUTTER_TIME_BUDGET'), caps.seconds * 1000);
+  const timer = setTimeout(() => stop('FLUTTER_TIME_BUDGET'), Math.max(1,deadline - now()));
   timer.unref();
   const origin = `http://127.0.0.1:${server.address().port}`;
   return {
+    origin,
+    mount,
     routeUrl(service, url) {
       requireCheck(Object.hasOwn(targets, service) && url.origin === targets[service].origin, 'FLUTTER_UPSTREAM_MISMATCH');
-      return `${origin}/${service}${url.pathname}${url.search}`;
+      return `${origin}${mount}/${service}${url.pathname}${url.search}`;
     },
     snapshot:() => ({...stats}),
-    async close() {
+    close() {
+      if (closePromise) return closePromise;
       shuttingDown = true;
       clearTimeout(timer);
       for (const cancel of inFlight) cancel();
-      const closed = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
+      closePromise = new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
       server.closeAllConnections();
-      await closed;
+      return closePromise;
     },
   };
 }

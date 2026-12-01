@@ -1,0 +1,84 @@
+import { createHash } from 'node:crypto';
+import { readdir, readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
+import { sha256 } from '../b13c/pilot.mjs';
+import { requireCheck } from '../b13d/gate-a.mjs';
+import { approvalTemplate, datasetHash, validateApprovalEnvelope } from '../b13e/gate-b.mjs';
+import { envelope, proposedDeltas } from '../b13e/accounting.mjs';
+import { operatorControlCaps } from '../b13f/operator-adapter.mjs';
+
+export const exceptionPolicy = 'bounded-pilot-exception/v1';
+const schema = 'tripmate.b13g.gate-b.bounded-pilot/v1';
+const acknowledgement = Object.freeze({measurement:'INCOMPLETE', historicalHeadroom:'UNVERIFIED',
+  billedOutbound:'UNVERIFIED', writes:'NO_SAMPLES', storage:'NO_SAMPLES', missingSamplesMeanZero:false,
+  risks:['QUOTA_EXHAUSTION','SERVICE_INTERRUPTION','CLEANUP_DELAY'],
+  scope:'ONE_SYNTHETIC_PILOT_REST_THEN_FLUTTER', production:false, billingEnabled:false,
+  stop:['DRIFT','UNREVIEWED_PROTOCOL','BUDGET','QUOTA','EXPIRED','UNKNOWN_MUTATION'],
+  rollback:'CLOSE_AND_VERIFY_WITHIN_RESERVED_WINDOW_OR_ESCALATE_FOR_SEPARATE_DENY_ALL_APPROVAL'});
+
+export const resourceEnvelope = Object.freeze({channels:envelope, aggregate:proposedDeltas,
+  responseBodyCapBytes:Object.values(envelope).filter(value => value?.responseBytes)
+    .reduce((sum, value) => sum + value.responseBytes, 0),
+  storageClassification:'MODEL_RESERVE', outboundClassification:'PROPOSED_NOT_BILLED_BOUND',
+  additionalControlRequests:operatorControlCaps});
+export const operatorPrincipal = email => sha256(`firebase-operator:${email.trim().toLowerCase()}`);
+export const utcStamp = text => typeof text === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(text) &&
+  Number.isFinite(Date.parse(text)) && new Date(text).toISOString().replace('.000Z','Z') === text ? Date.parse(text) : NaN;
+
+export function boundedTemplate({day = null, commit = null, operatorSha256 = null, webOptionsSha256 = null,
+  flutterBuildSha256 = null, controlsSha256 = null, evidenceSha256 = null} = {}) {
+  return {...approvalTemplate(), schema, approvedPolicy:exceptionPolicy, day, reviewedCommit:commit,
+    operatorPrincipalSha256:operatorSha256, webOptionsSha256, flutterBuildSha256, controlsSha256, evidenceSha256,
+    datasetSha256:day ? datasetHash(day) : null, resourceEnvelopeSha256:sha256(JSON.stringify(resourceEnvelope)),
+    decision:'PENDING_OWNER_APPROVAL', approvedAtUtc:null, acceptedException:exceptionTerms()};
+}
+
+export function exceptionTerms() { return structuredClone(acknowledgement); }
+
+export function validateBoundedPilot(input) {
+  const {approval, evidence, now = Date.now()} = input;
+  requireCheck(approval?.schema === schema && approval.approvedPolicy === exceptionPolicy &&
+    isDeepStrictEqual(Object.keys(approval).sort(), Object.keys(boundedTemplate()).sort()) &&
+    approval.decision === 'OWNER_APPROVED_ONE_PILOT', 'B13G_OWNER_APPROVAL_REQUIRED');
+  requireCheck(isDeepStrictEqual(approval.acceptedException, acknowledgement) &&
+    approval.resourceEnvelopeSha256 === sha256(JSON.stringify(resourceEnvelope)), 'B13G_EXCEPTION_TERMS_MISMATCH');
+  const approvedAt = utcStamp(approval.approvedAtUtc);
+  const start = utcStamp(approval.windowUtc?.start);
+  requireCheck(Number.isFinite(approvedAt) && approvedAt <= start && start - approvedAt <= 24 * 3_600_000 &&
+    /^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(approval.runId ?? ''), 'B13G_APPROVAL_WINDOW_MISMATCH');
+  requireCheck(/^[0-9a-f]{40}$/.test(input.commit ?? '') && input.commit === approval.reviewedCommit &&
+    /^[0-9a-f]{64}$/.test(input.operatorSha256 ?? '') && input.operatorSha256 === approval.operatorPrincipalSha256,
+  'B13G_COMMIT_OR_OPERATOR_MISMATCH');
+  requireCheck(evidence?.measurement === 'INCOMPLETE' && evidence.historicalHeadroom === 'UNVERIFIED' &&
+    evidence.billedOutbound === 'UNVERIFIED' && evidence.writes === 'NO_SAMPLES' && evidence.storage === 'NO_SAMPLES' &&
+    evidence.outboundBytes === null && approval.evidenceSha256 === sha256(JSON.stringify(evidence)), 'B13G_EVIDENCE_MISMATCH');
+  const legacy = approvalTemplate();
+  const core = Object.fromEntries(Object.keys(legacy).map(key => [key,approval[key]]));
+  return validateApprovalEnvelope({...input, now, approval:{...core, schema:legacy.schema, approvedPolicy:legacy.approvedPolicy}});
+}
+
+export async function flutterArtifact(directory) {
+  const files = new Map();
+  async function visit(here, prefix = '') {
+    for (const entry of await readdir(here, {withFileTypes:true})) {
+      const path = prefix + entry.name;
+      requireCheck(/^[a-zA-Z0-9._/-]+$/.test(path) && !entry.isSymbolicLink(), 'B13G_BUILD_PATH_UNREVIEWED');
+      if (entry.isDirectory()) await visit(join(here,entry.name),path + '/');
+      else {
+        requireCheck(entry.isFile(), 'B13G_BUILD_PATH_UNREVIEWED');
+        const content = await readFile(join(here,entry.name));
+        files.set('/' + path,content);
+      }
+    }
+  }
+  await visit(directory);
+  const index = files.get('/index.html');
+  requireCheck(index && files.has('/main.dart.js') && index.toString().includes(
+    "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com;") &&
+    !index.toString().includes('127.0.0.1:8080'), 'B13G_BUILD_CSP_MISMATCH');
+  files.set('/',index);
+  const hash = createHash('sha256');
+  for (const key of [...files.keys()].filter(path => path !== '/').sort()) hash.update(`${key}\0${sha256(files.get(key))}\n`);
+  return {files, hash:hash.digest('hex')};
+}

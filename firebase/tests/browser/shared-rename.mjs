@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth, signInWithEmailAndPassword } from 'firebase/auth';
@@ -14,41 +15,45 @@ import { accounts as pilotAccounts, dataset, project as pilotProject, review as 
   titles as pilotTitles, trip as pilotTrip, view as pilotView } from '../../b13c/pilot.mjs';
 import { envelope } from '../../b13e/accounting.mjs';
 import { startGateway } from '../../b13f/gateway.mjs';
+import { liveOrigins, redirectFirebase } from '../../b13g/live-transport.mjs';
 
-const b13c = process.argv.includes('--b13c');
-const b13f = process.argv.includes('--b13f');
+export async function runBrowserPilot(live) {
+const b13c = live || process.argv.includes('--b13c');
+const b13f = live || process.argv.includes('--b13f');
 assert.ok(!b13f || b13c);
 const projectId = b13c ? pilotProject : 'tripmate-unprovisioned-test';
-const home = 'http://127.0.0.1:7358';
+const home = live?.gateway.origin ?? 'http://127.0.0.1:7358';
 const authOrigin = 'http://127.0.0.1:9099';
 const firestoreOrigin = 'http://127.0.0.1:8080';
-const output = process.env.TRIPMATE_SHARED_SMOKE_DIR;
+const output = live?.output ?? process.env.TRIPMATE_SHARED_SMOKE_DIR;
 assert.ok(output, 'Run scripts/verify-shared-rename.ps1.');
-const closed = process.argv.includes('--closed');
-if (!closed) {
+const closed = !live && process.argv.includes('--closed');
+if (!closed && !live) {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
   assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9099');
 }
-const allowed = new Set(closed ? [home] : [home, authOrigin, firestoreOrigin]);
+const allowed = new Set(closed || live ? [home] : [home, authOrigin, firestoreOrigin]);
 const origins = new Set();
 const errors = [];
 const commits = [];
 const network = {firestoreHttpAttempts:0, authHttpAttempts:0, blocked:0, budgetStops:0,
   sdkCommitWriteAttempts:0, sdkCommitVerifyAttempts:0, batchGetDocumentAttempts:0, queryAttempts:0, channelHttpAttempts:0,
-  browserEncodedResponseBodyBytes:0, browserNetworkFailures:0, forwardedFirestoreCommitResponseBodyBytes:0};
+  browserEncodedResponseBodyBytes:0, browserNetworkFailures:0, forwardedFirestoreCommitResponseBodyBytes:0,
+  browserFailureCodes:{}};
 let loss = 'idle';
 let stage = 'startup';
 const browser = await chromium.launch({
-  executablePath: process.env.CHROME_EXECUTABLE,
+  executablePath: live?.chrome ?? process.env.CHROME_EXECUTABLE,
   args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'],
 });
-const gateway = b13f ? await startGateway({firestore:firestoreOrigin, auth:authOrigin}).catch(async error => {
+const gateway = live?.gateway ?? (b13f ? await startGateway({firestore:firestoreOrigin, auth:authOrigin}).catch(async error => {
   await browser.close();
   throw error;
-}) : null;
+}) : null);
 
 async function newPage(width, owner = false) {
   const context = await browser.newContext({viewport:{width, height:980}, serviceWorkers:'block'});
+  if (live) await context.addInitScript(redirectFirebase,{home,mount:gateway.mount,origins:liveOrigins});
   const page = await context.newPage();
   if (b13c) {
     const cdp = await context.newCDPSession(page);
@@ -56,7 +61,9 @@ async function newPage(width, owner = false) {
     await cdp.send('Network.enable');
     cdp.on('Network.requestWillBeSent', event => {
       const origin = new URL(event.request.url).origin;
-      if ([authOrigin, firestoreOrigin].includes(origin)) requests.add(event.requestId);
+      if (live ? event.request.url.startsWith(home + gateway.mount + '/') : [authOrigin, firestoreOrigin].includes(origin)) {
+        requests.add(event.requestId);
+      }
     });
     cdp.on('Network.dataReceived', event => {
       if (requests.has(event.requestId)) network.browserEncodedResponseBodyBytes += event.encodedDataLength;
@@ -67,27 +74,35 @@ async function newPage(width, owner = false) {
     });
   }
   page.on('pageerror', error => errors.push(error.message));
+  if (live) page.on('requestfailed',request => {
+    const raw = request.failure()?.errorText;
+    const code = /^net::[A-Z0-9_]+$/.test(raw ?? '') ? raw : 'UNCLASSIFIED_BROWSER_REQUEST_FAILURE';
+    network.browserFailureCodes[code] = (network.browserFailureCodes[code] ?? 0) + 1;
+  });
   await context.route('**/*', async route => {
     const request = route.request();
     const url = new URL(request.url());
     if (!['http:', 'https:'].includes(url.protocol)) return route.continue();
     origins.add(url.origin);
     if (!allowed.has(url.origin)) { network.blocked += 1; return route.abort(); }
-    if (url.origin === authOrigin) network.authHttpAttempts += 1;
-    if (url.origin === firestoreOrigin) network.firestoreHttpAttempts += 1;
+    const firestore = live ? url.pathname.startsWith(gateway.mount + '/firestore/') : url.origin === firestoreOrigin;
+    const auth = live ? [gateway.mount + '/auth/',gateway.mount + '/token/'].some(prefix => url.pathname.startsWith(prefix)) :
+      url.origin === authOrigin;
+    if (auth) network.authHttpAttempts += 1;
+    if (firestore) network.firestoreHttpAttempts += 1;
     if (b13c && network.authHttpAttempts + network.firestoreHttpAttempts > envelope.flutter.requests) {
       network.budgetStops += 1;
       return route.abort();
     }
-    if (url.origin === firestoreOrigin && url.pathname.endsWith('documents:batchGet')) {
+    if (firestore && url.pathname.endsWith('documents:batchGet')) {
       network.batchGetDocumentAttempts += request.postDataJSON()?.documents?.length ?? 0;
     }
-    if (url.origin === firestoreOrigin && url.pathname.endsWith(':runQuery')) network.queryAttempts += 1;
-    if (url.origin === firestoreOrigin && url.pathname.endsWith('/channel')) network.channelHttpAttempts += 1;
-    if (owner && url.origin === firestoreOrigin && loss === 'dropped') return route.abort();
-    const forwarded = gateway && url.origin !== home ?
+    if (firestore && url.pathname.endsWith(':runQuery')) network.queryAttempts += 1;
+    if (firestore && url.pathname.endsWith('/channel')) network.channelHttpAttempts += 1;
+    if (owner && firestore && loss === 'dropped') return route.abort();
+    const forwarded = gateway && !live && url.origin !== home ?
       {url:gateway.routeUrl(url.origin === firestoreOrigin ? 'firestore' : 'auth', url)} : {};
-    if (url.origin !== firestoreOrigin || !url.pathname.endsWith('documents:commit')) {
+    if (!firestore || !url.pathname.endsWith('documents:commit')) {
       return route.continue(forwarded);
     }
     const writes = request.postDataJSON()?.writes ?? [];
@@ -190,6 +205,7 @@ async function reopenDeniedView(page, hash) {
 }
 const apps = [];
 async function account(role) {
+  if (live) return live.account(role);
   const app = initializeApp({projectId, apiKey:'emulator-only'}, role);
   apps.push(app);
   const auth = getAuth(app);
@@ -211,7 +227,7 @@ async function account(role) {
   connectFirestoreEmulator(db, '127.0.0.1', 8080);
   return {email, password, uid:user.uid, db};
 }
-const read = async (db, path) => (await getDocFromServer(doc(db, path))).data();
+const read = live ? live.read : async (db, path) => (await getDocFromServer(doc(db, path))).data();
 
 async function scenario() {
   const owner = await account('owner'), viewer = await account('viewer');
@@ -228,13 +244,13 @@ async function scenario() {
     ['Synthetic morning activity','Private harbor meeting point','Private harbor revision three',
       'Private harbor revision four','Private harbor revision five'];
   const staleTitle = 'Synthetic stale harbor draft';
-  const env = await initializeTestEnvironment({projectId,
+  const env = live ? null : await initializeTestEnvironment({projectId,
     firestore:{host:'127.0.0.1', port:8080, ...(b13c ?
       {rules:await readFile(new URL('../../b13c/firestore.rules', import.meta.url), 'utf8')} : {})}});
   const setup = task => env.withSecurityRulesDisabled(ctx => task(ctx.firestore()));
   try {
     stage = 'seed pre-shared R1';
-    await setup(async db => {
+    if (!live) await setup(async db => {
       if (b13c) {
         const seed = writeBatch(db);
         for (const [path, data] of Object.entries(dataset(new Date().toISOString().slice(0,10)).documents)) {
@@ -321,7 +337,7 @@ async function scenario() {
     const replay = await read(owner.db, metaPath);
     assert.equal(replay.lastOperationId, metaAt2.lastOperationId);
     assert.deepEqual(await read(owner.db, receiptPath(replay.lastOperationId)), receiptAt2);
-    assert.deepEqual(await read(viewer.db, viewPath), {...originalView, revision:2});
+    if (!live) assert.deepEqual(await read(viewer.db, viewPath), {...originalView, revision:2});
     await press(ownerPage, today);
     await show(ownerPage, titleAt2);
 
@@ -334,6 +350,7 @@ async function scenario() {
     await show(stalePage, staleTitle);
     await press(stalePage, 'Cancel');
     assert.equal((await read(owner.db, metaPath)).revision, 2);
+    if (live) await stalePage.context().close();
 
     if (b13c) {
       console.log(stage = 'restart Flutter and reconcile the existing receipt');
@@ -349,7 +366,8 @@ async function scenario() {
     }
 
     console.log(stage = 'test operator revokes the grant before R3');
-    await setup(async db => {
+    if (live) await live.operate('revoke');
+    else await setup(async db => {
       const batch = writeBatch(db);
       batch.update(doc(db, grantPath), {state:'REVOKED', accessRevision:2});
       batch.update(doc(db, statePath), {revision:2,
@@ -367,15 +385,18 @@ async function scenario() {
     await reopenDeniedView(viewerPage, viewerHash);
 
     console.log(stage = 'test operator removes the projection before R4');
-    await setup(db => deleteDoc(doc(db, viewPath)));
+    if (live) await live.operate('remove-projection');
+    else await setup(db => deleteDoc(doc(db, viewPath)));
     await draft(ownerPage, titleAt3, titleAt4);
     await save(ownerPage, 4);
     const metaAt4 = await read(owner.db, metaPath);
     assert.equal(metaAt4.revision, 4);
-    await setup(async db => assert.equal(await read(db, viewPath), undefined));
+    if (live) await assert.rejects(read(viewer.db,viewPath), {code:'permission-denied'});
+    else await setup(async db => assert.equal(await read(db, viewPath), undefined));
 
     console.log(stage = 'active grant with an already stale projection');
-    await setup(async db => {
+    if (live) await live.operate('restore-stale-projection');
+    else await setup(async db => {
       const batch = writeBatch(db);
       batch.update(doc(db, grantPath), {state:'ACTIVE', accessRevision:3});
       batch.update(doc(db, statePath), {revision:3,
@@ -389,7 +410,7 @@ async function scenario() {
     await save(ownerPage, 5);
     const metaAt5 = await read(owner.db, metaPath);
     assert.equal(metaAt5.revision, 5);
-    await setup(async db => {
+    if (!live) await setup(async db => {
       assert.deepEqual(await read(db, viewPath), {...originalView, revision:3});
     });
     await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
@@ -404,7 +425,8 @@ async function scenario() {
       const outsiderPage = await newPage(768);
       await signIn(outsiderPage, outsider, 'Sandbox access unavailable');
       await assert.rejects(read(outsider.db, metaPath), {code:'permission-denied'});
-      await setup(async db => {
+      if (live) await live.operate('close-admission');
+      else await setup(async db => {
         const batch = writeBatch(db);
         batch.update(doc(db, 'runtimeAdmission/current'), {sparkApproved:false});
         await batch.commit();
@@ -418,12 +440,12 @@ async function scenario() {
         .map(meta => ({revision:meta.revision, operationId:meta.lastOperationId})),
       viewer:'R2 unchanged apart from revision; R3 revoked; R4 projection absent; R5 stale projection denied',
       replay:'same receipt and revision; stale draft retained for selective reapply',
-      revocation:'privileged loopback test setup (fixture worker stopped)',
-      receiptDigestAt2:receiptAt2.digest, ...(b13c ? {rules:'B13C', target:'LOOPBACK_EMULATOR',
+      revocation:live ? 'GUARDED_B13G_OPERATOR' : 'privileged loopback test setup (fixture worker stopped)',
+      receiptDigestAt2:receiptAt2.digest, ...(b13c ? {rules:'B13C', target:live ? live.target : 'LOOPBACK_EMULATOR',
         restartReconciliation:'confirmed', wrongAccount:'denied', admissionClosure:'denied'} : {}),
     };
   } finally {
-    await env.cleanup();
+    await env?.cleanup();
   }
 }
 
@@ -441,6 +463,7 @@ try {
   }
   assert.deepEqual(errors, []);
   assert.equal(network.budgetStops, 0);
+  if (live) assert.equal(network.blocked, 0);
   assert.deepEqual([...origins].sort(), [...allowed].sort());
   const controls = gateway?.snapshot();
   if (controls) {
@@ -453,9 +476,11 @@ try {
   await writeFile(join(output, 'receipt.json'), JSON.stringify({
     result:'PASS', ...result, origins:[...origins], commits, network, controls,
   }, null, 2) + '\n');
+  return {result:'PASS', ...result, controls};
 } catch (error) {
   await writeFile(join(output, 'failure.json'), JSON.stringify({
-    stage, message:String(error), origins:[...origins], commits, network, controls:gateway?.snapshot(),
+    stage, message:live ? 'BROWSER_CHECK_STOPPED' : String(error), origins:[...origins], commits, network,
+    controls:gateway?.snapshot(),
   }, null, 2) + '\n');
   throw error;
 } finally {
@@ -463,3 +488,6 @@ try {
   await gateway?.close();
   await Promise.all(apps.map(deleteApp));
 }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await runBrowserPilot();

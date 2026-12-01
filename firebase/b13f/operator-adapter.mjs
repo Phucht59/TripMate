@@ -1,5 +1,5 @@
 import { isDeepStrictEqual } from 'node:util';
-import { database, ownerPath, paths, release } from '../b13c/pilot.mjs';
+import { database, ownerPath, paths, release, sha256 } from '../b13c/pilot.mjs';
 import { cloud } from '../b13d/deploy.mjs';
 import { GateError, requireCheck } from '../b13d/gate-a.mjs';
 import { charge, envelope } from '../b13e/accounting.mjs';
@@ -9,7 +9,7 @@ const root = `/v1/${database}/documents`;
 const cloudOrigin = 'https://firestore.googleapis.com';
 const emulatorOrigin = 'http://127.0.0.1:8080';
 const inventoryLimit = 38; // 37 pilot documents plus a sentinel that fails a complete-inventory claim.
-const controlCaps = {operator:250, cleanup:140};
+export const operatorControlCaps = Object.freeze({operator:250, cleanup:140});
 const sourceSchema = 'tripmate.b13f.operator-ledger/v1';
 const blank = () => ({requests:0, controlRequests:0, reads:0, writes:0, deletes:0,
   responseBytes:0, reservedResponseBytes:0, refusedResponses:0, failures:0, unsettled:0});
@@ -22,7 +22,7 @@ export function durableOperatorLedger(journal, persist) {
     const row = data[key];
     requireCheck(row && isDeepStrictEqual(Object.keys(row).sort(), Object.keys(blank()).sort()) &&
       Object.values(row).every(x => Number.isSafeInteger(x) && x >= 0) &&
-      row.requests <= envelope[key].requests && row.controlRequests <= controlCaps[key] &&
+      row.requests <= envelope[key].requests && row.controlRequests <= operatorControlCaps[key] &&
       ['reads','writes','deletes'].every(k => row[k] <= envelope[key][k]) &&
       row.responseBytes + row.reservedResponseBytes <= envelope[key].responseBytes &&
       row.unsettled <= row.requests + row.controlRequests, 'OPERATOR_LEDGER_STATE_INVALID');
@@ -34,7 +34,7 @@ export function durableOperatorLedger(journal, persist) {
       const row = data[bucket];
       const delta = charge(operation);
       requireCheck(['operator','cleanup'].includes(bucket) && Number.isSafeInteger(maximumBytes) && maximumBytes > 0 &&
-        (control ? row.controlRequests < controlCaps[bucket] : row.requests < cap.requests) &&
+        (control ? row.controlRequests < operatorControlCaps[bucket] : row.requests < cap.requests) &&
         ['reads','writes','deletes'].every(k => row[k] + delta[k] <= cap[k]) &&
         row.responseBytes + row.reservedResponseBytes + maximumBytes <= cap.responseBytes, 'OPERATOR_BUDGET_EXHAUSTED');
       row[control ? 'controlRequests' : 'requests'] += 1;
@@ -59,14 +59,18 @@ export function durableOperatorLedger(journal, persist) {
 }
 
 function boundedFetch(ledger, bucket, fetcher) {
-  return async (url, options, operation, maximumBytes, {control = false} = {}) => {
+  return async (url, options, operation, maximumBytes, {control = false, commit = null} = {}) => {
     const settle = await ledger.reserve(bucket, operation, maximumBytes, {control});
     let response;
     let bytes = 0;
     let failed = false;
     let refused = false;
+    let sent = false;
+    let unknown = false;
     const chunks = [];
     try {
+      await commit?.beforeSend();
+      sent = true;
       response = await fetcher(url, options);
       const reader = response.body?.getReader();
       if (reader) {
@@ -82,13 +86,18 @@ function boundedFetch(ledger, bucket, fetcher) {
           bytes += value.byteLength;
         }
       }
-      return new Response([204,205,304].includes(response.status) ? null : Buffer.concat(chunks),
+      const content = Buffer.concat(chunks);
+      unknown = Boolean(commit && (response.status === 408 || response.status >= 500 ||
+        response.ok && !commit.validAck(content)));
+      return new Response([204,205,304].includes(response.status) ? null : content,
         {status:response.status, headers:response.headers});
     } catch (error) {
       failed = true;
+      unknown = Boolean(commit && sent);
       throw error;
     } finally {
-      await settle({bytes, refused, failed:failed || response?.status >= 400});
+      // An ambiguous write leaves both its operation debit and its full response allowance in the journal.
+      if (!unknown) await settle({bytes, refused, failed:failed || response?.status >= 400});
     }
   };
 }
@@ -134,18 +143,26 @@ function inspectCost(url, method) {
   return {kind:'other'};
 }
 
-function adapter({origin, authorization, ledger, fetcher, createInspector, clientsStopped, allowLocalCommit}) {
+export function createOperatorAdapter({origin, authorization, ledger, fetcher, createInspector, clientsStopped,
+  allowLocalCommit = false, authorizeCommit, verifyCheckpoint}) {
   return {
     usage:() => ledger.snapshot(),
     forAction(action) {
       const bucket = ['cleanup','close-admission'].includes(action) ? 'cleanup' : 'operator';
       const run = boundedFetch(ledger, bucket, fetcher);
-      const data = (path, operation, maximumBytes, body) => run(origin + root + path, {
+      let lastInventory;
+      const data = (path, operation, maximumBytes, body, options) => run(origin + root + path, {
         method:body === undefined ? 'GET' : 'POST',
         headers:{authorization, ...(body === undefined ? {} : {'content-type':'application/json'})},
         body:body === undefined ? undefined : JSON.stringify(body),
         redirect:'error', signal:AbortSignal.timeout(10_000),
-      }, operation, maximumBytes);
+      }, operation, maximumBytes, options);
+      async function point(path) {
+        const reply = await data(`/${path}`, {kind:'get'}, 16 * 1024);
+        if (reply.status === 404) return null;
+        requireCheck(reply.ok, 'OPERATOR_POINT_READ_FAILED');
+        return operatorDoc(await reply.json());
+      }
       return {
         clientsStopped,
         inspect:() => createInspector((url, options) => {
@@ -155,10 +172,7 @@ function adapter({origin, authorization, ledger, fetcher, createInspector, clien
         })(action),
         async get(path) {
           requireCheck(path === paths.admission, 'OPERATOR_POINT_SCOPE_MISMATCH');
-          const reply = await data(`/${path}`, {kind:'get'}, 16 * 1024);
-          if (reply.status === 404) return null;
-          requireCheck(reply.ok, 'OPERATOR_POINT_READ_FAILED');
-          return operatorDoc(await reply.json());
+          return point(path);
         },
         async inventory() {
           const reply = await data(':runQuery', {kind:'query', rows:inventoryLimit}, 256 * 1024, {
@@ -169,22 +183,33 @@ function adapter({origin, authorization, ledger, fetcher, createInspector, clien
           requireCheck(Array.isArray(result) && result.length > 0 && result.every(row =>
             typeof row?.readTime === 'string' && !row.skippedResults), 'OPERATOR_INVENTORY_UNVERIFIED');
           const rows = result.filter(row => row.document).map(row => operatorDoc(row.document));
-          return {complete:rows.length < inventoryLimit, rows};
+          lastInventory = {complete:rows.length < inventoryLimit, rows};
+          return lastInventory;
         },
-        async commit(writes) {
-          requireCheck(allowLocalCommit && origin === emulatorOrigin, 'CLOUD_OPERATOR_MUTATIONS_DISABLED');
+        ...(verifyCheckpoint ? {checkpointVerified:writes => verifyCheckpoint(writes,point)} : {}),
+        async commit(writes, scope) {
+          requireCheck((allowLocalCommit && origin === emulatorOrigin) ||
+            (origin === cloudOrigin && typeof authorizeCommit === 'function'), 'CLOUD_OPERATOR_MUTATIONS_DISABLED');
           const cost = writeCost(writes);
+          const beforeSend = authorizeCommit ? await authorizeCommit({writes, scope, action, inventory:lastInventory}) : null;
+          const validAck = bytes => {
+            try {
+              const receipt = JSON.parse(bytes);
+              return receipt.writeResults?.length === writes.length && Number.isFinite(Date.parse(receipt.commitTime));
+            } catch { return false; }
+          };
+          const options = beforeSend ? {commit:{beforeSend, validAck}} : undefined;
           let reply;
-          try { reply = await data(':commit', cost, 64 * 1024, {writes}); }
+          try { reply = await data(':commit', cost, 64 * 1024, {writes}, options); }
           catch (error) {
-            if (error.code === 'OPERATOR_BUDGET_EXHAUSTED') throw error;
+            if (/^(B13G_|PHASE_|OPERATOR_BUDGET|REST_RESET)/.test(error.code ?? '')) throw error;
             throw new GateError('OUTCOME_UNKNOWN');
           }
           if ([409,412].includes(reply.status)) throw new GateError('PRECONDITION_CHANGED');
-          if (reply.status >= 500) throw new GateError('OUTCOME_UNKNOWN');
+          if (reply.status >= 500 || reply.status === 408) throw new GateError('OUTCOME_UNKNOWN');
           requireCheck(reply.ok, 'OPERATOR_COMMIT_REJECTED');
           const body = await reply.json().catch(() => { throw new GateError('OUTCOME_UNKNOWN'); });
-          requireCheck(body.writeResults?.length === writes.length && body.commitTime, 'OUTCOME_UNKNOWN');
+          requireCheck(body.writeResults?.length === writes.length && Number.isFinite(Date.parse(body.commitTime)), 'OUTCOME_UNKNOWN');
         },
       };
     },
@@ -193,7 +218,7 @@ function adapter({origin, authorization, ledger, fetcher, createInspector, clien
 
 export function readOnlyOperator({session, bundle, journal, persist, fetcher = fetch}) {
   const ledger = durableOperatorLedger(journal, persist);
-  return adapter({origin:cloudOrigin, authorization:`Bearer ${session.token}`, ledger, fetcher,
+  return createOperatorAdapter({origin:cloudOrigin, authorization:`Bearer ${session.token}`, ledger, fetcher,
     allowLocalCommit:false, clientsStopped:() => false, createInspector:metered => async action => {
       const active = new Set();
       const remote = cloud(session, bundle, {fetcher:(url, options) => {
@@ -208,12 +233,12 @@ export function readOnlyOperator({session, bundle, journal, persist, fetcher = f
       for (const result of results) if (result.status === 'rejected') throw result.reason;
       const [snapshot, options] = results.map(result => result.value);
       checkWebOptions(options);
-      return {...snapshot, webOptionsVerified:true};
+      return {...snapshot, webOptionsVerified:true, webOptionsSha256:sha256(JSON.stringify(options))};
     }});
 }
 
 export function loopbackOperator({journal, persist, inspect, clientsStopped, fetcher = fetch}) {
   requireCheck(process.env.FIRESTORE_EMULATOR_HOST === '127.0.0.1:8080', 'LOOPBACK_EMULATOR_REQUIRED');
-  return adapter({origin:emulatorOrigin, authorization:'Bearer owner', ledger:durableOperatorLedger(journal, persist),
+  return createOperatorAdapter({origin:emulatorOrigin, authorization:'Bearer owner', ledger:durableOperatorLedger(journal, persist),
     fetcher, allowLocalCommit:true, clientsStopped, createInspector:() => inspect});
 }

@@ -16,7 +16,7 @@ const nonEmpty = value => typeof value === 'string' && value.length > 0;
 const v = (row, key, type) => row?.fields?.[key]?.[type];
 const dynamicRoots = [ownerPath('recoveryJournal'), ownerPath('tripOperations')];
 
-function normalizeFields(data) {
+export function normalizeFields(data) {
   return Object.fromEntries(Object.entries(data).map(([key, value]) => {
     if (value.timestampValue) return [key, {timestampValue:Date.parse(value.timestampValue)}];
     if (value.arrayValue) return [key, {arrayValue:(value.arrayValue.values ?? []).map(item => normalizeFields({item}).item)}];
@@ -55,7 +55,8 @@ function confirmOwned(rows, plan) {
 
 // The preparation CLI never constructs a write transport. The injected interface is exercised offline.
 // The operator holds a single-writer lease and persists the journal before sending any mutation.
-export function prepareOperator({approvalContext, journal, persist, transport, now = Date.now}) {
+export function prepareOperator({approvalContext, journal, persist, transport, now = Date.now,
+  validate = validateApproval}) {
   const approvalHash = sha256(JSON.stringify(approvalContext.approval ?? null));
   const {approval, ...context} = approvalContext;
   if (journal.authorization) {
@@ -64,7 +65,7 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
   }
   const authorizedAt = journal.authorization?.authorizedAt ?? now();
   // Replay the frozen admission evidence when recovering cleanup. Current scope and UTC are checked per action.
-  const grant = validateApproval({...context, approval, now:authorizedAt});
+  const grant = validate({...context, approval, now:authorizedAt});
   const fixture = dataset(grant.day);
   const plan = operatorPlan(fixture);
   journal.authorization ??= {approvalHash, authorizedAt};
@@ -88,7 +89,7 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
     event.lastResult = 'UNKNOWN';
     await persist(journal);
     validatePhase(grant, phase, action, now(), restRecord());
-    try { await activeTransport.commit(writes); }
+    try { await activeTransport.commit(writes, {phase, action, grant}); }
     catch (error) {
       if (!['OUTCOME_UNKNOWN','PRECONDITION_CHANGED'].includes(error?.code)) throw error;
       return false;
@@ -188,7 +189,9 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
       requireCheck(Boolean(row) === write.currentDocument.exists, 'CHECKPOINT_PRECONDITION_DRIFT');
       return row ? {...write, currentDocument:{updateTime:row.updateTime}} : write;
     });
-    requireCheck(await send(activeTransport, phase, action, writes), 'CHECKPOINT_OUTCOME_UNKNOWN');
+    const acknowledged = await send(activeTransport, phase, action, writes);
+    requireCheck(activeTransport.checkpointVerified ? await activeTransport.checkpointVerified(writes) : acknowledged,
+      'CHECKPOINT_OUTCOME_UNKNOWN');
     return verified(phase, action);
   };
 }

@@ -42,7 +42,7 @@ export async function cliSession() {
   return {email:account.user.email, token};
 }
 
-export function cloud(session, bundle, {fetcher = fetch} = {}) {
+export function cloud(session, bundle, {fetcher = fetch, clock = Date.now} = {}) {
   async function request(host, path, label, {method = 'GET', body, query, expected = 200, anonymous = false} = {}) {
     const url = new URL(`https://${host}${path}`);
     for (const [key, value] of Object.entries(query ?? {})) url.searchParams.set(key, value);
@@ -137,10 +137,21 @@ export function cloud(session, bundle, {fetcher = fetch} = {}) {
     return active;
   }
 
-  async function iamState() {
+  async function syntheticIdentityState() {
+    const census = await request(auth, `${projectPath}/accounts:batchGet`, 'AUTH_CENSUS', {query:{maxResults:10,
+      fields:'users(localId,email,lastLoginAt,disabled),nextPageToken'}});
+    const users = census.users ?? [];
+    return {syntheticAccounts:users.length,
+      signedInOrUnknown:users.filter(user => user.lastLoginAt != null && user.lastLoginAt !== '0' && user.lastLoginAt !== 0).length,
+      authMatches:haveNoPage(census) && users.length === 3 && Object.values(accounts).every(expected =>
+        users.some(user => user.localId === expected.uid && user.email === expected.email && !user.disabled))};
+  }
+
+  async function iamState({pilot = false} = {}) {
     const permissions = ['datastore.entities.get', 'datastore.entities.list', 'datastore.indexes.list',
       'datastore.indexes.create', 'firebaserules.releases.get', 'firebaserules.releases.update',
       'firebaserules.rulesets.get', 'firebaserules.rulesets.create', 'firebaserules.rulesets.test'];
+    if (pilot) permissions.push('datastore.entities.create','datastore.entities.update','datastore.entities.delete');
     const [p, permission, service] = await Promise.all([
       query(iam, `${projectPath}:getIamPolicy`, 'IAM_POLICY', {options:{requestedPolicyVersion:3}}),
       query(iam, `${projectPath}:testIamPermissions`, 'IAM_PERMISSIONS', {permissions}),
@@ -173,29 +184,37 @@ export function cloud(session, bundle, {fetcher = fetch} = {}) {
   }
 
   async function appState() {
-    const [web, ios, android, sites, releases, channels, census] = await Promise.all([
+    const [web, ios, android, sites, releases, channels, identities] = await Promise.all([
       ...['web', 'ios', 'android'].map(platform => request(firebase, `${appsPath}/${platform}Apps`, 'APP_INVENTORY',
         {query:{pageSize:20}})),
       request(hosting, `${appsPath}/sites`, 'HOSTING_SITES'),
       request(hosting, `/v1beta1/sites/${project}/releases`, 'HOSTING_RELEASES'),
       request(hosting, `/v1beta1/sites/${project}/channels`, 'HOSTING_CHANNELS'),
-      request(auth, `${projectPath}/accounts:batchGet`, 'AUTH_CENSUS', {query:{maxResults:10,
-        fields:'users(localId,email,lastLoginAt,disabled),nextPageToken'}}),
+      syntheticIdentityState(),
     ]);
-    const users = census.users ?? [];
-    const signedInOrUnknown = users.filter(user =>
-      user.lastLoginAt != null && user.lastLoginAt !== '0' && user.lastLoginAt !== 0).length;
-    const authMatches = users.length === 3 && Object.values(accounts).every(expected =>
-      users.some(user => user.localId === expected.uid && user.email === expected.email && !user.disabled));
     const webApps = web.apps ?? [], channelList = channels.channels ?? [];
     const registered = webApps.length === 1 && webApps[0].appId === webAppId && webApps[0].projectId === project &&
       webApps[0].state === 'ACTIVE' && (ios.apps ?? []).length === 0 && (android.apps ?? []).length === 0;
     const hostingUnused = sites.sites?.length === 1 && sites.sites[0].name === `projects/${project}/sites/${project}` &&
       (releases.releases ?? []).length === 0 && channelList.length === 1 &&
       channelList[0].name?.endsWith('/live') && !channelList[0].release;
-    return {matches:[web, ios, android, sites, releases, channels, census].every(haveNoPage) &&
-      registered && hostingUnused && authMatches, registered, hostingUnused, authMatches,
-      syntheticAccounts:users.length, signedInOrUnknown};
+    return {matches:[web, ios, android, sites, releases, channels].every(haveNoPage) &&
+      registered && hostingUnused && identities.authMatches, registered, hostingUnused, ...identities};
+  }
+
+  async function pilotProtection() {
+    const [p, dbs, b, grants, identities, idx, active, web] = await Promise.all([
+      request(firebase, appsPath, 'PROJECT'), request(firestore, `${projectPath}/databases`, 'DATABASES'),
+      billing(), iamState({pilot:true}), syntheticIdentityState(), indexes(), currentRules(), webOptions(),
+    ]);
+    const db = dbs.databases?.[0];
+    return {atUtc:new Date(clock()).toISOString(), target:{project:p.projectId, projectNumber:String(p.projectNumber),
+      database:db?.name, region:db?.locationId, webAppId:web.appId},
+    databaseIsolated:p.state === 'ACTIVE' && dbs.databases?.length === 1 && haveNoPage(dbs) &&
+      db.databaseEdition === 'STANDARD' && db.type === 'FIRESTORE_NATIVE' &&
+      db.pointInTimeRecoveryEnablement === 'POINT_IN_TIME_RECOVERY_DISABLED',
+    billing:{enabled:b.enabled, linked:b.linked, projectMatches:b.project === project}, iamMatches:grants.matches,
+    identities, indexes:idx, rules:active, web};
   }
 
   async function inspect({requireAdmissionAbsent = true} = {}) {
@@ -208,7 +227,7 @@ export function cloud(session, bundle, {fetcher = fetch} = {}) {
         `/v1/projects/${projectNumber}/services/${name}`, 'SERVICE_STATUS')),
     ]);
     const db = dbs.databases?.[0];
-    return {atUtc:new Date().toISOString(), target:{project:p.projectId, projectNumber:String(p.projectNumber),
+    return {atUtc:new Date(clock()).toISOString(), target:{project:p.projectId, projectNumber:String(p.projectNumber),
       database:db?.name, region:db?.locationId, webAppId:apps.registered ? webAppId : null},
     databaseIsolated:p.state === 'ACTIVE' && dbs.databases?.length === 1 && haveNoPage(dbs) &&
       db.databaseEdition === 'STANDARD' && db.type === 'FIRESTORE_NATIVE' &&
@@ -219,8 +238,12 @@ export function cloud(session, bundle, {fetcher = fetch} = {}) {
     rulesCompiles:!(compiled.issues ?? []).some(issue => issue.severity === 'ERROR')};
   }
 
-  return {inspect, indexes, release, rulesetHash, assertRelease, billingUnlinked,
-    webOptions:() => request(firebase, `${appsPath}/webApps/${webAppId}/config`, 'WEB_OPTIONS'),
+  const webOptions = () => request(firebase, `${appsPath}/webApps/${webAppId}/config`, 'WEB_OPTIONS');
+  return {inspect, indexes, release, rulesetHash, assertRelease, billingUnlinked, pilotProtection, webOptions,
+    closedPilotState:async () => {
+      const [inv, checked] = await Promise.all([inventory(), access()]);
+      return {inventory:inv, ...checked};
+    },
     monitor:(filter, start, end) => request('monitoring.googleapis.com', `/v3/projects/${project}/timeSeries`,
       'MONITORING', {query:{filter, 'interval.startTime':start, 'interval.endTime':end, view:'FULL', pageSize:1000}}),
     wait:() => wait(15_000),

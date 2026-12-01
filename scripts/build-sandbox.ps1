@@ -1,6 +1,6 @@
 # Offline compilation. Serving a reviewed artifact and opening backend admission are separate.
 param([Parameter(Mandatory)][ValidatePattern('^[a-z][a-z0-9-]{4,28}[a-z0-9]$')][string]$Project,
-    [string]$B13EWebOptions,[string]$WebOptionsSha256)
+    [string]$B13EWebOptions,[string]$WebOptionsSha256,[switch]$B13GFixture)
 . "$PSScriptRoot/common.ps1"
 if ($Project.StartsWith('demo-')) { throw 'Use run-local.ps1 for Emulator.' }
 Assert-NoCredentialEnv
@@ -8,6 +8,9 @@ $lock = Require-Locks
 Assert-ToolVersions $lock
 $profile = Join-Path $Root 'app/build/cloud-sandbox'
 $entry = 'lib/main_cloud.dart'
+if ($B13GFixture -and (-not $B13EWebOptions -or $B13EWebOptions -ne '.local/b13g-fixture-web.json')) {
+    throw 'Use the generated B13G fixture Web options for the isolated mock build.'
+}
 if ($B13EWebOptions -or $WebOptionsSha256) {
     if ($Project -ne 'tripmate-518b6' -or -not $B13EWebOptions -or $WebOptionsSha256 -notmatch '^[a-f0-9]{64}$') {
         throw 'The B13E build requires the exact project, local Web options and their canonical SHA256.'
@@ -18,6 +21,7 @@ if ($B13EWebOptions -or $WebOptionsSha256) {
     finally { Pop-Location }
     $entry = '.dart_tool/b13e/main.dart'
     $profile = Join-Path $Root 'app/build/b13e-reviewed-sandbox'
+    if ($B13GFixture) { $profile = Join-Path $Root 'app/build/b13g-mock-sandbox' }
 }
 Push-Location (Join-Path $Root 'firebase')
 try {

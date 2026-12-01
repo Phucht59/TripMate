@@ -30,7 +30,9 @@ Lượt đo lại trên cloud ngày 01/12 nhận 33 document reads và một del
 
 Các mức dự phòng read units trong gateway dùng quy tắc đếm B13E và phạm vi synthetic đã khóa. Khi gateway chặn một response, thao tác tạo response có thể đã xảy ra phía Firestore. Do đó cap gateway chứng minh lượng được phép chuyển qua ranh giới local, còn upper bound theo invoice chưa được chứng minh. [Firestore network bandwidth](https://firebase.google.com/docs/firestore/pricing#network_bandwidth)
 
-Không nâng bằng chứng loopback thành `operatorAndClientCapsVerified=true` hoặc `billedOutboundBoundVerified=true` của Gate B. Hợp đồng `verified-d09-headroom/v1`, các ngưỡng D09 và trạng thái `NO_SAMPLES` giữ nguyên. `bounded-pilot-exception/proposed` vẫn là đề xuất. 128 acceptance scenarios giữ `NOT_RUN`.
+Không nâng bằng chứng loopback thành `operatorAndClientCapsVerified=true` hoặc `billedOutboundBoundVerified=true` của Gate B. Hợp đồng `verified-d09-headroom/v1`, các ngưỡng D09 và trạng thái `NO_SAMPLES` giữ nguyên. 128 acceptance scenarios giữ `NOT_RUN`.
+
+B13G hiện cung cấp hợp đồng ngoại lệ riêng đang chờ Owner phê duyệt và đường thực thi có guard sau khi được duyệt. [Hợp đồng B13G](B13G-bounded-pilot-authorization.md)
 
 ## Chạy kiểm chứng
 

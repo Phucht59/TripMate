@@ -85,8 +85,8 @@ export function checkD09(evidence, window, now) {
   }
 }
 
-export function validateApproval({approval, snapshot, webOptionsSha256, artifactHashes, flutterBuildSha256,
-  controlsSha256, evidence, now = Date.now()}) {
+export function validateApprovalEnvelope({approval, snapshot, webOptionsSha256, artifactHashes, flutterBuildSha256,
+  controlsSha256, now = Date.now()}) {
   requireCheck(approval?.schema === schema && exactApprovalKeys(approval) &&
     [approval.ownerReference, approval.operatorReference, approval.runId].every(id => reference.test(id ?? '')),
   'GATE_B_APPROVAL_REQUIRED');
@@ -112,9 +112,15 @@ export function validateApproval({approval, snapshot, webOptionsSha256, artifact
   const observed = Date.parse(snapshot.atUtc);
   requireCheck(observed <= now && now - observed < 120_000, 'GATE_B_PREFLIGHT_STALE');
   checkDeployment(snapshot);
-  requireCheck(evidence && approval.evidenceSha256 === sha256(JSON.stringify(evidence)), 'GATE_B_EVIDENCE_DRIFT');
-  checkD09(evidence, window, now);
   return {window, runId:approval.runId, day:approval.day};
+}
+
+export function validateApproval(input) {
+  const {approval, evidence, now = Date.now()} = input;
+  const grant = validateApprovalEnvelope({...input, now});
+  requireCheck(evidence && approval.evidenceSha256 === sha256(JSON.stringify(evidence)), 'GATE_B_EVIDENCE_DRIFT');
+  checkD09(evidence, grant.window, now);
+  return grant;
 }
 
 function exactApprovalKeys(approval) {
