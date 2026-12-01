@@ -13,8 +13,8 @@
                      "java":  "openjdk version \"21.0.13.1\" 2026-11-17 LTS"
                  },
     "files":  {
-                  "app/pubspec.yaml":  "e79d1e7fe2adc9747832cab34abe0eef0fdd8f044b21dbf0b0e25de1d9381d90",
-                  "app/pubspec.lock":  "176b7d11f2aad3c3dd71048fd0246852608118796681ba71be8382e8a30da2dd",
+                  "app/pubspec.yaml":  "fae1de85729a9592a6a9201addd6c5e97df39de8a06c5c856aae29dd20916dde",
+                  "app/pubspec.lock":  "c5ba39bb87c5fd04c5fca05439ad40649134eecc72fb9c31a2510cd1a4921028",
                   "firebase/package.json":  "8d8a0e937a01f0ad0a7c50c1d1e8d417c1d43a8db11b7c88d5a02be6111f569a",
                   "firebase/package-lock.json":  "b8ad9f59b3d624b924a5250e8a81571a4194ad35256f601bcf9017aa4687504e",
                   "data_pipeline/requirements.lock.txt":  "5c53419d02b00e275a66ff7484dcf1a078eb70b6dcc106b8d5840c5c43d5141a",

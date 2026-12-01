@@ -12,8 +12,12 @@ int epochMinute(DateTime instant) =>
     instant.millisecondsSinceEpoch ~/ Duration.millisecondsPerMinute;
 
 int? travelLocalDay(DateTime instant, String zone) {
+  final minute = travelLocalMinute(epochMinute(instant), zone);
+  return minute == null ? null : minute ~/ 1440;
+}
+
+int? travelLocalMinute(int minute, String zone) {
   final transitions = travelZoneTransitions[zone];
-  final minute = epochMinute(instant);
   if (transitions == null ||
       minute < transitions.first.$1 ||
       minute >= travelZoneEnd) {
@@ -29,7 +33,7 @@ int? travelLocalDay(DateTime instant, String zone) {
       high = middle;
     }
   }
-  return (minute + transitions[low].$2) ~/ 1440;
+  return minute + transitions[low].$2;
 }
 
 enum TravelPhase { undated, upcoming, active, past, closed, dateUnavailable }

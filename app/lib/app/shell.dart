@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/discovery/repository.dart';
 import '../features/discovery/screens.dart';
+import '../features/offline/status.dart';
 import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
@@ -19,8 +20,15 @@ const icons = [
 ];
 
 class TripMateShellApp extends StatefulWidget {
-  const TripMateShellApp({super.key, this.onSignOut});
+  const TripMateShellApp({
+    super.key,
+    this.onSignOut,
+    this.onLock,
+    this.onReconnect,
+  });
   final VoidCallback? onSignOut;
+  final VoidCallback? onLock;
+  final VoidCallback? onReconnect;
 
   @override
   State<TripMateShellApp> createState() => _TripMateShellAppState();
@@ -33,8 +41,12 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
     overridePlatformDefaultLocation: true,
     routes: [
       StatefulShellRoute.indexedStack(
-        builder: (context, state, navigation) =>
-            _Shell(navigation: navigation, onSignOut: widget.onSignOut),
+        builder: (context, state, navigation) => _Shell(
+          navigation: navigation,
+          onSignOut: widget.onSignOut,
+          onLock: widget.onLock,
+          onReconnect: widget.onReconnect,
+        ),
         branches: [
           for (var i = 0; i < paths.length; i++)
             StatefulShellBranch(
@@ -91,6 +103,19 @@ class _Page extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.watch(discoveryProvider);
+    final offline = ref.watch(preparedAccessProvider)?.offline == true;
+    if (offline && (index == 1 || index == 3)) {
+      return PageFrame(
+        children: [
+          Text(names[index], style: Theme.of(context).textTheme.displaySmall),
+          const SizedBox(height: 12),
+          const StatePanel(
+            'Available online',
+            message: 'Your prepared itinerary is in Today and Trips.',
+          ),
+        ],
+      );
+    }
     if (index == 1) return ExploreScreen(repo);
     if (index == 3) return CommunityScreen(repo);
     final trips = ref.watch(tripsProvider);
@@ -132,9 +157,16 @@ class _Page extends ConsumerWidget {
 }
 
 class _Shell extends ConsumerWidget {
-  const _Shell({required this.navigation, this.onSignOut});
+  const _Shell({
+    required this.navigation,
+    this.onSignOut,
+    this.onLock,
+    this.onReconnect,
+  });
   final StatefulNavigationShell navigation;
   final VoidCallback? onSignOut;
+  final VoidCallback? onLock;
+  final VoidCallback? onReconnect;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -162,6 +194,18 @@ class _Shell extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (onReconnect != null)
+            IconButton(
+              tooltip: 'Reconnect and verify downloads',
+              onPressed: onReconnect,
+              icon: const Icon(Icons.sync),
+            ),
+          if (onLock != null)
+            IconButton(
+              tooltip: 'Lock downloads',
+              onPressed: onLock,
+              icon: const Icon(Icons.lock_outline),
+            ),
           if (repo != null)
             const Center(
               child: Padding(

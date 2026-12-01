@@ -5,6 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/design.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
+import '../offline/status.dart';
+import '../today/travel_activity.dart';
+import '../today/travel_day.dart';
 import 'calendar.dart';
 import 'creation.dart';
 import 'editing.dart';
@@ -58,6 +61,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   Widget build(BuildContext context) {
     ref.listen(tripRefreshProvider, (_, _) => refresh());
     final pending = ref.watch(pendingTripProvider);
+    final offline = ref.watch(preparedAccessProvider)?.offline == true;
     return PageFrame(
       children: [
         Wrap(
@@ -66,17 +70,18 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              'Trips',
+              offline ? 'Prepared trips' : 'Trips',
               key: const ValueKey('page-Trips'),
               style: Theme.of(context).textTheme.displaySmall,
             ),
-            FilledButton.icon(
-              onPressed: () => openTripCreation(context, widget.repo),
-              icon: const Icon(Icons.add),
-              label: Text(
-                pending == null ? 'New trip' : 'Review pending creation',
+            if (!offline)
+              FilledButton.icon(
+                onPressed: () => openTripCreation(context, widget.repo),
+                icon: const Icon(Icons.add),
+                label: Text(
+                  pending == null ? 'New trip' : 'Review pending creation',
+                ),
               ),
-            ),
             IconButton(
               onPressed: refresh,
               tooltip: 'Refresh Trips',
@@ -89,9 +94,11 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
           page,
           refresh,
           (value) => value.trips.isEmpty
-              ? const StatePanel(
-                  'No trips yet',
-                  message: 'Start a blank trip or use a guide from Explore.',
+              ? StatePanel(
+                  offline ? 'No prepared trips' : 'No trips yet',
+                  message: offline
+                      ? 'Sign in online to prepare a trip.'
+                      : 'Start a blank trip or use a guide from Explore.',
                 )
               : Column(
                   children: [
@@ -240,280 +247,322 @@ class _TripDetailState extends ConsumerState<TripDetail>
   }
 
   @override
-  Widget build(BuildContext context) => PageFrame(
-    maxWidth: 1400,
-    children: [
-      Align(
-        alignment: Alignment.centerLeft,
-        child: TextButton.icon(
-          onPressed: leaveWorkspace,
-          icon: const Icon(Icons.arrow_back),
-          label: const Text('All trips'),
+  Widget build(BuildContext context) {
+    final prepared = ref.watch(preparedAccessProvider);
+    final offline = prepared?.offline == true;
+    if (offline) ref.listen(tripRefreshProvider, (_, _) => refresh());
+    return PageFrame(
+      maxWidth: 1400,
+      children: [
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: leaveWorkspace,
+            icon: const Icon(Icons.arrow_back),
+            label: const Text('All trips'),
+          ),
         ),
-      ),
-      loadContent(trip, refresh, (confirmed) {
-        if (confirmed == null) return const StatePanel('Trip unavailable');
-        final planning = ref.watch(tripEditsProvider) != null;
-        final canEdit =
-            planning && !confirmed.trip.closed && pending == null && !saving;
-        final plan = confirmedView ? confirmed : draft?.projection ?? confirmed;
-        final header = plan.trip;
-        final active = selected < plan.days.length
-            ? selected
-            : plan.days.length - 1;
-        final day = active < 0 ? null : plan.days[active] as Map;
-        final date = active < 0 ? null : plan.dateAt(active);
-        final bucket = active < 0 ? unscheduledBucket : plan.dayId(active);
-        final first = plan.dateAt(0);
-        final last = plan.dateAt(plan.days.length - 1);
-        final stops = active < 0
-            ? asRows(plan.unscheduled)
-            : [
-                for (final (ordinal, item) in (day!['stops'] as List).indexed)
-                  {...asRow(item), 'id': plan.itemId(active, ordinal)},
-              ];
-        final requested = ref.watch(requestedPlaceProvider);
-        final place = requested?.tripId == confirmed.trip.id
-            ? requested?.place
-            : null;
-        final review = reviewTiming([
-          for (final day in confirmed.days) ...asRows(day['stops']),
-          ...asRows(confirmed.unscheduled),
-        ]);
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    header.title,
-                    style: Theme.of(context).textTheme.displaySmall,
+        loadContent(trip, refresh, (confirmed) {
+          if (confirmed == null) return const StatePanel('Trip unavailable');
+          final planning = ref.watch(tripEditsProvider) != null;
+          final canEdit =
+              planning && !confirmed.trip.closed && pending == null && !saving;
+          final plan = confirmedView
+              ? confirmed
+              : draft?.projection ?? confirmed;
+          final header = plan.trip;
+          final active = selected < plan.days.length
+              ? selected
+              : plan.days.length - 1;
+          final day = active < 0 ? null : plan.days[active] as Map;
+          final date = active < 0 ? null : plan.dateAt(active);
+          final bucket = active < 0 ? unscheduledBucket : plan.dayId(active);
+          final first = plan.dateAt(0);
+          final last = plan.dateAt(plan.days.length - 1);
+          final stops = active < 0
+              ? asRows(plan.unscheduled)
+              : [
+                  for (final (ordinal, item) in (day!['stops'] as List).indexed)
+                    {...asRow(item), 'id': plan.itemId(active, ordinal)},
+                ];
+          final requested = ref.watch(requestedPlaceProvider);
+          final place = requested?.tripId == confirmed.trip.id
+              ? requested?.place
+              : null;
+          final review = reviewTiming([
+            for (final day in confirmed.days) ...asRows(day['stops']),
+            ...asRows(confirmed.unscheduled),
+          ]);
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      header.title,
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
                   ),
-                ),
-                if (draft == null && pending == null)
-                  PopupMenuButton<bool>(
-                    tooltip: 'Trip actions',
-                    onSelected: (remove) => lifecycle(header, remove: remove),
-                    itemBuilder: (_) => [
-                      if (!header.closed)
+                  if (!offline && draft == null && pending == null)
+                    PopupMenuButton<bool>(
+                      tooltip: 'Trip actions',
+                      onSelected: (remove) => lifecycle(header, remove: remove),
+                      itemBuilder: (_) => [
+                        if (!header.closed)
+                          const PopupMenuItem(
+                            value: false,
+                            child: Text('Close trip'),
+                          ),
                         const PopupMenuItem(
-                          value: false,
-                          child: Text('Close trip'),
+                          value: true,
+                          child: Text('Delete trip'),
                         ),
-                      const PopupMenuItem(
-                        value: true,
-                        child: Text('Delete trip'),
+                      ],
+                    ),
+                ],
+              ),
+              Wrap(
+                spacing: 14,
+                runSpacing: 6,
+                children: [
+                  _TripDatum(Icons.place_outlined, header.destination),
+                  _TripDatum(
+                    Icons.calendar_today_outlined,
+                    first == null
+                        ? 'Undated trip'
+                        : first == last
+                        ? dateLabel(context, first)
+                        : '${dateLabel(context, first)} – ${dateLabel(context, last!)}',
+                  ),
+                  _TripDatum(Icons.schedule, header.zone),
+                  _TripDatum(
+                    header.closed ? Icons.lock_outline : Icons.person_outline,
+                    header.closed ? 'Closed · private' : 'Private trip',
+                  ),
+                ],
+              ),
+              if (header.origin case final source?) ...[
+                const SizedBox(height: 10),
+                Text(
+                  'From ${source['title']} · ${source['version']} · ${source['attribution']}',
+                  style: const TextStyle(color: Editorial.quiet),
+                ),
+              ],
+              if (planning) ...[
+                const SizedBox(height: 12),
+                editStatus(confirmed),
+                if (canEdit)
+                  OutlinedButton.icon(
+                    onPressed: () => showSchedule(confirmed),
+                    icon: const Icon(Icons.edit_calendar_outlined),
+                    label: const Text('Change dates and timezone'),
+                  ),
+                if (canEdit && place != null)
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () async {
+                          await showItem(confirmed, bucket, place: place);
+                          if (mounted) {
+                            ref
+                                .read(requestedPlaceProvider.notifier)
+                                .select(null);
+                          }
+                        },
+                        icon: const Icon(Icons.add),
+                        label: Text('Add ${place.title}'),
+                      ),
+                      TextButton(
+                        onPressed: () => ref
+                            .read(requestedPlaceProvider.notifier)
+                            .select(null),
+                        child: const Text('Dismiss place'),
                       ),
                     ],
                   ),
               ],
-            ),
-            Wrap(
-              spacing: 14,
-              runSpacing: 6,
-              children: [
-                _TripDatum(Icons.place_outlined, header.destination),
-                _TripDatum(
-                  Icons.calendar_today_outlined,
-                  first == null
-                      ? 'Undated trip'
-                      : first == last
-                      ? dateLabel(context, first)
-                      : '${dateLabel(context, first)} – ${dateLabel(context, last!)}',
-                ),
-                _TripDatum(Icons.schedule, header.zone),
-                _TripDatum(
-                  header.closed ? Icons.lock_outline : Icons.person_outline,
-                  header.closed ? 'Closed · private' : 'Private trip',
-                ),
-              ],
-            ),
-            if (header.origin case final source?) ...[
-              const SizedBox(height: 10),
-              Text(
-                'From ${source['title']} · ${source['version']} · ${source['attribution']}',
-                style: const TextStyle(color: Editorial.quiet),
-              ),
-            ],
-            if (planning) ...[
-              const SizedBox(height: 12),
-              editStatus(confirmed),
-              if (canEdit)
-                OutlinedButton.icon(
-                  onPressed: () => showSchedule(confirmed),
-                  icon: const Icon(Icons.edit_calendar_outlined),
-                  label: const Text('Change dates and timezone'),
-                ),
-              if (canEdit && place != null)
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () async {
-                        await showItem(confirmed, bucket, place: place);
-                        if (mounted) {
-                          ref
-                              .read(requestedPlaceProvider.notifier)
-                              .select(null);
-                        }
-                      },
-                      icon: const Icon(Icons.add),
-                      label: Text('Add ${place.title}'),
-                    ),
-                    TextButton(
-                      onPressed: () => ref
-                          .read(requestedPlaceProvider.notifier)
-                          .select(null),
-                      child: const Text('Dismiss place'),
-                    ),
-                  ],
-                ),
-            ],
-            const Divider(height: 34),
-            LayoutBuilder(
-              builder: (_, size) {
-                final agenda = Column(
-                  key: itinerary,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Itinerary',
-                      style: Theme.of(context).textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 4,
-                      children: [
-                        for (final (index, _) in plan.days.indexed)
-                          ChoiceChip(
-                            label: Text('Day ${index + 1}'),
-                            selected: active == index,
-                            onSelected: (_) => choose(index),
-                          ),
-                        if (planning || plan.unscheduled.isNotEmpty)
-                          ChoiceChip(
-                            label: const Text('Unscheduled'),
-                            selected: active < 0,
-                            onSelected: (_) => choose(-1),
-                          ),
-                        if (canEdit && plan.days.length < 7)
-                          TextButton.icon(
-                            icon: const Icon(Icons.add),
-                            label: const Text('Add day'),
-                            onPressed: () {
-                              stage(confirmed, {
-                                'type': 'add-day',
-                                'id': freshPlanId(header.id, 'd'),
-                                'label': 'Planning',
-                              });
-                              choose(plan.days.length);
-                            },
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    Text(
-                      active < 0
-                          ? 'Unscheduled activities'
-                          : 'Day ${active + 1} · ${day!['label']}',
-                      key: ValueKey(bucket),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    if (date != null) Text(dateLabel(context, date)),
-                    const SizedBox(height: 8),
-                    agendaItems(confirmed, bucket, stops, canEdit),
-                    if (canEdit) ...[
+              const Divider(height: 34),
+              LayoutBuilder(
+                builder: (_, size) {
+                  final agenda = Column(
+                    key: itinerary,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Itinerary',
+                        style: Theme.of(context).textTheme.headlineSmall,
+                      ),
                       const SizedBox(height: 10),
                       Wrap(
                         spacing: 8,
+                        runSpacing: 4,
                         children: [
-                          FilledButton.icon(
-                            onPressed: () => showItem(confirmed, bucket),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Add activity'),
-                          ),
-                          if (active >= 0 && plan.days.length > 1)
-                            TextButton(
-                              onPressed: () => removeDay(
-                                confirmed,
-                                bucket,
-                                stops.isNotEmpty,
-                              ),
-                              child: const Text('Remove day'),
+                          for (final (index, _) in plan.days.indexed)
+                            ChoiceChip(
+                              label: Text('Day ${index + 1}'),
+                              selected: active == index,
+                              onSelected: (_) => choose(index),
+                            ),
+                          if (planning || plan.unscheduled.isNotEmpty)
+                            ChoiceChip(
+                              label: const Text('Unscheduled'),
+                              selected: active < 0,
+                              onSelected: (_) => choose(-1),
+                            ),
+                          if (canEdit && plan.days.length < 7)
+                            TextButton.icon(
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add day'),
+                              onPressed: () {
+                                stage(confirmed, {
+                                  'type': 'add-day',
+                                  'id': freshPlanId(header.id, 'd'),
+                                  'label': 'Planning',
+                                });
+                                choose(plan.days.length);
+                              },
                             ),
                         ],
                       ),
-                    ],
-                    if (planning) ...[
-                      const Divider(height: 24),
+                      const SizedBox(height: 14),
                       Text(
-                        draft == null
-                            ? 'Timing review'
-                            : 'Timing review · confirmed itinerary',
-                        style: Theme.of(context).textTheme.titleMedium,
+                        active < 0
+                            ? 'Unscheduled activities'
+                            : 'Day ${active + 1} · ${day!['label']}',
+                        key: ValueKey(bucket),
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
-                      if (draft?.anchorsPending == true)
-                        const Text(
-                          'Fixed commitments will be checked against the new dates when you save.',
+                      if (date != null) Text(dateLabel(context, date)),
+                      const SizedBox(height: 8),
+                      if (offline) ...[
+                        if (stops.isEmpty)
+                          const Text('No planned activities for this day.'),
+                        for (final item in travelActivities(
+                          plan,
+                          active < 0 ? null : active,
+                        ))
+                          TravelActivityRow(
+                            item,
+                            plan,
+                            (ref) => prepared!.resolve(plan.trip.id, ref),
+                            date,
+                            prepared: true,
+                            key: ValueKey(item.id),
+                          ),
+                      ] else
+                        agendaItems(confirmed, bucket, stops, canEdit),
+                      if (canEdit) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => showItem(confirmed, bucket),
+                              icon: const Icon(Icons.add),
+                              label: const Text('Add activity'),
+                            ),
+                            if (active >= 0 && plan.days.length > 1)
+                              TextButton(
+                                onPressed: () => removeDay(
+                                  confirmed,
+                                  bucket,
+                                  stops.isNotEmpty,
+                                ),
+                                child: const Text('Remove day'),
+                              ),
+                          ],
                         ),
-                      if (review.conflicts.isEmpty && review.checked >= 2)
-                        const Text('No overlaps among known intervals.'),
-                      if (review.checked < 2)
-                        const Text(
-                          'Fewer than two known intervals to compare.',
-                        ),
-                      for (final conflict in review.conflicts) Text(conflict),
-                      if (review.unknown != 0)
+                      ],
+                      if (planning) ...[
+                        const Divider(height: 24),
                         Text(
-                          review.unknown == 1
-                              ? '1 activity has unresolved time or duration.'
-                              : '${review.unknown} activities have unresolved time or duration.',
+                          draft == null
+                              ? 'Timing review'
+                              : 'Timing review · confirmed itinerary',
+                          style: Theme.of(context).textTheme.titleMedium,
                         ),
+                        if (draft?.anchorsPending == true)
+                          const Text(
+                            'Fixed commitments will be checked against the new dates when you save.',
+                          ),
+                        if (review.conflicts.isEmpty && review.checked >= 2)
+                          const Text('No overlaps among known intervals.'),
+                        if (review.checked < 2)
+                          const Text(
+                            'Fewer than two known intervals to compare.',
+                          ),
+                        for (final conflict in review.conflicts) Text(conflict),
+                        if (review.unknown != 0)
+                          Text(
+                            review.unknown == 1
+                                ? '1 activity has unresolved time or duration.'
+                                : '${review.unknown} activities have unresolved time or duration.',
+                          ),
+                      ],
                     ],
-                  ],
-                );
-                final calendar = TripCalendar(
-                  plan,
-                  active,
-                  (index) => choose(index, reveal: true),
-                );
-                if (size.maxWidth >= 700) {
-                  return Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(child: agenda),
-                      const SizedBox(width: 28),
-                      SizedBox(
-                        width: 330,
-                        child: planningContext(
+                  );
+                  final calendar = TripCalendar(
+                    plan,
+                    active,
+                    (index) => choose(index, reveal: true),
+                  );
+                  final status = draft == null && pending == null
+                      ? OfflineTripStatus(header.id)
+                      : null;
+                  final details = offline
+                      ? calendar
+                      : planningContext(
                           confirmed,
                           calendar,
                           date,
                           bucket,
                           canEdit,
+                        );
+                  if (size.maxWidth >= 700) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: agenda),
+                        const SizedBox(width: 28),
+                        SizedBox(
+                          width: 330,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (status != null) ...[
+                                status,
+                                const SizedBox(height: 12),
+                              ],
+                              details,
+                            ],
+                          ),
                         ),
-                      ),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (status != null) ...[
+                        status,
+                        const SizedBox(height: 12),
+                      ],
+                      agenda,
+                      const SizedBox(height: 22),
+                      details,
                     ],
                   );
-                }
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    agenda,
-                    const SizedBox(height: 22),
-                    planningContext(confirmed, calendar, date, bucket, canEdit),
-                  ],
-                );
-              },
-            ),
-          ],
-        );
-      }),
-    ],
-  );
+                },
+              ),
+            ],
+          );
+        }),
+      ],
+    );
+  }
 }
 
 class _TripDatum extends StatelessWidget {

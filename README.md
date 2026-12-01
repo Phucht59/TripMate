@@ -1,6 +1,6 @@
 # TripMate
 
-Ứng dụng Flutter B01–B07 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển chạy trên Windows với Chrome hoặc Android Emulator, dùng Firebase Emulator, dữ liệu giả lập và ảnh đi kèm dự án.
+Ứng dụng Flutter B01–B08 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển chạy trên Windows với Chrome hoặc Android Emulator, dùng Firebase Emulator, dữ liệu giả lập và ảnh đi kèm dự án.
 
 ## Chạy trên Chrome
 
@@ -45,3 +45,5 @@ Dừng phiên dev, sau đó chạy từ cùng môi trường PowerShell đã n�
 ```
 
 Báo cáo sinh trong `docs/evidence/foundation-*/receipt.json` và ghi kết quả từng bước. Đối chiếu phạm vi và các điều kiện còn mở qua ghi chú [B04](docs/decisions/B04-local-discovery.md), [B05](docs/decisions/B05-private-trip-workspace.md), [B06](docs/decisions/B06-planning-workspace.md) và [B07](docs/decisions/B07-today-travel-retrieval.md).
+
+B08 có đường tải chuyến để đọc offline trên Android 11+ có khóa màn hình. Chrome tiếp tục chạy bản online local. Lệnh `.\scripts\verify-prepared.ps1` kiểm tra SQLite giữa các tiến trình riêng trên Windows. [Phạm vi và kiểm chứng B08](docs/decisions/B08-prepared-offline-travel.md)

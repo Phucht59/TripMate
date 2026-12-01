@@ -1,17 +1,17 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
 import '../discovery/repository.dart';
+import '../offline/status.dart';
 import '../trips/calendar.dart';
 import '../trips/creation.dart';
-import '../trips/editing.dart';
 import '../trips/repository.dart';
+import 'travel_activity.dart';
 import 'travel_day.dart';
 
 /// Kept by the authenticated shell and discarded when that shell signs out.
@@ -137,6 +137,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   Widget build(BuildContext context) {
     ref.listen(tripRefreshProvider, (_, _) => refresh());
     if (!visible) return const SizedBox.shrink();
+    final prepared = ref.watch(preparedAccessProvider);
     return FutureBuilder(
       future: request,
       builder: (context, snapshot) => PageFrame(
@@ -166,7 +167,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           else if (snapshot.requireData.hasError)
             _readError(snapshot.requireData.error!)
           else
-            ..._content(context, snapshot.requireData.requireValue),
+            ..._content(context, snapshot.requireData.requireValue, prepared),
         ],
       ),
     );
@@ -190,10 +191,23 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     );
   }
 
-  List<Widget> _content(BuildContext context, TravelSnapshot snapshot) {
+  List<Widget> _content(
+    BuildContext context,
+    TravelSnapshot snapshot,
+    PreparedAccess? prepared,
+  ) {
+    final offline = prepared?.offline == true;
     final plan = snapshot.selected;
     final choices = snapshot.choices;
     if (choices.isEmpty && widget.session.trip == null) {
+      if (offline) {
+        return [
+          const StatePanel(
+            'No prepared trips',
+            message: 'Sign in online to prepare an itinerary.',
+          ),
+        ];
+      }
       return [
         StatePanel(
           'No active trip',
@@ -218,6 +232,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
     final instant = now;
     final list = <Widget>[
+      if (offline) ...[
+        const Text(
+          'Prepared offline · Saved itinerary',
+          style: TextStyle(color: Editorial.clay),
+        ),
+        const SizedBox(height: 8),
+      ],
       if (snapshot.active.length > 1)
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
@@ -365,36 +386,37 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               : '${current == day ? 'Travel today' : 'Planning day'} · ${format.formatFullDate(date)}',
         ),
         const SizedBox(height: 10),
-        _activities(plan, day, local),
+        _activities(plan, day, local, prepared),
         const SizedBox(height: 22),
         Text(
           'Unscheduled activities',
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 6),
-        _activities(plan, null, local),
+        _activities(plan, null, local, prepared),
       ],
     );
-    final sidebar = Column(
+    final downloadSummary = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (date != null) ...[
-          TripCalendar(
+        OfflineTripStatus(trip.id),
+        if (!offline) ...[
+          const SizedBox(height: 4),
+          Text(
+            'Confirmed revision ${trip.revision}',
+            style: const TextStyle(color: Editorial.quiet),
+          ),
+        ],
+      ],
+    );
+    final calendar = date == null
+        ? null
+        : TripCalendar(
             plan,
             day,
             (index) => chooseDay(plan, index, reveal: true),
             currentDay: current,
-          ),
-          const SizedBox(height: 14),
-        ],
-        const Text('Offline preparation unavailable'),
-        const SizedBox(height: 4),
-        Text(
-          'Confirmed revision ${trip.revision}',
-          style: const TextStyle(color: Editorial.quiet),
-        ),
-      ],
-    );
+          );
     list.addAll([
       Text(trip.title, style: Theme.of(context).textTheme.headlineLarge),
       const SizedBox(height: 4),
@@ -411,8 +433,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           widget.session.trip = trip.id;
           context.go('/trips/${trip.id}?day=$day');
         },
-        icon: Icon(trip.closed ? Icons.arrow_forward : Icons.edit_outlined),
-        label: Text(trip.closed ? 'Open trip details' : 'Open Trip Editor'),
+        icon: Icon(
+          offline || trip.closed ? Icons.arrow_forward : Icons.edit_outlined,
+        ),
+        label: Text(
+          offline
+              ? 'View prepared trip'
+              : trip.closed
+              ? 'Open trip details'
+              : 'Open Trip Editor',
+        ),
       ),
       const Divider(),
       const SizedBox(height: 12),
@@ -421,7 +451,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           if (constraints.maxWidth < 740) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [schedule, const SizedBox(height: 24), sidebar],
+              children: [
+                downloadSummary,
+                const SizedBox(height: 14),
+                schedule,
+                if (calendar != null) ...[const SizedBox(height: 24), calendar],
+              ],
             );
           }
           return Row(
@@ -429,7 +464,19 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             children: [
               Expanded(child: schedule),
               const SizedBox(width: 36),
-              SizedBox(width: 308, child: sidebar),
+              SizedBox(
+                width: 308,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    downloadSummary,
+                    if (calendar != null) ...[
+                      const SizedBox(height: 14),
+                      calendar,
+                    ],
+                  ],
+                ),
+              ),
             ],
           );
         },
@@ -438,7 +485,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     return list;
   }
 
-  Widget _activities(TripPlan plan, int? day, int? local) {
+  Widget _activities(
+    TripPlan plan,
+    int? day,
+    int? local,
+    PreparedAccess? prepared,
+  ) {
     final rows = travelActivities(plan, day).toList();
     if (rows.isEmpty) {
       return Text(
@@ -456,11 +508,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     return Column(
       children: [
         for (final item in rows)
-          _TravelRow(
+          TravelActivityRow(
             item,
             plan,
-            widget.discovery,
+            prepared?.offline == true
+                ? (ref) => prepared!.resolve(plan.trip.id, ref)
+                : widget.discovery?.resolve,
             reviewDate,
+            prepared: prepared?.offline == true,
             key: ValueKey((request, plan.trip.id, plan.trip.revision, item.id)),
           ),
       ],
@@ -494,162 +549,5 @@ class _NextActivity extends StatelessWidget {
         ],
       ),
     ),
-  );
-}
-
-class _TravelRow extends StatelessWidget {
-  const _TravelRow(
-    this.item,
-    this.plan,
-    this.repo,
-    this.reviewDate, {
-    super.key,
-  });
-  final TravelActivity item;
-  final TripPlan plan;
-  final DiscoveryRepository? repo;
-  final DateTime? reviewDate;
-
-  @override
-  Widget build(BuildContext context) => ExpansionTile(
-    tilePadding: EdgeInsets.zero,
-    childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-    expandedAlignment: Alignment.centerLeft,
-    dense: true,
-    title: Text(item.title),
-    subtitle: Text(item.timeLabel(plan)),
-    children: [
-      if (item.unresolved(plan))
-        const Text('This timing cannot be placed on the dated itinerary.'),
-      Text(
-        item.duration == null
-            ? 'Duration unknown'
-            : 'Planned duration · ${item.duration} min',
-      ),
-      if (item.place case final id?)
-        if (repo case final discovery?)
-          _TravelPlace(discovery, id, reviewDate)
-        else
-          const Text('Place details unavailable.'),
-    ],
-  );
-}
-
-class _TravelPlace extends StatefulWidget {
-  const _TravelPlace(this.repo, this.place, this.reviewDate);
-  final DiscoveryRepository repo;
-  final String place;
-  final DateTime? reviewDate;
-
-  @override
-  State<_TravelPlace> createState() => _TravelPlaceState();
-}
-
-class _TravelPlaceState extends State<_TravelPlace> {
-  late Future<AsyncValue<TargetResult>> request = resolve();
-  bool copying = false;
-  Future<AsyncValue<TargetResult>> resolve() => AsyncValue.guard(
-    () => widget.repo
-        .resolve(ContentRef(ContentKind.place, widget.place))
-        .timeout(const Duration(seconds: 12)),
-  );
-
-  String? copyableText(TargetResult result) {
-    final card = result.card;
-    final allowed = result.source?['placeTextCopy'] as List?;
-    if (result.status != TargetStatus.available ||
-        card == null ||
-        allowed == null) {
-      return null;
-    }
-    final lines = [
-      if (allowed.contains('name')) card.title,
-      if (allowed.contains('address')) ?(card.data['address'] as String?),
-    ];
-    return lines.isEmpty ? null : lines.join('\n');
-  }
-
-  Future<void> copy() async {
-    setState(() => copying = true);
-    final current = await resolve();
-    if (!mounted) return;
-    final value = current.value;
-    final text = value == null ? null : copyableText(value);
-    var feedback = 'Place text no longer available to copy';
-    try {
-      if (text != null) {
-        await Clipboard.setData(ClipboardData(text: text));
-        feedback = 'Place text copied';
-      }
-    } catch (_) {
-      feedback = 'Clipboard unavailable';
-    }
-    if (!mounted) return;
-    setState(() {
-      copying = false;
-      if (text == null) request = Future.value(current);
-    });
-    ScaffoldMessenger.of(context)
-        .showSnackBar(SnackBar(content: Text(feedback)));
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder(
-    future: request,
-    builder: (context, snapshot) {
-      if (snapshot.connectionState != ConnectionState.done) {
-        return const Text('Checking eligible place details…');
-      }
-      if (snapshot.requireData.hasError) {
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Place details could not be verified.'),
-            TextButton(
-              onPressed: () => setState(() {
-                request = resolve();
-              }),
-              child: const Text('Retry place details'),
-            ),
-          ],
-        );
-      }
-      final value = snapshot.requireData.requireValue;
-      final card = value.card;
-      if (value.status != TargetStatus.available ||
-          card == null ||
-          value.source == null) {
-        return const Text(
-          'Place details unavailable. Your activity remains in the itinerary.',
-        );
-      }
-      final address = card.data['address'] as String?;
-      final source = value.source?['attribution'] as String?;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 8),
-          Text(card.title, style: Theme.of(context).textTheme.titleSmall),
-          Text(address ?? 'Address unavailable'),
-          Text(
-            source == null
-                ? 'Current catalog source'
-                : 'Current catalog source · $source',
-          ),
-          for (final fact in card.data['facts'] as List? ?? const [])
-            Text(
-              '${fact['label']} · ${widget.reviewDate == null ? 'Date unconfirmed' : factStatusFor(asRow(fact), widget.reviewDate!)}',
-            ),
-          if (copyableText(value) != null)
-            TextButton.icon(
-              onPressed: copying ? null : copy,
-              icon: const Icon(Icons.copy_outlined),
-              label: const Text('Copy place text'),
-            ),
-          const Text('Map and directions unavailable'),
-        ],
-      );
-    },
   );
 }

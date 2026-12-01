@@ -97,6 +97,7 @@ class PublicationTests(unittest.TestCase):
         self.assertNotIn("address", place)
         self.assertIn("facts", place)
         self.assertEqual(release["sources"]["waterfront"]["placeTextCopy"], ["name"])
+        self.assertEqual(release["sources"]["waterfront"]["preparedPlaceFields"], ["name", "facts"])
 
     def test_unknown_or_unapproved_place_text_copy_is_denied(self):
         del self.policy["sources"]["waterfront"]["placeTextCopy"]
@@ -105,6 +106,17 @@ class PublicationTests(unittest.TestCase):
         release = json.loads((self.out / "current.json").read_bytes())
         self.assertEqual(release["sources"]["waterfront"]["placeTextCopy"], [])
         self.policy["sources"]["waterfront"]["placeTextCopy"] = ["coordinates"]
+        self.change()
+        with self.assertRaisesRegex(ValueError, "invalid source policy"):
+            publish(self.source, self.out)
+
+    def test_prepared_rights_are_explicit_and_allowlisted(self):
+        del self.policy["sources"]["waterfront"]["preparedPlaceFields"]
+        self.change()
+        self.assertTrue(publish(self.source, self.out)["publishable"])
+        release = json.loads((self.out / "current.json").read_bytes())
+        self.assertEqual(release["sources"]["waterfront"]["preparedPlaceFields"], [])
+        self.policy["sources"]["waterfront"]["preparedPlaceFields"] = ["coordinates"]
         self.change()
         with self.assertRaisesRegex(ValueError, "invalid source policy"):
             publish(self.source, self.out)

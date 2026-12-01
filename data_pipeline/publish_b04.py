@@ -168,6 +168,7 @@ def validate(source_dir):
     for key, source in sources.items():
         denied = source.get("withdrawnFields", {}) if isinstance(source, dict) else None
         copy_fields = source.get("placeTextCopy", []) if isinstance(source, dict) else None
+        prepared_fields = source.get("preparedPlaceFields", []) if isinstance(source, dict) else None
         if (not valid_id(key) or not isinstance(source, dict)
                 or source.get("status") not in ("eligible", "withdrawn")
                 or source.get("audience") != "members" or source.get("withdrawal") != "suppress"
@@ -176,6 +177,9 @@ def validate(source_dir):
                 or not isinstance(copy_fields, list)
                 or len(copy_fields) > 2
                 or any(field not in ("name", "address") for field in copy_fields)
+                or not isinstance(prepared_fields, list)
+                or len(prepared_fields) > 3
+                or any(field not in ("name", "address", "facts") for field in prepared_fields)
                 or not all(text(source.get(field), 280) for field in
                            ("version", "ref", "terms", "attribution"))
                 or not valid_date(source.get("retrievedOn"))
@@ -292,6 +296,9 @@ def validate(source_dir):
             "placeTextCopy": [field for field in ("name", "address")
                               if field in source.get("placeTextCopy", [])
                               and field in source["fields"].get("places", [])],
+            "preparedPlaceFields": [field for field in ("name", "address", "facts")
+                                    if field in source.get("preparedPlaceFields", [])
+                                    and field in source["fields"].get("places", [])],
         }
         for key, source in sources.items() if source["status"] == "eligible"
     }
