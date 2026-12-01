@@ -1,0 +1,351 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { initializeApp, deleteApp } from 'firebase/app';
+import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
+import { connectFirestoreEmulator, deleteDoc, doc, getDocFromServer, getFirestore,
+  Timestamp, writeBatch } from 'firebase/firestore';
+import { chromium } from 'playwright-core';
+import { publishB04 } from '../../publish-b04.mjs';
+import { projectViewerItinerary } from '../../share-b10.mjs';
+
+const projectId = 'tripmate-unprovisioned-test';
+const home = 'http://127.0.0.1:7358';
+const authOrigin = 'http://127.0.0.1:9099';
+const firestoreOrigin = 'http://127.0.0.1:8080';
+const output = process.env.TRIPMATE_SHARED_SMOKE_DIR;
+assert.ok(output, 'Run scripts/verify-shared-rename.ps1.');
+const closed = process.argv.includes('--closed');
+if (!closed) {
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST, '127.0.0.1:8080');
+  assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST, '127.0.0.1:9099');
+}
+const allowed = new Set(closed ? [home] : [home, authOrigin, firestoreOrigin]);
+const origins = new Set();
+const errors = [];
+const commits = [];
+let loss = 'idle';
+let stage = 'startup';
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_EXECUTABLE,
+  args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'],
+});
+
+async function newPage(width, owner = false) {
+  const context = await browser.newContext({viewport:{width, height:980}, serviceWorkers:'block'});
+  const page = await context.newPage();
+  page.on('pageerror', error => errors.push(error.message));
+  await context.route('**/*', async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    if (!['http:', 'https:'].includes(url.protocol)) return route.continue();
+    origins.add(url.origin);
+    if (!allowed.has(url.origin)) return route.abort();
+    if (owner && url.origin === firestoreOrigin && loss === 'dropped') return route.abort();
+    if (url.origin !== firestoreOrigin || !url.pathname.endsWith('documents:commit')) {
+      return route.continue();
+    }
+    const docs = (request.postDataJSON()?.writes ?? []).flatMap(write =>
+      write.update?.name ? [write.update.name.split('/documents/')[1]] : []);
+    if (!docs.some(path => path.includes('/tripOperations/'))) return route.continue();
+    const response = await route.fetch();
+    commits.push({stage, status:response.status(), docs});
+    if (owner && loss === 'armed' && response.ok()) {
+      loss = 'dropped';
+      return route.abort();
+    }
+    return route.fulfill({response});
+  });
+  return page;
+}
+
+const escaped = value => value.replace(/[.*+?^$(){}|[\]\\]/g, '\\$&');
+const exact = text => new RegExp('^' + escaped(text) + '$', 'i');
+async function show(page, label, timeout = 15000) {
+  const match = label instanceof RegExp ? label : new RegExp(escaped(label), 'i');
+  await Promise.any([
+    page.getByLabel(match).first().waitFor({timeout}),
+    page.locator('flt-semantics').filter({hasText:match}).last().waitFor({timeout}),
+    page.getByText(match).first().waitFor({timeout}),
+  ]);
+}
+async function press(page, label) {
+  const match = label instanceof RegExp ? label : exact(label);
+  const candidates = ['button', 'tab', 'checkbox'].map(role =>
+    page.getByRole(role, {name:match}).first());
+  candidates.push(page.getByLabel(match).first(), page.getByText(match).last());
+  const deadline = Date.now() + 12000;
+  while (Date.now() < deadline) {
+    for (const item of candidates) {
+      if (!await item.isVisible()) continue;
+      try { await item.click({timeout:800}); return; } catch {}
+    }
+    await page.waitForTimeout(110);
+  }
+  throw new Error('Cannot activate ' + label);
+}
+async function fill(page, label, value) {
+  await page.getByRole('textbox', {name:exact(label)}).first().click();
+  const editing = page.locator('input.flt-text-editing, textarea.flt-text-editing').last();
+  if (await editing.count()) await editing.fill(value);
+  else {
+    await page.keyboard.press('Control+A');
+    await page.keyboard.insertText(value);
+  }
+  await page.keyboard.press('Tab');
+}
+async function open(page) {
+  await page.bringToFront();
+  await page.goto(home);
+  const semantics = page.locator('flt-semantics-placeholder').first();
+  await semantics.waitFor({state:'attached',timeout:25000});
+  await semantics.evaluate(node => node.click());
+}
+async function signIn(page, account) {
+  await open(page);
+  await fill(page, 'Synthetic email', account.email);
+  await fill(page, 'Password', account.password);
+  await press(page, 'Sign in');
+  await show(page, 'Cloud sandbox', 24000);
+}
+const trips = /^Trips(?:$|,|\b Tab)/i;
+const today = /^Today(?:$|,|\b Tab)/i;
+const tripTitle = 'Synthetic harbor day';
+async function openTrip(page) {
+  await page.bringToFront();
+  await press(page, trips);
+  await press(page, new RegExp('^' + tripTitle, 'i'));
+}
+async function draft(page, before, after) {
+  await page.bringToFront();
+  await press(page, 'Edit title for ' + before);
+  await fill(page, 'Activity title', after);
+  await press(page, 'Apply to draft');
+  await show(page, '1 draft change');
+}
+async function save(page, revision) {
+  await press(page, 'Save changes');
+  await show(page, 'Changes saved.', 24000);
+  await show(page, 'Synced · Confirmed revision ' + revision);
+}
+async function reopenDeniedView(page, hash) {
+  await page.bringToFront();
+  await page.evaluate(() => { location.hash = '#/trips/shared'; });
+  await show(page, 'Shared with me');
+  await page.evaluate(value => { location.hash = value; }, hash);
+  await show(page, 'Shared access unavailable');
+}
+const apps = [];
+async function account(role) {
+  const app = initializeApp({projectId, apiKey:'emulator-only'}, role);
+  apps.push(app);
+  const auth = getAuth(app);
+  connectAuthEmulator(auth, authOrigin, {disableWarnings:true});
+  const email = role + '@b13b.example.test';
+  const password = randomUUID();
+  const {user} = await createUserWithEmailAndPassword(auth, email, password);
+  const db = getFirestore(app);
+  connectFirestoreEmulator(db, '127.0.0.1', 8080);
+  return {email, password, uid:user.uid, db};
+}
+const read = async (db, path) => (await getDocFromServer(doc(db, path))).data();
+
+async function scenario() {
+  const owner = await account('owner'), viewer = await account('viewer');
+  const trip = 'b13bTrip123456789012', view = 'b13bView123456789012';
+  const metaPath = 'tripMeta/' + trip, planPath = 'tripPlans/' + trip;
+  const viewPath = 'tripShareViews/' + view;
+  const statePath = 'tripShareStates/' + trip;
+  const grantPath = 'tripGrants/' + view + '/recipients/' + viewer.uid;
+  const indexPath = 'users/' + viewer.uid + '/sharedTripIndex/' + view;
+  const receiptPath = op => 'users/' + owner.uid + '/tripOperations/' + op;
+  const originalTitle = 'Synthetic morning activity', titleAt2 = 'Private harbor meeting point';
+  const titleAt3 = 'Private harbor revision three', titleAt4 = 'Private harbor revision four';
+  const staleTitle = 'Synthetic stale harbor draft';
+  const env = await initializeTestEnvironment({projectId,
+    firestore:{host:'127.0.0.1', port:8080}});
+  const setup = task => env.withSecurityRulesDisabled(ctx => task(ctx.firestore()));
+  try {
+    stage = 'seed pre-shared R1';
+    await setup(async db => {
+      await publishB04(db);
+      const stamp = Timestamp.now(), day = Math.floor(Date.now() / 86400000);
+      const meta = {schema:1, ownerId:owner.uid, state:'OPEN', revision:1, planRevision:1,
+        title:tripTitle, destinationId:'porto-vela', destinationName:'Porto Vela',
+        zone:'Etc/UTC', startDay:day, origin:null, createdAt:stamp, updatedAt:stamp};
+      const plan = {schema:2, tripId:trip, revision:1, unscheduled:[],
+        used:[trip + ':d0', trip + ':d0:i0'], days:[{id:trip + ':d0', label:'Harbor',
+          stops:[{id:trip + ':d0:i0', title:originalTitle, placeId:'amber-quay',
+            mode:'FLEXIBLE_LOCAL', minute:540, duration:60, instant:null, anchorDay:null,
+            anchorZone:null, displayMinute:540, checkStart:day * 1440 + 540}]}]};
+      const projection = await projectViewerItinerary(path => read(db, path), meta, plan);
+      assert.equal(projection.days[0].stops[0].name, 'Amber Quay');
+      const seed = writeBatch(db);
+      for (const [path, data] of Object.entries({
+        'runtimeAdmission/current':{project:projectId, sparkApproved:true, review:'B13B-EMULATOR-ONLY'},
+        ['members/' + owner.uid]:{enabled:true, sandboxSynthetic:true},
+        ['members/' + viewer.uid]:{enabled:true, sandboxSynthetic:true},
+        [metaPath]:meta, [planPath]:plan, ['tripShareBindings/' + view]:{trip},
+        [statePath]:{viewId:view, revision:1,
+          entries:[{uid:viewer.uid, handle:'theo', state:'ACTIVE', accessRevision:1}]},
+        [grantPath]:{role:'VIEW', state:'ACTIVE', expiresAt:null, accessRevision:1},
+        [indexPath]:{schema:1}, [viewPath]:projection,
+      })) seed.set(doc(db, path), data);
+      await seed.commit();
+    });
+    const originalView = await read(viewer.db, viewPath);
+    assert.equal(originalView.revision, 1);
+    console.log(stage = 'open owner and Viewer at R1');
+    const ownerPage = await newPage(1440, true);
+    const viewerPage = await newPage(768);
+    await signIn(ownerPage, owner);
+    await openTrip(ownerPage);
+    await show(ownerPage, 'Synced · Confirmed revision 1');
+    await signIn(viewerPage, viewer);
+    await press(viewerPage, trips);
+    await press(viewerPage, 'Shared with me');
+    await press(viewerPage, /^Porto Vela/i);
+    await show(viewerPage, 'Last server check, revision 1');
+    await show(viewerPage, 'Amber Quay');
+    const viewerHash = new URL(viewerPage.url()).hash;
+    assert.equal(viewerHash, '#/trips/shared/' + view);
+    const stalePage = await newPage(768);
+    await signIn(stalePage, owner);
+    await openTrip(stalePage);
+    await draft(stalePage, originalTitle, staleTitle);
+
+    console.log(stage = 'commit R2, drop the response and check the Viewer');
+    await draft(ownerPage, originalTitle, titleAt2);
+    loss = 'armed';
+    await press(ownerPage, 'Save changes');
+    await show(ownerPage, /Connection unconfirmed|Confirmation unavailable/i, 26000);
+    assert.equal(loss, 'dropped');
+    const metaAt2 = await read(owner.db, metaPath);
+    assert.equal(metaAt2.revision, 2);
+    const receiptAt2 = await read(owner.db, receiptPath(metaAt2.lastOperationId));
+    assert.equal(receiptAt2.revision, 2);
+    assert.deepEqual(await read(viewer.db, viewPath), {...originalView, revision:2});
+    await viewerPage.bringToFront();
+    await press(viewerPage, 'Refresh shared access');
+    await show(viewerPage, 'Last server check, revision 2');
+    await show(viewerPage, 'Amber Quay');
+    assert.equal(await viewerPage.getByText(titleAt2, {exact:true}).count(), 0);
+
+    console.log(stage = 'replay the same Flutter submission');
+    loss = 'idle';
+    await ownerPage.bringToFront();
+    if (await ownerPage.getByText('Retry', {exact:true}).last().isVisible()) {
+      await press(ownerPage, 'Retry');
+    }
+    await press(ownerPage, 'Check and retry');
+    await show(ownerPage, 'Changes saved.', 24000);
+    await show(ownerPage, 'Synced · Confirmed revision 2');
+    await show(ownerPage, titleAt2);
+    const replay = await read(owner.db, metaPath);
+    assert.equal(replay.lastOperationId, metaAt2.lastOperationId);
+    assert.deepEqual(await read(owner.db, receiptPath(replay.lastOperationId)), receiptAt2);
+    assert.deepEqual(await read(viewer.db, viewPath), {...originalView, revision:2});
+    await press(ownerPage, today);
+    await show(ownerPage, titleAt2);
+
+    console.log(stage = 'stale owner draft conflicts and survives');
+    await stalePage.bringToFront();
+    await show(stalePage, 'Synced · Confirmed revision 2');
+    await press(stalePage, 'Save changes');
+    await show(stalePage, 'The trip changed elsewhere');
+    await press(stalePage, 'Review and reapply');
+    await show(stalePage, staleTitle);
+    await press(stalePage, 'Cancel');
+    assert.equal((await read(owner.db, metaPath)).revision, 2);
+
+    console.log(stage = 'test operator revokes the grant before R3');
+    await setup(async db => {
+      const batch = writeBatch(db);
+      batch.update(doc(db, grantPath), {state:'REVOKED', accessRevision:2});
+      batch.update(doc(db, statePath), {revision:2,
+        entries:[{uid:viewer.uid, handle:'theo', state:'REVOKED', accessRevision:2}]});
+      batch.delete(doc(db, indexPath));
+      await batch.commit();
+    });
+    await ownerPage.bringToFront();
+    await press(ownerPage, trips);
+    await draft(ownerPage, titleAt2, titleAt3);
+    await save(ownerPage, 3);
+    const metaAt3 = await read(owner.db, metaPath);
+    assert.equal(metaAt3.revision, 3);
+    await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
+    await reopenDeniedView(viewerPage, viewerHash);
+
+    console.log(stage = 'test operator removes the projection before R4');
+    await setup(db => deleteDoc(doc(db, viewPath)));
+    await draft(ownerPage, titleAt3, titleAt4);
+    await save(ownerPage, 4);
+    const metaAt4 = await read(owner.db, metaPath);
+    assert.equal(metaAt4.revision, 4);
+    await setup(async db => assert.equal(await read(db, viewPath), undefined));
+
+    console.log(stage = 'active grant with an already stale projection');
+    await setup(async db => {
+      const batch = writeBatch(db);
+      batch.update(doc(db, grantPath), {state:'ACTIVE', accessRevision:3});
+      batch.update(doc(db, statePath), {revision:3,
+        entries:[{uid:viewer.uid, handle:'theo', state:'ACTIVE', accessRevision:3}]});
+      batch.set(doc(db, viewPath), {...originalView, revision:2});
+      batch.set(doc(db, indexPath), {schema:1});
+      await batch.commit();
+    });
+    await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
+    await draft(ownerPage, titleAt4, 'Private harbor revision five');
+    await save(ownerPage, 5);
+    const metaAt5 = await read(owner.db, metaPath);
+    assert.equal(metaAt5.revision, 5);
+    await setup(async db => {
+      assert.deepEqual(await read(db, viewPath), {...originalView, revision:3});
+    });
+    await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
+    await reopenDeniedView(viewerPage, viewerHash);
+    const accepted = commits.filter(commit => commit.status === 200);
+    assert.deepEqual(accepted.map(commit => commit.docs.filter(path => path.includes('/tripOperations/'))),
+      [metaAt2, metaAt3, metaAt4, metaAt5].map(meta => [receiptPath(meta.lastOperationId)]));
+    assert.deepEqual(accepted.map(commit => commit.docs.includes(viewPath)), [true, true, false, true]);
+    return {
+      trip, view, revisions:[metaAt2, metaAt3, metaAt4, metaAt5]
+        .map(meta => ({revision:meta.revision, operationId:meta.lastOperationId})),
+      viewer:'R2 unchanged apart from revision; R3 revoked; R4 projection absent; R5 stale projection denied',
+      replay:'same receipt and revision; stale draft retained for selective reapply',
+      revocation:'privileged loopback test setup (fixture worker stopped)',
+      receiptDigestAt2:receiptAt2.digest,
+    };
+  } finally {
+    await env.cleanup();
+  }
+}
+
+try {
+  let result;
+  if (closed) {
+    const page = await newPage(390);
+    await open(page);
+    await show(page, 'Cloud sandbox admission is closed.');
+    const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    assert.doesNotMatch(policy, /127\.0\.0\.1:(8080|9099)/);
+    result = {admission:'closed'};
+  } else {
+    result = await scenario();
+  }
+  assert.deepEqual(errors, []);
+  assert.deepEqual([...origins].sort(), [...allowed].sort());
+  await writeFile(join(output, 'receipt.json'), JSON.stringify({
+    result:'PASS', ...result, origins:[...origins], commits,
+  }, null, 2) + '\n');
+} catch (error) {
+  await writeFile(join(output, 'failure.json'), JSON.stringify({
+    stage, message:String(error), origins:[...origins], commits,
+  }, null, 2) + '\n');
+  throw error;
+} finally {
+  await browser.close();
+  await Promise.all(apps.map(deleteApp));
+}

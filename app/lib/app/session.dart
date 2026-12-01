@@ -317,14 +317,14 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
           runtimeProvider.overrideWithValue(widget.runtime),
           discoveryProvider.overrideWithValue(discovery),
           tripsProvider.overrideWithValue(onlineTrips),
-          if (fixture)
-            tripEditsProvider.overrideWithValue(
-              FirestoreTripEdits(
-                onlineTrips.db,
-                onlineTrips.uid,
-                journal: onlineTrips.journal,
-              ),
+          tripEditsProvider.overrideWithValue(
+            FirestoreTripEdits(
+              onlineTrips.db,
+              onlineTrips.uid,
+              journal: onlineTrips.journal,
+              fixture: fixture,
             ),
+          ),
           operationJournalProvider.overrideWithValue(onlineTrips.journal),
           preparedAccessProvider.overrideWithValue(access),
           if (fixture)

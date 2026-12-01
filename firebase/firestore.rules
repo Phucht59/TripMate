@@ -17,10 +17,11 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
     }
     function member() {
-      return signedIn() && membership().enabled == true &&
-        membership().get('status','active') != 'disabling' &&
-        (fixtureAuthority() ||
-         (membership().sandboxSynthetic == true && sandboxAuthority()));
+      return signedIn() && activeMember(membership());
+    }
+    function activeMember(row) {
+      return row.enabled == true && row.get('status','active') != 'disabling' &&
+        (fixtureAuthority() || (row.sandboxSynthetic == true && sandboxAuthority()));
     }
     match /runtimeAdmission/current {
       allow get: if member() && !fixtureAuthority();
@@ -257,6 +258,21 @@ service cloud.firestore {
         after.keys().hasOnly(['schema', 'state', 'ownerId', 'revision', 'updatedAt', 'lastOperationId']) &&
         operationLinked(after, id, 'DELETE');
     }
+    function advancesStoredView(view) {
+      let path = /databases/$(database)/documents/tripShareViews/$(view);
+      let stored = get(path);
+      return stored == null || getAfter(path).data.revision == stored.data.revision + 1;
+    }
+    function preservesSharedRename(id) {
+      let state = get(/databases/$(database)/documents/tripShareStates/$(id));
+      return state == null || advancesStoredView(state.data.viewId);
+    }
+    function validRenameHeader(before, after, id) {
+      return !fixtureAuthority() && before.state == 'OPEN' &&
+        after.planRevision == after.revision &&
+        after.diff(before).affectedKeys().hasOnly(['revision', 'planRevision', 'updatedAt', 'lastOperationId']) &&
+        operationLinked(after, id, 'EDIT') && preservesSharedRename(id);
+    }
     match /tripMeta/{id} {
       allow get: if member() && isTripOwner(resource.data);
       allow list: if member() && bounded() && isTripOwner(resource.data) &&
@@ -267,6 +283,7 @@ service cloud.firestore {
         request.resource.data.revision is int &&
         request.resource.data.revision == resource.data.revision + 1 &&
         (validClose(resource.data, request.resource.data, id) ||
+         validRenameHeader(resource.data, request.resource.data, id) ||
          (fixtureAuthority() && validRemoval(request.resource.data, id)));
     }
     match /tripPlans/{id} {
@@ -275,6 +292,76 @@ service cloud.firestore {
         isTripOwner(getAfter(metaPath(id)).data) && getAfter(metaPath(id)).data.createdAt == request.time &&
         request.resource.data.keys().hasOnly(['schema', 'tripId', 'days']) &&
         request.resource.data.schema == 1 && request.resource.data.tripId == id;
+      // A matching OPEN -> OPEN header update in this commit enforces member().
+      allow update: if signedIn() && !fixtureAuthority() &&
+        validRenamedPlan(id, resource.data, request.resource.data);
+    }
+    // Compare in order, including legacy stops with identical maps.
+    function unchangedOutside(before, after, index) {
+      let size = before.size();
+      return size == after.size() &&
+        (index == 0 || before[0:index] == after[0:index]) &&
+        (index + 1 == size || before[index + 1:size] == after[index + 1:size]);
+    }
+    function renameHash(day, stop, itemId, title) {
+      return hashing.sha256('rename-item-v1|' + string(day) + '|' + string(stop) + '|' +
+        hashing.sha256(itemId).toHexString().lower() + '|' +
+        hashing.sha256(title).toHexString().lower()).toHexString().lower();
+    }
+    function validRenamedStop(before, after, entry, dayId) {
+      let index = entry.stopIndex;
+      let title = after[index].title;
+      let itemId = before[index].get('id', dayId + ':i' + string(index));
+      return before.size() <= 24 &&
+        index >= 0 && index < before.size() &&
+        after[index].diff(before[index]).affectedKeys().hasOnly(['title']) &&
+        title != before[index].title && validTitle(title) &&
+        title.matches('^\\S(.*\\S)?$') &&
+        entry.digest == renameHash(entry.dayIndex, index, itemId, title) &&
+        unchangedOutside(before, after, index);
+    }
+    function validRenamedDays(id, before, after, entry) {
+      let index = entry.dayIndex;
+      return before.size() <= 7 &&
+        index >= 0 && index < before.size() &&
+        after[index].diff(before[index]).affectedKeys().hasOnly(['stops']) &&
+        validRenamedStop(before[index].stops, after[index].stops, entry,
+          before[index].get('id', id + ':d' + string(index))) &&
+        unchangedOutside(before, after, index);
+    }
+    function validRenamedPlan(id, before, after) {
+      let oldMeta = get(metaPath(id)).data;
+      let meta = getAfter(metaPath(id)).data;
+      let entry = getAfter(operationPath(meta.lastOperationId)).data;
+      return isTripOwner(oldMeta) && oldMeta.state == 'OPEN' && meta.state == 'OPEN' &&
+        oldMeta.get('planRevision', null) == before.get('revision', null) &&
+        meta.revision == oldMeta.revision + 1 && meta.planRevision == meta.revision &&
+        meta.updatedAt == request.time && after.revision == meta.revision &&
+        before.schema in [1, 2] && before.tripId == id &&
+        after.diff(before).affectedKeys().hasOnly(['days', 'revision']) &&
+        entry.kind == 'EDIT' && entry.targetId == id && entry.revision == meta.revision &&
+        validRenamedDays(id, before.days, after.days, entry);
+    }
+    function validRenameReceipt(op, entry) {
+      let before = get(metaPath(entry.targetId)).data;
+      let after = getAfter(metaPath(entry.targetId)).data;
+      let plan = planPath(entry.targetId);
+      let binding = get(/databases/$(database)/documents/users/$(request.auth.uid)/recoveryJournal/$(op)).data;
+      return tripIdValid(op) && tripIdValid(entry.targetId) && isTripOwner(before) &&
+        before.state == 'OPEN' && after.state == 'OPEN' &&
+        after.lastOperationId == op && after.updatedAt == request.time &&
+        entry.revision is int && entry.revision == before.revision + 1 &&
+        after.revision == entry.revision && after.planRevision == entry.revision &&
+        get(plan).data.get('revision', null) == before.get('planRevision', null) &&
+        before.get('planRevision', null) != entry.revision &&
+        getAfter(plan).data.revision == entry.revision &&
+        entry.keys().hasOnly(['targetId', 'kind', 'revision', 'issuedAt', 'committedAt',
+          'dayIndex', 'stopIndex', 'digest']) &&
+        entry.dayIndex is int && entry.stopIndex is int && entry.committedAt == request.time &&
+        binding.environment == journalNamespace() && binding.kind == 'EDIT' &&
+        binding.targetId == entry.targetId && binding.base == before.revision &&
+        operationIsFresh(binding.issuedAt) && entry.issuedAt == binding.issuedAt.toMillis() &&
+        entry.digest == binding.digest;
     }
     function validTripOperation(op, entry) {
       let path = metaPath(entry.targetId);
@@ -304,8 +391,10 @@ service cloud.firestore {
     }
     match /users/{uid}/tripOperations/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if member() && request.auth.uid == uid && freshOperationId(uid,op) &&
-        validTripOperation(op, request.resource.data);
+      allow create: if signedIn() && request.auth.uid == uid && freshOperationId(uid,op) &&
+        (request.resource.data.kind == 'EDIT'
+          ? !fixtureAuthority() && validRenameReceipt(op, request.resource.data)
+          : member() && validTripOperation(op, request.resource.data));
     }
     function freshOperationId(uid, op) {
       return !exists(/databases/$(database)/documents/users/$(uid)/retiredOperations/$(op));
@@ -327,7 +416,7 @@ service cloud.firestore {
         tripIdValid(row.targetId) &&
         operationIsFresh(row.issuedAt) && row.base is int &&
         ((row.kind == 'CREATE' && row.base == 0) ||
-         (fixtureAuthority() && row.kind == 'EDIT' && row.base > 0 &&
+         (row.kind == 'EDIT' && row.base > 0 &&
           isTripOwner(get(metaPath(row.targetId)).data))) &&
         row.digest is string && row.digest.matches('^[a-f0-9]{64}$');
     }
@@ -421,9 +510,27 @@ service cloud.firestore {
         (fixtureAuthority() || catalog.synthetic == true) &&
         projection.releaseId == catalog.releaseId && projection.policyDigest == catalog.digest;
     }
+    // The owner looks up only the opaque view ID. Recipient records stay private.
+    match /tripShareBindings/{view} {
+      allow list: if member() && !fixtureAuthority() && request.query.limit == 1 &&
+        isTripOwner(get(metaPath(resource.data.trip)).data);
+    }
+    function ownerRenameAdvancesView(view) {
+      let binding = get(/databases/$(database)/documents/tripShareBindings/$(view)).data;
+      let header = metaPath(binding.trip);
+      let before = get(header).data;
+      let after = getAfter(header).data;
+      let edit = getAfter(operationPath(after.lastOperationId)).data;
+      return !fixtureAuthority() && isTripOwner(before) && before.state == 'OPEN' &&
+        after.state == 'OPEN' && after.revision == before.revision + 1 &&
+        edit.kind == 'EDIT' && edit.targetId == binding.trip && edit.dayIndex is int &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revision']) &&
+        request.resource.data.revision == resource.data.revision + 1;
+    }
     match /tripShareViews/{view} {
       allow get: if member() && tripIdValid(view) && effectiveViewer(view) &&
         currentShareProjection(view, resource.data);
+      allow update: if signedIn() && ownerRenameAdvancesView(view);
     }
     // Opaque identifiers only. A stale pointer cannot disclose trip content.
     match /users/{uid}/sharedTripIndex/{view} {

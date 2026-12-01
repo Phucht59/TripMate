@@ -321,8 +321,12 @@ class _TripDetailState extends ConsumerState<TripDetail>
         loadContent(trip, refresh, (confirmed) {
           if (confirmed == null) return const StatePanel('Trip unavailable');
           final planning = ref.watch(tripEditsProvider) != null;
+          final titleOnly =
+              ref.watch(runtimeProvider)?.environment ==
+              RuntimeEnvironment.cloudSandbox;
           final canEdit =
               planning && !confirmed.trip.closed && pending == null && !saving;
+          final canPlan = canEdit && !titleOnly;
           final plan = confirmedView
               ? confirmed
               : draft?.projection ?? confirmed;
@@ -446,13 +450,13 @@ class _TripDetailState extends ConsumerState<TripDetail>
               if (planning) ...[
                 const SizedBox(height: 12),
                 editStatus(confirmed),
-                if (canEdit)
+                if (canPlan)
                   OutlinedButton.icon(
                     onPressed: () => showSchedule(confirmed),
                     icon: const Icon(Icons.edit_calendar_outlined),
                     label: const Text('Change dates and timezone'),
                   ),
-                if (canEdit && place != null)
+                if (canPlan && place != null)
                   Wrap(
                     spacing: 8,
                     children: [
@@ -499,13 +503,14 @@ class _TripDetailState extends ConsumerState<TripDetail>
                               selected: active == index,
                               onSelected: (_) => choose(index),
                             ),
-                          if (planning || plan.unscheduled.isNotEmpty)
+                          if ((planning && !titleOnly) ||
+                              plan.unscheduled.isNotEmpty)
                             ChoiceChip(
                               label: const Text('Unscheduled'),
                               selected: active < 0,
                               onSelected: (_) => choose(-1),
                             ),
-                          if (canEdit && plan.days.length < 7)
+                          if (canPlan && plan.days.length < 7)
                             TextButton.icon(
                               icon: const Icon(Icons.add),
                               label: const Text('Add day'),
@@ -546,8 +551,16 @@ class _TripDetailState extends ConsumerState<TripDetail>
                             key: ValueKey(item.id),
                           ),
                       ] else
-                        agendaItems(confirmed, bucket, stops, canEdit),
-                      if (canEdit) ...[
+                        agendaItems(
+                          confirmed,
+                          bucket,
+                          stops,
+                          titleOnly
+                              ? canEdit && active >= 0 && draft == null
+                              : canEdit,
+                          titleOnly: titleOnly,
+                        ),
+                      if (canPlan) ...[
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 8,
@@ -569,7 +582,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                           ],
                         ),
                       ],
-                      if (planning) ...[
+                      if (planning && !titleOnly) ...[
                         const Divider(height: 24),
                         Text(
                           draft == null
@@ -612,7 +625,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                           calendar,
                           date,
                           bucket,
-                          canEdit,
+                          canPlan,
                         );
                   if (size.maxWidth >= 700) {
                     return Row(

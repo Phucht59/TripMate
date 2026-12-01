@@ -30,6 +30,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     String bucket, {
     TripData? item,
     PlaceForPlan? place,
+    bool titleOnly = false,
   }) async {
     final result = await editorSheet<TripData>(
       context,
@@ -38,6 +39,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
         bucket: bucket,
         item: item,
         place: place,
+        titleOnly: titleOnly,
       ),
     );
     if (mounted && result != null) stage(confirmed, result);
@@ -351,8 +353,9 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     TripPlan confirmed,
     String bucket,
     List<TripData> stops,
-    bool enabled,
-  ) {
+    bool enabled, {
+    required bool titleOnly,
+  }) {
     if (stops.isEmpty) return const StatePanel('No stops planned');
     Widget tile(int index) {
       final item = stops[index];
@@ -377,8 +380,20 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                   : () => setState(
                       () => inspectedPlace = item['placeId'] as String,
                     ),
-              trailing: enabled
-                  ? Row(
+              trailing: !enabled
+                  ? null
+                  : titleOnly
+                  ? IconButton(
+                      tooltip: 'Edit title for ${item['title']}',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () => showItem(
+                        confirmed,
+                        bucket,
+                        item: item,
+                        titleOnly: true,
+                      ),
+                    )
+                  : Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         ReorderableDragStartListener(
@@ -448,8 +463,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                           ],
                         ),
                       ],
-                    )
-                  : null,
+                    ),
             ),
             const Divider(height: 1),
           ],
@@ -457,7 +471,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       );
     }
 
-    if (!enabled) {
+    if (!enabled || titleOnly) {
       return Column(
         children: [
           for (var index = 0; index < stops.length; index++) tile(index),

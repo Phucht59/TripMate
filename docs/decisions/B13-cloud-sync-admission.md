@@ -1,6 +1,6 @@
 # B13 Firebase synchronization and zero-cost admission
 
-The starting tree on `codex/tripmate-b12` was clean at `5dcc8bd2858bb0f7ac438af7839ec74658cfc6ef`. B13A preserves the B12 local runtime. B13B is **BLOCKED** pending admission and a reviewed authority for worker-dependent mutations. The repository contains zero admitted cloud projects.
+The starting tree on `codex/tripmate-b12` was clean at `5dcc8bd2858bb0f7ac438af7839ec74658cfc6ef`. B13A preserves the B12 local runtime. B13B has a local Rules-backed candidate for renaming one itinerary activity. Cloud verification and the remaining worker-dependent mutations require separate admission and implementation. The repository contains zero admitted cloud projects.
 
 ## Runtime and authority
 
@@ -17,7 +17,27 @@ Today and the visible Trip workspace listen to one selected Trip metadata docume
 
 B12 journaling remains bound to the actor and operation identifier. The local namespace keeps the historical project value. The sandbox namespace uses the environment and exact project ID. After sign-in, the app reads up to twelve eligible journal bindings and checks server receipts and terminal intent records. The journal can reconcile an outcome after restart. A payload that disappeared with the original draft cannot be reconstructed or automatically submitted. The B08 storage scope still binds the owner, device and environment/project under the existing 14-day authorization. Protected downloads are available only in the local fixture profile. No offline mutations are queued.
 
-The real-project Rules candidate allows the existing Rules-native paths, including authorized reads, typed bookmarks and atomic Trip creation/close. The editor, social publishing/withdrawal, grant creation/revocation, worker-driven deletion and B12 operator cleanup require local authority. The checked-in worker and recovery scripts require the fixture project and local Emulator environment. Offline archives, local databanks and restricted Singapore records are outside the pilot. Validating the aggregate edit and atomically projecting/revoking a Viewer still requires a reviewed trusted writer or a minimal Rules-verifiable schema revision under Spark. This is a blocker for the full pilot, independent of owner approval.
+The real-project Rules candidate allows authorized reads, typed bookmarks, atomic Trip creation and close, and renaming one existing activity on an itinerary day. Save binds the operation to the actor, base revision, item and title in the recovery journal. One owner transaction updates the private plan, advances the header and creates the operation receipt. Rules verify the unchanged parts of the plan in order, including legacy plans, and calculate the receipt digest from the submitted title and item. Today and Trips use the same confirmed-plan read. A stale save keeps its draft in the submitting session. If that session ends after a commit, the journal can reconcile the receipt at sign-in.
+
+Before a rename commits, the client queries the owner's opaque share binding by exact Trip ID (limit one). If a stored Viewer projection exists, the same transaction advances its revision by one. The owner's new title remains in the private plan. An older projection stays behind, access checks still use current grant and catalog policy, and a missing projection is never recreated. On a concurrent binding change or a removed projection, the adapter can retry reconciliation using the same operation ID. Cloud grant creation and revocation remain separate work.
+
+The header revision change checks active membership and sandbox admission for the dependent writes. The maximum Rules document lookups below count each call before reuse across writes. A projection that still exists after revocation follows the shared path.
+
+| Commit path | Header | Private plan | Receipt | Viewer projection | Total |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Stored projection | 7 | 3 | 6 | 4 | 20 |
+| Share state with missing projection, after retry | 6 | 3 | 6 | 0 | 15 |
+| No share state | 5 | 3 | 6 | 0 | 14 |
+
+Journal creation is a separate write with at most four Rules lookups. The owner binding query uses at most three Rules lookups and reads up to one binding. Its exact `trip` equality filter uses the default single-field index. The Viewer list orders its account-scoped index by document ID and reads each projection by ID. The owner list and recovery journal queries still use the checked-in composites for `ownerId/state/createdAt/__name__` and `environment/issuedAt`. Cloud index readiness and actual usage remain pending. The original local performance measurements predate the Viewer change. [Firestore Rules access-call limits](https://firebase.google.com/docs/firestore/security/rules-conditions#access_call_limits) · [Firestore indexes](https://firebase.google.com/docs/firestore/query-data/index-overview)
+
+Local regression B13B-I02 exercises an existing synthetic VIEW grant through rename, replay, revocation and a previously stale projection. From a checkout with the pinned dependencies in [local setup](../development.md), run `scripts/verify-shared-rename.ps1` for the Flutter browser smoke and add `-ClosedSandbox` to check the default cloud build. The smoke uses independent Chrome contexts and synthetic password accounts on loopback. It starts Auth and Firestore without the fixture worker. Its setup operator seeds and revokes grants and removes the stored projection. The owner and Viewer exercise the normal Flutter flows. Each run saves a receipt under `docs/evidence/b13b-shared-*`. Cloud grant management and physical-device verification remain open.
+
+The local run confirmed that the Viewer payload at revision 2 differs from revision 1 only in its revision field. After a dropped response, the owner reused the original receipt. The stale owner draft conflicted and remained available to reapply. The revoked Viewer was denied at revision 3. Removing the projection caused a 403 on the first commit attempt at revision 4. The retry with the same operation ID committed without recreating the projection. With an active grant and an older stored projection, the Viewer remained denied through revision 5.
+
+Full editing, social publishing and withdrawal, grant creation and revocation, physical deletion and B12 operator cleanup use the fixture authority. Viewers read a dedicated projection that rechecks the grant, current revision and source policy. The local worker scans pending jobs when it starts. With the Emulator in a separate session it continues after Flutter closes. If the worker stops, restarting it against the same live Emulator resumes pending jobs. The sandbox still needs an authorized, resumable cleanup path. Cloud Functions deployment and managed TTL deletes require billing. [Functions deployment](https://firebase.google.com/docs/functions/get-started) · [Firestore quotas](https://firebase.google.com/docs/firestore/quotas) · [Field access](https://firebase.google.com/docs/firestore/security/rules-fields)
+
+Trip creation and close use the transaction and receipt in `FirestoreTrips`. Grant and revoke use `FirestoreSharing` and the `share-b10.mjs` worker. Publish and withdraw use `FirestoreSocial` and `publish-b09.mjs`. Trip deletion starts with the lifecycle transaction and ends in `purgeTrip` in `privacy-b12.mjs`. That worker also finishes post deletion after the visibility transition.
 
 ## B13B admission record
 
@@ -31,10 +51,16 @@ Every item needs an attributable verification result before operation. Keep this
 | Region and Auth | Owner approves region and password Auth. Only synthetic identities receive an explicit enabled member row. Test an authenticated non-member before granting access. | Unverified |
 | Firestore Rules and indexes | Review the exact candidate and local Rules receipt. Deploy reviewed Rules and necessary indexes to the exact admitted project only. Verify index readiness, query support and transaction/Rules limits on that project. | Local evidence only |
 | Isolation and data | Only new synthetic records and eligible synthetic content. No repository database import, B08 package, protected backup, personal trip or restricted source row. No Firebase Hosting, Cloud Functions, Storage, managed backups/PITR/TTL deletes, Blaze, Supabase, AI or paid APIs. | Local evidence only |
-| Mutation authority | An approved Spark-compatible path proves expected revision, signed actor authority, exact source, atomic receipts, projections, revocation, and cleanup. | Blocked |
+| Mutation authority | An approved Spark-compatible path proves expected revision, signed actor authority, exact source, atomic receipts, projections, revocation, and cleanup. | Private title edit has local candidate evidence. Sharing, withdrawal and deletion authority remain open. |
 | Usage and offboarding | Owner approves caps and stop points, records usage before and during the smoke, then closes the admission marker, disables synthetic accounts, removes synthetic records/indexes as agreed and proves subsequent reads denied. Retire the sandbox Web profile and remove project access when offboarding is approved. | Unverified |
 
 After admission, independently test two clean authenticated client sessions for creation and new revision visibility, same-base conflicts, safe Viewer projection and revocation, network interruption and idempotency, restart receipt reconciliation, non-member access and wrong account access. Track actual index/Rules compatibility, billing-plan evidence and usage. Record a physical second-device run as a distinct result when supported. Hosting stays disabled.
+
+## Provider decision for V1
+
+Keep Firebase Spark as the first itinerary sync candidate. Firebase Storage requires Blaze for new and legacy buckets. Blaze links a billing account even when a bucket has a no-cost allowance. The billing decision leaves private remote photos open. [Cloud Storage plan requirements](https://firebase.google.com/docs/storage/faqs-storage-changes-announced-sept-2024)
+
+Supabase Free is a single-provider candidate. It lists 500 MB for the database, 1 GB for file storage and pausing after a week of inactivity. Evaluate the same revision, receipt and privacy contract together with an authorized two-client photo upload, interrupted retry, retrieval and removal. Measure original and thumbnail sizes and egress for a representative album before considering an adapter migration. [Supabase pricing](https://supabase.com/pricing)
 
 ## Usage estimate and stop policy
 

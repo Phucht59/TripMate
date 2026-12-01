@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/runtime.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
 import 'creation.dart';
@@ -83,7 +84,10 @@ class AddPlaceToTrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.watch(tripsProvider);
-    if (repo == null || ref.watch(tripEditsProvider) == null) {
+    if (repo == null ||
+        ref.watch(tripEditsProvider) == null ||
+        ref.watch(runtimeProvider)?.environment ==
+            RuntimeEnvironment.cloudSandbox) {
       return const SizedBox.shrink();
     }
     return OutlinedButton.icon(
@@ -190,12 +194,14 @@ class ItemEditor extends StatefulWidget {
     required this.bucket,
     this.item,
     this.place,
+    this.titleOnly = false,
     super.key,
   });
   final EditDraft draft;
   final String bucket;
   final TripData? item;
   final PlaceForPlan? place;
+  final bool titleOnly;
 
   @override
   State<ItemEditor> createState() => _ItemEditorState();
@@ -238,6 +244,20 @@ class _ItemEditorState extends State<ItemEditor> {
 
   void accept() {
     final name = title.text.trim();
+    if (widget.titleOnly) {
+      final item = widget.item!;
+      if (name.isEmpty || name.length > 120 || name == item['title']) {
+        setState(() => error = 'Enter a different activity title.');
+        return;
+      }
+      Navigator.pop(context, {
+        'type': 'edit-item',
+        'id': item['id'],
+        'title': name,
+        'timing': null,
+      });
+      return;
+    }
     final minutes = duration.text.trim().isEmpty
         ? null
         : int.tryParse(duration.text.trim());
@@ -328,47 +348,49 @@ class _ItemEditorState extends State<ItemEditor> {
           onChanged: (value) => setState(() => bucket = value!),
         ),
       ],
-      const SizedBox(height: 10),
-      DropdownButtonFormField<String>(
-        initialValue: mode,
-        isExpanded: true,
-        decoration: const InputDecoration(labelText: 'Timing'),
-        items: [
-          for (final entry in timingModes.entries)
-            DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-        ],
-        onChanged: (value) => setState(() {
-          mode = value!;
-          error = null;
-        }),
-      ),
-      if (mode != 'UNSCHEDULED') ...[
+      if (!widget.titleOnly) ...[
         const SizedBox(height: 10),
-        if (mode == 'FIXED_INSTANT')
-          TextField(
-            controller: instant,
-            decoration: const InputDecoration(
-              labelText: 'UTC instant',
-              hintText: '2026-12-01T13:30Z',
-            ),
-          )
-        else
-          TextField(
-            controller: clock,
-            decoration: const InputDecoration(
-              labelText: 'Local time',
-              hintText: '09:30',
-            ),
-          ),
-        const SizedBox(height: 10),
-        TextField(
-          controller: duration,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(
-            labelText: 'Duration in minutes',
-            helperText: 'Blank means unknown. Zero is a point marker.',
-          ),
+        DropdownButtonFormField<String>(
+          initialValue: mode,
+          isExpanded: true,
+          decoration: const InputDecoration(labelText: 'Timing'),
+          items: [
+            for (final entry in timingModes.entries)
+              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+          ],
+          onChanged: (value) => setState(() {
+            mode = value!;
+            error = null;
+          }),
         ),
+        if (mode != 'UNSCHEDULED') ...[
+          const SizedBox(height: 10),
+          if (mode == 'FIXED_INSTANT')
+            TextField(
+              controller: instant,
+              decoration: const InputDecoration(
+                labelText: 'UTC instant',
+                hintText: '2026-12-01T13:30Z',
+              ),
+            )
+          else
+            TextField(
+              controller: clock,
+              decoration: const InputDecoration(
+                labelText: 'Local time',
+                hintText: '09:30',
+              ),
+            ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: duration,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Duration in minutes',
+              helperText: 'Blank means unknown. Zero is a point marker.',
+            ),
+          ),
+        ],
       ],
       if (repeated)
         CheckboxListTile(
