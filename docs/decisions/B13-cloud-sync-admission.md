@@ -41,6 +41,8 @@ Trip creation and close use the transaction and receipt in `FirestoreTrips`. Gra
 
 ## B13B admission record
 
+B13C records the owner's preparation for `tripmate-518b6` under Spark, with billing unlinked per the owner. The narrower Rules, seed, runbook and approval packet are prepared offline. Connection, deployment, cloud writes and opening admission require further approval. Use the separate B13C rules/index configuration for that approval. [B13C pilot runbook](B13C-cloud-pilot-runbook.md)
+
 Every item needs an attributable verification result before operation. Keep this template outside the admitted project until the owner explicitly approves provisioning scope. Record reviewer, date, evidence and exact target project before connection or deployment.
 
 | Owner gate or check | Required evidence | Current |

@@ -1,0 +1,206 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function ownerId() { return 'VDu6SXRJlrd9gU0PyovjnkAgHLA3'; }
+    function viewerId() { return '1LW2EuEPZpfmwWOlwqC8rb4PuPt1'; }
+    function pilotTrip() { return 'B13CPilotTrip0000001'; }
+    function pilotView() { return 'B13CPilotView0000001'; }
+    function pilotRelease() { return 'b13c-pilot-v1'; }
+    function review() { return 'B13C-tripmate-518b6-shared-rename-v1'; }
+    function memberRow(uid) {
+      return get(/databases/$(database)/documents/members/$(uid)).data;
+    }
+    function enabled(row) {
+      return row.enabled == true && row.status == 'active' && row.sandboxSynthetic == true;
+    }
+    function admission() {
+      let row = get(/databases/$(database)/documents/runtimeAdmission/current).data;
+      return row.project == 'tripmate-518b6' && row.review == review() &&
+        row.sparkApproved == true && row.expiresAt is timestamp && request.time < row.expiresAt;
+    }
+    function member() {
+      return database == '(default)' && request.auth != null &&
+        request.auth.token.aud == 'tripmate-518b6' &&
+        request.auth.token.firebase.sign_in_provider == 'password' &&
+        request.auth.uid in [ownerId(), viewerId()] &&
+        enabled(memberRow(request.auth.uid)) && admission();
+    }
+    function signedOwner() {
+      return database == '(default)' && request.auth != null && request.auth.uid == ownerId() &&
+        request.auth.token.aud == 'tripmate-518b6' &&
+        request.auth.token.firebase.sign_in_provider == 'password';
+    }
+    function bounded() {
+      return request.query.limit != null && request.query.limit > 0 && request.query.limit <= 20;
+    }
+    function metaPath() { return /databases/$(database)/documents/tripMeta/$(pilotTrip()); }
+    function planPath() { return /databases/$(database)/documents/tripPlans/$(pilotTrip()); }
+    function viewPath() { return /databases/$(database)/documents/tripShareViews/$(pilotView()); }
+    function opPath(op) {
+      return /databases/$(database)/documents/users/$(ownerId())/tripOperations/$(op);
+    }
+    function journalPath(op) {
+      return /databases/$(database)/documents/users/$(ownerId())/recoveryJournal/$(op);
+    }
+    function validOp(op) { return op is string && op.matches('^[A-Za-z0-9]{20}$'); }
+    function fresh(issued) {
+      return issued is timestamp && issued >= request.time - duration.value(24, 'h') &&
+        issued <= request.time + duration.value(2, 'm');
+    }
+    function namespace() { return 'CLOUD_SANDBOX/tripmate-518b6'; }
+    function unused(op) {
+      return !exists(/databases/$(database)/documents/users/$(ownerId())/retiredOperations/$(op));
+    }
+    function catalog() {
+      return get(/databases/$(database)/documents/catalog/current).data;
+    }
+    function pilotCatalog(row) {
+      return row.schema == 1 && row.synthetic == true && row.releaseId == pilotRelease();
+    }
+    match /runtimeAdmission/current {
+      allow get: if member();
+    }
+    match /members/{uid} {
+      allow get: if member() && request.auth.uid == uid;
+    }
+    match /catalog/current {
+      allow get: if member() && pilotCatalog(resource.data);
+    }
+    match /catalogReleases/b13c-pilot-v1/{collection}/{id} {
+      allow get: if member() && pilotCatalog(catalog()) &&
+        ((collection == 'destinations' && id == 'pilot-harbor') ||
+         (collection == 'places' && id == 'pilot-quay'));
+      allow list: if member() && pilotCatalog(catalog()) && bounded() &&
+        collection in ['destinations', 'places', 'guides'];
+    }
+
+    function advancesStoredView() {
+      let stored = get(viewPath());
+      return stored == null || getAfter(viewPath()).data.revision == stored.data.revision + 1;
+    }
+    function linksNewReceipt(meta) {
+      let path = opPath(meta.lastOperationId);
+      let entry = getAfter(path).data;
+      return validOp(meta.lastOperationId) && !exists(path) &&
+        entry.targetId == pilotTrip() && entry.kind == 'EDIT' && entry.revision == meta.revision;
+    }
+    function advancesHeader(before, after) {
+      return before.ownerId == ownerId() && before.state == 'OPEN' && after.state == 'OPEN' &&
+        after.revision is int && after.revision == before.revision + 1 &&
+        after.planRevision == after.revision && after.updatedAt == request.time &&
+        after.diff(before).affectedKeys().hasOnly(['revision','planRevision','lastOperationId','updatedAt']);
+    }
+    match /tripMeta/{id} {
+      allow get: if member() && id == pilotTrip() && resource.data.ownerId == request.auth.uid;
+      // The Flutter query proves ownerId and state. Only the operator can seed rows.
+      allow list: if member() && bounded() && resource.data.ownerId == request.auth.uid &&
+        resource.data.state in ['OPEN', 'CLOSED'];
+      allow update: if signedOwner() && member() && id == pilotTrip() &&
+        advancesHeader(resource.data, request.resource.data) &&
+        linksNewReceipt(request.resource.data) && advancesStoredView();
+    }
+    function renamedOnly(before, after, entry) {
+      let oldDay = before.days[0];
+      let newDay = after.days[0];
+      let oldStop = oldDay.stops[0];
+      let newStop = newDay.stops[0];
+      let itemId = pilotTrip() + ':d0:i0';
+      let digest = hashing.sha256('rename-item-v1|0|0|' +
+        hashing.sha256(itemId).toHexString().lower() + '|' +
+        hashing.sha256(newStop.title).toHexString().lower()).toHexString().lower();
+      return before.schema == 2 && before.tripId == pilotTrip() &&
+        before.days.size() == 1 && after.days.size() == 1 &&
+        oldDay.stops.size() == 1 && newDay.stops.size() == 1 && oldStop.id == itemId &&
+        newDay.diff(oldDay).affectedKeys().hasOnly(['stops']) &&
+        newStop.diff(oldStop).affectedKeys().hasOnly(['title']) &&
+        newStop.title != oldStop.title && newStop.title is string &&
+        newStop.title.size() <= 120 && newStop.title.matches('^\\S(.*\\S)?$') &&
+        after.diff(before).affectedKeys().hasOnly(['days','revision']) &&
+        entry.kind == 'EDIT' && entry.targetId == pilotTrip() &&
+        entry.revision == after.revision && entry.digest == digest;
+    }
+    function validPlan(before, after) {
+      let oldMeta = get(metaPath()).data;
+      let meta = getAfter(metaPath()).data;
+      let entry = getAfter(opPath(meta.lastOperationId)).data;
+      return advancesHeader(oldMeta, meta) && oldMeta.planRevision == before.revision &&
+        meta.revision == after.revision && renamedOnly(before, after, entry);
+    }
+    match /tripPlans/{id} {
+      allow get: if signedOwner() && member() && id == pilotTrip() &&
+        get(metaPath()).data.ownerId == request.auth.uid;
+      // The same-request header update carries the membership and admission checks.
+      allow update: if signedOwner() && id == pilotTrip() &&
+        validPlan(resource.data, request.resource.data);
+    }
+    function validReceipt(op, row) {
+      let before = get(metaPath()).data;
+      let after = getAfter(metaPath()).data;
+      let binding = get(journalPath(op)).data;
+      return validOp(op) && advancesHeader(before, after) && after.lastOperationId == op &&
+        row.keys().hasOnly(['targetId','kind','revision','issuedAt','committedAt','dayIndex','stopIndex','digest']) &&
+        row.targetId == pilotTrip() && row.kind == 'EDIT' && row.revision == after.revision &&
+        row.dayIndex == 0 && row.stopIndex == 0 && row.committedAt == request.time &&
+        get(planPath()).data.revision == before.planRevision && getAfter(planPath()).data.revision == row.revision &&
+        binding.targetId == pilotTrip() && binding.kind == 'EDIT' && binding.environment == namespace() &&
+        binding.base == before.revision && fresh(binding.issuedAt) &&
+        row.issuedAt == binding.issuedAt.toMillis() && row.digest == binding.digest;
+    }
+    match /users/{uid}/tripOperations/{op} {
+      allow get: if signedOwner() && member() && uid == ownerId() && validOp(op);
+      allow create: if signedOwner() && uid == ownerId() && validOp(op) && unused(op) &&
+        validReceipt(op, request.resource.data);
+    }
+    function validBinding(row) {
+      return row.keys().hasOnly(['environment','kind','targetId','base','issuedAt','digest']) &&
+        row.environment == namespace() && row.kind == 'EDIT' && row.targetId == pilotTrip() &&
+        row.base is int && row.base >= 1 && row.base <= 4 && fresh(row.issuedAt) &&
+        row.digest is string && row.digest.matches('^[a-f0-9]{64}$');
+    }
+    match /users/{uid}/recoveryJournal/{op} {
+      allow get: if signedOwner() && member() && uid == ownerId() && validOp(op) &&
+        (resource == null || resource.data.environment == namespace());
+      allow list: if signedOwner() && member() && uid == ownerId() && bounded() &&
+        resource.data.environment == namespace();
+      allow create: if signedOwner() && member() && uid == ownerId() && validOp(op) &&
+        unused(op) && validBinding(request.resource.data);
+    }
+    // The B13B journal checks this path for a legacy worker request after a missing receipt.
+    match /users/{uid}/editIntents/{op} {
+      allow get: if signedOwner() && member() && uid == ownerId() && validOp(op) && resource == null;
+    }
+    match /tripShareBindings/{view} {
+      allow list: if signedOwner() && member() && request.query.limit == 1 &&
+        resource.data.trip == pilotTrip();
+    }
+    function currentView(row) {
+      let grant = get(/databases/$(database)/documents/tripGrants/$(pilotView())/recipients/$(viewerId())).data;
+      let state = get(/databases/$(database)/documents/tripShareStates/$(pilotTrip())).data;
+      let binding = get(/databases/$(database)/documents/tripShareBindings/$(pilotView())).data;
+      let header = get(metaPath()).data;
+      let pointer = catalog();
+      return grant.role == 'VIEW' && grant.state == 'ACTIVE' &&
+        (grant.expiresAt == null || (grant.expiresAt is timestamp && request.time < grant.expiresAt)) &&
+        state.viewId == pilotView() && state.entries.size() == 1 && state.entries[0].uid == viewerId() &&
+        state.entries[0].state == 'ACTIVE' && state.entries[0].accessRevision == grant.accessRevision &&
+        state.revision == grant.accessRevision && binding.trip == pilotTrip() &&
+        header.state == 'OPEN' && header.ownerId == ownerId() && enabled(memberRow(ownerId())) &&
+        row.schema == 1 && row.revision == header.revision &&
+        pilotCatalog(pointer) && row.releaseId == pointer.releaseId && row.policyDigest == pointer.digest;
+    }
+    match /tripShareViews/{view} {
+      allow get: if member() && request.auth.uid == viewerId() && view == pilotView() &&
+        currentView(resource.data);
+      // The sole OPEN-to-OPEN header write is the protected rename for this exact trip.
+      allow update: if signedOwner() && view == pilotView() &&
+        advancesHeader(get(metaPath()).data, getAfter(metaPath()).data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['revision']) &&
+        request.resource.data.revision == resource.data.revision + 1;
+    }
+    match /users/{uid}/sharedTripIndex/{view} {
+      allow get: if member() && request.auth.uid == uid && uid == viewerId() && view == pilotView();
+      allow list: if member() && request.auth.uid == uid && uid == viewerId() && bounded();
+    }
+    match /{path=**} { allow read, write: if false; }
+  }
+}
