@@ -30,10 +30,11 @@ abstract interface class ShareRepository {
 }
 
 class FirestoreSharing implements ShareRepository {
-  FirestoreSharing(this.db, this.uid)
+  FirestoreSharing(this.db, this.uid, {this.fixture = true})
     : commands = FirestoreCommands(db, uid, 'shareIntents');
   final FirebaseFirestore db;
   final String uid;
+  final bool fixture;
   @override
   final LocalCommands commands;
   static const limit = 12;

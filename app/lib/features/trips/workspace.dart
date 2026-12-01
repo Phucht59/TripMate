@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/runtime.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
 import '../offline/service.dart' show DownloadState;
@@ -11,6 +12,7 @@ import '../social/composer.dart';
 import '../social/repository.dart';
 import '../sharing/owner.dart';
 import '../sharing/repository.dart';
+import '../sharing/viewer.dart' show TripsVisibility;
 import '../today/travel_activity.dart';
 import '../today/travel_day.dart';
 import 'calendar.dart';
@@ -19,6 +21,7 @@ import 'editing.dart';
 import 'edit_repository.dart';
 import 'editor_panels.dart';
 import 'repository.dart';
+import 'sync.dart';
 
 part 'workspace_editor.dart';
 
@@ -286,6 +289,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
   Widget build(BuildContext context) {
     final prepared = ref.watch(preparedAccessProvider);
     final offline = prepared?.offline == true;
+    final fixture = ref.watch(runtimeProvider)?.fixture ?? true;
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
@@ -301,6 +305,19 @@ class _TripDetailState extends ConsumerState<TripDetail>
             label: const Text('All trips'),
           ),
         ),
+        if (widget.repo case final FirestoreTrips repo)
+          FutureBuilder<TripPlan?>(
+            future: trip,
+            builder: (_, snapshot) => TripSync(
+              id: widget.id,
+              visible:
+                  TripsVisibility.of(context) &&
+                  (ModalRoute.of(context)?.isCurrent ?? true),
+              observe: repo.watchRevision,
+              confirmed: snapshot.data?.trip.revision,
+              reload: refresh,
+            ),
+          ),
         loadContent(trip, refresh, (confirmed) {
           if (confirmed == null) return const StatePanel('Trip unavailable');
           final planning = ref.watch(tripEditsProvider) != null;
@@ -345,6 +362,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     ),
                   ),
                   if (sharing != null &&
+                      fixture &&
                       !offline &&
                       draft == null &&
                       pending == null)
@@ -354,7 +372,10 @@ class _TripDetailState extends ConsumerState<TripDetail>
                           openShareAccess(context, sharing, confirmed.trip.id),
                       icon: const Icon(Icons.person_add_alt),
                     ),
-                  if (!offline && draft == null && pending == null)
+                  if (!offline &&
+                      draft == null &&
+                      pending == null &&
+                      (!header.closed || fixture))
                     PopupMenuButton<bool>(
                       tooltip: 'Trip actions',
                       onSelected: (remove) => lifecycle(header, remove: remove),
@@ -364,10 +385,11 @@ class _TripDetailState extends ConsumerState<TripDetail>
                             value: false,
                             child: Text('Close trip'),
                           ),
-                        const PopupMenuItem(
-                          value: true,
-                          child: Text('Delete trip'),
-                        ),
+                        if (fixture)
+                          const PopupMenuItem(
+                            value: true,
+                            child: Text('Delete trip'),
+                          ),
                       ],
                     ),
                 ],

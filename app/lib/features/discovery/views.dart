@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
@@ -37,13 +38,26 @@ Widget loadingContent() => const Padding(
   child: Center(child: CircularProgressIndicator(semanticsLabel: 'Loading')),
 );
 
-Widget failedContent(VoidCallback retry, {bool stale = false}) => StatePanel(
-  stale ? 'This feed changed' : 'Could not load content',
-  message: stale
-      ? 'Refresh to see the current release.'
-      : 'Check the local connection and try again.',
-  action: OutlinedButton(onPressed: retry, child: const Text('Retry')),
-);
+Widget failedContent(VoidCallback retry, {Object? error}) {
+  final stale = error is StaleFeed;
+  final quota =
+      error is FirebaseException && error.code == 'resource-exhausted';
+  return StatePanel(
+    quota
+        ? 'Quota unavailable'
+        : stale
+        ? 'This feed changed'
+        : 'Could not load content',
+    message: stale
+        ? 'Refresh to see the current release.'
+        : quota
+        ? 'Try again after service access resets.'
+        : 'Check the connection and try again.',
+    action: quota
+        ? null
+        : OutlinedButton(onPressed: retry, child: const Text('Retry')),
+  );
+}
 
 Widget loadContent<T>(
   Future<T> future,
@@ -56,7 +70,7 @@ Widget loadContent<T>(
       return loadingContent();
     }
     if (snapshot.hasError) {
-      return failedContent(retry, stale: snapshot.error is StaleFeed);
+      return failedContent(retry, error: snapshot.error);
     }
     return content(snapshot.data as T);
   },

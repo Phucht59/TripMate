@@ -142,11 +142,17 @@ class TravelSelection {
 }
 
 class TravelSnapshot {
-  const TravelSnapshot(this.choices, this.active, this.selected);
+  const TravelSnapshot(
+    this.choices,
+    this.active,
+    this.selected, {
+    this.more = false,
+  });
 
   final List<TripSummary> choices;
   final List<String> active;
   final TripPlan? selected;
+  final bool more;
 }
 
 Future<TravelSnapshot> readTravelSnapshot(
@@ -156,11 +162,12 @@ Future<TravelSnapshot> readTravelSnapshot(
 ) async {
   final choices = <TripSummary>[];
   Object? cursor;
-  do {
+  for (var pageIndex = 0; pageIndex < 2; pageIndex++) {
     final page = await repo.list(after: cursor);
     choices.addAll(page.trips);
     cursor = page.next;
-  } while (cursor != null);
+    if (cursor == null) break;
+  }
 
   // B06 plans have one to seven consecutive days. Only potentially active
   // trips require a plan read to determine their exact end date.
@@ -182,6 +189,16 @@ Future<TravelSnapshot> readTravelSnapshot(
         travelPhase(plan, travelLocalDay(now, plan.trip.zone)) ==
             TravelPhase.active) {
       active.add(plan);
+    }
+  }
+  if (preference != null && !choices.any((trip) => trip.id == preference)) {
+    preferred = await repo.read(preference);
+    if (preferred != null) {
+      choices.add(preferred.trip);
+      if (travelPhase(preferred, travelLocalDay(now, preferred.trip.zone)) ==
+          TravelPhase.active) {
+        active.add(preferred);
+      }
     }
   }
   if (preference == null && active.isEmpty) {
@@ -209,5 +226,6 @@ Future<TravelSnapshot> readTravelSnapshot(
     choices,
     active.map((plan) => plan.trip.id).toList(),
     preference == null && active.length == 1 ? active.single : preferred,
+    more: cursor != null,
   );
 }

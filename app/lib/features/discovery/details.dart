@@ -176,7 +176,8 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
               if (card.authorId == widget.repo.profileId) ...[
                 if (card.ref.id.startsWith('story-'))
                   authorActions(card)
-                else
+                else if (widget.repo is! FirestoreDiscovery ||
+                    (widget.repo as FirestoreDiscovery).fixture)
                   TextButton(
                     onPressed: () => _withdraw(card.ref.id),
                     child: const Text('Remove post'),

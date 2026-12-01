@@ -11,6 +11,7 @@ import '../offline/status.dart';
 import '../trips/calendar.dart';
 import '../trips/creation.dart';
 import '../trips/repository.dart';
+import '../trips/sync.dart';
 import 'travel_activity.dart';
 import 'travel_day.dart';
 
@@ -49,6 +50,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     with WidgetsBindingObserver {
   Future<AsyncValue<TravelSnapshot>>? request;
   bool visible = false;
+  bool background = false;
   Timer? ticker;
   DateTime? lastTick;
   final timelineKey = GlobalKey();
@@ -71,6 +73,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       lastTick = now;
       request = load();
       ticker = Timer.periodic(const Duration(seconds: 15), (_) {
+        if (background) return;
         final instant = now;
         final previous = lastTick!;
         lastTick = instant;
@@ -110,8 +113,59 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     });
   }
 
+  void reloadSelected(TravelSnapshot snapshot, String id) {
+    if (!visible ||
+        !mounted ||
+        (widget.session.trip != null && widget.session.trip != id)) {
+      return;
+    }
+    setState(() {
+      request = AsyncValue.guard(() async {
+        final plan = await widget.trips
+            .read(id)
+            .timeout(const Duration(seconds: 15));
+        return TravelSnapshot(
+          [
+            for (final choice in snapshot.choices)
+              if (choice.id != id) choice else if (plan != null) plan.trip,
+          ],
+          [
+            for (final active in snapshot.active)
+              if (active != id) active,
+            if (plan != null &&
+                travelPhase(plan, travelLocalDay(now, plan.trip.zone)) ==
+                    TravelPhase.active)
+              id,
+          ],
+          plan,
+          more: snapshot.more,
+        );
+      });
+    });
+  }
+
+  Widget syncStatus(AsyncValue<TravelSnapshot>? value) {
+    final trips = widget.trips;
+    final current = value?.value;
+    final plan = current?.selected;
+    if (trips is! FirestoreTrips || current == null || plan == null) {
+      return const SizedBox.shrink();
+    }
+    final id = plan.trip.id;
+    return TripSync(
+      id: id,
+      visible:
+          (widget.session.trip == null || widget.session.trip == id) &&
+          (ModalRoute.of(context)?.isCurrent ?? true),
+      observe: trips.watchRevision,
+      confirmed: plan.trip.revision,
+      reload: () => reloadSelected(current, id),
+    );
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    background = state != AppLifecycleState.resumed;
     if (state == AppLifecycleState.resumed) refresh();
   }
 
@@ -161,6 +215,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               ),
             ],
           ),
+          syncStatus(snapshot.data),
           const SizedBox(height: 14),
           if (snapshot.connectionState != ConnectionState.done)
             const StatePanel('Checking your confirmed trips…')
@@ -174,6 +229,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   }
 
   Widget _readError(Object error) {
+    if (tripSyncFailure(error) == TripSyncState.quota) {
+      return const StatePanel(
+        'Quota unavailable',
+        message: 'Try again after service access resets.',
+      );
+    }
     final denied =
         error is FirebaseException &&
         (error.code == 'permission-denied' || error.code == 'unauthenticated');
@@ -246,6 +307,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             '${snapshot.active.length} active trips. Choose which itinerary to view.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
+        ),
+      if (snapshot.more)
+        TextButton(
+          onPressed: () => context.go('/trips'),
+          child: const Text('Browse all trips'),
         ),
       if (choices.isNotEmpty)
         Align(
@@ -400,7 +466,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         OfflineTripStatus(trip.id),
-        if (!offline) ...[
+        if (!offline && widget.trips is! FirestoreTrips) ...[
           const SizedBox(height: 4),
           Text(
             'Confirmed revision ${trip.revision}',

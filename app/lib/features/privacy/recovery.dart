@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/runtime.dart';
 import '../trips/editing.dart';
 
 const operationHorizon = Duration(hours: 24);
@@ -56,47 +57,83 @@ class RecoveryIntent {
 typedef RecoveryResult = ({RecoveryIntent intent, String state});
 
 class OperationJournal {
-  OperationJournal(this.db, this.uid, {DateTime Function()? clock})
-    : clock = clock ?? DateTime.now;
+  OperationJournal(
+    this.db,
+    this.uid, {
+    required RuntimeIdentity runtime,
+    DateTime Function()? clock,
+  }) : clock = clock ?? DateTime.now,
+       environment = runtime.journalNamespace {
+    if (db.app.options.projectId != runtime.project) {
+      throw StateError('Recovery project mismatch');
+    }
+  }
   final FirebaseFirestore db;
   final String uid;
   final DateTime Function() clock;
-  static const environment = 'demo-tripmate-foundation';
+  final String environment;
+  Future<List<RecoveryResult>>? _signInReport;
+  DateTime? _reportStarted;
+
+  void reconcileAfterSignIn() {
+    _reportStarted = clock();
+    final report = recent();
+    _signInReport = report;
+    // The Privacy screen can surface any failure without an unhandled error at login.
+    unawaited(report.then<void>((_) {}, onError: (Object _) {}));
+  }
+
+  Future<List<RecoveryResult>> recentAtSignIn() {
+    final report = _signInReport;
+    _signInReport = null;
+    return report != null &&
+            clock().difference(_reportStarted!) < const Duration(seconds: 30)
+        ? report
+        : recent();
+  }
 
   CollectionReference<Map<String, dynamic>> get records =>
       db.collection('users/$uid/recoveryJournal');
 
   /// Records only the binding before submission. Unsaved draft fields do not
   /// cross this boundary. Transactions require a fresh online session.
-  Future<String?> record(RecoveryIntent intent) => db
-      .runTransaction(
-        (tx) async {
-          final ref = records.doc(intent.id);
-          final prior = (await tx.get(ref)).data();
-          final fields = intent.fields(environment);
-          if (prior != null) {
-            return fields.entries.every(
-                  (entry) => prior[entry.key] == entry.value,
-                )
-                ? null
-                : 'changed-intent';
-          }
-          if (intent.expired(clock())) return 'expired';
-          tx.set(ref, fields);
-          return null;
-        },
-        timeout: _deadline,
-        maxAttempts: 2,
-      )
-      .timeout(_deadline);
+  Future<String?> record(RecoveryIntent intent) {
+    _signInReport = null;
+    return db
+        .runTransaction(
+          (tx) async {
+            final ref = records.doc(intent.id);
+            final prior = (await tx.get(ref)).data();
+            final fields = intent.fields(environment);
+            if (prior != null) {
+              return fields.entries.every(
+                    (entry) => prior[entry.key] == entry.value,
+                  )
+                  ? null
+                  : 'changed-intent';
+            }
+            if (intent.expired(clock())) return 'expired';
+            tx.set(ref, fields);
+            return null;
+          },
+          timeout: _deadline,
+          maxAttempts: 2,
+        )
+        .timeout(_deadline);
+  }
 
   Future<List<RecoveryResult>> recent() async {
     final page = await records
+        .where('environment', isEqualTo: environment)
         .orderBy('issuedAt', descending: true)
         .limit(12)
         .get(_server)
         .timeout(_deadline);
+    if (page.metadata.isFromCache || page.metadata.hasPendingWrites) {
+      throw StateError('Recovery requires a current server response');
+    }
     final entries = page.docs
+        .where((doc) => doc.data()['environment'] == environment)
         .map((doc) => RecoveryIntent.fromRecord(doc.id, doc.data()))
         .toList();
     return Future.wait(
@@ -172,8 +209,13 @@ class OperationJournal {
     }
   }
 
-  Future<Map<String, dynamic>?> _read(String path) async =>
-      (await db.doc(path).get(_server).timeout(_deadline)).data();
+  Future<Map<String, dynamic>?> _read(String path) async {
+    final record = await db.doc(path).get(_server).timeout(_deadline);
+    if (record.metadata.isFromCache || record.metadata.hasPendingWrites) {
+      throw TimeoutException('Recovery authority unavailable');
+    }
+    return record.data();
+  }
 }
 
 String creationDigest(Map original) {

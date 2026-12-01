@@ -14,9 +14,10 @@ const text = (value, cap) => typeof value === 'string' &&
   value.trim() === value && value.length > 0 && value.length <= cap;
 const matches = (pattern, value) => typeof value === 'string' && pattern.test(value);
 
-export function checkPublishingEnvironment() {
+export function checkPublishingEnvironment(db) {
   if (!['interactive-demo', 'canonical-ephemeral'].includes(process.env.TRIPMATE_RUN_KIND) ||
       process.env.GCLOUD_PROJECT !== project ||
+      (db !== undefined && db.app?.options.projectId !== project) ||
       process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
       process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099') {
     throw new Error('Social publication is available on local demo emulators.');
@@ -144,7 +145,7 @@ function checkEnvelope(body, now) {
 }
 
 export async function processSocial(db, ref) {
-  checkPublishingEnvironment();
+  checkPublishingEnvironment(db);
   const [root, uid, group, op, ...extra] = ref.path.split('/');
   if (root !== 'users' || group !== 'socialIntents' || !matches(operationId, op) || extra.length) {
     throw new Error('Invalid social queue path');

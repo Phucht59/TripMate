@@ -14,7 +14,7 @@ function putRefs(target, snapshots, predicate = () => true) {
 }
 
 export async function purgeTrip(db, id) {
-  checkPublishingEnvironment();
+  checkPublishingEnvironment(db);
   if (!tripKey.test(id)) throw new Error('Invalid Trip deletion key');
   const meta = doc(db,'tripMeta',id);
   const row = await data(meta);
@@ -62,7 +62,7 @@ export async function purgeTrip(db, id) {
 }
 
 export async function purgePost(db, id) {
-  checkPublishingEnvironment();
+  checkPublishingEnvironment(db);
   if (!postKey.test(id)) throw new Error('Invalid Post deletion key');
   const post = doc(db,'posts',id);
   const row = await data(post);
@@ -90,7 +90,7 @@ export async function purgePost(db, id) {
 // An operator may suppress a bounded fixture account. Auth credentials and
 // remaining private owned records are outside this logical disable operation.
 export async function disableFixtureAccount(db, uid) {
-  checkPublishingEnvironment();
+  checkPublishingEnvironment(db);
   if (typeof uid !== 'string' || !uid || uid.includes('/')) throw new Error('Invalid member key');
   const member = doc(db,'members',uid);
   const row = await runTransaction(db, async tx => {
@@ -119,7 +119,7 @@ export async function disableFixtureAccount(db, uid) {
 
 const retention = 7 * 86400000;
 export async function pruneRecoveryJournal(db, uid, clock = Date.now) {
-  checkPublishingEnvironment();
+  checkPublishingEnvironment(db);
   if (typeof uid !== 'string' || !uid || uid.includes('/')) throw new Error('Invalid member key');
   const cutoff = clock()-retention;
   const drops = new Map();

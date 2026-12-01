@@ -146,23 +146,30 @@ String factStatusFor(Data fact, DateTime reviewDate) {
 }
 
 class FirestoreDiscovery implements DiscoveryRepository {
-  const FirestoreDiscovery(this.db, this.uid, this.profileId);
+  FirestoreDiscovery(this.db, this.uid, this.profileId, {this.fixture = true});
   final FirebaseFirestore db;
   final String uid;
+  final bool fixture;
   @override
   final String profileId;
   static const server = GetOptions(source: Source.server);
+  static const deadline = Duration(seconds: 6);
   static const pageSize = 20;
+  static const feedSize = 12;
+  ({String release, String digest, Future<Catalog> read})? _catalogCache;
 
   Future<DocumentSnapshot<Data>> _pointer() =>
-      db.doc('catalog/current').get(server);
+      db.doc('catalog/current').get(server).timeout(deadline);
 
   String _release(DocumentSnapshot<Data> pointer) {
     final data = pointer.data();
-    if (data == null ||
+    if (pointer.metadata.isFromCache ||
+        pointer.metadata.hasPendingWrites ||
+        data == null ||
         data['schema'] != 1 ||
         (data['synthetic'] != true &&
-            !(data['synthetic'] == false &&
+            !(fixture &&
+                data['synthetic'] == false &&
                 data['edition'] == 'singapore-reviewed' &&
                 RegExp(r'^b11-[0-9a-f]{24}$')
                     .hasMatch('${data['releaseId']}')))) {
@@ -190,6 +197,29 @@ class FirestoreDiscovery implements DiscoveryRepository {
   Future<Catalog> catalog() async {
     final pointer = await _pointer();
     final release = _release(pointer);
+    final digest = pointer.data()?['digest'];
+    final cached = _catalogCache;
+    if (digest is String &&
+        cached?.release == release &&
+        cached?.digest == digest) {
+      return cached!.read;
+    }
+    final read = _readCatalog(pointer, release);
+    if (digest is String) {
+      _catalogCache = (release: release, digest: digest, read: read);
+    }
+    try {
+      return await read;
+    } catch (_) {
+      if (_catalogCache?.read == read) _catalogCache = null;
+      rethrow;
+    }
+  }
+
+  Future<Catalog> _readCatalog(
+    DocumentSnapshot<Data> pointer,
+    String release,
+  ) async {
     final destinations = await _catalog(
       release,
       'destinations',
@@ -230,7 +260,10 @@ class FirestoreDiscovery implements DiscoveryRepository {
     DocumentReference<Data> doc,
   ) async {
     try {
-      final result = await doc.get(server);
+      final result = await doc.get(server).timeout(deadline);
+      if (result.metadata.isFromCache || result.metadata.hasPendingWrites) {
+        throw StateError('Content requires a current server response');
+      }
       return result.exists ? result : null;
     } on FirebaseException catch (error) {
       if (error.code == 'permission-denied') return null;
@@ -241,7 +274,14 @@ class FirestoreDiscovery implements DiscoveryRepository {
   @override
   Future<TargetResult> resolve(ContentRef ref) async {
     final pointer = await _pointer();
-    final release = _release(pointer);
+    return _resolve(ref, pointer, _release(pointer));
+  }
+
+  Future<TargetResult> _resolve(
+    ContentRef ref,
+    DocumentSnapshot<Data> pointer,
+    String release,
+  ) async {
     final sources = pointer.data()!['sources'] as Data;
     Data? sourceFor(Data data) =>
         (sources[data['sourceId']] as Map?)?.cast<String, dynamic>();
@@ -316,10 +356,13 @@ class FirestoreDiscovery implements DiscoveryRepository {
       }
       query = query.startAfterDocument(anchor.document);
     }
-    final snapshot = await query.limit(pageSize).get(server);
+    final snapshot = await query.limit(feedSize).get(server).timeout(deadline);
+    if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
+      throw const StaleFeed();
+    }
     return ContentPage(
       snapshot.docs.map((doc) => _card(doc, ContentKind.post)).toList(),
-      cursor: snapshot.docs.length == pageSize
+      cursor: snapshot.docs.length == feedSize
           ? _FeedCursor(release, author, snapshot.docs.last)
           : null,
     );
@@ -333,22 +376,28 @@ class FirestoreDiscovery implements DiscoveryRepository {
 
   @override
   Future<bool> isSaved(ContentRef ref) async =>
-      (await _saved.doc(ref.key).get(server)).exists;
+      (await _authorized(_saved.doc(ref.key))) != null;
 
   @override
   Future<void> setSaved(ContentRef ref, bool saved) async {
     final doc = _saved.doc(ref.key);
-    await db.runTransaction((transaction) async {
-      final current = await transaction.get(doc);
-      if (saved && !current.exists) {
-        transaction.set(doc, {
-          ...ref.bookmarkFields,
-          'savedAt': FieldValue.serverTimestamp(),
-        });
-      } else if (!saved && current.exists) {
-        transaction.delete(doc);
-      }
-    });
+    await db
+        .runTransaction(
+          (transaction) async {
+            final current = await transaction.get(doc);
+            if (saved && !current.exists) {
+              transaction.set(doc, {
+                ...ref.bookmarkFields,
+                'savedAt': FieldValue.serverTimestamp(),
+              });
+            } else if (!saved && current.exists) {
+              transaction.delete(doc);
+            }
+          },
+          maxAttempts: 2,
+          timeout: deadline,
+        )
+        .timeout(deadline);
   }
 
   @override
@@ -364,11 +413,18 @@ class FirestoreDiscovery implements DiscoveryRepository {
     if (cursor != null) {
       query = query.startAfterDocument(cursor as DocumentSnapshot<Data>);
     }
-    final page = await query.limit(pageSize).get(server);
+    final page = await query.limit(pageSize).get(server).timeout(deadline);
+    if (page.metadata.isFromCache || page.metadata.hasPendingWrites) {
+      throw StateError('Saved requires a current server response');
+    }
     final items = <SavedItem>[];
-    for (final doc in page.docs) {
-      final ref = ContentRef.fromBookmark(doc.data());
-      items.add(SavedItem(ref, await resolve(ref)));
+    if (page.docs.isNotEmpty) {
+      final pointer = await _pointer();
+      final release = _release(pointer);
+      for (final doc in page.docs) {
+        final ref = ContentRef.fromBookmark(doc.data());
+        items.add(SavedItem(ref, await _resolve(ref, pointer, release)));
+      }
     }
     return ContentPage(
       items,
@@ -378,6 +434,7 @@ class FirestoreDiscovery implements DiscoveryRepository {
 
   @override
   Future<void> withdrawPost(String id) async {
+    if (!fixture) throw StateError('Withdrawal authority unavailable');
     final doc = db.doc('posts/$id');
     await db.runTransaction((transaction) async {
       final post = await transaction.get(doc);

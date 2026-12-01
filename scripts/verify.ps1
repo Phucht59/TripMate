@@ -1,4 +1,4 @@
-param([switch]$WithEmulator,[switch]$WithWebBuild)
+param([switch]$WithEmulator,[switch]$WithWebBuild,[switch]$LowMemory)
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 $lock=Require-Locks
@@ -32,7 +32,9 @@ $oldPreference=$ErrorActionPreference
 try {
     $ErrorActionPreference='Continue'
     Step 'DART_ANALYZE' (Join-Path $Root 'app') 'flutter' @('analyze','--no-pub')
-    Step 'DART_UNIT_WIDGET' (Join-Path $Root 'app') 'flutter' @('test','--no-pub')
+    $testArgs = @('test','--no-pub')
+    if ($LowMemory) { $testArgs += '--concurrency=1' }
+    Step 'DART_UNIT_WIDGET' (Join-Path $Root 'app') 'flutter' $testArgs
     $py=Join-Path $Root 'data_pipeline/.venv/Scripts/python.exe'
     if(Test-Path $py){Step 'PYTHON_FIXTURE' (Join-Path $Root 'data_pipeline') $py @('verify_fixture.py')}else{$results.Add([ordered]@{id='PYTHON_FIXTURE';status='BLOCKED';reason='Missing pinned Python venv'})}
     if (Test-Path $py) {
@@ -52,7 +54,7 @@ try {
     }
     if($WithEmulator){
         Set-DemoEnv 'canonical-ephemeral'
-        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','node --test --test-concurrency=1 tests/rules.test.mjs tests/b04.test.mjs tests/b05.test.mjs tests/b06.test.mjs tests/b07.test.mjs tests/b08.test.mjs tests/b09.test.mjs tests/b10.test.mjs tests/b11.test.mjs tests/b12.test.mjs')
+        Step 'FIRESTORE_RULES' (Join-Path $Root 'firebase') (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive','node --test --test-concurrency=1 tests/rules.test.mjs tests/b04.test.mjs tests/b05.test.mjs tests/b06.test.mjs tests/b07.test.mjs tests/b08.test.mjs tests/b09.test.mjs tests/b10.test.mjs tests/b11.test.mjs tests/b12.test.mjs tests/b13.test.mjs')
     }
 } finally {
     $ErrorActionPreference=$oldPreference

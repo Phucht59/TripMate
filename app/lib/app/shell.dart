@@ -12,6 +12,7 @@ import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
 import 'design.dart';
+import 'runtime.dart';
 
 const names = ['Today', 'Explore', 'Trips', 'Community'];
 const paths = ['/today', '/explore', '/trips', '/community'];
@@ -224,6 +225,7 @@ class _Shell extends ConsumerWidget {
     void go(int value) => navigation.goBranch(value);
     final repo = ref.watch(discoveryProvider);
     final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
+    final runtime = ref.watch(runtimeProvider);
     final branch = TodayTabVisibility(
       index == 0,
       child: TripsVisibility(index == 2, child: navigation),
@@ -265,13 +267,16 @@ class _Shell extends ConsumerWidget {
               onPressed: onLock,
               icon: const Icon(Icons.lock_outline),
             ),
-          if (repo != null)
-            const Center(
+          if (runtime != null && repo != null)
+            Center(
               child: Padding(
-                padding: EdgeInsets.only(right: 4),
-                child: Text(
-                  'Local demo',
-                  style: TextStyle(color: Editorial.quiet),
+                padding: const EdgeInsets.only(right: 4),
+                child: Tooltip(
+                  message: runtime.namespace,
+                  child: Text(
+                    runtime.fixture ? 'Local demo' : 'Cloud sandbox',
+                    style: const TextStyle(color: Editorial.quiet),
+                  ),
                 ),
               ),
             ),

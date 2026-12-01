@@ -77,7 +77,7 @@ export async function projectViewerItinerary(read, meta, plan) {
 const emptyAccess = {revision: 0, viewId: null, entries: []};
 
 export async function processShare(db, reference, clock = Date.now) {
-  checkPublishingEnvironment();
+  checkPublishingEnvironment(db);
   const [root, uid, queue, op, ...extra] = reference.path.split('/');
   if (root !== 'users' || queue !== 'shareIntents' || !matches(key, op) || extra.length) {
     throw new Error('Invalid sharing queue path');

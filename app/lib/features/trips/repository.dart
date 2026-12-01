@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../privacy/recovery.dart';
+import 'sync.dart';
 
 final tripsProvider = Provider<TripRepository?>((ref) => null);
 typedef TripData = Map<String, dynamic>;
@@ -166,11 +167,13 @@ abstract interface class TripRepository {
 }
 
 class FirestoreTrips implements TripRepository {
-  const FirestoreTrips(this.db, this.uid, {this.journal});
+  const FirestoreTrips(this.db, this.uid, {this.journal, this.fixture = true});
   final FirebaseFirestore db;
   final String uid;
   final OperationJournal? journal;
+  final bool fixture;
   static const server = GetOptions(source: Source.server);
+  static const _readDeadline = Duration(seconds: 5);
   static const size = 20;
 
   DocumentReference<TripData> get pointer => db.doc('catalog/current');
@@ -180,6 +183,21 @@ class FirestoreTrips implements TripRepository {
       db.doc('users/$uid/tripOperations/$id');
   DocumentReference<TripData> sourceRef(String release, String key) =>
       db.doc('catalogReleases/$release/tripSources/$key');
+
+  Stream<TripRevision> watchRevision(String id) =>
+      meta(id).snapshots(includeMetadataChanges: true).map((snapshot) {
+        final header = snapshot.data();
+        return tripRevisionFromSnapshot(
+          cached: snapshot.metadata.isFromCache,
+          pending: snapshot.metadata.hasPendingWrites,
+          revision: header?['ownerId'] == uid && visibleHeader(header)
+              ? header!['revision'] as int?
+              : null,
+        );
+      }).distinct();
+
+  static bool visibleHeader(TripData? header) =>
+      header?['state'] == 'OPEN' || header?['state'] == 'CLOSED';
 
   @override
   Future<List<DestinationChoice>> destinations() async {
@@ -221,8 +239,10 @@ class FirestoreTrips implements TripRepository {
     if (after != null) {
       query = query.startAfterDocument(after as DocumentSnapshot<TripData>);
     }
-    final result = await query.limit(size).get(server);
-    if (result.metadata.hasPendingWrites) throw const TripSnapshotStale();
+    final result = await query.limit(size).get(server).timeout(_readDeadline);
+    if (result.metadata.isFromCache || result.metadata.hasPendingWrites) {
+      throw const TripSnapshotStale();
+    }
     return TripPage([
       for (final row in result.docs) TripSummary(row.id, row.data()),
     ], result.docs.length == size ? result.docs.last : null);
@@ -233,20 +253,30 @@ class FirestoreTrips implements TripRepository {
     if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
-        final metadata = await meta(id).get(server);
-        if (metadata.metadata.hasPendingWrites) continue;
+        final metadata = await meta(id).get(server).timeout(_readDeadline);
+        if (metadata.metadata.isFromCache ||
+            metadata.metadata.hasPendingWrites) {
+          continue;
+        }
         final header = metadata.data();
-        if (header == null || header['state'] == 'DELETED') return null;
-        final itinerary = await plan(id).get(server);
-        if (itinerary.metadata.hasPendingWrites) continue;
+        if (!visibleHeader(header) || header?['ownerId'] != uid) return null;
+        final itinerary = await plan(id).get(server).timeout(_readDeadline);
+        if (itinerary.metadata.isFromCache ||
+            itinerary.metadata.hasPendingWrites) {
+          continue;
+        }
         final details = itinerary.data();
         if (details == null) return null;
-        if (header['planRevision'] == details['revision']) {
-          final latest = await meta(id).get(server);
-          if (latest.metadata.hasPendingWrites) continue;
+        if (header!['planRevision'] == details['revision']) {
+          final latest = await meta(id).get(server).timeout(_readDeadline);
+          if (latest.metadata.isFromCache || latest.metadata.hasPendingWrites) {
+            continue;
+          }
           final confirmed = latest.data();
-          if (confirmed == null || confirmed['state'] == 'DELETED') return null;
-          if (confirmed['revision'] != header['revision'] ||
+          if (!visibleHeader(confirmed) || confirmed?['ownerId'] != uid) {
+            return null;
+          }
+          if (confirmed!['revision'] != header['revision'] ||
               confirmed['planRevision'] != header['planRevision']) {
             continue;
           }
@@ -456,40 +486,44 @@ class FirestoreTrips implements TripRepository {
       }, draft: draft);
 
   @override
-  Future<TripCommandStatus> changeLifecycle(TripOperation operation) =>
-      _run(operation, (transaction) async {
-        final id = operation.targetId;
-        final op = receipt(operation.id);
-        final recorded = (await transaction.get(op)).data();
-        final target = meta(id);
-        final previous = (await transaction.get(target)).data();
-        if (previous == null) return TripCommandStatus.unavailable;
-        final remove = operation.kind == 'DELETE';
-        final state = remove ? 'DELETION_PENDING' : 'CLOSED';
-        if (recorded != null) {
-          if (!operation.matches(recorded)) return TripCommandStatus.conflict;
-          return _committed(operation, previous, null);
-        }
-        if (_expired(operation)) return TripCommandStatus.expired;
-        if (!['OPEN', 'CLOSED'].contains(previous['state'])) {
-          return TripCommandStatus.unavailable;
-        }
-        if (previous['revision'] != operation.baseRevision ||
-            (!remove && previous['state'] != 'OPEN')) {
-          return TripCommandStatus.conflict;
-        }
-        final next = {
-          'state': state,
-          'revision': operation.revision,
-          'updatedAt': FieldValue.serverTimestamp(),
-          'lastOperationId': operation.id,
-        };
-        if (remove) {
-          transaction.set(target, {...next, 'schema': 1, 'ownerId': uid});
-        } else {
-          transaction.update(target, next);
-        }
-        transaction.set(op, _receipt(operation));
-        return TripCommandStatus.confirmed;
-      });
+  Future<TripCommandStatus> changeLifecycle(TripOperation operation) async {
+    if (!fixture && operation.kind == 'DELETE') {
+      return TripCommandStatus.unavailable;
+    }
+    return _run(operation, (transaction) async {
+      final id = operation.targetId;
+      final op = receipt(operation.id);
+      final recorded = (await transaction.get(op)).data();
+      final target = meta(id);
+      final previous = (await transaction.get(target)).data();
+      if (previous == null) return TripCommandStatus.unavailable;
+      final remove = operation.kind == 'DELETE';
+      final state = remove ? 'DELETION_PENDING' : 'CLOSED';
+      if (recorded != null) {
+        if (!operation.matches(recorded)) return TripCommandStatus.conflict;
+        return _committed(operation, previous, null);
+      }
+      if (_expired(operation)) return TripCommandStatus.expired;
+      if (!['OPEN', 'CLOSED'].contains(previous['state'])) {
+        return TripCommandStatus.unavailable;
+      }
+      if (previous['revision'] != operation.baseRevision ||
+          (!remove && previous['state'] != 'OPEN')) {
+        return TripCommandStatus.conflict;
+      }
+      final next = {
+        'state': state,
+        'revision': operation.revision,
+        'updatedAt': FieldValue.serverTimestamp(),
+        'lastOperationId': operation.id,
+      };
+      if (remove) {
+        transaction.set(target, {...next, 'schema': 1, 'ownerId': uid});
+      } else {
+        transaction.update(target, next);
+      }
+      transaction.set(op, _receipt(operation));
+      return TripCommandStatus.confirmed;
+    });
+  }
 }

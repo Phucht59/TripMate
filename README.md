@@ -1,6 +1,6 @@
 # TripMate
 
-Ứng dụng Flutter B01–B12 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển dùng Firebase Emulator với tài khoản sandbox và hai catalog cục bộ, gồm bộ hồi quy giả lập và catalog Singapore đã rà soát.
+Ứng dụng Flutter tới B13A gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển dùng Firebase Emulator với tài khoản sandbox và hai catalog cục bộ, gồm bộ hồi quy giả lập và catalog Singapore đã rà soát.
 
 ## Chạy trên Chrome
 
@@ -46,6 +46,8 @@ Git bỏ qua `.local/`, dependencies đã cài, build, dữ liệu staging và b
 TripMate dùng project giả lập `demo-tripmate-foundation`. Chrome gọi Auth ở `127.0.0.1:9099` và Firestore ở `127.0.0.1:8080`. Android Emulator dùng `10.0.2.2` để tới hai cổng trên máy Windows. [Khởi tạo ứng dụng](app/lib/main.dart) · [Cấu hình Emulator](firebase/firebase.json) · [Firestore Rules](firebase/firestore.rules)
 
 Firebase Cloud, Hosting, Supabase, bản đồ, định tuyến, AI và các API chạy trong ứng dụng đang tắt. Nguồn Singapore được tải riêng bằng lệnh dành cho người vận hành. [Luồng dữ liệu và cấu hình](docs/development.md#firebase-và-api-bên-ngoài)
+
+B13A thêm đồng bộ revision trong phiên Emulator và một cấu hình Web riêng cho Cloud Sandbox đóng theo mặc định. B13B cần chủ dự án phê duyệt và xác minh điều kiện Spark trước khi kết nối. [Cách ly môi trường và điều kiện B13](docs/decisions/B13-cloud-sync-admission.md)
 
 ## Kiểm thử
 

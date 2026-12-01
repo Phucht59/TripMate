@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -87,10 +88,12 @@ class SharedItinerary extends StatelessWidget {
     key: ValueKey(id),
     heading: 'Shared itinerary',
     back: '/trips/shared',
+    fixtureRefresh:
+        repo is! FirestoreSharing || (repo as FirestoreSharing).fixture,
     read: () => repo.view(id),
     render: (value) => [
       Text(
-        'View only · Confirmed revision ${value.revision}',
+        'View only · ${repo is FirestoreSharing && !(repo as FirestoreSharing).fixture ? 'Last server check, revision' : 'Confirmed revision'} ${value.revision}',
         style: const TextStyle(color: Editorial.quiet),
       ),
       const SizedBox(height: 12),
@@ -105,12 +108,14 @@ class _OnlineProjection<T> extends StatefulWidget {
     required this.back,
     required this.read,
     required this.render,
+    this.fixtureRefresh = false,
     super.key,
   });
   final String heading;
   final String back;
   final Future<T?> Function() read;
   final List<Widget> Function(T data) render;
+  final bool fixtureRefresh;
   @override
   State<_OnlineProjection<T>> createState() => _OnlineProjectionState<T>();
 }
@@ -118,11 +123,13 @@ class _OnlineProjection<T> extends StatefulWidget {
 class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
     with WidgetsBindingObserver {
   Timer? timer;
+  Timer? authorizationWindow;
+  bool observing = false;
   bool visible = false;
   bool foreground = true;
   bool checking = false;
   bool loaded = false;
-  bool failed = false;
+  Object? failure;
   int generation = 0;
   T? data;
 
@@ -150,13 +157,18 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
 
   void observe() {
     if (visible && foreground) {
-      if (timer != null) return;
-      timer = Timer.periodic(const Duration(seconds: 3), (_) => verify());
+      if (observing) return;
+      observing = true;
+      if (widget.fixtureRefresh) {
+        timer = Timer.periodic(const Duration(seconds: 3), (_) => verify());
+      }
       unawaited(verify());
     } else {
       generation++;
       timer?.cancel();
       timer = null;
+      authorizationWindow?.cancel();
+      observing = false;
       checking = false;
       loaded = false;
       data = null;
@@ -167,20 +179,38 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
     if (checking || !visible || !foreground) return;
     final token = generation;
     checking = true;
+    if (!widget.fixtureRefresh && data != null) {
+      authorizationWindow?.cancel();
+      setState(() {
+        data = null;
+        loaded = false;
+      });
+    }
     try {
       final confirmed = await widget.read();
       if (mounted && token == generation) {
+        authorizationWindow?.cancel();
+        if (confirmed != null) {
+          authorizationWindow = Timer(
+            Duration(seconds: widget.fixtureRefresh ? 6 : 10),
+            () => setState(() => data = null),
+          );
+        }
         setState(() {
           data = confirmed;
-          failed = false;
+          failure = null;
           loaded = true;
         });
       }
-    } catch (_) {
+    } catch (error) {
       if (mounted && token == generation) {
+        if (error is FirebaseException && error.code == 'resource-exhausted') {
+          timer?.cancel();
+          timer = null;
+        }
         setState(() {
           data = null;
-          failed = true;
+          failure = error;
           loaded = true;
         });
       }
@@ -193,6 +223,7 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
   void dispose() {
     generation++;
     timer?.cancel();
+    authorizationWindow?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -230,8 +261,11 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
           const StatePanel('Checking shared access…')
         else
           StatePanel(
-            'Shared access unavailable',
-            message: failed
+            failure is FirebaseException &&
+                    (failure as FirebaseException).code == 'resource-exhausted'
+                ? 'Quota unavailable'
+                : 'Shared access unavailable',
+            message: failure != null
                 ? 'Connect to verify your access. Shared trips are online only.'
                 : 'This itinerary cannot be viewed with your current access.',
             action: TextButton(

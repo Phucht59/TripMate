@@ -133,7 +133,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
         if (repo == null)
           const StatePanel('Community requires fixture sign-in')
         else if (failure != null)
-          failedContent(load, stale: failure is StaleFeed)
+          failedContent(load, error: failure)
         else if (loading && items.isEmpty)
           loadingContent()
         else if (profileUnavailable)

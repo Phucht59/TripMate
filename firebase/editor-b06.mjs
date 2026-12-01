@@ -12,9 +12,10 @@ const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
 const idPattern = /^[A-Za-z0-9]{20}$/;
 const placePattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
 
-function fixtureOnly() {
+function fixtureOnly(db) {
   if (!allowed.has(process.env.TRIPMATE_RUN_KIND) ||
       process.env.GCLOUD_PROJECT !== projectId ||
+      (db !== undefined && db.app?.options.projectId !== projectId) ||
       process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
       process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099') {
     throw new Error('Trip edits require local demo emulators.');
@@ -22,7 +23,7 @@ function fixtureOnly() {
 }
 
 export async function processEdit(db, editRef) {
-  fixtureOnly();
+  fixtureOnly(db);
   const [root, uid, queue, operationId] = editRef.path.split('/');
   if (root !== 'users' || queue !== 'editIntents' || !idPattern.test(operationId) ||
       editRef.path.split('/').length !== 4) throw new Error('Invalid edit queue path');

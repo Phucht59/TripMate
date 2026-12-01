@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/runtime.dart';
 import '../offline/status.dart';
 import 'recovery.dart';
 
@@ -26,9 +27,13 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   bool removing = false;
 
   Future<({List<RecoveryResult> requests, List<String> deletions})> inspect(
-    OperationJournal journal,
-  ) async =>
-      (requests: await journal.recent(), deletions: await journal.deletions());
+    OperationJournal journal, {
+    required bool fixture,
+    bool fromSignIn = false,
+  }) async => (
+    requests: await (fromSignIn ? journal.recentAtSignIn() : journal.recent()),
+    deletions: fixture ? await journal.deletions() : const <String>[],
+  );
 
   Future<void> clearDownloads(PreparedAccess access) async {
     final accepted = await showDialog<bool>(
@@ -68,7 +73,10 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
   Widget build(BuildContext context) {
     final journal = ref.watch(operationJournalProvider);
     final access = ref.watch(preparedAccessProvider);
-    if (journal != null) report ??= inspect(journal);
+    final fixture = ref.watch(runtimeProvider)?.fixture ?? true;
+    if (journal != null) {
+      report ??= inspect(journal, fixture: fixture, fromSignIn: true);
+    }
     return Scaffold(
       appBar: AppBar(
         leading: const CloseButton(),
@@ -81,7 +89,7 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           Text(
             widget.profile == null
                 ? 'Prepared device session'
-                : 'Local sandbox account · @${widget.profile}',
+                : '${fixture ? 'Local demo' : 'Cloud sandbox'} account · @${widget.profile}',
           ),
           const SizedBox(height: 18),
           Text(
@@ -114,8 +122,13 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           else ...[
             TextButton.icon(
               icon: const Icon(Icons.refresh),
-              onPressed: () => setState(() => report = inspect(journal)),
-              label: const Text('Recheck operations and deletions'),
+              onPressed: () =>
+                  setState(() => report = inspect(journal, fixture: fixture)),
+              label: Text(
+                fixture
+                    ? 'Recheck operations and deletions'
+                    : 'Recheck operations',
+              ),
             ),
             FutureBuilder(
               future: report,
@@ -143,25 +156,27 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
                               .formatMediumDate(entry.intent.issued.toLocal()),
                         ),
                       ),
-                    const Divider(height: 28),
-                    Text(
-                      'Trip deletion',
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                    const Text(
-                      'Delete from a Trip to hide that Trip online first. Cleanup status appears here. Disconnected copies are checked when they reconnect.',
-                    ),
-                    if (result.deletions.isEmpty)
-                      const Text('No Trip deletions to show.'),
-                    for (final state in result.deletions)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          state == 'DELETION_PENDING'
-                              ? 'Deletion pending'
-                              : 'Cleanup complete',
-                        ),
+                    if (fixture) ...[
+                      const Divider(height: 28),
+                      Text(
+                        'Trip deletion',
+                        style: Theme.of(context).textTheme.titleLarge,
                       ),
+                      const Text(
+                        'Delete from a Trip to hide that Trip online first. Cleanup status appears here. Disconnected copies are checked when they reconnect.',
+                      ),
+                      if (result.deletions.isEmpty)
+                        const Text('No Trip deletions to show.'),
+                      for (final state in result.deletions)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            state == 'DELETION_PENDING'
+                                ? 'Deletion pending'
+                                : 'Cleanup complete',
+                          ),
+                        ),
+                    ],
                   ],
                 );
               },
