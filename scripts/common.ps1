@@ -4,6 +4,7 @@ $Root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $DemoProject = 'demo-tripmate-foundation'
 $LocalDir = Join-Path $Root '.local'
 $EvidenceDir = Join-Path $Root 'docs/evidence'
+$InteractiveMarker = Join-Path $LocalDir 'interactive-demo.pid'
 New-Item -ItemType Directory -Force -Path $LocalDir,$EvidenceDir | Out-Null
 function Invoke-Checked {
     param([Parameter(Mandatory=$true)][string]$Exe,[string[]]$ArgList=@())
@@ -24,9 +25,28 @@ function Require-Locks {
     }
     return $lock
 }
-function Require-LoopbackPortsFree {
-    foreach ($p in @(8080,9099,4000,4400,4500)) {
-        if (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) { throw "Port $p is already listening. Stop your own interactive emulator first; no process is killed automatically." }
+function Require-LoopbackPortsFree([int[]]$Ports = @(8080,9099,4000,4400,4500)) {
+    foreach ($port in $Ports) {
+        if (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue) {
+            throw "Port $port is already listening. Stop the session using it before retrying."
+        }
+    }
+}
+function Require-InteractiveDemo {
+    if (-not (Test-Path -LiteralPath $InteractiveMarker)) {
+        throw 'Start scripts/run-local.ps1 -Mode Emulator first, or use -Mode Dev.'
+    }
+    $ownerPid = 0
+    $markerValue = ([string](Get-Content -LiteralPath $InteractiveMarker -Raw)).Trim()
+    if (-not [int]::TryParse($markerValue, [ref]$ownerPid) -or $ownerPid -le 0 -or
+        -not (Get-Process -Id $ownerPid -ErrorAction SilentlyContinue)) {
+        throw 'Stale interactive emulator marker. Check the emulator processes and ports.'
+    }
+    foreach ($port in @(9099,8080)) {
+        $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+        if (-not $listeners -or ($listeners | Where-Object LocalAddress -ne '127.0.0.1')) {
+            throw "Expected emulator on 127.0.0.1:${port} only."
+        }
     }
 }
 function Set-DemoEnv([string]$Kind) {
@@ -60,7 +80,9 @@ function Get-SafeVersions {
     $git = (& git --version | Out-String).Trim(); if ($LASTEXITCODE -ne 0) { throw 'Git version failed' }
     # cmd merges stderr emitted by Java without PowerShell NativeCommandError behavior.
     $javaLines = & cmd.exe /d /c 'java -version 2>&1'; if ($LASTEXITCODE -ne 0) { throw 'Java version failed' }
-    $java = ($javaLines | Select-Object -First 1).ToString().Trim()
+    $java = $javaLines | Where-Object { $_ -match '^(java|openjdk) version "' } | Select-Object -First 1
+    if (-not $java) { throw 'Could not read JDK version from java -version.' }
+    $java = $java.Trim()
     return [ordered]@{ flutter=$fv.frameworkVersion; channel=$fv.channel; frameworkRevision=$fv.frameworkRevision; engineRevision=$fv.engineRevision; dart=$fv.dartSdkVersion; node=$node; npm=$npm; python=$python; git=$git; java=$java }
 }
 function Assert-ToolVersions($Lock) {
