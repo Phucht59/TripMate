@@ -1,6 +1,6 @@
 # TripMate | Engineering Foundation
 
-**Scope** B01–B05 · **Target** Windows, Android Emulator and local web · **Budget** VND 0 incremental spend.
+**Scope** B01–B06 · **Target** Windows, Android Emulator and local web · **Budget** VND 0 incremental spend.
 
 The Flutter app runs with synthetic fixtures on the Firebase Emulator Suite. Follow the quick start for a fresh Windows host. Keep cloud services, AI, public hosting, external maps, Firebase Storage, paid services and Supabase disabled. Use synthetic travel data and bundled local assets.
 
@@ -13,6 +13,7 @@ The Flutter app runs with synthetic fixtures on the Firebase Emulator Suite. Fol
 | B03 / SP-02,03 | Four-route neutral Flutter shell, Riverpod provider, go_router, Auth/member gate, read-only UI fixture, pure revision/receipt state skeleton, isolated rename-rule spike and test cases | Run analyzer, tests, web and Android prototype; manually test actual emulated auth and resource/egress; extend rules to actual domain contracts before protected feature writes |
 | B04 / SP-05 | Responsive Explore and Community, exact guide previews, typed Saved, bounded synthetic catalog pipeline, and Firebase Emulator repositories and Rules | Use the [B04 verification workflow](docs/decisions/B04-local-discovery.md) to reproduce local results |
 | B05 | Atomic blank, guide and seeded-template trip creation, owner-only itinerary and derived calendar | See the [B05 workspace and verification notes](docs/decisions/B05-private-trip-workspace.md) |
+| B06 | Editable itinerary, civil date and anchor handling, timing review, revision conflict recovery, and local edit authority | See the [B06 planning and verification notes](docs/decisions/B06-planning-workspace.md) |
 
 The B03 `spikeTrips` and `spikeActors` collections remain isolated from the P1-03 domain schema and exercise a bounded rename with a receipt. B04 applies the design references in `docs/design/` and uses separate catalog, member content and private bookmark collections. See the [B04 implementation notes](docs/decisions/B04-local-discovery.md).
 

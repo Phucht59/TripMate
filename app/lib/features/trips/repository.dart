@@ -73,14 +73,16 @@ class TripSummary {
 }
 
 class TripPlan {
-  const TripPlan(this.trip, this.days);
+  const TripPlan(this.trip, this.days, {this.unscheduled = const []});
   final TripSummary trip;
   final List<dynamic> days;
+  final List<dynamic> unscheduled;
   DateTime? dateAt(int ordinal) =>
       trip.startDay == null ? null : civilDate(trip.startDay! + ordinal);
-  // Ordinals are immutable in B05. The fresh trip namespace makes each copy independent.
-  String dayId(int ordinal) => '${trip.id}:d$ordinal';
-  String itemId(int day, int ordinal) => '${dayId(day)}:i$ordinal';
+  String dayId(int ordinal) =>
+      days[ordinal]['id'] as String? ?? '${trip.id}:d$ordinal';
+  String itemId(int day, int ordinal) =>
+      days[day]['stops'][ordinal]['id'] as String? ?? '${dayId(day)}:i$ordinal';
 }
 
 class TripDraft {
@@ -221,11 +223,20 @@ class FirestoreTrips implements TripRepository {
   Future<TripPlan?> read(String id) async {
     if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
     try {
-      final header = (await meta(id).get(server)).data();
-      if (header == null || header['state'] == 'DELETED') return null;
-      final details = (await plan(id).get(server)).data();
-      if (details == null) return null;
-      return TripPlan(TripSummary(id, header), details['days'] as List);
+      for (var attempt = 0; attempt < 3; attempt++) {
+        final header = (await meta(id).get(server)).data();
+        if (header == null || header['state'] == 'DELETED') return null;
+        final details = (await plan(id).get(server)).data();
+        if (details == null) return null;
+        if (header['planRevision'] == details['revision']) {
+          return TripPlan(
+            TripSummary(id, header),
+            details['days'] as List,
+            unscheduled: details['unscheduled'] as List? ?? const [],
+          );
+        }
+      }
+      throw StateError('Trip changed during read');
     } on FirebaseException catch (error) {
       if (error.code == 'permission-denied') return null;
       rethrow;
@@ -312,8 +323,11 @@ class FirestoreTrips implements TripRepository {
     if (current == null) return TripCommandStatus.unavailable;
     if (draft != null) {
       if (current['state'] == 'DELETED') return TripCommandStatus.unavailable;
+      final original =
+          (current['creationIntent'] as Map?)?.cast<String, dynamic>() ??
+          current;
       return current['createOperationId'] == operation.id &&
-              draft.matches(current)
+              draft.matches(original)
           ? TripCommandStatus.confirmed
           : TripCommandStatus.conflict;
     }

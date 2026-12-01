@@ -92,6 +92,10 @@ export async function publishB04(db) {
     }
     writes.push([ref('catalog/current'), {
       schema: 1, releaseId, digest, sources: release.sources, synthetic: true,
+      durableTripPlaces: Object.fromEntries(Object.entries(release.sourcePolicies)
+        .filter(([, policy]) => policy.status === 'eligible' && policy.privateTripCopy === 'durable-v1' &&
+          ['id', 'name'].every(field => policy.fields.places?.includes(field)))
+        .map(([id]) => [id, true])),
     }]);
     for (const [document, projection] of writes) transaction.set(document, projection);
   });

@@ -1,0 +1,244 @@
+import assert from 'node:assert/strict';
+import { before, beforeEach, after, test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
+import { disableNetwork, doc, enableNetwork, getDocFromServer, serverTimestamp,
+  setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
+import { applyEdits, editDigest, localInstant, civilTime } from '../plan-b06.mjs';
+import { processEdit } from '../editor-b06.mjs';
+
+const projectId = 'demo-tripmate-foundation';
+if (process.env.TRIPMATE_RUN_KIND !== 'canonical-ephemeral' ||
+    process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
+    process.env.GCLOUD_PROJECT !== projectId) throw new Error('Use the ephemeral local runner');
+
+const one = 'TripOne0000000000001';
+const two = 'TripTwo0000000000002';
+const three = 'TripTri0000000000003';
+const start = Date.UTC(2026, 11, 1) / 86400000;
+const zone = 'Europe/Lisbon';
+const day = (id, i) => id + ':d' + i;
+const itemId = (id, i) => id + ':i:' + i.toString(16).padStart(24, '0');
+const opId = i => 'edit' + String(i).padStart(16, '0');
+const queue = (db, uid, op) => doc(db, 'users', uid, 'editIntents', opId(op));
+const receipt = (db, uid, op) => doc(db, 'users', uid, 'tripOperations', opId(op));
+const meta = (db, id = one) => doc(db, 'tripMeta', id);
+const plan = (db, id = one) => doc(db, 'tripPlans', id);
+const timing = (mode = 'UNSCHEDULED', minute = null, duration = null, instant = null) =>
+  ({mode, minute, duration, instant});
+const add = (i, opt = {}) => ({type: 'add-item', id: itemId(one, i), bucket: day(one, 0),
+  title: 'Stop ' + i, placeId: null, duplicate: false, timing: timing(), ...opt});
+const fromPlace = (i, opt = {}) => add(i, {title: 'Fixture pier', placeId: 'fixture-pier', ...opt});
+const legacy = id => ({schema: 1, tripId: id,
+  days: [{label: 'Waterfront', stops: []}, {label: 'Hillside', stops: []}]});
+const initial = uid => ({schema: 1, ownerId: uid, state: 'OPEN', title: 'Synthetic plan',
+  revision: 1, zone, startDay: start, destinationId: 'porto-vela', destinationName: 'Porto Vela',
+  origin: null, lastOperationId: '', createOperationId: '', createdAt: Timestamp.now(), updatedAt: Timestamp.now()});
+const body = (changes, base = 1, tripId = one) => ({
+  status: 'pending', base, tripId, issuedAt: Date.now(), digest: editDigest(changes), changes,
+});
+
+let env;
+const actor = uid => env.authenticatedContext(uid).firestore();
+const operator = callback => env.withSecurityRulesDisabled(context => callback(context.firestore()));
+const read = async reference => (await getDocFromServer(reference)).data();
+async function submit(db, changes, op, base = 1) {
+  await assertSucceeds(setDoc(queue(db, 'owner', op), body(changes, base)));
+  await operator(admin => processEdit(admin, queue(admin, 'owner', op)));
+  return read(queue(db, 'owner', op));
+}
+
+before(async () => {
+  env = await initializeTestEnvironment({projectId, firestore: {host: '127.0.0.1', port: 8080,
+    rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8')}});
+});
+beforeEach(async () => {
+  await env.clearFirestore();
+  await operator(async admin => {
+    for (const uid of ['owner', 'member']) {
+      await setDoc(doc(admin, 'members', uid), {enabled: true});
+    }
+    await setDoc(meta(admin), initial('owner'));
+    await setDoc(plan(admin), legacy(one));
+    await setDoc(meta(admin, two), initial('member'));
+    await setDoc(plan(admin, two), legacy(two));
+    await setDoc(doc(admin, 'catalog', 'current'), {schema: 1, synthetic: true,
+      releaseId: 'r', durableTripPlaces: {editorial: true}});
+    await setDoc(doc(admin, 'catalogReleases/r/places/fixture-pier'), {name: 'Fixture pier', sourceId: 'editorial'});
+  });
+});
+after(async () => { if (env) await env.cleanup(); });
+
+test('B06-U01 IANA resolution rejects repeated and skipped wall times', () => {
+  const spring = Date.UTC(2026, 2, 8) / 86400000;
+  const autumn = Date.UTC(2026, 10, 1) / 86400000;
+  assert.equal(localInstant(spring, 150, 'America/New_York'), null);
+  assert.equal(localInstant(autumn, 90, 'America/New_York'), null);
+  const exact = localInstant(spring, 210, 'America/New_York');
+  assert.deepEqual(civilTime(exact, 'America/New_York'), {day: spring, minute: 210});
+});
+
+test('B06-R01 deny direct meta, plan, forged operation, prompt update and cross-owner intent', async () => {
+  const owner = actor('owner'), member = actor('member');
+  await assertFails(updateDoc(meta(owner), {startDay: start + 1, revision: 2}));
+  await assertFails(updateDoc(plan(owner), {days: [], revision: 2}));
+  await assertFails(setDoc(receipt(owner, 'owner', 1), {kind: 'EDIT', revision: 2}));
+  await assertFails(setDoc(queue(member, 'owner', 1), body([add(1)])));
+  await assertFails(setDoc(queue(member, 'member', 1), body([add(1)])));
+  await assertFails(setDoc(queue(owner, 'owner', 1), {...body([add(1)]), ownerId: 'member'}));
+  await assertSucceeds(setDoc(queue(owner, 'owner', 1), body([add(1)])));
+  await assertFails(updateDoc(queue(owner, 'owner', 1), {status: 'confirmed', revision: 2}));
+  await assertFails(getDocFromServer(queue(member, 'owner', 1)));
+  assert.equal((await read(meta(owner))).revision, 1);
+});
+
+test('B06-I01 stable identities, duplicate acknowledgment, reorder, move and day deletion', async () => {
+  const owner = actor('owner');
+  const dupe = await submit(owner, [fromPlace(1), fromPlace(2)], 1);
+  assert.equal(dupe.code, 'duplicate-advisory');
+  assert.deepEqual((await read(plan(owner))).days, legacy(one).days);
+  const newDay = one + ':d:' + 'a'.repeat(24);
+  const result = await submit(owner, [
+    fromPlace(1), fromPlace(2, {duplicate: true}),
+    {type: 'move-item', id: itemId(one, 2), bucket: day(one, 0), before: itemId(one, 1), resolution: 'reject'},
+    {type: 'add-day', id: newDay, label: 'New day'},
+    {type: 'move-item', id: itemId(one, 1), bucket: newDay, before: null, resolution: 'reject'},
+    {type: 'remove-day', id: newDay, handling: 'unscheduled', resolution: 'keep'},
+  ], 2);
+  assert.equal(result.revision, 2);
+  const saved = await read(plan(owner));
+  assert.equal(saved.days[0].id, day(one, 0));
+  assert.equal(saved.days[0].stops[0].id, itemId(one, 2));
+  assert.equal(saved.unscheduled[0].id, itemId(one, 1));
+  assert.equal(saved.unscheduled[0].placeId, saved.days[0].stops[0].placeId);
+  assert.equal(saved.days.length, 2);
+  assert.equal((await read(receipt(owner, 'owner', 2))).digest, result.digest);
+  assert.equal(result.changes, undefined);
+  assert.equal((await submit(owner, [{type: 'remove-item', id: itemId(one, 1)}], 3, 2)).status, 'confirmed');
+  assert.equal((await read(plan(owner))).unscheduled.length, 0);
+  assert.equal((await submit(owner, [fromPlace(1, {duplicate: true})], 4, 3)).code, 'invalid-id');
+});
+
+test('B06-I02 foreign identifiers, altered intent, invalid anchors and partial plans are rejected', async () => {
+  const owner = actor('owner');
+  assert.equal((await submit(owner, [add(1), {type: 'move-item', id: itemId(one, 1),
+    bucket: day(two, 0), before: null, resolution: 'clear'}], 1)).code, 'missing-day');
+  const tampered = body([add(2)]);
+  tampered.changes = [add(3)];
+  await setDoc(queue(owner, 'owner', 2), tampered);
+  await operator(admin => processEdit(admin, queue(admin, 'owner', 2)));
+  assert.equal((await read(queue(owner, 'owner', 2))).code, 'changed-intent');
+  assert.equal((await submit(owner, [add(4, {timing: timing('FIXED_LOCAL', 1500, 10)})], 3)).code, 'invalid-timing');
+  assert.equal((await submit(owner, [add(5, {timing: timing('FIXED_INSTANT', null, 0, (start + 2)*1440)})], 4)).code, 'fixed-date');
+  assert.equal((await read(meta(owner))).revision, 1);
+  for (const operation of [1, 2, 3, 4]) {
+    assert.equal((await getDocFromServer(receipt(owner, 'owner', operation))).exists(), false);
+  }
+});
+
+test('B06-I03 rescheduling preserves fixed anchors or explicitly clears them', async () => {
+  const owner = actor('owner');
+  const fixed = ['FIXED_LOCAL', 'FIXED_INSTANT'];
+  const instant = start * 1440 + 600;
+  assert.equal((await submit(owner, [
+    add(1, {timing: timing(fixed[0], 600, null)}),
+    add(2, {timing: timing(fixed[1], null, 0, instant)}),
+    add(3, {timing: timing('FLEXIBLE_LOCAL', 600, 90)}),
+  ], 1)).status, 'confirmed');
+  const schedule = resolution => ({type: 'schedule', zone: 'Asia/Ho_Chi_Minh', startDay: start + 1, resolution});
+  assert.equal((await submit(owner, [schedule('reject')], 2, 2)).code, 'anchor-resolution');
+  assert.equal((await submit(owner, [schedule('keep')], 3, 2)).status, 'confirmed');
+  const updated = await read(plan(owner));
+  assert.deepEqual(updated.unscheduled.map(item => item.instant), [instant, instant]);
+  assert.equal(updated.unscheduled[0].anchorZone, zone);
+  assert.equal(updated.unscheduled[0].anchorDay, start);
+  assert.equal(updated.days[0].stops[0].mode, 'FLEXIBLE_LOCAL');
+  assert.equal(updated.days[0].stops[0].minute, 600);
+  assert.equal(updated.unscheduled[0].duration, null);
+  assert.equal(updated.unscheduled[1].duration, 0);
+  const changed = applyEdits(one, initial('owner'), legacy(one), [
+    add(1, {timing: timing('FIXED_LOCAL', 600, 30)}), schedule('clear'),
+  ], new Map());
+  assert.equal(changed.plan.days[0].stops[0].mode, 'UNSCHEDULED');
+});
+
+test('B06-I04 source withdrawal before commit leaves existing durable activities untouched', async () => {
+  const owner = actor('owner');
+  assert.equal((await submit(owner, [fromPlace(1)], 1)).status, 'confirmed');
+  await setDoc(queue(owner, 'owner', 2), body([fromPlace(2, {duplicate: true})], 2));
+  await operator(async admin => {
+    await updateDoc(doc(admin, 'catalog', 'current'), {durableTripPlaces: {}});
+    await processEdit(admin, queue(admin, 'owner', 2));
+  });
+  assert.equal((await read(queue(owner, 'owner', 2))).code, 'source-unavailable');
+  assert.equal((await read(plan(owner))).days[0].stops.length, 1);
+  assert.equal((await read(meta(owner))).revision, 2);
+});
+
+test('B06-I05 concurrent owner sessions plus current revision and lost response', async () => {
+  const a = actor('owner'), b = actor('owner');
+  await Promise.all([setDoc(queue(a, 'owner', 1), body([add(1)])),
+    setDoc(queue(b, 'owner', 2), body([add(2)]))]);
+  await operator(admin => Promise.all([
+    processEdit(admin, queue(admin, 'owner', 1)), processEdit(admin, queue(admin, 'owner', 2)),
+  ]));
+  const results = await Promise.all([read(queue(b, 'owner', 1)), read(queue(a, 'owner', 2))]);
+  assert.equal(results.filter(row => row.status === 'confirmed').length, 1);
+  assert.equal(results.filter(row => row.code === 'conflict').length, 1);
+  assert.equal((await read(meta(a))).revision, 2);
+  const winner = results[0].status === 'confirmed' ? 1 : 2;
+  await operator(admin => processEdit(admin, queue(admin, 'owner', winner)));
+  assert.equal((await read(meta(a))).revision, 2);
+  await assertFails(setDoc(queue(b, 'owner', winner), body([add(9)])));
+  assert.equal((await submit(a, [add(3)], 3, 2)).revision, 3);
+});
+
+test('B06-I06 close versus queued and concurrent edit', async () => {
+  const a = actor('owner');
+  await setDoc(queue(a, 'owner', 2), body([add(2)]));
+  const close = writeBatch(a);
+  close.update(meta(a), {state: 'CLOSED', revision: 2, lastOperationId: opId(3),
+    updatedAt: serverTimestamp()});
+  close.set(receipt(a, 'owner', 3), {targetId: one, kind: 'CLOSE', revision: 2,
+    issuedAt: Timestamp.now(), committedAt: serverTimestamp()});
+  await assertSucceeds(close.commit());
+  await operator(admin => processEdit(admin, queue(admin, 'owner', 2)));
+  assert.equal((await read(queue(a, 'owner', 2))).code, 'unavailable');
+  assert.equal((await read(meta(a))).state, 'CLOSED');
+  assert.deepEqual((await read(plan(a))).days, legacy(one).days);
+
+  await operator(async admin => {
+    await setDoc(meta(admin, three), initial('owner'));
+    await setDoc(plan(admin, three), legacy(three));
+  });
+  await setDoc(queue(a, 'owner', 4), body([add(4, {
+    id: itemId(three, 4), bucket: day(three, 0),
+  })], 1, three));
+  const racingClose = writeBatch(a);
+  racingClose.update(meta(a, three), {state: 'CLOSED', revision: 2, lastOperationId: opId(5),
+    updatedAt: serverTimestamp()});
+  racingClose.set(receipt(a, 'owner', 5), {targetId: three, kind: 'CLOSE', revision: 2,
+    issuedAt: Timestamp.now(), committedAt: serverTimestamp()});
+  const [closer, editor] = await Promise.allSettled([
+    racingClose.commit(), operator(admin => processEdit(admin, queue(admin, 'owner', 4))),
+  ]);
+  assert.equal(editor.status, 'fulfilled');
+  assert.equal((await read(meta(a, three))).revision, 2);
+  const closed = (await read(meta(a, three))).state === 'CLOSED';
+  assert.equal(closed, closer.status === 'fulfilled');
+  assert.equal((await read(plan(a, three))).days[0].stops.length, closed ? 0 : 1);
+  assert.equal((await read(queue(a, 'owner', 4))).status, closed ? 'rejected' : 'confirmed');
+});
+
+test('B06-I07 committed result survives a disconnected submitting session', async () => {
+  const a = actor('owner');
+  await setDoc(queue(a, 'owner', 1), body([add(1)]));
+  await disableNetwork(a);
+  try {
+    await operator(admin => processEdit(admin, queue(admin, 'owner', 1)));
+    await assert.rejects(getDocFromServer(queue(a, 'owner', 1)));
+    assert.equal((await read(queue(actor('owner'), 'owner', 1))).status, 'confirmed');
+  } finally {await enableNetwork(a);}
+  assert.equal((await read(receipt(a, 'owner', 1))).revision, 2);
+  assert.equal((await read(plan(a))).days[0].stops.length, 1);
+});

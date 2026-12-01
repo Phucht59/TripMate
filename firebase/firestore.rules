@@ -273,6 +273,21 @@ service cloud.firestore {
       allow get: if member() && request.auth.uid == uid;
       allow create: if member() && request.auth.uid == uid && validTripOperation(op, request.resource.data);
     }
+    // A request is not authority to mutate a plan. Only the emulator worker
+    // can validate the nested aggregate and replace a pending intent.
+    match /users/{uid}/editIntents/{op} {
+      allow get: if member() && request.auth.uid == uid;
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) &&
+        request.resource.data.keys().hasOnly(['status', 'tripId', 'base', 'issuedAt', 'digest', 'changes']) &&
+        request.resource.data.status == 'pending' && tripIdValid(request.resource.data.tripId) &&
+        visibleTrip(get(metaPath(request.resource.data.tripId)).data) &&
+        get(metaPath(request.resource.data.tripId)).data.state == 'OPEN' &&
+        request.resource.data.base is int && request.resource.data.base > 0 &&
+        request.resource.data.issuedAt is int &&
+        request.resource.data.digest is string && request.resource.data.digest.matches('^[a-f0-9]{64}$') &&
+        request.resource.data.changes is list && request.resource.data.changes.size() > 0 &&
+        request.resource.data.changes.size() <= 50;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

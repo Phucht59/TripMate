@@ -1,0 +1,139 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+// crypto 3.0.8 is already pinned in pubspec.lock via the SDK dependencies.
+// ignore: depend_on_referenced_packages
+import 'package:crypto/crypto.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import 'editing.dart';
+import 'repository.dart';
+
+final tripEditsProvider = Provider<TripEditRepository?>((ref) => null);
+
+class EditSubmission {
+  const EditSubmission(
+    this.id,
+    this.tripId,
+    this.base,
+    this.issuedAt,
+    this.changes,
+  );
+  final String id;
+  final String tripId;
+  final int base;
+  final int issuedAt;
+  final List<TripData> changes;
+  String get digest =>
+      sha256.convert(utf8.encode(canonicalEdit(changes))).toString();
+}
+
+class EditOutcome {
+  const EditOutcome(this.code, {this.revision});
+  final String code;
+  final int? revision;
+}
+
+abstract interface class TripEditRepository {
+  EditSubmission begin(EditDraft draft);
+  Future<EditOutcome> submit(EditSubmission intent);
+}
+
+class FirestoreTripEdits implements TripEditRepository {
+  const FirestoreTripEdits(this.db, this.uid);
+  final FirebaseFirestore db;
+  final String uid;
+
+  CollectionReference<TripData> get intents =>
+      db.collection('users/$uid/editIntents');
+
+  @override
+  EditSubmission begin(EditDraft draft) => EditSubmission(
+    intents.doc().id,
+    draft.base.trip.id,
+    draft.base.trip.revision,
+    DateTime.now().millisecondsSinceEpoch,
+    asRows(jsonDecode(jsonEncode(draft.changes))),
+  );
+
+  EditOutcome? result(EditSubmission intent, TripData? data) {
+    if (data == null) return null;
+    if (data['digest'] != intent.digest ||
+        data['tripId'] != intent.tripId ||
+        data['base'] != intent.base ||
+        data['issuedAt'] != intent.issuedAt) {
+      return const EditOutcome('changed-intent');
+    }
+    if (data['status'] == 'confirmed') {
+      return EditOutcome('confirmed', revision: data['revision'] as int);
+    }
+    if (data['status'] == 'rejected') {
+      return EditOutcome(data['code'] as String);
+    }
+    return null;
+  }
+
+  @override
+  Future<EditOutcome> submit(EditSubmission intent) async {
+    final target = intents.doc(intent.id);
+    try {
+      final existing = await db
+          .runTransaction(
+            (transaction) async {
+              final entry = (await transaction.get(target)).data();
+              if (entry != null) return result(intent, entry);
+              if (DateTime.now().millisecondsSinceEpoch - intent.issuedAt >
+                  86400000) {
+                return const EditOutcome('expired');
+              }
+              transaction.set(target, {
+                'status': 'pending',
+                'tripId': intent.tripId,
+                'base': intent.base,
+                'issuedAt': intent.issuedAt,
+                'digest': intent.digest,
+                'changes': intent.changes,
+              });
+              return null;
+            },
+            timeout: const Duration(seconds: 7),
+            maxAttempts: 2,
+          )
+          .timeout(const Duration(seconds: 9));
+      if (existing != null) return existing;
+      final judged = await target
+          .snapshots(includeMetadataChanges: true)
+          .where(
+            (snapshot) =>
+                !snapshot.metadata.hasPendingWrites &&
+                !snapshot.metadata.isFromCache,
+          )
+          .map((snapshot) => result(intent, snapshot.data()))
+          .where((outcome) => outcome != null)
+          .timeout(const Duration(seconds: 8))
+          .first;
+      return judged!;
+    } on TimeoutException {
+      return const EditOutcome('unknown');
+    } catch (error) {
+      try {
+        final current = await target
+            .get(const GetOptions(source: Source.server))
+            .timeout(const Duration(seconds: 4));
+        final terminal = result(intent, current.data());
+        if (terminal != null) return terminal;
+        if (current.exists) return const EditOutcome('unknown');
+      } catch (_) {
+        // Outcomes remain unknown until the authority is reachable again.
+      }
+      return EditOutcome(
+        error is FirebaseException &&
+                (error.code == 'permission-denied' ||
+                    error.code == 'unauthenticated')
+            ? 'unavailable'
+            : 'unknown',
+      );
+    }
+  }
+}

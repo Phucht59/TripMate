@@ -1,0 +1,136 @@
+import { pathToFileURL } from 'node:url';
+import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
+import { collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
+import { applyEdits, checkEnvelope, EditRejected, requireEdit } from './plan-b06.mjs';
+
+const projectId = 'demo-tripmate-foundation';
+const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
+const idPattern = /^[A-Za-z0-9]{20}$/;
+const placePattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
+
+function fixtureOnly() {
+  if (!allowed.has(process.env.TRIPMATE_RUN_KIND) ||
+      process.env.GCLOUD_PROJECT !== projectId ||
+      process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
+      process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099') {
+    throw new Error('Trip edits require local demo emulators.');
+  }
+}
+
+export async function processEdit(db, editRef) {
+  fixtureOnly();
+  const [root, uid, queue, operationId] = editRef.path.split('/');
+  if (root !== 'users' || queue !== 'editIntents' || !idPattern.test(operationId) ||
+      editRef.path.split('/').length !== 4) throw new Error('Invalid edit queue path');
+  const now = Date.now();
+  return runTransaction(db, async tx => {
+    const body = (await tx.get(editRef)).data();
+    if (!body || body.status !== 'pending') return;
+    const terminal = (status, code) => ({
+      tripId: body.tripId, base: body.base, digest: body.digest, issuedAt: body.issuedAt,
+      status, code,
+    });
+    try {
+      checkEnvelope(body, now);
+      const member = await tx.get(doc(db, 'members', uid));
+      const metaRef = doc(db, 'tripMeta', body.tripId);
+      const meta = (await tx.get(metaRef)).data();
+      requireEdit(member.data()?.enabled === true && meta?.ownerId === uid && meta.state === 'OPEN', 'unavailable');
+      const receipt = doc(db, 'users', uid, 'tripOperations', operationId);
+      requireEdit(!(await tx.get(receipt)).exists(), 'changed-intent');
+      requireEdit(meta.revision === body.base, 'conflict');
+      const planRef = doc(db, 'tripPlans', body.tripId);
+      const plan = (await tx.get(planRef)).data();
+      requireEdit(plan?.tripId === body.tripId && [1, 2].includes(plan.schema), 'unavailable');
+      const ids = [...new Set(body.changes.filter(command => command?.type === 'add-item' &&
+        command.placeId !== null).map(command => command.placeId))];
+      const places = new Map();
+      if (ids.length) {
+        requireEdit(ids.every(id => typeof id === 'string' && placePattern.test(id)), 'source-unavailable');
+        const catalog = (await tx.get(doc(db, 'catalog', 'current'))).data();
+        requireEdit(catalog?.synthetic === true && typeof catalog.releaseId === 'string', 'source-unavailable');
+        for (const id of ids) {
+          const place = (await tx.get(doc(db, 'catalogReleases', catalog.releaseId, 'places', id))).data();
+          if (catalog.durableTripPlaces?.[place?.sourceId] === true) places.set(id, place);
+        }
+      }
+      const changed = applyEdits(body.tripId, meta, plan, body.changes, places);
+      const revision = meta.revision + 1;
+      const creationIntent = meta.creationIntent ?? Object.fromEntries(
+        ['title', 'destinationId', 'destinationName', 'zone', 'startDay', 'origin'].map(key => [key, meta[key]]));
+      tx.update(metaRef, {startDay: changed.startDay, zone: changed.zone, revision, planRevision: revision, creationIntent,
+        lastOperationId: operationId, updatedAt: serverTimestamp()});
+      tx.set(planRef, {...changed.plan, revision});
+      tx.set(receipt, {targetId: body.tripId, kind: 'EDIT', revision, digest: body.digest,
+        issuedAt: body.issuedAt, committedAt: serverTimestamp()});
+      tx.set(editRef, {...terminal('confirmed', null), revision});
+      return 'confirmed';
+    } catch (error) {
+      if (!(error instanceof EditRejected)) throw error;
+      tx.set(editRef, terminal('rejected', error.code));
+      return error.code;
+    }
+  }, {maxAttempts: 5});
+}
+
+async function waitForFirestore() {
+  const until = Date.now() + 45000;
+  while (Date.now() < until) {
+    try {
+      await fetch('http://127.0.0.1:8080/', {signal: AbortSignal.timeout(1000)});
+      return;
+    } catch {
+      await new Promise(resolve => setTimeout(resolve, 400));
+    }
+  }
+  throw new Error('Firestore emulator did not start.');
+}
+
+async function worker() {
+  fixtureOnly();
+  await waitForFirestore();
+  const env = await initializeTestEnvironment({projectId, firestore: {host: '127.0.0.1', port: 8080}});
+  try {
+    await env.withSecurityRulesDisabled(async context => {
+      const db = context.firestore();
+      const pending = query(collectionGroup(db, 'editIntents'), where('status', '==', 'pending'), limit(12));
+      const queued = new Set();
+      let tail = Promise.resolve();
+      function enqueue(ref) {
+        if (queued.has(ref.path)) return;
+        queued.add(ref.path);
+        tail = tail.then(async () => {
+          try {
+            await processEdit(db, ref);
+          } catch {
+            // Leave the intent pending if the emulator is temporarily unavailable.
+            if (!stopping) setTimeout(() => enqueue(ref), 2000);
+          } finally {
+            queued.delete(ref.path);
+          }
+        });
+      }
+      let stopping = false;
+      await new Promise((resolve, reject) => {
+        const unsubscribe = onSnapshot(pending, snapshot => {
+          for (const entry of snapshot.docs) enqueue(entry.ref);
+        }, reject);
+        for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
+          stopping = true;
+          unsubscribe();
+          resolve();
+        });
+      });
+      await tail;
+    });
+  } finally {
+    await env.cleanup();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  worker().catch(() => {
+    console.error('The local trip edit worker stopped.');
+    process.exitCode = 1;
+  });
+}

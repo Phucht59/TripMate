@@ -13,9 +13,18 @@ if ($Mode -eq 'Emulator') {
     }
     Set-Content -Encoding ASCII $marker $PID
     Push-Location (Join-Path $Root 'firebase')
+    $editWorker = $null
     try {
+        $editWorker = Start-Process (Get-Command node).Source -WindowStyle Hidden -PassThru `
+            -WorkingDirectory (Get-Location).Path -ArgumentList 'editor-b06.mjs' `
+            -RedirectStandardOutput (Join-Path $LocalDir 'edit-worker.stdout.log') `
+            -RedirectStandardError (Join-Path $LocalDir 'edit-worker.stderr.log')
         Invoke-Checked (Firebase-Cli) @('emulators:start','--only','auth,firestore','--project',$DemoProject,'--config','firebase.json','--non-interactive')
-    } finally { Pop-Location; Remove-Item $marker -ErrorAction SilentlyContinue }
+    } finally {
+        if ($editWorker -and !$editWorker.HasExited) { Stop-Process -Id $editWorker.Id }
+        Pop-Location
+        Remove-Item $marker -ErrorAction SilentlyContinue
+    }
     return
 }
 $define=if($Mode -eq 'Preview'){'LOCAL_UI_PREVIEW'}else{'LOCAL_FIXTURE'}

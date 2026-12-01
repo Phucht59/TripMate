@@ -52,6 +52,8 @@ class _ContentDetailState extends State<_ContentDetail> {
               runSpacing: 8,
               children: [
                 _SaveButton(widget.repo, card.ref),
+                if (card.ref.kind == ContentKind.place)
+                  AddPlaceToTrip((id: card.ref.id, title: card.title)),
                 if (card.ref.kind == ContentKind.guide)
                   TripSourceAction(card.ref.key, template: false),
                 OutlinedButton.icon(

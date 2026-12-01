@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
 import '../trips/creation.dart';
+import '../trips/editor_panels.dart';
 import 'repository.dart';
 import 'views.dart';
 
