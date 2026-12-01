@@ -333,6 +333,11 @@ class PreparedDownloads {
     }
   }
 
+  Future<int> localDownloadCount(String principal) async {
+    if ((await store.grant())?.tag != _scope(principal).tag) return 0;
+    return (await store.downloads()).length;
+  }
+
   Future<void> lock() async {
     _unlocked = null;
     _verificationUnavailable = false;

@@ -1,10 +1,11 @@
 import { pathToFileURL } from 'node:url';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
+import { collection, collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
 import { applyEdits, checkEnvelope, EditRejected, requireEdit } from './plan-b06.mjs';
 import { processSocial } from './publish-b09.mjs';
 import { processShare, projectViewerItinerary } from './share-b10.mjs';
 import { admittedCatalog } from './catalog-mode.mjs';
+import { purgePost, purgeTrip } from './privacy-b12.mjs';
 
 const projectId = 'demo-tripmate-foundation';
 const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
@@ -38,7 +39,8 @@ export async function processEdit(db, editRef) {
       const member = await tx.get(doc(db, 'members', uid));
       const metaRef = doc(db, 'tripMeta', body.tripId);
       const meta = (await tx.get(metaRef)).data();
-      requireEdit(member.data()?.enabled === true && meta?.ownerId === uid && meta.state === 'OPEN', 'unavailable');
+      requireEdit(member.data()?.enabled === true && member.data()?.status !== 'disabling' &&
+        meta?.ownerId === uid && meta.state === 'OPEN', 'unavailable');
       const receipt = doc(db, 'users', uid, 'tripOperations', operationId);
       requireEdit(!(await tx.get(receipt)).exists(), 'changed-intent');
       requireEdit(meta.revision === body.base, 'conflict');
@@ -115,7 +117,8 @@ async function worker() {
         queued.add(ref.path);
         tail = tail.then(async () => {
           try {
-            await processRequest(db, ref);
+            const outcome = await processRequest(db, ref);
+            if (outcome === 'pending' && !stopping) setTimeout(() => enqueue(ref, processRequest), 250);
           } catch {
             // Leave the intent pending if the emulator is temporarily unavailable.
             if (!stopping) setTimeout(() => enqueue(ref, processRequest), 2000);
@@ -127,10 +130,14 @@ async function worker() {
       let stopping = false;
       await new Promise((resolve, reject) => {
         const unsubscribe = [
-          ['editIntents', processEdit], ['socialIntents', processSocial], ['shareIntents', processShare],
+          [collectionGroup(db,'editIntents'), 'status', 'pending', processEdit],
+          [collectionGroup(db,'socialIntents'), 'status', 'pending', processSocial],
+          [collectionGroup(db,'shareIntents'), 'status', 'pending', processShare],
+          [collection(db,'tripMeta'), 'state', 'DELETION_PENDING', (db,ref) => purgeTrip(db,ref.id)],
+          [collection(db,'posts'), 'status', 'deletion-pending', (db,ref) => purgePost(db,ref.id)],
         ]
-          .map(([group, processRequest]) => {
-            const pending = query(collectionGroup(db, group), where('status', '==', 'pending'), limit(12));
+          .map(([root, field, status, processRequest]) => {
+            const pending = query(root, where(field, '==', status), limit(12));
             return onSnapshot(pending, snapshot => {
               for (const entry of snapshot.docs) enqueue(entry.ref, processRequest);
             }, reject);

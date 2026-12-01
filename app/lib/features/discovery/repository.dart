@@ -382,7 +382,7 @@ class FirestoreDiscovery implements DiscoveryRepository {
     await db.runTransaction((transaction) async {
       final post = await transaction.get(doc);
       if (!post.exists) throw StateError('Post unavailable');
-      transaction.update(doc, {'status': 'removed'});
+      transaction.update(doc, {'status': 'deletion-pending'});
     });
   }
 }

@@ -89,7 +89,7 @@ export async function processShare(db, reference, clock = Date.now) {
     const now = clock();
     const fingerprint = editDigest(command);
     const finish = (status, value = {}) => transaction.set(reference,
-      {status, kind: command.kind, inputDigest: fingerprint, ...value});
+      {status, kind: command.kind, inputDigest: fingerprint, retainedAt:now, ...value});
     try {
       fields(command, ['status', 'kind', 'issuedAt', 'payload']);
       requireEdit(integer(command.issuedAt, now - validity, now + 60000), 'expired-request');

@@ -8,6 +8,7 @@ import {
   serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from 'firebase/firestore';
 import { publishB04 } from '../publish-b04.mjs';
+import { purgeTrip } from '../privacy-b12.mjs';
 
 const projectId = 'demo-tripmate-foundation';
 if (process.env.TRIPMATE_RUN_KIND !== 'canonical-ephemeral' ||
@@ -73,7 +74,7 @@ async function command(actor, refs, options, reconcile = true) {
       assert.equal(operation.data().targetId, refs.tripId);
       assert.ok(operation.data().issuedAt.isEqual(refs.issuedAt));
       const row = (await tx.get(meta(actor, refs.tripId))).data();
-      if (row.state === 'DELETED') return 'unavailable';
+      if (['DELETION_PENDING','DELETED'].includes(row.state)) return 'unavailable';
       return ['title', 'destinationId', 'zone', 'startDay', 'origin']
         .every(field => isDeepStrictEqual(row[field], data.meta[field])) ? 'confirmed' : 'conflict';
     }
@@ -92,11 +93,10 @@ async function lifecycle(actor, refs, kind, revision) {
   const op = createRefs(actor, refs.uid);
   const batch = writeBatch(actor);
   const changes = {revision, updatedAt: serverTimestamp(), lastOperationId: op.op,
-    state: kind === 'CLOSE' ? 'CLOSED' : 'DELETED'};
+    state: kind === 'CLOSE' ? 'CLOSED' : 'DELETION_PENDING'};
   if (kind === 'CLOSE') batch.update(meta(actor, refs.tripId), changes);
   else {
     batch.set(meta(actor, refs.tripId), {...changes, schema: 1, ownerId: refs.uid});
-    batch.delete(plan(actor, refs.tripId));
   }
   batch.set(receipt(actor, refs.uid, op.op), {
     kind, issuedAt: op.issuedAt, revision, targetId: refs.tripId, committedAt: serverTimestamp(),
@@ -168,7 +168,7 @@ test('B05-R02 exact template bound to the current post and immutable private pro
   assert.equal(preview.parent.postId, 'reading-room');
   await assertSucceeds(create(owner, first, {source: preview}));
   await assertFails(setDoc(sourceDoc(owner, templateKey), {...preview, policy: 'durable-v1'}));
-  await assertSucceeds(updateDoc(doc(owner, 'posts', 'reading-room'), {status: 'removed'}));
+  await assertSucceeds(updateDoc(doc(owner, 'posts', 'reading-room'), {status: 'deletion-pending'}));
   await assertFails(getDoc(sourceDoc(owner, templateKey)));
   await assertFails(create(owner, createRefs(owner, 'owner'), {source: preview}));
   assert.deepEqual((await getDoc(plan(owner, first.tripId))).data().days, preview.days);
@@ -230,6 +230,11 @@ test('B05-I02 lost response reconciliation, altered intent, retirement and expir
   await assertFails(create(actor, {...createRefs(actor, 'owner'), tripId: refs.tripId}));
   await assertFails(getDoc(plan(actor, refs.tripId)));
   assert.equal((await getDocs(findTrips(actor, 'owner'))).size, 0);
+  assert.equal((await getDoc(meta(actor, refs.tripId))).data().state, 'DELETION_PENDING');
+  await operator(async admin => {
+    assert.equal(await purgeTrip(admin,refs.tripId),'pending');
+    assert.equal(await purgeTrip(admin,refs.tripId),'complete');
+  });
   const tombstone = (await getDoc(meta(actor, refs.tripId))).data();
   assert.equal(tombstone.state, 'DELETED');
   assert.equal(tombstone.title, undefined);

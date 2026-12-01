@@ -6,7 +6,8 @@ service cloud.firestore {
     function member() {
       return signedIn() &&
         exists(/databases/$(database)/documents/members/$(request.auth.uid)) &&
-        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.enabled == true;
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.enabled == true &&
+        get(/databases/$(database)/documents/members/$(request.auth.uid)).data.get('status','active') != 'disabling';
     }
     function tripPath(id) { return /databases/$(database)/documents/spikeTrips/$(id); }
     function receiptPath(uid, op) {
@@ -108,7 +109,7 @@ service cloud.firestore {
       allow update: if member() && published(resource.data) &&
         !post.matches('^story-[a-z0-9]{20}$') &&
         get(/databases/$(database)/documents/members/$(request.auth.uid)).data.profileId == resource.data.authorId &&
-        request.resource.data.status == 'removed' &&
+        request.resource.data.status == 'deletion-pending' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       match /versions/{version} {
         allow get: if member() &&
@@ -235,13 +236,14 @@ service cloud.firestore {
         operationLinked(after, id, 'CLOSE');
     }
     function validRemoval(after, id) {
-      return after.state == 'DELETED' && after.schema == 1 && isTripOwner(after) &&
+      return after.state == 'DELETION_PENDING' && after.schema == 1 && isTripOwner(after) &&
         after.keys().hasOnly(['schema', 'state', 'ownerId', 'revision', 'updatedAt', 'lastOperationId']) &&
-        !existsAfter(planPath(id)) && operationLinked(after, id, 'DELETE');
+        operationLinked(after, id, 'DELETE');
     }
     match /tripMeta/{id} {
       allow get: if member() && isTripOwner(resource.data);
-      allow list: if member() && visibleTrip(resource.data) && bounded();
+      allow list: if member() && bounded() && isTripOwner(resource.data) &&
+        resource.data.state in ['OPEN','CLOSED','DELETION_PENDING','DELETED'];
       allow create: if member() && validCreation(request.resource.data, id);
       allow update: if member() && visibleTrip(resource.data) &&
         request.resource.data.updatedAt == request.time &&
@@ -255,8 +257,6 @@ service cloud.firestore {
         isTripOwner(getAfter(metaPath(id)).data) && getAfter(metaPath(id)).data.createdAt == request.time &&
         request.resource.data.keys().hasOnly(['schema', 'tripId', 'days']) &&
         request.resource.data.schema == 1 && request.resource.data.tripId == id;
-      allow delete: if member() && visibleTrip(get(metaPath(id)).data) &&
-        getAfter(metaPath(id)).data.state == 'DELETED';
     }
     function validTripOperation(op, entry) {
       let path = metaPath(entry.targetId);
@@ -265,20 +265,51 @@ service cloud.firestore {
         entry.keys().hasOnly(['targetId', 'kind', 'revision', 'issuedAt', 'committedAt']) &&
         entry.revision is int && entry.committedAt == request.time && operationIsFresh(entry.issuedAt) &&
         meta.lastOperationId == op && meta.revision == entry.revision && meta.updatedAt == request.time &&
-        (entry.kind == 'CREATE' ? !exists(path) && meta.state == 'OPEN' :
+        (entry.kind == 'CREATE' ? !exists(path) && meta.state == 'OPEN' && matchesCreationBinding(op,entry,meta) :
          (exists(path) && get(path).data.revision + 1 == meta.revision &&
           ((entry.kind == 'CLOSE' && meta.state == 'CLOSED') ||
-           (entry.kind == 'DELETE' && meta.state == 'DELETED'))));
+           (entry.kind == 'DELETE' && meta.state == 'DELETION_PENDING'))));
+    }
+    function matchesCreationBinding(op, entry, meta) {
+      let path = /databases/$(database)/documents/users/$(request.auth.uid)/recoveryJournal/$(op);
+      return !exists(path) || (get(path).data.kind == 'CREATE' && get(path).data.targetId == entry.targetId &&
+        get(path).data.issuedAt == entry.issuedAt && get(path).data.base == 0 &&
+        get(path).data.digest == creationHash(meta));
+    }
+    function creationHash(meta) {
+      return hashing.sha256('create-v1|' + meta.destinationId + '|' + meta.zone + '|' +
+        (meta.startDay == null ? '-' : string(meta.startDay)) + '|' +
+        (meta.origin == null ? '-' : meta.origin.digest) + '|' +
+        hashing.sha256(meta.title).toHexString().lower() + '|' +
+        hashing.sha256(meta.destinationName).toHexString().lower()).toHexString().lower();
     }
     match /users/{uid}/tripOperations/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if member() && request.auth.uid == uid && validTripOperation(op, request.resource.data);
+      allow create: if member() && request.auth.uid == uid && freshOperationId(uid,op) &&
+        validTripOperation(op, request.resource.data);
+    }
+    function freshOperationId(uid, op) {
+      return !exists(/databases/$(database)/documents/users/$(uid)/retiredOperations/$(op));
+    }
+    match /users/{uid}/recoveryJournal/{op} {
+      allow get: if member() && request.auth.uid == uid;
+      allow list: if member() && request.auth.uid == uid && bounded();
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
+        validRecoveryBinding(request.resource.data);
+    }
+    function validRecoveryBinding(row) {
+      return row.keys().hasOnly(['environment','kind','targetId','base','issuedAt','digest']) &&
+        row.environment == 'demo-tripmate-foundation' && tripIdValid(row.targetId) &&
+        operationIsFresh(row.issuedAt) && row.base is int &&
+        ((row.kind == 'CREATE' && row.base == 0) ||
+         (row.kind == 'EDIT' && row.base > 0 && isTripOwner(get(metaPath(row.targetId)).data))) &&
+        row.digest is string && row.digest.matches('^[a-f0-9]{64}$');
     }
     // A request is not authority to mutate a plan. Only the emulator worker
     // can validate the nested aggregate and replace a pending intent.
     match /users/{uid}/editIntents/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if member() && request.auth.uid == uid && tripIdValid(op) &&
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasOnly(['status', 'tripId', 'base', 'issuedAt', 'digest', 'changes']) &&
         request.resource.data.status == 'pending' && tripIdValid(request.resource.data.tripId) &&
         visibleTrip(get(metaPath(request.resource.data.tripId)).data) &&
@@ -287,7 +318,13 @@ service cloud.firestore {
         request.resource.data.issuedAt is int &&
         request.resource.data.digest is string && request.resource.data.digest.matches('^[a-f0-9]{64}$') &&
         request.resource.data.changes is list && request.resource.data.changes.size() > 0 &&
-        request.resource.data.changes.size() <= 50;
+        request.resource.data.changes.size() <= 50 && matchesEditBinding(uid, op, request.resource.data);
+    }
+    function matchesEditBinding(uid, op, row) {
+      let path = /databases/$(database)/documents/users/$(uid)/recoveryJournal/$(op);
+      return !exists(path) || (get(path).data.kind == 'EDIT' && get(path).data.targetId == row.tripId &&
+        get(path).data.issuedAt.toMillis() == row.issuedAt && get(path).data.base == row.base &&
+        get(path).data.digest == row.digest);
     }
     function validSocialDraft(draft) {
       return draft.keys().hasAll(['post','base','title','body','image','attachment','trip']) &&
@@ -311,7 +348,7 @@ service cloud.firestore {
     }
     match /users/{uid}/socialIntents/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if member() && request.auth.uid == uid && tripIdValid(op) &&
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasAll(['status', 'kind', 'issuedAt', 'payload']) &&
         request.resource.data.keys().hasOnly(['status', 'kind', 'issuedAt', 'payload']) &&
         request.resource.data.status == 'pending' &&
@@ -349,7 +386,9 @@ service cloud.firestore {
       let binding = get(/databases/$(database)/documents/tripShareBindings/$(view)).data;
       let meta = get(metaPath(binding.trip)).data;
       let catalog = get(/databases/$(database)/documents/catalog/current).data;
-      return meta.state == 'OPEN' && projection.schema == 1 && projection.revision == meta.revision &&
+      return meta.state == 'OPEN' && get(/databases/$(database)/documents/members/$(meta.ownerId)).data.enabled == true &&
+        get(/databases/$(database)/documents/members/$(meta.ownerId)).data.get('status','active') != 'disabling' &&
+        projection.schema == 1 && projection.revision == meta.revision &&
         projection.releaseId == catalog.releaseId && projection.policyDigest == catalog.digest;
     }
     match /tripShareViews/{view} {
@@ -373,7 +412,7 @@ service cloud.firestore {
     }
     match /users/{uid}/shareIntents/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if member() && request.auth.uid == uid && tripIdValid(op) &&
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasOnly(['status','kind','issuedAt','payload']) &&
         request.resource.data.status == 'pending' && request.resource.data.issuedAt is int &&
         sharePayload(request.resource.data.kind, request.resource.data.payload) &&

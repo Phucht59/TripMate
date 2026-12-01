@@ -112,9 +112,9 @@ test('B04-R04 author can withdraw without resurrection or leaking old body', asy
   const reader = db('reader');
   const mark = doc(reader, 'users/reader/bookmarks/post:slow-morning');
   await assertSucceeds(setDoc(mark, bookmark('post', 'slow-morning')));
-  await assertFails(updateDoc(doc(reader, post), { status: 'removed' }));
-  await assertFails(updateDoc(doc(owner, post), { status: 'removed', title: 'different' }));
-  await assertSucceeds(updateDoc(doc(owner, post), { status: 'removed' }));
+  await assertFails(updateDoc(doc(reader, post), { status: 'deletion-pending' }));
+  await assertFails(updateDoc(doc(owner, post), { status: 'deletion-pending', title: 'different' }));
+  await assertSucceeds(updateDoc(doc(owner, post), { status: 'deletion-pending' }));
   await assertFails(updateDoc(doc(owner, post), { status: 'published' }));
   await operator(publishB04);
   await assertFails(getDoc(doc(reader, post)));

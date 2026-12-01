@@ -69,6 +69,7 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
       ...(real ? catalogDocs : []),
       ...tripSources.map(([key]) => ref(root + '/tripSources/' + key)),
       ...release.guides.map(({id, version}) => guideVersion(id, version)),
+      ...release.profiles.map(({id}) => ref('profiles/' + id)),
       ...release.posts.flatMap(post => [ref('posts/' + post.id), postVersion(post)]),
     ];
     // Read all guarded records before writing. An author withdrawal during seeding
@@ -95,13 +96,18 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
       immutable(writes, existing.get(version.path), version, {schema: 1, ...card, days});
     }
     for (const {id, name, bio} of release.profiles) {
-      writes.push([ref('profiles/' + id), {schema: 1, releaseId, name, bio, status: 'active'}]);
+      const profile = ref('profiles/' + id);
+      if (existing.get(profile.path).data()?.status !== 'disabled' && !existing.get(profile.path).data()?.freezePublication) {
+        writes.push([profile, {schema: 1, releaseId, name, bio, status: 'active'}]);
+      }
     }
     for (const post of release.posts) {
       const {id, version, title, sourceId, authorId, body, image, publishedAt, attachment} = post;
       const header = ref('posts/' + id);
       const previous = existing.get(header.path);
-      if (previous.exists() && previous.data().status === 'removed') continue;
+      if (['removed','deletion-pending'].includes(previous.data()?.status) ||
+          existing.get('profiles/' + authorId).data()?.status === 'disabled' ||
+          existing.get('profiles/' + authorId).data()?.freezePublication) continue;
       const content = {schema: 1, sourceId, title, body};
       if (image) content.image = image;
       if (attachment) content.attachment = attachment;

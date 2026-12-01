@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../privacy/recovery.dart';
+
 final tripsProvider = Provider<TripRepository?>((ref) => null);
 typedef TripData = Map<String, dynamic>;
 
@@ -164,9 +166,10 @@ abstract interface class TripRepository {
 }
 
 class FirestoreTrips implements TripRepository {
-  const FirestoreTrips(this.db, this.uid);
+  const FirestoreTrips(this.db, this.uid, {this.journal});
   final FirebaseFirestore db;
   final String uid;
+  final OperationJournal? journal;
   static const server = GetOptions(source: Source.server);
   static const size = 20;
 
@@ -294,6 +297,33 @@ class FirestoreTrips implements TripRepository {
     Future<TripCommandStatus> Function(Transaction) command, {
     TripDraft? draft,
   }) async {
+    final recovery = journal;
+    if (draft != null && recovery != null) {
+      final digest = creationDigest({
+        'title': draft.title,
+        'destinationId': draft.destination.id,
+        'destinationName': draft.destination.name,
+        'zone': draft.zone,
+        'startDay': draft.startDay,
+        'origin': draft.source?.origin,
+      });
+      try {
+        final status = await recovery.record(
+          RecoveryIntent(
+            operation.id,
+            'CREATE',
+            operation.targetId,
+            0,
+            operation.issuedAt,
+            digest,
+          ),
+        );
+        if (status == 'changed-intent') return TripCommandStatus.conflict;
+        if (status == 'expired') return TripCommandStatus.expired;
+      } catch (_) {
+        return TripCommandStatus.unknown;
+      }
+    }
     try {
       return await db.runTransaction(
         command,
@@ -340,7 +370,9 @@ class FirestoreTrips implements TripRepository {
   ) {
     if (current == null) return TripCommandStatus.unavailable;
     if (draft != null) {
-      if (current['state'] == 'DELETED') return TripCommandStatus.unavailable;
+      if (!['OPEN', 'CLOSED'].contains(current['state'])) {
+        return TripCommandStatus.unavailable;
+      }
       final original =
           (current['creationIntent'] as Map?)?.cast<String, dynamic>() ??
           current;
@@ -349,8 +381,10 @@ class FirestoreTrips implements TripRepository {
           ? TripCommandStatus.confirmed
           : TripCommandStatus.conflict;
     }
-    final state = operation.kind == 'DELETE' ? 'DELETED' : 'CLOSED';
-    return current['state'] == state
+    final states = operation.kind == 'DELETE'
+        ? ['DELETION_PENDING', 'DELETED']
+        : ['CLOSED'];
+    return states.contains(current['state'])
         ? TripCommandStatus.confirmed
         : TripCommandStatus.unavailable;
   }
@@ -422,41 +456,40 @@ class FirestoreTrips implements TripRepository {
       }, draft: draft);
 
   @override
-  Future<TripCommandStatus> changeLifecycle(TripOperation operation) => _run(
-    operation,
-    (transaction) async {
-      final id = operation.targetId;
-      final op = receipt(operation.id);
-      final recorded = (await transaction.get(op)).data();
-      final target = meta(id);
-      final previous = (await transaction.get(target)).data();
-      if (previous == null) return TripCommandStatus.unavailable;
-      final remove = operation.kind == 'DELETE';
-      final state = remove ? 'DELETED' : 'CLOSED';
-      if (recorded != null) {
-        if (!operation.matches(recorded)) return TripCommandStatus.conflict;
-        return _committed(operation, previous, null);
-      }
-      if (_expired(operation)) return TripCommandStatus.expired;
-      if (previous['state'] == 'DELETED') return TripCommandStatus.unavailable;
-      if (previous['revision'] != operation.baseRevision ||
-          (!remove && previous['state'] != 'OPEN')) {
-        return TripCommandStatus.conflict;
-      }
-      final next = {
-        'state': state,
-        'revision': operation.revision,
-        'updatedAt': FieldValue.serverTimestamp(),
-        'lastOperationId': operation.id,
-      };
-      if (remove) {
-        transaction.set(target, {...next, 'schema': 1, 'ownerId': uid});
-        transaction.delete(plan(id));
-      } else {
-        transaction.update(target, next);
-      }
-      transaction.set(op, _receipt(operation));
-      return TripCommandStatus.confirmed;
-    },
-  );
+  Future<TripCommandStatus> changeLifecycle(TripOperation operation) =>
+      _run(operation, (transaction) async {
+        final id = operation.targetId;
+        final op = receipt(operation.id);
+        final recorded = (await transaction.get(op)).data();
+        final target = meta(id);
+        final previous = (await transaction.get(target)).data();
+        if (previous == null) return TripCommandStatus.unavailable;
+        final remove = operation.kind == 'DELETE';
+        final state = remove ? 'DELETION_PENDING' : 'CLOSED';
+        if (recorded != null) {
+          if (!operation.matches(recorded)) return TripCommandStatus.conflict;
+          return _committed(operation, previous, null);
+        }
+        if (_expired(operation)) return TripCommandStatus.expired;
+        if (!['OPEN', 'CLOSED'].contains(previous['state'])) {
+          return TripCommandStatus.unavailable;
+        }
+        if (previous['revision'] != operation.baseRevision ||
+            (!remove && previous['state'] != 'OPEN')) {
+          return TripCommandStatus.conflict;
+        }
+        final next = {
+          'state': state,
+          'revision': operation.revision,
+          'updatedAt': FieldValue.serverTimestamp(),
+          'lastOperationId': operation.id,
+        };
+        if (remove) {
+          transaction.set(target, {...next, 'schema': 1, 'ownerId': uid});
+        } else {
+          transaction.update(target, next);
+        }
+        transaction.set(op, _receipt(operation));
+        return TripCommandStatus.confirmed;
+      });
 }

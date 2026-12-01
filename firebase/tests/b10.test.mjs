@@ -7,6 +7,7 @@ import { collection, disableNetwork, doc, enableNetwork, getDocFromServer, getDo
 import { processEdit } from '../editor-b06.mjs';
 import { editDigest } from '../plan-b06.mjs';
 import { publishB04 } from '../publish-b04.mjs';
+import { purgeTrip } from '../privacy-b12.mjs';
 import { grantStatus, processShare, safeViewerItinerary } from '../share-b10.mjs';
 
 const projectId = 'demo-tripmate-foundation';
@@ -81,9 +82,8 @@ async function lifecycle(trip, state, revision) {
   const user = principal('owner'), op = id(user);
   const batch = writeBatch(user);
   const fields = {state,revision,updatedAt:serverTimestamp(),lastOperationId:op};
-  if (state === 'DELETED') {
+  if (state === 'DELETION_PENDING') {
     batch.set(doc(user,'tripMeta',trip), {schema:1,ownerId:'owner',...fields});
-    batch.delete(doc(user,'tripPlans',trip));
   } else batch.update(doc(user,'tripMeta',trip), fields);
   batch.set(doc(user,'users','owner','tripOperations',op), {
     kind:state === 'CLOSED' ? 'CLOSE' : 'DELETE', targetId:trip,revision,
@@ -237,11 +237,13 @@ test('B10-I03 owner close invalidates current reads and pending commands; delete
   assert.equal((await command('owner','grant',approve(pending))).code,'unavailable');
   await admin(db => processEdit(db,doc(db,edit)));
   assert.equal((await read(principal('owner'),edit)).status,'rejected');
-  await admin(db => updateDoc(doc(db,'tripMeta',trip),{state:'DELETION_PENDING'}));
+  await lifecycle(trip,'DELETION_PENDING',3);
   await assertFails(getDocFromServer(doc(principal('viewer'),view(result.op))));
   await assertFails(getDocFromServer(doc(principal('owner'),'tripPlans/' + trip)));
-  await admin(db => updateDoc(doc(db,'tripMeta',trip),{state:'CLOSED'}));
-  await lifecycle(trip,'DELETED',3);
+  await admin(async db => {
+    for (let pass=0; pass<6 && await purgeTrip(db,trip) === 'pending'; pass++) { /* bounded worker turns */ }
+    assert.equal((await read(db,'tripMeta/' + trip)).state,'DELETED');
+  });
   await assertFails(getDocFromServer(doc(principal('viewer'),view(result.op))));
 });
 

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../features/discovery/repository.dart';
 import '../features/discovery/screens.dart';
 import '../features/offline/status.dart';
+import '../features/privacy/screen.dart';
 import '../features/sharing/repository.dart';
 import '../features/sharing/viewer.dart';
 import '../features/today/screen.dart';
@@ -246,6 +247,12 @@ class _Shell extends ConsumerWidget {
           ],
         ),
         actions: [
+          if (onSignOut != null)
+            IconButton(
+              tooltip: 'Privacy & Data',
+              onPressed: () => openPrivacy(context, repo?.profileId),
+              icon: const Icon(Icons.manage_accounts_outlined),
+            ),
           if (onReconnect != null)
             IconButton(
               tooltip: 'Reconnect and verify downloads',

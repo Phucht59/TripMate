@@ -38,6 +38,7 @@ try {
     const db=c.firestore();
     const batch = writeBatch(db);
     for(const [role, profileId] of Object.entries(profiles)) {
+      if (['disabled','disabling'].includes((await getDoc(doc(db,'members',ids[role]))).data()?.status)) continue;
       batch.set(doc(db,'members',ids[role]),{enabled:true, profileId});
       batch.set(doc(db,'shareRecipients',profileId),{uid:ids[role]});
     }

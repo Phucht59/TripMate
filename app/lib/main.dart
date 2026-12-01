@@ -15,6 +15,7 @@ import 'features/offline/package.dart';
 import 'features/offline/platform.dart';
 import 'features/offline/service.dart';
 import 'features/offline/status.dart';
+import 'features/privacy/recovery.dart';
 import 'features/social/repository.dart';
 import 'features/sharing/repository.dart';
 import 'features/trips/edit_repository.dart';
@@ -144,7 +145,11 @@ class _GateState extends State<_Gate> with WidgetsBindingObserver {
         await widget.downloads?.revokePrincipal(user.uid);
         throw StateError('Denied');
       }
-      final newTrips = FirestoreTrips(connected.db, user.uid);
+      final newTrips = FirestoreTrips(
+        connected.db,
+        user.uid,
+        journal: OperationJournal(connected.db, user.uid),
+      );
       PreparedAccess? prepared;
       final downloads = widget.downloads;
       if (downloads != null && !storageBlocked) {
@@ -306,8 +311,13 @@ class _GateState extends State<_Gate> with WidgetsBindingObserver {
           discoveryProvider.overrideWithValue(discovery),
           tripsProvider.overrideWithValue(onlineTrips),
           tripEditsProvider.overrideWithValue(
-            FirestoreTripEdits(onlineTrips.db, onlineTrips.uid),
+            FirestoreTripEdits(
+              onlineTrips.db,
+              onlineTrips.uid,
+              journal: onlineTrips.journal,
+            ),
           ),
+          operationJournalProvider.overrideWithValue(onlineTrips.journal),
           preparedAccessProvider.overrideWithValue(access),
           socialProvider.overrideWithValue(
             FirestoreSocial(onlineTrips.db, onlineTrips.uid),

@@ -67,7 +67,7 @@ function checkDraft(draft) {
 async function projection(read, uid, draft, target) {
   checkDraft(draft);
   const member = await read('members/' + uid);
-  requireEdit(member?.enabled === true && matches(id, member.profileId), 'denied');
+  requireEdit(member?.enabled === true && member.status !== 'disabling' && matches(id, member.profileId), 'denied');
   const catalog = await read('catalog/current');
   requireEdit(admittedCatalog(catalog) && matches(id, catalog.releaseId), 'source-unavailable');
   requireEdit(catalog.synthetic || draft.image == null, 'source-unavailable');
@@ -154,7 +154,7 @@ export async function processSocial(db, ref) {
     const body = (await tx.get(ref)).data();
     if (body?.status !== 'pending') return;
     const done = (status, values = {}) => tx.set(ref, {
-      status, kind: body.kind, inputDigest: editDigest(body), ...values,
+      status, kind: body.kind, inputDigest: editDigest(body), retainedAt:Date.now(), ...values,
     });
     try {
       const now = Date.now();
@@ -179,7 +179,7 @@ export async function processSocial(db, ref) {
         requireEdit(previous?.authorId === member.profileId && previous.status === 'published', 'denied');
         requireEdit((await read('socialOwners/' + payload.post))?.uid === uid, 'denied');
         requireEdit(previous.version === payload.base, 'conflict');
-        tx.update(post, {status: 'removed'});
+        tx.update(post, {status: 'deletion-pending'});
         tx.set(receipt, {kind: 'remove', post: payload.post, version: payload.base, committedAt: serverTimestamp()});
         done('confirmed', {post: payload.post, version: payload.base});
         return 'confirmed';

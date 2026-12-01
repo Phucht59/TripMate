@@ -1,6 +1,6 @@
 # TripMate
 
-Ứng dụng Flutter B01–B11 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển dùng Firebase Emulator với tài khoản sandbox và hai catalog cục bộ, gồm bộ hồi quy giả lập và catalog Singapore đã rà soát.
+Ứng dụng Flutter B01–B12 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển dùng Firebase Emulator với tài khoản sandbox và hai catalog cục bộ, gồm bộ hồi quy giả lập và catalog Singapore đã rà soát.
 
 ## Chạy trên Chrome
 
@@ -62,3 +62,5 @@ B08 có đường tải chuyến để đọc offline trên Android 11+ có khó
 Trong Community, chọn **New story** để soạn bài. Từ một chuyến đi riêng, **Create travel story** cho phép chọn địa điểm đủ điều kiện, xem bản dành cho thành viên và xác nhận đăng. [Luồng đăng, sao chép và thu hồi B09](docs/decisions/B09-social-publishing.md)
 
 Trong chuyến riêng đang mở, chọn **Share trip**, nhập đúng handle như `theo`, chọn hạn và xác nhận bản xem trước. Người nhận mở **Trips → Shared with me**. Chủ chuyến có thể thu hồi quyền từ cùng bảng quản lý. [Kiến trúc và phạm vi kiểm chứng B10](docs/decisions/B10-controlled-sharing.md)
+
+Mở **Privacy & Data** từ biểu tượng tài khoản để đối chiếu thao tác tạo hoặc sửa Trip sau khi mở lại ứng dụng, xem tiến độ xóa và quản lý bản tải trên thiết bị được hỗ trợ. [Chính sách đề xuất và quy trình sao lưu thử nghiệm B12](docs/decisions/B12-privacy-retention-recovery.md)

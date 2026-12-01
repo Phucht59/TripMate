@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/design.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
+import '../offline/service.dart' show DownloadState;
 import '../offline/status.dart';
 import '../social/composer.dart';
 import '../social/repository.dart';
@@ -237,7 +238,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
         title: Text(remove ? 'Delete this trip?' : 'Close this trip?'),
         content: Text(
           remove
-              ? 'The itinerary and trip details will be removed.'
+              ? 'Online access ends as soon as deletion is accepted. Check cleanup progress in Privacy & Data.'
               : 'The trip will remain in your list for read-only reference.',
         ),
         actions: [
@@ -263,6 +264,17 @@ class _TripDetailState extends ConsumerState<TripDetail>
     if (result == true) {
       ref.read(tripRefreshProvider.notifier).changed();
       if (remove) {
+        final prepared = ref.read(preparedAccessProvider);
+        try {
+          if (prepared != null &&
+              await prepared.downloads.status(prepared.principal, trip.id) !=
+                  DownloadState.absent) {
+            await prepared.downloads.remove(prepared.principal, trip.id);
+          }
+        } catch (_) {
+          // Reconnection rechecks authoritative deletion before a new online session.
+        }
+        if (!mounted) return;
         context.go('/trips');
         return;
       }

@@ -2,11 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-// crypto 3.0.8 is already pinned in pubspec.lock via the SDK dependencies.
-// ignore: depend_on_referenced_packages
-import 'package:crypto/crypto.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../privacy/recovery.dart';
 import 'editing.dart';
 import 'repository.dart';
 
@@ -25,8 +23,7 @@ class EditSubmission {
   final int base;
   final int issuedAt;
   final List<TripData> changes;
-  String get digest =>
-      sha256.convert(utf8.encode(canonicalEdit(changes))).toString();
+  String get digest => operationDigest(changes);
 }
 
 class EditOutcome {
@@ -41,9 +38,10 @@ abstract interface class TripEditRepository {
 }
 
 class FirestoreTripEdits implements TripEditRepository {
-  const FirestoreTripEdits(this.db, this.uid);
+  const FirestoreTripEdits(this.db, this.uid, {this.journal});
   final FirebaseFirestore db;
   final String uid;
+  final OperationJournal? journal;
 
   CollectionReference<TripData> get intents =>
       db.collection('users/$uid/editIntents');
@@ -78,6 +76,17 @@ class FirestoreTripEdits implements TripEditRepository {
   Future<EditOutcome> submit(EditSubmission intent) async {
     final target = intents.doc(intent.id);
     try {
+      final binding = await journal?.record(
+        RecoveryIntent(
+          intent.id,
+          'EDIT',
+          intent.tripId,
+          intent.base,
+          DateTime.fromMillisecondsSinceEpoch(intent.issuedAt, isUtc: true),
+          intent.digest,
+        ),
+      );
+      if (binding != null) return EditOutcome(binding);
       final existing = await db
           .runTransaction(
             (transaction) async {
