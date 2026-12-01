@@ -1,0 +1,30 @@
+# B13D — Hai gate triển khai trên Firebase Spark
+
+Quyết định của Owner ngày 1 tháng 12 năm 2026 áp dụng riêng cho cấu hình B13C trên `tripmate-518b6` (`250622662177`), Web App `1:250622662177:web:2018aaed388e80f719f560`, database Firestore Native Standard `(default)` tại `nam5`. Một operator quản lý cấu hình trong cửa sổ đã duyệt. Owner phụ trách revoke và cleanup.
+
+| Gate | Hợp đồng phê duyệt | Điều kiện thực thi |
+| --- | --- | --- |
+| A — Cấu hình | JSON `tripmate.b13d.gate-a.configuration/v1`, tham chiếu phê duyệt Owner, Spark, target đầy đủ, đường dẫn `firebase/b13c/firebase.json`, SHA-256 của sáu artifact, đúng ba scope và cửa sổ UTC tối đa 60 phút. | Guard mặc định chỉ đọc. Deploy cần HEAD trên nhánh pilot đã rà soát, working tree sạch, phê duyệt còn hạn, inventory biệt lập và đủ thời gian dự phòng rollback. |
+| B — Vận hành live | Template live của `firebase/b13c/smoke.mjs`, phê duyệt Owner riêng cho seed, membership, admission, REST smoke, Flutter smoke và thao tác revoke/cleanup. Gắn identity, review, artifact hashes, Web options hash, thời gian, số liệu D09 và headroom. | `BLOCKED`. Dùng `validateApproval` hiện có cho REST. Operator đối chiếu cùng hồ sơ trước thao tác dữ liệu hoặc Flutter. Chỉ bắt đầu sau khi Gate A có receipt xác nhận và các điều kiện live đều đạt. |
+
+Gate A dùng các scope `create-pilot-indexes`, `publish-pilot-rules` và `rollback-deny-all`. [Template mặc định đóng](../../firebase/b13d/gate-a-approval-template.json) · [Guard và contract](../../firebase/b13d/gate-a.mjs) · [Template và validator Gate B](../../firebase/b13c/smoke.mjs)
+
+## D09 measurement
+
+Giới hạn giữ ở 5.000 reads/ngày, 2.000 writes/ngày, 1.000 deletes/ngày, 100 MiB database storage, 1 GiB outbound/tháng và 0 VND chi phí tăng thêm. Báo cáo `INCOMPLETE` trong hồ sơ đo riêng. Snapshot cho `(default)` ngày 1 tháng 12 ghi 23 document reads và 1 delete trong kỳ từ 08:00 UTC theo reset Pacific. Write và storage đều `NO_SAMPLES`, giá trị `null`. Số 114.900 byte trên 91 phản hồi API là dữ liệu chẩn đoán. Meter outbound tính phí tháng vẫn chưa có kết quả. [Hồ sơ trước thay đổi](../evidence/b13d-resume-20261201T130900193Z/) · [Trích số liệu của guard](../../firebase/b13d/measurement-20261201.json)
+
+## Đánh giá tác động
+
+| Kiểm tra | Bằng chứng và điều kiện chặn |
+| --- | --- |
+| Database và cây tài liệu | Một database Native Standard đúng region, PITR tắt, không có trang chưa đọc. Guard dùng `RunQuery` tại root với `allDescendants:true`, bỏ `collectionId`, chỉ trả `__name__`, tối đa một kết quả. Firestore trả một hàng `readTime` không có `document` lúc 13:23:41 UTC. `ListCollectionIds` cũng trả 0 và hết trang. Kiểm thử Emulator cho thấy truy vấn tìm được document trong một subcollection dưới parent chưa từng tồn tại. `ListDocuments(showMissing:true)` trên cloud yêu cầu chỉ định collection ID nên kiểm tra đó không thể tự bao phủ cây. [StructuredQuery](https://docs.cloud.google.com/firestore/docs/reference/rest/v1/StructuredQuery) · [Truy vấn descendant trong Firebase CLI 15.37.0](https://github.com/firebase/firebase-tools/blob/v15.37.0/src/firestore/delete.ts) |
+| Ứng dụng và truy cập | Một Web App đúng ID, không có iOS/Android app, Hosting chỉ có site và channel mặc định không có release. Auth census trả đúng ba tài khoản synthetic, không có lần đăng nhập được ghi và không có trang kế tiếp. Guard kiểm tra marker trả 404 với IAM và request Firestore vô danh bị 403. Đây là bằng chứng inventory và chính sách ở thời điểm kiểm tra. Số liệu listeners/connections không được suy ra từ thiếu mẫu. |
+| IAM và Spark | Phiên CLI hiện tại trùng Owner trực tiếp của project. Kiểm tra permission cho API đã dùng và các binding trực tiếp khớp ba Google-managed service agents cùng Admin SDK account đã biết. API IAM trả 0 key loại `USER_MANAGED` cho Admin SDK account. Spark theo xác nhận Owner và Cloud Billing trả `billingEnabled=false`, không có billing account liên kết. Guard kiểm tra lại ngay trước thao tác cấu hình và sau khi publish Rules. |
+| Index và dữ liệu | Trước deploy, không có composite index, field override hoặc TTL tự cấu hình. Hai index đúng bộ `tripMeta` và `recoveryJournal` cần setup, sau đó Firestore backfill các document khớp nếu có. Inventory rỗng cho thấy không có document để backfill tại thời điểm kiểm tra. Index setup có thể vẫn mất vài phút. Không có request ghi/xóa document trong kế hoạch. [Index setup và backfill](https://firebase.google.com/docs/firestore/query-data/indexing) |
+| Biên tác động | Runner dùng API gọi đúng hai lần tạo index, một lần tạo ruleset có hash đã duyệt, một lần cập nhật release `cloud.firestore` và tối đa một lần phục hồi release deny-all đã xác minh. Không đổi IAM, billing, Auth, API enablement, cấu hình baseline hoặc data. Guard kiểm tra lại database và index trước khi publish, kiểm tra index `READY`, Rules hash, inventory, billing và 403 sau khi publish. [Firestore index API](https://docs.cloud.google.com/firestore/docs/reference/rest/v1/projects.databases.collectionGroups.indexes/create) · [Firebase Rules release API](https://firebase.google.com/docs/reference/rules/rest/v1/projects.releases/patch) |
+
+Receipt chỉ đọc của lần 1 tháng 12 nằm trong `docs/evidence/b13d-gate-a-probe-20261201/`. Kết quả Gate A chỉ áp dụng cho inventory và approval của lần thực thi. Đối chiếu lại nếu dự án đổi dữ liệu, IAM, billing, artifacts hoặc cửa sổ.
+
+## Dừng và khôi phục
+
+Guard chờ index tối đa 24 khoảng 15 giây với timeout mỗi request, giữ trước ít nhất 90 giây trong cửa sổ trước khi publish. Guard không tự gửi lại request ghi sau lỗi. Nếu index chưa sẵn sàng hoặc chỉ tạo được một phần, giữ deny-all, ghi inventory và yêu cầu Owner rà soát trước hành động tiếp theo. Nếu publish hoặc bước xác minh lỗi, guard kiểm tra release và khôi phục deny-all một lần trong cửa sổ đã duyệt, kể cả khi mất phản hồi publish. Guard dừng khi phát hiện một release do phiên khác cập nhật. Hai composite indexes đã tạo được ghi trong receipt và cần scope riêng để xóa. Công việc sau cửa sổ cần Owner xác nhận cửa sổ mới tối đa 60 phút. [Runbook](B13C-cloud-pilot-runbook.md)

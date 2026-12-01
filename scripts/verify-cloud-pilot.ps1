@@ -15,6 +15,7 @@ foreach ($key in $variables) { $prior[$key] = [Environment]::GetEnvironmentVaria
 Push-Location (Join-Path $Root 'firebase')
 try {
     Invoke-Checked 'node' @('--test','tests/b13c-offline.test.mjs')
+    Invoke-Checked 'node' @('--test','tests/b13d-gate-a.test.mjs')
     $day = (Get-Date).ToUniversalTime().ToString('yyyy-MM-dd')
     Invoke-Checked 'node' @('b13c/smoke.mjs','--project','tripmate-518b6','--date',$day,'--output',$runDir)
     Set-DemoEnv 'b13c-emulator'
@@ -24,7 +25,7 @@ try {
     $env:NO_PROXY = '127.0.0.1,localhost'
     $env:NODE_USE_ENV_PROXY = '1'
     $argsList = @('emulators:exec','--only','firestore','--project',$DemoProject,'--config','firebase.json',
-        '--non-interactive','node --test --test-concurrency=1 tests/b13c-emulator.test.mjs')
+        '--non-interactive','node --test --test-concurrency=1 tests/b13c-emulator.test.mjs tests/b13d-gate-a-emulator.test.mjs')
     & (Firebase-Cli) @argsList | Tee-Object -FilePath (Join-Path $runDir 'emulator.log')
     if ($LASTEXITCODE -ne 0) { throw "B13C Emulator tests failed (exit $LASTEXITCODE)." }
     Write-Host "B13C offline receipt: $runDir/receipt.json"

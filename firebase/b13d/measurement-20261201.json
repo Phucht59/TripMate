@@ -1,0 +1,59 @@
+{
+  "project": "tripmate-518b6",
+  "source": "docs/evidence/b13d-resume-20261201T130900193Z/receipt.json",
+  "sourceSha256": "16c013fc510b46bfad3abd0a1d29d2b62568fa541ffdf4a625b078b195ac64a9",
+  "d09Limits": {
+    "readsPerDay": 5000,
+    "writesPerDay": 2000,
+    "deletesPerDay": 1000,
+    "storageBytes": 104857600,
+    "outboundBytesPerMonth": 1073741824
+  },
+  "monitoringEvidence": {
+    "dailyReads": {
+      "type": "firestore.googleapis.com/document/read_ops_count",
+      "start": "2026-12-01T08:00:00Z",
+      "end": "2026-12-01T13:10:35.49Z",
+      "unit": "operations",
+      "kind": "DELTA",
+      "scope": "resource.type = \"firestore.googleapis.com/Database\" AND resource.labels.database_id = \"(default)\"",
+      "samples": 93,
+      "status": "SAMPLED_NONZERO",
+      "observedAggregate": 23
+    },
+    "dailyWrites": {
+      "type": "firestore.googleapis.com/document/write_ops_count",
+      "start": "2026-12-01T08:00:00Z",
+      "end": "2026-12-01T13:10:35.49Z",
+      "unit": "operations",
+      "kind": "DELTA",
+      "scope": "resource.type = \"firestore.googleapis.com/Database\" AND resource.labels.database_id = \"(default)\"",
+      "samples": 0,
+      "status": "NO_SAMPLES",
+      "observedAggregate": null
+    },
+    "dailyDeletes": {
+      "type": "firestore.googleapis.com/document/delete_ops_count",
+      "start": "2026-12-01T08:00:00Z",
+      "end": "2026-12-01T13:10:35.49Z",
+      "unit": "operations",
+      "kind": "DELTA",
+      "scope": "resource.type = \"firestore.googleapis.com/Database\" AND resource.labels.database_id = \"(default)\"",
+      "samples": 20,
+      "status": "SAMPLED_NONZERO",
+      "observedAggregate": 1
+    },
+    "storage": {
+      "type": "firestore.googleapis.com/storage/data_and_index_storage_bytes",
+      "start": "2026-11-01T13:10:35.49Z",
+      "end": "2026-12-01T13:10:35.49Z",
+      "unit": "bytes",
+      "kind": "GAUGE",
+      "scope": "resource.type = \"firestore.googleapis.com/Database\" AND resource.labels.database_id = \"(default)\"",
+      "samples": 0,
+      "status": "NO_SAMPLES",
+      "observedAggregate": null
+    },
+    "monthlyBilledOutboundBytes": null
+  }
+}

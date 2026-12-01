@@ -407,8 +407,11 @@ These supplement, not replace, the D06 AS-01–24/AX-01–12 and D08 DAT-01–18
 | D09-DEC09 | Reduce primary research to optional private formative round | PROP; explicitly revise D03 gate at D12; no segment validation implied |
 | D09-DEC10 | Private evidence package; optional later sanitized publication only after approval | PROP aligned with USER boundary |
 | D09-DEC11 | Preserve domain contracts and ecosystem delivery policy | INH; no stack, MVP or implementation approval |
+| D09-DEC12 | B13D separates configuration deployment from live cloud operation | USER, 2026-12-01. Only the approved configuration-only pilot on `tripmate-518b6` can use the impact assessment in [the B13D decision record](../decisions/B13D-d09-configuration-gates.md). |
 
 D09 document exit: source reconciliation, public documentation research, free-tier inventory, resource envelopes, zero-cost controls, operational strategy, test plan and companion addendum delivered. Empirical/implementation exit: NOT MET. No hardware access, provider account inspection, API calls, real dataset inspection, setup, cost transaction, actual invoices, user research or benchmark performed. No data source, license clearance, release, final scope or client/server/database stack approved. The binding budget and project intent are distinct from resource recommendations. D10 selects scope and success criteria under the new constraints; D11 reviews ZR and inherited risk controls; D12 formally reviews amended evidence gates and one-major-track priority before implementation.
+
+The B13D amendment preserves the operating limits of 5,000 document reads/day, 2,000 document writes/day, 1,000 document deletes/day, 100 MiB database storage and 1 GiB monthly outbound, with VND 0 incremental spend. Gate A uses a separate, scoped and time-bound Owner approval plus a fresh isolation and impact check. Record its outcome separately from the D09 measurements. `NO_SAMPLES` stays unknown and API response sizes remain diagnostic. Gate B requires explicit approval and the existing numerical evidence and headroom for all five limits before any pilot data or live operations.
 
 ## 10. Source register and reproducibility
 

@@ -4,7 +4,7 @@
 
 Owner xác nhận project `tripmate-518b6`, số `250622662177`, Spark với Cloud Billing chưa liên kết, Firestore Native Standard, database `(default)` tại `nam5`, Email/Password đã bật, Rules deny-all và chưa có composite index thủ công. Owner báo đã xóa `admin_feliz`, đã đăng ký Web App, chưa thấy Hosting deployment và thấy bốn service account trong IAM. Đây là bằng chứng do Owner cung cấp. B13C chỉ kiểm tra cục bộ.
 
-Approval hiện tại bao gồm chuẩn bị offline, dữ liệu synthetic, Email/Password, `nam5`, Spark và cleanup thủ công. Kết nối thật, triển khai Rules/indexes, ghi seed và mở admission đều đang chờ phê duyệt riêng. `app/lib/main_cloud.dart` giữ `_admittedSandbox = null`. Cổng web chỉ bind loopback.
+Chuẩn bị B13C gồm dữ liệu synthetic, Email/Password, `nam5`, Spark và cleanup thủ công. B13D yêu cầu phê duyệt riêng cho triển khai cấu hình và vận hành live. `app/lib/main_cloud.dart` giữ `_admittedSandbox = null`. Cổng web chỉ bind loopback. [Quyết định B13D và hai hợp đồng phê duyệt](B13D-d09-configuration-gates.md)
 
 ## Rà soát bảo mật
 
@@ -51,14 +51,28 @@ Dry-run tạo `operator-plan.json`, template approval mặc định đóng và r
 
 Trong lần xác minh ngày 1 tháng 12, bộ chuẩn B13B qua đủ 135 kiểm tra, smoke Flutter shared rename qua R1–R5, và B13C qua 4 test offline cùng 4 test Rules/REST cục bộ. B13C mô phỏng Auth tại test boundary và gửi Firestore REST qua loopback. Luồng R1–R5 gửi 73 request và 23 lượt ghi đề nghị, gồm lần gửi R4 bị từ chối 403. Bốn lần đổi tên được commit. Marker đóng đã chặn đọc với token hiện hữu. Số liệu cục bộ không phản ánh billing hoặc trạng thái indexes dự án thật. Các receipt nằm trong `docs/evidence/` với tiền tố `foundation-`, `b13b-shared-` và `b13c-`.
 
-## Checklist phê duyệt và triển khai sau B13C
+## Gate A — Triển khai cấu hình
 
-1. Owner ghi lại bằng chứng có thời gian cho project ID/number, Web App ID, Spark không liên kết Billing, database mặc định duy nhất, Native Standard `nam5`, tình trạng Hosting, index, Rules, ba UID và IAM. Xem từng service account theo principal và role, bỏ quyền dư thừa theo quy trình của Owner. Đối chiếu toàn bộ inventory với các paths trong manifest. Dừng nếu còn dữ liệu ngoài pilot hoặc số liệu/quyền không xác minh được.
-2. Owner phê duyệt riêng mỗi scope trong template, hash của sáu artifact và file Web options, ngày UTC, cửa sổ chạy tối đa 60 phút, người giữ từng vai trò, ngân sách và cleanup. Template là biểu mẫu đối chiếu bằng chứng, còn phê duyệt phải lưu qua kênh Owner kiểm soát.
-3. Deploy operator dùng quyền Rules/index theo nhiệm vụ, tách khỏi client và data operator. Sau khi có duyệt deploy, cấu hình chính xác là `firebase/b13c/firebase.json` với project chỉ định rõ `tripmate-518b6`. Phạm vi triển khai duy nhất là Rules và indexes của Firestore. Ghi tên release Rules, ID hai indexes và trạng thái Ready. Lưu bản rollback hoặc hash của `deny-all.rules` trước thao tác. [Firebase IAM permissions](https://firebase.google.com/docs/projects/iam/permissions) · [Firestore IAM](https://docs.cloud.google.com/firestore/native/docs/security/iam)
-4. Data operator dùng danh tính Google Cloud đã cấp phép tạm thời cho thao tác dữ liệu tại `(default)`, ví dụ `roles/datastore.user` phù hợp với IAM thực tế. Role này có quyền ở cấp dữ liệu database, nên scope path hẹp là ràng buộc quy trình với manifest và đối chiếu thứ hai. Dùng Google OAuth ngắn hạn cho Firestore REST `documents:commit`. Gửi đúng các object `writes` được duyệt. Seed có precondition tài liệu chưa tồn tại. Dùng `updateTime` đã xác nhận cho thao tác sửa/xóa khi có khả năng ghi đồng thời. Các thao tác operator tương tác với IAM, khác với Firebase ID token của client chạy qua Rules. [Firestore REST authentication](https://firebase.google.com/docs/firestore/use-rest-api)
-5. Đối chiếu Web options từ Web App đã đăng ký. Cần đúng `projectId: tripmate-518b6`, `messagingSenderId: 250622662177`, `appId: 1:250622662177:web:…`, API key công khai của Web App và trường Firebase yêu cầu từ Console. Lưu file Web options dưới `.local` khi được duyệt, ghi hash, sử dụng review `B13C-tripmate-518b6-shared-rename-v1`. Trong bản pilot riêng đã duyệt, tạo `ReviewedSandbox(options: FirebaseOptions(...), review: ...)` và build với `scripts/build-sandbox.ps1 -Project tripmate-518b6`. Ghi hash `main.dart.js` và kiểm tra CSP của build trước khi chạy. Source mặc định giữ admission đóng. Serve build riêng trên `127.0.0.1`, với Auth/Firestore persistence tắt.
-6. Khi dữ liệu, build, index và quyền đã đối chiếu xong, chỉ operator mở `runtimeAdmission/current` với `project: tripmate-518b6`, `review: B13C-tripmate-518b6-shared-rename-v1`, `sparkApproved: true`, `expiresAt` là Firestore timestamp đúng hạn của approval. Chỉ mở sau khi phê duyệt riêng. Hết hạn thì Rules tự từ chối, không dùng managed TTL.
+1. Chạy guard ở chế độ chỉ đọc. Kiểm tra inventory gồm toàn bộ descendants, index/TTL, Auth, Hosting, IAM, billing và Rules deny-all. Ghi đánh giá tác động riêng với trạng thái đo D09. `NO_SAMPLES` giữ giá trị `null`. [Đánh giá tác động B13D](B13D-d09-configuration-gates.md#đánh-giá-tác-động)
+2. Lưu approval Gate A do Owner xác nhận trong `.local/` và kiểm tra cửa sổ UTC còn hiệu lực. Dùng một deploy operator với phiên đăng nhập Firebase CLI cục bộ, workspace sạch và toolchain đã pin. Nếu cần đăng nhập, Owner chạy `firebase login` bằng CLI đã pin và xác thực trong trình duyệt của mình. Token ở kho xác thực mặc định của CLI. [Firebase CLI](https://firebase.google.com/docs/cli)
+3. Dùng duy nhất cấu hình `firebase/b13c/firebase.json`. Guard gọi API quản trị riêng cho hai indexes và release Rules. Nếu lỗi, guard giữ hoặc khôi phục deny-all và ghi trạng thái index. Kiểm tra receipt, hai index `READY`, hash Rules, billing và admission đóng. Nếu có tác vụ index dở dang, giữ deny-all và xin Owner duyệt kế hoạch xử lý trước khi chạy lại.
+
+```powershell
+. .\.local\activate.ps1
+.\scripts\b13d-gate-a.ps1
+.\scripts\b13d-gate-a.ps1 -Deploy -Approval .local/b13d-gate-a-owner-approved.json
+```
+
+Dòng cuối dành cho lần triển khai đã có phê duyệt Gate A hợp lệ. Receipt có tên thư mục riêng do runner tạo trong `docs/evidence/`.
+
+## Gate B — Checklist vận hành live
+
+Gate B chờ phê duyệt riêng. Sau khi Gate A xác minh thành công, Owner đối chiếu phê duyệt và bằng chứng D09 trước khi chạy từng scope. Data operator, revoke và cleanup theo quyết định Owner.
+
+1. Owner duyệt riêng các scope trong template live, hash của sáu artifact và file Web options, ngày UTC, cửa sổ tối đa 60 phút, phân công vai trò, headroom đủ cả năm ngưỡng D09 và phương án cleanup. Đối chiếu index IDs, hash Rules và toàn bộ inventory trước seed. Các cờ xác nhận cấu hình trong template live ghi nhận Gate A, và mọi triển khai lại phải qua Gate A của chính lần đó.
+2. Data operator dùng danh tính Google Cloud đã cấp phép tạm thời cho thao tác dữ liệu tại `(default)`, ví dụ `roles/datastore.user` phù hợp với IAM thực tế. Role này có quyền ở cấp dữ liệu database, nên scope path hẹp là ràng buộc quy trình với manifest và đối chiếu thứ hai. Dùng Google OAuth ngắn hạn cho Firestore REST `documents:commit`. Gửi đúng các object `writes` được duyệt. Seed có precondition tài liệu chưa tồn tại. Dùng `updateTime` đã xác nhận cho thao tác sửa/xóa khi có khả năng ghi đồng thời. Các thao tác operator tương tác với IAM, khác với Firebase ID token của client chạy qua Rules. [Firestore REST authentication](https://firebase.google.com/docs/firestore/use-rest-api)
+3. Đối chiếu Web options từ Web App đã đăng ký. Cần đúng `projectId: tripmate-518b6`, `messagingSenderId: 250622662177`, `appId: 1:250622662177:web:…`, API key công khai của Web App và trường Firebase yêu cầu từ Console. Lưu file Web options dưới `.local` khi được duyệt, ghi hash, sử dụng review `B13C-tripmate-518b6-shared-rename-v1`. Trong bản pilot riêng đã duyệt, tạo `ReviewedSandbox(options: FirebaseOptions(...), review: ...)` và build với `scripts/build-sandbox.ps1 -Project tripmate-518b6`. Ghi hash `main.dart.js` và kiểm tra CSP của build trước khi chạy. Source mặc định giữ admission đóng. Serve build riêng trên `127.0.0.1`, với Auth/Firestore persistence tắt.
+4. Khi dữ liệu, build, index và quyền đã đối chiếu xong, chỉ operator mở `runtimeAdmission/current` với `project: tripmate-518b6`, `review: B13C-tripmate-518b6-shared-rename-v1`, `sparkApproved: true`, `expiresAt` là Firestore timestamp đúng hạn của approval. Hết hạn thì Rules tự từ chối. Dùng cleanup thủ công theo scope đã duyệt.
 
 ## Smoke sau khi được phê duyệt
 
