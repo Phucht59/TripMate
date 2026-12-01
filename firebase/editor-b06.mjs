@@ -3,6 +3,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
 import { applyEdits, checkEnvelope, EditRejected, requireEdit } from './plan-b06.mjs';
 import { processSocial } from './publish-b09.mjs';
+import { processShare, projectViewerItinerary } from './share-b10.mjs';
 
 const projectId = 'demo-tripmate-foundation';
 const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
@@ -57,6 +58,18 @@ export async function processEdit(db, editRef) {
       }
       const changed = applyEdits(body.tripId, meta, plan, body.changes, places);
       const revision = meta.revision + 1;
+      const share = (await tx.get(doc(db, 'tripShareStates', body.tripId))).data();
+      const sharedView = share?.viewId && share.entries.some(entry => entry.state === 'ACTIVE')
+        ? doc(db, 'tripShareViews', share.viewId) : null;
+      if (sharedView) {
+        const projection = await projectViewerItinerary(
+          async path => (await tx.get(doc(db, path))).data(),
+          {...meta, startDay:changed.startDay, zone:changed.zone, revision},
+          changed.plan,
+        );
+        if (projection) tx.set(sharedView, projection);
+        else tx.delete(sharedView);
+      }
       const creationIntent = meta.creationIntent ?? Object.fromEntries(
         ['title', 'destinationId', 'destinationName', 'zone', 'startDay', 'origin'].map(key => [key, meta[key]]));
       tx.update(metaRef, {startDay: changed.startDay, zone: changed.zone, revision, planRevision: revision, creationIntent,
@@ -112,7 +125,9 @@ async function worker() {
       }
       let stopping = false;
       await new Promise((resolve, reject) => {
-        const unsubscribe = [['editIntents', processEdit], ['socialIntents', processSocial]]
+        const unsubscribe = [
+          ['editIntents', processEdit], ['socialIntents', processSocial], ['shareIntents', processShare],
+        ]
           .map(([group, processRequest]) => {
             const pending = query(collectionGroup(db, group), where('status', '==', 'pending'), limit(12));
             return onSnapshot(pending, snapshot => {

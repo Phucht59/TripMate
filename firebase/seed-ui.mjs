@@ -1,6 +1,6 @@
 // Synthetic interactive seed only. Never call real auth, never clear data.
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, writeBatch } from 'firebase/firestore';
 import { publishB04 } from './publish-b04.mjs';
 const projectId='demo-tripmate-foundation';
 if(process.env.TRIPMATE_RUN_KIND!=='interactive-demo' || process.env.GCLOUD_PROJECT!==projectId ||
@@ -15,7 +15,8 @@ async function auth(action,email) {
   return {ok:r.ok,data:await r.json()};
 }
 const ids={};
-for(const role of ['owner','member','outsider']) {
+const profiles = {owner:'mira', member:'theo', other:'jun'};
+for(const role of [...Object.keys(profiles),'outsider']) {
   const email=`${role}@tripmate.test`;
   let r=await auth('signUp',email);
   if(!r.ok && r.data.error?.message==='EMAIL_EXISTS') r=await auth('signInWithPassword',email);
@@ -26,7 +27,12 @@ const env=await initializeTestEnvironment({projectId,firestore:{host:'127.0.0.1'
 try {
   await env.withSecurityRulesDisabled(async c=>{
     const db=c.firestore();
-    for(const role of ['owner','member']) await setDoc(doc(db,`members/${ids[role]}`),{enabled:true, profileId: role === 'owner' ? 'mira' : 'theo'});
+    const batch = writeBatch(db);
+    for(const [role, profileId] of Object.entries(profiles)) {
+      batch.set(doc(db,'members',ids[role]),{enabled:true, profileId});
+      batch.set(doc(db,'shareRecipients',profileId),{uid:ids[role]});
+    }
+    await batch.commit();
     await publishB04(db);
     const ref=doc(db,'spikeTrips/trip-a');
     const old=await getDoc(ref);

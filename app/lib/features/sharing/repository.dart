@@ -1,0 +1,85 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/local_commands.dart';
+import '../trips/repository.dart';
+
+final sharingProvider = Provider<ShareRepository?>((ref) => null);
+
+class SharedView {
+  const SharedView(this.id, this.data);
+  final String id;
+  final TripData data;
+
+  String get destination => data['destination'] as String;
+  String get zone => data['zone'] as String;
+  int? get start => data['startDay'] as int?;
+  int get revision => data['revision'] as int;
+  List<dynamic> get days => data['days'] as List;
+  List<dynamic> get unscheduled => data['unscheduled'] as List;
+  TripPlan get calendar =>
+      TripPlan(TripSummary(id, {'startDay': start, 'zone': zone}), days);
+}
+
+typedef SharedPage = ({List<SharedView> trips, Object? next});
+
+abstract interface class ShareRepository {
+  LocalCommands get commands;
+  Future<SharedPage> list({Object? after});
+  Future<SharedView?> view(String id);
+}
+
+class FirestoreSharing implements ShareRepository {
+  FirestoreSharing(this.db, this.uid)
+    : commands = FirestoreCommands(db, uid, 'shareIntents');
+  final FirebaseFirestore db;
+  final String uid;
+  @override
+  final LocalCommands commands;
+  static const limit = 12;
+
+  @override
+  Future<SharedView?> view(String id) async {
+    if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
+    try {
+      final snapshot = await db
+          .doc('tripShareViews/$id')
+          .get(FirestoreTrips.server)
+          .timeout(const Duration(seconds: 3));
+      if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
+        throw StateError('Sharing requires a current server response');
+      }
+      final data = snapshot.data();
+      return data == null ? null : SharedView(id, data);
+    } on FirebaseException catch (error) {
+      if (['permission-denied', 'unauthenticated'].contains(error.code)) {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  @override
+  Future<SharedPage> list({Object? after}) async {
+    Query<TripData> query = db
+        .collection('users/$uid/sharedTripIndex')
+        .orderBy(FieldPath.documentId)
+        .limit(limit);
+    if (after != null) {
+      query = query.startAfterDocument(after as DocumentSnapshot<TripData>);
+    }
+    final pointers = await query
+        .get(FirestoreTrips.server)
+        .timeout(const Duration(seconds: 3));
+    if (pointers.metadata.isFromCache || pointers.metadata.hasPendingWrites) {
+      throw StateError('Sharing requires a current server response');
+    }
+    final authorized = await Future.wait(
+      pointers.docs.map((pointer) => view(pointer.id)),
+    );
+    return (
+      trips: authorized.whereType<SharedView>().toList(),
+      next: pointers.docs.length == limit ? pointers.docs.last : null,
+    );
+  }
+}

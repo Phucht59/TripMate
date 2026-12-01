@@ -340,6 +340,48 @@ service cloud.firestore {
     match /users/{uid}/postOrigins/{post}/versions/{version} {
       allow get: if member() && request.auth.uid == uid;
     }
+    function effectiveViewer(view) {
+      let grant = get(/databases/$(database)/documents/tripGrants/$(view)/recipients/$(request.auth.uid)).data;
+      return grant.role == 'VIEW' && grant.state == 'ACTIVE' &&
+        (grant.expiresAt == null || (grant.expiresAt is timestamp && request.time < grant.expiresAt));
+    }
+    function currentShareProjection(view, projection) {
+      let binding = get(/databases/$(database)/documents/tripShareBindings/$(view)).data;
+      let meta = get(metaPath(binding.trip)).data;
+      let catalog = get(/databases/$(database)/documents/catalog/current).data;
+      return meta.state == 'OPEN' && projection.schema == 1 && projection.revision == meta.revision &&
+        projection.releaseId == catalog.releaseId && projection.policyDigest == catalog.digest;
+    }
+    match /tripShareViews/{view} {
+      allow get: if member() && tripIdValid(view) && effectiveViewer(view) &&
+        currentShareProjection(view, resource.data);
+    }
+    // Opaque identifiers only. A stale pointer cannot disclose trip content.
+    match /users/{uid}/sharedTripIndex/{view} {
+      allow get: if member() && request.auth.uid == uid;
+      allow list: if member() && request.auth.uid == uid && bounded();
+    }
+    function sharePayload(kind, data) {
+      return data is map && tripIdValid(data.trip) &&
+        ((kind == 'inspect' && data.keys().hasOnly(['trip'])) ||
+         (kind == 'preview' && data.keys().hasOnly(['trip','handle','expires']) &&
+          validId(data.handle) && (data.expires == null || data.expires is int)) ||
+         (kind == 'grant' && data.keys().hasOnly(['trip','preview','digest']) &&
+          tripIdValid(data.preview) && data.digest is string && data.digest.matches('^[a-f0-9]{64}$')) ||
+         (kind == 'revoke' && data.keys().hasOnly(['trip','handle','base']) &&
+          validId(data.handle) && data.base is int && data.base > 0));
+    }
+    match /users/{uid}/shareIntents/{op} {
+      allow get: if member() && request.auth.uid == uid;
+      allow create: if member() && request.auth.uid == uid && tripIdValid(op) &&
+        request.resource.data.keys().hasOnly(['status','kind','issuedAt','payload']) &&
+        request.resource.data.status == 'pending' && request.resource.data.issuedAt is int &&
+        sharePayload(request.resource.data.kind, request.resource.data.payload) &&
+        isTripOwner(get(metaPath(request.resource.data.payload.trip)).data);
+    }
+    match /users/{uid}/shareReceipts/{op} {
+      allow get: if member() && request.auth.uid == uid;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

@@ -8,6 +8,8 @@ import '../discovery/views.dart';
 import '../offline/status.dart';
 import '../social/composer.dart';
 import '../social/repository.dart';
+import '../sharing/owner.dart';
+import '../sharing/repository.dart';
 import '../today/travel_activity.dart';
 import '../today/travel_day.dart';
 import 'calendar.dart';
@@ -64,6 +66,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     ref.listen(tripRefreshProvider, (_, _) => refresh());
     final pending = ref.watch(pendingTripProvider);
     final offline = ref.watch(preparedAccessProvider)?.offline == true;
+    final sharing = ref.watch(sharingProvider);
     return PageFrame(
       children: [
         Wrap(
@@ -92,6 +95,25 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
           ],
         ),
         const SizedBox(height: 18),
+        if (sharing != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'My trips',
+                    style: TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => context.go('/trips/shared'),
+                  icon: const Icon(Icons.people_outline),
+                  label: const Text('Shared with me'),
+                ),
+              ],
+            ),
+          ),
         loadContent(
           page,
           refresh,
@@ -254,6 +276,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final offline = prepared?.offline == true;
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
+    final sharing = ref.watch(sharingProvider);
     if (offline) ref.listen(tripRefreshProvider, (_, _) => refresh());
     return PageFrame(
       maxWidth: 1400,
@@ -309,6 +332,16 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       style: Theme.of(context).textTheme.displaySmall,
                     ),
                   ),
+                  if (sharing != null &&
+                      !offline &&
+                      draft == null &&
+                      pending == null)
+                    IconButton(
+                      tooltip: 'Share trip',
+                      onPressed: () =>
+                          openShareAccess(context, sharing, confirmed.trip.id),
+                      icon: const Icon(Icons.person_add_alt),
+                    ),
                   if (!offline && draft == null && pending == null)
                     PopupMenuButton<bool>(
                       tooltip: 'Trip actions',

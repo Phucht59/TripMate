@@ -98,6 +98,13 @@ export async function publishB04(db) {
           place: ['id', 'name', 'category'].every(field => policy.fields.places?.includes(field)),
           guide: ['id', 'name', 'version'].every(field => policy.fields.guides?.includes(field)),
         }])),
+      viewerSources: Object.fromEntries(Object.entries(release.sourcePolicies)
+        .filter(([, policy]) => policy.status === 'eligible' && policy.liveViewer === true)
+        .map(([id, policy]) => [id, {
+          destination: policy.fields.destinations?.includes('name') === true,
+          place: ['name', 'category'].every(field => policy.fields.places?.includes(field)),
+          address: policy.fields.places?.includes('address') === true,
+        }])),
       durableTripPlaces: Object.fromEntries(Object.entries(release.sourcePolicies)
         .filter(([, policy]) => policy.status === 'eligible' && policy.privateTripCopy === 'durable-v1' &&
           ['id', 'name'].every(field => policy.fields.places?.includes(field)))

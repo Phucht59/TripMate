@@ -175,6 +175,7 @@ def validate(source_dir):
                 or source.get("operations") != ["display", "store"]
                 or source.get("privateTripCopy") not in (None, "durable-v1")
                 or not isinstance(source.get("communityPublish", False), bool)
+                or not isinstance(source.get("liveViewer", False), bool)
                 or not isinstance(copy_fields, list)
                 or len(copy_fields) > 2
                 or any(field not in ("name", "address") for field in copy_fields)

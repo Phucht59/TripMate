@@ -16,6 +16,7 @@ import 'features/offline/platform.dart';
 import 'features/offline/service.dart';
 import 'features/offline/status.dart';
 import 'features/social/repository.dart';
+import 'features/sharing/repository.dart';
 import 'features/trips/edit_repository.dart';
 import 'features/trips/repository.dart';
 
@@ -311,6 +312,9 @@ class _GateState extends State<_Gate> with WidgetsBindingObserver {
           socialProvider.overrideWithValue(
             FirestoreSocial(onlineTrips.db, onlineTrips.uid),
           ),
+          sharingProvider.overrideWithValue(
+            FirestoreSharing(onlineTrips.db, onlineTrips.uid),
+          ),
         ],
         child: TripMateShellApp(onSignOut: signOut),
       );
@@ -353,7 +357,7 @@ class _GateState extends State<_Gate> with WidgetsBindingObserver {
                         icon: const Icon(Icons.offline_pin_outlined),
                         label: const Text('Open prepared trips'),
                       ),
-                    for (final role in ['owner', 'member', 'outsider'])
+                    for (final role in ['owner', 'member', 'other', 'outsider'])
                       Padding(
                         padding: const EdgeInsets.all(4),
                         child: OutlinedButton(

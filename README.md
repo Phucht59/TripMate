@@ -1,6 +1,6 @@
 # TripMate
 
-Ứng dụng Flutter B01–B09 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển chạy trên Windows với Chrome hoặc Android Emulator, dùng Firebase Emulator, dữ liệu giả lập và ảnh đi kèm dự án.
+Ứng dụng Flutter B01–B10 gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển chạy trên Windows với Chrome hoặc Android Emulator, dùng Firebase Emulator, dữ liệu giả lập và ảnh đi kèm dự án.
 
 ## Chạy trên Chrome
 
@@ -11,7 +11,7 @@ if (Test-Path .\.local\activate.ps1) { . .\.local\activate.ps1 }
 .\scripts\run-local.ps1 -Mode Dev -LowMemory
 ```
 
-Lệnh mở Auth và Firestore Emulator, nạp dữ liệu mẫu rồi mở Chrome tại `http://127.0.0.1:7357`. Chọn **Owner** để thử workspace chuyến đi, **Member** để thử quyền thành viên hoặc **Outsider** để kiểm tra màn hình từ chối. Gõ `q` trong terminal Flutter để kết thúc phiên. Dữ liệu tạo trong phiên emulator là tạm thời.
+Lệnh mở Auth và Firestore Emulator, nạp dữ liệu mẫu rồi mở Chrome tại `http://127.0.0.1:7357`. Chọn **Fixture owner** để thử workspace chuyến đi, **Fixture member** cho tài khoản `@theo`, **Fixture other** cho tài khoản `@jun` hoặc **Fixture outsider** để kiểm tra màn hình từ chối. Gõ `q` trong terminal Flutter để kết thúc phiên. Dữ liệu tạo trong phiên emulator là tạm thời.
 
 Nếu thiếu SDK hoặc dependencies, cần chạy Android, hoặc muốn giữ emulator qua nhiều lần mở ứng dụng, xem [hướng dẫn phát triển local](docs/development.md).
 
@@ -20,9 +20,9 @@ Nếu thiếu SDK hoặc dependencies, cần chạy Android, hoặc muốn giữ
 | Thư mục | Nội dung |
 | --- | --- |
 | [`app/lib/app/`](app/lib/app/) | Điều hướng bốn tab, theme và thành phần giao diện dùng chung. |
-| [`app/lib/features/`](app/lib/features/) | `discovery/` chứa Explore, Community và Saved. `trips/` chứa luồng tạo, xem và chỉnh sửa chuyến đi. |
+| [`app/lib/features/`](app/lib/features/) | `discovery/` chứa Explore, Community và Saved. `trips/` chứa workspace riêng, `sharing/` chứa luồng cấp và xem quyền đọc trực tiếp. |
 | [`app/assets/`](app/assets/) và [`app/test/`](app/test/) | Tài nguyên đi kèm và bộ kiểm thử Dart/Flutter. |
-| [`firebase/`](firebase/) | Cấu hình Emulator, Firestore Rules và indexes, lệnh seed, worker B06 và kiểm thử quyền. |
+| [`firebase/`](firebase/) | Cấu hình Emulator, Firestore Rules và indexes, lệnh seed, worker local xử lý chỉnh sửa, đăng bài và chia sẻ, cùng bộ kiểm thử quyền. |
 | [`data/fixtures/`](data/fixtures/) và [`data_pipeline/`](data_pipeline/) | Dữ liệu giả lập, manifest nguồn, kiểm tra và xuất bản bằng Python/DuckDB. |
 | [`scripts/`](scripts/) | Kiểm kê máy, cài đặt, chạy local, seed và kiểm thử tổng hợp. |
 | [`docs/`](docs/) | Đặc tả gốc, thiết kế, quyết định kỹ thuật và bằng chứng chạy trên máy. |
@@ -49,3 +49,5 @@ Báo cáo sinh trong `docs/evidence/foundation-*/receipt.json` và ghi kết qu�
 B08 có đường tải chuyến để đọc offline trên Android 11+ có khóa màn hình. Chrome tiếp tục chạy bản online local. Lệnh `.\scripts\verify-prepared.ps1` kiểm tra SQLite giữa các tiến trình riêng trên Windows. [Phạm vi và kiểm chứng B08](docs/decisions/B08-prepared-offline-travel.md)
 
 Trong Community, chọn **New story** để soạn bài. Từ một chuyến đi riêng, **Create travel story** cho phép chọn địa điểm đủ điều kiện, xem bản dành cho thành viên và xác nhận đăng. [Luồng đăng, sao chép và thu hồi B09](docs/decisions/B09-social-publishing.md)
+
+Trong chuyến riêng đang mở, chọn **Share trip**, nhập đúng handle như `theo`, chọn hạn và xác nhận bản xem trước. Người nhận mở **Trips → Shared with me**. Chủ chuyến có thể thu hồi quyền từ cùng bảng quản lý. [Kiến trúc và phạm vi kiểm chứng B10](docs/decisions/B10-controlled-sharing.md)

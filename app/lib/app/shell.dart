@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import '../features/discovery/repository.dart';
 import '../features/discovery/screens.dart';
 import '../features/offline/status.dart';
+import '../features/sharing/repository.dart';
+import '../features/sharing/viewer.dart';
 import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
@@ -58,6 +60,36 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
                   routes: [
                     if (i == 2)
                       GoRoute(
+                        path: 'shared',
+                        builder: (_, _) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(sharingProvider);
+                            return repo == null
+                                ? const _SharedUnavailable()
+                                : SharedTrips(repo);
+                          },
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: ':viewId',
+                            builder: (_, state) => Consumer(
+                              builder: (_, ref, _) {
+                                final repo = ref.watch(sharingProvider);
+                                final id = state.pathParameters['viewId']!;
+                                return repo == null
+                                    ? const _SharedUnavailable()
+                                    : SharedItinerary(
+                                        repo,
+                                        id,
+                                        key: ValueKey(id),
+                                      );
+                              },
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (i == 2)
+                      GoRoute(
                         path: ':tripId',
                         builder: (context, state) => Consumer(
                           builder: (_, ref, _) => TripDetail(
@@ -92,6 +124,23 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
     title: 'TripMate',
     theme: Editorial.theme(),
     routerConfig: router,
+  );
+}
+
+class _SharedUnavailable extends StatelessWidget {
+  const _SharedUnavailable();
+  @override
+  Widget build(BuildContext context) => PageFrame(
+    children: [
+      StatePanel(
+        'Shared access unavailable',
+        message: 'Shared itineraries require a current online session.',
+        action: TextButton(
+          onPressed: () => context.go('/trips'),
+          child: const Text('My trips'),
+        ),
+      ),
+    ],
   );
 }
 
@@ -174,7 +223,10 @@ class _Shell extends ConsumerWidget {
     void go(int value) => navigation.goBranch(value);
     final repo = ref.watch(discoveryProvider);
     final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
-    final branch = TodayTabVisibility(index == 0, child: navigation);
+    final branch = TodayTabVisibility(
+      index == 0,
+      child: TripsVisibility(index == 2, child: navigation),
+    );
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: wide ? 56 : 50,
