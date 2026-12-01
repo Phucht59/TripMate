@@ -5,7 +5,7 @@ $lock=Require-Locks
 Assert-ToolVersions $lock
 if ($WithEmulator) {
     Require-LoopbackPortsFree
-    if (Test-Path (Join-Path $LocalDir 'interactive-demo.pid')){throw 'Stop interactive demo before destructive ephemeral test run.'}
+    if (Test-Path -LiteralPath $InteractiveMarker){throw 'Stop interactive demo before destructive ephemeral test run.'}
 }
 $runId=(Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
 $runDir=Join-Path $EvidenceDir "foundation-$runId"
