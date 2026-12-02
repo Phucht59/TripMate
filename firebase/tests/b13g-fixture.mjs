@@ -18,7 +18,7 @@ export function mockApproval(bundle, now, flutterBuildSha256 = 'b'.repeat(64), f
     evidenceSha256:sha256(JSON.stringify(evidenceBasis))};
   const restEvidence = standaloneR1 ? {result:'VERIFIED_REST_R1_R5',runId:'prior-fixture-rest',day:base.day,
     datasetSha256:datasetHash(base.day),target,rules:deployed,indexes:indexNames,artifactHashes:bundle.hashes,
-    webOptionsSha256:base.webOptionsSha256,flutterBuildSha256} : undefined;
+    webOptionsSha256:base.webOptionsSha256,historicalFlutterBuildSha256:'d'.repeat(64)} : undefined;
   const restEvidenceSha256 = restEvidence ? sha256(JSON.stringify(restEvidence)) : null;
   const approval = {...boundedTemplate({...base,flutterScenario,standaloneR1,restEvidenceSha256}), day:base.day,
     decision:'OWNER_APPROVED_ONE_PILOT',

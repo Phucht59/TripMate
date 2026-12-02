@@ -576,8 +576,7 @@ try {
   }
   const transportDiagnostics = gateway?.diagnostics?.();
   if (live) {
-    const handshakes = transportDiagnostics.trace.filter(event => event.type === 'handshake');
-    for (const role of ['owner','viewer']) assert.ok(handshakes.some(event => event.context === role), 'missing isolated Listen context');
+    for (const role of ['owner','viewer']) assert.ok(transportDiagnostics.handshakeContexts.includes(role), 'missing isolated Listen context');
   }
   await writeFile(join(output, 'receipt.json'), JSON.stringify({
     result:'PASS', ...result, origins:[...origins], commits, network, controls, transportDiagnostics,

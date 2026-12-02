@@ -16,6 +16,7 @@ import { liveGateway, liveOrigins } from '../b13g/live-transport.mjs';
 import { executePhase } from '../b13g/pilot.mjs';
 import { runBrowserPilot } from './browser/shared-rename.mjs';
 import { mockApproval, mockControl, session, web } from './b13g-fixture.mjs';
+import { delayProjectionCurrent } from './b13g-late-current.mjs';
 
 assert.equal(process.env.TRIPMATE_RUN_KIND,'b13g-mock');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
@@ -63,13 +64,13 @@ test('full, sequenced R1 and standalone R1 use the guarded operator and compiled
     return response;
   };
   const restFetch = (raw,options) => fetch(emulatorUrl(new URL(raw)),options);
-  const gatewayFactory = config => liveGateway({...config,dial:(url,options,handler) => {
+  const dial = (url,options,handler) => {
     assert.equal(options.rejectUnauthorized,true);
     assert.equal(options.servername,url.hostname);
     routed.add(url.hostname);
     const local = emulatorUrl(url);
     return request(local,{method:options.method,headers:{...options.headers, host:local.host}},handler);
-  }});
+  };
 
   try {
     await env.clearFirestore();
@@ -81,7 +82,7 @@ test('full, sequenced R1 and standalone R1 use the guarded operator and compiled
       assert.equal(signUp.status,200);
       await signUp.body?.cancel();
     }
-    const phase = (name, approvalContext, prefix, {diagnostic = false, fetchForPhase = fetcher, stoppedBy} = {}) =>
+    const phase = (name, approvalContext, prefix, {diagnostic = false, fetchForPhase = fetcher, dialForPhase = dial, stoppedBy} = {}) =>
       withOperatorJournal(join(output,prefix+'-journal'),async ({journal,persist}) => {
       const transport = liveOperator({session,bundle,approvalContext,journal,persist,now,fetcher:fetchForPhase,
         iamRetry:{sleep:async()=>{},random:()=>0},
@@ -89,7 +90,8 @@ test('full, sequenced R1 and standalone R1 use the guarded operator and compiled
       const localOutput = join(output,`${prefix}-${name}`);
       await mkdir(localOutput);
       const launched = executePhase({phase:name,operatorConfig:{approvalContext,journal,persist,transport,now,
-        validate:validateBoundedPilot},web,passwords,build,output:localOutput,restFetch,gatewayFactory,
+        validate:validateBoundedPilot},web,passwords,build,output:localOutput,restFetch,
+      gatewayFactory:config=>liveGateway({...config,dial:dialForPhase}),
       chrome:process.env.CHROME_EXECUTABLE,browserRun:async live => {
         assert.equal(stoppedBy,undefined,'browser started after IAM preflight rejection');
         browserRunning = true;
@@ -142,8 +144,24 @@ test('full, sequenced R1 and standalone R1 use the guarded operator and compiled
     assert.ok(limited.controls.httpAdmitted<=diagnosticCaps.requests);
     clock += 60_000;
     const standalone = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standaloneR1:true});
-    await phase('flutter',standalone,'standalone',{diagnostic:true});
+    const late = delayProjectionCurrent(dial);
+    await phase('flutter',standalone,'standalone',{diagnostic:true,dialForPhase:late.dial});
     const solo = JSON.parse(await readFile(join(output,'standalone-flutter','receipt.json'),'utf8'));
+    assert.equal(late.wasInjected(),true);
+    const trace = solo.transportDiagnostics.trace.filter(row=>row.context==='viewer');
+    const watch = trace.find(row=>row.type==='addTarget' && row.collection==='tripShareViews');
+    assert.ok(watch, 'Viewer projection addTarget');
+    const matches = row => row.session===watch.session && row.targets?.includes(watch.target);
+    const document = trace.find(row=>matches(row) && row.type==='documentChange');
+    const current = trace.find(row=>matches(row) && row.type==='targetChange' && row.change==='CURRENT');
+    assert.ok(document && current && document.ms < current.ms && current.ms-watch.ms >= late.delayMs,
+      'Viewer projection document was delivered before the late CURRENT');
+    const viewerProjection = solo.diagnostics.events.filter(row=>row.role==='viewer' && row.area==='sharedListProjection');
+    const started = viewerProjection.find(row=>row.state==='listen');
+    const confirmed = viewerProjection.find(row=>row.state==='snapshot');
+    assert.ok(confirmed && confirmed.ms-started.ms>=late.delayMs && confirmed.revision===1);
+    assert.equal(confirmed.fromCache,false);
+    assert.equal(confirmed.hasPendingWrites,false);
     assert.equal(solo.scope,diagnosticFlutter);
     assert.deepEqual(solo.diagnostics.checkpoints.map(row=>row.id),r1);
     assert.equal(solo.controls.writes,0);

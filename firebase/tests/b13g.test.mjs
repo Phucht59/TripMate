@@ -124,6 +124,9 @@ test('standalone R1 requires signed exact evidence and rejects REST, unrelated m
   const input=mockApproval(bundle,now,undefined,diagnosticFlutter,{standaloneR1:true});
   const grant=validateBoundedPilot({...input,now});
   assert.equal(grant.standaloneR1,true);
+  assert.notEqual(input.approval.flutterBuildSha256,input.restEvidence.historicalFlutterBuildSha256);
+  assert.throws(()=>validateBoundedPilot({...input,flutterBuildSha256:'e'.repeat(64),now}),
+    {code:'GATE_B_ARTIFACT_DRIFT'});
   assert.doesNotThrow(()=>validatePhase(grant,'flutter','seed',now,{}));
   assert.throws(()=>validatePhase(grant,'rest','seed',now,{}),{code:'OUTSIDE_GATE_B_SCOPE'});
   for (const action of ['revoke','remove-projection','restore-stale-projection','rest-smoke']) {
@@ -132,6 +135,9 @@ test('standalone R1 requires signed exact evidence and rejects REST, unrelated m
   const noConsent=structuredClone(input);
   noConsent.approval.decision='PENDING_OWNER_APPROVAL';
   assert.throws(()=>validateBoundedPilot({...noConsent,now}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
+  const oldApproval={...input.approval,approvedPolicy:'bounded-r1-rest-evidence/v1',
+    schema:'tripmate.b13g.gate-b.standalone-r1/v1'};
+  assert.throws(()=>validateBoundedPilot({...input,approval:oldApproval,now}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
   assert.throws(()=>validateBoundedPilot({...input,restEvidence:null,now}),{code:'B13G_STANDALONE_REST_EVIDENCE_REQUIRED'});
   const changedIndexes=structuredClone(input);
   changedIndexes.restEvidence.indexes[0]='different-index';
@@ -238,6 +244,7 @@ test('gateway forwards header-carried handshake before delayed body and observes
   const response = await fetch(local,{method:'POST',body:form(target(1,paths.meta)),signal:AbortSignal.timeout(3000)});
   assert.equal(response.status,200);
   assert.ok(response.headers.has('x-http-initial-response'));
+  assert.deepEqual(gateway.diagnostics().handshakeContexts,['owner']);
   assert.equal(gateway.snapshot().forwardedBodyBytes,0);
   const closed = once(upstreamResponse,'close');
   await response.body.cancel();

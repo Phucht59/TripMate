@@ -180,7 +180,7 @@ async function main() {
   const standaloneR1 = v.prepare ? Boolean(v['standalone-r1']) : approval.approvedPolicy === standalonePolicy;
   requireCheck(!standaloneR1 || v.prepare || ['flutter','cleanup-flutter'].includes(v.phase),'OUTSIDE_GATE_B_SCOPE');
   const restEvidence = standaloneR1 ? await reviewedRestEvidence({day:v.prepare ? v.day : approval.day,
-    artifactHashes:bundle.hashes,webOptionsSha256,flutterBuildSha256:build.hash}) : undefined;
+    artifactHashes:bundle.hashes,webOptionsSha256}) : undefined;
   const priorEvidence = await readFile(evidenceBasis.reference).catch(() => { throw new GateError('B13G_D09_RECEIPT_REQUIRED'); });
   requireCheck(sha256(priorEvidence) === evidenceBasis.sourceSha256, 'B13G_D09_RECEIPT_DRIFT');
   const diagnostics = JSON.parse(priorEvidence).providerDiagnostics;

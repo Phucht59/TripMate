@@ -51,7 +51,8 @@ class FirestoreSharing implements ShareRepository {
         db
             .doc('tripShareViews/$id')
             .get(FirestoreTrips.server)
-            .timeout(const Duration(seconds: 3)),
+            // A live projection did not reach CURRENT until the 3 s cutoff.
+            .timeout(FirestoreTrips.serverReadDeadline),
       );
       if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
         throw StateError('Sharing requires a current server response');

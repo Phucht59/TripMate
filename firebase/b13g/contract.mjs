@@ -9,7 +9,7 @@ import { envelope, proposedDeltas } from '../b13e/accounting.mjs';
 import { operatorControlCaps } from '../b13f/operator-adapter.mjs';
 
 export const exceptionPolicy = 'bounded-pilot-exception/v1';
-export const standalonePolicy = 'bounded-r1-rest-evidence/v1';
+export const standalonePolicy = 'bounded-r1-rest-evidence/v2';
 export const fullFlutter = 'R1_R5';
 export const diagnosticFlutter = 'R1_DIAGNOSTIC_ONLY';
 export const diagnosticCaps = Object.freeze({requests:80,reads:650,writes:0,deletes:0,
@@ -20,7 +20,7 @@ export function requireFlutterAction(approval, phase, action) {
     'B13G_R1_DIAGNOSTIC_OPERATOR_CHECKPOINT_DENIED');
 }
 const schema = 'tripmate.b13g.gate-b.bounded-pilot/v1';
-const standaloneSchema = 'tripmate.b13g.gate-b.standalone-r1/v1';
+const standaloneSchema = 'tripmate.b13g.gate-b.standalone-r1/v2';
 const acknowledgement = Object.freeze({measurement:'INCOMPLETE', historicalHeadroom:'UNVERIFIED',
   billedOutbound:'UNVERIFIED', writes:'NO_SAMPLES', storage:'NO_SAMPLES', missingSamplesMeanZero:false,
   risks:['QUOTA_EXHAUSTION','SERVICE_INTERRUPTION','CLEANUP_DELAY'],
@@ -82,7 +82,8 @@ export function validateBoundedPilot(input) {
   if (standaloneR1) {
     requireCheck(restEvidence?.result === 'VERIFIED_REST_R1_R5' &&
       restEvidence.day === approval.day && restEvidence.datasetSha256 === approval.datasetSha256 &&
-      restEvidence.webOptionsSha256 === input.webOptionsSha256 && restEvidence.flutterBuildSha256 === input.flutterBuildSha256 &&
+      restEvidence.webOptionsSha256 === input.webOptionsSha256 &&
+      /^[0-9a-f]{64}$/.test(restEvidence.historicalFlutterBuildSha256 ?? '') &&
       isDeepStrictEqual(restEvidence.target,approval.target) && isDeepStrictEqual(restEvidence.rules,approval.deployedRules) &&
       isDeepStrictEqual(restEvidence.indexes,approval.readyIndexes) && isDeepStrictEqual(restEvidence.artifactHashes,input.artifactHashes) &&
       approval.restEvidenceSha256 === sha256(JSON.stringify(restEvidence)), 'B13G_STANDALONE_REST_EVIDENCE_REQUIRED');

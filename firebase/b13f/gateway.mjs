@@ -35,9 +35,11 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
   const inFlight = new Set();
   const traceStarted = now();
   const trace = [];
+  const handshakes = new Set();
   let droppedEvents = 0;
   function record(event) {
     if (!live) return;
+    if (event.type === 'handshake') handshakes.add(event.context);
     if (trace.length >= 1024) { trace.splice(64,1); droppedEvents += 1; }
     trace.push({ms:now()-traceStarted,...event});
   }
@@ -207,7 +209,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       return `${origin}${mount}/${service}${url.pathname}${url.search}`;
     },
     snapshot:() => ({...stats}),
-    diagnostics:() => ({startedAtUtc:new Date(traceStarted).toISOString(),trace:[...trace],droppedEvents}),
+    diagnostics:() => ({startedAtUtc:new Date(traceStarted).toISOString(),trace:[...trace],droppedEvents,handshakeContexts:[...handshakes]}),
     close() {
       if (closePromise) return closePromise;
       shuttingDown = true;

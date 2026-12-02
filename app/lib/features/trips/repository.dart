@@ -174,7 +174,7 @@ class FirestoreTrips implements TripRepository {
   final OperationJournal? journal;
   final bool fixture;
   static const server = GetOptions(source: Source.server);
-  static const _readDeadline = Duration(seconds: 5);
+  static const serverReadDeadline = Duration(seconds: 5);
   static const size = 20;
 
   DocumentReference<TripData> get pointer => db.doc('catalog/current');
@@ -248,7 +248,7 @@ class FirestoreTrips implements TripRepository {
     }
     final result = await pilotQuery(
       'tripList',
-      query.limit(size).get(server).timeout(_readDeadline),
+      query.limit(size).get(server).timeout(serverReadDeadline),
     );
     if (result.metadata.isFromCache || result.metadata.hasPendingWrites) {
       throw const TripSnapshotStale();
@@ -265,7 +265,7 @@ class FirestoreTrips implements TripRepository {
       for (var attempt = 0; attempt < 3; attempt++) {
         final metadata = await pilotDocument(
           'tripMeta',
-          meta(id).get(server).timeout(_readDeadline),
+          meta(id).get(server).timeout(serverReadDeadline),
         );
         if (metadata.metadata.isFromCache ||
             metadata.metadata.hasPendingWrites) {
@@ -275,7 +275,7 @@ class FirestoreTrips implements TripRepository {
         if (!visibleHeader(header) || header?['ownerId'] != uid) return null;
         final itinerary = await pilotDocument(
           'tripPlan',
-          plan(id).get(server).timeout(_readDeadline),
+          plan(id).get(server).timeout(serverReadDeadline),
         );
         if (itinerary.metadata.isFromCache ||
             itinerary.metadata.hasPendingWrites) {
@@ -286,7 +286,7 @@ class FirestoreTrips implements TripRepository {
         if (header!['planRevision'] == details['revision']) {
           final latest = await pilotDocument(
             'tripMetaRecheck',
-            meta(id).get(server).timeout(_readDeadline),
+            meta(id).get(server).timeout(serverReadDeadline),
           );
           if (latest.metadata.isFromCache || latest.metadata.hasPendingWrites) {
             continue;

@@ -19,7 +19,7 @@ const restSources = {
   'firebase/b13e/accounting.mjs':'10e107646d6c0642ea0b645d7bbc5b098f82bcb2f6982dc3e6fb84bdf67e5179',
 };
 
-export async function reviewedRestEvidence({day, artifactHashes, webOptionsSha256, flutterBuildSha256}) {
+export async function reviewedRestEvidence({day, artifactHashes, webOptionsSha256}) {
   const verified = async (file,digest) => {
     const data = await readFile(file).catch(() => { throw new GateError('B13G_STANDALONE_REST_EVIDENCE_MISSING'); });
     requireCheck(sha256(data) === digest,'B13G_STANDALONE_REST_EVIDENCE_DRIFT');
@@ -33,7 +33,7 @@ export async function reviewedRestEvidence({day, artifactHashes, webOptionsSha25
   requireCheck(approval.runId === runId && approval.reviewedCommit === commit && approval.day === day &&
     approval.datasetSha256 === datasetHash(day) && approval.decision === 'OWNER_APPROVED_ONE_PILOT' &&
     approval.approvalScopes['rest-smoke'] === true && journal.authorization.approvalHash === sha256(JSON.stringify(approval)) &&
-    approval.webOptionsSha256 === webOptionsSha256 && approval.flutterBuildSha256 === flutterBuildSha256 &&
+    approval.webOptionsSha256 === webOptionsSha256 &&
     isDeepStrictEqual(approval.artifactHashes,artifactHashes) && isDeepStrictEqual(approval.target,target) &&
     isDeepStrictEqual(approval.deployedRules,deployed) && isDeepStrictEqual(approval.readyIndexes,indexNames),
   'B13G_STANDALONE_REST_ARTIFACT_DRIFT');
@@ -52,6 +52,7 @@ export async function reviewedRestEvidence({day, artifactHashes, webOptionsSha25
     postflight.inventory.allDescendantsChecked === true && postflight.inventory.anyDocument === false && postflight.inventory.rootCount === 0,
   'B13G_STANDALONE_REST_RESULT_UNVERIFIED');
   return {result:'VERIFIED_REST_R1_R5',runId,commit,day,datasetSha256:approval.datasetSha256,
-    target,rules:deployed,indexes:indexNames,artifactHashes,webOptionsSha256, flutterBuildSha256,
+    target,rules:deployed,indexes:indexNames,artifactHashes,webOptionsSha256,
+    historicalFlutterBuildSha256:approval.flutterBuildSha256,
     receipts:Object.fromEntries(receipts.map(([name,file,sha256])=>[name,{file,sha256}])), restSources};
 }
