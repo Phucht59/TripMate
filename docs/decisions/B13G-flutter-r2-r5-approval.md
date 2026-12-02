@@ -1,6 +1,8 @@
 # B13G · Approval riêng cho Flutter R2–R5
 
-`bounded-flutter-r2-r5-rest-evidence/v1` áp dụng cho một lượt trên `tripmate-518b6` với một trip synthetic. Hồ sơ gắn SHA-256 của REST R1–R5 và cleanup từ `b13g-r1-20261202T044242Z-2dae64`, cùng Flutter R1.01–R1.12 và cleanup từ `b13g-solo-r1-20261202T0633Z-ee9964`. Runner đối chiếu build Flutter đã đạt R1, fixture cùng ngày UTC, Web options, Rules, indexes và artifact B13C. Approval mới gắn riêng commit và hash của runner hiện tại. Mọi scope mặc định tắt và hồ sơ chờ Owner duyệt.
+`bounded-flutter-r2-r5-rest-evidence/v2` áp dụng cho một lượt trên `tripmate-518b6` với một trip synthetic. Hồ sơ gắn SHA-256 của REST R1–R5 và cleanup từ `b13g-r1-20261202T044242Z-2dae64`, cùng Flutter R1.01–R1.12 và cleanup từ `b13g-solo-r1-20261202T0633Z-ee9964`. Runner đối chiếu fixture cùng ngày UTC, Web options, Rules, indexes và artifact B13C. Receipt R1 giữ hash build đã chạy khi đó. Approval v2 gắn riêng hash build Flutter hiện tại, commit và hash runner. Build mới phải đạt R1.01–R1.12 trong chính lượt chạy trước sửa đổi R2. Mọi scope mặc định tắt và hồ sơ chờ Owner duyệt.
+
+Run `b13g-solo-r2-r5-20261202T0653Z-e9b8f8` ghi timeout của query `sharedTripIndex` ở 3.007 ms và gateway nhận `CURRENT` ở 3.179 ms. Query nay dùng chung deadline đọc server 5 giây với projection và trip. Regression giữ frame document đến trước rồi trì hoãn riêng `CURRENT` cho từng lượt đọc index và projection. Mỗi lượt phải nhận snapshot server trước khi R1 hoàn tất.
 
 Lượt chạy seed lại revision 1 theo manifest đã duyệt. Runner xác nhận dữ liệu gốc trên các phiên trình duyệt mới trước khi sửa từ R2. REST A giữ nguyên receipt cũ. Lượt R2–R5 kiểm tra mất phản hồi, replay receipt, conflict/reapply, đối soát sau restart, grant thu hồi, projection vắng hoặc cũ, sai tài khoản và đóng admission.
 

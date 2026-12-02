@@ -10,7 +10,7 @@ import { operatorControlCaps } from '../b13f/operator-adapter.mjs';
 
 export const exceptionPolicy = 'bounded-pilot-exception/v1';
 export const standalonePolicy = 'bounded-r1-rest-evidence/v2';
-export const followupPolicy = 'bounded-flutter-r2-r5-rest-evidence/v1';
+export const followupPolicy = 'bounded-flutter-r2-r5-rest-evidence/v2';
 export const fullFlutter = 'R1_R5';
 export const diagnosticFlutter = 'R1_DIAGNOSTIC_ONLY';
 export const followupFlutter = 'R2_R5';
@@ -23,7 +23,7 @@ export function requireFlutterAction(approval, phase, action) {
 }
 const schema = 'tripmate.b13g.gate-b.bounded-pilot/v1';
 const standaloneSchema = 'tripmate.b13g.gate-b.standalone-r1/v2';
-const followupSchema = 'tripmate.b13g.gate-b.standalone-r2-r5/v1';
+const followupSchema = 'tripmate.b13g.gate-b.standalone-r2-r5/v2';
 const standaloneModes = new Map([
   [standalonePolicy,{schema:standaloneSchema,scenario:diagnosticFlutter}],
   [followupPolicy,{schema:followupSchema,scenario:followupFlutter}],
@@ -109,7 +109,7 @@ export function validateBoundedPilot(input) {
   }
   if (mode?.scenario === followupFlutter) {
     requireCheck(flutterR1Evidence?.result === 'VERIFIED_LIVE_FLUTTER_R1' &&
-      flutterR1Evidence.day === approval.day && flutterR1Evidence.flutterBuildSha256 === input.flutterBuildSha256 &&
+      flutterR1Evidence.day === approval.day && /^[0-9a-f]{64}$/.test(flutterR1Evidence.historicalFlutterBuildSha256 ?? '') &&
       flutterR1Evidence.restEvidenceSha256 === approval.restEvidenceSha256 &&
       approval.flutterR1EvidenceSha256 === sha256(JSON.stringify(flutterR1Evidence)), 'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED');
   }

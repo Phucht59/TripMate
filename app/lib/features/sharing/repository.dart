@@ -78,7 +78,9 @@ class FirestoreSharing implements ShareRepository {
     }
     final pointers = await pilotQuery(
       'sharedList',
-      query.get(FirestoreTrips.server).timeout(const Duration(seconds: 3)),
+      query
+          .get(FirestoreTrips.server)
+          .timeout(FirestoreTrips.serverReadDeadline),
     );
     if (pointers.metadata.isFromCache || pointers.metadata.hasPendingWrites) {
       throw StateError('Sharing requires a current server response');

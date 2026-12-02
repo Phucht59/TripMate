@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { accounts, paths, project } from '../b13c/pilot.mjs';
+import { accounts, name, paths, project } from '../b13c/pilot.mjs';
 import { loadArtifacts } from '../b13d/gate-a.mjs';
 import { withOperatorJournal } from '../b13e/operator-store.mjs';
 import { diagnosticCaps, diagnosticFlutter, flutterArtifact, followupFlutter, validateBoundedPilot } from '../b13g/contract.mjs';
@@ -16,7 +16,7 @@ import { liveGateway, liveOrigins } from '../b13g/live-transport.mjs';
 import { executePhase } from '../b13g/pilot.mjs';
 import { runBrowserPilot } from './browser/shared-rename.mjs';
 import { mockApproval, mockControl, session, web } from './b13g-fixture.mjs';
-import { delayProjectionCurrent } from './b13g-late-current.mjs';
+import { delayCurrent } from './b13g-late-current.mjs';
 
 assert.equal(process.env.TRIPMATE_RUN_KIND,'b13g-mock');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
@@ -32,12 +32,34 @@ function emulatorUrl(url) {
   return new URL('/' + url.hostname + url.pathname + url.search,auth);
 }
 
+function assertLateViewerCurrent(receipt, collection, area, late) {
+  assert.equal(late.wasInjected(),true);
+  const trace = receipt.transportDiagnostics.trace.filter(row=>row.context==='viewer');
+  const watch = trace.find(row=>row.type==='addTarget' && row.collection===collection);
+  assert.ok(watch, `Viewer ${collection} addTarget`);
+  const matches = row => row.session===watch.session && row.targets?.includes(watch.target);
+  const document = trace.find(row=>matches(row) && row.type==='documentChange');
+  const current = trace.find(row=>matches(row) && row.type==='targetChange' && row.change==='CURRENT');
+  assert.ok(document && current && document.ms < current.ms && current.ms-watch.ms >= late.delayMs,
+    `Viewer ${collection} document was delivered before the late CURRENT`);
+  const viewer = receipt.diagnostics.events.filter(row=>row.role==='viewer' && row.area===area);
+  const started = viewer.find(row=>row.state==='listen');
+  const confirmed = viewer.find(row=>row.state==='snapshot');
+  assert.ok(started && confirmed && confirmed.ms-started.ms>=late.delayMs);
+  assert.equal(confirmed.fromCache,false);
+  assert.equal(confirmed.hasPendingWrites,false);
+  return confirmed;
+}
+
 test('sequenced and standalone Flutter use the guarded operator and compiled Flutter on Emulator', {timeout:240_000}, async () => {
   const bundle = loadArtifacts();
   const env = await initializeTestEnvironment({projectId:project,firestore:{host:'127.0.0.1',port:8080,
     rules:await readFile(new URL('../b13c/firestore.rules',import.meta.url),'utf8')}});
   const build = await flutterArtifact(fileURLToPath(new URL('../../app/build/b13g-mock-sandbox/',import.meta.url)));
-  let clock = Date.now();
+  const approvalClock = new Date();
+  // Keep the simulated windows on the fixture's UTC day near Pacific midnight.
+  if (approvalClock.getUTCHours() >= 5 && approvalClock.getUTCHours() < 8) approvalClock.setUTCHours(12,0,0,0);
+  let clock = approvalClock.valueOf();
   const now = () => clock;
   const approvalContext = mockApproval(bundle,now(),build.hash);
   const control = mockControl(bundle,accounts);
@@ -136,32 +158,21 @@ test('sequenced and standalone Flutter use the guarded operator and compiled Flu
     const diagnostic = mockApproval(bundle,now(),build.hash,diagnosticFlutter);
     await phase('rest',diagnostic,'r1');
     clock = Date.parse(diagnostic.approval.windowUtc.resetBy)+1000;
-    await phase('flutter',diagnostic,'r1',{diagnostic:true});
+    const lateIndex = delayCurrent(dial,add=>add.query?.parent===name(`users/${accounts.viewer.uid}`) &&
+      add.query.structuredQuery?.from?.[0]?.collectionId==='sharedTripIndex');
+    await phase('flutter',diagnostic,'r1',{diagnostic:true,dialForPhase:lateIndex.dial});
     const limited = JSON.parse(await readFile(join(output,'r1-flutter','receipt.json'),'utf8'));
+    assert.equal(assertLateViewerCurrent(limited,'sharedTripIndex','sharedList',lateIndex).count,1);
     assert.equal(limited.scope,diagnosticFlutter);
     assert.deepEqual(limited.diagnostics.checkpoints.map(row=>row.id),r1);
     assert.equal(limited.controls.writes,0);
     assert.ok(limited.controls.httpAdmitted<=diagnosticCaps.requests);
     clock += 60_000;
     const standalone = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standalone:true});
-    const late = delayProjectionCurrent(dial);
+    const late = delayCurrent(dial,add=>add.documents?.documents?.[0]===name(paths.projection));
     await phase('flutter',standalone,'standalone',{diagnostic:true,dialForPhase:late.dial});
     const solo = JSON.parse(await readFile(join(output,'standalone-flutter','receipt.json'),'utf8'));
-    assert.equal(late.wasInjected(),true);
-    const trace = solo.transportDiagnostics.trace.filter(row=>row.context==='viewer');
-    const watch = trace.find(row=>row.type==='addTarget' && row.collection==='tripShareViews');
-    assert.ok(watch, 'Viewer projection addTarget');
-    const matches = row => row.session===watch.session && row.targets?.includes(watch.target);
-    const document = trace.find(row=>matches(row) && row.type==='documentChange');
-    const current = trace.find(row=>matches(row) && row.type==='targetChange' && row.change==='CURRENT');
-    assert.ok(document && current && document.ms < current.ms && current.ms-watch.ms >= late.delayMs,
-      'Viewer projection document was delivered before the late CURRENT');
-    const viewerProjection = solo.diagnostics.events.filter(row=>row.role==='viewer' && row.area==='sharedListProjection');
-    const started = viewerProjection.find(row=>row.state==='listen');
-    const confirmed = viewerProjection.find(row=>row.state==='snapshot');
-    assert.ok(confirmed && confirmed.ms-started.ms>=late.delayMs && confirmed.revision===1);
-    assert.equal(confirmed.fromCache,false);
-    assert.equal(confirmed.hasPendingWrites,false);
+    assert.equal(assertLateViewerCurrent(solo,'tripShareViews','sharedListProjection',late).revision,1);
     assert.equal(solo.scope,diagnosticFlutter);
     assert.deepEqual(solo.diagnostics.checkpoints.map(row=>row.id),r1);
     assert.equal(solo.controls.writes,0);

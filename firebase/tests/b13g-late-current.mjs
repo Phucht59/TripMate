@@ -1,12 +1,11 @@
 import { performance } from 'node:perf_hooks';
 import { Transform } from 'node:stream';
 import { setTimeout as wait } from 'node:timers/promises';
-import { name, paths } from '../b13c/pilot.mjs';
 import { frameReader, listenPath } from '../b13f/webchannel.mjs';
 
-// Hold the first Viewer projection CURRENT in the local Emulator backchannel.
+// Hold CURRENT for the first matching target in the local Emulator backchannel.
 // Preserve the preceding document frame so the SDK still has to wait for server confirmation.
-export function delayProjectionCurrent(dial) {
+export function delayCurrent(dial, matchesTarget) {
   let target;
   let injected = false;
   const delayMs = 3200;
@@ -57,7 +56,7 @@ export function delayProjectionCurrent(dial) {
           for (const [field,value] of new URLSearchParams(body?.toString('utf8'))) {
             if (!/^req\d+___data__$/.test(field)) continue;
             const add=JSON.parse(value).addTarget;
-            if (add?.documents?.documents?.[0] === name(paths.projection)) {
+            if (add && matchesTarget(add)) {
               target={sid,id:add.targetId,releaseAt:performance.now()+delayMs};
               break;
             }

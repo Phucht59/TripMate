@@ -162,11 +162,14 @@ test('standalone R2–R5 binds a separate approval to both earlier live passes a
   assert.throws(()=>validatePhase(grant,'flutter','revoke',grant.window.flutterExpiry,{}),{code:'PHASE_OR_CLEANUP_EXPIRED'});
   assert.doesNotThrow(()=>validatePhase(grant,'flutter','cleanup',grant.window.flutterExpiry,{}));
   assert.throws(()=>validate({approval:{...input.approval,decision:'PENDING_OWNER_APPROVAL'}}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
+  assert.throws(()=>validate({approval:{...input.approval,approvedPolicy:'bounded-flutter-r2-r5-rest-evidence/v1',
+    schema:'tripmate.b13g.gate-b.standalone-r2-r5/v1'}}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
   assert.throws(()=>validate({approval:{...input.approval,flutterScenario:diagnosticFlutter}}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
   assert.throws(()=>validate({restEvidence:undefined}),{code:'B13G_STANDALONE_REST_EVIDENCE_REQUIRED'});
   assert.throws(()=>validate({flutterR1Evidence:{...input.flutterR1Evidence,result:'STOPPED'}}),{code:'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED'});
   assert.throws(()=>validate({flutterR1Evidence:{...input.flutterR1Evidence,runId:'other'}}),{code:'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED'});
-  assert.throws(()=>validate({flutterBuildSha256:'e'.repeat(64)}),{code:'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED'});
+  assert.notEqual(input.approval.flutterBuildSha256,input.flutterR1Evidence.historicalFlutterBuildSha256);
+  assert.throws(()=>validate({flutterBuildSha256:'e'.repeat(64)}),{code:'GATE_B_ARTIFACT_DRIFT'});
   assert.throws(()=>validate({approval:{...input.approval,approvalScopes:{...input.approval.approvalScopes,'rest-smoke':true}}}),
     {code:'GATE_B_SCOPE_OR_POLICY_MISMATCH'});
   const resources=resourceEnvelopeFor(followupFlutter,true);

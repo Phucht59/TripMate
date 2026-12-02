@@ -191,7 +191,7 @@ async function main() {
   const restEvidence = standalone ? await reviewedRestEvidence({day,artifactHashes:bundle.hashes,webOptionsSha256}) : undefined;
   const restEvidenceSha256 = restEvidence ? sha256(JSON.stringify(restEvidence)) : null;
   const flutterR1Evidence = flutterScenario === followupFlutter ? await reviewedFlutterR1Evidence({day,artifactHashes:bundle.hashes,
-    webOptionsSha256,flutterBuildSha256:build.hash,restEvidenceSha256}) : undefined;
+    webOptionsSha256,restEvidenceSha256}) : undefined;
   const priorEvidence = await readFile(evidenceBasis.reference).catch(() => { throw new GateError('B13G_D09_RECEIPT_REQUIRED'); });
   requireCheck(sha256(priorEvidence) === evidenceBasis.sourceSha256, 'B13G_D09_RECEIPT_DRIFT');
   const diagnostics = JSON.parse(priorEvidence).providerDiagnostics;

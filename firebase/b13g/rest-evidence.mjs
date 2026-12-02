@@ -60,7 +60,7 @@ export async function reviewedRestEvidence({day, artifactHashes, webOptionsSha25
     receipts:Object.fromEntries(receipts.map(([name,file,sha256])=>[name,{file,sha256}])), restSources};
 }
 
-export async function reviewedFlutterR1Evidence({day, artifactHashes, webOptionsSha256, flutterBuildSha256, restEvidenceSha256}) {
+export async function reviewedFlutterR1Evidence({day, artifactHashes, webOptionsSha256, restEvidenceSha256}) {
   const runId = 'b13g-solo-r1-20261202T0633Z-ee9964';
   const root = '.local/b13g-runs/' + runId;
   const files = [
@@ -75,7 +75,7 @@ export async function reviewedFlutterR1Evidence({day, artifactHashes, webOptions
   requireCheck(approval.runId === runId && approval.day === day && approval.datasetSha256 === datasetHash(day) &&
     approval.approvedPolicy === standalonePolicy && approval.decision === 'OWNER_APPROVED_ONE_PILOT' &&
     approval.approvalScopes['flutter-smoke'] === true && approval.approvalScopes['rest-smoke'] === false &&
-    approval.restEvidenceSha256 === restEvidenceSha256 && approval.flutterBuildSha256 === flutterBuildSha256 &&
+    approval.restEvidenceSha256 === restEvidenceSha256 && /^[0-9a-f]{64}$/.test(approval.flutterBuildSha256 ?? '') &&
     approval.webOptionsSha256 === webOptionsSha256 && isDeepStrictEqual(approval.artifactHashes,artifactHashes) &&
     isDeepStrictEqual(approval.target,target) && isDeepStrictEqual(approval.deployedRules,deployed) &&
     isDeepStrictEqual(approval.readyIndexes,indexNames) &&
@@ -88,6 +88,7 @@ export async function reviewedFlutterR1Evidence({day, artifactHashes, webOptions
     postflight.admissionAbsent === true && postflight.anonymousDenied === true &&
     postflight.inventory.allDescendantsChecked === true && postflight.inventory.anyDocument === false,
   'B13G_LIVE_FLUTTER_R1_RESULT_UNVERIFIED');
-  return {result:'VERIFIED_LIVE_FLUTTER_R1',runId,commit:approval.reviewedCommit,day,flutterBuildSha256,restEvidenceSha256,
+  return {result:'VERIFIED_LIVE_FLUTTER_R1',runId,commit:approval.reviewedCommit,day,
+    historicalFlutterBuildSha256:approval.flutterBuildSha256,restEvidenceSha256,
     receipts:Object.fromEntries(files.map(([key,file,sha256])=>[key,{file,sha256}]))};
 }
