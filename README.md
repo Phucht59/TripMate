@@ -15,6 +15,10 @@ Lệnh mở Auth và Firestore Emulator, nạp dữ liệu mẫu rồi mở Chro
 
 Nếu thiếu SDK hoặc dependencies, cần chạy Android, hoặc muốn giữ emulator qua nhiều lần mở ứng dụng, xem [hướng dẫn phát triển local](docs/development.md).
 
+## Pilot iPhone B14
+
+Build B14 chạy local qua HTTPS để thử Today, Trips và cold launch offline trên iPhone với dữ liệu synthetic. [Hướng dẫn pilot iPhone](docs/decisions/B14-iphone-pwa-local.md)
+
 ## Catalog Singapore
 
 Nạp SDK cục bộ trước, rồi chạy hai lệnh từ thư mục gốc. Lệnh đầu tải bản GeoJSON chính thức trong giới hạn dung lượng và chỉ lưu các trường đã duyệt. Lệnh thứ hai kiểm tra rồi xuất bản catalog vào staging cục bộ.

@@ -181,6 +181,19 @@ class _Page extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final repo = ref.watch(discoveryProvider);
     final offline = ref.watch(preparedAccessProvider)?.offline == true;
+    final localPwa = ref.watch(localPwaProvider);
+    if (localPwa && (index == 1 || index == 3)) {
+      return PageFrame(
+        children: [
+          Text(names[index], style: Theme.of(context).textTheme.displaySmall),
+          const SizedBox(height: 12),
+          const StatePanel(
+            'Available in the online fixture',
+            message: 'The local demo trip and its place details are in Today and Trips.',
+          ),
+        ],
+      );
+    }
     if (offline && (index == 1 || index == 3)) {
       return PageFrame(
         children: [
@@ -252,6 +265,7 @@ class _Shell extends ConsumerWidget {
     final repo = ref.watch(discoveryProvider);
     final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
     final runtime = ref.watch(runtimeProvider);
+    final localPwa = ref.watch(localPwaProvider);
     final branch = TodayTabVisibility(
       index == 0,
       child: TripsVisibility(index == 2, child: navigation),
@@ -306,7 +320,17 @@ class _Shell extends ConsumerWidget {
                 ),
               ),
             ),
-          if (repo != null)
+          if (localPwa)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.only(right: 4),
+                child: Text(
+                  'Local only',
+                  style: TextStyle(color: Editorial.quiet),
+                ),
+              ),
+            ),
+          if (repo != null && !localPwa)
             IconButton(
               tooltip: 'Saved',
               onPressed: () => openSaved(context, repo),

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/runtime.dart';
 import '../discovery/repository.dart';
 import '../offline/status.dart';
 import '../trips/calendar.dart';
@@ -192,6 +193,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ref.listen(tripRefreshProvider, (_, _) => refresh());
     if (!visible) return const SizedBox.shrink();
     final prepared = ref.watch(preparedAccessProvider);
+    final localPwa = ref.watch(localPwaProvider);
     return FutureBuilder(
       future: request,
       builder: (context, snapshot) => PageFrame(
@@ -218,7 +220,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           syncStatus(snapshot.data),
           const SizedBox(height: 14),
           if (snapshot.connectionState != ConnectionState.done)
-            const StatePanel('Checking your confirmed trips…')
+            StatePanel(
+              localPwa
+                  ? 'Loading your local trip…'
+                  : 'Checking your confirmed trips…',
+            )
           else if (snapshot.requireData.hasError)
             _readError(snapshot.requireData.error!)
           else
@@ -229,6 +235,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   }
 
   Widget _readError(Object error) {
+    if (ref.read(localPwaProvider)) {
+      return StatePanel(
+        'Could not read the local trip',
+        action: OutlinedButton(onPressed: refresh, child: const Text('Retry')),
+      );
+    }
     if (tripSyncFailure(error) == TripSyncState.quota) {
       return const StatePanel(
         'Quota unavailable',
@@ -258,6 +270,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     PreparedAccess? prepared,
   ) {
     final offline = prepared?.offline == true;
+    final localPwa = ref.read(localPwaProvider);
     final plan = snapshot.selected;
     final choices = snapshot.choices;
     if (choices.isEmpty && widget.session.trip == null) {
@@ -469,7 +482,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         if (!offline && widget.trips is! FirestoreTrips) ...[
           const SizedBox(height: 4),
           Text(
-            'Confirmed revision ${trip.revision}',
+            '${localPwa ? 'Local' : 'Confirmed'} revision ${trip.revision}',
             style: const TextStyle(color: Editorial.quiet),
           ),
         ],
@@ -581,7 +594,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 ? (ref) => prepared!.resolve(plan.trip.id, ref)
                 : widget.discovery?.resolve,
             reviewDate,
-            prepared: prepared?.offline == true,
+            prepared: prepared?.offline == true || ref.read(localPwaProvider),
             key: ValueKey((request, plan.trip.id, plan.trip.revision, item.id)),
           ),
       ],

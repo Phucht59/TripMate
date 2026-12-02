@@ -23,32 +23,36 @@ class TravelActivityRow extends StatelessWidget {
   final DateTime? reviewDate;
 
   @override
-  Widget build(BuildContext context) => ExpansionTile(
-    tilePadding: EdgeInsets.zero,
-    childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
-    expandedCrossAxisAlignment: CrossAxisAlignment.start,
-    expandedAlignment: Alignment.centerLeft,
-    dense: true,
-    title: Text(item.title),
-    subtitle: Text(item.timeLabel(plan)),
-    children: [
-      if (item.unresolved(plan))
-        const Text('This timing cannot be placed on the dated itinerary.'),
-      Text(
-        item.duration == null
-            ? 'Duration unknown'
-            : 'Planned duration · ${item.duration} min',
-      ),
-      if (item.place case final id?)
-        if (resolve case final lookup?)
-          _TravelPlace(
-            () => lookup(ContentRef(ContentKind.place, id)),
-            reviewDate,
-            prepared,
-          )
-        else
-          const Text('Place details unavailable.'),
-    ],
+  Widget build(BuildContext context) => Semantics(
+    container: true,
+    child: ExpansionTile(
+      internalAddSemanticForOnTap: true,
+      tilePadding: EdgeInsets.zero,
+      childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
+      expandedCrossAxisAlignment: CrossAxisAlignment.start,
+      expandedAlignment: Alignment.centerLeft,
+      dense: true,
+      title: Text(item.title),
+      subtitle: Text(item.timeLabel(plan)),
+      children: [
+        if (item.unresolved(plan))
+          const Text('This timing cannot be placed on the dated itinerary.'),
+        Text(
+          item.duration == null
+              ? 'Duration unknown'
+              : 'Planned duration · ${item.duration} min',
+        ),
+        if (item.place case final id?)
+          if (resolve case final lookup?)
+            _TravelPlace(
+              () => lookup(ContentRef(ContentKind.place, id)),
+              reviewDate,
+              prepared,
+            )
+          else
+            const Text('Place details unavailable.'),
+      ],
+    ),
   );
 }
 

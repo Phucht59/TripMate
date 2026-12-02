@@ -265,19 +265,25 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
   Widget editStatus(TripPlan confirmed) {
     final found = outcome;
     final count = draft?.changes.length ?? 0;
+    final localPwa = ref.watch(localPwaProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (count > 0 || found != null)
+        if (localPwa || count > 0 || found != null)
           Wrap(
             spacing: 10,
             runSpacing: 6,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              Text('Confirmed revision ${confirmed.trip.revision}'),
+              Text(
+                '${localPwa ? 'Local' : 'Confirmed'} revision ${confirmed.trip.revision}',
+              ),
               if (count != 0)
                 Text('$count draft ${count == 1 ? 'change' : 'changes'}'),
-              if (saving) const Text('Confirming changes…'),
+              if (saving)
+                Text(
+                  localPwa ? 'Saving on this device…' : 'Confirming changes…',
+                ),
               if (pending != null && !saving)
                 OutlinedButton(
                   onPressed: saveEdit,
@@ -323,7 +329,8 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
             child: Semantics(
               liveRegion: true,
               child: Text(switch (found) {
-                'confirmed' => 'Changes saved.',
+                'confirmed' =>
+                  localPwa ? 'Saved on this device.' : 'Changes saved.',
                 'unknown' => 'Confirmation unavailable. Check the same submission before editing again.',
                 'conflict' => 'The trip changed elsewhere. Review the latest revision and choose changes to reapply.',
                 'reload-failed' =>

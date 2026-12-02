@@ -70,6 +70,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     ref.listen(tripRefreshProvider, (_, _) => refresh());
     final pending = ref.watch(pendingTripProvider);
     final offline = ref.watch(preparedAccessProvider)?.offline == true;
+    final localPwa = ref.watch(localPwaProvider);
     final sharing = ref.watch(sharingProvider);
     return PageFrame(
       children: [
@@ -83,7 +84,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
               key: const ValueKey('page-Trips'),
               style: Theme.of(context).textTheme.displaySmall,
             ),
-            if (!offline)
+            if (!offline && !localPwa)
               FilledButton.icon(
                 onPressed: () => openTripCreation(context, widget.repo),
                 icon: const Icon(Icons.add),
@@ -290,6 +291,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final prepared = ref.watch(preparedAccessProvider);
     final offline = prepared?.offline == true;
     final fixture = ref.watch(runtimeProvider)?.fixture ?? true;
+    final localPwa = ref.watch(localPwaProvider);
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
@@ -322,8 +324,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
           if (confirmed == null) return const StatePanel('Trip unavailable');
           final planning = ref.watch(tripEditsProvider) != null;
           final titleOnly =
+              localPwa ||
               ref.watch(runtimeProvider)?.environment ==
-              RuntimeEnvironment.cloudSandbox;
+                  RuntimeEnvironment.cloudSandbox;
           final canEdit =
               planning && !confirmed.trip.closed && pending == null && !saving;
           final canPlan = canEdit && !titleOnly;
@@ -377,6 +380,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       icon: const Icon(Icons.person_add_alt),
                     ),
                   if (!offline &&
+                      !localPwa &&
                       draft == null &&
                       pending == null &&
                       (!header.closed || fixture))

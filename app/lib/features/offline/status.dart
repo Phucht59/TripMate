@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/runtime.dart';
 import '../discovery/repository.dart';
 import '../trips/creation.dart';
 import 'authority.dart';
@@ -113,6 +114,7 @@ class _OfflineTripStatusState extends ConsumerState<OfflineTripStatus> {
 
   @override
   Widget build(BuildContext context) {
+    if (ref.watch(localPwaProvider)) return const Text('Stored on this device');
     final access = ref.watch(preparedAccessProvider);
     if (access == null) return const Text('Offline preparation unavailable');
     if (!identical(previous, access) || previousId != widget.tripId) {
