@@ -1,6 +1,8 @@
 # B13G — Hợp đồng phê duyệt một pilot giới hạn
 
-**Trạng thái `PENDING_OWNER_APPROVAL`. Gate B `BLOCKED`. D09 measurement `INCOMPLETE`.** Chính sách `bounded-pilot-exception/v1` là hợp đồng riêng cho đúng một lần pilot gồm hai lượt tuần tự. Owner cần xác nhận riêng trước khi dùng. Guard D09 tiêu chuẩn `verified-d09-headroom/v1` giữ nguyên.
+**Pilot B13G đã chốt, admission đóng, D09 measurement `INCOMPLETE`.** Hai receipt PASS từ REST A và Flutter độc lập đã được đối chiếu. [Hồ sơ chốt B13G](B13G-live-pilot-closeout.md)
+
+Chính sách `bounded-pilot-exception/v1` mô tả một lần pilot gồm hai lượt tuần tự. Mỗi lượt mới vẫn cần approval riêng của Owner. Guard D09 tiêu chuẩn `verified-d09-headroom/v1` giữ nguyên.
 
 ## Phạm vi Owner xác nhận
 
