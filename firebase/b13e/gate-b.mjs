@@ -20,8 +20,15 @@ const hashPattern = /^[0-9a-f]{64}$/;
 const reference = /^[A-Za-z0-9._-]{1,80}$/;
 const windowKeys = ['start', 'restExpiry', 'resetBy', 'flutterExpiry', 'cleanupBy'];
 const standaloneWindowKeys = ['start','flutterExpiry','cleanupBy'];
-const standaloneActions = new Set(['seed','activate-membership','open-admission','flutter-smoke','close-admission','cleanup']);
-export const standaloneApprovalScopes = Object.freeze(Object.fromEntries(scopes.map(action => [action,standaloneActions.has(action)])));
+const r1Actions = ['seed','activate-membership','open-admission','flutter-smoke','close-admission','cleanup'];
+const standaloneModes = Object.freeze({
+  R1_DIAGNOSTIC_ONLY:{actions:r1Actions, milliseconds:300_000},
+  R2_R5:{actions:[...r1Actions,'revoke','remove-projection','restore-stale-projection'], milliseconds:900_000},
+});
+export function standaloneApprovalScopes(scenario) {
+  requireCheck(Object.hasOwn(standaloneModes,scenario),'OUTSIDE_GATE_B_SCOPE');
+  return Object.fromEntries(scopes.map(action => [action,standaloneModes[scenario].actions.includes(action)]));
+}
 const utc = value => {
   if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(value)) return NaN;
   const date = new Date(value);
@@ -89,11 +96,12 @@ export function checkD09(evidence, window, now) {
 }
 
 export function validateApprovalEnvelope({approval, snapshot, webOptionsSha256, artifactHashes, flutterBuildSha256,
-  controlsSha256, now = Date.now(), standaloneR1 = false}) {
+  controlsSha256, now = Date.now(), standaloneFlutter}) {
   requireCheck(approval?.schema === schema && exactApprovalKeys(approval) &&
     [approval.ownerReference, approval.operatorReference, approval.runId].every(id => reference.test(id ?? '')),
   'GATE_B_APPROVAL_REQUIRED');
-  const expectedScopes = standaloneR1 ? standaloneApprovalScopes : Object.fromEntries(scopes.map(scope => [scope,true]));
+  const expectedScopes = standaloneFlutter ? standaloneApprovalScopes(standaloneFlutter) :
+    Object.fromEntries(scopes.map(scope => [scope,true]));
   requireCheck(isDeepStrictEqual(approval.approvalScopes,expectedScopes) &&
     approval.approvedPolicy === policy, 'GATE_B_SCOPE_OR_POLICY_MISMATCH');
   requireCheck(isDeepStrictEqual(approval.target, target) && approval.plan === 'Spark' && approval.review === review &&
@@ -104,10 +112,10 @@ export function validateApprovalEnvelope({approval, snapshot, webOptionsSha256, 
     hashPattern.test(webOptionsSha256 ?? '') && webOptionsSha256 === approval.webOptionsSha256 &&
     hashPattern.test(flutterBuildSha256 ?? '') && flutterBuildSha256 === approval.flutterBuildSha256 &&
     hashPattern.test(controlsSha256 ?? '') && controlsSha256 === approval.controlsSha256, 'GATE_B_ARTIFACT_DRIFT');
-  const keys = standaloneR1 ? standaloneWindowKeys : windowKeys;
+  const keys = standaloneFlutter ? standaloneWindowKeys : windowKeys;
   const window = Object.fromEntries(keys.map(key => [key, utc(approval.windowUtc?.[key])]));
   const {start, restExpiry, resetBy, flutterExpiry, cleanupBy} = window;
-  const phaseTimes = standaloneR1 ? start < flutterExpiry && flutterExpiry-start <= 300_000 :
+  const phaseTimes = standaloneFlutter ? start < flutterExpiry && flutterExpiry-start <= standaloneModes[standaloneFlutter].milliseconds :
     start < restExpiry && restExpiry - start <= 900_000 && resetBy - restExpiry >= 300_000 &&
     resetBy < flutterExpiry && flutterExpiry - resetBy <= 900_000;
   requireCheck(Object.keys(approval.windowUtc ?? {}).length === keys.length &&
@@ -119,12 +127,12 @@ export function validateApprovalEnvelope({approval, snapshot, webOptionsSha256, 
   const observed = Date.parse(snapshot.atUtc);
   requireCheck(observed <= now && now - observed < 120_000, 'GATE_B_PREFLIGHT_STALE');
   checkDeployment(snapshot);
-  return {window, runId:approval.runId, day:approval.day,...(standaloneR1 ? {standaloneR1:true} : {})};
+  return {window, runId:approval.runId, day:approval.day,...(standaloneFlutter ? {standaloneFlutter} : {})};
 }
 
 export function validateApproval(input) {
   const {approval, evidence, now = Date.now()} = input;
-  const grant = validateApprovalEnvelope({...input, now, standaloneR1:false});
+  const grant = validateApprovalEnvelope({...input, now, standaloneFlutter:undefined});
   requireCheck(evidence && approval.evidenceSha256 === sha256(JSON.stringify(evidence)), 'GATE_B_EVIDENCE_DRIFT');
   checkD09(evidence, grant.window, now);
   return grant;
@@ -136,14 +144,15 @@ function exactApprovalKeys(approval) {
 
 export function validatePhase(grant, phase, action, now, phaseRecord) {
   requireCheck(['rest','flutter'].includes(phase) && scopes.includes(action), 'OUTSIDE_GATE_B_SCOPE');
-  if (grant.standaloneR1) requireCheck(phase === 'flutter' && standaloneActions.has(action),'OUTSIDE_GATE_B_SCOPE');
+  const {standaloneFlutter} = grant;
+  if (standaloneFlutter) requireCheck(phase === 'flutter' && standaloneModes[standaloneFlutter]?.actions.includes(action),'OUTSIDE_GATE_B_SCOPE');
   const {start, restExpiry, resetBy, flutterExpiry, cleanupBy} = grant.window;
-  const floor = phase === 'rest' || grant.standaloneR1 ? start : resetBy;
+  const floor = phase === 'rest' || standaloneFlutter ? start : resetBy;
   const expiry = phase === 'rest' ? restExpiry : flutterExpiry;
   const deadline = phase === 'rest' ? resetBy : cleanupBy;
   requireCheck(now >= floor && now < (['close-admission', 'cleanup'].includes(action) ? deadline : expiry),
     'PHASE_OR_CLEANUP_EXPIRED');
-  requireCheck(phase === 'rest' || grant.standaloneR1 || phaseRecord?.restSmokeVerified === true && phaseRecord.restCleanupVerified === true,
+  requireCheck(phase === 'rest' || standaloneFlutter || phaseRecord?.restSmokeVerified === true && phaseRecord.restCleanupVerified === true,
     'REST_RESET_REQUIRED');
   requireCheck(!action.endsWith('-smoke') || action === `${phase}-smoke`, 'SMOKE_ORDER_MISMATCH');
   return {expiresAt:new Date(expiry), cleanupBy:new Date(deadline)};

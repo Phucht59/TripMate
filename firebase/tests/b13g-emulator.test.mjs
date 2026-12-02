@@ -9,7 +9,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { accounts, paths, project } from '../b13c/pilot.mjs';
 import { loadArtifacts } from '../b13d/gate-a.mjs';
 import { withOperatorJournal } from '../b13e/operator-store.mjs';
-import { diagnosticCaps, diagnosticFlutter, flutterArtifact, validateBoundedPilot } from '../b13g/contract.mjs';
+import { diagnosticCaps, diagnosticFlutter, flutterArtifact, followupFlutter, validateBoundedPilot } from '../b13g/contract.mjs';
 import { liveOperator } from '../b13g/live-operator.mjs';
 import { iamPolicyRead } from '../b13f/iam-policy.mjs';
 import { liveGateway, liveOrigins } from '../b13g/live-transport.mjs';
@@ -32,7 +32,7 @@ function emulatorUrl(url) {
   return new URL('/' + url.hostname + url.pathname + url.search,auth);
 }
 
-test('full, sequenced R1 and standalone R1 use the guarded operator and compiled Flutter on Emulator', {timeout:240_000}, async () => {
+test('sequenced and standalone Flutter use the guarded operator and compiled Flutter on Emulator', {timeout:240_000}, async () => {
   const bundle = loadArtifacts();
   const env = await initializeTestEnvironment({projectId:project,firestore:{host:'127.0.0.1',port:8080,
     rules:await readFile(new URL('../b13c/firestore.rules',import.meta.url),'utf8')}});
@@ -143,7 +143,7 @@ test('full, sequenced R1 and standalone R1 use the guarded operator and compiled
     assert.equal(limited.controls.writes,0);
     assert.ok(limited.controls.httpAdmitted<=diagnosticCaps.requests);
     clock += 60_000;
-    const standalone = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standaloneR1:true});
+    const standalone = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standalone:true});
     const late = delayProjectionCurrent(dial);
     await phase('flutter',standalone,'standalone',{diagnostic:true,dialForPhase:late.dial});
     const solo = JSON.parse(await readFile(join(output,'standalone-flutter','receipt.json'),'utf8'));
@@ -168,16 +168,27 @@ test('full, sequenced R1 and standalone R1 use the guarded operator and compiled
     assert.equal(solo.controls.deletes,0);
     clock += 60_000;
     let iamCalls=0;
-    const blocked = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standaloneR1:true});
+    const blocked = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standalone:true});
     await phase('flutter',blocked,'iam-cleanup',{diagnostic:true,stoppedBy:'IAM_POLICY_RETRY_EXHAUSTED',
       fetchForPhase:(raw,options)=>{
         const url=new URL(raw);
         if(url.href===iamPolicyRead && ++iamCalls>=2 && iamCalls<=4) return new Response(null,{status:503});
         return fetcher(raw,options);
       }});
+    clock += 60_000;
+    const followup = mockApproval(bundle,now(),build.hash,followupFlutter,{standalone:true});
+    await phase('flutter',followup,'standalone-r2-r5');
+    const continued = JSON.parse(await readFile(join(output,'standalone-r2-r5-flutter','receipt.json'),'utf8'));
+    assert.equal(continued.scope,followupFlutter);
+    assert.deepEqual(continued.revisions.map(row=>row.revision),[2,3,4,5]);
+    const r3 = continued.diagnostics.checkpoints.filter(row=>row.id.startsWith('R3.'));
+    assert.deepEqual(r3.map(row=>[row.id,row.result]),['R3.01','R3.02','R3.03','R3.04'].map(id=>[id,'PASS']));
+    assert.equal(r3[1].observed.revision,3);
+    assert.ok(r3.slice(2).every(row=>row.observed.route==='viewerItinerary' && row.observed.code==='permission-denied'));
     console.log(JSON.stringify({result:'B13G_MOCK_BOTH_PHASES_VERIFIED',cloudMutations:0,
       transportTargets:[...routed], operatorLedger:all,diagnosticResult:'R1_ONLY_NO_CLIENT_WRITES',
-      standaloneResult:'R1_WITH_BOUND_REST_EVIDENCE_VERIFIED',seededIamFailureCleanup:'EMPTY_AND_MARKER_ABSENT_VERIFIED'}));
+      standaloneResult:'R1_WITH_BOUND_REST_EVIDENCE_VERIFIED',seededIamFailureCleanup:'EMPTY_AND_MARKER_ABSENT_VERIFIED',
+      standaloneFollowup:'R2_R5_AND_CLEANUP_VERIFIED'}));
   } finally {
     await env.clearFirestore();
     await env.cleanup();

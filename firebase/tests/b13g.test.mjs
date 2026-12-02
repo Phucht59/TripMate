@@ -6,7 +6,7 @@ import { accounts, database, dataset, name, operatorPlan, paths, remove, sha256 
 import { loadArtifacts } from '../b13d/gate-a.mjs';
 import { validateApproval, validatePhase } from '../b13e/gate-b.mjs';
 import { prepareOperator } from '../b13e/operator.mjs';
-import { boundedTemplate, diagnosticFlutter, exceptionTerms, resourceEnvelope, resourceEnvelopeFor,
+import { boundedTemplate, diagnosticFlutter, exceptionTerms, followupFlutter, followupPolicy, resourceEnvelope, resourceEnvelopeFor,
   requireFlutterAction, validateBoundedPilot } from '../b13g/contract.mjs';
 import { checkManifest, liveOperator } from '../b13g/live-operator.mjs';
 import { liveGateway, strictHttps } from '../b13g/live-transport.mjs';
@@ -121,9 +121,9 @@ test('an IAM HTTP 200 with a changed Owner policy stops before write, with one p
 });
 
 test('standalone R1 requires signed exact evidence and rejects REST, unrelated mutations and drift',()=>{
-  const input=mockApproval(bundle,now,undefined,diagnosticFlutter,{standaloneR1:true});
+  const input=mockApproval(bundle,now,undefined,diagnosticFlutter,{standalone:true});
   const grant=validateBoundedPilot({...input,now});
-  assert.equal(grant.standaloneR1,true);
+  assert.equal(grant.standaloneFlutter,diagnosticFlutter);
   assert.notEqual(input.approval.flutterBuildSha256,input.restEvidence.historicalFlutterBuildSha256);
   assert.throws(()=>validateBoundedPilot({...input,flutterBuildSha256:'e'.repeat(64),now}),
     {code:'GATE_B_ARTIFACT_DRIFT'});
@@ -146,6 +146,34 @@ test('standalone R1 requires signed exact evidence and rejects REST, unrelated m
   changedScopes.approval.approvalScopes['rest-smoke']=true;
   assert.throws(()=>validateBoundedPilot({...changedScopes,now}),{code:'GATE_B_SCOPE_OR_POLICY_MISMATCH'});
   assert.equal(resourceEnvelopeFor(diagnosticFlutter,true).channels.rest,undefined);
+});
+
+test('standalone R2–R5 binds a separate approval to both earlier live passes and no REST phase',()=>{
+  const input=mockApproval(bundle,now,undefined,followupFlutter,{standalone:true});
+  const validate = overrides => validateBoundedPilot({...input,now,...overrides});
+  const grant=validate();
+  assert.equal(input.approval.approvedPolicy,followupPolicy);
+  assert.equal(grant.standaloneFlutter,followupFlutter);
+  for (const action of ['revoke','remove-projection','restore-stale-projection','close-admission','cleanup']) {
+    assert.doesNotThrow(()=>validatePhase(grant,'flutter',action,now,{}));
+  }
+  assert.throws(()=>validatePhase(grant,'rest','seed',now,{}),{code:'OUTSIDE_GATE_B_SCOPE'});
+  assert.throws(()=>validatePhase(grant,'flutter','rest-smoke',now,{}),{code:'OUTSIDE_GATE_B_SCOPE'});
+  assert.throws(()=>validatePhase(grant,'flutter','revoke',grant.window.flutterExpiry,{}),{code:'PHASE_OR_CLEANUP_EXPIRED'});
+  assert.doesNotThrow(()=>validatePhase(grant,'flutter','cleanup',grant.window.flutterExpiry,{}));
+  assert.throws(()=>validate({approval:{...input.approval,decision:'PENDING_OWNER_APPROVAL'}}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
+  assert.throws(()=>validate({approval:{...input.approval,flutterScenario:diagnosticFlutter}}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
+  assert.throws(()=>validate({restEvidence:undefined}),{code:'B13G_STANDALONE_REST_EVIDENCE_REQUIRED'});
+  assert.throws(()=>validate({flutterR1Evidence:{...input.flutterR1Evidence,result:'STOPPED'}}),{code:'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED'});
+  assert.throws(()=>validate({flutterR1Evidence:{...input.flutterR1Evidence,runId:'other'}}),{code:'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED'});
+  assert.throws(()=>validate({flutterBuildSha256:'e'.repeat(64)}),{code:'B13G_LIVE_FLUTTER_R1_EVIDENCE_REQUIRED'});
+  assert.throws(()=>validate({approval:{...input.approval,approvalScopes:{...input.approval.approvalScopes,'rest-smoke':true}}}),
+    {code:'GATE_B_SCOPE_OR_POLICY_MISMATCH'});
+  const resources=resourceEnvelopeFor(followupFlutter,true);
+  assert.equal(resources.channels.rest,undefined);
+  assert.deepEqual(resources.channels.flutter,resourceEnvelope.channels.flutter);
+  assert.equal(resources.aggregate.readsPerDay,3350);
+  assert.equal(resources.aggregate.writesPerDay,156);
 });
 
 const listen = new URL('https://firestore.googleapis.com'+listenPath);

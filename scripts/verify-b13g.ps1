@@ -66,6 +66,8 @@ try {
         fullBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'mock-flutter/receipt.json')).Hash.ToLowerInvariant();
         diagnosticBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'r1-flutter/receipt.json')).Hash.ToLowerInvariant();
         standaloneBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'standalone-flutter/receipt.json')).Hash.ToLowerInvariant();
+        standaloneFollowupBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'standalone-r2-r5-flutter/receipt.json')).Hash.ToLowerInvariant();
+        standaloneFollowupPhaseReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'standalone-r2-r5-flutter/phase-receipt.json')).Hash.ToLowerInvariant();
         iamFailureCleanupReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'iam-cleanup-flutter/phase-receipt.json')).Hash.ToLowerInvariant();
         toolchainLockSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $Root 'toolchain.lock.json')).Hash.ToLowerInvariant();
         gateB='BLOCKED'; cloudMutations=0; historicalAcceptanceNotRun=128

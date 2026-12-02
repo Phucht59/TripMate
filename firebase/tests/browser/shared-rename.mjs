@@ -16,6 +16,7 @@ import { accounts as pilotAccounts, dataset, project as pilotProject, review as 
 import { envelope } from '../../b13e/accounting.mjs';
 import { startGateway } from '../../b13f/gateway.mjs';
 import { listenPath } from '../../b13f/webchannel.mjs';
+import { followupFlutter } from '../../b13g/contract.mjs';
 import { liveOrigins, redirectFirebase } from '../../b13g/live-transport.mjs';
 import { browserDiagnostics, confirmedSnapshot } from './pilot-diagnostics.mjs';
 
@@ -51,17 +52,22 @@ const checkpoint = (id,expected,page,assertion,action) => {
 };
 const signal = (page, area, state) => live && diagnostics.wait(page, row => row.area === area && row.state === state);
 const snapshot = (page, area, revision) => live && diagnostics.wait(page, row => confirmedSnapshot(row,area,revision));
-const browser = await chromium.launch({
+const browserOptions = {
   executablePath: live?.chrome ?? process.env.CHROME_EXECUTABLE,
   args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'],
-});
+};
+const browser = await chromium.launch(browserOptions);
+let viewerBrowser;
 const gateway = live?.gateway ?? (b13f ? await startGateway({firestore:firestoreOrigin, auth:authOrigin}).catch(async error => {
   await browser.close();
   throw error;
 }) : null);
 
 async function newPage(width, owner = false, role = 'other') {
-  const context = await browser.newContext({viewport:{width, height:980}, serviceWorkers:'block'});
+  // The foreground Viewer runs on another device in the pilot model.
+  const instance = role === 'viewer' && b13c && !live?.diagnosticR1 ?
+    (viewerBrowser ??= await chromium.launch(browserOptions)) : browser;
+  const context = await instance.newContext({viewport:{width, height:980}, serviceWorkers:'block'});
   if (live) await context.addInitScript(redirectFirebase,{home,mount:gateway.mount,origins:liveOrigins,role,listenPath});
   const page = await context.newPage();
   diagnostics.attach(page,role);
@@ -477,10 +483,26 @@ async function scenario() {
       assert.equal(meta.revision,3);
       return meta;
     });
-    await checkpoint('R3.03','Revoked Viewer read denied',viewerPage,'server returns permission-denied',
-      () => assert.rejects(read(viewer.db,viewPath),{code:'permission-denied'}));
-    await checkpoint('R3.04','Old Viewer link denied',viewerPage,'visible: Shared access unavailable',
-      () => reopenDeniedView(viewerPage,viewerHash,'R3'));
+    const viewerDenialAfter = after => live && diagnostics.wait(viewerPage,row => row.ms > after &&
+      row.area === 'viewerProjection' && row.state === 'error' && row.code === 'permission-denied');
+    await checkpoint('R3.03','Viewer receives revocation on the open itinerary',viewerPage,
+      'refresh on the same link shows Shared access unavailable and server rejects projection',async () => {
+        assert.equal(new URL(viewerPage.url()).hash,viewerHash);
+        const after = diagnostics.summary().events.at(-1)?.ms ?? -1;
+        await viewerPage.bringToFront();
+        await press(viewerPage,/^(Refresh shared access|Check again)$/i);
+        await show(viewerPage,'Shared access unavailable');
+        assert.equal(new URL(viewerPage.url()).hash,viewerHash);
+        await assert.rejects(read(viewer.db,viewPath),{code:'permission-denied'});
+        return viewerDenialAfter(after);
+      });
+    await checkpoint('R3.04','Viewer reopens the old link and is denied',viewerPage,
+      'new navigation to the same link shows Shared access unavailable after server denial',async () => {
+        const after = diagnostics.summary().events.at(-1)?.ms ?? -1;
+        await reopenDeniedView(viewerPage,viewerHash,'R3');
+        assert.equal(new URL(viewerPage.url()).hash,viewerHash);
+        return viewerDenialAfter(after);
+      });
 
     console.log(stage = 'test operator removes the projection before R4');
     if (live) await live.operate('remove-projection');
@@ -537,6 +559,7 @@ async function scenario() {
     return {
       trip, view, revisions:[metaAt2, metaAt3, metaAt4, metaAt5]
         .map(meta => ({revision:meta.revision, operationId:meta.lastOperationId})),
+      ...(live?.flutterScenario === followupFlutter ? {scope:followupFlutter} : {}),
       viewer:'R2 unchanged apart from revision; R3 revoked; R4 projection absent; R5 stale projection denied',
       replay:'same receipt and revision; stale draft retained for selective reapply',
       revocation:live ? 'GUARDED_B13G_OPERATOR' : 'privileged loopback test setup (fixture worker stopped)',
@@ -593,7 +616,7 @@ try {
   }, null, 2) + '\n');
   throw error;
 } finally {
-  await browser.close();
+  await Promise.all([browser.close(),viewerBrowser?.close()]);
   await gateway?.close();
   await Promise.all(apps.map(deleteApp));
 }
