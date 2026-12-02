@@ -11,6 +11,7 @@ import '../features/sharing/viewer.dart';
 import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
+import 'account.dart';
 import 'design.dart';
 import 'pilot_diagnostics.dart';
 import 'runtime.dart';
@@ -282,6 +283,8 @@ class _Shell extends ConsumerWidget {
     final repo = ref.watch(discoveryProvider);
     final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
     final runtime = ref.watch(runtimeProvider);
+    final fixtureAccount =
+        runtime?.fixture == true && repo != null && onSignOut != null;
     final localPwa = ref.watch(localPwaProvider);
     final workspace = ref.watch(localWorkspaceProvider);
     final desktopWorkspace = workspace && wide && repo != null;
@@ -311,7 +314,13 @@ class _Shell extends ConsumerWidget {
                 ],
               ),
               actions: [
-                if (onSignOut != null)
+                if (fixtureAccount)
+                  IconButton(
+                    tooltip: 'Account',
+                    onPressed: () => openAccount(context, repo, onSignOut!),
+                    icon: const Icon(Icons.account_circle_outlined),
+                  )
+                else if (onSignOut != null)
                   IconButton(
                     tooltip: 'Privacy & Data',
                     onPressed: () => openPrivacy(context, repo?.profileId),
@@ -367,7 +376,7 @@ class _Shell extends ConsumerWidget {
                     onPressed: () => openSaved(context, repo),
                     icon: const Icon(Icons.bookmark_outline),
                   ),
-                if (onSignOut != null)
+                if (onSignOut != null && !fixtureAccount)
                   IconButton(
                     tooltip: 'Sign out',
                     onPressed: onSignOut,

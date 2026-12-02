@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'design.dart';
@@ -56,13 +57,14 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   PreparedAccess? access;
   Timer? expiration;
   StreamSubscription<User?>? pilotAuth;
+  StreamSubscription<User?>? fixtureAuth;
   bool storageBlocked = false;
   final email = TextEditingController();
   final password = TextEditingController();
   late String message = loginPrompt;
   bool get fixture => widget.runtime.fixture;
   String get loginPrompt => fixture
-      ? 'Select a seeded fictional account.'
+      ? 'Choose a fictional account to open its trips and profile.'
       : 'Sign in with an admitted synthetic identity.';
   bool busy = false;
 
@@ -76,6 +78,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   void dispose() {
     expiration?.cancel();
     unawaited(pilotAuth?.cancel());
+    unawaited(fixtureAuth?.cancel());
     email.dispose();
     password.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -90,6 +93,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   }
 
   Future<void> signIn(Credentials credentials) async {
+    if (busy) return;
     pilotTrace('gate', 'checking');
     setState(() {
       busy = true;
@@ -182,6 +186,9 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         }
       }
       if (!mounted) return;
+      if (auth.currentUser?.uid != user.uid) {
+        throw StateError('Session ended during sign-in');
+      }
       pilotTrace('gate', 'admitted');
       newTrips.journal?.reconcileAfterSignIn();
       setState(() {
@@ -195,6 +202,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         access = prepared;
         busy = false;
       });
+      if (fixture) watchFixtureAccount(auth, newTrips);
     } catch (error) {
       pilotTrace('gate', 'rejected', error: error);
       if (mounted) password.clear();
@@ -206,15 +214,33 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
       if (mounted) {
         setState(() {
           busy = false;
-          message =
-              error is FirebaseException && error.code == 'resource-exhausted'
-              ? 'Quota unavailable. Try again after service access resets.'
-              : fixture
-              ? 'Access unavailable. Seed the demo and check membership/emulator.'
-              : 'Sandbox access unavailable. Check connection and membership.';
+          message = switch (error) {
+            FirebaseException(code: 'resource-exhausted') =>
+              'Quota unavailable. Try again after service access resets.',
+            FirebaseException(code: 'permission-denied') when fixture =>
+              'This account is not an enabled sandbox member.',
+            TimeoutException() ||
+            FirebaseException(
+              code: 'network-request-failed' || 'unavailable',
+            ) when fixture => 'The local sandbox is unreachable. Check the Emulator and try again.',
+            _ when fixture => 'Demo sign-in failed. Check that the fictional accounts were seeded.',
+            _ => 'Sandbox access unavailable. Check connection and membership.',
+          };
         });
       }
     }
+  }
+
+  void watchFixtureAccount(FirebaseAuth auth, FirestoreTrips session) {
+    void endSession() {
+      if (mounted && identical(trips, session)) {
+        unawaited(signOut(sessionEnded: true));
+      }
+    }
+
+    fixtureAuth = auth.authStateChanges().listen((user) {
+      if (user?.uid != session.uid) endSession();
+    }, onError: (Object _) => endSession());
   }
 
   Future<void> unlockDownloads() async {
@@ -297,8 +323,13 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
     });
   }
 
-  Future<void> signOut() async {
+  Future<void> signOut({bool sessionEnded = false}) async {
+    if (busy) return;
     expiration?.cancel();
+    if (fixture) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      TextInput.finishAutofillContext(shouldSave: false);
+    }
     setState(() {
       discovery = null;
       trips = null;
@@ -306,6 +337,13 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
       busy = true;
       message = 'Ending session…';
     });
+    final subscription = fixtureAuth;
+    fixtureAuth = null;
+    try {
+      await subscription?.cancel();
+    } catch (_) {
+      // The shell is already closed and late events cannot match it.
+    }
     try {
       await widget.downloads?.signOut();
     } catch (_) {
@@ -322,6 +360,8 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         busy = false;
         message = storageBlocked
             ? 'Signed out. Prepared storage is unavailable.'
+            : sessionEnded
+            ? 'Your session ended. Choose an account to sign in again.'
             : loginPrompt;
       });
     }
@@ -392,7 +432,17 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(message, textAlign: TextAlign.center),
+                    if (fixture) ...[
+                      Text(
+                        'Sandbox sign-in',
+                        style: Theme.of(context).textTheme.headlineLarge,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Semantics(
+                      liveRegion: true,
+                      child: Text(message, textAlign: TextAlign.center),
+                    ),
                     const SizedBox(height: 16),
                     if (widget.downloads != null && !storageBlocked)
                       FilledButton.icon(

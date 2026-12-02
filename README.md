@@ -13,6 +13,8 @@ if (Test-Path .\.local\activate.ps1) { . .\.local\activate.ps1 }
 
 Lệnh mở Auth và Firestore Emulator, nạp dữ liệu mẫu rồi mở Chrome tại `http://127.0.0.1:7357`. Chọn **Fixture owner** để thử workspace chuyến đi, **Fixture member** cho tài khoản `@theo`, **Fixture other** cho tài khoản `@jun` hoặc **Fixture outsider** để kiểm tra màn hình từ chối. Gõ `q` trong terminal Flutter để kết thúc phiên. Dữ liệu tạo trong phiên emulator là tạm thời.
 
+Trong phiên sandbox, mở **Account** để xem hồ sơ, vào **Community profile**, mở **Privacy & Data** hoặc chọn **Sign out and switch**. [Phạm vi và kiểm thử B17](docs/decisions/B17-sandbox-accounts.md)
+
 Nếu thiếu SDK hoặc dependencies, cần chạy Android, hoặc muốn giữ emulator qua nhiều lần mở ứng dụng, xem [hướng dẫn phát triển local](docs/development.md).
 
 ## B16 local trên web và iPhone

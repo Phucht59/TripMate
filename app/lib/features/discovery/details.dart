@@ -141,7 +141,7 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
                 const Text('Fictional sandbox post'),
               TextButton(
                 onPressed: () =>
-                    _openProfile(context, widget.repo, card.authorId),
+                    openProfile(context, widget.repo, card.authorId),
                 child: Text(result.author!['name'] as String),
               ),
               Text(

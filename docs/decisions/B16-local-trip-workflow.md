@@ -96,4 +96,4 @@ Tái dùng `acquire_b11.py`, `publish_b11.py` và quyền `durable-v1` của B11
 3. Chọn ngày hoặc **Unscheduled**, bấm **Apply to draft**, rồi **Save changes**. Sửa tên hoặc giờ từ menu hoạt động. Đợi **Saved on this device** rồi mở **Today** và chọn đúng Trip.
 4. Đóng app, tắt cả mạng và Wi-Fi, mở lại từ Home Screen. Kiểm tra hoạt động, ngày đã chọn và địa chỉ lịch sử. Với bài portable thật, tắt laptop trước khi mở lại. Ghi phiên bản iOS, Safari hay Home Screen, URL và từng bước thực tế.
 
-Build B16 trên iPhone thật và kiểm tra bàn phím Safari vẫn `NOT_RUN` đến khi thao tác trực tiếp trên máy đó. Nếu Wi-Fi đổi IP, origin cũ giữ vùng lưu trữ riêng. Dữ liệu không tự chuyển sang URL của IP mới.
+Ngày 02/12/2026, Owner xác nhận trên chat rằng B16 trên iPhone đã ổn, duyệt B16 và yêu cầu triển khai bước kế tiếp. Đây là xác nhận của Owner. Chưa có log từng checkpoint cho Safari và Home Screen, phiên bản iOS hoặc bằng chứng nâng cấp ở origin B15 cũ trên iPhone. Nếu Wi-Fi đổi IP, origin cũ giữ vùng lưu trữ riêng. Dữ liệu không tự chuyển sang URL của IP mới.

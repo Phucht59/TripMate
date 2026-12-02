@@ -21,7 +21,7 @@ Future<bool?> openContent(
   DiscoveryRepository repo,
   ContentRef ref,
 ) => openPanel(context, ref.kind.label, _ContentDetail(repo, ref));
-Future<bool?> _openProfile(
+Future<bool?> openProfile(
   BuildContext context,
   DiscoveryRepository repo,
   String id,

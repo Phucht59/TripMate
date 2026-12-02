@@ -128,7 +128,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             'Recent stories from TripMate members.',
             style: TextStyle(color: Editorial.quiet),
           ),
-        if (profile != null) Text(profile!['bio'] as String),
+        if (profile?['bio'] case final String bio when bio.trim().isNotEmpty)
+          Text(bio),
         const SizedBox(height: 18),
         if (repo == null)
           const StatePanel('Community requires fixture sign-in')
@@ -181,7 +182,7 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       if (author == null)
                         TextButton(
                           onPressed: () =>
-                              _openProfile(context, repo, card.authorId),
+                              openProfile(context, repo, card.authorId),
                           child: const Text('Author profile'),
                         ),
                     ],
