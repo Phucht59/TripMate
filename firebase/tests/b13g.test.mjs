@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { once } from 'node:events';
+import { EventEmitter, once } from 'node:events';
 import { createServer, request } from 'node:http';
 import { test } from 'node:test';
 import { accounts, database, dataset, name, operatorPlan, paths, remove, sha256 } from '../b13c/pilot.mjs';
@@ -13,7 +13,7 @@ import { liveGateway, strictHttps } from '../b13g/live-transport.mjs';
 import { executePhase } from '../b13g/pilot.mjs';
 import { mockApproval, mockControl, session, web } from './b13g-fixture.mjs';
 import { createChannelTracker, frameReader, listenPath } from '../b13f/webchannel.mjs';
-import { confirmedSnapshot, parsePilotSignal } from './browser/pilot-diagnostics.mjs';
+import { browserDiagnostics, confirmedSnapshot, parsePilotSignal } from './browser/pilot-diagnostics.mjs';
 
 const bundle = loadArtifacts();
 const now = Date.parse('2026-12-01T12:30:00Z');
@@ -131,6 +131,15 @@ test('browser diagnostics retain only reviewed fields and require server metadat
   assert.ok(!confirmedSnapshot({...signal,fromCache:true},'viewerProjection',1));
   assert.ok(!confirmedSnapshot({...signal,hasPendingWrites:true},'viewerProjection',1));
   assert.equal(parsePilotSignal('TRIPMATE_PILOT {"area":"auth","state":"private error"}'),null);
+  const browser = browserDiagnostics('.');
+  const page = new EventEmitter();
+  browser.attach(page,'owner');
+  page.emit('console',{text:()=>'TRIPMATE_PILOT {"area":"flutter","state":"error","code":"other"}'});
+  for (let i=0; i<512; i+=1) {
+    page.emit('console',{text:()=>'TRIPMATE_PILOT {"area":"auth","state":"completed"}'});
+  }
+  assert.equal(browser.summary().flutterErrors,1);
+  assert.equal(browser.summary().droppedEvents,1);
 });
 
 test('standard Gate B stays closed for an exception and the one-pilot template starts unsigned', () => {

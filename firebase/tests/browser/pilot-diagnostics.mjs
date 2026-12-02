@@ -50,9 +50,11 @@ export function browserDiagnostics(output) {
   const emitter = new EventEmitter();
   let activePage;
   let droppedEvents = 0;
+  let flutterErrors = 0;
   const record = (page, signal) => {
     const role = pages.get(page);
     if (!role) return;
+    if (signal.area === 'flutter' && signal.state === 'error') flutterErrors += 1;
     if (events.length === 512) { events.shift(); droppedEvents += 1; }
     const entry = {ms:clock(),role,...signal};
     events.push(entry);
@@ -115,7 +117,7 @@ export function browserDiagnostics(output) {
         emitter.on('signal',observe);
       });
     },
-    summary() { return {startedAtUtc,checkpoints,events,droppedEvents}; },
+    summary() { return {startedAtUtc,checkpoints,events,droppedEvents,flutterErrors}; },
     async failure(page = activePage) {
       const observed = await snapshot(page).catch(() => ({route:'unavailable',markers:[]}));
       if (!page || page.isClosed() || !events.some(row => row.role === observed.role && row.area === 'gate' && row.state === 'admitted')) {

@@ -179,9 +179,10 @@ async function open(page) {
   await page.goto(home);
   const placeholder = page.locator('flt-semantics-placeholder').first();
   const semantics = page.locator('flt-semantics-host flt-semantics').first();
+  const deadline = Date.now() + 25000;
   await placeholder.or(semantics).first().waitFor({state:'attached',timeout:25000});
   if (await placeholder.count()) await placeholder.evaluate(node => node.click());
-  await semantics.waitFor({state:'attached',timeout:25000});
+  await semantics.waitFor({state:'attached',timeout:Math.max(1,deadline-Date.now())});
 }
 async function submitLogin(page, account) {
   await fill(page, 'Synthetic email', account.email);
@@ -560,6 +561,7 @@ try {
     result = await scenario();
   }
   assert.deepEqual(errors, []);
+  assert.equal(diagnostics.summary().flutterErrors,0,'Flutter reported a runtime error');
   assert.equal(network.budgetStops, 0);
   if (live) assert.equal(network.blocked, 0);
   assert.deepEqual([...origins].sort(), [...allowed].sort());
