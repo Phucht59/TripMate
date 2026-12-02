@@ -4,6 +4,7 @@ import { cloud } from '../b13d/deploy.mjs';
 import { GateError, requireCheck } from '../b13d/gate-a.mjs';
 import { charge, envelope } from '../b13e/accounting.mjs';
 import { checkWebOptions } from '../b13e/gate-b.mjs';
+import { iamPolicyRead, iamReadFailure, retryIamPolicy } from './iam-policy.mjs';
 
 const root = `/v1/${database}/documents`;
 const cloudOrigin = 'https://firestore.googleapis.com';
@@ -29,7 +30,7 @@ export function durableOperatorLedger(journal, persist) {
   }
   return {
     snapshot:() => structuredClone(data),
-    async reserve(bucket, operation, maximumBytes, {control = false} = {}) {
+    async reserve(bucket, operation, maximumBytes, {control = false, iamAttempt} = {}) {
       const cap = envelope[bucket];
       const row = data[bucket];
       const delta = charge(operation);
@@ -41,9 +42,11 @@ export function durableOperatorLedger(journal, persist) {
       for (const key of ['reads','writes','deletes']) row[key] += delta[key];
       row.reservedResponseBytes += maximumBytes;
       row.unsettled += 1;
+      const entry = iamAttempt && {bucket,...iamAttempt,state:'RESERVED'};
+      if (entry) (data.iamPolicyAttempts ??= []).push(entry);
       await persist(journal);
       let settled = false;
-      return async ({bytes, refused = false, failed = false}) => {
+      return async ({bytes, refused = false, failed = false, iamOutcome}) => {
         requireCheck(!settled && Number.isSafeInteger(bytes) && bytes >= 0 && bytes <= maximumBytes,
           'OPERATOR_EGRESS_SETTLEMENT_INVALID');
         settled = true;
@@ -52,6 +55,7 @@ export function durableOperatorLedger(journal, persist) {
         row.refusedResponses += Number(refused);
         row.failures += Number(failed);
         row.unsettled -= 1;
+      if (entry) Object.assign(entry,iamOutcome,{state:'SETTLED'});
         await persist(journal);
       };
     },
@@ -59,19 +63,22 @@ export function durableOperatorLedger(journal, persist) {
 }
 
 function boundedFetch(ledger, bucket, fetcher) {
-  return async (url, options, operation, maximumBytes, {control = false, commit = null} = {}) => {
-    const settle = await ledger.reserve(bucket, operation, maximumBytes, {control});
+  return async (url, options, operation, maximumBytes, {control = false, commit = null, iamAttempt, beforeRead} = {}) => {
+    const settle = await ledger.reserve(bucket, operation, maximumBytes, {control,iamAttempt});
     let response;
     let bytes = 0;
     let failed = false;
     let refused = false;
     let sent = false;
     let unknown = false;
+    let readOptions = options;
+    let readError;
     const chunks = [];
     try {
       await commit?.beforeSend();
+      if (beforeRead) readOptions = beforeRead(options);
       sent = true;
-      response = await fetcher(url, options);
+      response = await fetcher(url, readOptions);
       const reader = response.body?.getReader();
       if (reader) {
         for (;;) {
@@ -92,12 +99,16 @@ function boundedFetch(ledger, bucket, fetcher) {
       return new Response([204,205,304].includes(response.status) ? null : content,
         {status:response.status, headers:response.headers});
     } catch (error) {
+      readError = error;
       failed = true;
       unknown = Boolean(commit && sent);
       throw error;
     } finally {
       // An ambiguous write leaves both its operation debit and its full response allowance in the journal.
-      if (!unknown) await settle({bytes, refused, failed:failed || response?.status >= 400});
+      if (!unknown) await settle({bytes, refused, failed:failed || response?.status >= 400,
+        iamOutcome:iamAttempt ? {sent,httpStatus:response?.status ?? null,
+          failure:readError ? iamReadFailure(readError,readOptions.signal) ??
+            (readError instanceof GateError ? readError.code : 'OTHER_TRANSPORT') : null} : undefined});
     }
   };
 }
@@ -144,7 +155,7 @@ function inspectCost(url, method) {
 }
 
 export function createOperatorAdapter({origin, authorization, ledger, fetcher, createInspector, clientsStopped,
-  allowLocalCommit = false, authorizeCommit, verifyCheckpoint}) {
+  allowLocalCommit = false, authorizeCommit, verifyCheckpoint, iamRetry}) {
   return {
     usage:() => ledger.snapshot(),
     forAction(action) {
@@ -165,9 +176,14 @@ export function createOperatorAdapter({origin, authorization, ledger, fetcher, c
       }
       return {
         clientsStopped,
-        inspect:() => createInspector((url, options) => {
+        inspect:({phase = 'prepare', deadline = Infinity} = {}) => createInspector((url, options) => {
           const operation = inspectCost(url, options.method);
           const maximum = url.pathname.includes('/collectionGroups/') ? 256 : 128;
+          if (iamRetry && options.method === 'POST' && url.href === iamPolicyRead) {
+            return retryIamPolicy((attempt,beforeRead) => run(url,options,operation,maximum*1024,{control:true,beforeRead,
+              iamAttempt:{phase,action,attempt,reservedAtUtc:new Date((iamRetry.now ?? Date.now)()).toISOString()}}),
+            {...iamRetry,phaseDeadline:deadline});
+          }
           return run(url, options, operation, maximum * 1024, {control:true});
         })(action),
         async get(path) {
@@ -216,9 +232,9 @@ export function createOperatorAdapter({origin, authorization, ledger, fetcher, c
   };
 }
 
-export function readOnlyOperator({session, bundle, journal, persist, fetcher = fetch}) {
+export function readOnlyOperator({session, bundle, journal, persist, fetcher = fetch, iamRetry}) {
   const ledger = durableOperatorLedger(journal, persist);
-  return createOperatorAdapter({origin:cloudOrigin, authorization:`Bearer ${session.token}`, ledger, fetcher,
+  return createOperatorAdapter({origin:cloudOrigin, authorization:`Bearer ${session.token}`, ledger, fetcher, iamRetry,
     allowLocalCommit:false, clientsStopped:() => false, createInspector:metered => async action => {
       const active = new Set();
       const remote = cloud(session, bundle, {fetcher:(url, options) => {

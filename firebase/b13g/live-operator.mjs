@@ -5,7 +5,7 @@ import { requireCheck } from '../b13d/gate-a.mjs';
 import { checkDeployment, checkWebOptions, validatePhase } from '../b13e/gate-b.mjs';
 import { normalizeFields } from '../b13e/operator.mjs';
 import { createOperatorAdapter, durableOperatorLedger } from '../b13f/operator-adapter.mjs';
-import { operatorPrincipal, requireFlutterAction, validateBoundedPilot } from './contract.mjs';
+import { operatorPrincipal, requireFlutterAction, requirePhasePredecessor, validateBoundedPilot } from './contract.mjs';
 
 const origin = 'https://firestore.googleapis.com';
 const scopePrefix = `${database}/documents/`;
@@ -52,12 +52,13 @@ const restRecord = journal => ({restSmokeVerified:journal.rest?.['rest-smoke']?.
 
 // Only the explicitly approved launcher instantiates this separate commit adapter.
 export function liveOperator({session, bundle, approvalContext, journal, persist, clientsStopped, now = Date.now,
-  fetcher = fetch}) {
+  fetcher = fetch, iamRetry}) {
   requireCheck(operatorPrincipal(session.email) === approvalContext.operatorSha256, 'B13G_OPERATOR_PRINCIPAL_MISMATCH');
   const grant = validateBoundedPilot({...approvalContext, now:journal.authorization?.authorizedAt ?? now()});
   const ledger = durableOperatorLedger(journal,persist);
   const latest = new Map();
   return createOperatorAdapter({origin, authorization:`Bearer ${session.token}`, ledger, fetcher, clientsStopped,
+    iamRetry:{...iamRetry,now},
     createInspector:metered => async action => {
       const active = new Set();
       const remote = cloud(session,bundle,{clock:now,fetcher:(url, options) => {
@@ -86,8 +87,7 @@ export function liveOperator({session, bundle, approvalContext, journal, persist
         const p = latest.get(action);
         requireCheck(p && p.at <= now() && now() - p.at < 120_000 &&
           journal[phase]?.[mutation]?.lastResult === 'UNKNOWN', 'B13G_MUTATION_PREFLIGHT_REQUIRED');
-        requireCheck(phase !== 'flutter' || journal.rest?.launch?.result === 'PHASE_VERIFIED',
-          'B13G_REST_PHASE_NOT_VERIFIED');
+        requirePhasePredecessor(grant,phase,journal);
         return validatePhase(grant,phase,mutation,now(),restRecord(journal));
       };
       const {expiresAt} = permit();

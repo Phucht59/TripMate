@@ -65,6 +65,8 @@ try {
         emulatorLogSha256=(Get-FileHash -Algorithm SHA256 $emulatorLog).Hash.ToLowerInvariant();
         fullBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'mock-flutter/receipt.json')).Hash.ToLowerInvariant();
         diagnosticBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'r1-flutter/receipt.json')).Hash.ToLowerInvariant();
+        standaloneBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'standalone-flutter/receipt.json')).Hash.ToLowerInvariant();
+        iamFailureCleanupReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'iam-cleanup-flutter/phase-receipt.json')).Hash.ToLowerInvariant();
         toolchainLockSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $Root 'toolchain.lock.json')).Hash.ToLowerInvariant();
         gateB='BLOCKED'; cloudMutations=0; historicalAcceptanceNotRun=128
     } | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $run 'receipt.json')

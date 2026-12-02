@@ -9,6 +9,7 @@ import { envelope, proposedDeltas } from '../b13e/accounting.mjs';
 import { operatorControlCaps } from '../b13f/operator-adapter.mjs';
 
 export const exceptionPolicy = 'bounded-pilot-exception/v1';
+export const standalonePolicy = 'bounded-r1-rest-evidence/v1';
 export const fullFlutter = 'R1_R5';
 export const diagnosticFlutter = 'R1_DIAGNOSTIC_ONLY';
 export const diagnosticCaps = Object.freeze({requests:80,reads:650,writes:0,deletes:0,
@@ -19,6 +20,7 @@ export function requireFlutterAction(approval, phase, action) {
     'B13G_R1_DIAGNOSTIC_OPERATOR_CHECKPOINT_DENIED');
 }
 const schema = 'tripmate.b13g.gate-b.bounded-pilot/v1';
+const standaloneSchema = 'tripmate.b13g.gate-b.standalone-r1/v1';
 const acknowledgement = Object.freeze({measurement:'INCOMPLETE', historicalHeadroom:'UNVERIFIED',
   billedOutbound:'UNVERIFIED', writes:'NO_SAMPLES', storage:'NO_SAMPLES', missingSamplesMeanZero:false,
   risks:['QUOTA_EXHAUSTION','SERVICE_INTERRUPTION','CLEANUP_DELAY'],
@@ -31,42 +33,60 @@ export const resourceEnvelope = Object.freeze({channels:envelope, aggregate:prop
     .reduce((sum, value) => sum + value.responseBytes, 0),
   storageClassification:'MODEL_RESERVE', outboundClassification:'PROPOSED_NOT_BILLED_BOUND',
   additionalControlRequests:operatorControlCaps});
-export function resourceEnvelopeFor(scenario) {
-  if (scenario === fullFlutter) return resourceEnvelope;
+export function resourceEnvelopeFor(scenario,standaloneR1 = false) {
+  if (scenario === fullFlutter && !standaloneR1) return resourceEnvelope;
   requireCheck(scenario === diagnosticFlutter,'B13G_FLUTTER_SCENARIO_UNREVIEWED');
-  return {...resourceEnvelope, channels:{...envelope,flutter:diagnosticCaps},
-    aggregate:{...proposedDeltas,readsPerDay:proposedDeltas.readsPerDay-envelope.flutter.reads+diagnosticCaps.reads,
-      writesPerDay:proposedDeltas.writesPerDay-envelope.flutter.writes},
-    responseBodyCapBytes:resourceEnvelope.responseBodyCapBytes-envelope.flutter.responseBytes+diagnosticCaps.responseBytes};
+  const {rest,...otherChannels} = envelope;
+  const restReads = standaloneR1 ? rest.reads : 0;
+  const restWrites = standaloneR1 ? rest.writes : 0;
+  const restBytes = standaloneR1 ? rest.responseBytes : 0;
+  return {...resourceEnvelope, channels:{...(standaloneR1 ? otherChannels : envelope),flutter:diagnosticCaps},
+    aggregate:{...proposedDeltas,readsPerDay:proposedDeltas.readsPerDay-envelope.flutter.reads+diagnosticCaps.reads-restReads,
+      writesPerDay:proposedDeltas.writesPerDay-envelope.flutter.writes-restWrites},
+    responseBodyCapBytes:resourceEnvelope.responseBodyCapBytes-envelope.flutter.responseBytes+diagnosticCaps.responseBytes-restBytes};
 }
 export const operatorPrincipal = email => sha256(`firebase-operator:${email.trim().toLowerCase()}`);
 export const utcStamp = text => typeof text === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(text) &&
   Number.isFinite(Date.parse(text)) && new Date(text).toISOString().replace('.000Z','Z') === text ? Date.parse(text) : NaN;
 
 export function boundedTemplate({day = null, commit = null, operatorSha256 = null, webOptionsSha256 = null,
-  flutterBuildSha256 = null, controlsSha256 = null, evidenceSha256 = null, flutterScenario = fullFlutter} = {}) {
-  return {...approvalTemplate(), schema, approvedPolicy:exceptionPolicy, day, reviewedCommit:commit,
+  flutterBuildSha256 = null, controlsSha256 = null, evidenceSha256 = null, flutterScenario = fullFlutter,
+  standaloneR1 = false, restEvidenceSha256 = null} = {}) {
+  return {...approvalTemplate(), schema:standaloneR1 ? standaloneSchema : schema,
+    approvedPolicy:standaloneR1 ? standalonePolicy : exceptionPolicy, day, reviewedCommit:commit,
     operatorPrincipalSha256:operatorSha256, webOptionsSha256, flutterBuildSha256, controlsSha256, evidenceSha256,
     datasetSha256:day ? datasetHash(day) : null, flutterScenario,
-    resourceEnvelopeSha256:sha256(JSON.stringify(resourceEnvelopeFor(flutterScenario))),
-    decision:'PENDING_OWNER_APPROVAL', approvedAtUtc:null, acceptedException:exceptionTerms(flutterScenario)};
+    resourceEnvelopeSha256:sha256(JSON.stringify(resourceEnvelopeFor(flutterScenario,standaloneR1))),
+    decision:'PENDING_OWNER_APPROVAL', approvedAtUtc:null, acceptedException:exceptionTerms(flutterScenario,standaloneR1),
+    ...(standaloneR1 ? {restEvidenceSha256,windowUtc:{start:null,flutterExpiry:null,cleanupBy:null}} : {})};
 }
 
-export function exceptionTerms(scenario = fullFlutter) {
+export function exceptionTerms(scenario = fullFlutter,standaloneR1 = false) {
   const terms = structuredClone(acknowledgement);
   if (scenario === diagnosticFlutter) terms.scope = 'ONE_SYNTHETIC_PILOT_REST_THEN_FLUTTER_R1_DIAGNOSTIC';
+  if (standaloneR1) terms.scope = 'ONE_SYNTHETIC_FLUTTER_R1_WITH_VERIFIED_REST_EVIDENCE';
   return terms;
 }
 
 export function validateBoundedPilot(input) {
-  const {approval, evidence, now = Date.now()} = input;
-  requireCheck(approval?.schema === schema && approval.approvedPolicy === exceptionPolicy &&
-    isDeepStrictEqual(Object.keys(approval).sort(), Object.keys(boundedTemplate()).sort()) &&
+  const {approval, evidence, restEvidence, now = Date.now()} = input;
+  const standaloneR1 = approval?.approvedPolicy === standalonePolicy;
+  requireCheck(approval?.schema === (standaloneR1 ? standaloneSchema : schema) &&
+    approval.approvedPolicy === (standaloneR1 ? standalonePolicy : exceptionPolicy) &&
+    isDeepStrictEqual(Object.keys(approval).sort(), Object.keys(boundedTemplate({
+      standaloneR1,flutterScenario:standaloneR1 ? diagnosticFlutter : fullFlutter})).sort()) &&
     approval.decision === 'OWNER_APPROVED_ONE_PILOT', 'B13G_OWNER_APPROVAL_REQUIRED');
-  const resources = resourceEnvelopeFor(approval.flutterScenario);
-  requireCheck(isDeepStrictEqual(approval.acceptedException,exceptionTerms(approval.flutterScenario)) &&
+  const resources = resourceEnvelopeFor(approval.flutterScenario,standaloneR1);
+  requireCheck(isDeepStrictEqual(approval.acceptedException,exceptionTerms(approval.flutterScenario,standaloneR1)) &&
     approval.resourceEnvelopeSha256 === sha256(JSON.stringify(resources)), 'B13G_EXCEPTION_TERMS_MISMATCH');
-  if (approval.flutterScenario === diagnosticFlutter) {
+  if (standaloneR1) {
+    requireCheck(restEvidence?.result === 'VERIFIED_REST_R1_R5' &&
+      restEvidence.day === approval.day && restEvidence.datasetSha256 === approval.datasetSha256 &&
+      restEvidence.webOptionsSha256 === input.webOptionsSha256 && restEvidence.flutterBuildSha256 === input.flutterBuildSha256 &&
+      isDeepStrictEqual(restEvidence.target,approval.target) && isDeepStrictEqual(restEvidence.rules,approval.deployedRules) &&
+      isDeepStrictEqual(restEvidence.indexes,approval.readyIndexes) && isDeepStrictEqual(restEvidence.artifactHashes,input.artifactHashes) &&
+      approval.restEvidenceSha256 === sha256(JSON.stringify(restEvidence)), 'B13G_STANDALONE_REST_EVIDENCE_REQUIRED');
+  } else if (approval.flutterScenario === diagnosticFlutter) {
     requireCheck(utcStamp(approval.windowUtc?.flutterExpiry) - utcStamp(approval.windowUtc?.resetBy) <= 300000,
       'B13G_DIAGNOSTIC_WINDOW_TOO_LONG');
   }
@@ -82,7 +102,13 @@ export function validateBoundedPilot(input) {
     evidence.outboundBytes === null && approval.evidenceSha256 === sha256(JSON.stringify(evidence)), 'B13G_EVIDENCE_MISMATCH');
   const legacy = approvalTemplate();
   const core = Object.fromEntries(Object.keys(legacy).map(key => [key,approval[key]]));
-  return validateApprovalEnvelope({...input, now, approval:{...core, schema:legacy.schema, approvedPolicy:legacy.approvedPolicy}});
+  return validateApprovalEnvelope({...input, now, standaloneR1,
+    approval:{...core, schema:legacy.schema, approvedPolicy:legacy.approvedPolicy}});
+}
+
+export function requirePhasePredecessor(grant,phase,journal) {
+  requireCheck(phase !== 'flutter' || grant.standaloneR1 || journal.rest?.launch?.result === 'PHASE_VERIFIED',
+    'B13G_REST_PHASE_NOT_VERIFIED');
 }
 
 export async function flutterArtifact(directory) {

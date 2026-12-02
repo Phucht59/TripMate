@@ -11,6 +11,7 @@ import { loadArtifacts } from '../b13d/gate-a.mjs';
 import { withOperatorJournal } from '../b13e/operator-store.mjs';
 import { diagnosticCaps, diagnosticFlutter, flutterArtifact, validateBoundedPilot } from '../b13g/contract.mjs';
 import { liveOperator } from '../b13g/live-operator.mjs';
+import { iamPolicyRead } from '../b13f/iam-policy.mjs';
 import { liveGateway, liveOrigins } from '../b13g/live-transport.mjs';
 import { executePhase } from '../b13g/pilot.mjs';
 import { runBrowserPilot } from './browser/shared-rename.mjs';
@@ -30,7 +31,7 @@ function emulatorUrl(url) {
   return new URL('/' + url.hostname + url.pathname + url.search,auth);
 }
 
-test('full and R1-only approved mock pilots use the live operator and compiled Flutter transport on Emulator', {timeout:240_000}, async () => {
+test('full, sequenced R1 and standalone R1 use the guarded operator and compiled Flutter on Emulator', {timeout:240_000}, async () => {
   const bundle = loadArtifacts();
   const env = await initializeTestEnvironment({projectId:project,firestore:{host:'127.0.0.1',port:8080,
     rules:await readFile(new URL('../b13c/firestore.rules',import.meta.url),'utf8')}});
@@ -80,20 +81,33 @@ test('full and R1-only approved mock pilots use the live operator and compiled F
       assert.equal(signUp.status,200);
       await signUp.body?.cancel();
     }
-    const phase = (name, approvalContext, prefix, diagnostic = false) => withOperatorJournal(join(output,prefix+'-journal'),async ({journal,persist}) => {
-      const transport = liveOperator({session,bundle,approvalContext,journal,persist,now,fetcher,
+    const phase = (name, approvalContext, prefix, {diagnostic = false, fetchForPhase = fetcher, stoppedBy} = {}) =>
+      withOperatorJournal(join(output,prefix+'-journal'),async ({journal,persist}) => {
+      const transport = liveOperator({session,bundle,approvalContext,journal,persist,now,fetcher:fetchForPhase,
+        iamRetry:{sleep:async()=>{},random:()=>0},
         clientsStopped:() => !browserRunning});
       const localOutput = join(output,`${prefix}-${name}`);
       await mkdir(localOutput);
-      await executePhase({phase:name,operatorConfig:{approvalContext,journal,persist,transport,now,
+      const launched = executePhase({phase:name,operatorConfig:{approvalContext,journal,persist,transport,now,
         validate:validateBoundedPilot},web,passwords,build,output:localOutput,restFetch,gatewayFactory,
       chrome:process.env.CHROME_EXECUTABLE,browserRun:async live => {
+        assert.equal(stoppedBy,undefined,'browser started after IAM preflight rejection');
         browserRunning = true;
         try { return await runBrowserPilot({...live,target:'LIVE_SHAPE_MOCK_EMULATOR'}); }
         finally { browserRunning = false; }
       }});
+      if (stoppedBy) await assert.rejects(launched,{code:stoppedBy});
+      else await launched;
       assert.equal(journal[name].cleanup.verified,true);
-      assert.equal(journal[name].launch.result,diagnostic ? 'DIAGNOSTIC_R1_VERIFIED' : 'PHASE_VERIFIED');
+      assert.equal(journal[name].launch.result,stoppedBy ? 'STOPPED' : diagnostic ? 'DIAGNOSTIC_R1_VERIFIED' : 'PHASE_VERIFIED');
+      if (approvalContext.restEvidence) assert.deepEqual(journal.rest,{});
+      if (stoppedBy) {
+        assert.equal(journal[name].seed.verified,true);
+        assert.equal(journal[name]['open-admission'],undefined);
+        assert.equal(journal[name]['close-admission'].attempts,0);
+        const attempts = journal.operatorLedger.iamPolicyAttempts.filter(row=>row.action==='open-admission');
+        assert.deepEqual(attempts.map(row=>[row.attempt,row.httpStatus]),[[1,503],[2,503],[3,503]]);
+      }
       const final = transport.forAction('cleanup');
       assert.equal(await final.get(paths.admission),null);
       assert.deepEqual(await final.inventory(),{complete:true,rows:[]});
@@ -120,14 +134,32 @@ test('full and R1-only approved mock pilots use the live operator and compiled F
     const diagnostic = mockApproval(bundle,now(),build.hash,diagnosticFlutter);
     await phase('rest',diagnostic,'r1');
     clock = Date.parse(diagnostic.approval.windowUtc.resetBy)+1000;
-    await phase('flutter',diagnostic,'r1',true);
+    await phase('flutter',diagnostic,'r1',{diagnostic:true});
     const limited = JSON.parse(await readFile(join(output,'r1-flutter','receipt.json'),'utf8'));
     assert.equal(limited.scope,diagnosticFlutter);
     assert.deepEqual(limited.diagnostics.checkpoints.map(row=>row.id),r1);
     assert.equal(limited.controls.writes,0);
     assert.ok(limited.controls.httpAdmitted<=diagnosticCaps.requests);
+    clock += 60_000;
+    const standalone = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standaloneR1:true});
+    await phase('flutter',standalone,'standalone',{diagnostic:true});
+    const solo = JSON.parse(await readFile(join(output,'standalone-flutter','receipt.json'),'utf8'));
+    assert.equal(solo.scope,diagnosticFlutter);
+    assert.deepEqual(solo.diagnostics.checkpoints.map(row=>row.id),r1);
+    assert.equal(solo.controls.writes,0);
+    assert.equal(solo.controls.deletes,0);
+    clock += 60_000;
+    let iamCalls=0;
+    const blocked = mockApproval(bundle,now(),build.hash,diagnosticFlutter,{standaloneR1:true});
+    await phase('flutter',blocked,'iam-cleanup',{diagnostic:true,stoppedBy:'IAM_POLICY_RETRY_EXHAUSTED',
+      fetchForPhase:(raw,options)=>{
+        const url=new URL(raw);
+        if(url.href===iamPolicyRead && ++iamCalls>=2 && iamCalls<=4) return new Response(null,{status:503});
+        return fetcher(raw,options);
+      }});
     console.log(JSON.stringify({result:'B13G_MOCK_BOTH_PHASES_VERIFIED',cloudMutations:0,
-      transportTargets:[...routed], operatorLedger:all,diagnosticResult:'R1_ONLY_NO_CLIENT_WRITES'}));
+      transportTargets:[...routed], operatorLedger:all,diagnosticResult:'R1_ONLY_NO_CLIENT_WRITES',
+      standaloneResult:'R1_WITH_BOUND_REST_EVIDENCE_VERIFIED',seededIamFailureCleanup:'EMPTY_AND_MARKER_ABSENT_VERIFIED'}));
   } finally {
     await env.clearFirestore();
     await env.cleanup();

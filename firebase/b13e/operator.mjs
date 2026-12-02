@@ -74,8 +74,8 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
   const restRecord = () => ({restSmokeVerified:journal.rest['rest-smoke']?.verified,
     restCleanupVerified:journal.rest.cleanup?.verified});
 
-  async function liveCheck(activeTransport, {expectEmpty = false} = {}) {
-    const observed = await activeTransport.inspect();
+  async function liveCheck(activeTransport, {expectEmpty = false, phase, deadline} = {}) {
+    const observed = await activeTransport.inspect({phase,deadline});
     const at = Date.parse(observed.atUtc);
     requireCheck(at <= now() && now() - at < 120_000, 'OPERATOR_PREFLIGHT_STALE');
     checkDeployment(observed, {empty:expectEmpty});
@@ -123,9 +123,10 @@ export function prepareOperator({approvalContext, journal, persist, transport, n
   return async (phase, action, startClient) => {
     const smoke = action === `${phase}-smoke`;
     requireCheck(smoke || Object.hasOwn(attempts, action), 'OUTSIDE_OPERATOR_SCOPE');
-    const {expiresAt} = validatePhase(grant, phase, action, now(), restRecord());
+    const {expiresAt,cleanupBy} = validatePhase(grant, phase, action, now(), restRecord());
     const activeTransport = transport.forAction?.(action) ?? transport;
-    await liveCheck(activeTransport, {expectEmpty:action === 'seed'});
+    const deadline = ['close-admission','cleanup'].includes(action) ? cleanupBy : expiresAt;
+    await liveCheck(activeTransport, {expectEmpty:action === 'seed',phase,deadline:deadline.valueOf()});
     if (smoke) {
       requireCheck(typeof startClient === 'function' && journal[phase]['open-admission']?.verified &&
         !journal[phase][action], 'SMOKE_START_UNAUTHORIZED');

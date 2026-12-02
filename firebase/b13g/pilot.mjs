@@ -13,9 +13,10 @@ import { withOperatorJournal } from '../b13e/operator-store.mjs';
 import { runApprovedRest } from '../b13e/rest.mjs';
 import { readOnlyOperator } from '../b13f/operator-adapter.mjs';
 import { boundedTemplate, diagnosticCaps, diagnosticFlutter, flutterArtifact, fullFlutter, operatorPrincipal, resourceEnvelopeFor,
-  requireFlutterAction, validateBoundedPilot } from './contract.mjs';
+  requireFlutterAction, requirePhasePredecessor, standalonePolicy, utcStamp, validateBoundedPilot } from './contract.mjs';
 import { liveOperator } from './live-operator.mjs';
 import { liveGateway, liveOrigins } from './live-transport.mjs';
+import { reviewedRestEvidence } from './rest-evidence.mjs';
 
 export const evidenceBasis = Object.freeze({measurement:'INCOMPLETE', historicalHeadroom:'UNVERIFIED',
   billedOutbound:'UNVERIFIED', writes:'NO_SAMPLES', storage:'NO_SAMPLES', outboundBytes:null,
@@ -26,7 +27,7 @@ const save = (file,value) => writeFile(file,JSON.stringify(value,null,2)+'\n',{f
 const authOrigins = Object.entries(liveOrigins);
 const phaseGuard = (operatorConfig,phase,action) => {
   const {journal,approvalContext,now = Date.now,validate = validateBoundedPilot} = operatorConfig;
-  requireCheck(phase !== 'flutter' || journal.rest?.launch?.result === 'PHASE_VERIFIED', 'B13G_REST_PHASE_NOT_VERIFIED');
+  requirePhasePredecessor({standaloneR1:approvalContext.approval?.approvedPolicy === standalonePolicy},phase,journal);
   const grant = validate({...approvalContext,now:journal.authorization?.authorizedAt ?? now()});
   return validatePhase(grant,phase,action,now(),{restSmokeVerified:journal.rest?.['rest-smoke']?.verified,
     restCleanupVerified:journal.rest?.cleanup?.verified});
@@ -116,6 +117,8 @@ export async function executePhase({phase, cleanupOnly, operatorConfig, web, pas
   await save(join(output,'phase-receipt.json'),{phase, result, cleanup,
     runId:operatorConfig.approvalContext.approval.runId, commit:operatorConfig.approvalContext.commit,
     ...(phase === 'flutter' ? {flutterScenario:approval.flutterScenario} : {}),
+    ...(approval.approvedPolicy === standalonePolicy ? {approvedPolicy:standalonePolicy,
+      restEvidenceSha256:approval.restEvidenceSha256} : {}),
     stoppedBy:failed instanceof GateError ? failed.code : failed ? 'PILOT_CHECK_FAILED' : null,
     operatorLedger:journal.operatorLedger, measurement:'INCOMPLETE', historicalAcceptanceNotRun:128});
   journal[phase].launch.result = result;
@@ -131,7 +134,8 @@ function localFile(path, label) {
 
 const controlFiles = [
   'firebase/b13g/pilot.mjs','firebase/b13g/contract.mjs','firebase/b13g/live-operator.mjs',
-  'firebase/b13g/live-transport.mjs','firebase/b13f/operator-adapter.mjs','firebase/b13f/gateway.mjs',
+  'firebase/b13g/live-transport.mjs','firebase/b13g/rest-evidence.mjs',
+  'firebase/b13f/operator-adapter.mjs','firebase/b13f/iam-policy.mjs','firebase/b13f/gateway.mjs',
   'firebase/b13f/webchannel.mjs','firebase/b13e/operator.mjs','firebase/b13e/gate-b.mjs',
   'firebase/b13e/operator-store.mjs','firebase/b13e/accounting.mjs','firebase/b13e/rest.mjs','firebase/b13d/deploy.mjs',
   'firebase/tests/browser/shared-rename.mjs','firebase/tests/browser/pilot-diagnostics.mjs',
@@ -158,21 +162,25 @@ export async function artifactsForPilot(web) {
 async function main() {
   const {values:v} = parseArgs({options:{prepare:{type:'boolean'},execute:{type:'boolean'},day:{type:'string'},
     output:{type:'string'},approval:{type:'string'},'web-options':{type:'string'},phase:{type:'string'},
-    'confirm-run':{type:'string'},'diagnostic-r1':{type:'boolean'}}});
+    'confirm-run':{type:'string'},'diagnostic-r1':{type:'boolean'},'standalone-r1':{type:'boolean'}}});
   requireCheck(Boolean(v.prepare) !== Boolean(v.execute), 'B13G_EXPLICIT_MODE_REQUIRED');
   let approval;
   if (v.execute) {
     requireCheck(process.stdin.isTTY && ['rest','flutter','cleanup-rest','cleanup-flutter'].includes(v.phase) &&
-      !v.day && !v.output && !v['diagnostic-r1'], 'B13G_INTERACTIVE_OPERATOR_REQUIRED');
+      !v.day && !v.output && !v['diagnostic-r1'] && !v['standalone-r1'], 'B13G_INTERACTIVE_OPERATOR_REQUIRED');
     approval = await localFile(v.approval,'B13G_OWNER_APPROVAL_REQUIRED');
     requireCheck(approval.decision === 'OWNER_APPROVED_ONE_PILOT' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(approval.runId ?? '') &&
       v['confirm-run'] === approval.runId, 'B13G_OWNER_APPROVAL_REQUIRED');
   } else {
     requireCheck(v.day && /^\.local\/b13g-packet-[a-zA-Z0-9_-]+$/.test(v.output ?? '') &&
-      !v.approval && !v.phase && !v['confirm-run'], 'B13G_PREPARE_ARGUMENTS');
+      !v.approval && !v.phase && !v['confirm-run'] && !(v['diagnostic-r1'] && v['standalone-r1']), 'B13G_PREPARE_ARGUMENTS');
   }
   const web = await localFile(v['web-options'],'B13G_LOCAL_WEB_OPTIONS_REQUIRED');
   const {commit,bundle,build,controls,controlsSha256,webOptionsSha256} = await artifactsForPilot(web);
+  const standaloneR1 = v.prepare ? Boolean(v['standalone-r1']) : approval.approvedPolicy === standalonePolicy;
+  requireCheck(!standaloneR1 || v.prepare || ['flutter','cleanup-flutter'].includes(v.phase),'OUTSIDE_GATE_B_SCOPE');
+  const restEvidence = standaloneR1 ? await reviewedRestEvidence({day:v.prepare ? v.day : approval.day,
+    artifactHashes:bundle.hashes,webOptionsSha256,flutterBuildSha256:build.hash}) : undefined;
   const priorEvidence = await readFile(evidenceBasis.reference).catch(() => { throw new GateError('B13G_D09_RECEIPT_REQUIRED'); });
   requireCheck(sha256(priorEvidence) === evidenceBasis.sourceSha256, 'B13G_D09_RECEIPT_DRIFT');
   const diagnostics = JSON.parse(priorEvidence).providerDiagnostics;
@@ -190,25 +198,30 @@ async function main() {
     const phase = v.phase?.replace(/^cleanup-/,'');
     const cleanupOnly = v.phase?.startsWith('cleanup-') ?? false;
     if (!journal.preflight) {
-      requireCheck(v.prepare || phase === 'rest' && !cleanupOnly, 'B13G_REST_MUST_START_FIRST');
-      const ro = readOnlyOperator({session,bundle,journal,persist});
-      const snapshot = await ro.forAction('verify-closed').inspect();
+      requireCheck(v.prepare || !cleanupOnly && (phase === 'rest' || standaloneR1 && phase === 'flutter'),
+        'B13G_REST_MUST_START_FIRST');
+      const ro = readOnlyOperator({session,bundle,journal,persist,iamRetry:{now:time}});
+      const deadline = v.prepare ? Infinity : utcStamp(approval.windowUtc?.[phase === 'rest' ? 'restExpiry' : 'flutterExpiry']);
+      requireCheck(v.prepare || deadline > time(),'PHASE_OR_CLEANUP_EXPIRED');
+      const snapshot = await ro.forAction('verify-closed').inspect({phase,deadline});
       checkDeployment(snapshot);
       requireCheck(snapshot.webOptionsSha256 === webOptionsSha256,'B13G_WEB_OPTIONS_DRIFT');
-      if (v.execute) phaseGuard({approvalContext:{...base,approval,evidence,snapshot,artifactHashes:bundle.hashes},
+      if (v.execute) phaseGuard({approvalContext:{...base,approval,evidence,restEvidence,snapshot,artifactHashes:bundle.hashes},
         journal,now:time},phase,'seed');
       journal.preflight = snapshot;
       await persist(journal);
     }
     if (v.prepare) {
-      const flutterScenario = v['diagnostic-r1'] ? diagnosticFlutter : fullFlutter;
-      await save(join(root,'approval-template.json'),boundedTemplate({...base,day:v.day,flutterScenario}));
-      await save(join(root,'resource-envelope.json'),resourceEnvelopeFor(flutterScenario));
+      const flutterScenario = v['diagnostic-r1'] || standaloneR1 ? diagnosticFlutter : fullFlutter;
+      const restEvidenceSha256 = restEvidence ? sha256(JSON.stringify(restEvidence)) : null;
+      await save(join(root,'approval-template.json'),boundedTemplate({...base,day:v.day,flutterScenario,standaloneR1,restEvidenceSha256}));
+      await save(join(root,'resource-envelope.json'),resourceEnvelopeFor(flutterScenario,standaloneR1));
+      if (restEvidence) await save(join(root,'rest-evidence.json'),restEvidence);
       await save(join(root,'evidence.json'),{...evidence, controls, ...base, target, gateB:'BLOCKED', cloudMutations:0});
       console.log('B13G_PACKET_PENDING_OWNER_APPROVAL',root);
       return;
     }
-    const approvalContext = {...base,approval,evidence,snapshot:journal.preflight,artifactHashes:bundle.hashes};
+    const approvalContext = {...base,approval,evidence,restEvidence,snapshot:journal.preflight,artifactHashes:bundle.hashes};
     phaseGuard({approvalContext,journal,now:time},phase,cleanupOnly ? 'cleanup' : 'seed');
     let chrome;
     let runBrowserPilot;

@@ -4,7 +4,7 @@ import { createServer, request } from 'node:http';
 import { test } from 'node:test';
 import { accounts, database, dataset, name, operatorPlan, paths, remove, sha256 } from '../b13c/pilot.mjs';
 import { loadArtifacts } from '../b13d/gate-a.mjs';
-import { validateApproval } from '../b13e/gate-b.mjs';
+import { validateApproval, validatePhase } from '../b13e/gate-b.mjs';
 import { prepareOperator } from '../b13e/operator.mjs';
 import { boundedTemplate, diagnosticFlutter, exceptionTerms, resourceEnvelope, resourceEnvelopeFor,
   requireFlutterAction, validateBoundedPilot } from '../b13g/contract.mjs';
@@ -14,10 +14,133 @@ import { executePhase } from '../b13g/pilot.mjs';
 import { mockApproval, mockControl, session, web } from './b13g-fixture.mjs';
 import { createChannelTracker, frameReader, listenPath } from '../b13f/webchannel.mjs';
 import { browserDiagnostics, confirmedSnapshot, parsePilotSignal } from './browser/pilot-diagnostics.mjs';
+import { createOperatorAdapter, durableOperatorLedger } from '../b13f/operator-adapter.mjs';
+import { iamPolicyRead } from '../b13f/iam-policy.mjs';
 
 const bundle = loadArtifacts();
 const now = Date.parse('2026-12-01T12:30:00Z');
 const baseline = () => mockApproval(bundle,now);
+
+function iamReader(fetcher,{remaining = 60_000,controls = 0,reserveDelay = 0} = {}) {
+  let clock = now;
+  const calls = [], waits = [], journal = {};
+  const ledger = durableOperatorLedger(journal,async () => { clock += reserveDelay; });
+  journal.operatorLedger.operator.controlRequests = controls;
+  const adapter = createOperatorAdapter({ledger,iamRetry:{now:()=>clock,random:()=>0.5,sleep:async ms=>{
+    waits.push(ms);
+    clock += ms;
+  }},fetcher:async (url,options)=>{
+    assert.equal(url.href,iamPolicyRead);
+    assert.equal(options.method,'POST');
+    assert.ok(options.signal instanceof AbortSignal);
+    calls.push(url.href);
+    return fetcher(calls.length);
+  },createInspector:metered=>()=>metered(new URL(iamPolicyRead),{method:'POST'})});
+  return {calls,waits,journal,run:()=>adapter.forAction('open-admission').inspect({phase:'flutter',deadline:now+remaining})};
+}
+
+const transient = () => new TypeError('fixture transport error',{cause:{code:'ECONNRESET'}});
+for (const [label,first,status,failure] of [
+  ['temporary socket error',()=>{throw transient();},null,'ECONNRESET'],
+  ['timeout',()=>{throw new DOMException('fixture timeout','TimeoutError');},null,'TIMEOUT'],
+  ['HTTP 503',()=>new Response('fixture unavailable',{status:503}),503,null],
+]) {
+  test(`IAM retries ${label} through the durable ledger and accepts a fresh HTTP 200`,async ()=>{
+    const f=iamReader(n=>n===1 ? first() : Response.json({bindings:[]}));
+    assert.equal((await f.run()).status,200);
+    assert.equal(f.calls.length,2);
+    assert.deepEqual(f.waits,[375]);
+    const {operator,iamPolicyAttempts}=f.journal.operatorLedger;
+    assert.equal(operator.controlRequests,2);
+    assert.equal(operator.writes,0);
+    assert.equal(operator.unsettled,0);
+    assert.deepEqual(iamPolicyAttempts.map(row=>[row.attempt,row.httpStatus,row.failure,row.state]),
+      [[1,status,failure,'SETTLED'],[2,200,null,'SETTLED']]);
+  });
+}
+
+test('IAM fails closed on retry exhaustion, ledger exhaustion and HTTP 401/403',async ()=>{
+  const exhausted=iamReader(()=>new Response(null,{status:503}));
+  await assert.rejects(exhausted.run(),{code:'IAM_POLICY_RETRY_EXHAUSTED'});
+  assert.equal(exhausted.calls.length,3);
+  assert.deepEqual(exhausted.waits,[375,750]);
+  assert.equal(exhausted.journal.operatorLedger.operator.controlRequests,3);
+  const cap=iamReader(()=>{throw transient();},{controls:249});
+  await assert.rejects(cap.run(),{code:'OPERATOR_BUDGET_EXHAUSTED'});
+  assert.equal(cap.calls.length,1);
+  for (const status of [401,403]) {
+    const denied=iamReader(()=>new Response(null,{status}));
+    assert.equal((await denied.run()).status,status);
+    assert.equal(denied.calls.length,1);
+    assert.equal(denied.waits.length,0);
+  }
+});
+
+test('IAM phase deadline caps retry and prevents dispatch after a slow ledger reservation',async ()=>{
+  const expired=iamReader(()=>assert.fail('expired phase was called'),{remaining:0});
+  await assert.rejects(expired.run(),{code:'PHASE_OR_CLEANUP_EXPIRED'});
+  assert.equal(expired.journal.operatorLedger.operator.controlRequests,0);
+  const beforeRetry=iamReader(()=>{throw transient();},{remaining:370});
+  await assert.rejects(beforeRetry.run(),{code:'PHASE_OR_CLEANUP_EXPIRED'});
+  assert.equal(beforeRetry.calls.length,1);
+  assert.equal(beforeRetry.waits.length,0);
+  const afterReservation=iamReader(()=>assert.fail('provider called after deadline'),{remaining:250,reserveDelay:300});
+  await assert.rejects(afterReservation.run(),{code:'PHASE_OR_CLEANUP_EXPIRED'});
+  assert.equal(afterReservation.calls.length,0);
+  assert.equal(afterReservation.journal.operatorLedger.iamPolicyAttempts[0].sent,false);
+  assert.equal(afterReservation.journal.operatorLedger.operator.unsettled,0);
+});
+
+test('IAM stops at the shared retry deadline even with phase time remaining',async ()=>{
+  const f=iamReader(()=>{throw transient();},{remaining:60_000,reserveDelay:10_000});
+  await assert.rejects(f.run(),{code:'IAM_POLICY_RETRY_DEADLINE'});
+  assert.equal(f.calls.length,1);
+  assert.deepEqual(f.journal.operatorLedger.iamPolicyAttempts.map(row=>row.sent),[true,false]);
+});
+
+test('an IAM HTTP 200 with a changed Owner policy stops before write, with one policy attempt',async ()=>{
+  const approvalContext=baseline();
+  const journal={};
+  const control=mockControl(bundle,accounts);
+  let checks=0;
+  const transport=liveOperator({session,bundle,approvalContext,journal,persist:async()=>{},now:()=>now,
+    clientsStopped:()=>true,fetcher:async (raw,options)=>{
+      const url=new URL(raw);
+      if(url.href===iamPolicyRead){checks+=1;return Response.json({bindings:[]});}
+      if(url.pathname.endsWith(':runQuery')) return Response.json([{readTime:new Date(now).toISOString()}]);
+      if(url.pathname.endsWith(':listCollectionIds')) return Response.json({collectionIds:[]});
+      const result=control(url);
+      if(result) return result;
+      assert.ok(options.method === 'GET');
+      return new Response(null,{status:options.headers.authorization ? 404 : 403});
+    }});
+  const run=prepareOperator({approvalContext,journal,persist:async()=>{},transport,now:()=>now,validate:validateBoundedPilot});
+  await assert.rejects(run('rest','seed'),{code:'IAM_OR_SYNTHETIC_IDENTITY_DRIFT'});
+  assert.equal(checks,1);
+  assert.equal(transport.usage().operator.writes,0);
+});
+
+test('standalone R1 requires signed exact evidence and rejects REST, unrelated mutations and drift',()=>{
+  const input=mockApproval(bundle,now,undefined,diagnosticFlutter,{standaloneR1:true});
+  const grant=validateBoundedPilot({...input,now});
+  assert.equal(grant.standaloneR1,true);
+  assert.doesNotThrow(()=>validatePhase(grant,'flutter','seed',now,{}));
+  assert.throws(()=>validatePhase(grant,'rest','seed',now,{}),{code:'OUTSIDE_GATE_B_SCOPE'});
+  for (const action of ['revoke','remove-projection','restore-stale-projection','rest-smoke']) {
+    assert.throws(()=>validatePhase(grant,'flutter',action,now,{}),{code:'OUTSIDE_GATE_B_SCOPE'});
+  }
+  const noConsent=structuredClone(input);
+  noConsent.approval.decision='PENDING_OWNER_APPROVAL';
+  assert.throws(()=>validateBoundedPilot({...noConsent,now}),{code:'B13G_OWNER_APPROVAL_REQUIRED'});
+  assert.throws(()=>validateBoundedPilot({...input,restEvidence:null,now}),{code:'B13G_STANDALONE_REST_EVIDENCE_REQUIRED'});
+  const changedIndexes=structuredClone(input);
+  changedIndexes.restEvidence.indexes[0]='different-index';
+  assert.throws(()=>validateBoundedPilot({...changedIndexes,now}),{code:'B13G_STANDALONE_REST_EVIDENCE_REQUIRED'});
+  const changedScopes=structuredClone(input);
+  changedScopes.approval.approvalScopes['rest-smoke']=true;
+  assert.throws(()=>validateBoundedPilot({...changedScopes,now}),{code:'GATE_B_SCOPE_OR_POLICY_MISMATCH'});
+  assert.equal(resourceEnvelopeFor(diagnosticFlutter,true).channels.rest,undefined);
+});
 
 const listen = new URL('https://firestore.googleapis.com'+listenPath);
 listen.searchParams.set('database',database);
