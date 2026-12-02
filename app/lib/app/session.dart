@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'design.dart';
+import 'pilot_diagnostics.dart';
 import 'shell.dart';
 import '../features/discovery/repository.dart';
 import '../features/offline/authority.dart';
@@ -54,6 +55,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   FirestoreTrips? trips;
   PreparedAccess? access;
   Timer? expiration;
+  StreamSubscription<User?>? pilotAuth;
   bool storageBlocked = false;
   final email = TextEditingController();
   final password = TextEditingController();
@@ -73,6 +75,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   @override
   void dispose() {
     expiration?.cancel();
+    unawaited(pilotAuth?.cancel());
     email.dispose();
     password.dispose();
     WidgetsBinding.instance.removeObserver(this);
@@ -87,6 +90,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   }
 
   Future<void> signIn(Credentials credentials) async {
+    pilotTrace('gate', 'checking');
     setState(() {
       busy = true;
       message = 'Checking membership…';
@@ -94,6 +98,12 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
     try {
       final connected = online ??= await widget.connect();
       final auth = connected.auth;
+      if (pilotDiagnosticsEnabled) {
+        pilotAuth ??= auth.authStateChanges().listen(
+          (user) => pilotTrace('auth', user == null ? 'signedOut' : 'signedIn'),
+          onError: (Object error) => pilotTrace('auth', 'error', error: error),
+        );
+      }
       await auth.signOut();
       final user =
           (await auth
@@ -105,20 +115,27 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
               .user;
       if (mounted) password.clear();
       if (user == null) throw StateError('Denied');
+      pilotTrace('auth', 'completed');
       final membership = connected.db.doc('members/${user.uid}');
       late final DocumentSnapshot<TripData> member;
       try {
-        member = await membership
-            .get(FirestoreTrips.server)
-            .timeout(const Duration(seconds: 6));
+        member = await pilotDocument(
+          'membership',
+          membership
+              .get(FirestoreTrips.server)
+              .timeout(const Duration(seconds: 6)),
+        );
         if (member.metadata.isFromCache || member.metadata.hasPendingWrites) {
           throw StateError('Membership requires a current server response');
         }
         if (!fixture) {
-          final admission = await connected.db
-              .doc('runtimeAdmission/current')
-              .get(FirestoreTrips.server)
-              .timeout(const Duration(seconds: 6));
+          final admission = await pilotDocument(
+            'admission',
+            connected.db
+                .doc('runtimeAdmission/current')
+                .get(FirestoreTrips.server)
+                .timeout(const Duration(seconds: 6)),
+          );
           if (admission.metadata.isFromCache ||
               admission.metadata.hasPendingWrites ||
               admission.data()?['project'] != widget.runtime.project ||
@@ -165,6 +182,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         }
       }
       if (!mounted) return;
+      pilotTrace('gate', 'admitted');
       newTrips.journal?.reconcileAfterSignIn();
       setState(() {
         discovery = FirestoreDiscovery(
@@ -178,6 +196,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         busy = false;
       });
     } catch (error) {
+      pilotTrace('gate', 'rejected', error: error);
       if (mounted) password.clear();
       try {
         await online?.auth.signOut();

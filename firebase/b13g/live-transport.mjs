@@ -18,12 +18,12 @@ export function strictHttps(url, options, handler, dial = request) {
   return dial(url,{...options,servername:url.hostname,rejectUnauthorized:true,agent:false},handler);
 }
 
-export async function liveGateway({web, build, expiresAt, readOnly = false, dial} = {}) {
+export async function liveGateway({web, build, expiresAt, readOnly = false, caps, dial} = {}) {
   if (!readOnly) checkWebOptions(web);
   requireCheck(Number.isFinite(expiresAt), 'B13G_GATEWAY_EXPIRY_REQUIRED');
   const mount = '/__b13g_' + randomBytes(16).toString('hex');
   const allowAssets = build?.files ?? new Map();
-  return serveGateway({live:true, firestoreReadOnly:readOnly, expires:expiresAt, mount,
+  return serveGateway({live:true, firestoreReadOnly:readOnly, expires:expiresAt, mount, caps,
     targets:Object.fromEntries(Object.entries(liveOrigins).map(([key,value]) => [key,new URL(value)])),
     openUpstream:(url,options,handler) => strictHttps(url,options,handler,dial),
     authScope:(url,service) => authPaths[service]?.includes(url.pathname) &&
@@ -41,11 +41,14 @@ export async function liveGateway({web, build, expiresAt, readOnly = false, dial
 
 // Installed before app scripts. Actual Firebase requests through this browser are denied by Playwright routing.
 // Only their allowlisted equivalents can be sent to the local HTTP side of the TLS gateway.
-export function redirectFirebase({home,mount,origins}) {
+export function redirectFirebase({home,mount,origins,role,listenPath}) {
   const route = raw => {
     const url = new URL(typeof raw === 'string' ? raw : raw.url ?? raw.href, location.href);
     for (const [service,upstream] of Object.entries(origins)) {
-      if (url.origin === upstream) return `${home}${mount}/${service}${url.pathname}${url.search}`;
+      if (url.origin === upstream) {
+        const context = service === 'firestore' && url.pathname === listenPath ? '/__pilot_context/' + role : '';
+        return home + mount + '/' + service + context + url.pathname + url.search;
+      }
     }
     return null;
   };

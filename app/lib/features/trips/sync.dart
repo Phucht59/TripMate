@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/pilot_diagnostics.dart';
 
 enum TripSyncState {
   checking,
@@ -87,6 +88,7 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
   }
 
   void stop() {
+    if (subscription != null) pilotTrace('tripSync', 'unlisten');
     unawaited(subscription?.cancel());
     subscription = null;
     event = (state: TripSyncState.checking, revision: null);
@@ -97,11 +99,13 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
       stop();
       return;
     }
+    if (subscription == null) pilotTrace('tripSync', 'listen');
     subscription ??= widget
         .observe(widget.id)
         .listen(
           (next) {
             if (!mounted || next == event) return;
+            pilotTrace('tripSync', next.state.name, revision: next.revision);
             setState(() => event = next);
             if (next.state == TripSyncState.confirmed &&
                 (widget.confirmed == null ||
@@ -111,6 +115,7 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
           },
           onError: (Object error) {
             if (!mounted) return;
+            pilotTrace('tripSync', 'error', error: error);
             setState(
               () => event = (state: tripSyncFailure(error), revision: null),
             );

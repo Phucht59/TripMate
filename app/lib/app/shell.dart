@@ -12,6 +12,7 @@ import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
 import 'design.dart';
+import 'pilot_diagnostics.dart';
 import 'runtime.dart';
 
 const names = ['Today', 'Explore', 'Trips', 'Community'];
@@ -116,7 +117,32 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    if (pilotDiagnosticsEnabled) {
+      router.routeInformationProvider.addListener(traceRoute);
+      traceRoute();
+    }
+  }
+
+  void traceRoute() {
+    final segments = router.routeInformationProvider.value.uri.pathSegments;
+    final state = switch (segments) {
+      ['trips'] => 'trips',
+      ['trips', 'shared'] => 'sharedList',
+      ['trips', 'shared', _] => 'viewerItinerary',
+      ['trips', _] => 'ownerItinerary',
+      ['today'] => 'today',
+      _ => 'other',
+    };
+    pilotTrace('route', state);
+  }
+
+  @override
   void dispose() {
+    if (pilotDiagnosticsEnabled) {
+      router.routeInformationProvider.removeListener(traceRoute);
+    }
     router.dispose();
     super.dispose();
   }

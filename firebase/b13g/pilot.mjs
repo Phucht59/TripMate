@@ -12,8 +12,8 @@ import { prepareOperator } from '../b13e/operator.mjs';
 import { withOperatorJournal } from '../b13e/operator-store.mjs';
 import { runApprovedRest } from '../b13e/rest.mjs';
 import { readOnlyOperator } from '../b13f/operator-adapter.mjs';
-import { boundedTemplate, flutterArtifact, operatorPrincipal, resourceEnvelope,
-  validateBoundedPilot } from './contract.mjs';
+import { boundedTemplate, diagnosticCaps, diagnosticFlutter, flutterArtifact, fullFlutter, operatorPrincipal, resourceEnvelopeFor,
+  requireFlutterAction, validateBoundedPilot } from './contract.mjs';
 import { liveOperator } from './live-operator.mjs';
 import { liveGateway, liveOrigins } from './live-transport.mjs';
 
@@ -63,6 +63,8 @@ export async function executePhase({phase, cleanupOnly, operatorConfig, web, pas
   requireCheck(Object.keys(accounts).every(key => typeof passwords?.[key] === 'string' && passwords[key]),
     'B13G_SYNTHETIC_PASSWORDS_REQUIRED');
   const {journal,persist} = operatorConfig;
+  const {approval} = operatorConfig.approvalContext;
+  const diagnosticR1 = phase === 'flutter' && approval.flutterScenario === diagnosticFlutter;
   journal[phase].launch ??= {beganAtUtc:new Date().toISOString()};
   requireCheck(!journal[phase].launch.claimed,'B13G_ONE_LAUNCH_PER_PHASE');
   journal[phase].launch.claimed = true;
@@ -82,15 +84,17 @@ export async function executePhase({phase, cleanupOnly, operatorConfig, web, pas
       }, record:receipt => save(join(output,'rest-smoke.json'),receipt)});
     } else {
       await operate(phase,'flutter-smoke',async expiry => {
-        const gateway = await gatewayFactory({web,build,expiresAt:expiry.valueOf()});
+        const gateway = await gatewayFactory({web,build,expiresAt:expiry.valueOf(),caps:diagnosticR1 ? diagnosticCaps : undefined});
         const abort = () => { gateway.close().catch(() => {}); };
         shutdown?.addEventListener('abort',abort,{once:true});
         try {
           const authority = await browserAuthority({gateway, web, passwords, expiry});
-          await browserRun({gateway,chrome,output,target:target.project,...authority,operate:action => {
+          const browserResult = await browserRun({gateway,chrome,output,target:target.project,diagnosticR1,...authority,operate:action => {
+            requireFlutterAction(approval,phase,action);
             requireCheck(!shutdown?.aborted || action === 'close-admission','B13G_INTERRUPTED');
             return operate(phase,action);
           }});
+          if (diagnosticR1) requireCheck(browserResult.scope === diagnosticFlutter,'B13G_R1_DIAGNOSTIC_RESULT_REQUIRED');
         } finally {
           shutdown?.removeEventListener('abort',abort);
           await gateway.close();
@@ -108,9 +112,10 @@ export async function executePhase({phase, cleanupOnly, operatorConfig, web, pas
       failed ??= error;
     }
   }
-  const result = failed ? 'STOPPED' : 'PHASE_VERIFIED';
+  const result = failed ? 'STOPPED' : diagnosticR1 ? 'DIAGNOSTIC_R1_VERIFIED' : 'PHASE_VERIFIED';
   await save(join(output,'phase-receipt.json'),{phase, result, cleanup,
     runId:operatorConfig.approvalContext.approval.runId, commit:operatorConfig.approvalContext.commit,
+    ...(phase === 'flutter' ? {flutterScenario:approval.flutterScenario} : {}),
     stoppedBy:failed instanceof GateError ? failed.code : failed ? 'PILOT_CHECK_FAILED' : null,
     operatorLedger:journal.operatorLedger, measurement:'INCOMPLETE', historicalAcceptanceNotRun:128});
   journal[phase].launch.result = result;
@@ -129,7 +134,8 @@ const controlFiles = [
   'firebase/b13g/live-transport.mjs','firebase/b13f/operator-adapter.mjs','firebase/b13f/gateway.mjs',
   'firebase/b13f/webchannel.mjs','firebase/b13e/operator.mjs','firebase/b13e/gate-b.mjs',
   'firebase/b13e/operator-store.mjs','firebase/b13e/accounting.mjs','firebase/b13e/rest.mjs','firebase/b13d/deploy.mjs',
-  'firebase/tests/browser/shared-rename.mjs','firebase/tests/browser/package-lock.json','app/lib/main_cloud.dart',
+  'firebase/tests/browser/shared-rename.mjs','firebase/tests/browser/pilot-diagnostics.mjs',
+  'firebase/tests/browser/package-lock.json','app/lib/main_cloud.dart','app/lib/app/pilot_diagnostics.dart',
   'firebase/b13e/build-config.mjs','scripts/build-sandbox.ps1',
 ];
 
@@ -143,6 +149,7 @@ export async function artifactsForPilot(web) {
   const build = await flutterArtifact('app/build/b13e-reviewed-sandbox');
   const js = build.files.get('/main.dart.js');
   requireCheck(js.includes(web.apiKey) && js.includes(web.appId), 'B13G_BUILD_WEB_OPTIONS_MISMATCH');
+  requireCheck(js.includes('TRIPMATE_PILOT '), 'B13G_BUILD_DIAGNOSTICS_REQUIRED');
   const controls = await Promise.all(controlFiles.map(async file => [file,sha256(await readFile(file))]));
   return {commit,bundle,build, controls, controlsSha256:sha256(JSON.stringify(controls)),
     webOptionsSha256:sha256(JSON.stringify(web))};
@@ -150,12 +157,13 @@ export async function artifactsForPilot(web) {
 
 async function main() {
   const {values:v} = parseArgs({options:{prepare:{type:'boolean'},execute:{type:'boolean'},day:{type:'string'},
-    output:{type:'string'},approval:{type:'string'},'web-options':{type:'string'},phase:{type:'string'},'confirm-run':{type:'string'}}});
+    output:{type:'string'},approval:{type:'string'},'web-options':{type:'string'},phase:{type:'string'},
+    'confirm-run':{type:'string'},'diagnostic-r1':{type:'boolean'}}});
   requireCheck(Boolean(v.prepare) !== Boolean(v.execute), 'B13G_EXPLICIT_MODE_REQUIRED');
   let approval;
   if (v.execute) {
     requireCheck(process.stdin.isTTY && ['rest','flutter','cleanup-rest','cleanup-flutter'].includes(v.phase) &&
-      !v.day && !v.output, 'B13G_INTERACTIVE_OPERATOR_REQUIRED');
+      !v.day && !v.output && !v['diagnostic-r1'], 'B13G_INTERACTIVE_OPERATOR_REQUIRED');
     approval = await localFile(v.approval,'B13G_OWNER_APPROVAL_REQUIRED');
     requireCheck(approval.decision === 'OWNER_APPROVED_ONE_PILOT' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/.test(approval.runId ?? '') &&
       v['confirm-run'] === approval.runId, 'B13G_OWNER_APPROVAL_REQUIRED');
@@ -193,8 +201,9 @@ async function main() {
       await persist(journal);
     }
     if (v.prepare) {
-      await save(join(root,'approval-template.json'),boundedTemplate({...base,day:v.day}));
-      await save(join(root,'resource-envelope.json'),resourceEnvelope);
+      const flutterScenario = v['diagnostic-r1'] ? diagnosticFlutter : fullFlutter;
+      await save(join(root,'approval-template.json'),boundedTemplate({...base,day:v.day,flutterScenario}));
+      await save(join(root,'resource-envelope.json'),resourceEnvelopeFor(flutterScenario));
       await save(join(root,'evidence.json'),{...evidence, controls, ...base, target, gateB:'BLOCKED', cloudMutations:0});
       console.log('B13G_PACKET_PENDING_OWNER_APPROVAL',root);
       return;

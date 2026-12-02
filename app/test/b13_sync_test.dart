@@ -135,6 +135,10 @@ void main() {
 
     await show('first');
     expect(first.hasListener, isTrue);
+    expect(
+      find.text('Checking sync · Last confirmed revision 1'),
+      findsOneWidget,
+    );
     first.add((state: TripSyncState.confirmed, revision: 1));
     await tester.pumpAndSettle();
     expect(find.text('Synced · Confirmed revision 1'), findsOneWidget);
@@ -144,6 +148,17 @@ void main() {
       find.text('Connection unconfirmed · Last confirmed revision 1'),
       findsOneWidget,
     );
+    expect(reloads, 0);
+    first.add(
+      tripRevisionFromSnapshot(cached: false, pending: true, revision: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Synced · Confirmed revision 1'), findsNothing);
+    first.add(
+      tripRevisionFromSnapshot(cached: false, pending: false, revision: 1),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Synced · Confirmed revision 1'), findsOneWidget);
     expect(reloads, 0);
     first.add((state: TripSyncState.confirmed, revision: 2));
     await tester.pumpAndSettle();
@@ -164,6 +179,22 @@ void main() {
     await show('second', visible: false);
     expect(second.hasListener, isFalse);
     await show('second');
+    expect(second.hasListener, isTrue);
+    expect(
+      find.text('Checking sync · Last confirmed revision 1'),
+      findsOneWidget,
+    );
+    second.add((state: TripSyncState.confirmed, revision: 1));
+    await tester.pumpAndSettle();
+    second.addError(
+      FirebaseException(plugin: 'firestore', code: 'permission-denied'),
+    );
+    await tester.pumpAndSettle();
+    expect(
+      find.text('Access rejected · Last confirmed revision 1'),
+      findsOneWidget,
+    );
+    expect(reloads, 2);
     await tester.pumpWidget(const SizedBox.shrink());
     expect(second.hasListener, isFalse);
     await first.close();

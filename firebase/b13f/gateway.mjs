@@ -6,6 +6,7 @@ import { createChannelTracker, documentRead, frameReader, json, listenPath, logi
 
 const listenBodyLimit = 128 * 1024;
 const headerLimit = 16 * 1024;
+const pilotContexts = new Set(['owner','viewer','staleOwner','restartedOwner','outsider','other']);
 const approvedAuthPaths = new Set(['/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword',
   '/identitytoolkit.googleapis.com/v1/accounts:lookup', '/securetoken.googleapis.com/v1/token']);
 
@@ -32,6 +33,14 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
     forwardedBodyBytes:0, upstreamBodyBytesObserved:0, responseHeaderBytesObserved:0, deniedByGateway:0,
     httpErrorResponses:0, transportFailures:0, localRequests:0, localHttpParseErrors:0, stopped:null};
   const inFlight = new Set();
+  const traceStarted = now();
+  const trace = [];
+  let droppedEvents = 0;
+  function record(event) {
+    if (!live) return;
+    if (trace.length >= 1024) { trace.splice(64,1); droppedEvents += 1; }
+    trace.push({ms:now()-traceStarted,...event});
+  }
   let shuttingDown = false;
   let closePromise;
 
@@ -40,7 +49,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
     requireCheck(['reads','writes','deletes'].every(key => stats[key] + logical[key] <= caps[key]), 'FLUTTER_LOGICAL_BUDGET');
     for (const [key, units] of Object.entries(logical)) stats[key] += units;
   }
-  const channels = createChannelTracker(admit, stats);
+  const channels = createChannelTracker(admit, stats, record);
 
   function stop(code) {
     if (shuttingDown) return;
@@ -51,7 +60,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
   async function handler(incoming, outgoing) {
     let upstream;
     try {
-      stats.localRequests += 1;
+      const requestNumber = ++stats.localRequests;
       requireCheck(!stats.stopped && now() < deadline && !shuttingDown, 'FLUTTER_GATEWAY_CLOSED');
       const url = new URL(incoming.url, 'http://127.0.0.1');
       if (staticFile && !url.pathname.startsWith(mount + '/')) {
@@ -64,7 +73,11 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       const origin = targets[service];
       requireCheck(origin instanceof URL, 'FLUTTER_GATEWAY_ENDPOINT');
       const next = new URL(origin);
-      next.pathname = url.pathname.slice(`${mount}/${service}`.length);
+      const upstreamPath = url.pathname.slice(`${mount}/${service}`.length);
+      const localContext = /^\/__pilot_context\/([A-Za-z]+)(\/.*)$/.exec(upstreamPath);
+      if (localContext) requireCheck(live && service === 'firestore' && pilotContexts.has(localContext[1]) &&
+        localContext[2] === listenPath, 'WEBCHANNEL_CONTEXT_UNREVIEWED');
+      next.pathname = localContext?.[2] ?? upstreamPath;
       next.search = url.search;
       const method = incoming.method;
       const watch = service === 'firestore' && next.pathname === listenPath;
@@ -87,7 +100,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
         requireCheck(authRequest || watch || rpcPath.test(next.pathname), 'PILOT_PREFLIGHT_SCOPE');
         stats.preflights += 1;
       } else if (watch) {
-        session = channels.route(next, method, body.toString('utf8'));
+        session = channels.route(next, method, body.toString('utf8'),localContext?.[1]);
       } else if (!authRequest) {
         const operations = live && method === 'GET' ? [documentRead(next.pathname.slice('/v1/'.length))] :
           rpcOperations(next, method, body.toString('utf8'));
@@ -101,7 +114,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       for (const key of ['connection','proxy-connection','transfer-encoding','content-length']) delete headers[key];
       if (body.length) headers['content-length'] = String(body.length);
       upstream = openUpstream(next, {method, headers, maxHeaderSize:headerLimit}, response => {
-        consume(response, outgoing, session, watch && !preflight).catch(error => {
+        consume(response, outgoing, session, watch && !preflight, requestNumber).catch(error => {
           if (!outgoing.destroyed && !(error instanceof GateError)) stats.transportFailures += 1;
           if (error instanceof GateError) stop(error.code);
           outgoing.destroy();
@@ -110,7 +123,12 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       });
       const cancel = () => { upstream.destroy(); outgoing.destroy(); };
       inFlight.add(cancel);
-      outgoing.once('close', () => { inFlight.delete(cancel); upstream.destroy(); });
+      outgoing.once('close', () => {
+        if (session && !outgoing.writableFinished) record({type:'cancel',request:requestNumber,
+          session:session.number,context:session.context});
+        inFlight.delete(cancel);
+        upstream.destroy();
+      });
       upstream.once('error', () => {
         if (!outgoing.destroyed && !shuttingDown) stats.transportFailures += 1;
         outgoing.destroy();
@@ -127,7 +145,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
     }
   }
 
-  async function consume(response, outgoing, session, watch) {
+  async function consume(response, outgoing, session, watch, requestNumber) {
     if (live && (response.statusCode === 429 || response.statusCode >= 500)) throw new GateError('B13G_PROVIDER_STOP');
     requireCheck(!response.headers['content-encoding'] || response.headers['content-encoding'] === 'identity',
       'FLUTTER_RESPONSE_ENCODING_UNREVIEWED');
@@ -139,6 +157,12 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
     const headers = {...response.headers};
     for (const key of ['connection','transfer-encoding','content-length','keep-alive']) delete headers[key];
     outgoing.writeHead(response.statusCode, headers);
+    if (session && watch) {
+      record({type:'headers',request:requestNumber,session:session.number,context:session.context,status:response.statusCode,
+        initialResponse:Boolean(initial)});
+      // X-HTTP-Initial-Response can carry the handshake before any body is sent.
+      outgoing.flushHeaders();
+    }
     const slices = [];
     const framed = session && watch && ok ? frameReader((payload, raw) => {
       channels.observed(session, payload);
@@ -148,6 +172,8 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       stats.upstreamBodyBytesObserved += chunk.length;
       if (framed) framed.push(chunk);
       else slices.push(chunk);
+      if (framed) record({type:'chunk',request:requestNumber,session:session.number,context:session.context,
+        bytes:chunk.length,frames:slices.length,buffered:framed.buffered()});
       for (const slice of slices) {
         requireCheck(!stats.stopped && now() < deadline && stats.forwardedBodyBytes + slice.length <= caps.responseBytes,
           'FLUTTER_EGRESS_BUDGET');
@@ -157,6 +183,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       slices.length = 0;
     }
     if (framed) framed.finish();
+    if (framed) record({type:'streamEnd',request:requestNumber,session:session.number,context:session.context});
     requireCheck(!slices.length, 'WEBCHANNEL_FRAME_BUFFERED_AT_EOF');
     outgoing.end();
   }
@@ -180,6 +207,7 @@ export async function serveGateway({targets, caps = envelope.flutter, now = Date
       return `${origin}${mount}/${service}${url.pathname}${url.search}`;
     },
     snapshot:() => ({...stats}),
+    diagnostics:() => ({startedAtUtc:new Date(traceStarted).toISOString(),trace:[...trace],droppedEvents}),
     close() {
       if (closePromise) return closePromise;
       shuttingDown = true;

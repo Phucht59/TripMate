@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/pilot_diagnostics.dart';
 import '../trips/calendar.dart';
 import '../trips/editing.dart';
 import '../trips/repository.dart';
@@ -159,11 +160,13 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
     if (visible && foreground) {
       if (observing) return;
       observing = true;
+      pilotTrace('viewer', 'visible');
       if (widget.fixtureRefresh) {
         timer = Timer.periodic(const Duration(seconds: 3), (_) => verify());
       }
       unawaited(verify());
     } else {
+      if (observing) pilotTrace('viewer', 'hidden');
       generation++;
       timer?.cancel();
       timer = null;
@@ -189,11 +192,16 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
     try {
       final confirmed = await widget.read();
       if (mounted && token == generation) {
+        pilotTrace('viewer', confirmed == null ? 'denied' : 'ready',
+            revision: confirmed is SharedView ? confirmed.revision : null);
         authorizationWindow?.cancel();
         if (confirmed != null) {
           authorizationWindow = Timer(
             Duration(seconds: widget.fixtureRefresh ? 6 : 10),
-            () => setState(() => data = null),
+            () {
+              pilotTrace('viewer', 'expired');
+              setState(() => data = null);
+            },
           );
         }
         setState(() {
@@ -204,6 +212,7 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
       }
     } catch (error) {
       if (mounted && token == generation) {
+        pilotTrace('viewer', 'error', error: error);
         if (error is FirebaseException && error.code == 'resource-exhausted') {
           timer?.cancel();
           timer = null;

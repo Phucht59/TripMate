@@ -75,6 +75,7 @@ async function main() {
     } else process.exitCode = 1;
   } finally {
     report.controls = gateway.snapshot();
+    report.transportDiagnostics = gateway.diagnostics();
     await gateway.close();
     await writeFile(join(output,'receipt.json'),JSON.stringify(report,null,2)+'\n',{flag:'wx'});
     console.log(report.result,report.blocker ?? '',join(output,'receipt.json'));

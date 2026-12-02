@@ -5,7 +5,7 @@ import { requireCheck } from '../b13d/gate-a.mjs';
 import { checkDeployment, checkWebOptions, validatePhase } from '../b13e/gate-b.mjs';
 import { normalizeFields } from '../b13e/operator.mjs';
 import { createOperatorAdapter, durableOperatorLedger } from '../b13f/operator-adapter.mjs';
-import { operatorPrincipal, validateBoundedPilot } from './contract.mjs';
+import { operatorPrincipal, requireFlutterAction, validateBoundedPilot } from './contract.mjs';
 
 const origin = 'https://firestore.googleapis.com';
 const scopePrefix = `${database}/documents/`;
@@ -81,6 +81,7 @@ export function liveOperator({session, bundle, approvalContext, journal, persist
       requireCheck(scope && isDeepStrictEqual(scope.grant,grant) && (scope.action === action ||
         (action === 'cleanup' && scope.action === 'close-admission')), 'B13G_ACTION_SCOPE_MISMATCH');
       const {phase,action:mutation} = scope;
+      requireFlutterAction(approvalContext.approval,phase,mutation);
       const permit = () => {
         const p = latest.get(action);
         requireCheck(p && p.at <= now() && now() - p.at < 120_000 &&

@@ -9,7 +9,7 @@ import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { accounts, paths, project } from '../b13c/pilot.mjs';
 import { loadArtifacts } from '../b13d/gate-a.mjs';
 import { withOperatorJournal } from '../b13e/operator-store.mjs';
-import { flutterArtifact, validateBoundedPilot } from '../b13g/contract.mjs';
+import { diagnosticCaps, diagnosticFlutter, flutterArtifact, validateBoundedPilot } from '../b13g/contract.mjs';
 import { liveOperator } from '../b13g/live-operator.mjs';
 import { liveGateway, liveOrigins } from '../b13g/live-transport.mjs';
 import { executePhase } from '../b13g/pilot.mjs';
@@ -30,7 +30,7 @@ function emulatorUrl(url) {
   return new URL('/' + url.hostname + url.pathname + url.search,auth);
 }
 
-test('two authorized mock phases run the exact live operator and compiled Flutter transport on Emulator', {timeout:180_000}, async () => {
+test('full and R1-only approved mock pilots use the live operator and compiled Flutter transport on Emulator', {timeout:240_000}, async () => {
   const bundle = loadArtifacts();
   const env = await initializeTestEnvironment({projectId:project,firestore:{host:'127.0.0.1',port:8080,
     rules:await readFile(new URL('../b13c/firestore.rules',import.meta.url),'utf8')}});
@@ -80,11 +80,10 @@ test('two authorized mock phases run the exact live operator and compiled Flutte
       assert.equal(signUp.status,200);
       await signUp.body?.cancel();
     }
-    const dir = join(output,'mock-journal');
-    const phase = name => withOperatorJournal(dir,async ({journal,persist}) => {
+    const phase = (name, approvalContext, prefix, diagnostic = false) => withOperatorJournal(join(output,prefix+'-journal'),async ({journal,persist}) => {
       const transport = liveOperator({session,bundle,approvalContext,journal,persist,now,fetcher,
         clientsStopped:() => !browserRunning});
-      const localOutput = join(output,`mock-${name}`);
+      const localOutput = join(output,`${prefix}-${name}`);
       await mkdir(localOutput);
       await executePhase({phase:name,operatorConfig:{approvalContext,journal,persist,transport,now,
         validate:validateBoundedPilot},web,passwords,build,output:localOutput,restFetch,gatewayFactory,
@@ -94,24 +93,41 @@ test('two authorized mock phases run the exact live operator and compiled Flutte
         finally { browserRunning = false; }
       }});
       assert.equal(journal[name].cleanup.verified,true);
-      assert.equal(journal[name].launch.result,'PHASE_VERIFIED');
+      assert.equal(journal[name].launch.result,diagnostic ? 'DIAGNOSTIC_R1_VERIFIED' : 'PHASE_VERIFIED');
       const final = transport.forAction('cleanup');
       assert.equal(await final.get(paths.admission),null);
       assert.deepEqual(await final.inventory(),{complete:true,rows:[]});
       return transport.usage();
     });
-    const rest = await phase('rest');
+    const rest = await phase('rest',approvalContext,'mock');
     assert.equal(lostOpen,true);
     assert.equal(rest.operator.unsettled,1);
     assert.equal(rest.operator.reservedResponseBytes,64 * 1024);
     clock = Date.parse(approvalContext.approval.windowUtc.resetBy) + 1000;
-    const all = await phase('flutter');
+    const all = await phase('flutter',approvalContext,'mock');
     assert.equal(all.operator.unsettled,1);
     assert.equal(all.operator.reservedResponseBytes,64 * 1024);
     assert.ok(all.operator.writes > rest.operator.writes && all.cleanup.deletes > rest.cleanup.deletes);
     assert.ok(routed.has('firestore.googleapis.com') && routed.has('identitytoolkit.googleapis.com'));
+    const full = JSON.parse(await readFile(join(output,'mock-flutter','receipt.json'),'utf8'));
+    const r1 = Array.from({length:12},(_,i)=>'R1.'+String(i+1).padStart(2,'0'));
+    assert.deepEqual(full.diagnostics.checkpoints.slice(0,12).map(row=>row.id),r1);
+    assert.deepEqual(full.diagnostics.checkpoints.filter(row=>row.id.startsWith('R3.')).map(row=>row.id),
+      ['R3.01','R3.02','R3.03','R3.04']);
+    assert.ok(full.diagnostics.checkpoints.every(row=>row.result==='PASS' && row.elapsedMs>=0 && row.expected && row.assertion));
+    assert.ok(full.transportDiagnostics.trace.some(row=>row.context==='viewer' && row.change==='REMOVE' && Number.isInteger(row.code)));
+    clock += 60_000;
+    const diagnostic = mockApproval(bundle,now(),build.hash,diagnosticFlutter);
+    await phase('rest',diagnostic,'r1');
+    clock = Date.parse(diagnostic.approval.windowUtc.resetBy)+1000;
+    await phase('flutter',diagnostic,'r1',true);
+    const limited = JSON.parse(await readFile(join(output,'r1-flutter','receipt.json'),'utf8'));
+    assert.equal(limited.scope,diagnosticFlutter);
+    assert.deepEqual(limited.diagnostics.checkpoints.map(row=>row.id),r1);
+    assert.equal(limited.controls.writes,0);
+    assert.ok(limited.controls.httpAdmitted<=diagnosticCaps.requests);
     console.log(JSON.stringify({result:'B13G_MOCK_BOTH_PHASES_VERIFIED',cloudMutations:0,
-      transportTargets:[...routed], operatorLedger:all}));
+      transportTargets:[...routed], operatorLedger:all,diagnosticResult:'R1_ONLY_NO_CLIENT_WRITES'}));
   } finally {
     await env.clearFirestore();
     await env.cleanup();

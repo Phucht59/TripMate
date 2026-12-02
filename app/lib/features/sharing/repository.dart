@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/local_commands.dart';
+import '../../app/pilot_diagnostics.dart';
 import '../trips/repository.dart';
 
 final sharingProvider = Provider<ShareRepository?>((ref) => null);
@@ -40,13 +41,18 @@ class FirestoreSharing implements ShareRepository {
   static const limit = 12;
 
   @override
-  Future<SharedView?> view(String id) async {
+  Future<SharedView?> view(String id) => _view(id, 'viewerProjection');
+
+  Future<SharedView?> _view(String id, String area) async {
     if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
     try {
-      final snapshot = await db
-          .doc('tripShareViews/$id')
-          .get(FirestoreTrips.server)
-          .timeout(const Duration(seconds: 3));
+      final snapshot = await pilotDocument(
+        area,
+        db
+            .doc('tripShareViews/$id')
+            .get(FirestoreTrips.server)
+            .timeout(const Duration(seconds: 3)),
+      );
       if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
         throw StateError('Sharing requires a current server response');
       }
@@ -69,14 +75,15 @@ class FirestoreSharing implements ShareRepository {
     if (after != null) {
       query = query.startAfterDocument(after as DocumentSnapshot<TripData>);
     }
-    final pointers = await query
-        .get(FirestoreTrips.server)
-        .timeout(const Duration(seconds: 3));
+    final pointers = await pilotQuery(
+      'sharedList',
+      query.get(FirestoreTrips.server).timeout(const Duration(seconds: 3)),
+    );
     if (pointers.metadata.isFromCache || pointers.metadata.hasPendingWrites) {
       throw StateError('Sharing requires a current server response');
     }
     final authorized = await Future.wait(
-      pointers.docs.map((pointer) => view(pointer.id)),
+      pointers.docs.map((pointer) => _view(pointer.id, 'sharedListProjection')),
     );
     return (
       trips: authorized.whereType<SharedView>().toList(),

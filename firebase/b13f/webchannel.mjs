@@ -72,25 +72,42 @@ function readCommands(text) {
   });
 }
 
-export function createChannelTracker(admit, statistics) {
+function errorCode(value) {
+  const code = value?.code ?? value?.status;
+  if (Number.isSafeInteger(code) && code >= 0 && code <= 599) return code;
+  return ['PERMISSION_DENIED','UNAUTHENTICATED','RESOURCE_EXHAUSTED','UNAVAILABLE',
+    'FAILED_PRECONDITION','ABORTED','DEADLINE_EXCEEDED'].includes(code) ? code : 'other';
+}
+
+export function createChannelTracker(admit, statistics, trace = () => {}) {
   const sessions = new Map();
   const terminated = new Set();
+  let nextSession = 0;
+  const event = (session, type, fields) => trace({type,session:session.number, context:session.context,...fields});
 
-  function route(url, method, form) {
+  function route(url, method, form, context = 'unlabelled') {
     requireCheck(url.searchParams.getAll('database').length === 1 &&
       url.searchParams.get('database') === database, 'WEBCHANNEL_DATABASE_MISMATCH');
     const sid = url.searchParams.get('SID');
     const type = url.searchParams.get('TYPE');
+    const known = sid && sessions.get(sid);
     requireCheck(!sid || sessionId.test(sid), 'WEBCHANNEL_SESSION_ID_FORMAT');
+    if (known && known.context !== context) {
+      const closingBeacon = type === 'terminate' && context === 'unlabelled';
+      event(known,closingBeacon ? 'unlabelledTerminate' : 'contextMismatch', {incoming:context});
+      // A teardown sendBeacon may run after Playwright's routing is disposed.
+      requireCheck(closingBeacon, 'WEBCHANNEL_CONTEXT_MISMATCH');
+    }
     if (type === 'terminate') {
       requireCheck(method === 'POST' && sid && !form && (sessions.has(sid) || terminated.has(sid)),
         'WEBCHANNEL_TERMINATE_UNREVIEWED');
+      if (known) event(known,'terminate',{activeTargets:known.targets.size});
       sessions.delete(sid);
       terminated.add(sid);
       return null;
     }
     requireCheck(!sid || sessions.has(sid), 'WEBCHANNEL_SESSION_UNKNOWN');
-    const session = sid ? sessions.get(sid) : {targets:new Map(), streams:0};
+    const session = known || {targets:new Map(), streams:0, number:++nextSession, context};
     if (method === 'GET') {
       requireCheck(sid && type === 'xmlhttp' && !form, 'WEBCHANNEL_BACKCHANNEL_UNREVIEWED');
       // Charge a full re-listen on each receive stream, including the first and retries.
@@ -98,6 +115,7 @@ export function createChannelTracker(admit, statistics) {
       session.streams += 1;
       statistics.receiveStreams += 1;
       statistics.streamReopens += Number(session.streams > 1);
+      event(session,'receive',{stream:session.streams,activeTargets:session.targets.size});
     } else {
       requireCheck(method === 'POST' && !type, 'WEBCHANNEL_METHOD_UNREVIEWED');
       const commands = readCommands(form);
@@ -107,6 +125,12 @@ export function createChannelTracker(admit, statistics) {
       for (const command of commands) {
         if (Object.hasOwn(command, 'addTarget')) {
           const operation = listenOperation(command.addTarget);
+          const watched = command.addTarget;
+          const collection = watched.query?.structuredQuery?.from[0].collectionId ??
+            watched.documents.documents[0].slice(documentRoot.length + 1).split('/')[0];
+          event(session,'addTarget',{target:watched.targetId,kind:operation.kind,collection,
+            resume:Object.hasOwn(command.addTarget,'resumeToken'), readTime:Object.hasOwn(command.addTarget,'readTime'),
+            tagged:Boolean(command.labels)});
           updated.set(command.addTarget.targetId, operation);
           operations.push(operation);
           adds += 1;
@@ -116,6 +140,7 @@ export function createChannelTracker(admit, statistics) {
           requireCheck(Number.isSafeInteger(command.removeTarget) && command.removeTarget > 0,
             'WEBCHANNEL_REMOVE_UNREVIEWED');
           updated.delete(command.removeTarget);
+          event(session,'removeTarget',{target:command.removeTarget});
           removes += 1;
         }
       }
@@ -133,7 +158,11 @@ export function createChannelTracker(admit, statistics) {
 
   function observed(session, payload) {
     // Forward-channel acknowledgement, separate from ListenResponse envelopes.
-    if (Array.isArray(payload) && payload.length === 3 && payload.every(Number.isSafeInteger)) return;
+    if (Array.isArray(payload) && payload.length === 3 && payload.every(Number.isSafeInteger)) {
+      event(session,'forwardAck');
+      return;
+    }
+    if (payload?.error) event(session,'applicationError',{code:errorCode(payload.error)});
     requireCheck(Array.isArray(payload), 'WEBCHANNEL_RESPONSE_UNREVIEWED');
     const operations = [];
     let documentEvents = 0, resets = 0;
@@ -151,11 +180,21 @@ export function createChannelTracker(admit, statistics) {
           session.sid = next;
           sessions.set(next, session);
         }
+        event(session,message === 'c' ? 'handshake' : message);
         continue;
       }
       requireCheck(entry[1].length === 1 && message && Object.keys(message).length === 1,
         'WEBCHANNEL_RESPONSE_UNREVIEWED');
       const [key] = Object.keys(message);
+      if (key === 'error') event(session,'applicationError',{code:errorCode(message.error)});
+      if (key === 'targetChange' && message.targetChange) {
+        const change = message.targetChange;
+        const type = change.targetChangeType ?? 'NO_CHANGE';
+        const knownTypes = ['NO_CHANGE','ADD','REMOVE','CURRENT','RESET'];
+        event(session,'targetChange',{change:knownTypes.includes(type) ? type : 'other',
+          targets:Array.isArray(change.targetIds) ? change.targetIds.filter(Number.isSafeInteger).slice(0,24) : [],
+          resume:Boolean(change.resumeToken), ...(change.cause ? {code:errorCode(change.cause)} : {})});
+      }
       if (['documentChange','documentDelete','documentRemove'].includes(key)) {
         const row = message[key];
         const operation = documentRead(row.document?.name ?? row.document);
@@ -164,9 +203,11 @@ export function createChannelTracker(admit, statistics) {
           'WEBCHANNEL_RESPONSE_TARGET_UNREVIEWED');
         for (let count = 0; count < Math.max(1, ids.length); count += 1) operations.push(operation);
         documentEvents += 1;
+        event(session,key,{targets:ids});
       } else if (key === 'filter' || (key === 'targetChange' && message[key].targetChangeType === 'RESET')) {
         operations.push(...session.targets.values());
         resets += 1;
+        if (key === 'filter') event(session,'filter');
       } else {
         requireCheck(key === 'targetChange' && message.targetChange &&
           [undefined,'NO_CHANGE','ADD','REMOVE','CURRENT'].includes(message.targetChange.targetChangeType),
@@ -201,6 +242,7 @@ export function frameReader(onFrame, maximumLength = 64 * 1024) {
     }
   };
   return {push:chunk => drain(decoder.decode(chunk, {stream:true})),
+    buffered:() => pending.length,
     finish() { drain(decoder.decode()); requireCheck(!pending, 'WEBCHANNEL_FRAME_TRUNCATED'); }};
 }
 

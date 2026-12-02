@@ -1,24 +1,25 @@
 import { database, project, projectNumber, sha256 } from '../b13c/pilot.mjs';
 import { target, webAppId } from '../b13d/gate-a.mjs';
 import { scopes, deployed, indexNames } from '../b13e/gate-b.mjs';
-import { boundedTemplate, exceptionTerms, operatorPrincipal } from '../b13g/contract.mjs';
+import { boundedTemplate, diagnosticFlutter, operatorPrincipal } from '../b13g/contract.mjs';
 import { evidenceBasis } from '../b13g/pilot.mjs';
 
 export const web = {projectId:project, appId:webAppId, messagingSenderId:projectNumber,
   apiKey:'b13g_emulator_only_key_'.padEnd(39,'x')};
 export const session = {email:'operator@tripmate.example',token:'local-mock-only'};
 
-export function mockApproval(bundle, now, flutterBuildSha256 = 'b'.repeat(64)) {
+export function mockApproval(bundle, now, flutterBuildSha256 = 'b'.repeat(64), flutterScenario) {
   const start = Math.floor(now/1000)*1000 - 1000;
   const hh = instant => new Date(instant).toISOString().replace('.000Z','Z');
   const at = hh(start);
   const base = {day:at.slice(0,10), commit:'a'.repeat(40), operatorSha256:operatorPrincipal(session.email),
     webOptionsSha256:sha256(JSON.stringify(web)), flutterBuildSha256, controlsSha256:'c'.repeat(64),
     evidenceSha256:sha256(JSON.stringify(evidenceBasis))};
-  const approval = {...boundedTemplate(base), day:base.day, decision:'OWNER_APPROVED_ONE_PILOT',
-    approvedAtUtc:hh(start - 5000), acceptedException:exceptionTerms(), runId:'fixture-run', ownerReference:'fixture-owner',
+  const approval = {...boundedTemplate({...base,flutterScenario}), day:base.day, decision:'OWNER_APPROVED_ONE_PILOT',
+    approvedAtUtc:hh(start - 5000), runId:'fixture-run', ownerReference:'fixture-owner',
     operatorReference:'fixture-operator', approvalScopes:Object.fromEntries(scopes.map(scope => [scope,true])),
-    windowUtc:{start:at,restExpiry:hh(start+900_000),resetBy:hh(start+1_200_000),flutterExpiry:hh(start+2_100_000),
+    windowUtc:{start:at,restExpiry:hh(start+900_000),resetBy:hh(start+1_200_000),
+      flutterExpiry:hh(start+(flutterScenario === diagnosticFlutter ? 1_500_000 : 2_100_000)),
       cleanupBy:hh(start+2_700_000)}};
   const snapshot = {target, atUtc:at, databaseIsolated:true, apisEnabled:true, rules:deployed, rulesCompiles:true,
     indexes:{ready:true,fieldOverrides:0,composite:indexNames.map(name => ({name,state:'READY'}))},

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../app/pilot_diagnostics.dart';
 import '../privacy/recovery.dart';
 import 'sync.dart';
 
@@ -187,6 +188,12 @@ class FirestoreTrips implements TripRepository {
   Stream<TripRevision> watchRevision(String id) =>
       meta(id).snapshots(includeMetadataChanges: true).map((snapshot) {
         final header = snapshot.data();
+        pilotTrace(
+          'tripRevision',
+          'snapshot',
+          metadata: snapshot.metadata,
+          revision: header?['revision'],
+        );
         return tripRevisionFromSnapshot(
           cached: snapshot.metadata.isFromCache,
           pending: snapshot.metadata.hasPendingWrites,
@@ -239,7 +246,10 @@ class FirestoreTrips implements TripRepository {
     if (after != null) {
       query = query.startAfterDocument(after as DocumentSnapshot<TripData>);
     }
-    final result = await query.limit(size).get(server).timeout(_readDeadline);
+    final result = await pilotQuery(
+      'tripList',
+      query.limit(size).get(server).timeout(_readDeadline),
+    );
     if (result.metadata.isFromCache || result.metadata.hasPendingWrites) {
       throw const TripSnapshotStale();
     }
@@ -253,14 +263,20 @@ class FirestoreTrips implements TripRepository {
     if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
     try {
       for (var attempt = 0; attempt < 3; attempt++) {
-        final metadata = await meta(id).get(server).timeout(_readDeadline);
+        final metadata = await pilotDocument(
+          'tripMeta',
+          meta(id).get(server).timeout(_readDeadline),
+        );
         if (metadata.metadata.isFromCache ||
             metadata.metadata.hasPendingWrites) {
           continue;
         }
         final header = metadata.data();
         if (!visibleHeader(header) || header?['ownerId'] != uid) return null;
-        final itinerary = await plan(id).get(server).timeout(_readDeadline);
+        final itinerary = await pilotDocument(
+          'tripPlan',
+          plan(id).get(server).timeout(_readDeadline),
+        );
         if (itinerary.metadata.isFromCache ||
             itinerary.metadata.hasPendingWrites) {
           continue;
@@ -268,7 +284,10 @@ class FirestoreTrips implements TripRepository {
         final details = itinerary.data();
         if (details == null) return null;
         if (header!['planRevision'] == details['revision']) {
-          final latest = await meta(id).get(server).timeout(_readDeadline);
+          final latest = await pilotDocument(
+            'tripMetaRecheck',
+            meta(id).get(server).timeout(_readDeadline),
+          );
           if (latest.metadata.isFromCache || latest.metadata.hasPendingWrites) {
             continue;
           }
@@ -280,6 +299,7 @@ class FirestoreTrips implements TripRepository {
               confirmed['planRevision'] != header['planRevision']) {
             continue;
           }
+          pilotTrace('tripPlan', 'confirmed', revision: confirmed['revision']);
           return TripPlan(
             TripSummary(id, confirmed),
             details['days'] as List,

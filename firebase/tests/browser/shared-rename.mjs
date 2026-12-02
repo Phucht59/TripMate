@@ -15,7 +15,9 @@ import { accounts as pilotAccounts, dataset, project as pilotProject, review as 
   titles as pilotTitles, trip as pilotTrip, view as pilotView } from '../../b13c/pilot.mjs';
 import { envelope } from '../../b13e/accounting.mjs';
 import { startGateway } from '../../b13f/gateway.mjs';
+import { listenPath } from '../../b13f/webchannel.mjs';
 import { liveOrigins, redirectFirebase } from '../../b13g/live-transport.mjs';
+import { browserDiagnostics, confirmedSnapshot } from './pilot-diagnostics.mjs';
 
 export async function runBrowserPilot(live) {
 const b13c = live || process.argv.includes('--b13c');
@@ -42,6 +44,13 @@ const network = {firestoreHttpAttempts:0, authHttpAttempts:0, blocked:0, budgetS
   browserFailureCodes:{}};
 let loss = 'idle';
 let stage = 'startup';
+const diagnostics = browserDiagnostics(output);
+const checkpoint = (id,expected,page,assertion,action) => {
+  stage = id;
+  return diagnostics.checkpoint(id,expected,page,assertion,action);
+};
+const signal = (page, area, state) => live && diagnostics.wait(page, row => row.area === area && row.state === state);
+const snapshot = (page, area, revision) => live && diagnostics.wait(page, row => confirmedSnapshot(row,area,revision));
 const browser = await chromium.launch({
   executablePath: live?.chrome ?? process.env.CHROME_EXECUTABLE,
   args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'],
@@ -51,10 +60,11 @@ const gateway = live?.gateway ?? (b13f ? await startGateway({firestore:firestore
   throw error;
 }) : null);
 
-async function newPage(width, owner = false) {
+async function newPage(width, owner = false, role = 'other') {
   const context = await browser.newContext({viewport:{width, height:980}, serviceWorkers:'block'});
-  if (live) await context.addInitScript(redirectFirebase,{home,mount:gateway.mount,origins:liveOrigins});
+  if (live) await context.addInitScript(redirectFirebase,{home,mount:gateway.mount,origins:liveOrigins,role,listenPath});
   const page = await context.newPage();
+  diagnostics.attach(page,role);
   if (b13c) {
     const cdp = await context.newCDPSession(page);
     const requests = new Set();
@@ -73,7 +83,7 @@ async function newPage(width, owner = false) {
       if (requests.delete(event.requestId)) network.browserNetworkFailures += 1;
     });
   }
-  page.on('pageerror', error => errors.push(error.message));
+  page.on('pageerror', () => errors.push('PAGE_ERROR'));
   if (live) page.on('requestfailed',request => {
     const raw = request.failure()?.errorText;
     const code = /^net::[A-Z0-9_]+$/.test(raw ?? '') ? raw : 'UNCLASSIFIED_BROWSER_REQUEST_FAILURE';
@@ -98,7 +108,8 @@ async function newPage(width, owner = false) {
       network.batchGetDocumentAttempts += request.postDataJSON()?.documents?.length ?? 0;
     }
     if (firestore && url.pathname.endsWith(':runQuery')) network.queryAttempts += 1;
-    if (firestore && url.pathname.endsWith('/channel')) network.channelHttpAttempts += 1;
+    const listen = firestore && url.pathname.endsWith('/channel');
+    if (listen) network.channelHttpAttempts += 1;
     if (owner && firestore && loss === 'dropped') return route.abort();
     const forwarded = gateway && !live && url.origin !== home ?
       {url:gateway.routeUrl(url.origin === firestoreOrigin ? 'firestore' : 'auth', url)} : {};
@@ -163,17 +174,23 @@ async function fill(page, label, value) {
   await page.keyboard.press('Tab');
 }
 async function open(page) {
+  diagnostics.select(page);
   await page.bringToFront();
   await page.goto(home);
-  const semantics = page.locator('flt-semantics-placeholder').first();
+  const placeholder = page.locator('flt-semantics-placeholder').first();
+  const semantics = page.locator('flt-semantics-host flt-semantics').first();
+  await placeholder.or(semantics).first().waitFor({state:'attached',timeout:25000});
+  if (await placeholder.count()) await placeholder.evaluate(node => node.click());
   await semantics.waitFor({state:'attached',timeout:25000});
-  await semantics.evaluate(node => node.click());
 }
-async function signIn(page, account, expected = 'Cloud sandbox') {
-  await open(page);
+async function submitLogin(page, account) {
   await fill(page, 'Synthetic email', account.email);
   await fill(page, 'Password', account.password);
   await press(page, 'Sign in');
+}
+async function signIn(page, account, expected = 'Cloud sandbox') {
+  await open(page);
+  await submitLogin(page,account);
   await show(page, expected, 24000);
 }
 const trips = /^Trips(?:$|,|\b Tab)/i;
@@ -194,10 +211,15 @@ async function draft(page, before, after) {
 async function save(page, revision) {
   stage = `R${revision} submit Owner edit`;
   await press(page, 'Save changes');
-  stage = `R${revision} wait for Owner save acknowledgement`;
-  await show(page, 'Changes saved.', 24000);
-  stage = `R${revision} wait for confirmed revision in Owner UI`;
-  await show(page, 'Synced · Confirmed revision ' + revision);
+  const confirmed = async () => {
+    stage = `R${revision} wait for Owner save acknowledgement`;
+    await show(page, 'Changes saved.', 24000);
+    stage = `R${revision} wait for confirmed revision in Owner UI`;
+    await show(page, 'Synced · Confirmed revision ' + revision);
+  };
+  if (revision === 3) await checkpoint('R3.01','Owner UI shows confirmed revision 3',page,
+    'visible: Changes saved.; then Synced · Confirmed revision 3',confirmed);
+  else await confirmed();
 }
 async function reopenDeniedView(page, hash, checkpoint) {
   stage = `${checkpoint} open Viewer shared list`;
@@ -301,24 +323,80 @@ async function scenario() {
     });
     const originalView = await read(viewer.db, viewPath);
     assert.equal(originalView.revision, 1);
-    console.log(stage = 'open owner and Viewer at R1');
-    let ownerPage = await newPage(1440, true);
-    const viewerPage = await newPage(768);
-    await signIn(ownerPage, owner);
-    await openTrip(ownerPage);
-    await show(ownerPage, 'Synced · Confirmed revision 1');
-    await signIn(viewerPage, viewer);
-    await press(viewerPage, trips);
-    await press(viewerPage, 'Shared with me');
-    await press(viewerPage, new RegExp('^' + destination, 'i'));
-    await show(viewerPage, 'Last server check, revision 1');
-    await show(viewerPage, place);
+    let ownerPage;
+    await checkpoint('R1.01','Owner browser initialized',null,'isolated Chrome context and Flutter semantics attached',async () => {
+      ownerPage = await newPage(1440,true,'owner');
+      await open(ownerPage);
+      return signal(ownerPage,'flutter','ready');
+    });
+    await checkpoint('R1.02','Owner authentication completed',ownerPage,'auth.completed',async () => {
+      await submitLogin(ownerPage,owner);
+      return signal(ownerPage,'auth','completed');
+    });
+    await checkpoint('R1.03','Owner membership and admission verified',ownerPage,
+      'current member and admission snapshots; admitted UI visible',async () => {
+      await show(ownerPage,'Cloud sandbox');
+      await snapshot(ownerPage,'membership');
+      await snapshot(ownerPage,'admission');
+      return signal(ownerPage,'gate','admitted');
+    });
+    const ownerTrip = new RegExp('^' + tripTitle, 'i');
+    await checkpoint('R1.04','Owner trip list received',ownerPage,'current tripList snapshot and expected trip visible',async () => {
+      await press(ownerPage,trips);
+      await show(ownerPage,ownerTrip);
+      return snapshot(ownerPage,'tripList');
+    });
+    await checkpoint('R1.05','Owner itinerary received',ownerPage,
+      'tripPlan confirmed after header reread; owner itinerary route',async () => {
+      await press(ownerPage,ownerTrip);
+      if (live) await ownerPage.waitForURL(url => url.hash === '#/trips/'+trip,{timeout:15000});
+      return live && diagnostics.wait(ownerPage,row => row.area === 'tripPlan' && row.state === 'confirmed' && row.revision === 1);
+    });
+    await checkpoint('R1.06','Owner revision 1 visible',ownerPage,'visible: Synced · Confirmed revision 1',
+      () => show(ownerPage,'Synced · Confirmed revision 1'));
+    let viewerPage;
+    await checkpoint('R1.07','Viewer browser initialized',null,'isolated Chrome context and Flutter semantics attached',async () => {
+      viewerPage = await newPage(768,false,'viewer');
+      await open(viewerPage);
+      return signal(viewerPage,'flutter','ready');
+    });
+    await checkpoint('R1.08','Viewer authentication completed',viewerPage,'auth.completed',async () => {
+      await submitLogin(viewerPage,viewer);
+      return signal(viewerPage,'auth','completed');
+    });
+    await checkpoint('R1.09','Viewer membership and admission verified',viewerPage,
+      'current member and admission snapshots; admitted UI visible',async () => {
+      await show(viewerPage,'Cloud sandbox');
+      await snapshot(viewerPage,'membership');
+      await snapshot(viewerPage,'admission');
+      return signal(viewerPage,'gate','admitted');
+    });
+    await checkpoint('R1.10','Viewer opened shared itinerary link',viewerPage,
+      'shared-list item opens exact fixture route',async () => {
+      await press(viewerPage,trips);
+      await press(viewerPage,'Shared with me');
+      await press(viewerPage,new RegExp('^' + destination,'i'));
+      if (live) {
+        await viewerPage.waitForURL(url => url.hash === '#/trips/shared/'+view,{timeout:15000});
+        return signal(viewerPage,'route','viewerItinerary');
+      }
+    });
+    await checkpoint('R1.11','Viewer itinerary projection received',viewerPage,
+      'current viewerProjection snapshot at revision 1',() => snapshot(viewerPage,'viewerProjection',1));
+    await checkpoint('R1.12','Viewer revision 1 visible',viewerPage,
+      'visible revision 1 and eligible place; exact fixture hash',async () => {
+      await show(viewerPage,'Last server check, revision 1');
+      await show(viewerPage,place);
+      assert.equal(new URL(viewerPage.url()).hash,'#/trips/shared/'+view);
+    });
     const viewerHash = new URL(viewerPage.url()).hash;
-    assert.equal(viewerHash, '#/trips/shared/' + view);
-    const stalePage = await newPage(768);
-    await signIn(stalePage, owner);
-    await openTrip(stalePage);
-    await draft(stalePage, originalTitle, staleTitle);
+    if (live?.diagnosticR1) return {scope:'R1_DIAGNOSTIC_ONLY',trip,view,revision:1,target:live.target};
+    const stalePage = await newPage(768,false,'staleOwner');
+    await checkpoint('R1.13','Stale Owner draft based on R1',stalePage,'draft contains one change before R2',async () => {
+      await signIn(stalePage,owner);
+      await openTrip(stalePage);
+      await draft(stalePage,originalTitle,staleTitle);
+    });
 
     console.log(stage = 'commit R2, drop the response and check the Viewer');
     await draft(ownerPage, originalTitle, titleAt2);
@@ -368,7 +446,7 @@ async function scenario() {
     if (b13c) {
       console.log(stage = 'restart Flutter and reconcile the existing receipt');
       await ownerPage.context().close();
-      ownerPage = await newPage(1440, true);
+      ownerPage = await newPage(1440,true,'restartedOwner');
       await signIn(ownerPage, owner);
       await press(ownerPage, 'Privacy & Data');
       await show(ownerPage, 'Trip edit · confirmed');
@@ -392,12 +470,16 @@ async function scenario() {
     await press(ownerPage, trips);
     await draft(ownerPage, titleAt2, titleAt3);
     await save(ownerPage, 3);
-    stage = 'R3 read confirmed Owner revision from server';
-    const metaAt3 = await read(owner.db, metaPath);
-    assert.equal(metaAt3.revision, 3);
-    stage = 'R3 verify revoked Viewer server read is denied';
-    await assert.rejects(read(viewer.db, viewPath), {code:'permission-denied'});
-    await reopenDeniedView(viewerPage, viewerHash, 'R3');
+    const metaAt3 = await checkpoint('R3.02','Owner server returns revision 3',ownerPage,
+      'meta revision equals 3',async () => {
+      const meta = await read(owner.db,metaPath);
+      assert.equal(meta.revision,3);
+      return meta;
+    });
+    await checkpoint('R3.03','Revoked Viewer read denied',viewerPage,'server returns permission-denied',
+      () => assert.rejects(read(viewer.db,viewPath),{code:'permission-denied'}));
+    await checkpoint('R3.04','Old Viewer link denied',viewerPage,'visible: Shared access unavailable',
+      () => reopenDeniedView(viewerPage,viewerHash,'R3'));
 
     console.log(stage = 'test operator removes the projection before R4');
     if (live) await live.operate('remove-projection');
@@ -438,7 +520,7 @@ async function scenario() {
     if (b13c) {
       console.log(stage = 'wrong account and admission closure deny existing clients');
       const outsider = await account('outsider');
-      const outsiderPage = await newPage(768);
+      const outsiderPage = await newPage(768,false,'outsider');
       await signIn(outsiderPage, outsider, 'Sandbox access unavailable');
       await assert.rejects(read(outsider.db, metaPath), {code:'permission-denied'});
       if (live) await live.operate('close-admission');
@@ -485,19 +567,28 @@ try {
   if (controls) {
     assert.equal(controls.stopped, null);
     assert.equal(controls.deniedByGateway, 0);
-    assert.ok(controls.addTargets > 0 && controls.multiCommandRequests > 0 && controls.resumeTargets > 0 &&
-      controls.documentEvents > 0 && controls.forwardedBodyBytes > 0);
+    assert.ok(controls.addTargets > 0 && controls.documentEvents > 0 && controls.forwardedBodyBytes > 0);
+    if (live?.diagnosticR1) assert.equal(controls.writes,0);
+    else assert.ok(controls.multiCommandRequests > 0 && controls.resumeTargets > 0);
     assert.equal(controls.writes, network.sdkCommitWriteAttempts);
   }
+  const transportDiagnostics = gateway?.diagnostics?.();
+  if (live) {
+    const handshakes = transportDiagnostics.trace.filter(event => event.type === 'handshake');
+    for (const role of ['owner','viewer']) assert.ok(handshakes.some(event => event.context === role), 'missing isolated Listen context');
+  }
   await writeFile(join(output, 'receipt.json'), JSON.stringify({
-    result:'PASS', ...result, origins:[...origins], commits, network, controls,
+    result:'PASS', ...result, origins:[...origins], commits, network, controls, transportDiagnostics,
+    diagnostics:diagnostics.summary(),
   }, null, 2) + '\n');
   return {result:'PASS', ...result, controls};
 } catch (error) {
   await writeFile(join(output, 'failure.json'), JSON.stringify({
     stage, message:live ? 'BROWSER_CHECK_STOPPED' : String(error), origins:[...origins], commits, network,
+    checkpoint:diagnostics.summary().checkpoints.findLast(row => row.result === 'FAIL')?.id ?? null,
     failureKind:safeFailureKind(error),
-    controls:gateway?.snapshot(),
+    controls:gateway?.snapshot(), transportDiagnostics:gateway?.diagnostics?.(),
+    diagnostics:diagnostics.summary(), observed:await diagnostics.failure(),
   }, null, 2) + '\n');
   throw error;
 } finally {

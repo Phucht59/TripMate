@@ -8,6 +8,7 @@ $lock = Require-Locks
 Assert-ToolVersions $lock
 $profile = Join-Path $Root 'app/build/cloud-sandbox'
 $entry = 'lib/main_cloud.dart'
+$pilotDefines = @()
 if ($B13GFixture -and (-not $B13EWebOptions -or $B13EWebOptions -ne '.local/b13g-fixture-web.json')) {
     throw 'Use the generated B13G fixture Web options for the isolated mock build.'
 }
@@ -20,6 +21,7 @@ if ($B13EWebOptions -or $WebOptionsSha256) {
         '--canonical-sha256',$WebOptionsSha256) }
     finally { Pop-Location }
     $entry = '.dart_tool/b13e/main.dart'
+    $pilotDefines = @('--dart-define=TRIPMATE_PILOT_DIAGNOSTICS=true')
     $profile = Join-Path $Root 'app/build/b13e-reviewed-sandbox'
     if ($B13GFixture) { $profile = Join-Path $Root 'app/build/b13g-mock-sandbox' }
 }
@@ -29,11 +31,11 @@ try {
 } finally { Pop-Location }
 Push-Location (Join-Path $Root 'app')
 try {
-    Invoke-Checked 'flutter' @('build','web','--no-pub','--no-web-resources-cdn',
+    Invoke-Checked 'flutter' (@('build','web','--no-pub','--no-web-resources-cdn',
         '--no-wasm-dry-run','--optimization-level=1','--pwa-strategy=none',
         "--target=$entry","--output=$profile",
         '--dart-define=TRIPMATE_MODE=CLOUD_SANDBOX',
-        '--dart-define=TRIPMATE_SANDBOX_WEB_PROFILE=true',"--dart-define=TRIPMATE_PROJECT=$Project")
+        '--dart-define=TRIPMATE_SANDBOX_WEB_PROFILE=true',"--dart-define=TRIPMATE_PROJECT=$Project") + $pilotDefines)
 } finally { Pop-Location }
 $index = Join-Path $profile 'index.html'
 $html = [IO.File]::ReadAllText($index)

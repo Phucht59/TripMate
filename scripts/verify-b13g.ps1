@@ -15,11 +15,17 @@ New-Item -ItemType Directory -Path $run | Out-Null
 $commit = (& git -C $Root rev-parse HEAD | Out-String).Trim()
 $clean = -not [bool]((& git -C $Root status --porcelain | Out-String).Trim())
 $offlineLog = Join-Path $run 'offline.tap'
+$flutterLog = Join-Path $run 'flutter-sync.log'
 $emulatorLog = Join-Path $run 'emulator.log'
 Push-Location $Root
 try {
-    & node --test --test-reporter=tap firebase/tests/b13g.test.mjs | Tee-Object -FilePath $offlineLog
+    & node --test --test-reporter=tap firebase/tests/b13g.test.mjs firebase/tests/b13f.test.mjs | Tee-Object -FilePath $offlineLog
     if ($LASTEXITCODE -ne 0) { throw 'B13G offline regression failed.' }
+    Push-Location (Join-Path $Root 'app')
+    try {
+        & flutter test --no-pub --reporter expanded test/b13_sync_test.dart | Tee-Object -FilePath $flutterLog
+        if ($LASTEXITCODE -ne 0) { throw 'Flutter sync regression failed.' }
+    } finally { Pop-Location }
     if (-not $ReuseMockBuild) {
         $fixture = "import {writeFileSync} from 'node:fs'; import {web} from './firebase/tests/b13g-fixture.mjs'; import {sha256} from './firebase/b13c/pilot.mjs'; const canonical=JSON.stringify(web); writeFileSync('.local/b13g-fixture-web.json',canonical); console.log(sha256(canonical));"
         $digest = (& node --input-type=module -e $fixture | Out-String).Trim()
@@ -55,7 +61,10 @@ try {
     if ($commit -ne $afterCommit -or $clean -ne $afterClean) { throw 'Checkout changed during B13G verification.' }
     [ordered]@{result='PASS'; scope='HTTPS_SHAPE_MOCK_WITH_LOOPBACK_EMULATOR'; commit=$commit; gitClean=$clean;
         offlineLogSha256=(Get-FileHash -Algorithm SHA256 $offlineLog).Hash.ToLowerInvariant();
+        flutterLogSha256=(Get-FileHash -Algorithm SHA256 $flutterLog).Hash.ToLowerInvariant();
         emulatorLogSha256=(Get-FileHash -Algorithm SHA256 $emulatorLog).Hash.ToLowerInvariant();
+        fullBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'mock-flutter/receipt.json')).Hash.ToLowerInvariant();
+        diagnosticBrowserReceiptSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $run 'r1-flutter/receipt.json')).Hash.ToLowerInvariant();
         toolchainLockSha256=(Get-FileHash -Algorithm SHA256 (Join-Path $Root 'toolchain.lock.json')).Hash.ToLowerInvariant();
         gateB='BLOCKED'; cloudMutations=0; historicalAcceptanceNotRun=128
     } | ConvertTo-Json | Set-Content -Encoding utf8 (Join-Path $run 'receipt.json')

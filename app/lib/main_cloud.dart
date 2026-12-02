@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/runtime.dart';
 import 'app/session.dart';
+import 'app/pilot_diagnostics.dart';
 
 // Change only as part of the documented, explicitly approved B13B admission.
 const ReviewedSandbox? _admittedSandbox = null;
@@ -32,6 +33,7 @@ Future<void> startCloudSandbox(ReviewedSandbox? admission) async {
     blocked('Cloud sandbox admission is closed.');
     return;
   }
+  startPilotDiagnostics();
   runApp(
     SessionGate(
       runtime: runtime,
