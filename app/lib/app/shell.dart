@@ -188,8 +188,8 @@ class _Page extends ConsumerWidget {
           Text(names[index], style: Theme.of(context).textTheme.displaySmall),
           const SizedBox(height: 12),
           const StatePanel(
-            'Available in the online fixture',
-            message: 'The local demo trip and its place details are in Today and Trips.',
+            'Unavailable in this preview',
+            message: 'Open Today or Trips to use the demo itinerary and its place details.',
           ),
         ],
       );
@@ -272,7 +272,7 @@ class _Shell extends ConsumerWidget {
     );
     return Scaffold(
       appBar: AppBar(
-        toolbarHeight: wide ? 56 : 50,
+        toolbarHeight: 56,
         title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -321,12 +321,21 @@ class _Shell extends ConsumerWidget {
               ),
             ),
           if (localPwa)
-            const Center(
-              child: Padding(
-                padding: EdgeInsets.only(right: 4),
-                child: Text(
-                  'Local only',
-                  style: TextStyle(color: Editorial.quiet),
+            Center(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Editorial.tint,
+                  borderRadius: BorderRadius.circular(Editorial.radius),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: Editorial.small,
+                    vertical: 4,
+                  ),
+                  child: Text(
+                    'Local only',
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
                 ),
               ),
             ),
@@ -345,28 +354,32 @@ class _Shell extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: wide
-          ? Row(
-              children: [
-                NavigationRail(
-                  backgroundColor: Editorial.white,
-                  minWidth: 118,
-                  selectedIndex: index,
-                  onDestinationSelected: go,
-                  labelType: NavigationRailLabelType.all,
-                  destinations: [
-                    for (var i = 0; i < names.length; i++)
-                      NavigationRailDestination(
-                        icon: Icon(icons[i]),
-                        label: Text(names[i]),
-                      ),
-                  ],
-                ),
-                const VerticalDivider(width: 1),
-                Expanded(child: branch),
-              ],
-            )
-          : branch,
+      body: SafeArea(
+        top: false,
+        bottom: false,
+        child: wide
+            ? Row(
+                children: [
+                  NavigationRail(
+                    backgroundColor: Editorial.white,
+                    minWidth: 118,
+                    selectedIndex: index,
+                    onDestinationSelected: go,
+                    labelType: NavigationRailLabelType.all,
+                    destinations: [
+                      for (var i = 0; i < names.length; i++)
+                        NavigationRailDestination(
+                          icon: Icon(icons[i]),
+                          label: Text(names[i]),
+                        ),
+                    ],
+                  ),
+                  const VerticalDivider(width: 1),
+                  Expanded(child: branch),
+                ],
+              )
+            : branch,
+      ),
       bottomNavigationBar: wide
           ? null
           : NavigationBar(

@@ -326,7 +326,8 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           onPressed: () => context.go('/trips'),
           child: const Text('Browse all trips'),
         ),
-      if (choices.isNotEmpty)
+      if (choices.isNotEmpty &&
+          (!localPwa || choices.length > 1 || plan == null))
         Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
@@ -363,7 +364,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ),
           ),
         ),
-      const SizedBox(height: 16),
     ];
     if (plan == null) {
       if (widget.session.trip == null && snapshot.active.length > 1) {
@@ -425,12 +425,6 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final schedule = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (phase == TravelPhase.active || phase == TravelPhase.upcoming)
-          _NextActivity(
-            plan,
-            next,
-            onOpen: (day) => chooseDay(plan, day, reveal: true),
-          ),
         if (wanted != null && selected == null)
           const Padding(
             padding: EdgeInsets.only(bottom: 12),
@@ -497,43 +491,78 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             currentDay: current,
           );
     list.addAll([
-      Text(trip.title, style: Theme.of(context).textTheme.headlineLarge),
-      const SizedBox(height: 4),
-      Text(
-        '${trip.destination} · ${trip.zone}',
-        style: const TextStyle(color: Editorial.quiet),
-      ),
-      const SizedBox(height: 7),
-      Text(status, style: Theme.of(context).textTheme.titleMedium),
-      if (actual != null && trip.startDay != null)
-        Text('Travel-local date · $actual'),
-      TextButton.icon(
-        onPressed: () {
-          widget.session.trip = trip.id;
-          context.go('/trips/${trip.id}?day=$day');
-        },
-        icon: Icon(
-          offline || trip.closed ? Icons.arrow_forward : Icons.edit_outlined,
+      if (list.isNotEmpty) const SizedBox(height: Editorial.medium),
+      EditorialPanel(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              status,
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: Editorial.clay),
+            ),
+            const SizedBox(height: 4),
+            Text(trip.title, style: Theme.of(context).textTheme.headlineLarge),
+            Text(
+              '${trip.destination} · ${trip.zone}',
+              style: const TextStyle(color: Editorial.quiet),
+            ),
+            if (actual != null && trip.startDay != null)
+              Text(
+                'Travel-local date · $actual',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            if (phase == TravelPhase.active ||
+                phase == TravelPhase.upcoming) ...[
+              const Divider(height: Editorial.large),
+              _NextActivity(
+                plan,
+                next,
+                onOpen: (day) => chooseDay(plan, day, reveal: true),
+              ),
+            ],
+            const SizedBox(height: Editorial.medium),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: () {
+                  widget.session.trip = trip.id;
+                  context.go('/trips/${trip.id}?day=$day');
+                },
+                icon: Icon(
+                  offline || trip.closed
+                      ? Icons.arrow_forward
+                      : Icons.edit_outlined,
+                  size: 18,
+                ),
+                label: Text(
+                  offline
+                      ? 'View prepared trip'
+                      : trip.closed
+                      ? 'Open trip details'
+                      : 'Open Trip Editor',
+                ),
+              ),
+            ),
+          ],
         ),
-        label: Text(
-          offline
-              ? 'View prepared trip'
-              : trip.closed
-              ? 'Open trip details'
-              : 'Open Trip Editor',
-        ),
       ),
-      const Divider(),
-      const SizedBox(height: 12),
+      const SizedBox(height: Editorial.medium),
       LayoutBuilder(
         builder: (context, constraints) {
           if (constraints.maxWidth < 740) {
             return Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                downloadSummary,
-                const SizedBox(height: 14),
+                if (!localPwa) ...[
+                  downloadSummary,
+                  const SizedBox(height: Editorial.medium),
+                ],
                 schedule,
+                if (localPwa) ...[
+                  const SizedBox(height: Editorial.medium),
+                  downloadSummary,
+                ],
                 if (calendar != null) ...[const SizedBox(height: 24), calendar],
               ],
             );
@@ -609,24 +638,26 @@ class _NextActivity extends StatelessWidget {
   final ValueChanged<int> onOpen;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(bottom: 18),
-    child: EditorialPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Next planned', style: TextStyle(color: Editorial.clay)),
-          if (item case final activity?) ...[
-            Text(activity.title, style: Theme.of(context).textTheme.titleLarge),
-            Text('${activity.timeLabel(plan)} · Day ${activity.day! + 1}'),
-            TextButton(
-              onPressed: () => onOpen(activity.day!),
-              child: const Text('View itinerary day'),
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text('Next planned', style: Theme.of(context).textTheme.labelLarge),
+      if (item case final activity?)
+        Material(
+          type: MaterialType.transparency,
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            minTileHeight: Editorial.touch,
+            title: Text(activity.title),
+            subtitle: Text(
+              '${activity.timeLabel(plan)} · Day ${activity.day! + 1}',
             ),
-          ] else
-            const Text('No timed activity ahead in the confirmed plan.'),
-        ],
-      ),
-    ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => onOpen(activity.day!),
+          ),
+        )
+      else
+        const Text('No timed activity ahead in the confirmed plan.'),
+    ],
   );
 }

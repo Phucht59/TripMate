@@ -8,6 +8,12 @@ abstract final class Editorial {
   static const tint = Color(0xfff4dfd3);
   static const line = Color(0xffe5dcd0);
   static const white = Color(0xfffffdf9);
+  static const small = 8.0;
+  static const medium = 16.0;
+  static const large = 24.0;
+  static const section = 32.0;
+  static const radius = 16.0;
+  static const touch = 48.0;
   static const wide = 900.0;
 
   static ThemeData theme() {
@@ -26,16 +32,47 @@ abstract final class Editorial {
       scaffoldBackgroundColor: paper,
       dividerColor: line,
     );
-    TextStyle? serif(TextStyle? style) => style?.copyWith(
+    TextStyle? serif(TextStyle? style, double size) => style?.copyWith(
       fontFamily: 'Newsreader',
       fontFamilyFallback: const ['serif'],
       color: ink,
+      fontSize: size,
+      height: 1.08,
+    );
+    const buttonSize = Size(touch, touch);
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(radius),
     );
     return base.copyWith(
       textTheme: base.textTheme.copyWith(
-        displaySmall: serif(base.textTheme.displaySmall),
-        headlineLarge: serif(base.textTheme.headlineLarge),
-        headlineSmall: serif(base.textTheme.headlineSmall),
+        displaySmall: serif(base.textTheme.displaySmall, 36),
+        headlineLarge: serif(base.textTheme.headlineLarge, 30),
+        headlineSmall: serif(base.textTheme.headlineSmall, 26),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: buttonShape,
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: buttonSize,
+          shape: buttonShape,
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: white,
+        indicatorColor: tint,
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            letterSpacing: 0.15,
+            fontWeight: states.contains(WidgetState.selected)
+                ? FontWeight.w700
+                : FontWeight.w500,
+          ),
+        ),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: paper,
@@ -49,7 +86,7 @@ abstract final class Editorial {
           horizontal: 12,
           vertical: 12,
         ),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(radius)),
       ),
     );
   }
@@ -69,10 +106,10 @@ class PageFrame extends StatelessWidget {
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: ListView(
           padding: EdgeInsets.fromLTRB(
-            wide ? 38 : 18,
-            wide ? 24 : 14,
-            wide ? 38 : 18,
-            32,
+            wide ? Editorial.section : Editorial.medium,
+            wide ? Editorial.large : Editorial.small,
+            wide ? Editorial.section : Editorial.medium,
+            Editorial.section,
           ),
           children: children,
         ),
@@ -84,7 +121,7 @@ class PageFrame extends StatelessWidget {
 class EditorialPanel extends StatelessWidget {
   const EditorialPanel({
     required this.child,
-    this.padding = const EdgeInsets.all(16),
+    this.padding = const EdgeInsets.all(Editorial.medium),
     super.key,
   });
   final Widget child;
@@ -96,7 +133,7 @@ class EditorialPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: Editorial.white,
       border: Border.all(color: Editorial.line),
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(Editorial.radius),
     ),
     child: child,
   );

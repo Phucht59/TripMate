@@ -43,11 +43,11 @@ class PendingEdits extends Notifier<Map<String, PendingEdit>> {
 
 Future<T?> editorSheet<T>(BuildContext context, WidgetBuilder content) {
   Widget body(BuildContext context) => SingleChildScrollView(
-    padding: EdgeInsets.fromLTRB(
-      22,
-      18,
-      22,
-      22 + MediaQuery.viewInsetsOf(context).bottom,
+    padding: const EdgeInsets.fromLTRB(
+      Editorial.large,
+      Editorial.medium,
+      Editorial.large,
+      Editorial.large,
     ),
     child: content(context),
   );
@@ -68,11 +68,17 @@ Future<T?> editorSheet<T>(BuildContext context, WidgetBuilder content) {
     isScrollControlled: true,
     showDragHandle: true,
     useSafeArea: true,
-    builder: (context) => ConstrainedBox(
-      constraints: BoxConstraints(
-        maxHeight: MediaQuery.sizeOf(context).height * .86,
+    builder: (context) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        top: false,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.sizeOf(context).height * .86,
+          ),
+          child: body(context),
+        ),
       ),
-      child: body(context),
     ),
   );
 }

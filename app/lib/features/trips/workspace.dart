@@ -131,13 +131,20 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 )
               : Column(
                   children: [
-                    for (final trip in value.trips) ...[
-                      Material(
-                        type: MaterialType.transparency,
+                    for (final trip in value.trips)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: Editorial.small),
+                        color: Editorial.white,
+                        elevation: 0,
+                        clipBehavior: Clip.antiAlias,
+                        shape: RoundedRectangleBorder(
+                          side: const BorderSide(color: Editorial.line),
+                          borderRadius: BorderRadius.circular(Editorial.radius),
+                        ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
+                            horizontal: Editorial.medium,
+                            vertical: Editorial.small,
                           ),
                           leading: Icon(
                             trip.closed
@@ -153,8 +160,6 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                           onTap: () => context.go('/trips/${trip.id}'),
                         ),
                       ),
-                      const Divider(height: 1),
-                    ],
                     if (value.next != null)
                       TextButton(
                         onPressed: loadingMore ? null : () => more(value),
@@ -418,7 +423,11 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   _TripDatum(Icons.schedule, header.zone),
                   _TripDatum(
                     header.closed ? Icons.lock_outline : Icons.person_outline,
-                    header.closed ? 'Closed · private' : 'Private trip',
+                    localPwa
+                        ? 'Demo trip'
+                        : header.closed
+                        ? 'Closed · private'
+                        : 'Private trip',
                   ),
                 ],
               ),

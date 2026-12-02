@@ -105,12 +105,19 @@ class _LanPilotState extends State<_LanPilot> {
           child: PageFrame(
             maxWidth: 520,
             children: [
+              const SizedBox(height: Editorial.large),
+              Text(
+                'Start with a sample trip',
+                style: Theme.of(context).textTheme.displaySmall,
+              ),
+              const SizedBox(height: Editorial.medium),
               StatePanel(
-                'Local demo trip',
-                message: busy ? 'Checking offline storage…' : error ?? 'Prepare a fictional trip for Today and Trips. Edits are saved only on this device.',
-                action: FilledButton(
+                'Lumen Harbor',
+                message: busy ? 'Checking offline storage…' : error ?? 'Open a two-day itinerary, find an address, and try editing an activity. Edits are saved on this device.',
+                action: FilledButton.icon(
                   onPressed: busy ? null : () => open(prepare: true),
-                  child: const Text('Prepare demo trip'),
+                  icon: const Icon(Icons.download_outlined),
+                  label: const Text('Prepare demo trip'),
                 ),
               ),
             ],

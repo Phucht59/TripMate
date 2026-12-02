@@ -114,6 +114,7 @@ try {
   assert.equal(manifest.start_url,'/');
   await press(page,'Prepare demo trip');
   await show(page,'Local only');
+  await show(page,'Open Trip Editor');
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
   assert.equal(await page.evaluate(async () => (await caches.match('/main.dart.js'))?.ok),true);
   await page.screenshot({path:join(evidence,'mobile-today.png')});
@@ -127,11 +128,17 @@ try {
   await show(page,/12 Fictional Signal Lane/i);
   completed.push('B14-L2 Today and eligible address offline');
 
-  await openTrip(page);
+  await press(page,/^Day 2(?:$|,)/i);
+  await press(page,'Open Trip Editor');
+  await page.waitForURL(url => url.hash.startsWith('#/trips/') && url.hash.endsWith('?day=1'));
+  await show(page,/\bVisit the lantern garden\b/i);
+  completed.push('B15-L1 Today opens the selected day in Trips');
+  await press(page,/^Day 1(?:$|,)/i);
   await show(page,/\bLocal revision 1\b/i);
   await press(page,'Edit title for Walk the quay');
   const title = page.getByRole('textbox',{name:'Activity title'}).first();
   await title.tap();
+  await page.screenshot({path:join(evidence,'mobile-trip-editor.png')});
   await page.keyboard.press('Control+A');
   await page.keyboard.insertText('Walk the quay slowly');
   await page.keyboard.press('Tab');
@@ -168,12 +175,20 @@ try {
   });
   assert.deepEqual(saved,{revision:2,receipts:1});
   await press(page,/^Explore(?:$|,|\b Tab)/i);
-  await show(page,/Available in the online fixture/i);
+  await page.waitForURL(url => url.hash === '#/explore');
+  await show(page,/\bUnavailable in this preview\b/i);
   await press(page,/^Community(?:$|,|\b Tab)/i);
-  await show(page,/Available in the online fixture/i);
+  await page.waitForURL(url => url.hash === '#/community');
+  await show(page,/\bUnavailable in this preview\b/i);
+  completed.push('B14-L5 reconnect retains revision and local-only navigation');
+  await page.setViewportSize({width:1280,height:820});
+  await press(page,/^Today(?:$|,|\b Tab)/i);
+  await show(page,'Open Trip Editor');
+  await show(page,/\bWalk the quay slowly\b/i);
+  await page.screenshot({path:join(evidence,'desktop-today.png')});
+  completed.push('B15-L2 wide Today reads the saved edit');
   assert.deepEqual(foreignRequests,[]);
   assert.deepEqual(browserErrors,[]);
-  completed.push('B14-L5 reconnect retains revision and local-only navigation');
 
   const artifact = JSON.parse(await readFile(join(build,'b14-build.json'),'utf8'));
   const receipt = {result:'PASS', commit, build:artifact.version, checks:completed,
