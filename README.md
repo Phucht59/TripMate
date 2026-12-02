@@ -15,9 +15,17 @@ Lệnh mở Auth và Firestore Emulator, nạp dữ liệu mẫu rồi mở Chro
 
 Nếu thiếu SDK hoặc dependencies, cần chạy Android, hoặc muốn giữ emulator qua nhiều lần mở ứng dụng, xem [hướng dẫn phát triển local](docs/development.md).
 
-## Pilot iPhone B14
+## B16 local trên web và iPhone
 
-Build B14 chạy local qua HTTPS để thử Today, Trips và cold launch offline trên iPhone với dữ liệu synthetic. [Hướng dẫn pilot iPhone](docs/decisions/B14-iphone-pwa-local.md)
+Bản HTTPS LAN có Explore, Saved, tạo chuyến, sao chép guide, chỉnh hoạt động và Today. Chạy hai lệnh chuẩn bị catalog Singapore bên dưới trước khi build. Giữ địa chỉ và cổng của origin đã dùng để mở lại dữ liệu trên thiết bị.
+
+```powershell
+. .\.local\activate.ps1
+.\scripts\build-b14.ps1
+.\scripts\serve-b14.ps1
+```
+
+[Phạm vi B16 và walkthrough](docs/decisions/B16-local-trip-workflow.md) · [Cài chứng chỉ và mở từ Home Screen](docs/decisions/B14-iphone-pwa-local.md)
 
 ## Catalog Singapore
 

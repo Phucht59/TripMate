@@ -19,6 +19,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       if (candidate.apply(command)) {
         draft = candidate;
         outcome = null;
+        retainLocalDraft();
       } else {
         outcome = 'invalid-edit';
       }
@@ -192,6 +193,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
         draft = null;
         confirmedView = false;
       }
+      if (result.code != 'unknown') retainLocalDraft();
     });
     if (result.code == 'confirmed') {
       ref.read(tripRefreshProvider.notifier).changed();
@@ -204,14 +206,26 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     if (active != null) {
       draft = active.draft;
       pending = active.intent;
-      outcome = 'unknown';
+      outcome = pending == null ? null : 'unknown';
     }
+  }
+
+  void retainLocalDraft() {
+    if (!ref.read(localWorkspaceProvider) || pending != null) return;
+    final current = draft;
+    ref
+        .read(pendingEditsProvider.notifier)
+        .retain(
+          widget.id,
+          current == null ? null : (intent: null, draft: current),
+        );
   }
 
   void discard() => setState(() {
     draft = null;
     outcome = null;
     confirmedView = false;
+    retainLocalDraft();
   });
 
   Future<void> reviewDraft() async {
@@ -235,6 +249,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       draft = replacement.changes.isEmpty ? null : replacement;
       outcome = skipped > 0 ? 'some-skipped' : null;
       confirmedView = false;
+      retainLocalDraft();
     });
   }
 
@@ -338,6 +353,8 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                 'some-skipped' =>
                   'Some selected changes no longer have a valid target.',
                 'source-unavailable' => 'A selected place is no longer eligible. Remove the draft or choose another source.',
+                'planner-unavailable' => 'Could not load the planning tools. Reopen TripMate to try again.',
+                'catalog-unavailable' => 'Could not check the selected place. Keep the draft and retry when the catalog is available.',
                 'ambiguous-time' => 'The local time is ambiguous or does not exist in that zone. Choose another time or an explicit UTC instant.',
                 'anchor-resolution' =>
                   'Resolve the affected fixed commitments before saving.',
@@ -364,6 +381,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     required bool titleOnly,
   }) {
     if (stops.isEmpty) return const StatePanel('No stops planned');
+    final localWorkspace = ref.watch(localWorkspaceProvider);
     Widget tile(int index) {
       final item = stops[index];
       final id = item['id'] as String;
@@ -374,12 +392,20 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
           children: [
             ListTile(
               contentPadding: const EdgeInsets.symmetric(horizontal: 2),
-              leading: CircleAvatar(
-                radius: 15,
-                backgroundColor: Editorial.tint,
-                foregroundColor: Editorial.ink,
-                child: Text('${index + 1}'),
-              ),
+              leading: localWorkspace
+                  ? Icon(
+                      item['placeId'] == null
+                          ? Icons.circle
+                          : Icons.place_outlined,
+                      color: Editorial.clay,
+                      size: item['placeId'] == null ? 9 : 20,
+                    )
+                  : CircleAvatar(
+                      radius: 15,
+                      backgroundColor: Editorial.tint,
+                      foregroundColor: Editorial.ink,
+                      child: Text('${index + 1}'),
+                    ),
               title: Text(item['title'] as String),
               subtitle: Text(itemTiming(item, bucket)),
               onTap: item['placeId'] == null

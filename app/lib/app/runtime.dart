@@ -26,6 +26,7 @@ class RuntimeIdentity {
 
 final runtimeProvider = Provider<RuntimeIdentity?>((ref) => null);
 final localPwaProvider = Provider<bool>((ref) => false);
+final localWorkspaceProvider = Provider<bool>((ref) => false);
 
 bool loopbackOrigin(Uri uri) =>
     (uri.scheme == 'http' || uri.scheme == 'https') &&

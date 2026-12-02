@@ -23,7 +23,7 @@ class RequestedPlace extends Notifier<PlaceRequest?> {
   void select(PlaceRequest? request) => state = request;
 }
 
-typedef PendingEdit = ({EditSubmission intent, EditDraft draft});
+typedef PendingEdit = ({EditSubmission? intent, EditDraft draft});
 final pendingEditsProvider =
     NotifierProvider<PendingEdits, Map<String, PendingEdit>>(PendingEdits.new);
 
@@ -102,15 +102,19 @@ class AddPlaceToTrip extends ConsumerWidget {
       onPressed: () async {
         final root = Navigator.of(context, rootNavigator: true);
         final router = GoRouter.of(context);
-        final id = await editorSheet<String>(
+        final choice = await editorSheet<({String? tripId})>(
           context,
           (_) => _TripChooser(repo, place.title),
         );
-        if (id == null || !context.mounted || !root.mounted) return;
-        ref.read(requestedPlaceProvider.notifier).select((
-          tripId: id,
-          place: place,
-        ));
+        if (choice == null || !context.mounted || !root.mounted) return;
+        final requested = ref.read(requestedPlaceProvider.notifier);
+        void select(String id) => requested.select((tripId: id, place: place));
+        final id = choice.tripId;
+        if (id == null) {
+          await openTripCreation(context, repo, onCreated: select);
+          return;
+        }
+        select(id);
         root.popUntil((route) => route.isFirst);
         router.go('/trips/$id');
       },
@@ -171,10 +175,16 @@ class _TripChooserState extends State<_TripChooser> {
           ].where((trip) => !trip.closed);
           return Column(
             children: [
-              if (open.isEmpty) const Text('No open trips on this page.'),
+              if (open.isEmpty) ...[
+                const Text('No open trips on this page.'),
+                TextButton(
+                  onPressed: () => Navigator.pop(context, (tripId: null)),
+                  child: const Text('Create a trip'),
+                ),
+              ],
               for (final trip in open)
                 TextButton(
-                  onPressed: () => Navigator.pop(context, trip.id),
+                  onPressed: () => Navigator.pop(context, (tripId: trip.id)),
                   child: Text(trip.title),
                 ),
               if (current.next != null)

@@ -30,7 +30,7 @@ class LanPilotTrips implements TripRepository, TripEditRepository {
         : null,
   );
 
-  TripData _decode(String previous) {
+  static TripData decodeLegacy(String previous) {
     final state = jsonDecode(previous);
     if (state is! Map<String, dynamic> ||
         state['schema'] != 1 ||
@@ -46,7 +46,7 @@ class LanPilotTrips implements TripRepository, TripEditRepository {
     return state;
   }
 
-  TripPlan _plan(TripData state) => TripPlan(
+  static TripPlan legacyPlan(TripData state) => TripPlan(
     TripSummary(tripId, {
       'title': 'Lumen Harbor demo',
       'state': 'OPEN',
@@ -81,7 +81,7 @@ class LanPilotTrips implements TripRepository, TripEditRepository {
   Future<TripPlan?> read(String id) async {
     if (id != tripId) return null;
     final value = await store.read();
-    return value == null ? null : _plan(_decode(value));
+    return value == null ? null : legacyPlan(decodeLegacy(value));
   }
 
   @override
@@ -128,7 +128,7 @@ class LanPilotTrips implements TripRepository, TripEditRepository {
     var result = const EditOutcome('unavailable');
     await store.change((value) {
       if (value == null) return null;
-      final state = _decode(value);
+      final state = decodeLegacy(value);
       final receipts = state['receipts'] as Map<String, dynamic>;
       if (receipts[intent.id] case final Map existing) {
         result =
@@ -143,7 +143,7 @@ class LanPilotTrips implements TripRepository, TripEditRepository {
         result = const EditOutcome('conflict');
         return null;
       }
-      final draft = EditDraft(_plan(state));
+      final draft = EditDraft(legacyPlan(state));
       if (!draft.apply(command)) {
         result = const EditOutcome('invalid-edit');
         return null;

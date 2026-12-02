@@ -139,6 +139,33 @@ class EditorialPanel extends StatelessWidget {
   );
 }
 
+class TripCover extends StatelessWidget {
+  const TripCover({required this.child, super.key});
+  final Widget child;
+  static const foreground = Color(0xfffff8ed);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    padding: const EdgeInsets.all(Editorial.large),
+    decoration: BoxDecoration(
+      borderRadius: BorderRadius.circular(Editorial.radius),
+      gradient: const LinearGradient(
+        begin: Alignment.bottomLeft,
+        end: Alignment.topRight,
+        colors: [Color(0xff253331), Color(0xff365451), Color(0xff56645a)],
+      ),
+    ),
+    child: IconTheme.merge(
+      data: const IconThemeData(color: foreground),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: foreground),
+        child: child,
+      ),
+    ),
+  );
+}
+
 class BundledImage extends StatelessWidget {
   const BundledImage(this.image, {this.height = 180, super.key});
   final String? image;

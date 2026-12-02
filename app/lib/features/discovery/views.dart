@@ -21,7 +21,9 @@ Future<bool?> openPanel(BuildContext context, String title, Widget body) {
     barrierLabel: 'Close $title',
     barrierDismissible: true,
     barrierColor: Colors.black38,
-    transitionDuration: Duration.zero,
+    transitionDuration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180),
     pageBuilder: (context, _, _) => Align(
       alignment: Alignment.centerRight,
       child: SizedBox(

@@ -29,6 +29,7 @@ Future<void> openTripCreation(
   BuildContext context,
   TripRepository repo, {
   TripSource? source,
+  void Function(String)? onCreated,
 }) async {
   final navigator = Navigator.of(context, rootNavigator: true);
   final router = GoRouter.of(context);
@@ -47,6 +48,7 @@ Future<void> openTripCreation(
     ),
   );
   if (result != null && navigator.mounted) {
+    onCreated?.call(result);
     navigator.popUntil((route) => route.isFirst);
     router.go('/trips/$result');
   }

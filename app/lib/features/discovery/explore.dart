@@ -1,8 +1,15 @@
 part of 'screens.dart';
 
 class ExploreScreen extends StatefulWidget {
-  const ExploreScreen(this.repo, {super.key});
+  const ExploreScreen(
+    this.repo, {
+    this.includeCommunity = true,
+    this.searchFocus,
+    super.key,
+  });
   final DiscoveryRepository? repo;
+  final bool includeCommunity;
+  final FocusNode? searchFocus;
 
   @override
   State<ExploreScreen> createState() => _ExploreScreenState();
@@ -12,12 +19,14 @@ class _ExploreScreenState extends State<ExploreScreen> {
   late Future<Catalog>? catalog = widget.repo?.catalog();
   Future<ContentPage<ContentCard>>? searchPosts;
   final search = TextEditingController();
+  Timer? debounce;
   ContentKind? kind;
   String? destination;
   String? category;
   int visible = 20;
 
   bool get includesPosts =>
+      widget.includeCommunity &&
       destination == null &&
       category == null &&
       (kind == ContentKind.post ||
@@ -36,6 +45,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
 
   @override
   void dispose() {
+    debounce?.cancel();
     search.dispose();
     super.dispose();
   }
@@ -99,9 +109,22 @@ class _ExploreScreenState extends State<ExploreScreen> {
       children: [
         TextField(
           controller: search,
-          onChanged: (_) => update(() {}),
+          focusNode: widget.searchFocus,
+          onChanged: (_) {
+            if (widget.includeCommunity) {
+              update(() {});
+              return;
+            }
+            debounce?.cancel();
+            debounce = Timer(
+              const Duration(milliseconds: 220),
+              () => update(() {}),
+            );
+          },
           decoration: InputDecoration(
-            labelText: 'Search places, guides and posts',
+            labelText: widget.includeCommunity
+                ? 'Search places, guides and posts'
+                : 'Search places and guides',
             prefixIcon: const Icon(Icons.search),
             suffixIcon: q.isEmpty
                 ? null
@@ -126,17 +149,18 @@ class _ExploreScreenState extends State<ExploreScreen> {
               }),
             ),
             for (final type in ContentKind.values)
-              ChoiceChip(
-                label: Text('${type.label}s'),
-                selected: kind == type,
-                onSelected: (selected) => update(() {
-                  kind = selected ? type : null;
-                  if (kind != null && kind != ContentKind.place) {
-                    category = null;
-                  }
-                  if (kind == ContentKind.post) destination = null;
-                }),
-              ),
+              if (widget.includeCommunity || type != ContentKind.post)
+                ChoiceChip(
+                  label: Text('${type.label}s'),
+                  selected: kind == type,
+                  onSelected: (selected) => update(() {
+                    kind = selected ? type : null;
+                    if (kind != null && kind != ContentKind.place) {
+                      category = null;
+                    }
+                    if (kind == ContentKind.post) destination = null;
+                  }),
+                ),
             if (kind == null || kind == ContentKind.place)
               for (final type in types)
                 FilterChip(
@@ -291,7 +315,18 @@ class _Destination extends StatelessWidget {
           ),
         );
         if (data['image'] == null) {
-          return SizedBox(width: double.infinity, child: details);
+          return SizedBox(
+            width: double.infinity,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                gradient: const LinearGradient(
+                  colors: [Editorial.tint, Editorial.white],
+                ),
+              ),
+              child: details,
+            ),
+          );
         }
         return wide
             ? Row(

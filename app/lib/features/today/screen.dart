@@ -18,8 +18,16 @@ import 'travel_day.dart';
 
 /// Kept by the authenticated shell and discarded when that shell signs out.
 class TodaySession {
+  TodaySession({this.onChanged});
+  final void Function(TodaySession)? onChanged;
   String? trip;
   final days = <String, TravelSelection>{};
+
+  void select(String? id, {TravelSelection? day}) {
+    trip = id;
+    if (id != null && day != null) days[id] = day;
+    onChanged?.call(this);
+  }
 }
 
 class TodayTabVisibility extends InheritedWidget {
@@ -179,8 +187,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   void chooseDay(TripPlan plan, int day, {bool reveal = false}) {
     setState(() {
-      widget.session.trip = plan.trip.id;
-      widget.session.days[plan.trip.id] = TravelSelection.fromDay(plan, day);
+      widget.session.select(
+        plan.trip.id,
+        day: TravelSelection.fromDay(plan, day),
+      );
     });
     if (reveal) {
       final target = timelineKey.currentContext;
@@ -356,7 +366,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                       ),
                   ],
                   onChanged: (id) {
-                    widget.session.trip = id;
+                    widget.session.select(id);
                     refresh();
                   },
                 ),
@@ -376,7 +386,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           message: 'It may have been removed or access may have changed.',
           action: TextButton(
             onPressed: () {
-              widget.session.trip = null;
+              widget.session.select(null);
               refresh();
             },
             child: const Text('Reset trip selection'),
@@ -410,7 +420,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       _ => null,
     };
     final status = switch (phase) {
-      TravelPhase.undated => 'Undated draft',
+      TravelPhase.undated => localPwa ? 'Undated trip' : 'Undated draft',
       TravelPhase.upcoming =>
         local! + 1 == trip.startDay
             ? 'Starts in 1 day'
@@ -526,7 +536,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
                 onPressed: () {
-                  widget.session.trip = trip.id;
+                  widget.session.select(trip.id);
                   context.go('/trips/${trip.id}?day=$day');
                 },
                 icon: Icon(
@@ -623,7 +633,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 ? (ref) => prepared!.resolve(plan.trip.id, ref)
                 : widget.discovery?.resolve,
             reviewDate,
-            prepared: prepared?.offline == true || ref.read(localPwaProvider),
+            prepared: prepared?.offline == true,
             key: ValueKey((request, plan.trip.id, plan.trip.revision, item.id)),
           ),
       ],

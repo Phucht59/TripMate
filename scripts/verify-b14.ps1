@@ -1,3 +1,4 @@
+param([string]$BaselineBuild)
 . "$PSScriptRoot/common.ps1"
 Assert-ToolVersions (Require-Locks)
 Assert-NoCredentialEnv
@@ -21,7 +22,9 @@ try {
 } finally { Pop-Location }
 & "$PSScriptRoot/serve-b14.ps1" -Address 127.0.0.1 -CertificateOnly
 $tls = Join-Path $env:LOCALAPPDATA 'TripMate/B14/127.0.0.1'
-Invoke-Checked 'node' @((Join-Path $PSScriptRoot 'b14/verify.mjs'),$build,$tls,$evidence,$chrome,$commit)
+$browserArgs = @((Join-Path $PSScriptRoot 'b14/verify.mjs'),$build,$tls,$evidence,$chrome,$commit)
+if ($BaselineBuild) { $browserArgs += (Resolve-Path -LiteralPath $BaselineBuild).Path }
+Invoke-Checked 'node' $browserArgs
 $passed = Select-String -LiteralPath $log -Pattern '\+(\d+): All tests passed!'
 if (-not $passed) { throw 'Flutter results could not be counted.' }
 if ((& git -C $Root rev-parse HEAD).Trim() -ne $commit -or

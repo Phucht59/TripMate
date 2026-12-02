@@ -20,7 +20,7 @@ const local = (request, port) => {
     (ip(remote) & mask) === (ip(address) & mask);
 };
 const types = new Map(Object.entries({
-  '.js': 'text/javascript', '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript', '.mjs': 'text/javascript', '.html': 'text/html; charset=utf-8',
   '.json': 'application/json', '.png': 'image/png', '.wasm': 'application/wasm',
   '.ttf': 'font/ttf', '.otf': 'font/otf', '.txt': 'text/plain; charset=utf-8',
   '.bin': 'application/octet-stream',
@@ -47,10 +47,19 @@ const site = https({key, cert, minVersion:'TLSv1.2'}, async (request, response) 
   const path = pathname === '/' ? '/index.html' : pathname;
   if (!published.has(path)) return response.writeHead(404).end();
   try {
-    const content = await readFile(join(root,path.slice(1)));
+    const file = join(root,path.slice(1));
+    const compressed = /(?:^|,\s*)br(?:\s*,|\s*$)/.test(request.headers['accept-encoding'] ?? '')
+      ? await readFile(file + '.br').catch(error => {
+          if (error.code !== 'ENOENT') throw error;
+          return null;
+        })
+      : null;
+    const content = compressed ?? await readFile(file);
     response.writeHead(200, {
       'content-type': types.get(extname(path)) ?? 'application/octet-stream',
       'content-length': content.length,
+      ...(compressed ? {'content-encoding': 'br'} : {}),
+      'vary': 'Accept-Encoding',
       'cache-control': 'no-cache',
       'content-security-policy': csp,
       'x-tripmate-build': manifest.version,

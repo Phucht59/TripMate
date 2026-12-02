@@ -10,18 +10,22 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '../../firebase/tests/browser/node_modules/playwright-core/index.mjs';
 
-const [build, tls, evidence, executablePath, commit] = process.argv.slice(2);
+const [build, tls, evidence, executablePath, commit, baselineBuild] = process.argv.slice(2);
 assert.ok(build && tls && evidence && executablePath && commit);
+const artifact = JSON.parse(await readFile(join(build,'b14-build.json'),'utf8'));
+const workflow = artifact.files.includes('/catalog.json');
 const origin = 'https://127.0.0.1:8743';
 const serverFile = fileURLToPath(new URL('./serve.mjs', import.meta.url));
 const publicCa = new X509Certificate(await readFile(join(tls,'tripmate-b14-ca.cer'))).toString();
 const leaf = new X509Certificate(await readFile(join(tls,'server.crt')));
 const spki = createHash('sha256').update(leaf.publicKey.export({format:'der',type:'spki'})).digest('base64');
 const profile = await mkdtemp(join(tmpdir(),'tripmate-b14-browser-'));
+let upgradeProfile;
 let server, context;
 const browserErrors = [];
 const foreignRequests = [];
 const completed = [];
+const startup = [];
 
 function probe(path) {
   return new Promise((resolve,reject) => {
@@ -35,8 +39,8 @@ function probe(path) {
   });
 }
 
-async function startServer() {
-  server = spawn(process.execPath,[serverFile,'127.0.0.1','8',build,tls],{stdio:['ignore','ignore','inherit'],windowsHide:true});
+async function startServer(directory = build) {
+  server = spawn(process.execPath,[serverFile,'127.0.0.1','8',directory,tls],{stdio:['ignore','ignore','inherit'],windowsHide:true});
   for (let n=0; n<40; n++) {
     if (server.exitCode !== null) throw new Error('HTTPS test server stopped');
     try { if (await probe('/') === 200) return; } catch {}
@@ -54,8 +58,8 @@ async function stopServer() {
   server = null;
 }
 
-async function launch(offline) {
-  context = await chromium.launchPersistentContext(profile,{
+async function launch(offline, directory = profile, label = offline ? 'warm offline' : 'cold online') {
+  context = await chromium.launchPersistentContext(directory,{
     executablePath, viewport:{width:390,height:664}, isMobile:true, hasTouch:true,
     deviceScaleFactor:2, args:['--disable-background-networking',
       '--ignore-certificate-errors-spki-list=' + spki],
@@ -66,8 +70,10 @@ async function launch(offline) {
   });
   const page = context.pages()[0] ?? await context.newPage();
   page.on('pageerror',error => browserErrors.push(String(error)));
+  const started = performance.now();
   await page.goto(origin,{waitUntil:'domcontentloaded'});
   await enableSemantics(page);
+  startup.push({label, millisecondsToSemantics: Math.round(performance.now() - started)});
   return page;
 }
 
@@ -88,7 +94,11 @@ function locators(page, label) {
   ];
 }
 async function show(page,label) {
-  return Promise.any(locators(page,label).map(item => item.waitFor({timeout:15000})));
+  try {
+    return await Promise.any(locators(page,label).map(item => item.waitFor({timeout:15000})));
+  } catch (error) {
+    throw new Error('Could not find ' + label, {cause:error});
+  }
 }
 async function press(page,label) {
   await show(page,label);
@@ -102,6 +112,173 @@ async function openTrip(page) {
   await press(page,/^Trips(?:$|,|\b Tab)/i);
   await page.waitForURL(url => url.hash.startsWith('#/trips'));
   if (!new URL(page.url()).hash.startsWith('#/trips/')) await press(page,/^Lumen Harbor demo/i);
+}
+async function enter(page,label,value) {
+  const field = page.getByRole('textbox',{name:literal(label)}).first();
+  await field.tap();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.insertText(value);
+  await page.keyboard.press('Tab');
+}
+async function navigate(page, label) {
+  await press(page, new RegExp(`^${label}(?:$|,|\\b Tab)`, 'i'));
+}
+async function deviceState(page) {
+  return page.evaluate(async () => JSON.parse(await window.tripMateB14.read()));
+}
+
+async function verifyWorkflow(page) {
+  await page.setViewportSize({width:1440,height:950});
+  await navigate(page,'Explore');
+  const before = Object.keys((await deviceState(page)).trips);
+  await enter(page,'Search places and guides','no venue in this catalog');
+  await show(page,/no matching content/i);
+  assert.deepEqual(Object.keys((await deviceState(page)).trips),before);
+  await enter(page,'Search places and guides','national gallery');
+  await press(page,/^National Gallery Singapore/i);
+  await show(page,/1 St Andrew.s Road/i);
+  await show(page,/Historical catalog record/i);
+  await press(page,'Save');
+  await show(page,'Unsave');
+  assert.deepEqual(Object.keys((await deviceState(page)).trips),before);
+  await press(page,'Close');
+  await press(page,'Saved');
+  await press(page,'Open');
+  await press(page,'Add to trip');
+  await press(page,'Cancel');
+  assert.deepEqual(Object.keys((await deviceState(page)).trips),before);
+  completed.push('B16 Explore search, historical detail, typed Saved, canceled add');
+  await press(page,'Close');
+  await press(page,'Close');
+  await navigate(page,'Trips');
+  await press(page,'All trips');
+  await press(page,'New trip');
+  await press(page,'Create private trip');
+  await show(page,'Enter a trip name.');
+  await enter(page,'Trip name','Singapore gallery trip');
+  await press(page,/^Destination/i);
+  await press(page,'Singapore');
+  await press(page,/^Trip timezone/i);
+  await press(page,'Asia/Singapore');
+  await press(page,'Create private trip');
+  await show(page,/Singapore gallery trip/i);
+  const id = new URL(page.url()).hash.split('/').at(-1);
+  assert.equal((await deviceState(page)).trips[id].meta.startDay,null);
+  await press(page,'Saved');
+  await press(page,'Open');
+  await press(page,'Add to trip');
+  await press(page,'Singapore gallery trip');
+  await press(page,'Add National Gallery Singapore');
+  await press(page,'Apply to draft');
+  assert.equal((await deviceState(page)).trips[id].plan.days[0].stops.length,0);
+  await press(page,'Save changes');
+  await show(page,/Saved on this device\./i);
+  assert.equal((await deviceState(page)).trips[id].plan.days[0].stops[0].placeId,'stb-1001');
+  await press(page,'Actions for National Gallery Singapore');
+  await press(page,'Edit activity');
+  await enter(page,'Activity title','Gallery visit');
+  await press(page,/^Timing/i);
+  await press(page,'Flexible local');
+  await enter(page,'Local time','09:30');
+  await press(page,'Apply to draft');
+  await press(page,'Save changes');
+  await show(page,/Local revision 3/i);
+  assert.equal((await deviceState(page)).trips[id].plan.days[0].stops[0].minute,570);
+  await page.screenshot({path:join(evidence,'b16-desktop-trip.png')});
+  completed.push('B16 blank undated trip, linked activity, draft and edit commit');
+
+  await navigate(page,'Today');
+  await press(page,/^Trip context/i);
+  await press(page,'Singapore gallery trip');
+  await show(page,/Gallery visit/i);
+  await show(page,/Suggested 09:30/i);
+  await show(page,/Undated/i);
+  for (const width of [1440,1024,768,390]) {
+    await page.setViewportSize({width,height:width === 390 ? 664 : 900});
+    await show(page,'Open Trip Editor');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    await page.screenshot({path:join(evidence,`b16-today-${width}.png`)});
+  }
+  await context.close();
+  context = null;
+  await stopServer();
+  page = await launch(true);
+  await show(page,'Local only');
+  await navigate(page,'Trips');
+  await press(page,/^Singapore gallery trip/i);
+  await show(page,/Gallery visit/i);
+  assert.equal((await deviceState(page)).trips[id].meta.revision,3);
+  completed.push('B16 Today reads confirmed trip, responsive widths and offline cold reopen');
+
+  await page.setViewportSize({width:1440,height:950});
+  await navigate(page,'Explore');
+  await enter(page,'Search places and guides','Singapore by the river and bay');
+  await press(page,/^Singapore by the river and bay/i);
+  await show(page,/Guide version v1/i);
+  await press(page,'Use this guide');
+  await show(page,/Guide version v1/i);
+  await press(page,'Set up private trip');
+  await enter(page,'Trip name','River and bay copy');
+  await press(page,/^Destination/i);
+  await press(page,'Singapore');
+  await press(page,/^Trip timezone/i);
+  await press(page,'Asia/Singapore');
+  await press(page,'Create private trip');
+  await show(page,/River and bay copy/i);
+  const copies = Object.values((await deviceState(page)).trips).filter(trip => trip.meta.title === 'River and bay copy');
+  assert.equal(copies.length,1);
+  assert.equal(copies[0].meta.origin.key,'guide:singapore-river-and-bay:v1');
+  assert.equal(copies[0].plan.days.length,2);
+  completed.push('B16 exact v1 guide review and independent copy from disk cache');
+}
+
+async function verifyUpgrade() {
+  await context.close();
+  context = null;
+  await stopServer();
+  upgradeProfile = await mkdtemp(join(tmpdir(),'tripmate-b15-upgrade-'));
+  await startServer(baselineBuild);
+  const legacy = await launch(false,upgradeProfile,'B15 cold online');
+  await press(legacy,'Prepare demo trip');
+  await show(legacy,'Local only');
+  await openTrip(legacy);
+  await press(legacy,'Edit title for Walk the quay');
+  await enter(legacy,'Activity title','B15 walk saved before upgrade');
+  await press(legacy,'Apply to draft');
+  await press(legacy,'Save changes');
+  await show(legacy,/Local revision 2/i);
+  await legacy.waitForFunction(() => !!navigator.serviceWorker.controller);
+  const previous = await deviceState(legacy);
+  assert.equal(previous.schema,1);
+  assert.equal(previous.revision,2);
+  await stopServer();
+  await startServer();
+  await legacy.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    await registration.update();
+  });
+  await legacy.waitForFunction(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.state === 'installed');
+  const upgraded = await context.newPage();
+  await legacy.close();
+  await delay(1000);
+  await upgraded.goto(origin,{waitUntil:'domcontentloaded'});
+  await enableSemantics(upgraded);
+  await show(upgraded,'Saved');
+  assert.deepEqual(await deviceState(upgraded),previous);
+  await openTrip(upgraded);
+  await show(upgraded,/B15 walk saved before upgrade/i);
+  await press(upgraded,'Actions for B15 walk saved before upgrade');
+  await press(upgraded,'Edit activity');
+  await enter(upgraded,'Activity title','B16 edit after upgrade');
+  await press(upgraded,'Apply to draft');
+  await press(upgraded,'Save changes');
+  await show(upgraded,/Local revision 3/i);
+  const migrated = await deviceState(upgraded);
+  assert.equal(migrated.schema,2);
+  assert.equal(migrated.trips['b14-demo-trip'].plan.days[0].stops[0].title,'B16 edit after upgrade');
+  const [originalKey] = Object.keys(previous.receipts);
+  assert.equal(migrated.receipts[originalKey].digest,previous.receipts[originalKey].digest);
+  completed.push('B15 to B16 same-origin update retains legacy rename and receipt through next save');
 }
 
 try {
@@ -135,7 +312,10 @@ try {
   completed.push('B15-L1 Today opens the selected day in Trips');
   await press(page,/^Day 1(?:$|,)/i);
   await show(page,/\bLocal revision 1\b/i);
-  await press(page,'Edit title for Walk the quay');
+  if (workflow) {
+    await press(page,'Actions for Walk the quay');
+    await press(page,'Edit activity');
+  } else await press(page,'Edit title for Walk the quay');
   const title = page.getByRole('textbox',{name:'Activity title'}).first();
   await title.tap();
   await page.screenshot({path:join(evidence,'mobile-trip-editor.png')});
@@ -171,12 +351,13 @@ try {
   await show(page,/\bWalk the quay slowly\b/i);
   const saved = await page.evaluate(async () => {
     const state = JSON.parse(await window.tripMateB14.read());
-    return {revision:state.revision, receipts:Object.keys(state.receipts).length};
+    return {revision:state.revision ?? state.trips['b14-demo-trip'].meta.revision,
+      receipts:Object.keys(state.receipts).length};
   });
   assert.deepEqual(saved,{revision:2,receipts:1});
   await press(page,/^Explore(?:$|,|\b Tab)/i);
   await page.waitForURL(url => url.hash === '#/explore');
-  await show(page,/\bUnavailable in this preview\b/i);
+  await show(page,workflow ? 'Search places and guides' : /\bUnavailable in this preview\b/i);
   await press(page,/^Community(?:$|,|\b Tab)/i);
   await page.waitForURL(url => url.hash === '#/community');
   await show(page,/\bUnavailable in this preview\b/i);
@@ -184,14 +365,17 @@ try {
   await page.setViewportSize({width:1280,height:820});
   await press(page,/^Today(?:$|,|\b Tab)/i);
   await show(page,'Open Trip Editor');
+  if (workflow) await press(page,/^Day 1(?:$|,)/i);
   await show(page,/\bWalk the quay slowly\b/i);
   await page.screenshot({path:join(evidence,'desktop-today.png')});
   completed.push('B15-L2 wide Today reads the saved edit');
+  if (workflow) await verifyWorkflow(page);
+  if (workflow && baselineBuild) await verifyUpgrade();
   assert.deepEqual(foreignRequests,[]);
   assert.deepEqual(browserErrors,[]);
 
-  const artifact = JSON.parse(await readFile(join(build,'b14-build.json'),'utf8'));
-  const receipt = {result:'PASS', commit, build:artifact.version, checks:completed,
+  const receipt = {result:'PASS', commit, build:artifact.version, checks:completed, startup,
+    appShellBytes:artifact.bytes, brotliAssetBodyBytes:artifact.wireBytes,
     scope:'HTTPS mobile Chromium with a persistent profile', width:390,
     safariOnIPhone:'NOT_RUN', cloudMutations:0, acceptancePromoted:0};
   await writeFile(join(evidence,'browser-receipt.json'),JSON.stringify(receipt,null,2)+'\n');
@@ -206,4 +390,5 @@ try {
   await context?.close();
   await stopServer();
   await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:250});
+  if (upgradeProfile) await rm(upgradeProfile,{recursive:true,force:true,maxRetries:3,retryDelay:250});
 }

@@ -72,10 +72,43 @@ async function readyForOffline() {
   }
 }
 
+let planner;
+async function loadPlanner() {
+  planner ??= import('/plan-edits.mjs').catch(error => {
+    planner = null;
+    throw error;
+  });
+  await planner;
+}
+
 window.tripMateB14 = Object.freeze({
   read: () => access(null),
   change: update => access(update),
   readyForOffline,
+  travelContext: () => {
+    try { return localStorage.getItem('tripmate-today'); } catch { return null; }
+  },
+  rememberTravelContext: value => {
+    try { localStorage.setItem('tripmate-today', value); } catch {}
+  },
+  catalog: async () => {
+    const response = await fetch('/catalog.json');
+    if (!response.ok) throw new Error('Local catalog unavailable');
+    return response.text();
+  },
+  async applyEditsReady() {
+    await loadPlanner();
+    const {applyEdits, EditRejected} = await planner;
+    return (id, input) => {
+      const {meta, plan, changes, places} = JSON.parse(input);
+      try {
+        return JSON.stringify(applyEdits(id, meta, plan, changes, new Map(places)));
+      } catch (error) {
+        if (!(error instanceof EditRejected)) throw error;
+        return JSON.stringify({error: error.code});
+      }
+    };
+  },
 });
 
 if (window.isSecureContext && navigator.serviceWorker && navigator.onLine) {

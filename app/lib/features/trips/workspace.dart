@@ -71,6 +71,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
     final pending = ref.watch(pendingTripProvider);
     final offline = ref.watch(preparedAccessProvider)?.offline == true;
     final localPwa = ref.watch(localPwaProvider);
+    final localWorkspace = ref.watch(localWorkspaceProvider);
     final sharing = ref.watch(sharingProvider);
     return PageFrame(
       children: [
@@ -84,7 +85,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
               key: const ValueKey('page-Trips'),
               style: Theme.of(context).textTheme.displaySmall,
             ),
-            if (!offline && !localPwa)
+            if (!offline && (!localPwa || localWorkspace))
               FilledButton.icon(
                 onPressed: () => openTripCreation(context, widget.repo),
                 icon: const Icon(Icons.add),
@@ -224,6 +225,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
         ),
       );
       if (leave != true || !mounted) return;
+      discard();
     }
     if (mounted) context.go('/trips');
   }
@@ -297,6 +299,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final offline = prepared?.offline == true;
     final fixture = ref.watch(runtimeProvider)?.fixture ?? true;
     final localPwa = ref.watch(localPwaProvider);
+    final localWorkspace = ref.watch(localWorkspaceProvider);
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
@@ -329,7 +332,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
           if (confirmed == null) return const StatePanel('Trip unavailable');
           final planning = ref.watch(tripEditsProvider) != null;
           final titleOnly =
-              localPwa ||
+              localPwa && !localWorkspace ||
               ref.watch(runtimeProvider)?.environment ==
                   RuntimeEnvironment.cloudSandbox;
           final canEdit =
@@ -361,7 +364,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
             for (final day in confirmed.days) ...asRows(day['stops']),
             ...asRows(confirmed.unscheduled),
           ]);
-          return Column(
+          final heading = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
@@ -370,7 +373,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   Expanded(
                     child: Text(
                       header.title,
-                      style: Theme.of(context).textTheme.displaySmall,
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
+                        color: localWorkspace ? TripCover.foreground : null,
+                      ),
                     ),
                   ),
                   if (sharing != null &&
@@ -385,12 +390,13 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       icon: const Icon(Icons.person_add_alt),
                     ),
                   if (!offline &&
-                      !localPwa &&
+                      (!localPwa || localWorkspace) &&
                       draft == null &&
                       pending == null &&
-                      (!header.closed || fixture))
+                      (!header.closed || fixture && !localPwa))
                     PopupMenuButton<bool>(
                       tooltip: 'Trip actions',
+                      iconColor: localWorkspace ? TripCover.foreground : null,
                       onSelected: (remove) => lifecycle(header, remove: remove),
                       itemBuilder: (_) => [
                         if (!header.closed)
@@ -398,7 +404,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                             value: false,
                             child: Text('Close trip'),
                           ),
-                        if (fixture)
+                        if (fixture && !localPwa)
                           const PopupMenuItem(
                             value: true,
                             child: Text('Delete trip'),
@@ -407,11 +413,16 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     ),
                 ],
               ),
+              const SizedBox(height: 6),
               Wrap(
                 spacing: 14,
                 runSpacing: 6,
                 children: [
-                  _TripDatum(Icons.place_outlined, header.destination),
+                  _TripDatum(
+                    Icons.place_outlined,
+                    header.destination,
+                    cover: localWorkspace,
+                  ),
                   _TripDatum(
                     Icons.calendar_today_outlined,
                     first == null
@@ -419,18 +430,30 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         : first == last
                         ? dateLabel(context, first)
                         : '${dateLabel(context, first)} – ${dateLabel(context, last!)}',
+                    cover: localWorkspace,
                   ),
-                  _TripDatum(Icons.schedule, header.zone),
+                  _TripDatum(
+                    Icons.schedule,
+                    header.zone,
+                    cover: localWorkspace,
+                  ),
                   _TripDatum(
                     header.closed ? Icons.lock_outline : Icons.person_outline,
-                    localPwa
-                        ? 'Demo trip'
-                        : header.closed
+                    header.closed
                         ? 'Closed · private'
+                        : localPwa
+                        ? 'On this device'
                         : 'Private trip',
+                    cover: localWorkspace,
                   ),
                 ],
               ),
+            ],
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (localWorkspace) TripCover(child: heading) else heading,
               if (header.origin case final source?) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -497,6 +520,34 @@ class _TripDetailState extends ConsumerState<TripDetail>
               const Divider(height: 34),
               LayoutBuilder(
                 builder: (_, size) {
+                  final sideDays = localWorkspace && size.maxWidth >= 930;
+                  final dayActions = <Widget>[
+                    for (final (index, _) in plan.days.indexed)
+                      ChoiceChip(
+                        label: Text('Day ${index + 1}'),
+                        selected: active == index,
+                        onSelected: (_) => choose(index),
+                      ),
+                    if ((planning && !titleOnly) || plan.unscheduled.isNotEmpty)
+                      ChoiceChip(
+                        label: const Text('Unscheduled'),
+                        selected: active < 0,
+                        onSelected: (_) => choose(-1),
+                      ),
+                    if (canPlan && plan.days.length < 7)
+                      TextButton.icon(
+                        icon: const Icon(Icons.add),
+                        label: const Text('Add day'),
+                        onPressed: () {
+                          stage(confirmed, {
+                            'type': 'add-day',
+                            'id': freshPlanId(header.id, 'd'),
+                            'label': 'Planning',
+                          });
+                          choose(plan.days.length);
+                        },
+                      ),
+                  ];
                   final agenda = Column(
                     key: itinerary,
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -506,38 +557,14 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         style: Theme.of(context).textTheme.headlineSmall,
                       ),
                       const SizedBox(height: 10),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        children: [
-                          for (final (index, _) in plan.days.indexed)
-                            ChoiceChip(
-                              label: Text('Day ${index + 1}'),
-                              selected: active == index,
-                              onSelected: (_) => choose(index),
-                            ),
-                          if ((planning && !titleOnly) ||
-                              plan.unscheduled.isNotEmpty)
-                            ChoiceChip(
-                              label: const Text('Unscheduled'),
-                              selected: active < 0,
-                              onSelected: (_) => choose(-1),
-                            ),
-                          if (canPlan && plan.days.length < 7)
-                            TextButton.icon(
-                              icon: const Icon(Icons.add),
-                              label: const Text('Add day'),
-                              onPressed: () {
-                                stage(confirmed, {
-                                  'type': 'add-day',
-                                  'id': freshPlanId(header.id, 'd'),
-                                  'label': 'Planning',
-                                });
-                                choose(plan.days.length);
-                              },
-                            ),
-                        ],
-                      ),
+                      if (!sideDays)
+                        if (localWorkspace)
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(spacing: 8, children: dayActions),
+                          )
+                        else
+                          Wrap(spacing: 8, runSpacing: 4, children: dayActions),
                       const SizedBox(height: 14),
                       Text(
                         active < 0
@@ -628,7 +655,8 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     active,
                     (index) => choose(index, reveal: true),
                   );
-                  final status = draft == null && pending == null
+                  final status =
+                      draft == null && pending == null && !localWorkspace
                       ? OfflineTripStatus(header.id)
                       : null;
                   final details = offline
@@ -644,10 +672,21 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        if (sideDays) ...[
+                          SizedBox(
+                            width: 122,
+                            child: Column(
+                              spacing: 6,
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: dayActions,
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                        ],
                         Expanded(child: agenda),
                         const SizedBox(width: 28),
                         SizedBox(
-                          width: 330,
+                          width: localWorkspace ? 292 : 330,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -685,14 +724,19 @@ class _TripDetailState extends ConsumerState<TripDetail>
 }
 
 class _TripDatum extends StatelessWidget {
-  const _TripDatum(this.icon, this.label);
+  const _TripDatum(this.icon, this.label, {this.cover = false});
   final IconData icon;
   final String label;
+  final bool cover;
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      Icon(icon, color: Editorial.quiet, size: 17),
+      Icon(
+        icon,
+        color: cover ? TripCover.foreground : Editorial.quiet,
+        size: 17,
+      ),
       const SizedBox(width: 6),
       Flexible(child: Text(label)),
     ],

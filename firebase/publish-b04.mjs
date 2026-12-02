@@ -1,11 +1,10 @@
 
-import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { doc, runTransaction, Timestamp } from 'firebase/firestore';
+import { parseCatalogRelease } from './catalog-release.mjs';
 import { projectTripSources } from './project-b05.mjs';
 
 const raw = new URL('../data/staged/b04/current.json', import.meta.url);
-const allowed = { destinations: 5, places: 50, guides: 10, profiles: 5, posts: 40 };
 
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
@@ -29,21 +28,7 @@ export async function publishB04(db) {
 }
 
 export async function publishCatalog(db, bytes, {real = false, expectedRelease} = {}) {
-  if (Buffer.byteLength(bytes) > 384 * 1024) throw new Error('B04 release exceeds bounds');
-  const { releaseId, digest, ...release } = JSON.parse(bytes);
-  const serialized = bytes.slice(0, -1);
-  // Pipeline fields are sorted and canonical. Strip only the two publication fields
-  // so that the digest also preserves Python's representation of fixture numbers.
-  const signed = serialized
-    .replace('"digest":' + JSON.stringify(digest) + ',', '')
-    .replace('"releaseId":' + JSON.stringify(releaseId) + ',', '') + '\n';
-  const prefix = real ? 'b11-' : 'b04-';
-  if (release.schema !== 1 || release.synthetic !== !real ||
-      !/^[a-f0-9]{64}$/.test(digest) || releaseId !== prefix + digest.slice(0, 24) ||
-      createHash('sha256').update(signed).digest('hex') !== digest ||
-      Object.entries(allowed).some(([kind, cap]) => !Array.isArray(release[kind]) || release[kind].length > cap)) {
-    throw new Error('Invalid B04 publication');
-  }
+  const {releaseId, digest, release} = parseCatalogRelease(bytes, {real});
 
   const root = 'catalogReleases/' + releaseId;
   const {sources: tripSources, templatePost, templateKey} = await projectTripSources(releaseId, release);

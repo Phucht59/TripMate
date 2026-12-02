@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:js_interop';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +8,13 @@ import 'app/design.dart';
 import 'app/runtime.dart';
 import 'app/shell.dart';
 import 'features/discovery/repository.dart';
+import 'features/offline/lan_catalog.dart';
 import 'features/offline/lan_pilot.dart';
+import 'features/offline/lan_workspace.dart';
+import 'features/today/screen.dart';
+import 'features/today/travel_day.dart';
 import 'features/trips/edit_repository.dart';
+import 'features/trips/editing.dart';
 import 'features/trips/repository.dart';
 
 @JS('tripMateB14.read')
@@ -17,6 +23,60 @@ external JSPromise<JSString?> _read();
 external JSPromise<JSAny?> _change(JSFunction update);
 @JS('tripMateB14.readyForOffline')
 external JSPromise<JSBoolean> _readyForOffline();
+@JS('tripMateB14.catalog')
+external JSPromise<JSString> _catalog();
+@JS('tripMateB14.applyEditsReady')
+external JSPromise<JSFunction> _applyEditsReady();
+@JS('tripMateB14.travelContext')
+external JSString? _travelContext();
+@JS('tripMateB14.rememberTravelContext')
+external void _rememberTravelContext(JSString data);
+
+TodaySession _travelSession() {
+  final session = TodaySession(
+    onChanged: (current) {
+      final id = current.trip;
+      final day = current.days[id];
+      _rememberTravelContext(
+        jsonEncode({
+          'trip': id,
+          'civilDate': day?.civilDate,
+          'dayId': day?.dayId,
+        }).toJS,
+      );
+    },
+  );
+  final stored = _travelContext();
+  if (stored != null) {
+    try {
+      final data = asRow(jsonDecode(stored.toDart));
+      session.trip = data['trip'] as String?;
+      if (data['dayId'] case final String dayId when session.trip != null) {
+        session.days[session.trip!] = TravelSelection(
+          data['civilDate'] as int?,
+          dayId,
+        );
+      }
+    } on FormatException {
+      // A preference can be discarded without touching the workspace.
+    } on TypeError {
+      session.trip = null;
+    }
+  }
+  return session;
+}
+
+Future<LocalPlanEdit> _loadEditor() async {
+  final apply = await _applyEditsReady().toDart;
+  return (String tripId, TripData input) {
+    final output = apply.callAsFunction(
+      null,
+      tripId.toJS,
+      jsonEncode(input).toJS,
+    );
+    return asRow(jsonDecode((output as JSString).toDart));
+  };
+}
 
 class _BrowserStore implements LanPilotStore {
   const _BrowserStore();
@@ -44,7 +104,12 @@ class _LanPilot extends StatefulWidget {
 }
 
 class _LanPilotState extends State<_LanPilot> {
-  static const trips = LanPilotTrips(_BrowserStore());
+  late final travelSession = _travelSession();
+  final workspace = LanWorkspace(
+    const _BrowserStore(),
+    LanCatalog(() async => (await _catalog().toDart).toDart),
+    _loadEditor,
+  );
   bool busy = false;
   bool prepared = false;
   String? error;
@@ -55,7 +120,7 @@ class _LanPilotState extends State<_LanPilot> {
     open();
   }
 
-  Future<void> open({bool prepare = false}) async {
+  Future<void> open({bool initialize = false, bool demo = false}) async {
     setState(() {
       busy = true;
       error = null;
@@ -63,15 +128,15 @@ class _LanPilotState extends State<_LanPilot> {
     var available = false;
     String? message;
     try {
-      if (prepare) {
+      if (initialize) {
         final ready = (await _readyForOffline().toDart).toDart;
         if (ready) {
-          await trips.prepare();
+          await workspace.initialize(demo: demo);
         } else {
           message = 'Connect to the laptop over trusted HTTPS and try again.';
         }
       }
-      available = await trips.read(LanPilotTrips.tripId) != null;
+      available = await workspace.exists();
     } catch (_) {
       message = 'Device storage is unavailable. Reopen the app and try again.';
     }
@@ -89,11 +154,12 @@ class _LanPilotState extends State<_LanPilot> {
       return ProviderScope(
         overrides: [
           localPwaProvider.overrideWithValue(true),
-          tripsProvider.overrideWithValue(trips),
-          tripEditsProvider.overrideWithValue(trips),
-          discoveryProvider.overrideWithValue(const LanPilotPlaces()),
+          localWorkspaceProvider.overrideWithValue(true),
+          tripsProvider.overrideWithValue(workspace),
+          tripEditsProvider.overrideWithValue(workspace),
+          discoveryProvider.overrideWithValue(workspace),
         ],
-        child: const TripMateShellApp(),
+        child: TripMateShellApp(travelContext: travelSession),
       );
     }
     return MaterialApp(
@@ -107,17 +173,28 @@ class _LanPilotState extends State<_LanPilot> {
             children: [
               const SizedBox(height: Editorial.large),
               Text(
-                'Start with a sample trip',
+                'Plan your next trip',
                 style: Theme.of(context).textTheme.displaySmall,
               ),
               const SizedBox(height: Editorial.medium),
               StatePanel(
-                'Lumen Harbor',
-                message: busy ? 'Checking offline storage…' : error ?? 'Open a two-day itinerary, find an address, and try editing an activity. Edits are saved on this device.',
-                action: FilledButton.icon(
-                  onPressed: busy ? null : () => open(prepare: true),
-                  icon: const Icon(Icons.download_outlined),
-                  label: const Text('Prepare demo trip'),
+                'Local workspace',
+                message: busy ? 'Checking device storage…' : error ?? 'Explore Singapore and keep your itinerary on this device.',
+                action: Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed: busy ? null : () => open(initialize: true),
+                      child: const Text('Start planning'),
+                    ),
+                    OutlinedButton(
+                      onPressed: busy
+                          ? null
+                          : () => open(initialize: true, demo: true),
+                      child: const Text('Prepare demo trip'),
+                    ),
+                  ],
                 ),
               ),
             ],
