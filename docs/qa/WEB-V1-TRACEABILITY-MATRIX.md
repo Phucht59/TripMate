@@ -240,8 +240,8 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | E2E-03 | Save địa điểm, reload và kiểm tra Saved. | PASS | Chromium Sandbox · bookmark còn sau reload và đăng nhập lại bằng cùng fixture. |
 | E2E-04 | Tạo trip trống, thêm địa điểm và lưu itinerary. | PASS | Chromium HTTPS B16 flow · tạo Trip, thêm địa điểm từ Saved, kiểm tra plan trước/sau Save. |
 | E2E-05 | Tạo trip từ Living Guide. | PASS | Chromium Sandbox · tài khoản thứ hai tạo Trip từ guide v1 và thấy National Gallery Singapore. |
-| E2E-06 | Chỉnh sửa trip vừa tạo, xác nhận guide gốc không thay đổi. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
-| E2E-07 | Chỉnh sửa guide gốc, xác nhận trip đã tạo vẫn độc lập. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
+| E2E-06 | Chỉnh sửa trip vừa tạo, xác nhận guide gốc không thay đổi. | PASS | Chromium · Theo sửa giờ và thêm hoạt động riêng. Mira mở guide v1, thấy đủ hai điểm gốc và không thấy hoạt động riêng của Theo. [Guide v1](../evidence/web-v1-20261203T044348733Z/guide-v1-after-copy-edit-390.png) |
+| E2E-07 | Chỉnh sửa guide gốc, xác nhận trip đã tạo vẫn độc lập. | PASS | Chromium · Mira bỏ một điểm và công bố v2. Theo mở đúng Trip đã sao chép từ Today, thấy đủ hai điểm gốc, giờ 09:30 và hoạt động riêng. [Receipt](../evidence/web-v1-20261203T044348733Z/receipt.json) · [Guide v2](../evidence/web-v1-20261203T044348733Z/guide-v2-removed-source-stop-390.png) · [Trip sau v2](../evidence/web-v1-20261203T044348733Z/guide-copy-unchanged-after-v2-390.png) |
 | E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | PASS | Chromium HTTPS · đổi tiêu đề, lưu 09:30 và đảo thứ tự hai hoạt động. Chromium Sandbox · chỉnh 09:30 cho activity từ guide và kiểm tra trong bố cục mới. |
 | E2E-09 | Apply to draft rồi Cancel draft, xác nhận persisted revision không đổi. | PASS | Chromium HTTPS · so sánh record IndexedDB trước Apply, sau Apply và sau Cancel. |
 | E2E-10 | Save changes và kiểm tra dữ liệu sau reload. | PASS | Chromium HTTPS · thời gian sửa trong plan vẫn còn sau mở lại ở revision 3. |

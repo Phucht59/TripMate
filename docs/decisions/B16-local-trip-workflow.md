@@ -71,7 +71,7 @@ Baseline `aa1b070b439af7eff7c7c83f4702dd25df97128f`. Các quyết định B11, B
 
 - P1-03 §§5.2, 7.3 và B06 cho phép thay đổi ngày với quyết định rõ về hoạt động, giữ giới hạn hiện hành của bộ lệnh. B16 không tự phát sinh ngày hoặc thời lượng.
 - P1-03 §§4, 7 và B11 cho phép giữ identity/name trong copy bền. Địa chỉ tiếp tục được tra từ catalog đủ điều kiện, không nằm trong bản sao Trip hoặc prepared snapshot. Các field media, hours, price không có quyền/độ mới tương ứng.
-- `OwnerPrivateNote` được mô tả ở P1-03 §§4.1, 7.3. Editor B06 chưa có lệnh ghi private note. Việc này cần hợp đồng mutation và kiểm tra projection riêng trước khi đưa vào sử dụng.
+- `OwnerPrivateNote` được mô tả ở P1-03 §§4.1, 7.3. Sau B16, Web V1 bổ sung ghi chú riêng cho Trip và Activity qua revision B06. [Hợp đồng triển khai và bằng chứng Web V1](../design/WEB-TRIP-WORKSPACE.md#notes-và-vòng-đời-activity)
 - P1-05 §2.1 và B12 ràng buộc xóa với suppression, grant và phục hồi. Áp dụng Close trong LAN, giữ Delete cho workflow đã có trong Emulator.
 - Crosswalk AS-01/02 và UAT-01 theo browse/detail, AS-03–06 và UAT-02/03 theo copy, AS-08/16–18 và UAT-04/05 theo editor, SUAT-01–04 theo điều hướng/bookmark/add/copy. Đây là trace cho bằng chứng từng phần. Manifest 128 parent vẫn `NOT_RUN` và D09 `INCOMPLETE`.
 
@@ -91,9 +91,15 @@ Tái dùng `acquire_b11.py`, `publish_b11.py` và quyền `durable-v1` của B11
 
 ## Walkthrough trên iPhone
 
+Để thử trên IP hiện tại, lấy IPv4 của Wi-Fi laptop bằng `Get-NetIPConfiguration`, rồi dùng `scripts/serve-b14.ps1 -Address <IPv4 Wi-Fi của laptop>`. Nếu Windows báo `Use an IPv4 assigned to this laptop`, bước chạy server đã dừng. Đọc địa chỉ tải chứng chỉ mới từ đầu ra của script khi server khởi động. Cổng `8742` chỉ tải chứng chỉ và cổng `8743` phục vụ ứng dụng HTTPS. [Runbook B14](B14-iphone-pwa-local.md)
+
+Để đọc lại dữ liệu B15 đã lưu, mở **đúng Safari hoặc biểu tượng Home Screen** đã dùng với URL HTTPS cũ. Nếu app shell cũ còn được chuẩn bị offline, thử cold reopen URL cũ khi Wi-Fi và dữ liệu di động đều tắt. Để nhận bản build mới tại cùng origin, laptop phải phục vụ lại đúng IP cũ, cổng HTTPS cũ và chứng chỉ hợp lệ cho IP đó. Có thể đặt DHCP reservation trên mạng cũ nếu quản trị router và IP còn trống. Dữ liệu của URL cũ vẫn ở storage cũ khi laptop chuyển sang IP khác. Giữ biểu tượng Home Screen và website data cũ trong lúc kiểm tra.
+
 1. Giữ cùng origin HTTPS của B15 để kiểm tra dữ liệu đã lưu. Mở Safari hoặc đúng biểu tượng Home Screen đã dùng trước đó. Nếu B15 còn mở, đóng các cửa sổ của origin đó rồi mở lại để service worker kích hoạt build mới.
 2. Vào **Explore**, tìm **National Gallery Singapore**, mở chi tiết, kiểm tra nguồn và chọn **Save**. Vào **Saved**, mở lại địa điểm, chọn **Add to trip**. Tạo một Trip hoặc chọn Trip đang mở. Có thể để ngày trống và chọn `Asia/Singapore`.
 3. Chọn ngày hoặc **Unscheduled**, bấm **Apply to draft**, rồi **Save changes**. Sửa tên hoặc giờ từ menu hoạt động. Đợi **Saved on this device** rồi mở **Today** và chọn đúng Trip.
 4. Đóng app, tắt cả mạng và Wi-Fi, mở lại từ Home Screen. Kiểm tra hoạt động, ngày đã chọn và địa chỉ lịch sử. Với bài portable thật, tắt laptop trước khi mở lại. Ghi phiên bản iOS, Safari hay Home Screen, URL và từng bước thực tế.
+
+Khi kiểm thử từng môi trường, ghi lại tên và revision để đối chiếu sau khi mở lại. Mở trình sửa hoạt động, nhập một tên tiếng Việt có dấu và cuộn đến nút **Apply to draft** khi bàn phím đang mở. Kiểm tra **Cancel** trong form, **Cancel draft** sau Apply, và **Save changes** sau Apply ở ba lần riêng. Sau khi lưu, mở lại offline và so tên, giờ và revision với lần lưu đã xác nhận.
 
 Ngày 02/12/2026, Owner xác nhận trên chat rằng B16 trên iPhone đã ổn, duyệt B16 và yêu cầu triển khai bước kế tiếp. Đây là xác nhận của Owner. Chưa có log từng checkpoint cho Safari và Home Screen, phiên bản iOS hoặc bằng chứng nâng cấp ở origin B15 cũ trên iPhone. Nếu Wi-Fi đổi IP, origin cũ giữ vùng lưu trữ riêng. Dữ liệu không tự chuyển sang URL của IP mới.
