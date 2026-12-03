@@ -83,6 +83,7 @@ const ownerDraft = 'B17 unsaved owner activity';
 const webV1 = process.argv.includes('--web-v1');
 const singapore = process.env.TRIPMATE_CATALOG === 'SingaporeWebV1';
 const placeName = singapore ? 'National Gallery Singapore' : 'Amber Quay';
+const secondPlace = singapore ? 'ArtScience Museum' : 'Lantern Court';
 const placeHeading = new RegExp(`^${placeName}`, 'i');
 const placeMention = new RegExp(placeName, 'i');
 const placeCompleted = new RegExp(`${placeName}.*Completed`, 'i');
@@ -125,6 +126,9 @@ async function verifyLivingGuide() {
   await enter('Guide description','Ghé bến cảng và đi bộ trong khu phố.');
   await press(/^Add a place/i);
   await press(placeName);
+  await press('Add guide day');
+  await page.getByRole('button',{name:/^Add a place/i}).last().click({timeout:12000});
+  await press(secondPlace);
   await press('Save private draft');
   await show('Private guide draft saved.');
   await page.screenshot({path:join(evidence,'living-guide-editor-390.png')});
@@ -169,6 +173,15 @@ async function verifyLivingGuide() {
   await press('Create private trip');
   await show(placeMention);
   checks.push('Another member discovers the published guide and copies the exact v1 itinerary');
+  await press(`Actions for ${placeName}`);
+  await press('Edit activity');
+  await press(/^Timing/i);
+  await press('Flexible local');
+  await enter('Local time','09:30');
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
+  await show(/09:30/i);
 
   await press(/^Today(?:$|,)/i);
   await press(placeHeading);
@@ -179,9 +192,13 @@ async function verifyLivingGuide() {
   await reopenAs('member','@theo','Theo Rowan');
   await show(placeCompleted);
   await press('Open Trip Editor');
-  await show('1 of 1 completed');
+  await show('1 of 2 completed');
+  await press('Next trip day');
+  await show(secondPlace);
+  await press('Previous trip day');
+  await show(/09:30/i);
   for (const [width,height] of viewports) {
-    await captureAt('trip-workspace','1 of 1 completed',width,height);
+    await captureAt('trip-workspace','1 of 2 completed',width,height);
   }
   await page.setViewportSize({width:1440,height:900});
   await show('Travel Stories');

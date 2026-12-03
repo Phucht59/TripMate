@@ -313,8 +313,10 @@ async function verifyUpgrade() {
     // Isolate the storage assertion from a failed service worker activation.
     // The overall scenario still fails, and this session cannot clear storage.
     const cdp = await context.newCDPSession(upgraded);
+    await cdp.send('Network.enable');
     await cdp.send('Network.setBypassServiceWorker',{bypass:true});
-    const response = await upgraded.reload({waitUntil:'domcontentloaded'});
+    await cdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+    const response = await upgraded.goto(`${origin}/?verify=${artifact.version.slice(0,12)}`,{waitUntil:'domcontentloaded'});
     assert.equal(await response.headerValue('x-tripmate-build'),artifact.version);
     await enableSemantics(upgraded);
   }

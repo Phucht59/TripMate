@@ -353,6 +353,14 @@ class _TripDetailState extends ConsumerState<TripDetail>
               ? selected
               : plan.days.length - 1;
           final day = active < 0 ? null : plan.days[active] as Map;
+          final dayNumber = 'Day ${active + 1}';
+          final dayLabel = day?['label'] as String? ?? '';
+          final agendaTitle = day == null
+              ? 'Unscheduled activities'
+              : dayLabel.isEmpty ||
+                    dayLabel.toLowerCase() == dayNumber.toLowerCase()
+              ? dayNumber
+              : '$dayNumber · $dayLabel';
           final date = active < 0 ? null : plan.dateAt(active);
           final bucket = active < 0 ? unscheduledBucket : plan.dayId(active);
           final first = plan.dateAt(0);
@@ -473,44 +481,64 @@ class _TripDetailState extends ConsumerState<TripDetail>
                 )
               else
                 heading,
-              if (header.origin case final source?) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'From ${source['title']} · ${source['version']} · ${source['attribution']}',
-                  style: const TextStyle(color: Editorial.quiet),
+              if (header.origin case final source?)
+                ExpansionTile(
+                  tilePadding: EdgeInsets.zero,
+                  childrenPadding: const EdgeInsets.only(bottom: 8),
+                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                  title: Text('From ${source['title']} · ${source['version']}'),
+                  children: [
+                    SelectableText(
+                      source['attribution'] as String? ?? '',
+                      style: const TextStyle(color: Editorial.quiet),
+                    ),
+                  ],
                 ),
-              ],
-              if (!offline &&
-                  draft == null &&
-                  pending == null &&
+              if (planning)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: editStatus(confirmed),
+                ),
+              if (canPlan ||
                   social != null &&
-                  discovery != null &&
-                  widget.repo != null)
-                TextButton.icon(
-                  icon: const Icon(Icons.edit_note),
-                  label: const Text('Create travel story'),
-                  onPressed: () async {
-                    final result = await composePost(
-                      context,
-                      social,
-                      discovery,
-                      widget.repo!,
-                      source: confirmed,
-                    );
-                    if (mounted && result == true) {
-                      ref.read(socialRefreshProvider.notifier).changed();
-                    }
-                  },
-                ),
-              if (planning) ...[
+                      !offline &&
+                      draft == null &&
+                      pending == null) ...[
                 const SizedBox(height: 12),
-                editStatus(confirmed),
-                if (canPlan)
-                  OutlinedButton.icon(
-                    onPressed: () => showSchedule(confirmed),
-                    icon: const Icon(Icons.edit_calendar_outlined),
-                    label: const Text('Change dates and timezone'),
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (canPlan)
+                      OutlinedButton.icon(
+                        onPressed: () => showSchedule(confirmed),
+                        icon: const Icon(Icons.edit_calendar_outlined),
+                        label: const Text('Change dates and timezone'),
+                      ),
+                    if (!offline &&
+                        draft == null &&
+                        pending == null &&
+                        social != null &&
+                        discovery != null &&
+                        widget.repo != null)
+                      TextButton.icon(
+                        icon: const Icon(Icons.edit_note),
+                        label: const Text('Create travel story'),
+                        onPressed: () async {
+                          final result = await composePost(
+                            context,
+                            social,
+                            discovery,
+                            widget.repo!,
+                            source: confirmed,
+                          );
+                          if (mounted && result == true) {
+                            ref.read(socialRefreshProvider.notifier).changed();
+                          }
+                        },
+                      ),
+                  ],
+                ),
                 if (canPlan && place != null)
                   Wrap(
                     spacing: 8,
@@ -536,7 +564,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     ],
                   ),
               ],
-              const Divider(height: 34),
+              const Divider(height: 24),
               LayoutBuilder(
                 builder: (_, size) {
                   final sideDays = editorialWorkspace && size.maxWidth >= 898;
@@ -600,9 +628,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         children: [
                           Expanded(
                             child: Text(
-                              active < 0
-                                  ? 'Unscheduled activities'
-                                  : 'Day ${active + 1} · ${day!['label']}',
+                              agendaTitle,
                               key: ValueKey(bucket),
                               style: Theme.of(context).textTheme.titleLarge,
                             ),
@@ -745,11 +771,15 @@ class _TripDetailState extends ConsumerState<TripDetail>
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (status != null) ...[
+                              if (status != null && offline) ...[
                                 status,
                                 const SizedBox(height: 12),
                               ],
                               details,
+                              if (status != null && !offline) ...[
+                                const SizedBox(height: 12),
+                                status,
+                              ],
                             ],
                           ),
                         ),
@@ -759,13 +789,17 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (status != null) ...[
+                      if (status != null && offline) ...[
                         status,
                         const SizedBox(height: 12),
                       ],
                       agenda,
                       const SizedBox(height: 22),
                       details,
+                      if (status != null && !offline) ...[
+                        const SizedBox(height: 12),
+                        status,
+                      ],
                     ],
                   );
                 },
