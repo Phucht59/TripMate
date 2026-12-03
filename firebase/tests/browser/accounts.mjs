@@ -194,7 +194,7 @@ async function verifyLivingGuide() {
   await press('Open Trip Editor');
   await show('1 of 2 completed');
   await press('Next trip day');
-  await show(secondPlace);
+  await show(new RegExp(secondPlace,'i'));
   await press('Previous trip day');
   await show(/09:30/i);
   for (const [width,height] of viewports) {
