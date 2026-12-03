@@ -123,9 +123,9 @@ service cloud.firestore {
         resource.data.status == 'active' && resource.data.get('freezePublication',false) == false &&
         currentRelease(resource.data.releaseId) &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio']) &&
-        request.resource.data.name is string && request.resource.data.name.utf8().size() <= 120 &&
+        request.resource.data.name is string && request.resource.data.name.toUtf8().size() <= 120 &&
         request.resource.data.name.matches('[^\\s\\p{Z}\\p{Cc}]([^\\p{Cc}\\p{Zl}\\p{Zp}]*[^\\s\\p{Z}\\p{Cc}])?') &&
-        request.resource.data.get('bio','') is string && request.resource.data.get('bio','').utf8().size() <= 480;
+        request.resource.data.get('bio','') is string && request.resource.data.get('bio','').toUtf8().size() <= 480;
     }
     match /posts/{post} {
       allow get: if member() && published(resource.data) && activeProfile(resource.data.authorId);
