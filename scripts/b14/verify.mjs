@@ -263,6 +263,27 @@ async function verifyUpgrade() {
   await delay(1000);
   await upgraded.goto(origin,{waitUntil:'domcontentloaded'});
   await enableSemantics(upgraded);
+  const shell = await upgraded.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    return {
+      build: (await fetch('/index.html')).headers.get('x-tripmate-build'),
+      controller: navigator.serviceWorker.controller?.state,
+      active: registration?.active?.state,
+      waiting: registration?.waiting?.state,
+      caches: await caches.keys(),
+    };
+  });
+  await writeFile(join(evidence,'upgrade-shell.json'),JSON.stringify(shell,null,2)+'\n');
+  const automaticActivation = shell.build === artifact.version;
+  if (!automaticActivation) {
+    // Isolate the storage assertion from a failed service worker activation.
+    // The overall scenario still fails, and this session cannot clear storage.
+    const cdp = await context.newCDPSession(upgraded);
+    await cdp.send('Network.setBypassServiceWorker',{bypass:true});
+    const response = await upgraded.reload({waitUntil:'domcontentloaded'});
+    assert.equal(await response.headerValue('x-tripmate-build'),artifact.version);
+    await enableSemantics(upgraded);
+  }
   await show(upgraded,'Saved');
   assert.deepEqual(await deviceState(upgraded),previous);
   await openTrip(upgraded);
@@ -278,7 +299,10 @@ async function verifyUpgrade() {
   assert.equal(migrated.trips['b14-demo-trip'].plan.days[0].stops[0].title,'B16 edit after upgrade');
   const [originalKey] = Object.keys(previous.receipts);
   assert.equal(migrated.receipts[originalKey].digest,previous.receipts[originalKey].digest);
-  completed.push('B15 to B16 same-origin update retains legacy rename and receipt through next save');
+  completed.push(automaticActivation
+    ? 'B15 same-origin update retains legacy rename and receipt through next save'
+    : 'B15 IndexedDB migration passes when the new build is loaded with the old worker bypassed');
+  assert.ok(automaticActivation,'Updated document is still serving the previous app shell');
 }
 
 try {

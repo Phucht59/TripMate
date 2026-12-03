@@ -17,7 +17,7 @@ const browser = await chromium.launch({
   executablePath: process.env.CHROME_EXECUTABLE,
   args: ['--disable-background-networking', '--proxy-server=http://127.0.0.1:1'],
 });
-const context = await browser.newContext({viewport:{width:390,height:850}, serviceWorkers:'block'});
+const context = await browser.newContext({viewport:{width:390,height:850}, serviceWorkers:'block', reducedMotion:'reduce'});
 const page = await context.newPage();
 const checks = [];
 const timingsMs = {};
@@ -82,11 +82,20 @@ const placeMention = new RegExp(placeName, 'i');
 const placeCompleted = new RegExp(`${placeName}.*Completed`, 'i');
 const destinationName = singapore ? 'Singapore' : 'Porto Vela';
 const zoneName = singapore ? 'Asia/Singapore' : 'Etc/UTC';
+const guideTitle = 'Web V1 · Coastal walk';
+const guideHeading = /^Web V1 · Coastal walk/i;
 let worker;
 
 async function guideLibrary() {
   await press(/^Community(?:$|,)/i);
   await press('Living Guides');
+}
+
+async function reopenAs(role, handle, name) {
+  await page.reload();
+  await enableSemantics();
+  await session(role, handle, name);
+  await press('Close');
 }
 
 async function verifyLivingGuide() {
@@ -95,7 +104,7 @@ async function verifyLivingGuide() {
   await press('Close');
   await guideLibrary();
   await press('Create or resume guide');
-  await enter('Guide title','Web V1 · Coastal walk');
+  await enter('Guide title',guideTitle);
   await enter('Guide description','Ghé bến cảng và đi bộ trong khu phố.');
   await press(/^Add a place/i);
   await press(placeName);
@@ -109,7 +118,7 @@ async function verifyLivingGuide() {
   await show(/Review guide v1/i);
   await show(/Coastal walk/i);
   await press('Publish guide');
-  await show(/Web V1 · Coastal walk/i);
+  await show(guideHeading);
   checks.push('Authored guide draft reopens, previews and publishes with a catalog reference');
 
   const library = page.getByRole('heading',{name:'Living Guides',exact:true});
@@ -126,7 +135,10 @@ async function verifyLivingGuide() {
   await press('Close');
   await guideLibrary();
   await enter('Search published guides','Coastal walk');
-  await press(/^Web V1 · Coastal walk/i);
+  await page.screenshot({path:join(evidence,'living-guide-library-390.png')});
+  await press(guideHeading);
+  await show('Use this guide');
+  await page.screenshot({path:join(evidence,'living-guide-detail-390.png')});
   await press('Use this guide');
   await show(/Template version v1/i);
   await press('Set up private trip');
@@ -144,10 +156,7 @@ async function verifyLivingGuide() {
   await press('Mark complete');
   await show(placeCompleted);
   timingsMs.completeAndReadBack = Math.round(performance.now() - progressStarted);
-  await page.reload();
-  await enableSemantics();
-  await session('member','@theo','Theo Rowan');
-  await press('Close');
+  await reopenAs('member','@theo','Theo Rowan');
   await show(placeCompleted);
   await press(placeCompleted);
   await press('Undo progress');
@@ -165,6 +174,70 @@ async function verifyLivingGuide() {
     await page.screenshot({path:join(evidence,`today-${width}.png`)});
   }
   checks.push('Today renders without document horizontal overflow at all eight Web V1 viewports');
+
+  await page.setViewportSize({width:390,height:844});
+  await reopenAs('owner','@mira','Mira Vale');
+  await press('Saved');
+  await show(placeMention);
+  await press('Close');
+  checks.push('Owner bookmark survives a browser reload and a fresh fixture sign-in');
+  await guideLibrary();
+  await press(guideHeading);
+  await press('Unpublish guide');
+  await show('Unpublish this guide?');
+  await page.getByRole('alertdialog').getByRole('button',{name:'Unpublish guide',exact:true}).click({timeout:12000});
+  await show('No matching guides');
+  await reopenAs('member','@theo','Theo Rowan');
+  await guideLibrary();
+  await show('No matching guides');
+  assert.equal(await button(guideHeading).count(),0);
+  await reopenAs('member','@theo','Theo Rowan');
+  await show(placeMention);
+  checks.push('Unpublished guide disappears for another member and their independent trip retains its activity');
+}
+
+async function openOwnerAccess() {
+  await reopenAs('owner','@mira','Mira Vale');
+  await press(/^Trips(?:$|,)/i);
+  await press(new RegExp(`^${ownerTrip}`,'i'));
+  await press('Share trip');
+  await show('Grant view access');
+}
+
+async function verifyViewerGrant() {
+  await openOwnerAccess();
+  await enter('Recipient handle','theo');
+  await press(/^Expiry policy/i);
+  await press('No expiry');
+  await press('Preview view access');
+  await show('Viewer preview');
+  await page.screenshot({path:join(evidence,'sharing-preview-390.png')});
+  await press('Confirm view grant');
+  await show('View access granted.');
+
+  await reopenAs('member','@theo','Theo Rowan');
+  await press(/^Trips(?:$|,)/i);
+  await press('Shared with me');
+  await press(new RegExp(`^${destinationName}.*View only`,'i'));
+  await show('Shared itinerary');
+  const sharedRoute = new URL(page.url()).hash;
+  assert.match(sharedRoute,/^#\/trips\/shared\/[A-Za-z0-9_-]+$/);
+  assert.equal(await button('Add activity').count(),0);
+  assert.equal(await button('Save changes').count(),0);
+
+  await openOwnerAccess();
+  await press('Revoke');
+  await show('Revoke view access?');
+  await press('Revoke access');
+  await show('Access revoked.');
+
+  await reopenAs('member','@theo','Theo Rowan');
+  await press(/^Trips(?:$|,)/i);
+  await press('Shared with me');
+  await show('No shared itineraries available');
+  await page.evaluate(fragment => { location.hash = fragment; }, sharedRoute);
+  await show('Shared access unavailable');
+  checks.push('A recipient reads a view-only itinerary and loses list and direct-link access after revoke');
 }
 
 try {
@@ -174,6 +247,7 @@ try {
   await enableSemantics();
   await show('Sandbox sign-in');
   const startupMs = Math.round(performance.now() - started);
+  if (webV1) await page.screenshot({path:join(evidence,'onboarding-390.png')});
   await session('owner','@mira','Mira Vale');
   await press('Community profile');
   await show('Mira Vale');
@@ -181,6 +255,7 @@ try {
   await press('Close');
   await press('Privacy & Data');
   await show('Local demo account · @mira');
+  if (webV1) await page.screenshot({path:join(evidence,'privacy-390.png')});
   await press('Close');
   await press('Close');
   checks.push('Owner sign-in, Account, Community profile and privacy binding');
@@ -212,6 +287,7 @@ try {
   await press('Close');
   await press('Saved');
   await show(placeMention);
+  if (webV1) await page.screenshot({path:join(evidence,'saved-390.png')});
   await press('Close');
   await press(/^Trips(?:$|,)/i);
   await press('Add activity');
@@ -274,7 +350,10 @@ try {
   await show('Sandbox sign-in');
   assert.equal(await button('Account').count(),0);
   checks.push('Desktop Account opens and browser reload starts signed out');
-  if (webV1) await verifyLivingGuide();
+  if (webV1) {
+    await verifyLivingGuide();
+    await verifyViewerGrant();
+  }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);
   const result = {result:'PASS', commit:process.env.TRIPMATE_B17_COMMIT,

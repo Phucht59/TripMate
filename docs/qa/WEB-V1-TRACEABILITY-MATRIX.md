@@ -83,11 +83,11 @@ Mã nguồn/contract chính: `features/social/living_guide.dart, firebase/publis
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-GDE-01 | Xem danh sách guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-GDE-02 | Tìm kiếm guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-GDE-03 | Xem chi tiết guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-GDE-04 | Tạo guide cá nhân. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-GDE-05 | Chỉnh sửa guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-01 | Xem danh sách guide. | PASS | Chromium · Living Guides hiển thị guide v1 của tài khoản khác |
+| UC-GDE-02 | Tìm kiếm guide. | PASS | Chromium · tìm theo tiêu đề trong danh sách đã tải |
+| UC-GDE-03 | Xem chi tiết guide. | PASS | Chromium · mở detail và xác minh template v1 |
+| UC-GDE-04 | Tạo guide cá nhân. | PASS | Chromium · tạo guide, thêm venue, lưu riêng, mở lại và công bố |
+| UC-GDE-05 | Chỉnh sửa guide. | PASS | WEB-GDE-01 · công bố v2 từ v1 và giữ snapshot của Trip đã copy. Cần browser cho editor sửa guide |
 | UC-GDE-06 | Thêm địa điểm vào guide. | PASS | WEB-GDE-01 · duyệt danh sách stop và copy |
 | UC-GDE-07 | Tổ chức địa điểm theo ngày hoặc section. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-GDE-08 | Sắp xếp thứ tự. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
@@ -156,9 +156,9 @@ Mã nguồn/contract chính: `features/today/screen.dart, travel_day.dart`.
 | UC-TDY-02 | Xem hoạt động trong ngày. | PASS | B07-W01 · empty, upcoming, undated, elapsed và closed |
 | UC-TDY-03 | Xem hoạt động tiếp theo. | PASS | B07-U03 · thứ tự hoạt động theo giờ |
 | UC-TDY-04 | Xem activity detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TDY-05 | Đánh dấu completed. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-05 | Đánh dấu completed. | PASS | Chromium · commit và đọc lại sau reload |
 | UC-TDY-06 | Đánh dấu skipped nếu được hỗ trợ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TDY-07 | Hoàn tác trạng thái. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-07 | Hoàn tác trạng thái. | PASS | Chromium · Undo nhận receipt ở revision kế tiếp |
 | UC-TDY-08 | Chuyển sang ngày khác. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TDY-09 | Xử lý ngày không có activity. | PASS | B07-W01 · không có hoạt động |
 | UC-TDY-10 | Khôi phục trạng thái sau reload/offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
@@ -169,14 +169,14 @@ Mã nguồn/contract chính: `features/discovery/community.dart, guide_library.d
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-COM-01 | Khám phá public/published guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-COM-02 | Tìm kiếm guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-01 | Khám phá public/published guide. | PASS | Chromium · tài khoản thành viên khác khám phá guide đã công bố |
+| UC-COM-02 | Tìm kiếm guide. | PASS | Chromium · tìm theo tiêu đề trong danh sách đã tải |
 | UC-COM-03 | Lọc guide theo destination. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-COM-04 | Xem hồ sơ author. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-COM-05 | Xem guide detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-COM-06 | Tạo trip từ community guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-05 | Xem guide detail. | PASS | Chromium · mở guide có nguồn v1 |
+| UC-COM-06 | Tạo trip từ community guide. | PASS | Chromium và WEB-GDE-01 · copy độc lập và đọc đúng activity |
 | UC-COM-07 | Quản lý guide do mình publish. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-COM-08 | Unpublish nội dung. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-08 | Unpublish nội dung. | PASS | Chromium · sau khi thu hồi, người nhận vẫn có Trip đã copy |
 | UC-COM-09 | Xử lý content không còn khả dụng. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-COM-10 | Ngăn hiển thị private/draft content ngoài quyền truy cập. | PASS | WEB-GDE-01 · member khác không đọc nháp |
 
@@ -236,18 +236,18 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | ID | Kịch bản | Trạng thái | Phạm vi chứng cứ |
 | --- | --- | --- | --- |
 | E2E-01 | Khởi động web và hoàn thành onboarding. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-02 | Tìm địa điểm thực trong Explore và mở chi tiết. | NOT_RUN | Browser fixture có Place giả lập. Cần chạy Singapore. |
+| E2E-02 | Tìm địa điểm thực trong Explore và mở chi tiết. | PASS | Chromium Singapore tìm National Gallery Singapore và thấy attribution. |
 | E2E-03 | Save địa điểm, reload và kiểm tra Saved. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-04 | Tạo trip trống, thêm địa điểm và lưu itinerary. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-05 | Tạo trip từ Living Guide. | NOT_RUN | Có tích hợp WEB-GDE-01, cần browser chạy hoàn chỉnh. |
+| E2E-04 | Tạo trip trống, thêm địa điểm và lưu itinerary. | PASS | Chromium HTTPS B16 flow · tạo Trip, thêm địa điểm từ Saved, kiểm tra plan trước/sau Save. |
+| E2E-05 | Tạo trip từ Living Guide. | PASS | Chromium Sandbox · tài khoản thứ hai tạo Trip từ guide v1 và thấy National Gallery Singapore. |
 | E2E-06 | Chỉnh sửa trip vừa tạo, xác nhận guide gốc không thay đổi. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
 | E2E-07 | Chỉnh sửa guide gốc, xác nhận trip đã tạo vẫn độc lập. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
 | E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-09 | Apply to draft rồi Cancel draft, xác nhận persisted revision không đổi. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-10 | Save changes và kiểm tra dữ liệu sau reload. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-10 | Save changes và kiểm tra dữ liệu sau reload. | PASS | Chromium HTTPS · thời gian sửa trong plan vẫn còn sau mở lại ở revision 3. |
 | E2E-11 | Move activity sang ngày khác. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-12 | Today phản ánh đúng committed itinerary. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-13 | Completion state được lưu và khôi phục. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-12 | Today phản ánh đúng committed itinerary. | PASS | Chromium HTTPS · Today đọc Gallery visit với Suggested 09:30 đã lưu. |
+| E2E-13 | Completion state được lưu và khôi phục. | PASS | Chromium Sandbox · mark complete, reload, đọc lại và Undo. |
 | E2E-14 | Đăng xuất owner, đăng nhập member, xác nhận cách ly Trips và Saved. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh Trips và Saved cách ly. |
 | E2E-15 | Đăng nhập lại owner, xác nhận dữ liệu đã commit vẫn tồn tại. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh Trip, bookmark còn khi đăng nhập lại. |
 | E2E-16 | Xác nhận draft và temporary form state không rò rỉ sang account khác. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh draft và giá trị form không hiện ở phiên khác. |
@@ -255,15 +255,15 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | E2E-18 | Viewer được xem nhưng không thể sửa bằng UI hoặc data access. | NOT_RUN | B10 có bằng chứng quyền Firestore và Flutter. Cần chạy kịch bản browser hiện hành. |
 | E2E-19 | Editor được sửa đúng phạm vi nếu được hỗ trợ. | NOT_APPLICABLE | Master prompt đặt điều kiện hỗ trợ Editor. Hợp đồng hiện hành chỉ cấp VIEW. |
 | E2E-20 | Thu hồi quyền và xác nhận truy cập tiếp theo bị từ chối. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-21 | Publish guide trong sandbox và kiểm tra khả năng discover từ account khác. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-22 | Unpublish guide và xác nhận không còn xuất hiện trong public discovery. | NOT_RUN | Có kiểm thử unpublish/deny ở Emulator. Cần browser xác minh feed. |
-| E2E-23 | Offline reopen sau khi đã tải web online. | NOT_RUN | Cần chạy B14 HTTPS trên source hiện hành. Verifier B17 chủ động tắt service worker. |
-| E2E-24 | Khôi phục dữ liệu đã lưu khi offline. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-21 | Publish guide trong sandbox và kiểm tra khả năng discover từ account khác. | PASS | Chromium Sandbox · owner công bố và member tìm thấy v1. |
+| E2E-22 | Unpublish guide và xác nhận không còn xuất hiện trong public discovery. | PASS | Chromium Sandbox · member không còn thấy guide đã thu hồi. Trip đã copy vẫn còn. |
+| E2E-23 | Offline reopen sau khi đã tải web online. | PASS | Chromium HTTPS · cold reopen sau khi cache online, tắt máy chủ và tắt mạng của context. |
+| E2E-24 | Khôi phục dữ liệu đã lưu khi offline. | PASS | Chromium HTTPS · đọc cả hai ngày và edit đã xác nhận. |
 | E2E-25 | Reconnect không tạo duplicate activity hoặc bookmark. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-26 | Invalid input, empty state và error recovery. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-27 | Double-click, repeated submit và retry không tạo duplicate. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-28 | Browser back/forward, refresh và deep link. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Today đạt 8/8 và đã xem ảnh. Cần hoàn tất matrix màn hình, trạng thái dài, focus và modal. |
 | E2E-30 | Privacy & Data workflow, sử dụng disposable fixtures. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | NOT_RUN | Cần đối chiếu với bản build B15 trong verifier B14 HTTPS. |
 | E2E-32 | Concurrent/stale revision handling nếu shared writes được hỗ trợ. | NOT_APPLICABLE | Biến thể ghi chung. Hiện chỉ owner có quyền ghi. Revision cạnh tranh của cùng owner vẫn được test ở B06 và B09. |
