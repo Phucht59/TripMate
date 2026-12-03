@@ -120,6 +120,14 @@ async function enter(page,label,value) {
   await page.keyboard.insertText(value);
   await page.keyboard.press('Tab');
 }
+async function focusNote(page, expected) {
+  await page.getByRole('textbox',{name:'Private note',exact:true}).tap();
+  await page.waitForFunction(value => {
+    let input = document.activeElement;
+    while (input?.shadowRoot?.activeElement) input = input.shadowRoot.activeElement;
+    return input?.value === value;
+  }, expected, {timeout:5000});
+}
 async function navigate(page, label) {
   await press(page, new RegExp(`^${label}(?:$|,|\\b Tab)`, 'i'));
 }
@@ -253,7 +261,7 @@ async function verifyWorkflow(page) {
   await press(page,'Cancel draft');
   await page.getByRole('button',{name:'Cancel draft',exact:true}).waitFor({state:'hidden'});
   await press(page,'Notes');
-  assert.equal(await page.getByRole('textbox',{name:'Private note',exact:true}).inputValue(),'');
+  await focusNote(page,'');
   await enter(page,'Private note','Trip note on this device');
   await press(page,'Apply to draft');
   await press(page,'Day 2');
@@ -275,10 +283,8 @@ async function verifyWorkflow(page) {
   assert.doesNotMatch(JSON.stringify(noted.plan),/fixture ticket|Trip note/);
   await press(page,'Open Trip Editor');
   await press(page,'Notes');
-  const noteField = page.getByRole('textbox',{name:'Private note',exact:true});
-  assert.equal(await noteField.inputValue(),'Trip note on this device');
   await page.screenshot({path:join(evidence,'private-notes-offline-390.png')});
-  await noteField.tap();
+  await focusNote(page,'Trip note on this device');
   await page.keyboard.press('Control+A');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('Tab');

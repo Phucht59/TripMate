@@ -202,7 +202,12 @@ async function verifyLivingGuide() {
   await press(`Actions for ${placeName}`);
   await press('Private note');
   const note = page.getByRole('textbox',{name:'Private note',exact:true});
-  assert.equal(await note.inputValue(),'Private reminder for this activity');
+  await note.click();
+  await page.waitForFunction(value => {
+    let input = document.activeElement;
+    while (input?.shadowRoot?.activeElement) input = input.shadowRoot.activeElement;
+    return input?.value === value;
+  }, 'Private reminder for this activity', {timeout:5000});
   await page.screenshot({path:join(evidence,'private-notes-390.png')});
   await press('Cancel');
   checks.push('An activity note follows the Trip draft and survives a new owner session');
