@@ -108,7 +108,7 @@ Mã nguồn/contract chính: `features/trips/workspace.dart, firebase/project-b0
 | UC-TRP-02 | Tạo chuyến đi từ guide. | PASS | WEB-GDE-01 · copy guide đã publish |
 | UC-TRP-03 | Xem danh sách chuyến. | PASS | Chromium Sandbox · mở danh sách Trips, phân biệt Trip của owner và member. |
 | UC-TRP-04 | Xem chi tiết chuyến. | PASS | B17 Browser · mở Trip của owner |
-| UC-TRP-05 | Chỉnh sửa thông tin chuyến. | NOT_RUN | Planner sửa tiêu đề Activity và khoảng ngày. Tiêu đề và mô tả của Trip còn cần luồng chỉnh sửa riêng theo revision. |
+| UC-TRP-05 | Chỉnh sửa thông tin chuyến. | PASS | Owner sửa tên và mô tả, hủy nháp, rồi lưu cùng thay đổi Activity. Có kiểm tra tên trống, tiếng Việt, revision cũ và đọc lại. [Chromium](../evidence/web-v1-trip-metadata-browser-20261203T054455880Z/receipt.json) · [Emulator](../evidence/web-v1-trip-metadata-rules-20261203T054344239Z/emulator.log) |
 | UC-TRP-06 | Chỉnh sửa ngày bắt đầu/kết thúc. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TRP-07 | Thêm ngày vào lịch trình. | PASS | Chromium HTTPS · thêm Day 2 và xác minh trong plan đã lưu. |
 | UC-TRP-08 | Thêm activity. | PASS | Chromium HTTPS · tạo activity thủ công và từ catalog. |
@@ -116,7 +116,7 @@ Mã nguồn/contract chính: `features/trips/workspace.dart, firebase/project-b0
 | UC-TRP-10 | Di chuyển activity sang ngày khác. | PASS | Chromium HTTPS · move sang Day 2 giữ ID. |
 | UC-TRP-11 | Sắp xếp activity. | PASS | Chromium HTTPS · đổi thứ tự hai hoạt động đã lưu. |
 | UC-TRP-12 | Xóa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TRP-13 | Duplicate trip nếu phù hợp domain model. | NOT_RUN | Chưa có clone Trip độc lập, guide copy đã có hợp đồng riêng. |
+| UC-TRP-13 | Duplicate trip nếu phù hợp domain model. | PASS | Trip đang mở sao chép thành Trip riêng với ID mới, lịch và mô tả đã lưu. Có kiểm tra tiến độ mới, ghi chú riêng, quyền truy cập, xung đột, nguồn bị thu hồi và retry offline. [Chromium Sandbox](../evidence/web-v1-trip-metadata-browser-20261203T054455880Z/receipt.json) · [HTTPS](../evidence/web-v1-trip-metadata-https-20261203T054053091Z/browser-receipt.json) |
 | UC-TRP-14 | Archive trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TRP-15 | Delete trip với confirmation. | PASS | Chromium Sandbox · Cancel giữ Trip. Confirm xóa Trip thử nghiệm, ẩn khỏi danh sách/URL và hiển thị trạng thái cleanup trong Privacy & Data. [Ảnh](../evidence/web-v1-profile-browser-20261203T045845250Z/privacy-cleanup-390.png) |
 | UC-TRP-16 | Khôi phục dữ liệu đã lưu sau reload. | PASS | B17 Browser · đăng nhập lại và mở Trip |

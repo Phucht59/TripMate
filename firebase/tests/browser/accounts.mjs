@@ -655,6 +655,7 @@ async function verifyTripDetailsAndDuplicate() {
   await press(/^Trip timezone/i);
   await press(zoneName);
   await press('Create private trip');
+  await page.waitForURL(url => /^#\/trips\/[A-Za-z0-9]+$/.test(url.hash));
   const source = new URL(page.url()).hash;
   assert.match(source,/^#\/trips\/[A-Za-z0-9]+$/);
   await press('Trip actions');
@@ -705,6 +706,7 @@ async function verifyTripDetailsAndDuplicate() {
   await replaceField('Trip name',title);
   await page.screenshot({path:join(evidence,'trip-duplicate-dialog-390.png')});
   await press('Create private copy');
+  await page.waitForURL(url => /^#\/trips\/[A-Za-z0-9]+$/.test(url.hash) && url.hash !== source);
   await show(title);
   const copy = new URL(page.url()).hash;
   assert.match(copy,/^#\/trips\/[A-Za-z0-9]+$/);
