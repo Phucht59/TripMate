@@ -100,9 +100,9 @@ window.tripMateB14 = Object.freeze({
     await loadPlanner();
     const {applyEdits, EditRejected} = await planner;
     return (id, input) => {
-      const {meta, plan, changes, places} = JSON.parse(input);
+      const {meta, plan, changes, places, notes} = JSON.parse(input);
       try {
-        return JSON.stringify(applyEdits(id, meta, plan, changes, new Map(places)));
+        return JSON.stringify(applyEdits(id, meta, plan, changes, new Map(places), notes ?? []));
       } catch (error) {
         if (!(error instanceof EditRejected)) throw error;
         return JSON.stringify({error: error.code});

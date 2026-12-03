@@ -245,6 +245,41 @@ async function verifyWorkflow(page) {
   assert.deepEqual(moved.days[1].stops.map(item => [item.id,item.minute]),[[originalStop.id,570]]);
   completed.push('Planner reorders activities and moves the original activity to a different day without changing ID or flexible time');
 
+  await page.setViewportSize({width:390,height:664});
+  await press(page,'Notes');
+  await enter(page,'Private note','Draft note to discard');
+  await press(page,'Apply to draft');
+  assert.equal((await deviceState(page)).trips[id].notes,undefined);
+  await press(page,'Cancel draft');
+  await page.getByRole('button',{name:'Cancel draft',exact:true}).waitFor({state:'hidden'});
+  await press(page,'Notes');
+  assert.equal(await page.getByRole('textbox',{name:'Private note',exact:true}).inputValue(),'');
+  await enter(page,'Private note','Trip note on this device');
+  await press(page,'Apply to draft');
+  await press(page,'Day 2');
+  await press(page,'Actions for Gallery visit');
+  await press(page,'Private note');
+  await enter(page,'Private note','Bring the fixture ticket');
+  await press(page,'Apply to draft');
+  await press(page,'Save changes');
+  await show(page,/Local revision 6/i);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enableSemantics(page);
+  const privateNotes = await deviceState(page);
+  const noted = privateNotes.trips[id];
+  assert.equal(noted.meta.revision,6);
+  assert.deepEqual(noted.notes,[
+    {itemId:null,text:'Trip note on this device'},
+    {itemId:originalStop.id,text:'Bring the fixture ticket'},
+  ]);
+  assert.doesNotMatch(JSON.stringify(noted.plan),/fixture ticket|Trip note/);
+  await press(page,'Notes');
+  assert.equal(await page.getByRole('textbox',{name:'Private note',exact:true}).inputValue(),'Trip note on this device');
+  await page.screenshot({path:join(evidence,'private-notes-offline-390.png')});
+  await press(page,'Cancel');
+  completed.push('Private trip and activity notes honor Cancel, save offline, and reopen separately from the itinerary');
+
+  await page.setViewportSize({width:1440,height:950});
   await navigate(page,'Explore');
   await enter(page,'Search places and guides','Singapore by the river and bay');
   await press(page,/^Singapore by the river and bay/i);

@@ -54,6 +54,32 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     if (mounted && result != null) stage(confirmed, result);
   }
 
+  Future<void> showPrivateNotes(
+    TripPlan confirmed,
+    TripNoteRepository repository, {
+    required bool editable,
+    String? itemId,
+  }) async {
+    final current = confirmedView ? null : draft;
+    final plan = current?.projection ?? confirmed;
+    final result = await editorSheet<List<TripData>>(
+      context,
+      (_) => _TripNotesEditor(
+        read: () =>
+            repository.readPrivateNotes(current?.base.trip ?? confirmed.trip),
+        plan: plan,
+        initialItemId: itemId,
+        changes: current?.changes ?? const [],
+        editable: editable,
+      ),
+    );
+    if (mounted && result != null) {
+      for (final change in result) {
+        stage(confirmed, change);
+      }
+    }
+  }
+
   Future<void> removeDay(TripPlan confirmed, String id, bool occupied) async {
     final handling = await editorSheet<String>(
       context,
@@ -383,6 +409,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     bool enabled, {
     required bool titleOnly,
     required bool timeline,
+    ValueChanged<String>? openNote,
   }) {
     if (stops.isEmpty) return const StatePanel('No stops planned');
     Widget tile(int index) {
@@ -461,6 +488,8 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                           switch (action) {
                             case 'edit':
                               showItem(confirmed, bucket, item: item);
+                            case 'note':
+                              openNote?.call(id);
                             case 'move':
                               moveItem(confirmed, item, bucket);
                             case 'remove':
@@ -488,6 +517,11 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                             value: 'edit',
                             child: Text('Edit activity'),
                           ),
+                          if (openNote != null)
+                            const PopupMenuItem(
+                              value: 'note',
+                              child: Text('Private note'),
+                            ),
                           const PopupMenuItem(
                             value: 'move',
                             child: Text('Move activity'),

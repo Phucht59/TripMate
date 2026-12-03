@@ -89,8 +89,10 @@ function timing(input, date, zone) {
   return {mode, minute, duration, anchorDay: date, anchorZone: zone, instant: resolved};
 }
 
-export function applyEdits(tripId, meta, raw, changes, places) {
+export function applyEdits(tripId, meta, raw, changes, places, privateNotes = []) {
   const {days, unscheduled} = normalizePlan(tripId, raw);
+  const notes = new Map(privateNotes.map(({itemId, text}) => [itemId, text]));
+  let notesChanged = false;
   const used = new Set(raw.used ?? [...days.flatMap(day => [day.id, ...day.stops.map(item => item.id)]),
     ...unscheduled.map(item => item.id)]);
   let {startDay, zone} = meta;
@@ -147,6 +149,9 @@ export function applyEdits(tripId, meta, raw, changes, places) {
         requireEdit(days.length > 1 && ['discard', 'unscheduled'].includes(cmd.handling));
         const target = day(cmd.id);
         if (cmd.handling === 'unscheduled') unscheduled.push(...target.stops);
+        else for (const stop of target.stops) {
+          if (notes.delete(stop.id)) notesChanged = true;
+        }
         days.splice(days.indexOf(target), 1);
         resolveAnchors(cmd.resolution);
         break;
@@ -187,6 +192,17 @@ export function applyEdits(tripId, meta, raw, changes, places) {
         fields(cmd, ['type', 'id']);
         const {items, index} = item(cmd.id);
         items.splice(index, 1);
+        if (notes.delete(cmd.id)) notesChanged = true;
+        break;
+      }
+      case 'set-private-note': {
+        fields(cmd, ['type', 'id', 'text']);
+        if (cmd.id !== null) item(cmd.id);
+        requireEdit(cmd.text === null || validText(cmd.text, 240), 'invalid-note');
+        if ((notes.get(cmd.id) ?? null) === cmd.text) break;
+        if (cmd.text === null) notes.delete(cmd.id);
+        else notes.set(cmd.id, cmd.text);
+        notesChanged = true;
         break;
       }
       case 'set-progress': {
@@ -233,5 +249,6 @@ export function applyEdits(tripId, meta, raw, changes, places) {
     row.displayMinute = null;
     row.checkStart = null;
   }
-  return {startDay, zone, plan: {schema: 2, tripId, days, unscheduled, used: [...used]}};
+  return {startDay, zone, plan: {schema: 2, tripId, days, unscheduled, used: [...used]},
+    ...(notesChanged ? {notes: [...notes].map(([itemId, text]) => ({itemId, text}))} : {})};
 }

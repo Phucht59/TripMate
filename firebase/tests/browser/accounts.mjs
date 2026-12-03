@@ -182,6 +182,12 @@ async function verifyLivingGuide() {
   await press('Save changes');
   await show('Changes saved.');
   await show(/09:30/i);
+  await press(`Actions for ${placeName}`);
+  await press('Private note');
+  await enter('Private note','Private reminder for this activity');
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
 
   await press(/^Today(?:$|,)/i);
   await press(placeHeading);
@@ -193,6 +199,13 @@ async function verifyLivingGuide() {
   await show(placeCompleted);
   await press('Open Trip Editor');
   await show('1 of 2 completed');
+  await press(`Actions for ${placeName}`);
+  await press('Private note');
+  const note = page.getByRole('textbox',{name:'Private note',exact:true});
+  assert.equal(await note.inputValue(),'Private reminder for this activity');
+  await page.screenshot({path:join(evidence,'private-notes-390.png')});
+  await press('Cancel');
+  checks.push('An activity note follows the Trip draft and survives a new owner session');
   await press('Next trip day');
   await show(new RegExp(secondPlace,'i'));
   await press('Previous trip day');

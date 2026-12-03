@@ -296,6 +296,10 @@ service cloud.firestore {
       allow update: if signedIn() && !fixtureAuthority() &&
         validRenamedPlan(id, resource.data, request.resource.data);
     }
+    // Private notes are an owner-only side of the fixture aggregate.
+    match /tripPrivate/{id} {
+      allow get: if fixtureAuthority() && member() && visibleTrip(get(metaPath(id)).data);
+    }
     // Compare in order, including legacy stops with identical maps.
     function unchangedOutside(before, after, index) {
       let size = before.size();

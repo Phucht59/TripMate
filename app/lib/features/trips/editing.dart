@@ -4,6 +4,7 @@ import 'dart:math';
 import 'repository.dart';
 
 const unscheduledBucket = 'unscheduled';
+const privateNoteLimit = 240;
 const timingModes = {
   'UNSCHEDULED': 'Unscheduled',
   'FLEXIBLE_LOCAL': 'Flexible local',
@@ -203,6 +204,16 @@ class EditDraft {
         } else {
           row['progress'] = progress;
         }
+      case 'set-private-note':
+        final text = command['text'];
+        if (id != null && found == null) return false;
+        if (text != null &&
+            (text is! String ||
+                text.isEmpty ||
+                text.length > privateNoteLimit ||
+                text.trim() != text)) {
+          return false;
+        }
       case 'move-item':
         if (target == null || found == null) return false;
         final before = command['before'];
@@ -233,6 +244,7 @@ String editDescription(TripData change) => switch (change['type']) {
   'move-item' => 'Move or reorder activity',
   'remove-item' => 'Remove activity',
   'set-progress' => 'Update activity progress',
+  'set-private-note' => 'Update private note',
   'remove-day' => 'Remove day',
   'schedule' => 'Change trip dates or timezone',
   _ => 'Change itinerary',

@@ -60,12 +60,13 @@ async function newGuideTrip(uid = 'owner') {
   return createTrip(uid, await read(actor(uid), templateRef('guide:weekend-by-the-water:v2')));
 }
 
-async function edit(uid, trip, title, base = 1) {
+async function edit(uid, trip, title, base = 1, note = null) {
   const user = actor(uid);
   const path = 'users/' + uid + '/editIntents/' + id(user);
   const changes = [{type: 'add-item', id: trip + ':i:' + 'f'.repeat(24),
     bucket: trip + ':d0', title, placeId: null, duplicate: false,
     timing: {mode: 'UNSCHEDULED', minute: null, duration: null, instant: null}}];
+  if (note !== null) changes.push({type:'set-private-note',id:trip + ':d0:i0',text:note});
   await assertSucceeds(setDoc(doc(user, path), {status: 'pending', tripId: trip,
     base, issuedAt: Date.now(), digest: editDigest(changes), changes}));
   await operator(db => processEdit(db, doc(db, path)));
@@ -122,7 +123,9 @@ test('B09-R01 draft, origins and receipts are private; published writes are work
 test('B09-I01 complete distinct-account social loop, exact copy and independent B06 edit', async () => {
   const a = actor('owner'), b = actor('member');
   const trip = await newGuideTrip();
-  await edit('owner', trip, 'PRIVATE note and reservation');
+  await edit('owner', trip, 'Private accommodation reference', 1, 'PRIVATE fixture annotation');
+  assert.equal((await read(a,'tripPrivate/' + trip)).notes[0].text,'PRIVATE fixture annotation');
+  await assertFails(getDocFromServer(doc(b,'tripPrivate',trip)));
   const preview = await submit('owner', 'preview', draft({
     image: 'harbor', attachment: {kind:'place',id:'amber-quay',version:''},
     trip: {id:trip,revision:2,items:[trip + ':d0:i0', trip + ':d1:i0']},
@@ -143,6 +146,7 @@ test('B09-I01 complete distinct-account social loop, exact copy and independent 
   assert.equal(exact.parent.version, 'v1');
   assert.equal(exact.itinerary[1].day, 2);
   assert.equal((await read(b, v1)).attachment.id, 'amber-quay');
+  assert.doesNotMatch(JSON.stringify(await read(b, v1)), /PRIVATE fixture annotation/);
   assert.doesNotMatch(JSON.stringify(exact), new RegExp(trip + '|PRIVATE|20802|reservation'));
   const privateOrigin = 'users/owner/postOrigins/' + published.post + '/versions/v1';
   assert.equal((await read(a, privateOrigin)).trip.revision, 2);
@@ -151,6 +155,7 @@ test('B09-I01 complete distinct-account social loop, exact copy and independent 
   await assertFails(getDocFromServer(doc(actor('outsider'), post)));
   const independent = await createTrip('member', exact, 'Member private copy');
   assert.notEqual(independent, trip);
+  assert.equal(await read(b, 'tripPrivate/' + independent),undefined);
   await edit('member', independent, 'Independent stop');
   const saved = 'users/member/bookmarks/post:' + published.post;
   await assertSucceeds(setDoc(doc(b, saved), {schema:1,kind:'post',targetId:published.post,

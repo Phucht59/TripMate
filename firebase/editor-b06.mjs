@@ -60,7 +60,13 @@ export async function processEdit(db, editRef) {
           if (catalog.durableTripPlaces?.[place?.sourceId] === true) places.set(id, place);
         }
       }
-      const changed = applyEdits(body.tripId, meta, plan, body.changes, places);
+      const privateRef = doc(db, 'tripPrivate', body.tripId);
+      const touchesNotes = body.changes.some(cmd => cmd?.type === 'set-private-note' ||
+        cmd?.type === 'remove-item' || (cmd?.type === 'remove-day' && cmd.handling === 'discard'));
+      const privateData = touchesNotes ? (await tx.get(privateRef)).data() : undefined;
+      requireEdit(!privateData || (privateData.tripId === body.tripId &&
+        privateData.revision <= meta.revision && Array.isArray(privateData.notes)), 'unavailable');
+      const changed = applyEdits(body.tripId, meta, plan, body.changes, places, privateData?.notes);
       const revision = meta.revision + 1;
       const share = (await tx.get(doc(db, 'tripShareStates', body.tripId))).data();
       const sharedView = share?.viewId && share.entries.some(entry => entry.state === 'ACTIVE')
@@ -79,6 +85,11 @@ export async function processEdit(db, editRef) {
       tx.update(metaRef, {startDay: changed.startDay, zone: changed.zone, revision, planRevision: revision, creationIntent,
         lastOperationId: operationId, updatedAt: serverTimestamp()});
       tx.set(planRef, {...changed.plan, revision});
+      if (changed.notes?.length) {
+        tx.set(privateRef, {tripId: body.tripId, revision, notes: changed.notes});
+      } else if (changed.notes) {
+        tx.delete(privateRef);
+      }
       tx.set(receipt, {targetId: body.tripId, kind: 'EDIT', revision, digest: body.digest,
         issuedAt: body.issuedAt, committedAt: serverTimestamp()});
       tx.set(editRef, {...terminal('confirmed', null), revision});

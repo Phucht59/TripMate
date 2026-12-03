@@ -180,13 +180,18 @@ test('B10-I01 G5 guide → private edit → grant → live edit → revoke with 
   assert.doesNotMatch(JSON.stringify(before),/Private accommodation reference|duration/);
   assert.deepEqual(before, preview.projected);
   const editRef = 'users/owner/editIntents/' + id(principal('owner'));
-  const changes = [{type:'schedule',zone:'Etc/UTC',startDay:start+1,resolution:'keep'}];
+  const changes = [{type:'schedule',zone:'Etc/UTC',startDay:start+1,resolution:'keep'},
+    {type:'set-private-note',id:null,text:'Viewer test owner note'}];
   await setDoc(doc(principal('owner'),editRef), {status:'pending',tripId:trip,base:2,
     issuedAt:Date.now(),digest:editDigest(changes),changes});
   await admin(db => processEdit(db,doc(db,editRef)));
   const updated = await read(viewer,view(key));
   assert.equal(updated.revision,3);
   assert.equal(updated.startDay,start+1);
+  const privatePath = 'tripPrivate/' + trip;
+  assert.equal((await read(principal('owner'),privatePath)).notes[0].text,'Viewer test owner note');
+  await assertFails(getDocFromServer(doc(viewer,privatePath)));
+  assert.doesNotMatch(JSON.stringify(updated), /Viewer test owner note|notes/);
   const revoked = await command('owner','revoke',{trip,handle:'theo',base:1});
   assert.equal(revoked.accessRevision,2);
   await assertFails(getDocFromServer(doc(viewer,view(key))));

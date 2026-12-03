@@ -11,7 +11,11 @@ import 'lan_pilot.dart';
 typedef LocalPlanEdit = TripData Function(String tripId, TripData input);
 
 class LanWorkspace
-    implements TripRepository, TripEditRepository, DiscoveryRepository {
+    implements
+        TripRepository,
+        TripNoteRepository,
+        TripEditRepository,
+        DiscoveryRepository {
   LanWorkspace(
     this.store,
     this.release,
@@ -144,6 +148,15 @@ class LanWorkspace
       plan['days'] as List,
       unscheduled: plan['unscheduled'] as List,
     );
+  }
+
+  @override
+  Future<Map<String?, String>> readPrivateNotes(TripSummary trip) async {
+    final record = (await _state())['trips'][trip.id];
+    if (record == null || record['meta']['revision'] != trip.revision) {
+      throw const TripSnapshotStale();
+    }
+    return decodeTripNotes(record['notes']);
   }
 
   @override
@@ -414,6 +427,7 @@ class LanWorkspace
           'plan': record['plan'],
           'changes': changes,
           'places': places,
+          'notes': record['notes'],
         });
         if (edits['error'] case final String code) return EditOutcome(code);
         final revision = intent.base + 1;
@@ -421,6 +435,13 @@ class LanWorkspace
         meta['zone'] = edits['zone'];
         meta['startDay'] = edits['startDay'];
         record['plan'] = edits['plan'];
+        if (edits['notes'] case final List notes) {
+          if (notes.isEmpty) {
+            record.remove('notes');
+          } else {
+            record['notes'] = notes;
+          }
+        }
         receipts[intent.id] = receipt;
         changed();
         return EditOutcome('confirmed', revision: revision);

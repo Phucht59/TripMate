@@ -167,7 +167,16 @@ abstract interface class TripRepository {
   Future<TripCommandStatus> changeLifecycle(TripOperation operation);
 }
 
-class FirestoreTrips implements TripRepository {
+abstract interface class TripNoteRepository {
+  Future<Map<String?, String>> readPrivateNotes(TripSummary trip);
+}
+
+Map<String?, String> decodeTripNotes(Object? notes) => {
+  for (final row in notes as List? ?? const [])
+    row['itemId'] as String?: row['text'] as String,
+};
+
+class FirestoreTrips implements TripRepository, TripNoteRepository {
   const FirestoreTrips(this.db, this.uid, {this.journal, this.fixture = true});
   final FirebaseFirestore db;
   final String uid;
@@ -205,6 +214,31 @@ class FirestoreTrips implements TripRepository {
 
   static bool visibleHeader(TripData? header) =>
       header?['state'] == 'OPEN' || header?['state'] == 'CLOSED';
+
+  @override
+  Future<Map<String?, String>> readPrivateNotes(TripSummary trip) async {
+    if (!fixture) throw StateError('Private notes require a fixture workspace');
+    final notes = await db
+        .doc('tripPrivate/${trip.id}')
+        .get(server)
+        .timeout(serverReadDeadline);
+    final header = await meta(trip.id).get(server).timeout(serverReadDeadline);
+    final current = header.data();
+    final data = notes.data();
+    if (notes.metadata.isFromCache ||
+        notes.metadata.hasPendingWrites ||
+        header.metadata.isFromCache ||
+        header.metadata.hasPendingWrites ||
+        !visibleHeader(current) ||
+        current?['ownerId'] != uid ||
+        current?['revision'] != trip.revision ||
+        (data != null &&
+            (data['tripId'] != trip.id ||
+                (data['revision'] as int) > trip.revision))) {
+      throw const TripSnapshotStale();
+    }
+    return decodeTripNotes(data?['notes']);
+  }
 
   @override
   Future<List<DestinationChoice>> destinations() async {

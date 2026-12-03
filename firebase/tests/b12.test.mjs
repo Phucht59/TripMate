@@ -112,6 +112,8 @@ test('B12-I01 interrupted bounded cleanup hides Trip, share and Post before term
   await assertSucceeds(create(owner,item));
   await operator(async db => {
     const batch=writeBatch(db);
+    batch.set(doc(db,'tripPrivate',trip),{tripId:trip,revision:1,
+      notes:[{itemId:null,text:'Erase this fixture note'}]});
     batch.set(doc(db,'tripShareStates',trip),{viewId:view,entries:[{uid:'viewer'}]});
     batch.set(doc(db,'tripShareBindings',view),{trip});
     batch.set(doc(db,'tripShareViews',view),{schema:1,revision:1,releaseId:release,
@@ -122,12 +124,15 @@ test('B12-I01 interrupted bounded cleanup hides Trip, share and Post before term
     await batch.commit();
   });
   await assertSucceeds(getDocFromServer(doc(viewer,'tripShareViews',view)));
+  await assertSucceeds(getDocFromServer(doc(owner,'tripPrivate',trip)));
   await deleteIntent(owner,trip);
   await assertFails(getDocFromServer(doc(owner,'tripPlans',trip)));
+  await assertFails(getDocFromServer(doc(owner,'tripPrivate',trip)));
   await assertFails(getDocFromServer(doc(viewer,'tripShareViews',view)));
   assert.equal(await operator(db => purgeTrip(db,trip)),'pending');
   assert.equal((await read(owner,'tripMeta/'+trip)).state,'DELETION_PENDING');
   assert.equal(await operator(db => read(db,'users/viewer/sharedTripIndex/'+view)),undefined);
+  assert.equal(await operator(db => read(db,'tripPrivate/'+trip)),undefined);
   // Same durable marker is visible to a fresh worker after interruption.
   await operator(async db => {
     assert.equal(await purgeTrip(db,trip),'pending');

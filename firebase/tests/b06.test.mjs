@@ -119,6 +119,38 @@ test('B06-I01 stable identities, duplicate acknowledgment, reorder, move and day
   assert.equal((await submit(owner, [fromPlace(1, {duplicate: true})], 4, 3)).code, 'invalid-id');
 });
 
+test('WEB-NOTES-01 private notes use the itinerary revision, survive moves and are removed with their target', async () => {
+  const owner = actor('owner'), other = actor('member');
+  const privateRef = db => doc(db,'tripPrivate',one);
+  const note = (id, text) => ({type:'set-private-note',id,text});
+  const activity = itemId(one, 1);
+  const secret = 'Owner-only fixture note';
+  await assertFails(setDoc(privateRef(owner), {notes:[]}));
+  const result = await submit(owner, [add(1), note(null,secret), note(activity,'Bring a jacket')], 1);
+  assert.equal(result.revision,2);
+  assert.equal(result.changes,undefined);
+  assert.doesNotMatch(JSON.stringify(await read(plan(owner))), /fixture note|jacket|notes/);
+  assert.doesNotMatch(JSON.stringify(await read(receipt(owner,'owner',1))), /fixture note|jacket|notes/);
+  await assertFails(getDocFromServer(privateRef(other)));
+  assert.deepEqual(await read(privateRef(owner)), {tripId:one,revision:2,notes:[
+    {itemId:null,text:secret},{itemId:activity,text:'Bring a jacket'},
+  ]});
+  assert.equal((await submit(owner,[note(null,'Stale edit')],2)).code,'conflict');
+  assert.equal((await submit(owner,[note(null,'x'.repeat(241))],3,2)).code,'invalid-edit');
+  assert.equal((await submit(owner,[note(null,'Atomic change'),note(itemId(two,1),'Foreign item')],4,2)).code,'missing-item');
+  assert.equal((await read(privateRef(owner))).notes[0].text,secret);
+  assert.equal((await submit(owner,[{
+    type:'move-item',id:activity,bucket:day(one,1),before:null,resolution:'reject',
+  }],5,2)).revision,3);
+  assert.equal((await read(privateRef(owner))).notes[1].text,'Bring a jacket');
+  assert.equal((await submit(owner,[{
+    type:'remove-day',id:day(one,1),handling:'discard',resolution:'keep',
+  }],6,3)).revision,4);
+  assert.deepEqual((await read(privateRef(owner))).notes,[{itemId:null,text:secret}]);
+  assert.equal((await submit(owner,[note(null,null)],7,4)).revision,5);
+  assert.equal(await read(privateRef(owner)),undefined);
+});
+
 test('B06-I02 foreign identifiers, altered intent, invalid anchors and partial plans are rejected', async () => {
   const owner = actor('owner');
   assert.equal((await submit(owner, [add(1), {type: 'move-item', id: itemId(one, 1),

@@ -49,6 +49,7 @@ export async function purgeTrip(db, id) {
     }
     tx.delete(share);
     tx.delete(doc(db,'tripPlans',id));
+    tx.delete(doc(db,'tripPrivate',id));
     for (const ref of deletes.values()) {
       if (ref.path.split('/').length === 4 && tripKey.test(ref.id)) {
         tx.set(doc(db,user('retiredOperations'),ref.id),{retired:true});

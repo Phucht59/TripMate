@@ -27,6 +27,7 @@ import 'sync.dart';
 
 part 'workspace_editor.dart';
 part 'workspace_presentation.dart';
+part 'workspace_notes.dart';
 
 class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen(this.repo, {super.key});
@@ -309,6 +310,10 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
+    final notes =
+        (localWorkspace || fixtureWeb) && widget.repo is TripNoteRepository
+        ? widget.repo as TripNoteRepository
+        : null;
     if (offline || localWorkspace) {
       ref.listen(tripRefreshProvider, (_, _) => refresh());
     }
@@ -499,7 +504,8 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   padding: const EdgeInsets.only(top: 6),
                   child: editStatus(confirmed),
                 ),
-              if (canPlan ||
+              if (notes != null ||
+                  canPlan ||
                   social != null &&
                       !offline &&
                       draft == null &&
@@ -514,6 +520,16 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         onPressed: () => showSchedule(confirmed),
                         icon: const Icon(Icons.edit_calendar_outlined),
                         label: const Text('Change dates and timezone'),
+                      ),
+                    if (notes != null)
+                      OutlinedButton.icon(
+                        onPressed: () => showPrivateNotes(
+                          confirmed,
+                          notes,
+                          editable: canPlan,
+                        ),
+                        icon: const Icon(Icons.notes_outlined),
+                        label: const Text('Notes'),
                       ),
                     if (!offline &&
                         draft == null &&
@@ -680,6 +696,14 @@ class _TripDetailState extends ConsumerState<TripDetail>
                               : canEdit,
                           titleOnly: titleOnly,
                           timeline: editorialWorkspace,
+                          openNote: notes == null
+                              ? null
+                              : (id) => showPrivateNotes(
+                                  confirmed,
+                                  notes,
+                                  editable: canPlan,
+                                  itemId: id,
+                                ),
                         ),
                       if (canPlan) ...[
                         const SizedBox(height: 10),
