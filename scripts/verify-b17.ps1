@@ -1,15 +1,21 @@
+param([switch]$WebV1,[switch]$Singapore)
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 Assert-ToolVersions (Require-Locks)
 Require-LoopbackPortsFree -Ports @(8080,9099,4000,4400,4500,7358)
 if (Test-Path -LiteralPath $InteractiveMarker) { throw 'Stop the interactive demo before running B17 verification.' }
+if ($Singapore -and -not $WebV1) { throw '-Singapore requires -WebV1.' }
+if ($Singapore -and -not (Test-Path -LiteralPath (Join-Path $Root 'data/staged/web-v1/current.json'))) {
+    throw 'Stage the reviewed Web V1 Singapore catalog before running this check.'
+}
 $chrome = if ($env:CHROME_EXECUTABLE) { $env:CHROME_EXECUTABLE } else {
     Join-Path $env:ProgramFiles 'Google/Chrome/Application/chrome.exe'
 }
 if (-not (Test-Path -LiteralPath $chrome -PathType Leaf)) { throw 'Set CHROME_EXECUTABLE to Chrome.' }
 $id = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssfffZ')
-$evidence = Join-Path $EvidenceDir "b17-$id"
-$web = Join-Path $LocalDir "b17-web-$id"
+$prefix = if ($WebV1) { 'web-v1' } else { 'b17' }
+$evidence = Join-Path $EvidenceDir "$prefix-$id"
+$web = Join-Path $LocalDir "$prefix-web-$id"
 $python = Join-Path $Root 'data_pipeline/.venv/Scripts/python.exe'
 New-Item -ItemType Directory -Path $evidence | Out-Null
 Invoke-Checked $python @((Join-Path $Root 'data_pipeline/publish_b04.py'))
@@ -23,7 +29,8 @@ try {
 $settings = @{
     TRIPMATE_B17_EVIDENCE = $evidence
     TRIPMATE_B17_COMMIT = (& git -C $Root rev-parse HEAD).Trim()
-    TRIPMATE_CATALOG = 'Fixture'
+    TRIPMATE_B17_DIRTY = [string][bool](& git -C $Root status --porcelain)
+    TRIPMATE_CATALOG = if ($Singapore) { 'SingaporeWebV1' } else { 'Fixture' }
     CHROME_EXECUTABLE = $chrome
     CI = 'true'
     GCLOUD_PROJECT = $DemoProject
@@ -49,8 +56,9 @@ try {
     }
     Push-Location (Join-Path $Root 'firebase')
     try {
+        $browserCommand = if ($WebV1) { 'node tests/browser/accounts.mjs --web-v1' } else { 'node tests/browser/accounts.mjs' }
         Invoke-Checked (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,
-            '--config','firebase.json','--non-interactive','node tests/browser/accounts.mjs')
+            '--config','firebase.json','--non-interactive',$browserCommand)
     } finally { Pop-Location }
     Write-Host "Receipt: $evidence/receipt.json"
 } finally {

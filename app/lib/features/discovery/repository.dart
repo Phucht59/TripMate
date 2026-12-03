@@ -335,9 +335,16 @@ class FirestoreDiscovery implements DiscoveryRepository {
   }
 
   @override
-  Future<ContentPage<ContentCard>> posts({
+  Future<ContentPage<ContentCard>> posts({String? author, Object? cursor}) =>
+      _feed(author: author, cursor: cursor, guides: false);
+
+  Future<ContentPage<ContentCard>> guidePosts({Object? cursor}) =>
+      _feed(cursor: cursor, guides: true);
+
+  Future<ContentPage<ContentCard>> _feed({
     String? author,
     Object? cursor,
+    required bool guides,
   }) async {
     final release = _release(await _pointer());
     Query<Data> query = db
@@ -346,12 +353,15 @@ class FirestoreDiscovery implements DiscoveryRepository {
         .where('status', isEqualTo: 'published')
         .where('audience', isEqualTo: 'members');
     if (author != null) query = query.where('authorId', isEqualTo: author);
+    if (guides) query = query.where('publicationKind', isEqualTo: 'guide');
     query = query
         .orderBy('publishedAt', descending: true)
         .orderBy(FieldPath.documentId, descending: true);
     final anchor = cursor as _FeedCursor?;
     if (anchor != null) {
-      if (anchor.release != release || anchor.author != author) {
+      if (anchor.release != release ||
+          anchor.author != author ||
+          anchor.guides != guides) {
         throw const StaleFeed();
       }
       query = query.startAfterDocument(anchor.document);
@@ -363,7 +373,7 @@ class FirestoreDiscovery implements DiscoveryRepository {
     return ContentPage(
       snapshot.docs.map((doc) => _card(doc, ContentKind.post)).toList(),
       cursor: snapshot.docs.length == feedSize
-          ? _FeedCursor(release, author, snapshot.docs.last)
+          ? _FeedCursor(release, author, guides, snapshot.docs.last)
           : null,
     );
   }
@@ -445,9 +455,10 @@ class FirestoreDiscovery implements DiscoveryRepository {
 }
 
 class _FeedCursor {
-  const _FeedCursor(this.release, this.author, this.document);
+  const _FeedCursor(this.release, this.author, this.guides, this.document);
   final String release;
   final String? author;
+  final bool guides;
   final DocumentSnapshot<Data> document;
 }
 

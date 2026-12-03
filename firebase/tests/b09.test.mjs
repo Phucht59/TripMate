@@ -200,6 +200,61 @@ test('B09-I02 repeat operation and competing approvals produce one immutable pub
   await assertFails(getDocFromServer(doc(user,'posts',result.post)));
 });
 
+test('WEB-GDE-01 private guide draft, exact publication, independent copy and withdrawal', async () => {
+  const owner = actor('owner'), reader = actor('member');
+  const slot = 'users/owner/guideDrafts/current';
+  const guide = draft({title:'Quays and courts', guide:{destinationId:'porto-vela', days:[
+    {label:'Coastal walk', places:['amber-quay','lantern-court']},
+  ]}});
+  const saved = await submit('owner','save-guide-draft',{expected:0,draft:guide});
+  assert.equal(saved.status,'draft-saved');
+  assert.deepEqual((await read(owner,slot)).draft,guide);
+  await assertFails(getDocFromServer(doc(reader,slot)));
+  await assertFails(setDoc(doc(owner,slot),{revision:99,draft:guide}));
+  assert.equal((await submit('owner','save-guide-draft',{expected:0,draft:guide})).code,'conflict');
+  const ref = await submit('owner','preview',guide);
+  await assertFails(getDocFromServer(doc(reader,'posts',ref.target)));
+  const published = await submit('owner','publish',publishPayload(ref));
+  assert.equal(published.status,'confirmed');
+  assert.deepEqual(await read(owner,slot),{revision:2,draft:null});
+  const postPath = 'posts/' + published.post;
+  const card = await read(reader,postPath);
+  assert.equal(card.publicationKind,'guide');
+  const first = await read(reader, templateRef(card.templateKey));
+  assert.equal(first.days[0].label,'Coastal walk');
+  const independent = await createTrip('member',first);
+  await edit('member',independent,'Independent coffee stop');
+  assert.equal((await read(reader,templateRef(card.templateKey))).days[0].stops.length,2);
+
+  const revised = {...guide, post:published.post, base:'v1', guide:{...guide.guide,
+    days:[{label:'Revised day',places:['lantern-court']}]}};
+  assert.equal((await submit('member','preview',revised)).code,'denied');
+  const preview = await submit('owner','preview',revised);
+  assert.equal((await submit('owner','publish',publishPayload(preview))).version,'v2');
+  await assertFails(createTrip('member',first));
+  const next = await read(reader,postPath);
+  const current = await read(reader,templateRef(next.templateKey));
+  assert.equal(current.days[0].stops.length,1);
+  assert.equal((await read(reader,'tripPlans/' + independent)).days[0].stops.length,3);
+
+  assert.equal((await submit('owner','remove',{post:published.post,base:'v2'})).status,'confirmed');
+  await assertFails(getDocFromServer(doc(reader,postPath)));
+  await assertFails(createTrip('member',current));
+  assert.equal((await read(reader,'tripPlans/' + independent)).days[0].stops[2].title,'Independent coffee stop');
+});
+
+test('WEB-GDE-02 incomplete draft, invalid days and withdrawn catalog references', async () => {
+  const empty = draft({title:'',body:'',guide:{destinationId:null,days:[{label:'',places:[]}]}});
+  assert.equal((await submit('owner','save-guide-draft',{expected:0,draft:empty})).status,'draft-saved');
+  const invalid = draft({guide:{destinationId:'porto-vela',days:[{label:'Repeat',places:['amber-quay','amber-quay']}]}});
+  assert.equal((await submit('owner','preview',invalid)).code,'invalid-edit');
+  const candidate = draft({guide:{destinationId:'porto-vela',days:[{label:'Day 1',places:['amber-quay']}]}});
+  const reviewed = await submit('owner','preview',candidate);
+  await operator(db => updateDoc(doc(db,'catalog/current'),{'communitySources.waterfront.place':false}));
+  assert.equal((await submit('owner','publish',publishPayload(reviewed))).code,'source-unavailable');
+  assert.equal((await submit('owner','discard-guide-draft',{expected:1})).status,'draft-saved');
+});
+
 test('B09-I03 changed revision and withdrawn source cannot commit a preview', async () => {
   const trip = await newGuideTrip();
   const candidate = draft({trip:{id:trip, revision:1, items:[trip + ':d0:i0']}});

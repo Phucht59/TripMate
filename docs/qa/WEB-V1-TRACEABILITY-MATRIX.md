@@ -1,0 +1,269 @@
+# Web V1 · Traceability và kế hoạch kiểm thử
+
+133 use case và 32 kịch bản browser từ master prompt. PASS ở bảng Use case ghi nhận assertion trong đúng phạm vi được mô tả. Kịch bản browser vẫn cần bằng chứng ở bảng riêng. NOT_RUN nghĩa là chưa xác minh đầy đủ trên ứng viên. BLOCKED dùng cho dependency đã xác định. NOT_APPLICABLE chỉ áp dụng biến thể có điều kiện.
+
+## Lệnh và mức kiểm thử
+
+| Mức | Lệnh hoặc phương pháp | Phạm vi |
+| --- | --- | --- |
+| 1 · Static | `scripts/verify.ps1 -WithEmulator`, `node --check`, `git diff --check` | Dart analyze, khóa dependencies, JavaScript cú pháp, build release trong verifier browser |
+| 2 · Unit | `flutter test --no-pub`, unit xử lý command và pipeline | State, timestamp, revision, duplicate, rules về dữ liệu nguồn |
+| 3 · Integration | `scripts/verify.ps1 -WithEmulator` | Auth/Firestore loopback, projection, quyền, revision và vòng đời |
+| 4 · Widget | `flutter test --no-pub` | Điều hướng, Today, editor, quyền, kích thước editor, lỗi lưu |
+| 5 · Browser | `scripts/verify-b17.ps1 -WebV1`, `scripts/verify-b14.ps1 -BaselineBuild <B15 build>` | Chromium tài khoản, guide, viewport. Chromium HTTPS cho offline và dữ liệu B15 |
+
+## Use case
+
+### Application Shell
+
+Mã nguồn/contract chính: `app/lib/main.dart`, `app/lib/app/shell.dart`, `app/lib/app/session.dart`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-APP-01 | Khởi động ứng dụng. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-02 | Start planning. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-03 | Điều hướng giữa các module. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-04 | Khôi phục trạng thái phiên. | NOT_RUN | Fixture yêu cầu đăng nhập lại sau reload, cần chốt đối với yêu cầu khôi phục phiên. |
+| UC-APP-05 | Hiển thị trạng thái kết nối. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-06 | Xử lý route không hợp lệ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-07 | Khôi phục sau lỗi tải dữ liệu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Authentication & Account
+
+Mã nguồn/contract chính: `app/session.dart, app/account.dart`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-AUTH-01 | Bắt đầu local session. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-AUTH-02 | Đăng nhập fixture account. | PASS | B17 Browser · đăng nhập owner/member |
+| UC-AUTH-03 | Đăng xuất. | PASS | B17 Browser · xác nhận đăng xuất |
+| UC-AUTH-04 | Chuyển đổi tài khoản. | PASS | B17 Browser · đổi owner sang member và quay lại |
+| UC-AUTH-05 | Khôi phục phiên hợp lệ. | NOT_RUN | Fixture yêu cầu đăng nhập lại sau reload. |
+| UC-AUTH-06 | Từ chối tài khoản ngoài sandbox. | PASS | B17 Browser · outsider bị chặn |
+| UC-AUTH-07 | Xử lý phiên hết hạn hoặc không hợp lệ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-AUTH-08 | Xem và cập nhật hồ sơ. | NOT_RUN | Có màn xem profile. Chưa có cập nhật profile. |
+| UC-AUTH-09 | Quản lý dữ liệu tài khoản. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Explore
+
+Mã nguồn/contract chính: `features/discovery/explore.dart, B11`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-EXP-01 | Xem danh sách địa điểm. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-02 | Tìm kiếm theo từ khóa. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-03 | Tìm kiếm theo tên, địa chỉ hoặc alias. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-04 | Lọc theo danh mục. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-05 | Lọc theo quốc gia/thành phố trong phạm vi dataset. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-06 | Xem chi tiết địa điểm. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-07 | Lưu địa điểm. | PASS | B16 Flutter · typed bookmark |
+| UC-EXP-08 | Bỏ lưu địa điểm. | PASS | B16 Flutter · typed bookmark |
+| UC-EXP-09 | Thêm địa điểm vào chuyến đi. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-10 | Khám phá các địa điểm liên quan nếu có cơ sở dữ liệu phù hợp. | NOT_RUN | Cần tiêu chí liên quan dựa trên dữ liệu đủ chất lượng. |
+| UC-EXP-11 | Xử lý tìm kiếm không có kết quả. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Saved
+
+Mã nguồn/contract chính: `features/discovery/details.dart`, `features/discovery/repository.dart`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-SAV-01 | Xem danh sách địa điểm đã lưu. | PASS | B17 Browser · Saved riêng theo UID |
+| UC-SAV-02 | Lưu địa điểm từ Explore. | PASS | B17 Browser · Save từ Place detail |
+| UC-SAV-03 | Bỏ lưu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SAV-04 | Tìm kiếm/lọc trong Saved. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SAV-05 | Xem lại place detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SAV-06 | Thêm địa điểm đã lưu vào chuyến đi. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SAV-07 | Khôi phục Saved sau reload. | PASS | B17 Browser · bookmark còn khi đăng nhập lại |
+| UC-SAV-08 | Cách ly Saved giữa các account. | PASS | B17 Browser · member không thấy bookmark owner |
+
+### Living Guide
+
+Mã nguồn/contract chính: `features/social/living_guide.dart, firebase/publish-b09.mjs`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-GDE-01 | Xem danh sách guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-02 | Tìm kiếm guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-03 | Xem chi tiết guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-04 | Tạo guide cá nhân. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-05 | Chỉnh sửa guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-06 | Thêm địa điểm vào guide. | PASS | WEB-GDE-01 · duyệt danh sách stop và copy |
+| UC-GDE-07 | Tổ chức địa điểm theo ngày hoặc section. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-08 | Sắp xếp thứ tự. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-GDE-09 | Lưu guide draft. | PASS | WEB-GDE-01/02 · draft riêng, giữ revision và discard |
+| UC-GDE-10 | Publish guide trong phạm vi sandbox. | PASS | WEB-GDE-01 · publish exact snapshot |
+| UC-GDE-11 | Unpublish/archive guide. | NOT_RUN | Có unpublish, chưa có archive riêng cho guide. |
+| UC-GDE-12 | Tạo trip từ guide. | PASS | WEB-GDE-01 · copy độc lập |
+| UC-GDE-13 | Chia sẻ guide theo visibility policy. | NOT_RUN | Có audience thành viên sandbox, chưa có grant theo người cho guide. |
+| UC-GDE-14 | Kiểm tra quyền chỉnh sửa và truy cập. | PASS | WEB-GDE-01 · quyền draft, revision và read |
+
+### Trips
+
+Mã nguồn/contract chính: `features/trips/workspace.dart, firebase/project-b05.mjs`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-TRP-01 | Tạo chuyến đi trống. | PASS | B17 Browser · tạo chuyến riêng |
+| UC-TRP-02 | Tạo chuyến đi từ guide. | PASS | WEB-GDE-01 · copy guide đã publish |
+| UC-TRP-03 | Xem danh sách chuyến. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-04 | Xem chi tiết chuyến. | PASS | B17 Browser · mở Trip của owner |
+| UC-TRP-05 | Chỉnh sửa thông tin chuyến. | NOT_RUN | B06 có sửa tên. Cần kiểm thử và chốt các trường metadata còn lại. |
+| UC-TRP-06 | Chỉnh sửa ngày bắt đầu/kết thúc. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-07 | Thêm ngày vào lịch trình. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-08 | Thêm activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-09 | Chỉnh sửa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-10 | Di chuyển activity sang ngày khác. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-11 | Sắp xếp activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-12 | Xóa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-13 | Duplicate trip nếu phù hợp domain model. | NOT_RUN | Chưa có clone Trip độc lập, guide copy đã có hợp đồng riêng. |
+| UC-TRP-14 | Archive trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-15 | Delete trip với confirmation. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-16 | Khôi phục dữ liệu đã lưu sau reload. | PASS | B17 Browser · đăng nhập lại và mở Trip |
+| UC-TRP-17 | Xử lý link trip private/public/shared. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-18 | Xử lý thay đổi dữ liệu cạnh tranh. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Planner
+
+Mã nguồn/contract chính: `features/trips/workspace_editor.dart, firebase/plan-edits.mjs`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-ITN-01 | Xem itinerary theo ngày. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-02 | Tạo activity thủ công. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-03 | Tạo activity từ place. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-04 | Chỉnh sửa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-05 | Chọn ngày. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-06 | Chọn giờ hoặc flexible time. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-07 | Thay đổi thứ tự. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-08 | Move activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-09 | Delete activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-10 | Apply to draft. | PASS | B17 Browser · Apply thay đổi draft |
+| UC-ITN-11 | Save changes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-12 | Cancel draft. | PASS | B06 Flutter · Cancel bỏ draft |
+| UC-ITN-13 | Xử lý unsaved changes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-14 | Validate itinerary. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-15 | Xử lý save failure. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-16 | Khôi phục lịch trình đã commit. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Today
+
+Mã nguồn/contract chính: `features/today/screen.dart, travel_day.dart`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-TDY-01 | Chọn active trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-02 | Xem hoạt động trong ngày. | PASS | B07-W01 · empty, upcoming, undated, elapsed và closed |
+| UC-TDY-03 | Xem hoạt động tiếp theo. | PASS | B07-U03 · thứ tự hoạt động theo giờ |
+| UC-TDY-04 | Xem activity detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-05 | Đánh dấu completed. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-06 | Đánh dấu skipped nếu được hỗ trợ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-07 | Hoàn tác trạng thái. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-08 | Chuyển sang ngày khác. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-09 | Xử lý ngày không có activity. | PASS | B07-W01 · không có hoạt động |
+| UC-TDY-10 | Khôi phục trạng thái sau reload/offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Community
+
+Mã nguồn/contract chính: `features/discovery/community.dart, guide_library.dart`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-COM-01 | Khám phá public/published guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-02 | Tìm kiếm guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-03 | Lọc guide theo destination. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-04 | Xem hồ sơ author. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-05 | Xem guide detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-06 | Tạo trip từ community guide. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-07 | Quản lý guide do mình publish. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-08 | Unpublish nội dung. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-09 | Xử lý content không còn khả dụng. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-COM-10 | Ngăn hiển thị private/draft content ngoài quyền truy cập. | PASS | WEB-GDE-01 · member khác không đọc nháp |
+
+### Sharing
+
+Mã nguồn/contract chính: `features/sharing, firebase/share-b10.mjs`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-SHR-01 | Share trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-02 | Share guide. | NOT_RUN | Guide đã công bố theo audience sandbox. Chưa có share riêng theo grant. |
+| UC-SHR-03 | Cấp viewer access. | PASS | B10 Emulator · VIEW |
+| UC-SHR-04 | Cấp editor access nếu supported. | NOT_APPLICABLE | Biến thể có điều kiện. Hiện chỉ VIEW, không cấp quyền ghi Editor. |
+| UC-SHR-05 | Xem danh sách thành viên. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-06 | Thay đổi quyền thành viên. | NOT_RUN | VIEW được cấp/thu hồi. Chuyển giữa vai trò ghi chưa có. |
+| UC-SHR-07 | Thu hồi quyền. | PASS | B10 Emulator · revoke |
+| UC-SHR-08 | Truy cập tài nguyên qua link. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-09 | Từ chối unauthorized access. | PASS | B10 Emulator · chỉ owner hoặc viewer đủ quyền |
+| UC-SHR-10 | Xử lý link không còn hợp lệ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-11 | Xử lý resource đã bị xóa hoặc unpublish. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-12 | Xử lý concurrent edits hoặc stale revision. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Privacy & Data
+
+Mã nguồn/contract chính: `features/privacy, firebase/privacy-b12.mjs`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-PVD-01 | Xem thông tin lưu trữ dữ liệu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-PVD-02 | Xem trạng thái local/cloud/sandbox. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-PVD-03 | Export dữ liệu cá nhân nếu phù hợp scope. | NOT_RUN | Chuẩn export cá nhân từ UI chưa được duyệt. |
+| UC-PVD-04 | Import/restore dữ liệu theo format được validate nếu triển khai backup. | NOT_RUN | Restore người dùng từ file chưa được triển khai. |
+| UC-PVD-05 | Xóa dữ liệu cục bộ có confirmation. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-PVD-06 | Quản lý dữ liệu đã lưu của tài khoản. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-PVD-07 | Từ chối truy cập dữ liệu tài khoản khác. | PASS | B12 Emulator · cách ly Privacy |
+| UC-PVD-08 | Xử lý schema migration. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+### Offline
+
+Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14.ps1`.
+
+| ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
+| --- | --- | --- | --- |
+| UC-OFF-01 | Mở web đã được cache khi mất kết nối. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-02 | Đọc dữ liệu local offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-03 | Chỉnh sửa dữ liệu local offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-04 | Reload và khôi phục dữ liệu đã lưu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-05 | Reconnect. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-06 | Xử lý dữ liệu chưa đồng bộ nếu có sync. | NOT_RUN | Chưa có cơ chế hòa giải ghi offline giữa các authority. |
+| UC-OFF-07 | Xử lý duplicate writes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-08 | Xử lý schema migration. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-09 | Xử lý persistence failure. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-10 | Phân biệt các workspace và account. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+
+## Browser E2E
+
+| ID | Kịch bản | Trạng thái | Phạm vi chứng cứ |
+| --- | --- | --- | --- |
+| E2E-01 | Khởi động web và hoàn thành onboarding. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-02 | Tìm địa điểm thực trong Explore và mở chi tiết. | NOT_RUN | Browser fixture có Place giả lập. Cần chạy Singapore. |
+| E2E-03 | Save địa điểm, reload và kiểm tra Saved. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-04 | Tạo trip trống, thêm địa điểm và lưu itinerary. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-05 | Tạo trip từ Living Guide. | NOT_RUN | Có tích hợp WEB-GDE-01, cần browser chạy hoàn chỉnh. |
+| E2E-06 | Chỉnh sửa trip vừa tạo, xác nhận guide gốc không thay đổi. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
+| E2E-07 | Chỉnh sửa guide gốc, xác nhận trip đã tạo vẫn độc lập. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
+| E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-09 | Apply to draft rồi Cancel draft, xác nhận persisted revision không đổi. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-10 | Save changes và kiểm tra dữ liệu sau reload. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-11 | Move activity sang ngày khác. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-12 | Today phản ánh đúng committed itinerary. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-13 | Completion state được lưu và khôi phục. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-14 | Đăng xuất owner, đăng nhập member, xác nhận cách ly Trips và Saved. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh Trips và Saved cách ly. |
+| E2E-15 | Đăng nhập lại owner, xác nhận dữ liệu đã commit vẫn tồn tại. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh Trip, bookmark còn khi đăng nhập lại. |
+| E2E-16 | Xác nhận draft và temporary form state không rò rỉ sang account khác. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh draft và giá trị form không hiện ở phiên khác. |
+| E2E-17 | Outsider truy cập private trip bằng URL trực tiếp và bị từ chối. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh member khác bị từ chối ở URL Trip của owner. |
+| E2E-18 | Viewer được xem nhưng không thể sửa bằng UI hoặc data access. | NOT_RUN | B10 có bằng chứng quyền Firestore và Flutter. Cần chạy kịch bản browser hiện hành. |
+| E2E-19 | Editor được sửa đúng phạm vi nếu được hỗ trợ. | NOT_APPLICABLE | Master prompt đặt điều kiện hỗ trợ Editor. Hợp đồng hiện hành chỉ cấp VIEW. |
+| E2E-20 | Thu hồi quyền và xác nhận truy cập tiếp theo bị từ chối. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-21 | Publish guide trong sandbox và kiểm tra khả năng discover từ account khác. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-22 | Unpublish guide và xác nhận không còn xuất hiện trong public discovery. | NOT_RUN | Có kiểm thử unpublish/deny ở Emulator. Cần browser xác minh feed. |
+| E2E-23 | Offline reopen sau khi đã tải web online. | NOT_RUN | Cần chạy B14 HTTPS trên source hiện hành. Verifier B17 chủ động tắt service worker. |
+| E2E-24 | Khôi phục dữ liệu đã lưu khi offline. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-25 | Reconnect không tạo duplicate activity hoặc bookmark. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-26 | Invalid input, empty state và error recovery. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-27 | Double-click, repeated submit và retry không tạo duplicate. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-28 | Browser back/forward, refresh và deep link. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-30 | Privacy & Data workflow, sử dụng disposable fixtures. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | NOT_RUN | Cần đối chiếu với bản build B15 trong verifier B14 HTTPS. |
+| E2E-32 | Concurrent/stale revision handling nếu shared writes được hỗ trợ. | NOT_APPLICABLE | Biến thể ghi chung. Hiện chỉ owner có quyền ghi. Revision cạnh tranh của cùng owner vẫn được test ở B06 và B09. |

@@ -46,7 +46,21 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
   late final todaySession = widget.travelContext ?? TodaySession();
   late final GoRouter router = GoRouter(
     initialLocation: paths[0],
-    overridePlatformDefaultLocation: true,
+    overridePlatformDefaultLocation: widget.travelContext == null,
+    errorBuilder: (context, state) => Scaffold(
+      appBar: AppBar(title: const Text('TripMate')),
+      body: PageFrame(
+        children: [
+          StatePanel(
+            'Page unavailable',
+            action: FilledButton(
+              onPressed: () => context.go('/today'),
+              child: const Text('Back to Today'),
+            ),
+          ),
+        ],
+      ),
+    ),
     routes: [
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigation) => _Shell(

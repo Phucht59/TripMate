@@ -102,10 +102,27 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 onPressed: loading ? null : load,
                 icon: const Icon(Icons.refresh),
               ),
-            if (author == null &&
-                repo != null &&
-                trips != null &&
-                social != null)
+          ],
+        ),
+        if (author == null &&
+            repo != null &&
+            trips != null &&
+            social != null) ...[
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              if (repo is FirestoreDiscovery && social is FirestoreSocial)
+                OutlinedButton.icon(
+                  onPressed: () => openPanel(
+                    context,
+                    'Living Guides',
+                    _GuideLibrary(repo, social, trips),
+                  ),
+                  icon: const Icon(Icons.map_outlined),
+                  label: const Text('Living Guides'),
+                ),
               FilledButton.icon(
                 onPressed: () async {
                   final changed = await composePost(
@@ -121,8 +138,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 icon: const Icon(Icons.edit_outlined),
                 label: const Text('New story'),
               ),
-          ],
-        ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
         if (author == null)
           const Text(
             'Recent stories from TripMate members.',
@@ -149,6 +168,8 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                   Text(
                     [
                       if (card.data['authorName'] case final String name) name,
+                      if (card.data['publicationKind'] == 'guide')
+                        'Living Guide',
                       if (card.data['synthetic'] == true)
                         'Fictional sandbox post',
                       card.publishedOn,
@@ -174,6 +195,9 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                             context,
                             repo,
                             card.ref,
+                            title: card.data['publicationKind'] == 'guide'
+                                ? 'Living Guide'
+                                : null,
                           );
                           if (mounted && changed == true) await load();
                         },

@@ -137,7 +137,9 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
               ],
             ],
             if (card.ref.kind == ContentKind.post) ...[
-              if (data['synthetic'] == true)
+              if (data['publicationKind'] == 'guide')
+                Text('Living Guide · ${data['version']} · Sandbox members')
+              else if (data['synthetic'] == true)
                 const Text('Fictional sandbox post'),
               TextButton(
                 onPressed: () =>
@@ -172,7 +174,10 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
                 ),
               ],
               if (data['templateKey'] case final String templateKey)
-                TripSourceAction(templateKey, template: true),
+                TripSourceAction(
+                  templateKey,
+                  template: data['publicationKind'] != 'guide',
+                ),
               if (card.authorId == widget.repo.profileId) ...[
                 if (card.ref.id.startsWith('story-'))
                   authorActions(card)
@@ -194,24 +199,33 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
     final social = ref.watch(socialProvider);
     final trips = ref.watch(tripsProvider);
     if (social == null || trips == null) return const SizedBox.shrink();
+    final guide = card.data['publicationKind'] == 'guide';
     return Wrap(
       spacing: 10,
       children: [
         TextButton(
           onPressed: () async {
-            final changed = await composePost(
-              context,
-              social,
-              widget.repo,
-              trips,
-              existing: card,
-            );
+            final changed = guide && social is FirestoreSocial
+                ? await editLivingGuide(
+                    context,
+                    social,
+                    widget.repo,
+                    trips,
+                    published: card,
+                  )
+                : await composePost(
+                    context,
+                    social,
+                    widget.repo,
+                    trips,
+                    existing: card,
+                  );
             if (mounted && changed == true) {
               ref.read(socialRefreshProvider.notifier).changed();
               refresh();
             }
           },
-          child: const Text('Edit post'),
+          child: Text(guide ? 'Edit guide' : 'Edit post'),
         ),
         TextButton(
           onPressed: () async {
@@ -221,7 +235,7 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
               Navigator.of(context).pop(true);
             }
           },
-          child: const Text('Remove post'),
+          child: Text(guide ? 'Unpublish guide' : 'Remove post'),
         ),
       ],
     );
@@ -436,6 +450,7 @@ class _SavedScreenState extends State<_SavedScreen> {
   final pageStack = <Object?>[null];
   ContentKind? kind;
   String? busyId;
+  String query = '';
 
   void refresh() => setState(
     () => saved = widget.repo.bookmarks(kind: kind, cursor: pageStack.last),
@@ -452,6 +467,13 @@ class _SavedScreenState extends State<_SavedScreen> {
     children: [
       Text('Saved library', style: Theme.of(context).textTheme.headlineLarge),
       const SizedBox(height: 9),
+      TextField(
+        onChanged: (value) => setState(() => query = value),
+        decoration: const InputDecoration(
+          labelText: 'Search this saved page',
+          prefixIcon: Icon(Icons.search),
+        ),
+      ),
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -475,14 +497,24 @@ class _SavedScreenState extends State<_SavedScreen> {
         ],
       ),
       const SizedBox(height: 14),
-      loadContent(
-        saved,
-        refresh,
-        (page) => Column(
+      loadContent(saved, refresh, (page) {
+        final matches = page.items.where((entry) {
+          final card = entry.target.status == TargetStatus.available
+              ? entry.target.card
+              : null;
+          return matchesSearch(query, [
+            entry.ref.kind.label,
+            if (card != null) card.title,
+            if (card?.data['address'] case final String address) address,
+          ]);
+        }).toList();
+        return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (page.items.isEmpty) const StatePanel('Nothing saved here yet'),
-            for (final entry in page.items) ...[
+            if (page.items.isNotEmpty && matches.isEmpty)
+              const StatePanel('No matches on this page'),
+            for (final entry in matches) ...[
               EditorialPanel(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -553,8 +585,8 @@ class _SavedScreenState extends State<_SavedScreen> {
               ],
             ),
           ],
-        ),
-      ),
+        );
+      }),
     ],
   );
 

@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/local_commands.dart';
+import '../discovery/repository.dart';
 
 final socialProvider = Provider<SocialRepository?>((ref) => null);
 final socialRefreshProvider = NotifierProvider<SocialRefresh, int>(
@@ -20,6 +21,17 @@ typedef SocialRepository = LocalCommands;
 class FirestoreSocial extends FirestoreCommands {
   const FirestoreSocial(FirebaseFirestore db, String uid)
     : super(db, uid, 'socialIntents');
+
+  Future<Data?> guideDraft() async {
+    final result = await db
+        .doc('users/$uid/guideDrafts/current')
+        .get(const GetOptions(source: Source.server))
+        .timeout(const Duration(seconds: 6));
+    if (result.metadata.isFromCache || result.metadata.hasPendingWrites) {
+      throw StateError('A current guide draft could not be verified.');
+    }
+    return result.data();
+  }
 }
 
 String publicationMessage(Object? code) => switch (code) {

@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 from acquire_b11 import DATASET, FIELDS, LICENCE, SOURCE, project
-from b11_curation import GUIDE, PLACE_REVIEW
+from b11_curation import GUIDE, PLACE_REVIEW, WEB_V1_GUIDES
 from publish_b04 import canonical, sha
 from publish_b11 import publish, validate
 
@@ -89,6 +89,20 @@ class CatalogTests(unittest.TestCase):
                 with self.assertRaises(OSError):
                     publish(fixture(), output, withdrawn=[1001])
             self.assertEqual((output / 'current.json').read_bytes(), previous)
+
+    def test_web_v1_guides_keep_baseline_and_resolve_only_eligible_places(self):
+        base, base_dq = validate(fixture(), editorial_guides=WEB_V1_GUIDES)
+        self.assertTrue(base_dq['publishable'])
+        self.assertEqual(len(base['guides']), 8)
+        self.assertEqual(base['guides'][0], GUIDE)
+        restricted, restricted_dq = validate(fixture(), withdrawn=[1001], editorial_guides=WEB_V1_GUIDES)
+        self.assertTrue(restricted_dq['publishable'])
+        self.assertEqual(len(restricted['guides']), 6)
+        for guide in restricted['guides']:
+            self.assertNotIn('stb-1001', [stop for day in guide['days'] for stop in day['stops']])
+        _, duplicate = validate(fixture(), editorial_guides=[GUIDE])
+        self.assertFalse(duplicate['publishable'])
+        self.assertIn('duplicate-guide-identity', duplicate['generatedFindings'])
 
     def test_unknown_license_or_reassigned_source_identity_fails(self):
         doc = fixture()

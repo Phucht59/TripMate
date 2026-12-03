@@ -263,7 +263,7 @@ void main() {
     await refresh(tester);
     expect(find.text('Starts in 3 days'), findsOneWidget);
     await chooseTrip(tester, 'Trip undated');
-    expect(find.text('Undated draft'), findsOneWidget);
+    expect(find.text('Undated trip'), findsOneWidget);
     expect(find.text('Relative day · Dates unassigned'), findsOneWidget);
     await chooseTrip(tester, 'Trip past');
     expect(find.text('Trip dates have passed · Still open'), findsOneWidget);

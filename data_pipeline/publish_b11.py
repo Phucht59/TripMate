@@ -12,7 +12,7 @@ import unicodedata
 import duckdb
 
 from acquire_b11 import DATASET, FIELDS, INPUT, LICENCE, MAX_BYTES, MAX_ROWS, SOURCE
-from b11_curation import ALIAS_REVIEW, DESTINATION, GUIDE, PLACE_REVIEW, POST
+from b11_curation import ALIAS_REVIEW, DESTINATION, GUIDE, PLACE_REVIEW, POST, WEB_V1_GUIDES
 from publish_b04 import DEFAULT_INPUT, KINDS, ROOT, canonical, read_json, references, sha, valid_row, write_atomic
 
 OUTPUT = ROOT / 'data/staged/b11'
@@ -68,7 +68,7 @@ def policy(fields, *, version, notice, ref, terms, accessed, copy=None, communit
             'placeTextCopy': [], 'preparedPlaceFields': []}
 
 
-def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE):
+def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE, *, editorial_guides=()):
     manifest, rows = validate_acquisition(document)
     withdrawn, withheld_addresses = set(withdrawn), set(withheld_addresses)
     if not (withdrawn | withheld_addresses) <= PLACE_REVIEW.keys():
@@ -141,13 +141,22 @@ def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE):
     accepted = sorted((p for i, _, _, _, _, p in passed if i not in disposition), key=lambda p: p['id'])
     known = {p['id'] for p in accepted}
     dq_generated = []
-    if not valid_row('guides', guide) or guide['destinationId'] != DESTINATION['id']:
-        dq_generated.append('invalid-guide-schema')
-    else:
-        missing = {identity for kind, identity, _ in references('guides', guide) if kind == 'places'} - known
+    guides = []
+    guide_ids = set()
+    allowed_absence = {f'stb-{identity}' for identity in withdrawn}
+    for candidate in (guide, *editorial_guides):
+        if not valid_row('guides', candidate) or candidate['destinationId'] != DESTINATION['id']:
+            dq_generated.append('invalid-guide-schema')
+            continue
+        if candidate['id'] in guide_ids:
+            dq_generated.append('duplicate-guide-identity')
+            continue
+        guide_ids.add(candidate['id'])
+        missing = {identity for kind, identity, _ in references('guides', candidate) if kind == 'places'} - known
         if missing:
-            allowed_absence = {f'stb-{identity}' for identity in withdrawn}
             dq_generated.append('guide-suppressed-by-withdrawal' if missing <= allowed_absence else 'dangling-guide-place')
+        else:
+            guides.append(candidate)
     _, baseline = read_json(DEFAULT_INPUT / 'catalog.json')
     profiles = [{**profile, 'sourceId': 'sandbox-social'} for profile in baseline['profiles']]
     post = POST
@@ -155,7 +164,6 @@ def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE):
             any(not valid_row('profiles', row) for row in profiles) or not valid_row('posts', post) or
             post['authorId'] not in {p['id'] for p in profiles} or post['attachment']['id'] != guide.get('id')):
         dq_generated.append('invalid-social-fixture')
-    skip_guide = bool(dq_generated)
     # Keep the immutable exact attachment on withdrawal, with target reads failing closed.
     date = manifest['retrievedAt'][:10]
     source_policies = {
@@ -170,7 +178,7 @@ def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE):
                     version='b11-social-v1', notice='Fictional TripMate member fixtures', ref='b11_curation.py',
                     terms='TripMate original synthetic content', accessed=date),
     }
-    collections = {'destinations': [DESTINATION], 'places': accepted, 'guides': [] if skip_guide else [guide],
+    collections = {'destinations': [DESTINATION], 'places': accepted, 'guides': guides,
                    'profiles': profiles, 'posts': [post]}
     release = dict(schema=1, synthetic=False, region='singapore', assets={}, sourcePolicies=source_policies,
                    eligibility={'withdrawn': sorted(withdrawn), 'withheldAddresses': sorted(withheld_addresses)},
@@ -179,6 +187,7 @@ def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE):
                             for key, value in source_policies.items()}, **collections)
     fatal = (set(disposition.values()) - {'outside-curated-scope', 'reviewed-alias-excluded', 'source-withdrawn'} or
              set(dq_generated) - {'guide-suppressed-by-withdrawal'} or len(accepted) > KINDS['places'] or
+             len(guide_ids) > KINDS['guides'] or
              (len(accepted) < 20 and not withdrawn))
     dq = {'grain': 'one GeoJSON feature by input position', 'raw': len(rows), 'accepted': len(accepted),
           'quarantined': len(disposition), 'deduplicated': 0, 'dispositions': dict(Counter(disposition.values())),
@@ -194,9 +203,9 @@ def validate(document, withdrawn=(), withheld_addresses=(), guide=GUIDE):
     return release, dq
 
 
-def publish(document, output, withdrawn=(), withheld_addresses=(), guide=GUIDE):
+def publish(document, output, withdrawn=(), withheld_addresses=(), guide=GUIDE, *, editorial_guides=()):
     started = time.perf_counter()
-    release, dq = validate(document, withdrawn, withheld_addresses, guide)
+    release, dq = validate(document, withdrawn, withheld_addresses, guide, editorial_guides=editorial_guides)
     digest = sha(canonical(release)) if dq['publishable'] else None
     dq['digest'] = digest
     if digest:
@@ -216,10 +225,12 @@ def main():
     parser.add_argument('--output', default=OUTPUT, type=Path)
     parser.add_argument('--withdraw-place', default=[], action='append', type=int)
     parser.add_argument('--withhold-address', default=[], action='append', type=int)
+    parser.add_argument('--web-v1-guides', action='store_true', help='Include the reviewed additional Singapore guides')
     args = parser.parse_args()
     try:
         _, data = read_json(args.input)
-        dq = publish(data, args.output, args.withdraw_place, args.withhold_address)
+        dq = publish(data, args.output, args.withdraw_place, args.withhold_address,
+                     editorial_guides=WEB_V1_GUIDES if args.web_v1_guides else ())
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         print(f'B11 validation stopped ({type(exc).__name__}).', file=sys.stderr)
         return 1

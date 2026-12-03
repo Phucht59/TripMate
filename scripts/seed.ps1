@@ -1,4 +1,4 @@
-param([ValidateSet('Auto','Fixture','Singapore')][string]$Catalog='Auto')
+param([ValidateSet('Auto','Fixture','Singapore','SingaporeWebV1')][string]$Catalog='Auto')
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 $null=Require-Locks

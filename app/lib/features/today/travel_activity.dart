@@ -14,6 +14,7 @@ class TravelActivityRow extends StatelessWidget {
     this.resolve,
     this.reviewDate, {
     this.prepared = false,
+    this.onProgress,
     super.key,
   });
   final TravelActivity item;
@@ -21,6 +22,7 @@ class TravelActivityRow extends StatelessWidget {
   final Future<TargetResult> Function(ContentRef)? resolve;
   final bool prepared;
   final DateTime? reviewDate;
+  final ValueChanged<String>? onProgress;
 
   @override
   Widget build(BuildContext context) => Semantics(
@@ -33,7 +35,7 @@ class TravelActivityRow extends StatelessWidget {
       expandedAlignment: Alignment.centerLeft,
       dense: true,
       title: Text(item.title),
-      subtitle: Text(item.timeLabel(plan)),
+      subtitle: Text([item.timeLabel(plan), ?item.progressLabel].join(' · ')),
       children: [
         if (item.unresolved(plan))
           const Text('This timing cannot be placed on the dated itinerary.'),
@@ -42,6 +44,26 @@ class TravelActivityRow extends StatelessWidget {
               ? 'Duration unknown'
               : 'Planned duration · ${item.duration} min',
         ),
+        if (onProgress case final update?)
+          Wrap(
+            spacing: 8,
+            children: [
+              if (item.progressLabel == null) ...[
+                FilledButton(
+                  onPressed: () => update('COMPLETED'),
+                  child: const Text('Mark complete'),
+                ),
+                TextButton(
+                  onPressed: () => update('SKIPPED'),
+                  child: const Text('Skip activity'),
+                ),
+              ] else
+                OutlinedButton(
+                  onPressed: () => update('PLANNED'),
+                  child: const Text('Undo progress'),
+                ),
+            ],
+          ),
         if (item.place case final id?)
           if (resolve case final lookup?)
             _TravelPlace(

@@ -48,6 +48,38 @@ GUIDE = {
     ],
 }
 
+WEB_V1_GUIDES = [
+    {
+        'id': identity, 'version': 'v1', 'sourceId': 'tripmate-editorial',
+        'name': name, 'destinationId': DESTINATION['id'], 'description': description,
+        'days': [{'name': label, 'stops': [f'stb-{place}' for place in stops]}
+                 for label, stops in days],
+    }
+    for identity, name, description, days in [
+        ('singapore-civic-district-arts', 'Arts in the Civic District',
+         'Choose an exhibition or a performance around the Civic District. Check venue schedules separately.',
+         [('Galleries and theatre', [1001, 1048, 1051])]),
+        ('singapore-chinatown-heritage', 'Chinatown heritage stops',
+         'Set aside a day to explore temples and urban history. Follow each venue’s visitor guidance.',
+         [('Temples and city planning', [1003, 977, 1011, 1059])]),
+        ('singapore-gardens-and-parks', 'Singapore gardens and parks',
+         'Spread garden visits across two days and leave room in the plan for weather.',
+         [('Botanic Gardens', [988]), ('Fort Canning and HortPark', [967, 970])]),
+        ('singapore-bay-outdoors', 'Open spaces at Marina Bay',
+         'Pick the waterfront stops that suit your pace and confirm access before leaving.',
+         [('Bay waterfront', [1016, 1033, 982])]),
+        ('singapore-museums-and-design', 'Museums and design',
+         'Plan two days around art, design and museum collections. Confirm exhibitions and admission separately.',
+         [('Design and museums', [1047, 1052, 1024]), ('Art and science', [1027])]),
+        ('singapore-neighbourhood-landmarks', 'Heritage landmarks in central Singapore',
+         'Use these landmarks as starting points to explore the surrounding neighbourhoods.',
+         [('Kampong Gelam', [1002]), ('Civic District landmarks', [1004, 1005, 1054])]),
+        ('singapore-green-and-coastal', 'Green spaces and the coast',
+         'Plan each day independently so that you can choose between the ridge and the coast.',
+         [('Southern Ridges', [1034, 970]), ('East Coast Park', [966])]),
+    ]
+]
+
 POST = {
     'id': 'sandbox-singapore-river-plan', 'sourceId': 'sandbox-social',
     'authorId': 'mira', 'title': 'Planning a day by the river',

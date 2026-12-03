@@ -190,6 +190,19 @@ class EditDraft {
       case 'remove-item':
         if (found == null) return false;
         found.$1.removeAt(found.$2);
+      case 'set-progress':
+        if (found == null) return false;
+        final row = found.$1[found.$2];
+        final progress = command['progress'];
+        if (!['PLANNED', 'COMPLETED', 'SKIPPED'].contains(progress) ||
+            (row['progress'] ?? 'PLANNED') == progress) {
+          return false;
+        }
+        if (progress == 'PLANNED') {
+          row.remove('progress');
+        } else {
+          row['progress'] = progress;
+        }
       case 'move-item':
         if (target == null || found == null) return false;
         final before = command['before'];
@@ -219,6 +232,7 @@ String editDescription(TripData change) => switch (change['type']) {
   'edit-item' => 'Edit activity · ${change['title']}',
   'move-item' => 'Move or reorder activity',
   'remove-item' => 'Remove activity',
+  'set-progress' => 'Update activity progress',
   'remove-day' => 'Remove day',
   'schedule' => 'Change trip dates or timezone',
   _ => 'Change itinerary',

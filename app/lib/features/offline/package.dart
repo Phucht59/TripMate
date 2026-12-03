@@ -163,6 +163,7 @@ TripData normalizePreparedPlan(TripPlan source) {
     'title': raw['title'],
     'placeId': raw['placeId'],
     'mode': raw['mode'] ?? 'UNSCHEDULED',
+    if (raw['progress'] != null) 'progress': raw['progress'],
     for (final name in _timingFields) name: raw[name],
   };
   return {
@@ -377,12 +378,15 @@ void _verifyPlan(TripData plan, String id, TripData manifest) {
               'title',
               'placeId',
               'mode',
+              if (row.containsKey('progress')) 'progress',
               ..._timingFields,
             ]) &&
             itemPattern.hasMatch(row['id'] as String) &&
             ids.add(row['id'] as String) &&
             row['ordinal'] == ordinal &&
             _string(row['title'], 120) &&
+            (!row.containsKey('progress') ||
+                ['COMPLETED', 'SKIPPED'].contains(row['progress'])) &&
             (row['placeId'] == null ||
                 _referencePattern.hasMatch(row['placeId'] as String)),
       );

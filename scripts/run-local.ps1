@@ -3,11 +3,13 @@ param(
     [ValidateSet('Web','AndroidEmulator')][string]$Target = 'Web',
     [string]$AndroidDeviceId = '',
     [switch]$LowMemory,
-    [switch]$Seed
+    [switch]$Seed,
+    [ValidateSet('Auto','Fixture','Singapore','SingaporeWebV1')][string]$Catalog='Auto'
 )
 . "$PSScriptRoot/common.ps1"
 
 if ($Seed -and $Mode -ne 'Fixture') { throw '-Seed is available with -Mode Fixture. Dev seeds automatically.' }
+if ($Catalog -ne 'Auto' -and $Mode -ne 'Dev' -and -not $Seed) { throw '-Catalog is available with -Mode Dev or -Mode Fixture -Seed.' }
 if ($Mode -eq 'Dev' -and $Target -ne 'Web') {
     throw 'Dev launches Chrome. For Android, start Emulator and then run Fixture in a separate terminal.'
 }
@@ -29,7 +31,7 @@ if ($Mode -in @('Dev','Emulator')) {
     if ($Mode -eq 'Dev') {
         # The pinned CLI runs this command from firebase/ after both emulators are ready.
         $powerShell = if ($PSVersionTable.PSEdition -eq 'Desktop') { 'powershell.exe' } else { 'pwsh.exe' }
-        $fixtureCommand = "$powerShell -NoProfile -ExecutionPolicy Bypass -File ../scripts/run-local.ps1 -Mode Fixture -Seed -Target Web"
+        $fixtureCommand = "$powerShell -NoProfile -ExecutionPolicy Bypass -File ../scripts/run-local.ps1 -Mode Fixture -Seed -Target Web -Catalog $Catalog"
         $firebaseArgs = @('emulators:exec') + $firebaseArgs + @($fixtureCommand)
     } else {
         $firebaseArgs = @('emulators:start') + $firebaseArgs
@@ -71,7 +73,7 @@ if ($Mode -in @('Dev','Emulator')) {
 $define = 'LOCAL_UI_PREVIEW'
 if ($Mode -eq 'Fixture') {
     $define = 'LOCAL_FIXTURE'
-    if ($Seed) { & "$PSScriptRoot/seed.ps1" } else { Require-InteractiveDemo }
+    if ($Seed) { & "$PSScriptRoot/seed.ps1" -Catalog $Catalog } else { Require-InteractiveDemo }
 }
 
 if ($Target -eq 'Web') {

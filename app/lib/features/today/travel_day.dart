@@ -62,6 +62,11 @@ class TravelActivity {
   int? get minute => (data['displayMinute'] ?? data['minute']) as int?;
   int? get instant => data['checkStart'] as int?;
   int? get duration => data['duration'] as int?;
+  String? get progressLabel => switch (data['progress']) {
+    'COMPLETED' => 'Completed',
+    'SKIPPED' => 'Skipped',
+    _ => null,
+  };
   bool get hasTime => switch (data['mode']) {
     'FIXED_INSTANT' => data['instant'] != null || minute != null,
     'FLEXIBLE_LOCAL' || 'FIXED_LOCAL' => minute != null,
@@ -105,7 +110,8 @@ TravelActivity? nextTravelActivity(TripPlan plan, DateTime now) {
   for (var day = 0; day < plan.days.length; day++) {
     for (final item in travelActivities(plan, day)) {
       final instant = item.instant;
-      if (!item.hasTime ||
+      if (item.progressLabel != null ||
+          !item.hasTime ||
           item.unresolved(plan) ||
           instant == null ||
           instant * 60000 < threshold) {

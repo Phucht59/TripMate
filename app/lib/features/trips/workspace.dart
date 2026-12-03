@@ -303,7 +303,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
-    if (offline) ref.listen(tripRefreshProvider, (_, _) => refresh());
+    if (offline || localWorkspace) {
+      ref.listen(tripRefreshProvider, (_, _) => refresh());
+    }
     return PageFrame(
       maxWidth: 1400,
       children: [

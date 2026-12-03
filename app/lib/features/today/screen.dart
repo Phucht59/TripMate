@@ -11,6 +11,8 @@ import '../discovery/repository.dart';
 import '../offline/status.dart';
 import '../trips/calendar.dart';
 import '../trips/creation.dart';
+import '../trips/edit_repository.dart';
+import '../trips/editing.dart';
 import '../trips/repository.dart';
 import '../trips/sync.dart';
 import 'travel_activity.dart';
@@ -63,8 +65,59 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   Timer? ticker;
   DateTime? lastTick;
   final timelineKey = GlobalKey();
+  EditSubmission? progressIntent;
+  bool progressSaving = false;
+  String? progressMessage;
 
   DateTime get now => ref.read(travelClockProvider)();
+
+  void changeProgress(TripPlan plan, TravelActivity item, String progress) {
+    final repo = ref.read(tripEditsProvider);
+    if (repo == null || progressIntent != null || progressSaving) return;
+    final draft = EditDraft(plan);
+    if (draft.apply({
+      'type': 'set-progress',
+      'id': item.id,
+      'progress': progress,
+    })) {
+      submitProgress(repo, repo.begin(draft));
+    }
+  }
+
+  Future<void> submitProgress(
+    TripEditRepository repo,
+    EditSubmission change,
+  ) async {
+    if (progressSaving) return;
+    setState(() {
+      progressIntent = change;
+      progressSaving = true;
+      progressMessage = null;
+    });
+    EditOutcome result;
+    try {
+      result = await repo.submit(change).timeout(const Duration(seconds: 17));
+    } catch (_) {
+      result = const EditOutcome('unknown');
+    }
+    if (!mounted) return;
+    setState(() {
+      progressSaving = false;
+      if (result.code != 'unknown') progressIntent = null;
+      progressMessage = switch (result.code) {
+        'confirmed' => 'Activity progress saved.',
+        'unknown' => 'Progress unconfirmed. Check the same request.',
+        'conflict' => 'The itinerary changed. Check the current activity before trying again.',
+        _ =>
+          'Activity progress could not be saved. Check the current itinerary.',
+      };
+    });
+    if (result.code == 'confirmed') {
+      ref.read(tripRefreshProvider.notifier).changed();
+    } else if (result.code != 'unknown') {
+      refresh();
+    }
+  }
 
   @override
   void initState() {
@@ -228,6 +281,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ],
           ),
           syncStatus(snapshot.data),
+          if (progressMessage case final message?)
+            Semantics(liveRegion: true, child: Text(message)),
+          if (progressSaving) const LinearProgressIndicator(),
+          if (ref.read(tripEditsProvider) case final repo?
+              when !progressSaving && progressIntent != null)
+            OutlinedButton(
+              onPressed: () => submitProgress(repo, progressIntent!),
+              child: const Text('Check progress request'),
+            ),
           const SizedBox(height: 14),
           if (snapshot.connectionState != ConnectionState.done)
             StatePanel(
@@ -420,7 +482,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       _ => null,
     };
     final status = switch (phase) {
-      TravelPhase.undated => localPwa ? 'Undated trip' : 'Undated draft',
+      TravelPhase.undated => 'Undated trip',
       TravelPhase.upcoming =>
         local! + 1 == trip.startDay
             ? 'Starts in 1 day'
@@ -618,6 +680,12 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       );
     }
     final date = day == null ? null : plan.dateAt(day);
+    final canMark =
+        progressIntent == null &&
+        !plan.trip.closed &&
+        ref.read(tripEditsProvider) != null &&
+        (ref.read(localWorkspaceProvider) ||
+            ref.read(runtimeProvider)?.fixture == true);
     final reviewDate = local == null
         ? null
         : civilDate(
@@ -634,6 +702,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                 : widget.discovery?.resolve,
             reviewDate,
             prepared: prepared?.offline == true,
+            onProgress: canMark
+                ? (value) => changeProgress(plan, item, value)
+                : null,
             key: ValueKey((request, plan.trip.id, plan.trip.revision, item.id)),
           ),
       ],

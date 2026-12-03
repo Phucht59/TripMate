@@ -189,6 +189,15 @@ export function applyEdits(tripId, meta, raw, changes, places) {
         items.splice(index, 1);
         break;
       }
+      case 'set-progress': {
+        fields(cmd, ['type', 'id', 'progress']);
+        requireEdit(['PLANNED', 'COMPLETED', 'SKIPPED'].includes(cmd.progress), 'invalid-progress');
+        const {row} = item(cmd.id);
+        requireEdit((row.progress ?? 'PLANNED') !== cmd.progress, 'unchanged-progress');
+        if (cmd.progress === 'PLANNED') delete row.progress;
+        else row.progress = cmd.progress;
+        break;
+      }
       case 'move-item': {
         fields(cmd, ['type', 'id', 'bucket', 'before', 'resolution']);
         requireEdit(['reject', 'keep', 'clear'].includes(cmd.resolution));

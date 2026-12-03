@@ -43,12 +43,32 @@ export function selectItinerary(plan, selection, places, destination) {
   }));
 }
 
-function checkDraft(draft) {
-  fields(draft, ['post', 'base', 'title', 'body', 'image', 'attachment', 'trip']);
+function checkDraft(draft, incomplete = false) {
+  const livingGuide = draft && Object.hasOwn(draft, 'guide');
+  fields(draft, ['post', 'base', 'title', 'body', 'image', 'attachment', 'trip',
+    ...(livingGuide ? ['guide'] : [])]);
   requireEdit(draft.post === null ? draft.base === null :
     matches(postId, draft.post) && matches(versionId, draft.base));
-  requireEdit(text(draft.title, 120) && text(draft.body, 1800) &&
+  requireEdit((incomplete && draft.title === '' || text(draft.title, 120)) &&
+    (incomplete && draft.body === '' || text(draft.body, 1800)) &&
     (draft.image === null || media.includes(draft.image)));
+  if (livingGuide) {
+    requireEdit(draft.attachment === null && draft.trip === null);
+    const {guide} = draft;
+    fields(guide, ['destinationId', 'days']);
+    requireEdit((incomplete && guide.destinationId === null || matches(id, guide.destinationId)) &&
+      Array.isArray(guide.days) && guide.days.length >= 1 && guide.days.length <= 7);
+    let stops = 0;
+    for (const day of guide.days) {
+      fields(day, ['label', 'places']);
+      requireEdit((incomplete && day.label === '' || text(day.label, 80)) &&
+        Array.isArray(day.places) && (incomplete || day.places.length > 0) &&
+        day.places.length <= 12 && new Set(day.places).size === day.places.length &&
+        day.places.every(place => matches(id, place)));
+      stops += day.places.length;
+    }
+    requireEdit(stops <= 12, 'limit');
+  } else requireEdit(!incomplete);
   if (draft.attachment !== null) {
     const attachment = draft.attachment;
     fields(attachment, ['kind', 'id', 'version']);
@@ -84,6 +104,7 @@ async function projection(read, uid, draft, target) {
       previous.authorId === member.profileId && previous.releaseId === catalog.releaseId, 'denied');
     requireEdit((await read('socialOwners/' + target))?.uid === uid, 'denied');
     requireEdit(previous.version === draft.base, 'conflict');
+    requireEdit((previous.publicationKind === 'guide') === Boolean(draft.guide), 'denied');
   }
   const revision = previous ? Number(previous.version.slice(1)) + 1 : 1;
   requireEdit(revision <= 999999, 'conflict');
@@ -104,7 +125,24 @@ async function projection(read, uid, draft, target) {
     attachment = {...draft.attachment, title: row.name, attribution: row.attribution};
   }
   let template = null;
-  if (draft.trip !== null) {
+  if (draft.guide) {
+    const {destinationId, days: requested} = draft.guide;
+    const destination = await read(root + '/destinations/' + destinationId);
+    requireEdit(text(destination?.name, 160), 'source-unavailable');
+    const places = new Map();
+    for (const placeId of new Set(requested.flatMap(day => day.places))) {
+      const place = await eligible('place', placeId);
+      requireEdit(place.destinationId === destinationId &&
+        catalog.durableTripPlaces?.[place.sourceId] === true, 'source-unavailable');
+      places.set(placeId, {placeId, title: place.name, attribution: place.attribution});
+    }
+    const days = requested.map(({label, places: ids}, index) => ({
+      day: index + 1, label, stops: ids.map(place => places.get(place)),
+    }));
+    template = {title: draft.title, destination: destination.name, days, destinationId,
+      attribution: [...new Set([...places.values()].map(place => place.attribution))].join(' · '),
+      key: 'template:' + target + ':' + version};
+  } else if (draft.trip !== null) {
     const {id: tripId, revision: expected, items} = draft.trip;
     const meta = await read('tripMeta/' + tripId);
     requireEdit(meta?.ownerId === uid && ['OPEN', 'CLOSED'].includes(meta.state), 'denied');
@@ -133,7 +171,8 @@ async function projection(read, uid, draft, target) {
       destinationId: meta.destinationId, key: 'template:' + target + ':' + version};
   }
   const visible = {title: draft.title, body: draft.body, image: draft.image, attachment, template,
-    version, releaseId: catalog.releaseId, authorId: member.profileId, authorName: profile.name};
+    version, releaseId: catalog.releaseId, authorId: member.profileId, authorName: profile.name,
+    ...(draft.guide ? {publicationKind:'guide', guideDestinationId: template.destinationId} : {})};
   return {visible, previous};
 }
 
@@ -141,7 +180,7 @@ function checkEnvelope(body, now) {
   fields(body, ['status', 'kind', 'issuedAt', 'payload']);
   requireEdit(body.status === 'pending' && Number.isSafeInteger(body.issuedAt) &&
     body.issuedAt >= now - 15 * 60 * 1000 && body.issuedAt <= now + 60 * 1000, 'expired');
-  requireEdit(['preview', 'publish', 'remove', 'cancel'].includes(body.kind));
+  requireEdit(['preview', 'publish', 'remove', 'cancel', 'save-guide-draft', 'discard-guide-draft'].includes(body.kind));
 }
 
 export async function processSocial(db, ref) {
@@ -170,8 +209,28 @@ export async function processSocial(db, ref) {
         return 'ready';
       }
       const member = await read('members/' + uid);
-      requireEdit(member?.enabled === true && matches(id, member.profileId), 'denied');
+      requireEdit(member?.enabled === true && member.status !== 'disabling' && matches(id, member.profileId), 'denied');
       requireEdit(!(await tx.get(receipt)).exists(), 'conflict');
+      const draftRef = doc(db, 'users', uid, 'guideDrafts', 'current');
+      if (['save-guide-draft', 'discard-guide-draft'].includes(body.kind)) {
+        const saving = body.kind === 'save-guide-draft';
+        fields(payload, saving ? ['expected', 'draft'] : ['expected']);
+        const current = (await tx.get(draftRef)).data();
+        const revision = (current?.revision ?? 0) + 1;
+        requireEdit(Number.isSafeInteger(payload.expected) && payload.expected === revision - 1, 'conflict');
+        if (saving) {
+          checkDraft(payload.draft, true);
+          if (payload.draft.post !== null) {
+            const post = await read('posts/' + payload.draft.post);
+            requireEdit(post?.publicationKind === 'guide' && post.status === 'published' &&
+              (await read('socialOwners/' + payload.draft.post))?.uid === uid, 'denied');
+            requireEdit(post.version === payload.draft.base, 'conflict');
+          }
+        }
+        tx.set(draftRef, {revision, draft: saving ? payload.draft : null});
+        done('draft-saved', {revision});
+        return 'draft-saved';
+      }
       if (body.kind === 'remove') {
         fields(payload, ['post', 'base']);
         requireEdit(matches(postId, payload.post) && matches(versionId, payload.base));
@@ -209,7 +268,9 @@ export async function processSocial(db, ref) {
       const origin = doc(db, 'users', uid, 'postOrigins', target, 'versions', version);
       requireEdit(!(await tx.get(versionRef)).exists() && !(await tx.get(origin)).exists() &&
         (!templateRef || !(await tx.get(templateRef)).exists()), 'conflict');
+      const saved = draft.guide ? (await tx.get(draftRef)).data() : null;
       tx.set(post, {schema: 1, authorId, authorName, title, version, releaseId, status: 'published', audience: 'members',
+        ...(draft.guide ? {publicationKind:'guide', guideDestinationId: template.destinationId} : {}),
         ...(releaseId.startsWith('b11-') ? {synthetic:true} : {}),
         publishedAt: previous?.publishedAt ?? serverTimestamp(), ...(image === null ? {} : {image}),
         ...(template ? {templateKey: template.key} : {})});
@@ -221,7 +282,7 @@ export async function processSocial(db, ref) {
           sourceId: 'member-editorial', policy: 'durable-v1', rightsVersion: releaseId,
           attribution: template.attribution, destinationId: template.destinationId, destinationName: template.destination,
           parent: {postId: target, version},
-          days: template.days.map(day => ({label: 'Day ' + day.day,
+          days: template.days.map(day => ({label: day.label ?? 'Day ' + day.day,
             stops: day.stops.map(({title, placeId}) => ({title, placeId}))})),
           itinerary: template.days.map(day => ({id: template.key + ':d' + day.day, day: day.day,
             stops: day.stops.map((row, index) => ({...row, id: template.key + ':d' + day.day + ':i' + index}))})),
@@ -229,6 +290,9 @@ export async function processSocial(db, ref) {
         tx.set(templateRef, {...copy, digest: editDigest(copy)});
       }
       tx.set(origin, {post: target, version, trip: draft.trip, createdAt: serverTimestamp()});
+      if (saved?.draft && editDigest(saved.draft) === editDigest(draft)) {
+        tx.set(draftRef, {revision: saved.revision + 1, draft: null});
+      }
       tx.set(receipt, {kind: previous ? 'edit' : 'publish', post: target, version, digest: preview.digest,
         committedAt: serverTimestamp()});
       tx.set(previewRef, {kind: 'preview', status: 'consumed', inputDigest: preview.inputDigest});

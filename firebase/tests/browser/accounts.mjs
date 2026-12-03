@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium } from 'playwright-core';
@@ -20,6 +20,7 @@ const browser = await chromium.launch({
 const context = await browser.newContext({viewport:{width:390,height:850}, serviceWorkers:'block'});
 const page = await context.newPage();
 const checks = [];
+const timingsMs = {};
 let pageErrors = 0;
 let externalRequests = 0;
 page.on('pageerror', () => { pageErrors++; });
@@ -73,11 +74,106 @@ async function switchAccount() {
 }
 const ownerTrip = 'B17 private owner itinerary';
 const ownerDraft = 'B17 unsaved owner activity';
+const webV1 = process.argv.includes('--web-v1');
+const singapore = process.env.TRIPMATE_CATALOG === 'SingaporeWebV1';
+const placeName = singapore ? 'National Gallery Singapore' : 'Amber Quay';
+const placeHeading = new RegExp(`^${placeName}`, 'i');
+const placeMention = new RegExp(placeName, 'i');
+const placeCompleted = new RegExp(`${placeName}.*Completed`, 'i');
+const destinationName = singapore ? 'Singapore' : 'Porto Vela';
+const zoneName = singapore ? 'Asia/Singapore' : 'Etc/UTC';
+let worker;
+
+async function guideLibrary() {
+  await press(/^Community(?:$|,)/i);
+  await press('Living Guides');
+}
+
+async function verifyLivingGuide() {
+  await page.setViewportSize({width:390,height:844});
+  await session('owner','@mira','Mira Vale');
+  await press('Close');
+  await guideLibrary();
+  await press('Create or resume guide');
+  await enter('Guide title','Web V1 · Coastal walk');
+  await enter('Guide description','Ghé bến cảng và đi bộ trong khu phố.');
+  await press(/^Add a place/i);
+  await press(placeName);
+  await press('Save private draft');
+  await show('Private guide draft saved.');
+  await page.screenshot({path:join(evidence,'living-guide-editor-390.png')});
+  await press('Close');
+  await show('No matching guides');
+  await press('Create or resume guide');
+  await press('Review guide');
+  await show(/Review guide v1/i);
+  await show(/Coastal walk/i);
+  await press('Publish guide');
+  await show(/Web V1 · Coastal walk/i);
+  checks.push('Authored guide draft reopens, previews and publishes with a catalog reference');
+
+  const library = page.getByRole('heading',{name:'Living Guides',exact:true});
+  const closeLibrary = page.getByRole('button',{name:/^Close(?: Close)?$/}).first();
+  await library.waitFor();
+  await closeLibrary.click();
+  await library.waitFor({state:'hidden',timeout:2000}).catch(async () => {
+    await closeLibrary.click();
+    await library.waitFor({state:'hidden',timeout:3000});
+  });
+  await press('Account');
+  await switchAccount();
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await guideLibrary();
+  await enter('Search published guides','Coastal walk');
+  await press(/^Web V1 · Coastal walk/i);
+  await press('Use this guide');
+  await show(/Template version v1/i);
+  await press('Set up private trip');
+  await press(/^Destination/i);
+  await press(destinationName);
+  await press(/^Trip timezone/i);
+  await press(zoneName);
+  await press('Create private trip');
+  await show(placeMention);
+  checks.push('Another member discovers the published guide and copies the exact v1 itinerary');
+
+  await press(/^Today(?:$|,)/i);
+  await press(placeHeading);
+  const progressStarted = performance.now();
+  await press('Mark complete');
+  await show(placeCompleted);
+  timingsMs.completeAndReadBack = Math.round(performance.now() - progressStarted);
+  await page.reload();
+  await enableSemantics();
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await show(placeCompleted);
+  await press(placeCompleted);
+  await press('Undo progress');
+  await show('Activity progress saved.');
+  await show(placeHeading);
+  checks.push('Today commits activity progress, restores it after reload, and undoes it');
+
+  for (const [width,height] of [[1920,1080],[1440,900],[1366,768],[1024,768],
+    [768,1024],[430,932],[390,844],[360,800]]) {
+    await page.setViewportSize({width,height});
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    await show(/^Today/i);
+    assert.ok(await page.evaluate(({width,height}) => innerWidth === width && innerHeight === height &&
+      document.documentElement.scrollWidth <= innerWidth, {width,height}));
+    await page.screenshot({path:join(evidence,`today-${width}.png`)});
+  }
+  checks.push('Today renders without document horizontal overflow at all eight Web V1 viewports');
+}
 
 try {
+  if (webV1) worker = spawn(process.execPath, ['editor-b06.mjs'], {windowsHide:true,stdio:'ignore'});
+  const started = performance.now();
   await page.goto(home);
   await enableSemantics();
   await show('Sandbox sign-in');
+  const startupMs = Math.round(performance.now() - started);
   await session('owner','@mira','Mira Vale');
   await press('Community profile');
   await show('Mira Vale');
@@ -93,22 +189,29 @@ try {
   await press('New trip');
   await enter('Trip name',ownerTrip);
   await press(/^Destination/i);
-  await press('Porto Vela');
+  await press(destinationName);
   await press(/^Trip timezone/i);
-  await press('Etc/UTC');
+  await press(zoneName);
   await press('Create private trip');
   await show(new RegExp(ownerTrip,'i'));
   const privateRoute = new URL(page.url()).hash;
   assert.match(privateRoute,/^#\/trips\/[A-Za-z0-9]+$/);
 
   await press(/^Explore(?:$|,)/i);
-  await enter('Search places, guides and posts','Amber Quay');
-  await press(/^Amber Quay/i);
+  const searchStarted = performance.now();
+  await enter('Search places, guides and posts', placeName);
+  await press(placeHeading);
+  if (singapore) {
+    await show(/Tourist Attractions/i);
+    await page.screenshot({path:join(evidence,'place-detail-390.png')});
+    checks.push('Singapore Explore opens a reviewed real venue and displays Tourist Attractions attribution');
+  }
+  timingsMs.searchThroughPlaceDetail = Math.round(performance.now() - searchStarted);
   await press('Save');
   await show('Unsave');
   await press('Close');
   await press('Saved');
-  await show(/Amber Quay/i);
+  await show(placeMention);
   await press('Close');
   await press(/^Trips(?:$|,)/i);
   await press('Add activity');
@@ -127,7 +230,7 @@ try {
   const retainedInput = await page.locator('input,textarea').evaluateAll(
     fields => fields.map(field => field.value),
   );
-  for (const privateValue of [ownerTrip, ownerDraft, 'Amber Quay']) {
+  for (const privateValue of [ownerTrip, ownerDraft, placeName]) {
     assert.ok(!retainedInput.includes(privateValue),'Previous session left a value in a browser input');
   }
   await session('member','@theo','Theo Rowan');
@@ -157,7 +260,7 @@ try {
   await show('No stops planned');
   assert.equal(await text(ownerDraft).count(),0);
   await press('Saved');
-  await show(/Amber Quay/i);
+  await show(placeMention);
   await press('Close');
   checks.push('Returning account retains confirmed trip and bookmark only');
 
@@ -171,10 +274,12 @@ try {
   await show('Sandbox sign-in');
   assert.equal(await button('Account').count(),0);
   checks.push('Desktop Account opens and browser reload starts signed out');
+  if (webV1) await verifyLivingGuide();
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);
   const result = {result:'PASS', commit:process.env.TRIPMATE_B17_COMMIT,
-    mode:'LOCAL_FIXTURE', checks, pageErrors, externalRequests};
+    dirty:process.env.TRIPMATE_B17_DIRTY ? process.env.TRIPMATE_B17_DIRTY === 'True' : null,
+    mode:'LOCAL_FIXTURE', catalog:process.env.TRIPMATE_CATALOG, checks, pageErrors, externalRequests, startupMs, timingsMs};
   await writeFile(join(evidence,'receipt.json'), JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result));
 } catch (error) {
@@ -184,4 +289,5 @@ try {
   throw error;
 } finally {
   await browser.close();
+  if (worker && worker.exitCode == null) worker.kill();
 }

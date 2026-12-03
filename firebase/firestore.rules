@@ -442,13 +442,15 @@ service cloud.firestore {
         get(path).data.issuedAt.toMillis() == row.issuedAt && get(path).data.base == row.base &&
         get(path).data.digest == row.digest);
     }
-    function validSocialDraft(draft) {
+    function validSocialDraft(draft, incomplete) {
       return draft.keys().hasAll(['post','base','title','body','image','attachment','trip']) &&
-        draft.keys().hasOnly(['post','base','title','body','image','attachment','trip']) &&
+        draft.keys().hasOnly(['post','base','title','body','image','attachment','trip','guide']) &&
         ((draft.post == null && draft.base == null) ||
           (validId(draft.post) && validSocialVersion(draft.base))) &&
-        validTitle(draft.title) && draft.body is string && draft.body.size() > 0 &&
+        (validTitle(draft.title) || (incomplete && draft.title == '')) &&
+        draft.body is string && (incomplete || draft.body.size() > 0) &&
         draft.body.size() <= 1800 && draft.image in [null, 'harbor', 'terrace'] &&
+        (('guide' in draft) ? validLivingGuide(draft, incomplete) : !incomplete) &&
         (draft.attachment == null ||
           (draft.attachment is map && draft.attachment.keys().hasOnly(['kind','id','version']) &&
            validId(draft.attachment.id) &&
@@ -459,6 +461,14 @@ service cloud.firestore {
            tripIdValid(draft.trip.id) && draft.trip.revision is int && draft.trip.revision > 0 &&
            draft.trip.items is list && draft.trip.items.size() > 0 && draft.trip.items.size() <= 12));
     }
+    function validLivingGuide(draft, incomplete) {
+      let guide = draft.guide;
+      return draft.attachment == null && draft.trip == null && guide is map &&
+        guide.keys().hasAll(['destinationId','days']) &&
+        guide.keys().hasOnly(['destinationId','days']) &&
+        (validId(guide.destinationId) || (incomplete && guide.destinationId == null)) &&
+        guide.days is list && guide.days.size() >= 1 && guide.days.size() <= 7;
+    }
     function validSocialVersion(version) {
       return version is string && version.matches('^v[1-9][0-9]{0,5}$');
     }
@@ -468,9 +478,16 @@ service cloud.firestore {
         request.resource.data.keys().hasAll(['status', 'kind', 'issuedAt', 'payload']) &&
         request.resource.data.keys().hasOnly(['status', 'kind', 'issuedAt', 'payload']) &&
         request.resource.data.status == 'pending' &&
-        request.resource.data.kind in ['preview', 'publish', 'remove', 'cancel'] &&
+        request.resource.data.kind in ['preview', 'publish', 'remove', 'cancel', 'save-guide-draft', 'discard-guide-draft'] &&
         request.resource.data.issuedAt is int && request.resource.data.payload is map &&
-        ((request.resource.data.kind == 'preview' && validSocialDraft(request.resource.data.payload)) ||
+        ((request.resource.data.kind == 'preview' && validSocialDraft(request.resource.data.payload, false)) ||
+         (request.resource.data.kind == 'save-guide-draft' &&
+          request.resource.data.payload.keys().hasOnly(['expected','draft']) &&
+          request.resource.data.payload.expected is int && request.resource.data.payload.expected >= 0 &&
+          request.resource.data.payload.draft is map && validSocialDraft(request.resource.data.payload.draft, true)) ||
+         (request.resource.data.kind == 'discard-guide-draft' &&
+          request.resource.data.payload.keys().hasOnly(['expected']) &&
+          request.resource.data.payload.expected is int && request.resource.data.payload.expected >= 0) ||
          (request.resource.data.kind == 'publish' &&
           request.resource.data.payload.keys().hasOnly(['preview','digest','audience']) &&
           tripIdValid(request.resource.data.payload.preview) &&
@@ -486,6 +503,9 @@ service cloud.firestore {
           tripIdValid(request.resource.data.payload.preview) &&
           request.resource.data.payload.digest is string &&
           request.resource.data.payload.digest.matches('^[a-f0-9]{64}$')));
+    }
+    match /users/{uid}/guideDrafts/{slot} {
+      allow get: if fixtureAuthority() && member() && request.auth.uid == uid && slot == 'current';
     }
     match /users/{uid}/socialReceipts/{op} {
       allow get: if member() && request.auth.uid == uid;

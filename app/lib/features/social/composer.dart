@@ -515,6 +515,7 @@ class _RemovePost extends StatefulWidget {
 }
 
 class _RemovePostState extends State<_RemovePost> {
+  bool get guide => widget.post.data['publicationKind'] == 'guide';
   late final command = widget.social.begin('remove', {
     'post': widget.post.ref.id,
     'base': widget.post.data['version'],
@@ -544,9 +545,12 @@ class _RemovePostState extends State<_RemovePost> {
   Widget build(BuildContext context) => PopScope(
     canPop: !pending && !unknown,
     child: AlertDialog(
-      title: const Text('Remove this post?'),
+      title: Text(guide ? 'Unpublish this guide?' : 'Remove this post?'),
       content: Text(
-        error ?? 'Members will lose access to this story and its itinerary. Independent trips remain.',
+        error ??
+            (guide
+                ? 'Members will lose access to this guide. Independent trips remain.'
+                : 'Members will lose access to this story and its itinerary. Independent trips remain.'),
       ),
       actions: [
         if (!unknown)
@@ -562,6 +566,8 @@ class _RemovePostState extends State<_RemovePost> {
                   ? 'Checking…'
                   : unknown
                   ? 'Check same request'
+                  : guide
+                  ? 'Unpublish guide'
                   : 'Remove post',
             ),
           ),

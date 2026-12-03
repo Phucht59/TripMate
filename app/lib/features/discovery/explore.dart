@@ -96,6 +96,7 @@ class _ExploreScreenState extends State<ExploreScreen> {
           card.title,
           card.category,
           card.description,
+          if (card.data['address'] case final String address) address,
           destinations[card.data['destinationId']] ?? '',
           ...(card.data['searchAliases'] as List? ?? const [])
               .whereType<String>(),

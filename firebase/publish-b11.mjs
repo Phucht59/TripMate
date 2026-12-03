@@ -16,6 +16,7 @@ const fields = {
   profiles: 'id,sourceId,name,bio',
   posts: 'id,sourceId,authorId,title,body,publishedAt,version,attachment',
 };
+const limits = {destinations: 1, places: 50, guides: 10, profiles: 3, posts: 1};
 
 function validateSingapore(release) {
   const policy = release.sourcePolicies?.[source];
@@ -32,7 +33,7 @@ function validateSingapore(release) {
         ids.some(id => !Number.isSafeInteger(id) || id < 1) || new Set(ids).size !== ids.length)) return false;
   for (const [kind, keys] of Object.entries(fields)) {
     const rows = release[kind];
-    if (!Array.isArray(rows) || rows.length > (kind === 'places' ? 50 : 3) ||
+    if (!Array.isArray(rows) || rows.length > limits[kind] ||
         new Set(rows.map(row => row.id)).size !== rows.length || rows.some(row => {
           const optional = kind === 'places' ? ['coordinates','address'].filter(key => Object.hasOwn(row,key)) : [];
           return !object(row, [keys, ...optional].join(',')) || !slug.test(row.id);

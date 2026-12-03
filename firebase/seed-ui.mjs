@@ -1,5 +1,5 @@
 // Interactive demo identities and reviewed local catalog only.
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { doc, setDoc, getDoc, writeBatch } from 'firebase/firestore';
 import { publishB04 } from './publish-b04.mjs';
@@ -11,12 +11,15 @@ if(process.env.TRIPMATE_RUN_KIND!=='interactive-demo' || process.env.GCLOUD_PROJ
 }
 const password='TripMateFixtureOnly-2026'; // public synthetic credential; never reuse.
 const requested = process.env.TRIPMATE_CATALOG ?? 'Auto';
-if (!['Auto','Fixture','Singapore'].includes(requested)) throw new Error('Unknown catalog selection');
+if (!['Auto','Fixture','Singapore','SingaporeWebV1'].includes(requested)) throw new Error('Unknown catalog selection');
 const staged = await stat(singaporeRelease).then(file => file.isFile(), error => {
   if (error.code !== 'ENOENT') throw error;
   return false;
 });
-const real = requested === 'Singapore' || (requested === 'Auto' && staged);
+const webV1Bytes = requested === 'SingaporeWebV1'
+  ? await readFile(new URL('../data/staged/web-v1/current.json', import.meta.url), 'utf8')
+  : undefined;
+const real = requested === 'SingaporeWebV1' || requested === 'Singapore' || (requested === 'Auto' && staged);
 async function auth(action,email) {
   const r=await fetch(`http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:${action}?key=demo-key`,{
     method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email,password,returnSecureToken:true}),signal:AbortSignal.timeout(10000)
@@ -43,7 +46,7 @@ try {
       batch.set(doc(db,'shareRecipients',profileId),{uid:ids[role]});
     }
     await batch.commit();
-    const release = await (real ? publishB11(db) : publishB04(db));
+    const release = await (real ? publishB11(db, {bytes: webV1Bytes}) : publishB04(db));
     console.log('Local catalog activated:', release);
     const ref=doc(db,'spikeTrips/trip-a');
     const old=await getDoc(ref);

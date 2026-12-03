@@ -197,7 +197,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     });
     if (result.code == 'confirmed') {
       ref.read(tripRefreshProvider.notifier).changed();
-      await reread();
+      if (!ref.read(localWorkspaceProvider)) await reread();
     }
   }
 
@@ -524,7 +524,14 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
 
   String itemTiming(TripData item, String bucket) {
     final mode = item['mode'] as String? ?? 'UNSCHEDULED';
-    if (mode == 'UNSCHEDULED') return 'Time to be planned';
+    final progress = switch (item['progress']) {
+      'COMPLETED' => 'Completed',
+      'SKIPPED' => 'Skipped',
+      _ => null,
+    };
+    if (mode == 'UNSCHEDULED') {
+      return ['Time to be planned', ?progress].join(' · ');
+    }
     final duration = item['duration'] as int?;
     final minute = (item['displayMinute'] ?? item['minute']) as int?;
     final anchor = switch (mode) {
@@ -537,6 +544,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       _ => timingModes[mode] ?? mode,
     };
     return [
+      ?progress,
       if (minute != null) clockLabel(minute),
       anchor,
       duration == null
