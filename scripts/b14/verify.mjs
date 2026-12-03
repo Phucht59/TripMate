@@ -135,6 +135,96 @@ async function deviceState(page) {
   return page.evaluate(async () => JSON.parse(await window.tripMateB14.read()));
 }
 
+async function interceptPlannerWrite(page, failure) {
+  await page.evaluate(mode => {
+    if (mode === 'after-commit') {
+      const nativeTransaction = IDBDatabase.prototype.transaction;
+      IDBDatabase.prototype.transaction = function (...args) {
+        const transaction = nativeTransaction.apply(this,args);
+        if (this.name === 'tripmate-b14' && args[0] === 'pilot' && args[1] === 'readwrite') {
+          IDBDatabase.prototype.transaction = nativeTransaction;
+          // Commit the real transaction and replace only its completion handler.
+          Object.defineProperty(transaction, 'oncomplete', {
+            set() {
+              transaction.addEventListener('complete', () => transaction.onabort(), {once:true});
+            },
+          });
+        }
+        return transaction;
+      };
+      return;
+    }
+    const nativePut = IDBObjectStore.prototype.put;
+    IDBObjectStore.prototype.put = function (...args) {
+      if (this.transaction.db.name !== 'tripmate-b14' || this.name !== 'pilot') {
+        return nativePut.apply(this,args);
+      }
+      IDBObjectStore.prototype.put = nativePut;
+      throw new DOMException('Fixture rejects this write', 'QuotaExceededError');
+    };
+  },failure);
+}
+
+async function verifyRetry(page, id) {
+  await page.setViewportSize({width:1440,height:950});
+  const before = await deviceState(page);
+  assert.deepEqual(Object.keys(before.bookmarks),['place:stb-1001']);
+  const unknown = page.getByRole('group',{name:/Confirmation unavailable\. Check the same submission/i});
+  const found = (state, title) => {
+    const plan = state.trips[id].plan;
+    return [...plan.days.flatMap(day => day.stops),...plan.unscheduled].filter(stop => stop.title === title);
+  };
+  const first = 'Nghỉ ngắn ở bảo tàng';
+  await press(page,'Add activity');
+  await press(page,'Apply to draft');
+  await show(page,/Enter a title and valid timing/i);
+  assert.deepEqual(await deviceState(page),before);
+  await enter(page,'Activity title',first);
+  await press(page,'Apply to draft');
+  await interceptPlannerWrite(page,'before-commit');
+  await page.getByRole('button',{name:'Save changes',exact:true}).dblclick();
+  await unknown.waitFor();
+  assert.deepEqual(await deviceState(page),before);
+  await page.screenshot({path:join(evidence,'planner-save-unconfirmed.png')});
+  await press(page,'Check and retry');
+  await show(page,/Saved on this device\./i);
+  const afterRetry = await deviceState(page);
+  assert.equal(afterRetry.trips[id].meta.revision,before.trips[id].meta.revision + 1);
+  assert.equal(Object.keys(afterRetry.receipts).length,Object.keys(before.receipts).length + 1);
+  assert.equal(found(afterRetry,first).length,1);
+  completed.push('Planner validates a blank activity, preserves the confirmed plan after an aborted write, and recovers on retry');
+
+  const second = 'Đi bộ ven vịnh';
+  await press(page,'Add activity');
+  await enter(page,'Activity title',second);
+  await press(page,'Apply to draft');
+  await interceptPlannerWrite(page,'after-commit');
+  await press(page,'Save changes');
+  await unknown.waitFor();
+  const lostAcknowledgement = await deviceState(page);
+  assert.equal(lostAcknowledgement.trips[id].meta.revision,afterRetry.trips[id].meta.revision + 1);
+  assert.equal(Object.keys(lostAcknowledgement.receipts).length,Object.keys(afterRetry.receipts).length + 1);
+  assert.equal(found(lostAcknowledgement,second).length,1);
+  await press(page,'Check and retry');
+  await show(page,/Saved on this device\./i);
+  assert.deepEqual(await deviceState(page),lostAcknowledgement);
+  completed.push('Repeated click and replay after losing a committed acknowledgement keep one activity and receipt per edit');
+
+  await assert.rejects(probe('/'));
+  await startServer();
+  await context.setOffline(false);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enableSemantics(page);
+  await show(page,'Local only');
+  assert.deepEqual(await deviceState(page),lostAcknowledgement);
+  await press(page,'Saved');
+  await page.getByRole('group',{name:'National Gallery Singapore Place',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'Unsave',exact:true}).count(),1);
+  await page.screenshot({path:join(evidence,'saved-after-reconnect.png')});
+  await press(page,'Close');
+  completed.push('Reconnect and reload preserve exactly one typed bookmark, one of each offline activity, and the existing receipts');
+}
+
 async function verifyWorkflow(page) {
   await page.setViewportSize({width:1440,height:950});
   await navigate(page,'Explore');
@@ -316,6 +406,11 @@ async function verifyWorkflow(page) {
   assert.equal(copies[0].meta.origin.key,'guide:singapore-river-and-bay:v1');
   assert.equal(copies[0].plan.days.length,2);
   completed.push('B16 exact v1 guide review and independent copy from disk cache');
+
+  await navigate(page,'Trips');
+  await press(page,'All trips');
+  await press(page,/^Singapore gallery trip/i);
+  await verifyRetry(page,id);
 }
 
 async function verifyUpgrade() {

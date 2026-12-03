@@ -36,7 +36,7 @@ erDiagram
 
 | Document | Khóa và trường điều khiển | Authority |
 | --- | --- | --- |
-| `members/{uid}` / `profiles/{profile}` | UID tách khỏi profile hiển thị, enabled/status điều khiển quyền | Auth + Rules + operator fixture |
+| `members/{uid}` / `profiles/{profile}` | UID tách khỏi profile hiển thị, enabled/status điều khiển quyền. Chủ hồ sơ fixture được sửa `name` và `bio` | Auth + Rules + operator fixture. [Hồ sơ Web V1](../decisions/B17-sandbox-accounts.md#hồ-sơ-web-v1) |
 | `catalog/current`, `catalogReleases/{release}` | release, digest, nguồn, dữ liệu trường đã duyệt | Pipeline B11/B04 |
 | `posts/{id}` / `versions/{version}` | public-to-members pointer, author profile, status, immutable version | B09 worker, `socialOwners/{id}` lưu UID riêng |
 | `users/{uid}/guideDrafts/current` | Một nháp cá nhân, revision tăng khi save hoặc discard. Nội dung null sau discard hoặc khi công bố đúng nháp đã lưu | Owner đọc bằng Rules trong fixture. B09 worker ghi qua intent và xác minh revision |

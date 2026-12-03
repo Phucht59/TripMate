@@ -369,18 +369,25 @@ async function verifyProfileEdit() {
   await press('Edit profile');
   const name = page.getByRole('textbox',{name:'Display name',exact:true});
   const bio = page.getByRole('textbox',{name:'Bio (optional)',exact:true});
-  await name.fill('');
+  const replace = async (field,value) => {
+    await field.click();
+    await page.keyboard.press('Control+A');
+    if (value) await page.keyboard.insertText(value);
+    else await page.keyboard.press('Backspace');
+    await page.keyboard.press('Tab');
+  };
+  await replace(name,'');
   await press('Save profile');
-  await show('Enter a display name.');
-  await name.fill('Canceled name');
+  await show(/Enter a display name/i);
+  await replace(name,'Canceled name');
   await press('Cancel');
   await show('Mira Vale');
 
   const displayName = 'Mira Nguyễn';
   const description = 'Đi bộ quanh vịnh và ghé bảo tàng.';
   await press('Edit profile');
-  await name.fill(displayName);
-  await bio.fill(description);
+  await replace(name,displayName);
+  await replace(bio,description);
   await page.screenshot({path:join(evidence,'profile-editor-390.png')});
   await press('Save profile');
   await show('Profile saved.');
@@ -400,6 +407,59 @@ async function verifyProfileEdit() {
   await show(description);
   await page.screenshot({path:join(evidence,'profile-saved-1440.png')});
   checks.push('Profile rejects a blank name, honors Cancel, updates Community, and persists for the same account');
+}
+
+async function verifyPrivacyDeletion() {
+  await page.setViewportSize({width:390,height:844});
+  await press('Close');
+  await press(/^Trips(?:$|,)/i);
+  await press('New trip');
+  const disposable = 'Disposable Privacy & Data trip';
+  await enter('Trip name',disposable);
+  await press(/^Destination/i);
+  await press(destinationName);
+  await press(/^Trip timezone/i);
+  await press(zoneName);
+  await press('Create private trip');
+  await show(disposable);
+  const deletedRoute = new URL(page.url()).hash;
+  assert.match(deletedRoute,/^#\/trips\/[A-Za-z0-9]+$/);
+
+  await press('Trip actions');
+  await press('Delete trip');
+  await show('Delete this trip?');
+  await page.getByRole('alertdialog').getByRole('button',{name:'Cancel',exact:true}).click();
+  await show(disposable);
+  assert.equal(new URL(page.url()).hash,deletedRoute);
+  await press('Trip actions');
+  await press('Delete trip');
+  await page.getByRole('alertdialog').getByRole('button',{name:'Delete trip',exact:true}).click();
+  await page.waitForURL(url => url.hash === '#/trips');
+  await show(new RegExp(ownerTrip,'i'));
+  assert.equal(await button(new RegExp(disposable,'i')).count(),0);
+
+  await press('Account');
+  await press('Privacy & Data');
+  await show('Local demo account · @mira');
+  const cleanup = page.getByText('Cleanup complete',{exact:true})
+    .or(page.getByRole('group',{name:/Cleanup complete/i})).first();
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (await cleanup.waitFor({timeout:2000}).then(() => true, () => false)) break;
+    await press('Recheck operations and deletions');
+  }
+  await cleanup.waitFor({timeout:8000});
+  await page.screenshot({path:join(evidence,'privacy-cleanup-390.png')});
+  await press('Close');
+  await press('Close');
+  await page.evaluate(fragment => { location.hash = fragment; },deletedRoute);
+  await show('Trip unavailable');
+
+  await reopenAs('member','@theo','Theo Rowan');
+  await press('Account');
+  await press('Privacy & Data');
+  await show('Local demo account · @theo');
+  await show('No Trip deletions to show.');
+  checks.push('Privacy reports cleanup only for the owner after confirmed deletion of a disposable Trip, and its direct link is unavailable');
 }
 
 try {
@@ -524,6 +584,7 @@ try {
     await verifyLivingGuide();
     await verifyViewerGrant();
     await verifyProfileEdit();
+    await verifyPrivacyDeletion();
   }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);

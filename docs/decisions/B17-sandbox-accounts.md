@@ -18,3 +18,11 @@ B17 nối tiếp B16 theo roadmap. Owner đã xác nhận B16 trên iPhone trong
 ## Kiểm thử
 
 Chạy `scripts/verify-b17.ps1` sau khi nạp `.local/activate.ps1` và dừng phiên Emulator tương tác. Script dựng bản Flutter Web fixture, seed tài khoản và corpus synthetic vào Emulator tạm thời, kiểm thử trên Chrome rồi ghi `docs/evidence/b17-*/receipt.json`. Kịch bản chạy trên cùng context trình duyệt qua các tài khoản, kiểm tra profile, cancel, Trip, Saved, draft, link Trip cũ, tài khoản ngoài membership và trạng thái sau reload. Chỉ địa chỉ loopback được phép trong trình duyệt kiểm thử.
+
+## Hồ sơ Web V1
+
+Trong **Account → Edit profile**, tài khoản sandbox sửa tên hiển thị và tiểu sử tùy chọn. Các thành viên có quyền xem hồ sơ thấy giá trị đã xác nhận tại **Community profile**. Tên phải có nội dung trên một dòng, tối đa 120 byte UTF-8. Tiểu sử tối đa 480 byte UTF-8 và có thể xóa bằng cách để trống.
+
+Firestore Rules giới hạn cập nhật vào đúng hồ sơ hiện hành được gắn với membership của tài khoản fixture. Hai trường có thể ghi là `name` và `bio`. Seed B04/B11 đặt nội dung mặc định khi tạo và giữ chỉnh sửa khi nạp lại catalog. Tên tác giả đã chụp lúc công bố bài viết vẫn thuộc phiên bản bài viết đó.
+
+Giao dịch chỉ cập nhật các trường người dùng sửa. Nếu cùng một trường đã đổi ở tab khác, hộp thoại báo xung đột để người dùng kiểm tra nội dung mới. Thử lại với giá trị đã được lưu xác nhận kết quả mà không ghi lần hai. [Kiểm thử Firestore Rules](../evidence/web-v1-profile-rules-20261203T045255418Z/emulator.log)
