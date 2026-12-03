@@ -278,13 +278,17 @@ async function verifyLivingGuide() {
   await press('Use this guide');
   await show('Template version v2');
   await show(secondPlace);
+  await show('Day 1');
+  assert.equal(await text('Day 1 · Day 2').count(),0);
   assert.equal(await text(placeName).count(),0);
   await page.screenshot({path:join(evidence,'guide-v2-removed-source-stop-390.png')});
 
   await page.goto(home,{waitUntil:'domcontentloaded'});
   await reopenAs('member','@theo','Theo Rowan');
   await press('Open Trip Editor');
-  assert.equal(page.url(),independentTripUrl);
+  const reopenedRoute = new URL(new URL(page.url()).hash.slice(1),home);
+  assert.equal(reopenedRoute.pathname,new URL(independentTripUrl).hash.slice(1));
+  assert.equal(reopenedRoute.searchParams.get('day'),'0');
   await show(placeMention);
   await show(privateStop);
   await show(/09:30/i);

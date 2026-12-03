@@ -210,6 +210,16 @@ class _GuideEditorState extends State<_GuideEditor> {
     );
   }
 
+  void removeEmptyDay(int index) => setState(() {
+    days.removeAt(index).label.dispose();
+    for (var position = index; position < days.length; position++) {
+      final label = days[position].label;
+      if (label.text == 'Day ${position + 2}') {
+        label.text = 'Day ${position + 1}';
+      }
+    }
+  });
+
   void preview() {
     if (title.text.trim().isEmpty ||
         description.text.trim().isEmpty ||
@@ -431,11 +441,7 @@ class _GuideEditorState extends State<_GuideEditor> {
                 ),
                 if (days.length > 1 && day.places.isEmpty)
                   TextButton(
-                    onPressed: editable
-                        ? () => setState(
-                            () => days.removeAt(index).label.dispose(),
-                          )
-                        : null,
+                    onPressed: editable ? () => removeEmptyDay(index) : null,
                     child: const Text('Remove empty day'),
                   ),
               ],
