@@ -345,8 +345,24 @@ async function verifyUpgrade() {
   });
   await legacy.waitForFunction(async () => (await navigator.serviceWorker.getRegistration('/'))?.waiting?.state === 'installed');
   const upgraded = await context.newPage();
+  const workerSession = await context.newCDPSession(upgraded);
+  const versions = new Map();
+  workerSession.on('ServiceWorker.workerVersionUpdated', ({versions: updates}) => {
+    for (const version of updates) versions.set(version.versionId,version);
+  });
+  await workerSession.send('ServiceWorker.enable');
+  const waiting = [...versions.values()].find(version =>
+    version.status === 'installed' && version.scriptURL === `${origin}/b14-worker.js`);
   await legacy.close();
-  await delay(1000);
+  // Leave the persistent profile open without an app client during activation.
+  const deadline = Date.now() + 8000;
+  if (waiting) {
+    while (Date.now() < deadline && versions.get(waiting.versionId)?.status !== 'activated') {
+      await delay(100);
+    }
+  } else {
+    await delay(3500);
+  }
   await upgraded.goto(origin,{waitUntil:'domcontentloaded'});
   await enableSemantics(upgraded);
   const shell = await upgraded.evaluate(async () => {
@@ -359,7 +375,12 @@ async function verifyUpgrade() {
       caches: await caches.keys(),
     };
   });
-  await writeFile(join(evidence,'upgrade-shell.json'),JSON.stringify(shell,null,2)+'\n');
+  await writeFile(join(evidence,'upgrade-shell.json'),JSON.stringify({...shell,
+    observedWorkerVersions:[...versions.values()]
+      .filter(version => version.scriptURL === `${origin}/b14-worker.js`)
+      .map(version => ({status:version.status,clients:version.controlledClients?.length ?? 0})),
+  },null,2)+'\n');
+  await workerSession.detach();
   const automaticActivation = shell.build === artifact.version;
   if (!automaticActivation) {
     // Isolate the storage assertion from a failed service worker activation.
