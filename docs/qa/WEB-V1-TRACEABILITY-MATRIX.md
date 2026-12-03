@@ -10,7 +10,7 @@
 | 2 · Unit | `flutter test --no-pub`, unit xử lý command và pipeline | State, timestamp, revision, duplicate, rules về dữ liệu nguồn |
 | 3 · Integration | `scripts/verify.ps1 -WithEmulator` | Auth/Firestore loopback, projection, quyền, revision và vòng đời |
 | 4 · Widget | `flutter test --no-pub` | Điều hướng, Today, editor, quyền, kích thước editor, lỗi lưu |
-| 5 · Browser | `scripts/verify-b17.ps1 -WebV1`, `scripts/verify-b14.ps1 -BaselineBuild <B15 build>` | Chromium tài khoản, guide, viewport. Chromium HTTPS cho offline và dữ liệu B15 |
+| 5 · Browser | `scripts/verify-b17.ps1 -WebV1 -Singapore`, thêm `-Visual` để chạy ma trận responsive. `scripts/verify-b14.ps1 -BaselineBuild <B15 build>` kiểm tra HTTPS | Chromium tài khoản, guide và quyền. Chromium HTTPS cho offline và dữ liệu B15 |
 
 ## Use case
 
@@ -23,9 +23,9 @@ Mã nguồn/contract chính: `app/lib/main.dart`, `app/lib/app/shell.dart`, `app
 | UC-APP-01 | Khởi động ứng dụng. | PASS | Chromium Singapore · từ khởi động đến sign-in, sau đó mở shell. |
 | UC-APP-02 | Start planning. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-APP-03 | Điều hướng giữa các module. | PASS | Chromium Sandbox và HTTPS · chuyển Today, Explore, Trips và Community trong hai hành trình. |
-| UC-APP-04 | Khôi phục trạng thái phiên. | NOT_RUN | Fixture yêu cầu đăng nhập lại sau reload, cần chốt đối với yêu cầu khôi phục phiên. |
+| UC-APP-04 | Khôi phục trạng thái phiên. | NOT_RUN | Web khôi phục URL sau đăng nhập lại và dùng scope tài khoản mới. Fixture vẫn yêu cầu xác thực sau reload. |
 | UC-APP-05 | Hiển thị trạng thái kết nối. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-APP-06 | Xử lý route không hợp lệ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-06 | Xử lý route không hợp lệ. | PASS | Chromium Sandbox · URL nội bộ không tồn tại có Page unavailable và Back to Today. Fragment trỏ ngoài site mở Today cùng origin. [Receipt](../evidence/web-v1-navigation-20261203T050633051Z/receipt.json) |
 | UC-APP-07 | Khôi phục sau lỗi tải dữ liệu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 
 ### Authentication & Account
@@ -108,7 +108,7 @@ Mã nguồn/contract chính: `features/trips/workspace.dart, firebase/project-b0
 | UC-TRP-02 | Tạo chuyến đi từ guide. | PASS | WEB-GDE-01 · copy guide đã publish |
 | UC-TRP-03 | Xem danh sách chuyến. | PASS | Chromium Sandbox · mở danh sách Trips, phân biệt Trip của owner và member. |
 | UC-TRP-04 | Xem chi tiết chuyến. | PASS | B17 Browser · mở Trip của owner |
-| UC-TRP-05 | Chỉnh sửa thông tin chuyến. | NOT_RUN | B06 có sửa tên. Cần kiểm thử và chốt các trường metadata còn lại. |
+| UC-TRP-05 | Chỉnh sửa thông tin chuyến. | NOT_RUN | Planner sửa tiêu đề Activity và khoảng ngày. Tiêu đề và mô tả của Trip còn cần luồng chỉnh sửa riêng theo revision. |
 | UC-TRP-06 | Chỉnh sửa ngày bắt đầu/kết thúc. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TRP-07 | Thêm ngày vào lịch trình. | PASS | Chromium HTTPS · thêm Day 2 và xác minh trong plan đã lưu. |
 | UC-TRP-08 | Thêm activity. | PASS | Chromium HTTPS · tạo activity thủ công và từ catalog. |
@@ -120,7 +120,7 @@ Mã nguồn/contract chính: `features/trips/workspace.dart, firebase/project-b0
 | UC-TRP-14 | Archive trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TRP-15 | Delete trip với confirmation. | PASS | Chromium Sandbox · Cancel giữ Trip. Confirm xóa Trip thử nghiệm, ẩn khỏi danh sách/URL và hiển thị trạng thái cleanup trong Privacy & Data. [Ảnh](../evidence/web-v1-profile-browser-20261203T045845250Z/privacy-cleanup-390.png) |
 | UC-TRP-16 | Khôi phục dữ liệu đã lưu sau reload. | PASS | B17 Browser · đăng nhập lại và mở Trip |
-| UC-TRP-17 | Xử lý link trip private/public/shared. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-17 | Xử lý link trip private/public/shared. | NOT_RUN | Đã kiểm tra link Trip private và VIEW qua đăng nhập, refresh và thu hồi quyền. Trip public chưa có trong hợp đồng quyền hiện hành. [Receipt](../evidence/web-v1-navigation-20261203T050633051Z/receipt.json) |
 | UC-TRP-18 | Xử lý thay đổi dữ liệu cạnh tranh. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 
 ### Planner
@@ -141,7 +141,7 @@ Mã nguồn/contract chính: `features/trips/workspace_editor.dart, firebase/pla
 | UC-ITN-10 | Apply to draft. | PASS | B17 Browser · Apply thay đổi draft |
 | UC-ITN-11 | Save changes. | PASS | Chromium HTTPS · Save changes cập nhật revision đã xác nhận. |
 | UC-ITN-12 | Cancel draft. | PASS | B06 Flutter · Cancel bỏ draft |
-| UC-ITN-13 | Xử lý unsaved changes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-13 | Xử lý unsaved changes. | PASS | Chromium Sandbox · All trips yêu cầu xác nhận khi có nháp. Keep editing, đổi tab, Back và Forward giữ nháp trong phiên. Reload và sign-out hủy nháp của phiên đã đóng. |
 | UC-ITN-14 | Validate itinerary. | PASS | B06 kiểm tra timing, giao nhau, ngày và thứ tự. Chromium HTTPS từ chối activity trống và giữ nguyên plan đã lưu. |
 | UC-ITN-15 | Xử lý save failure. | PASS | Chromium HTTPS · lỗi ghi giữ plan và hiển thị Check and retry. Khi mất xác nhận sau commit, retry xác nhận cùng revision và receipt. [Receipt](../evidence/web-v1-planner-retry-20261203T045739157Z/browser-receipt.json) |
 | UC-ITN-16 | Khôi phục lịch trình đã commit. | PASS | Chromium HTTPS · mở lại thấy revision và activity đã commit. |
@@ -262,8 +262,8 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | E2E-25 | Reconnect không tạo duplicate activity hoặc bookmark. | PASS | Chromium HTTPS · bật lại mạng và mở lại app giữ nguyên IndexedDB cùng origin. Saved còn đúng một bookmark đã lưu và hai activity mới có một ID mỗi mục. [Saved](../evidence/web-v1-planner-retry-20261203T045739157Z/saved-after-reconnect.png) |
 | E2E-26 | Invalid input, empty state và error recovery. | PASS | Chromium HTTPS · tìm kiếm rỗng, Trip và activity thiếu tên, lỗi ghi và retry. Chromium Sandbox · hồ sơ bị chặn khi để trống tên. [Lỗi ghi](../evidence/web-v1-planner-retry-20261203T045739157Z/planner-save-unconfirmed.png) |
 | E2E-27 | Double-click, repeated submit và retry không tạo duplicate. | PASS | Chromium HTTPS · gây lỗi ghi trước commit và mất xác nhận sau commit trong hồ sơ thử nghiệm. So dữ liệu thật của IndexedDB trước, sau và khi retry để xác nhận mỗi thay đổi có đúng một activity, revision và receipt. [Receipt](../evidence/web-v1-planner-retry-20261203T045739157Z/browser-receipt.json) |
-| E2E-28 | Browser back/forward, refresh và deep link. | NOT_RUN | Chromium Sandbox xác nhận Back giữ nháp trong phiên, reload về sign-in, và deep link kiểm tra quyền. Cần kiểm tra Forward và các route còn lại. |
-| E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Trip và Today đạt kiểm tra overflow ở 8 kích thước. Đã xem bố cục Trip ở desktop, tablet và mobile. Cần hoàn tất matrix màn hình, trạng thái dài, focus và modal. |
+| E2E-28 | Browser back/forward, refresh và deep link. | PASS | Chromium Sandbox · Back/Forward giữa Explore và Trip giữ nháp, reload giữ đường dẫn VIEW qua đăng nhập lại, link Trip mở đúng ID và query ngày cho owner. Member khác hoặc Viewer đã bị thu hồi nhận trạng thái từ chối. URL lạ có đường về Today. [Receipt](../evidence/web-v1-navigation-20261203T050633051Z/receipt.json) |
+| E2E-29 | Responsive layout tại nhiều viewport. | PASS | Chromium · 128 ảnh ở 16 trạng thái và 8 viewport. Kiểm tra kích thước, vùng thao tác, các panel theo breakpoint và vị trí focus trong form Activity 360×520. Cuộn để mở menu sửa của activity dài ở 360×800. [Ma trận ảnh và kiểm tra trực quan](../design/WEB-TRIP-WORKSPACE.md#responsive-web-v1) · [Receipt](../evidence/web-v1-visual-20261203T051542141Z/receipt.json) |
 | E2E-30 | Privacy & Data workflow, sử dụng disposable fixtures. | PASS | Chromium Sandbox · xác nhận và hủy xóa Trip thử nghiệm, kiểm tra Cleanup complete ở tài khoản chủ, URL cũ bị từ chối và tài khoản thứ hai không thấy trạng thái xóa của chủ. [Receipt](../evidence/web-v1-profile-browser-20261203T045845250Z/receipt.json) |
 | E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | PASS | Chromium HTTPS · xác nhận service worker mới kích hoạt sau khi đóng tab B15. Bản mới đọc schema 1 cùng origin, giữ edit và receipt cũ, rồi ghi schema 2 ở lần lưu tiếp theo. [Receipt](../evidence/web-notes-https-20261203T043501996Z/browser-receipt.json) · [Service worker](../evidence/web-notes-https-20261203T043501996Z/upgrade-shell.json) |
 | E2E-32 | Concurrent/stale revision handling nếu shared writes được hỗ trợ. | NOT_APPLICABLE | Biến thể ghi chung. Hiện chỉ owner có quyền ghi. Revision cạnh tranh của cùng owner vẫn được test ở B06 và B09. |

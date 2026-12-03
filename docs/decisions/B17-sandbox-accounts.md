@@ -26,3 +26,9 @@ Trong **Account → Edit profile**, tài khoản sandbox sửa tên hiển thị
 Firestore Rules giới hạn cập nhật vào đúng hồ sơ hiện hành được gắn với membership của tài khoản fixture. Hai trường có thể ghi là `name` và `bio`. Seed B04/B11 đặt nội dung mặc định khi tạo và giữ chỉnh sửa khi nạp lại catalog. Tên tác giả đã chụp lúc công bố bài viết vẫn thuộc phiên bản bài viết đó.
 
 Giao dịch chỉ cập nhật các trường người dùng sửa. Nếu cùng một trường đã đổi ở tab khác, hộp thoại báo xung đột để người dùng kiểm tra nội dung mới. Thử lại với giá trị đã được lưu xác nhận kết quả mà không ghi lần hai. [Kiểm thử Firestore Rules](../evidence/web-v1-profile-rules-20261203T045255418Z/emulator.log)
+
+## Điều hướng Web V1
+
+Màn đăng nhập fixture giữ phần đường dẫn sau `#` trong URL. Khi đăng nhập thành công, shell mở đường dẫn nội bộ và chuyển việc đọc Trip hoặc lịch trình VIEW cho repository theo membership hiện tại. Tải lại trang vẫn yêu cầu đăng nhập và chỉ khôi phục URL. Sign-out thay địa chỉ hiện tại bằng trang gốc; lần vào phiên tiếp theo từ trang gốc bắt đầu ở Today.
+
+Trong phiên đang mở, Back và Forward giữa các tab giữ nháp lịch trình. **All trips** hỏi xác nhận khi còn thay đổi. Đường dẫn nội bộ không tồn tại có **Back to Today**. Fragment có host hoặc scheme ngoài site được bỏ qua. [Kiểm thử Chromium](../evidence/web-v1-navigation-20261203T050633051Z/receipt.json)

@@ -1,10 +1,11 @@
-param([switch]$WebV1,[switch]$Singapore)
+param([switch]$WebV1,[switch]$Singapore,[switch]$Visual)
 . "$PSScriptRoot/common.ps1"
 Assert-NoCredentialEnv
 Assert-ToolVersions (Require-Locks)
 Require-LoopbackPortsFree -Ports @(8080,9099,4000,4400,4500,7358)
 if (Test-Path -LiteralPath $InteractiveMarker) { throw 'Stop the interactive demo before running B17 verification.' }
 if ($Singapore -and -not $WebV1) { throw '-Singapore requires -WebV1.' }
+if ($Visual -and -not $WebV1) { throw '-Visual requires -WebV1.' }
 if ($Singapore -and -not (Test-Path -LiteralPath (Join-Path $Root 'data/staged/web-v1/current.json'))) {
     throw 'Stage the reviewed Web V1 Singapore catalog before running this check.'
 }
@@ -57,6 +58,7 @@ try {
     Push-Location (Join-Path $Root 'firebase')
     try {
         $browserCommand = if ($WebV1) { 'node tests/browser/accounts.mjs --web-v1' } else { 'node tests/browser/accounts.mjs' }
+        if ($Visual) { $browserCommand += ' --visual' }
         Invoke-Checked (Firebase-Cli) @('emulators:exec','--only','auth,firestore','--project',$DemoProject,
             '--config','firebase.json','--non-interactive',$browserCommand)
     } finally { Pop-Location }

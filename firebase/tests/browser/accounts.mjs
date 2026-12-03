@@ -81,6 +81,7 @@ async function switchAccount() {
 const ownerTrip = 'B17 private owner itinerary';
 const ownerDraft = 'B17 unsaved owner activity';
 const webV1 = process.argv.includes('--web-v1');
+const visual = process.argv.includes('--visual');
 const singapore = process.env.TRIPMATE_CATALOG === 'SingaporeWebV1';
 const placeName = singapore ? 'National Gallery Singapore' : 'Amber Quay';
 const secondPlace = singapore ? 'ArtScience Museum' : 'Lantern Court';
@@ -123,6 +124,45 @@ async function captureAt(name, label, width, height) {
   assert.ok(await page.evaluate(({width,height}) => innerWidth === width && innerHeight === height &&
     document.documentElement.scrollWidth <= innerWidth, {width,height}));
   await page.screenshot({path:join(evidence,`${name}-${width}.png`)});
+}
+
+async function checkControlBounds(label, width, height) {
+  const options = {name:label,exact:exact(label)};
+  const control = page.getByRole('button',options).or(page.getByRole('tab',options)).first();
+  await control.scrollIntoViewIfNeeded({timeout:12000});
+  const bounds = await control.boundingBox();
+  assert.ok(bounds && bounds.width > 0 && bounds.height > 0 &&
+    bounds.x >= -1 && bounds.x + bounds.width <= width + 1 &&
+    bounds.y >= -1 && bounds.y + bounds.height <= height + 1,
+  `${label} should fit at ${width}×${height}: ${JSON.stringify(bounds)}`);
+}
+
+async function captureSurface(name, anchor, {open, close} = {}) {
+  const initial = page.viewportSize();
+  for (const [width,height] of viewports) {
+    await page.setViewportSize({width,height});
+    await open?.();
+    await checkControlBounds(anchor,width,height);
+    await captureAt(name,anchor,width,height);
+    await close?.();
+  }
+  await page.setViewportSize(initial);
+}
+
+async function verifyGuideLayouts() {
+  const open = () => press('Living Guides');
+  const close = () => press('Close');
+  await press(/^Community(?:$|,)/i);
+  await captureSurface('guide-library','Create or resume guide',{open,close});
+  await captureSurface('guide-detail','Use this guide',{
+    open:async () => { await open(); await press(guideHeading); },
+    close:async () => { await close(); await close(); },
+  });
+  await captureSurface('guide-editor','Review guide',{
+    open:async () => { await open(); await press('Create or resume guide'); },
+    close:async () => { await close(); await close(); },
+  });
+  checks.push('Living Guide library, published detail, and editor fit their primary controls at all eight viewports');
 }
 
 async function verifyLivingGuide() {
@@ -308,6 +348,7 @@ async function verifyLivingGuide() {
 
   await page.goto(home,{waitUntil:'domcontentloaded'});
   await reopenAs('owner','@mira','Mira Vale');
+  if (visual) await verifyGuideLayouts();
   await guideLibrary();
   await press(guideHeading);
   await show(/Living Guide · v2/i);
@@ -526,6 +567,74 @@ async function verifyColdNavigation(privateRoute) {
   checks.push('An unknown local URL offers a route back to Today, and a non-local fragment is ignored');
 }
 
+async function verifyResponsiveSurfaces() {
+  const close = () => press('Close');
+  await page.goto('about:blank');
+  await page.goto(home);
+  await enableSemantics();
+  await captureSurface('onboarding','Fixture owner');
+  await session('owner','@mira','Mira Nguyễn');
+  await close();
+
+  await press(/^Explore(?:$|,)/i);
+  await enter('Search places, guides and posts',placeName);
+  await captureSurface('explore',placeHeading);
+  await captureSurface('place','Unsave',{open:() => press(placeHeading),close});
+  await captureSurface('saved','Open',{open:() => press('Saved'),close});
+  await press(/^Community(?:$|,)/i);
+  await captureSurface('community','Living Guides');
+  await captureSurface('account','Edit profile',{open:() => press('Account'),close});
+  await captureSurface('privacy','Recheck operations and deletions',{
+    open:async () => { await press('Account'); await press('Privacy & Data'); },
+    close:async () => { await close(); await close(); },
+  });
+
+  await press(/^Trips(?:$|,)/i);
+  await captureSurface('trips','New trip');
+  await press(new RegExp(`^${ownerTrip}`,'i'));
+  await captureSurface('sharing','Preview view access',{
+    open:() => press('Share trip'),
+    close:() => press('Close access panel'),
+  });
+  const longTitle = 'Tham quan bảo tàng và đi bộ ven vịnh để ngắm thành phố, ghé thăm không gian nghệ thuật rồi quay lại bến tàu cuối ngày';
+  assert.ok(longTitle.length > 100 && longTitle.length <= 120);
+  const openActivity = async () => {
+    await press('Add activity');
+    await enter('Activity title',longTitle);
+  };
+  await captureSurface('activity-editor','Apply to draft',{open:openActivity,close:() => press('Cancel')});
+  await page.setViewportSize({width:360,height:800});
+  await openActivity();
+  await page.getByRole('textbox',{name:'Activity title',exact:true}).click();
+  await page.setViewportSize({width:360,height:520});
+  await page.waitForFunction(expected => {
+    let input = document.activeElement;
+    while (input?.shadowRoot?.activeElement) input = input.shadowRoot.activeElement;
+    return input?.value === expected;
+  },longTitle);
+  await checkControlBounds('Apply to draft',360,520);
+  await page.screenshot({path:join(evidence,'activity-editor-short-viewport.png')});
+  await press('Cancel');
+  await show('No stops planned');
+  await page.setViewportSize({width:1440,height:900});
+  await openActivity();
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
+  await captureSurface('activity-timeline-long',`Actions for ${longTitle}`);
+  await page.setViewportSize({width:360,height:800});
+  await page.mouse.move(190,675);
+  await page.mouse.wheel(0,480);
+  await press(`Actions for ${longTitle}`);
+  await page.getByRole('menuitem',{name:'Edit activity',exact:true}).waitFor();
+  await page.screenshot({path:join(evidence,'activity-timeline-actions-360.png')});
+  await press('Edit activity');
+  await show('Apply to draft');
+  await press('Cancel');
+  checks.push('Onboarding, Explore, Place, Saved, Community, Account, Privacy, Trips, Sharing, and the activity editor fit controls at eight viewports');
+  checks.push('A long Unicode title stays editable when the viewport shrinks, Cancel preserves the plan, and scrolling reveals working row actions on mobile');
+}
+
 try {
   if (webV1) worker = spawn(process.execPath, ['editor-b06.mjs'], {windowsHide:true,stdio:'ignore'});
   const started = performance.now();
@@ -582,17 +691,20 @@ try {
   await show(/unsaved owner activity/i);
   if (webV1) {
     await press('All trips');
-    await show('New trip');
+    await show('Discard this draft?');
+    await press('Keep editing');
+    await show(/unsaved owner activity/i);
+    await press(/^Explore(?:$|,)/i);
+    await page.waitForURL(url => url.hash === '#/explore');
     await page.goBack({waitUntil:'commit'});
     await show(/unsaved owner activity/i);
     assert.equal(new URL(page.url()).hash, privateRoute);
     await page.goForward({waitUntil:'commit'});
-    await show('New trip');
-    assert.equal(new URL(page.url()).hash,'#/trips');
+    await page.waitForURL(url => url.hash === '#/explore');
     await page.goBack({waitUntil:'commit'});
     await show(/unsaved owner activity/i);
     assert.equal(new URL(page.url()).hash,privateRoute);
-    checks.push('Browser Back and Forward preserve the in-session draft and alternate between the Trip and its list');
+    checks.push('Leaving a draft via All trips asks for confirmation, and browser Back and Forward retain the draft across tabs');
   }
   await press('Account');
   await press('Sign out and switch');
@@ -656,6 +768,7 @@ try {
     await verifyProfileEdit();
     await verifyPrivacyDeletion();
     await verifyColdNavigation(privateRoute);
+    if (visual) await verifyResponsiveSurfaces();
   }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);
