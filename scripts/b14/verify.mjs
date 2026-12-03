@@ -211,6 +211,40 @@ async function verifyWorkflow(page) {
   completed.push('B16 Today reads confirmed trip, responsive widths and offline cold reopen');
 
   await page.setViewportSize({width:1440,height:950});
+  const beforePlanner = (await deviceState(page)).trips[id];
+  const originalStop = beforePlanner.plan.days[0].stops[0];
+  await press(page,'Add activity');
+  await enter(page,'Activity title','Discard this stop');
+  await press(page,'Apply to draft');
+  assert.deepEqual((await deviceState(page)).trips[id],beforePlanner);
+  await press(page,'Cancel draft');
+  await page.getByRole('button',{name:'Cancel draft',exact:true}).waitFor({state:'hidden'});
+  assert.deepEqual((await deviceState(page)).trips[id],beforePlanner);
+  completed.push('Planner Apply and Cancel never change the persisted itinerary');
+
+  await press(page,'Add day');
+  await press(page,'Day 1');
+  await press(page,'Add activity');
+  await enter(page,'Activity title','Lunch break');
+  await press(page,'Apply to draft');
+  await press(page,'Actions for Lunch break');
+  await press(page,'Move up');
+  await press(page,'Save changes');
+  await show(page,/Local revision 4/i);
+  const reordered = (await deviceState(page)).trips[id].plan;
+  assert.deepEqual(reordered.days[0].stops.map(item => item.title),['Lunch break','Gallery visit']);
+  await press(page,'Actions for Gallery visit');
+  await press(page,'Move activity');
+  await press(page,/^Move to/i);
+  await press(page,/^Day 2/i);
+  await press(page,'Move in draft');
+  await press(page,'Save changes');
+  await show(page,/Local revision 5/i);
+  const moved = (await deviceState(page)).trips[id].plan;
+  assert.deepEqual(moved.days[0].stops.map(item => item.title),['Lunch break']);
+  assert.deepEqual(moved.days[1].stops.map(item => [item.id,item.minute]),[[originalStop.id,570]]);
+  completed.push('Planner reorders activities and moves the original activity to a different day without changing ID or flexible time');
+
   await navigate(page,'Explore');
   await enter(page,'Search places and guides','Singapore by the river and bay');
   await press(page,/^Singapore by the river and bay/i);

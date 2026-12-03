@@ -235,26 +235,26 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 
 | ID | Kịch bản | Trạng thái | Phạm vi chứng cứ |
 | --- | --- | --- | --- |
-| E2E-01 | Khởi động web và hoàn thành onboarding. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-01 | Khởi động web và hoàn thành onboarding. | PASS | Chromium Emulator vào shell qua fixture sign-in. Chromium HTTPS kích hoạt workspace local. |
 | E2E-02 | Tìm địa điểm thực trong Explore và mở chi tiết. | PASS | Chromium Singapore tìm National Gallery Singapore và thấy attribution. |
-| E2E-03 | Save địa điểm, reload và kiểm tra Saved. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-03 | Save địa điểm, reload và kiểm tra Saved. | PASS | Chromium Sandbox · bookmark còn sau reload và đăng nhập lại bằng cùng fixture. |
 | E2E-04 | Tạo trip trống, thêm địa điểm và lưu itinerary. | PASS | Chromium HTTPS B16 flow · tạo Trip, thêm địa điểm từ Saved, kiểm tra plan trước/sau Save. |
 | E2E-05 | Tạo trip từ Living Guide. | PASS | Chromium Sandbox · tài khoản thứ hai tạo Trip từ guide v1 và thấy National Gallery Singapore. |
 | E2E-06 | Chỉnh sửa trip vừa tạo, xác nhận guide gốc không thay đổi. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
 | E2E-07 | Chỉnh sửa guide gốc, xác nhận trip đã tạo vẫn độc lập. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
-| E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-09 | Apply to draft rồi Cancel draft, xác nhận persisted revision không đổi. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | PASS | Chromium HTTPS · đổi tiêu đề, lưu 09:30 và đảo thứ tự hai hoạt động trong plan. |
+| E2E-09 | Apply to draft rồi Cancel draft, xác nhận persisted revision không đổi. | PASS | Chromium HTTPS · so sánh record IndexedDB trước Apply, sau Apply và sau Cancel. |
 | E2E-10 | Save changes và kiểm tra dữ liệu sau reload. | PASS | Chromium HTTPS · thời gian sửa trong plan vẫn còn sau mở lại ở revision 3. |
-| E2E-11 | Move activity sang ngày khác. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-11 | Move activity sang ngày khác. | PASS | Chromium HTTPS · đưa hoạt động từ Day 1 sang Day 2, giữ ID và flexible time. |
 | E2E-12 | Today phản ánh đúng committed itinerary. | PASS | Chromium HTTPS · Today đọc Gallery visit với Suggested 09:30 đã lưu. |
 | E2E-13 | Completion state được lưu và khôi phục. | PASS | Chromium Sandbox · mark complete, reload, đọc lại và Undo. |
 | E2E-14 | Đăng xuất owner, đăng nhập member, xác nhận cách ly Trips và Saved. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh Trips và Saved cách ly. |
 | E2E-15 | Đăng nhập lại owner, xác nhận dữ liệu đã commit vẫn tồn tại. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh Trip, bookmark còn khi đăng nhập lại. |
 | E2E-16 | Xác nhận draft và temporary form state không rò rỉ sang account khác. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh draft và giá trị form không hiện ở phiên khác. |
 | E2E-17 | Outsider truy cập private trip bằng URL trực tiếp và bị từ chối. | PASS | B17 Browser và lần chạy Web V1 trước phần guide xác minh member khác bị từ chối ở URL Trip của owner. |
-| E2E-18 | Viewer được xem nhưng không thể sửa bằng UI hoặc data access. | NOT_RUN | B10 có bằng chứng quyền Firestore và Flutter. Cần chạy kịch bản browser hiện hành. |
+| E2E-18 | Viewer được xem nhưng không thể sửa bằng UI hoặc data access. | PASS | Chromium Sandbox · viewer xem projection, không có nút sửa/lưu. B10-R01 xác minh Firestore từ chối quyền ghi của viewer. |
 | E2E-19 | Editor được sửa đúng phạm vi nếu được hỗ trợ. | NOT_APPLICABLE | Master prompt đặt điều kiện hỗ trợ Editor. Hợp đồng hiện hành chỉ cấp VIEW. |
-| E2E-20 | Thu hồi quyền và xác nhận truy cập tiếp theo bị từ chối. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
+| E2E-20 | Thu hồi quyền và xác nhận truy cập tiếp theo bị từ chối. | PASS | Chromium Sandbox · grant cho Theo, revoke, kiểm tra danh sách và URL truy cập trực tiếp. |
 | E2E-21 | Publish guide trong sandbox và kiểm tra khả năng discover từ account khác. | PASS | Chromium Sandbox · owner công bố và member tìm thấy v1. |
 | E2E-22 | Unpublish guide và xác nhận không còn xuất hiện trong public discovery. | PASS | Chromium Sandbox · member không còn thấy guide đã thu hồi. Trip đã copy vẫn còn. |
 | E2E-23 | Offline reopen sau khi đã tải web online. | PASS | Chromium HTTPS · cold reopen sau khi cache online, tắt máy chủ và tắt mạng của context. |
@@ -265,5 +265,5 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | E2E-28 | Browser back/forward, refresh và deep link. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Today đạt 8/8 và đã xem ảnh. Cần hoàn tất matrix màn hình, trạng thái dài, focus và modal. |
 | E2E-30 | Privacy & Data workflow, sử dụng disposable fixtures. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | NOT_RUN | Cần đối chiếu với bản build B15 trong verifier B14 HTTPS. |
+| E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | PASS | Chromium HTTPS · cùng origin, đối chiếu schema 1, revision 2 và receipt trong bản cũ. Schema 2 ở lần ghi kế tiếp giữ edit và receipt. |
 | E2E-32 | Concurrent/stale revision handling nếu shared writes được hỗ trợ. | NOT_APPLICABLE | Biến thể ghi chung. Hiện chỉ owner có quyền ghi. Revision cạnh tranh của cùng owner vẫn được test ở B06 và B09. |

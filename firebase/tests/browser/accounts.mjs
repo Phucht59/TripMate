@@ -234,8 +234,10 @@ async function verifyViewerGrant() {
   await reopenAs('member','@theo','Theo Rowan');
   await press(/^Trips(?:$|,)/i);
   await press('Shared with me');
-  await show('No shared itineraries available');
+  await show(/No shared itineraries available|Shared access unavailable/);
+  assert.equal(await button(new RegExp(`^${destinationName}.*View only`,'i')).count(),0);
   await page.evaluate(fragment => { location.hash = fragment; }, sharedRoute);
+  await show('Shared itinerary');
   await show('Shared access unavailable');
   checks.push('A recipient reads a view-only itinerary and loses list and direct-link access after revoke');
 }
