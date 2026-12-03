@@ -172,6 +172,8 @@ async function verifyLivingGuide() {
   await press(/^OK$/i);
   await press('Create private trip');
   await show(placeMention);
+  const independentTripUrl = page.url();
+  assert.match(new URL(independentTripUrl).hash,/^#\/trips\/[A-Za-z0-9]+$/);
   checks.push('Another member discovers the published guide and copies the exact v1 itinerary');
   await press(`Actions for ${placeName}`);
   await press('Edit activity');
@@ -240,6 +242,15 @@ async function verifyLivingGuide() {
   checks.push('Today renders without document horizontal overflow at all eight Web V1 viewports');
 
   await page.setViewportSize({width:390,height:844});
+  const privateStop = 'Nghỉ cà phê sau bảo tàng';
+  await press('Open Trip Editor');
+  await press('Add activity');
+  await enter('Activity title',privateStop);
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
+  await show(privateStop);
+
   await reopenAs('owner','@mira','Mira Vale');
   await press('Saved');
   await show(placeMention);
@@ -247,6 +258,46 @@ async function verifyLivingGuide() {
   checks.push('Owner bookmark survives a browser reload and a fresh fixture sign-in');
   await guideLibrary();
   await press(guideHeading);
+  await press('Use this guide');
+  await show('Template version v1');
+  await show(placeName);
+  await show(secondPlace);
+  assert.equal(await text(privateStop).count(),0);
+  await page.screenshot({path:join(evidence,'guide-v1-after-copy-edit-390.png')});
+  checks.push('Editing a copied Trip leaves the original v1 guide and both source places unchanged');
+  await press('Close');
+  await press('Edit guide');
+  await page.getByRole('button',{name:'Remove place',exact:true}).first().click({timeout:12000});
+  await press('Remove empty day');
+  await press('Review guide');
+  await show('Review guide v2');
+  await show(secondPlace);
+  assert.equal(await text(placeName).count(),0);
+  await press('Publish guide');
+  await show(/Living Guide · v2/i);
+  await press('Use this guide');
+  await show('Template version v2');
+  await show(secondPlace);
+  assert.equal(await text(placeName).count(),0);
+  await page.screenshot({path:join(evidence,'guide-v2-removed-source-stop-390.png')});
+
+  await page.goto(home,{waitUntil:'domcontentloaded'});
+  await reopenAs('member','@theo','Theo Rowan');
+  await press('Open Trip Editor');
+  assert.equal(page.url(),independentTripUrl);
+  await show(placeMention);
+  await show(privateStop);
+  await show(/09:30/i);
+  await press('Next trip day');
+  await show(new RegExp(secondPlace,'i'));
+  await page.screenshot({path:join(evidence,'guide-copy-unchanged-after-v2-390.png')});
+  checks.push('Publishing guide v2 leaves the existing v1 Trip with both source places and saved personal edits');
+
+  await page.goto(home,{waitUntil:'domcontentloaded'});
+  await reopenAs('owner','@mira','Mira Vale');
+  await guideLibrary();
+  await press(guideHeading);
+  await show(/Living Guide · v2/i);
   await press('Unpublish guide');
   await show('Unpublish this guide?');
   await page.getByRole('alertdialog').getByRole('button',{name:'Unpublish guide',exact:true}).click({timeout:12000});
