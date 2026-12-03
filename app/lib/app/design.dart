@@ -140,27 +140,72 @@ class EditorialPanel extends StatelessWidget {
 }
 
 class TripCover extends StatelessWidget {
-  const TripCover({required this.child, super.key});
+  const TripCover({required this.child, this.imageAsset, super.key});
   final Widget child;
+  final String? imageAsset;
   static const foreground = Color(0xfffff8ed);
 
   @override
-  Widget build(BuildContext context) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(Editorial.large),
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(Editorial.radius),
-      gradient: const LinearGradient(
-        begin: Alignment.bottomLeft,
-        end: Alignment.topRight,
-        colors: [Color(0xff253331), Color(0xff365451), Color(0xff56645a)],
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(Editorial.radius),
+    child: DecoratedBox(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomLeft,
+          end: Alignment.topRight,
+          colors: [Color(0xff253331), Color(0xff365451), Color(0xff56645a)],
+        ),
       ),
-    ),
-    child: IconTheme.merge(
-      data: const IconThemeData(color: foreground),
-      child: DefaultTextStyle.merge(
-        style: const TextStyle(color: foreground),
-        child: child,
+      child: Stack(
+        children: [
+          if (imageAsset case final asset?) ...[
+            Positioned.fill(
+              child: Image.asset(
+                asset,
+                fit: BoxFit.cover,
+                alignment: const Alignment(0, 0.45),
+                excludeFromSemantics: true,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomLeft,
+                    end: Alignment.topRight,
+                    colors: [
+                      Color(0xe6101d1d),
+                      Color(0x8a101d1d),
+                      Color(0x59101d1d),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+          ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: imageAsset == null ? 0 : 202,
+            ),
+            child: SizedBox(
+              width: double.infinity,
+              child: Padding(
+                padding: const EdgeInsets.all(Editorial.large),
+                child: IconTheme.merge(
+                  data: const IconThemeData(color: foreground),
+                  child: Align(
+                    alignment: Alignment.bottomLeft,
+                    child: DefaultTextStyle.merge(
+                      style: const TextStyle(color: foreground),
+                      child: child,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     ),
   );

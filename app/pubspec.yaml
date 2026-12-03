@@ -97,6 +97,7 @@ flutter:
   # see https://flutter.dev/to/font-from-package
   assets:
     - assets/b04/
+    - assets/trips/singapore-cover.jpg
     - assets/fonts/Newsreader-OFL.txt
   fonts:
     - family: Newsreader

@@ -19,7 +19,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       if (candidate.apply(command)) {
         draft = candidate;
         outcome = null;
-        retainLocalDraft();
+        retainWorkspaceDraft();
       } else {
         outcome = 'invalid-edit';
       }
@@ -193,7 +193,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
         draft = null;
         confirmedView = false;
       }
-      if (result.code != 'unknown') retainLocalDraft();
+      if (result.code != 'unknown') retainWorkspaceDraft();
     });
     if (result.code == 'confirmed') {
       ref.read(tripRefreshProvider.notifier).changed();
@@ -210,8 +210,11 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     }
   }
 
-  void retainLocalDraft() {
-    if (!ref.read(localWorkspaceProvider) || pending != null) return;
+  void retainWorkspaceDraft() {
+    final workspace =
+        ref.read(localWorkspaceProvider) ||
+        ref.read(runtimeProvider)?.fixture == true;
+    if (!workspace || pending != null) return;
     final current = draft;
     ref
         .read(pendingEditsProvider.notifier)
@@ -225,7 +228,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     draft = null;
     outcome = null;
     confirmedView = false;
-    retainLocalDraft();
+    retainWorkspaceDraft();
   });
 
   Future<void> reviewDraft() async {
@@ -249,7 +252,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       draft = replacement.changes.isEmpty ? null : replacement;
       outcome = skipped > 0 ? 'some-skipped' : null;
       confirmedView = false;
-      retainLocalDraft();
+      retainWorkspaceDraft();
     });
   }
 
@@ -379,128 +382,157 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     List<TripData> stops,
     bool enabled, {
     required bool titleOnly,
+    required bool timeline,
   }) {
     if (stops.isEmpty) return const StatePanel('No stops planned');
-    final localWorkspace = ref.watch(localWorkspaceProvider);
     Widget tile(int index) {
       final item = stops[index];
       final id = item['id'] as String;
-      return Material(
-        key: ValueKey(id),
-        type: MaterialType.transparency,
-        child: Column(
-          children: [
-            ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 2),
-              leading: localWorkspace
-                  ? Icon(
-                      item['placeId'] == null
-                          ? Icons.circle
-                          : Icons.place_outlined,
-                      color: Editorial.clay,
-                      size: item['placeId'] == null ? 9 : 20,
-                    )
-                  : CircleAvatar(
-                      radius: 15,
-                      backgroundColor: Editorial.tint,
-                      foregroundColor: Editorial.ink,
-                      child: Text('${index + 1}'),
-                    ),
-              title: Text(item['title'] as String),
-              subtitle: Text(itemTiming(item, bucket)),
-              onTap: item['placeId'] == null
-                  ? null
-                  : () => setState(
-                      () => inspectedPlace = item['placeId'] as String,
-                    ),
-              trailing: !enabled
-                  ? null
-                  : titleOnly
-                  ? IconButton(
-                      tooltip: 'Edit title for ${item['title']}',
-                      icon: const Icon(Icons.edit_outlined),
-                      onPressed: () => showItem(
-                        confirmed,
-                        bucket,
-                        item: item,
-                        titleOnly: true,
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
+      final minute = (item['displayMinute'] ?? item['minute']) as int?;
+      final content = Column(
+        children: [
+          ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 2),
+            leading: timeline
+                ? SizedBox(
+                    width: 58,
+                    child: Row(
+                      spacing: 7,
                       children: [
-                        ReorderableDragStartListener(
-                          index: index,
-                          child: Tooltip(
-                            message: 'Drag to reorder',
-                            child: Semantics(
-                              label: 'Drag to reorder',
-                              child: const Padding(
-                                padding: EdgeInsets.all(8),
-                                child: Icon(Icons.drag_indicator),
-                              ),
+                        const Icon(
+                          Icons.circle,
+                          size: 8,
+                          color: Editorial.clay,
+                        ),
+                        if (minute != null) Text(clockLabel(minute)),
+                      ],
+                    ),
+                  )
+                : CircleAvatar(
+                    radius: 15,
+                    backgroundColor: Editorial.tint,
+                    foregroundColor: Editorial.ink,
+                    child: Text('${index + 1}'),
+                  ),
+            title: Text(
+              item['title'] as String,
+              style: timeline
+                  ? const TextStyle(fontWeight: FontWeight.w600)
+                  : null,
+            ),
+            subtitle: Text(itemTiming(item, bucket, showClock: !timeline)),
+            onTap: item['placeId'] == null
+                ? null
+                : () => setState(
+                    () => inspectedPlace = item['placeId'] as String,
+                  ),
+            trailing: !enabled
+                ? null
+                : titleOnly
+                ? IconButton(
+                    tooltip: 'Edit title for ${item['title']}',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: () => showItem(
+                      confirmed,
+                      bucket,
+                      item: item,
+                      titleOnly: true,
+                    ),
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ReorderableDragStartListener(
+                        index: index,
+                        child: Tooltip(
+                          message: 'Drag to reorder',
+                          child: Semantics(
+                            label: 'Drag to reorder',
+                            child: const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Icon(Icons.drag_indicator),
                             ),
                           ),
                         ),
-                        PopupMenuButton<String>(
-                          tooltip: 'Actions for ${item['title']}',
-                          onSelected: (action) {
-                            switch (action) {
-                              case 'edit':
-                                showItem(confirmed, bucket, item: item);
-                              case 'move':
-                                moveItem(confirmed, item, bucket);
-                              case 'remove':
-                                removeItem(confirmed, item);
-                              case 'up':
-                                reorder(
-                                  confirmed,
-                                  bucket,
-                                  stops,
-                                  index,
-                                  index - 1,
-                                );
-                              case 'down':
-                                reorder(
-                                  confirmed,
-                                  bucket,
-                                  stops,
-                                  index,
-                                  index + 1,
-                                );
-                            }
-                          },
-                          itemBuilder: (_) => [
+                      ),
+                      PopupMenuButton<String>(
+                        tooltip: 'Actions for ${item['title']}',
+                        onSelected: (action) {
+                          switch (action) {
+                            case 'edit':
+                              showItem(confirmed, bucket, item: item);
+                            case 'move':
+                              moveItem(confirmed, item, bucket);
+                            case 'remove':
+                              removeItem(confirmed, item);
+                            case 'up':
+                              reorder(
+                                confirmed,
+                                bucket,
+                                stops,
+                                index,
+                                index - 1,
+                              );
+                            case 'down':
+                              reorder(
+                                confirmed,
+                                bucket,
+                                stops,
+                                index,
+                                index + 1,
+                              );
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Edit activity'),
+                          ),
+                          const PopupMenuItem(
+                            value: 'move',
+                            child: Text('Move activity'),
+                          ),
+                          if (index > 0)
                             const PopupMenuItem(
-                              value: 'edit',
-                              child: Text('Edit activity'),
+                              value: 'up',
+                              child: Text('Move up'),
                             ),
+                          if (index + 1 < stops.length)
                             const PopupMenuItem(
-                              value: 'move',
-                              child: Text('Move activity'),
+                              value: 'down',
+                              child: Text('Move down'),
                             ),
-                            if (index > 0)
-                              const PopupMenuItem(
-                                value: 'up',
-                                child: Text('Move up'),
-                              ),
-                            if (index + 1 < stops.length)
-                              const PopupMenuItem(
-                                value: 'down',
-                                child: Text('Move down'),
-                              ),
-                            const PopupMenuItem(
-                              value: 'remove',
-                              child: Text('Remove activity'),
-                            ),
-                          ],
-                        ),
-                      ],
+                          const PopupMenuItem(
+                            value: 'remove',
+                            child: Text('Remove activity'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+          const Divider(height: 1),
+        ],
+      );
+      return Material(
+        key: ValueKey(id),
+        type: MaterialType.transparency,
+        child: timeline
+            ? Stack(
+                children: [
+                  const PositionedDirectional(
+                    start: 5,
+                    top: 0,
+                    bottom: 1,
+                    child: SizedBox(
+                      width: 1,
+                      child: ColoredBox(color: Editorial.line),
                     ),
-            ),
-            const Divider(height: 1),
-          ],
-        ),
+                  ),
+                  content,
+                ],
+              )
+            : content,
       );
     }
 
@@ -522,7 +554,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     );
   }
 
-  String itemTiming(TripData item, String bucket) {
+  String itemTiming(TripData item, String bucket, {required bool showClock}) {
     final mode = item['mode'] as String? ?? 'UNSCHEDULED';
     final progress = switch (item['progress']) {
       'COMPLETED' => 'Completed',
@@ -545,7 +577,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     };
     return [
       ?progress,
-      if (minute != null) clockLabel(minute),
+      if (showClock && minute != null) clockLabel(minute),
       anchor,
       duration == null
           ? 'Duration unknown'
@@ -738,6 +770,10 @@ class _PlanningSavedState extends State<_PlanningSaved> {
               'Saved places',
               style: Theme.of(context).textTheme.titleMedium,
             ),
+          ),
+          TextButton(
+            onPressed: () => openSaved(context, widget.repo),
+            child: const Text('See all'),
           ),
           IconButton(
             tooltip: 'Refresh saved places',

@@ -341,10 +341,14 @@ class FirestoreDiscovery implements DiscoveryRepository {
   Future<ContentPage<ContentCard>> guidePosts({Object? cursor}) =>
       _feed(cursor: cursor, guides: true);
 
+  Future<List<ContentCard>> recentPosts() async =>
+      (await _feed(guides: false, pageSize: 3)).items;
+
   Future<ContentPage<ContentCard>> _feed({
     String? author,
     Object? cursor,
     required bool guides,
+    int pageSize = feedSize,
   }) async {
     final release = _release(await _pointer());
     Query<Data> query = db
@@ -366,13 +370,13 @@ class FirestoreDiscovery implements DiscoveryRepository {
       }
       query = query.startAfterDocument(anchor.document);
     }
-    final snapshot = await query.limit(feedSize).get(server).timeout(deadline);
+    final snapshot = await query.limit(pageSize).get(server).timeout(deadline);
     if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
       throw const StaleFeed();
     }
     return ContentPage(
       snapshot.docs.map((doc) => _card(doc, ContentKind.post)).toList(),
-      cursor: snapshot.docs.length == feedSize
+      cursor: snapshot.docs.length == pageSize
           ? _FeedCursor(release, author, guides, snapshot.docs.last)
           : null,
     );

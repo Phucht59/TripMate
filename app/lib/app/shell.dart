@@ -236,7 +236,9 @@ class _Page extends ConsumerWidget {
       return ExploreScreen(
         repo,
         includeCommunity: !localPwa,
-        searchFocus: workspace ? ref.watch(_exploreSearchFocus) : null,
+        searchFocus: workspace || ref.watch(runtimeProvider)?.fixture == true
+            ? ref.watch(_exploreSearchFocus)
+            : null,
       );
     }
     if (index == 3) return CommunityScreen(repo);
@@ -301,12 +303,86 @@ class _Shell extends ConsumerWidget {
         runtime?.fixture == true && repo != null && onSignOut != null;
     final localPwa = ref.watch(localPwaProvider);
     final workspace = ref.watch(localWorkspaceProvider);
-    final desktopWorkspace = workspace && wide && repo != null;
-    final searchFocus = workspace ? ref.watch(_exploreSearchFocus) : null;
+    final desktopWorkspace =
+        wide && repo != null && (workspace || fixtureAccount);
+    final searchFocus = desktopWorkspace
+        ? ref.watch(_exploreSearchFocus)
+        : null;
     final branch = TodayTabVisibility(
       index == 0,
       child: TripsVisibility(index == 2, child: navigation),
     );
+    final actions = <Widget>[
+      if (fixtureAccount)
+        IconButton(
+          tooltip: 'Account',
+          onPressed: () => openAccount(context, repo, onSignOut!),
+          icon: const Icon(Icons.account_circle_outlined),
+        )
+      else if (onSignOut != null)
+        IconButton(
+          tooltip: 'Privacy & Data',
+          onPressed: () => openPrivacy(context, repo?.profileId),
+          icon: const Icon(Icons.manage_accounts_outlined),
+        ),
+      if (onReconnect != null)
+        IconButton(
+          tooltip: 'Reconnect and verify downloads',
+          onPressed: onReconnect,
+          icon: const Icon(Icons.sync),
+        ),
+      if (onLock != null)
+        IconButton(
+          tooltip: 'Lock downloads',
+          onPressed: onLock,
+          icon: const Icon(Icons.lock_outline),
+        ),
+      if (runtime != null && repo != null)
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(right: 4),
+            child: Tooltip(
+              message: runtime.namespace,
+              child: Text(
+                runtime.fixture ? 'Local demo' : 'Cloud sandbox',
+                style: const TextStyle(color: Editorial.quiet),
+              ),
+            ),
+          ),
+        ),
+      if (localPwa && !desktopWorkspace)
+        Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: Editorial.tint,
+              borderRadius: BorderRadius.circular(Editorial.radius),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: Editorial.small,
+                vertical: 4,
+              ),
+              child: Text(
+                'Local only',
+                style: Theme.of(context).textTheme.labelMedium,
+              ),
+            ),
+          ),
+        ),
+      if (!desktopWorkspace && repo != null && (!localPwa || workspace))
+        IconButton(
+          tooltip: 'Saved',
+          onPressed: () => openSaved(context, repo),
+          icon: const Icon(Icons.bookmark_outline),
+        ),
+      if (onSignOut != null && !fixtureAccount)
+        IconButton(
+          tooltip: 'Sign out',
+          onPressed: onSignOut,
+          icon: const Icon(Icons.logout),
+        ),
+      const SizedBox(width: 8),
+    ];
     return Scaffold(
       appBar: desktopWorkspace
           ? null
@@ -327,77 +403,7 @@ class _Shell extends ConsumerWidget {
                   ),
                 ],
               ),
-              actions: [
-                if (fixtureAccount)
-                  IconButton(
-                    tooltip: 'Account',
-                    onPressed: () => openAccount(context, repo, onSignOut!),
-                    icon: const Icon(Icons.account_circle_outlined),
-                  )
-                else if (onSignOut != null)
-                  IconButton(
-                    tooltip: 'Privacy & Data',
-                    onPressed: () => openPrivacy(context, repo?.profileId),
-                    icon: const Icon(Icons.manage_accounts_outlined),
-                  ),
-                if (onReconnect != null)
-                  IconButton(
-                    tooltip: 'Reconnect and verify downloads',
-                    onPressed: onReconnect,
-                    icon: const Icon(Icons.sync),
-                  ),
-                if (onLock != null)
-                  IconButton(
-                    tooltip: 'Lock downloads',
-                    onPressed: onLock,
-                    icon: const Icon(Icons.lock_outline),
-                  ),
-                if (runtime != null && repo != null)
-                  Center(
-                    child: Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: Tooltip(
-                        message: runtime.namespace,
-                        child: Text(
-                          runtime.fixture ? 'Local demo' : 'Cloud sandbox',
-                          style: const TextStyle(color: Editorial.quiet),
-                        ),
-                      ),
-                    ),
-                  ),
-                if (localPwa)
-                  Center(
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: Editorial.tint,
-                        borderRadius: BorderRadius.circular(Editorial.radius),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: Editorial.small,
-                          vertical: 4,
-                        ),
-                        child: Text(
-                          'Local only',
-                          style: Theme.of(context).textTheme.labelMedium,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (repo != null && (!localPwa || workspace))
-                  IconButton(
-                    tooltip: 'Saved',
-                    onPressed: () => openSaved(context, repo),
-                    icon: const Icon(Icons.bookmark_outline),
-                  ),
-                if (onSignOut != null && !fixtureAccount)
-                  IconButton(
-                    tooltip: 'Sign out',
-                    onPressed: onSignOut,
-                    icon: const Icon(Icons.logout),
-                  ),
-                const SizedBox(width: 8),
-              ],
+              actions: actions,
             ),
       body: SafeArea(
         top: desktopWorkspace,
@@ -405,33 +411,72 @@ class _Shell extends ConsumerWidget {
         child: desktopWorkspace
             ? Row(
                 children: [
-                  _WorkspaceSidebar(index, go, () => openSaved(context, repo)),
+                  _WorkspaceSidebar(
+                    index,
+                    go,
+                    () => openSaved(context, repo),
+                    account: fixtureAccount ? repo.profileId : null,
+                  ),
                   const VerticalDivider(width: 1),
                   Expanded(
                     child: Column(
                       children: [
-                        if (index != 1)
+                        if (index != 1 || fixtureAccount)
                           Material(
                             color: Editorial.white,
-                            child: SizedBox(
+                            child: Container(
                               height: 64,
-                              width: double.infinity,
-                              child: Center(
-                                child: OutlinedButton.icon(
-                                  onPressed: () {
-                                    go(1);
-                                    searchFocus?.requestFocus();
-                                  },
-                                  icon: const Icon(Icons.search, size: 19),
-                                  label: const Padding(
-                                    padding: EdgeInsets.only(right: 72),
-                                    child: Text('Search places and guides'),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Center(
+                                      child: index == 1
+                                          ? null
+                                          : ConstrainedBox(
+                                              constraints: const BoxConstraints(
+                                                maxWidth: 470,
+                                              ),
+                                              child: SizedBox(
+                                                width: double.infinity,
+                                                child: OutlinedButton.icon(
+                                                  style:
+                                                      OutlinedButton.styleFrom(
+                                                        alignment: Alignment
+                                                            .centerLeft,
+                                                        backgroundColor:
+                                                            Editorial.paper,
+                                                        foregroundColor:
+                                                            Editorial.quiet,
+                                                        side: const BorderSide(
+                                                          color: Editorial.line,
+                                                        ),
+                                                      ),
+                                                  onPressed: () {
+                                                    go(1);
+                                                    searchFocus?.requestFocus();
+                                                  },
+                                                  icon: const Icon(
+                                                    Icons.search,
+                                                    size: 19,
+                                                  ),
+                                                  label: const Text(
+                                                    'Search places and guides',
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                    ),
                                   ),
-                                ),
+                                  if (fixtureAccount) ...actions,
+                                ],
                               ),
                             ),
                           ),
-                        if (index != 1) const Divider(height: 1),
+                        if (index != 1 || fixtureAccount)
+                          const Divider(height: 1),
                         Expanded(child: branch),
                       ],
                     ),
@@ -478,10 +523,16 @@ class _Shell extends ConsumerWidget {
 }
 
 class _WorkspaceSidebar extends StatelessWidget {
-  const _WorkspaceSidebar(this.index, this.select, this.openSaved);
+  const _WorkspaceSidebar(
+    this.index,
+    this.select,
+    this.openSaved, {
+    this.account,
+  });
   final int index;
   final ValueChanged<int> select;
   final VoidCallback openSaved;
+  final String? account;
 
   @override
   Widget build(BuildContext context) {
@@ -533,6 +584,7 @@ class _WorkspaceSidebar extends StatelessWidget {
                       title: Text(names[i]),
                       selected: index == i,
                       selectedTileColor: Editorial.tint,
+                      selectedColor: Editorial.clay,
                       onTap: () => select(i),
                     ),
                   const Divider(height: 28),
@@ -544,15 +596,17 @@ class _WorkspaceSidebar extends StatelessWidget {
                 ],
               ),
             ),
-            const ListTile(
+            ListTile(
               leading: Icon(
-                Icons.lock_outline,
+                account == null
+                    ? Icons.lock_outline
+                    : Icons.account_circle_outlined,
                 color: Editorial.quiet,
                 size: 19,
               ),
               title: Text(
-                'Local only',
-                style: TextStyle(color: Editorial.quiet),
+                account == null ? 'Local only' : '@$account',
+                style: const TextStyle(color: Editorial.quiet),
               ),
             ),
           ],

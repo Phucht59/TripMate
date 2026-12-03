@@ -21,9 +21,15 @@ const context = await browser.newContext({viewport:{width:390,height:850}, servi
 const page = await context.newPage();
 const checks = [];
 const timingsMs = {};
+let coverBytes = 0;
 let pageErrors = 0;
 let externalRequests = 0;
 page.on('pageerror', () => { pageErrors++; });
+page.on('response', response => {
+  if (new URL(response.url()).pathname.endsWith('/assets/trips/singapore-cover.jpg') && response.ok()) {
+    coverBytes = Number(response.headers()['content-length'] ?? 0);
+  }
+});
 await context.route('**/*', route => {
   const url = new URL(route.request().url());
   if (!['http:','https:'].includes(url.protocol) || allowed.has(url.origin)) return route.continue();
@@ -84,6 +90,8 @@ const destinationName = singapore ? 'Singapore' : 'Porto Vela';
 const zoneName = singapore ? 'Asia/Singapore' : 'Etc/UTC';
 const guideTitle = 'Web V1 · Coastal walk';
 const guideHeading = /^Web V1 · Coastal walk/i;
+const viewports = [[1920,1080],[1440,900],[1366,768],[1024,768],
+  [768,1024],[430,932],[390,844],[360,800]];
 let worker;
 
 async function guideLibrary() {
@@ -96,6 +104,15 @@ async function reopenAs(role, handle, name) {
   await enableSemantics();
   await session(role, handle, name);
   await press('Close');
+}
+
+async function captureAt(name, label, width, height) {
+  await page.setViewportSize({width,height});
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await show(label);
+  assert.ok(await page.evaluate(({width,height}) => innerWidth === width && innerHeight === height &&
+    document.documentElement.scrollWidth <= innerWidth, {width,height}));
+  await page.screenshot({path:join(evidence,`${name}-${width}.png`)});
 }
 
 async function verifyLivingGuide() {
@@ -146,6 +163,9 @@ async function verifyLivingGuide() {
   await press(destinationName);
   await press(/^Trip timezone/i);
   await press(zoneName);
+  await page.getByRole('switch',{name:/Set trip dates/i}).click({timeout:12000});
+  await press('Choose start date');
+  await press(/^OK$/i);
   await press('Create private trip');
   await show(placeMention);
   checks.push('Another member discovers the published guide and copies the exact v1 itinerary');
@@ -158,20 +178,29 @@ async function verifyLivingGuide() {
   timingsMs.completeAndReadBack = Math.round(performance.now() - progressStarted);
   await reopenAs('member','@theo','Theo Rowan');
   await show(placeCompleted);
+  await press('Open Trip Editor');
+  await show('1 of 1 completed');
+  for (const [width,height] of viewports) {
+    await captureAt('trip-workspace','1 of 1 completed',width,height);
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await show('Travel Stories');
+  await show(guideHeading);
+  await button(guideTitle).click({timeout:12000});
+  await show('Use this guide');
+  await press('Close');
+  if (singapore) assert.ok(coverBytes > 0 && coverBytes < 180_000);
+  checks.push('Trip workspace reflects confirmed progress, renders at eight widths, and opens a published guide from the stories column');
+  await page.setViewportSize({width:390,height:844});
+  await press(/^Today(?:$|,)/i);
   await press(placeCompleted);
   await press('Undo progress');
   await show('Activity progress saved.');
   await show(placeHeading);
   checks.push('Today commits activity progress, restores it after reload, and undoes it');
 
-  for (const [width,height] of [[1920,1080],[1440,900],[1366,768],[1024,768],
-    [768,1024],[430,932],[390,844],[360,800]]) {
-    await page.setViewportSize({width,height});
-    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-    await show(/^Today/i);
-    assert.ok(await page.evaluate(({width,height}) => innerWidth === width && innerHeight === height &&
-      document.documentElement.scrollWidth <= innerWidth, {width,height}));
-    await page.screenshot({path:join(evidence,`today-${width}.png`)});
+  for (const [width,height] of viewports) {
+    await captureAt('today',/^Today/i,width,height);
   }
   checks.push('Today renders without document horizontal overflow at all eight Web V1 viewports');
 
@@ -296,6 +325,14 @@ try {
   await enter('Activity title',ownerDraft);
   await press('Apply to draft');
   await show(/unsaved owner activity/i);
+  if (webV1) {
+    await page.evaluate(() => { location.hash = '/trips'; });
+    await show('New trip');
+    await page.goBack({waitUntil:'commit'});
+    await show(/unsaved owner activity/i);
+    assert.equal(new URL(page.url()).hash, privateRoute);
+    checks.push('Browser Back restores the unapplied editor draft within the same account session');
+  }
   await press('Account');
   await press('Sign out and switch');
   await press('Cancel');
@@ -360,7 +397,7 @@ try {
   assert.equal(externalRequests,0);
   const result = {result:'PASS', commit:process.env.TRIPMATE_B17_COMMIT,
     dirty:process.env.TRIPMATE_B17_DIRTY ? process.env.TRIPMATE_B17_DIRTY === 'True' : null,
-    mode:'LOCAL_FIXTURE', catalog:process.env.TRIPMATE_CATALOG, checks, pageErrors, externalRequests, startupMs, timingsMs};
+    mode:'LOCAL_FIXTURE', catalog:process.env.TRIPMATE_CATALOG, checks, pageErrors, externalRequests, startupMs, timingsMs, coverBytes};
   await writeFile(join(evidence,'receipt.json'), JSON.stringify(result,null,2)+'\n');
   console.log(JSON.stringify(result));
 } catch (error) {

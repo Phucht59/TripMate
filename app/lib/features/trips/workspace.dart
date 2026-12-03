@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/design.dart';
 import '../../app/runtime.dart';
 import '../discovery/repository.dart';
+import '../discovery/screens.dart' show openContent, openSaved;
 import '../discovery/views.dart';
 import '../offline/service.dart' show DownloadState;
 import '../offline/status.dart';
@@ -24,6 +26,7 @@ import 'repository.dart';
 import 'sync.dart';
 
 part 'workspace_editor.dart';
+part 'workspace_presentation.dart';
 
 class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen(this.repo, {super.key});
@@ -297,9 +300,12 @@ class _TripDetailState extends ConsumerState<TripDetail>
   Widget build(BuildContext context) {
     final prepared = ref.watch(preparedAccessProvider);
     final offline = prepared?.offline == true;
-    final fixture = ref.watch(runtimeProvider)?.fixture ?? true;
+    final runtime = ref.watch(runtimeProvider);
+    final fixture = runtime?.fixture ?? true;
     final localPwa = ref.watch(localPwaProvider);
     final localWorkspace = ref.watch(localWorkspaceProvider);
+    final fixtureWeb = kIsWeb && runtime?.fixture == true && !offline;
+    final editorialWorkspace = localWorkspace || fixtureWeb;
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
@@ -307,7 +313,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
       ref.listen(tripRefreshProvider, (_, _) => refresh());
     }
     return PageFrame(
-      maxWidth: 1400,
+      maxWidth: fixtureWeb ? 1540 : 1400,
       children: [
         Align(
           alignment: Alignment.centerLeft,
@@ -335,8 +341,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
           final planning = ref.watch(tripEditsProvider) != null;
           final titleOnly =
               localPwa && !localWorkspace ||
-              ref.watch(runtimeProvider)?.environment ==
-                  RuntimeEnvironment.cloudSandbox;
+              runtime?.environment == RuntimeEnvironment.cloudSandbox;
           final canEdit =
               planning && !confirmed.trip.closed && pending == null && !saving;
           final canPlan = canEdit && !titleOnly;
@@ -376,7 +381,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     child: Text(
                       header.title,
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: localWorkspace ? TripCover.foreground : null,
+                        color: editorialWorkspace ? TripCover.foreground : null,
                       ),
                     ),
                   ),
@@ -389,7 +394,8 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       tooltip: 'Share trip',
                       onPressed: () =>
                           openShareAccess(context, sharing, confirmed.trip.id),
-                      icon: const Icon(Icons.person_add_alt),
+                      color: editorialWorkspace ? TripCover.foreground : null,
+                      icon: const Icon(Icons.share_outlined),
                     ),
                   if (!offline &&
                       (!localPwa || localWorkspace) &&
@@ -398,7 +404,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       (!header.closed || fixture && !localPwa))
                     PopupMenuButton<bool>(
                       tooltip: 'Trip actions',
-                      iconColor: localWorkspace ? TripCover.foreground : null,
+                      iconColor: editorialWorkspace
+                          ? TripCover.foreground
+                          : null,
                       onSelected: (remove) => lifecycle(header, remove: remove),
                       itemBuilder: (_) => [
                         if (!header.closed)
@@ -423,7 +431,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   _TripDatum(
                     Icons.place_outlined,
                     header.destination,
-                    cover: localWorkspace,
+                    cover: editorialWorkspace,
                   ),
                   _TripDatum(
                     Icons.calendar_today_outlined,
@@ -432,12 +440,12 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         : first == last
                         ? dateLabel(context, first)
                         : '${dateLabel(context, first)} – ${dateLabel(context, last!)}',
-                    cover: localWorkspace,
+                    cover: editorialWorkspace,
                   ),
                   _TripDatum(
                     Icons.schedule,
                     header.zone,
-                    cover: localWorkspace,
+                    cover: editorialWorkspace,
                   ),
                   _TripDatum(
                     header.closed ? Icons.lock_outline : Icons.person_outline,
@@ -446,16 +454,25 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         : localPwa
                         ? 'On this device'
                         : 'Private trip',
-                    cover: localWorkspace,
+                    cover: editorialWorkspace,
                   ),
+                  if (editorialWorkspace) _TripProgress(confirmed),
                 ],
               ),
             ],
           );
-          return Column(
+          final workspace = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (localWorkspace) TripCover(child: heading) else heading,
+              if (editorialWorkspace)
+                TripCover(
+                  imageAsset: header.data['destinationId'] == 'singapore'
+                      ? 'assets/trips/singapore-cover.jpg'
+                      : null,
+                  child: heading,
+                )
+              else
+                heading,
               if (header.origin case final source?) ...[
                 const SizedBox(height: 10),
                 Text(
@@ -522,14 +539,22 @@ class _TripDetailState extends ConsumerState<TripDetail>
               const Divider(height: 34),
               LayoutBuilder(
                 builder: (_, size) {
-                  final sideDays = localWorkspace && size.maxWidth >= 930;
+                  final sideDays = editorialWorkspace && size.maxWidth >= 898;
                   final dayActions = <Widget>[
                     for (final (index, _) in plan.days.indexed)
-                      ChoiceChip(
-                        label: Text('Day ${index + 1}'),
-                        selected: active == index,
-                        onSelected: (_) => choose(index),
-                      ),
+                      if (sideDays)
+                        _TripDayButton(
+                          label: 'Day ${index + 1}',
+                          date: plan.dateAt(index),
+                          selected: active == index,
+                          onSelect: () => choose(index),
+                        )
+                      else
+                        ChoiceChip(
+                          label: Text('Day ${index + 1}'),
+                          selected: active == index,
+                          onSelected: (_) => choose(index),
+                        ),
                     if ((planning && !titleOnly) || plan.unscheduled.isNotEmpty)
                       ChoiceChip(
                         label: const Text('Unscheduled'),
@@ -560,20 +585,47 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       ),
                       const SizedBox(height: 10),
                       if (!sideDays)
-                        if (localWorkspace)
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(spacing: 8, children: dayActions),
-                          )
-                        else
-                          Wrap(spacing: 8, runSpacing: 4, children: dayActions),
+                        editorialWorkspace
+                            ? SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(spacing: 8, children: dayActions),
+                              )
+                            : Wrap(
+                                spacing: 8,
+                                runSpacing: 4,
+                                children: dayActions,
+                              ),
                       const SizedBox(height: 14),
-                      Text(
-                        active < 0
-                            ? 'Unscheduled activities'
-                            : 'Day ${active + 1} · ${day!['label']}',
-                        key: ValueKey(bucket),
-                        style: Theme.of(context).textTheme.titleLarge,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              active < 0
+                                  ? 'Unscheduled activities'
+                                  : 'Day ${active + 1} · ${day!['label']}',
+                              key: ValueKey(bucket),
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          ),
+                          if (editorialWorkspace &&
+                              active >= 0 &&
+                              plan.days.length > 1) ...[
+                            IconButton(
+                              tooltip: 'Previous trip day',
+                              icon: const Icon(Icons.chevron_left),
+                              onPressed: active == 0
+                                  ? null
+                                  : () => choose(active - 1),
+                            ),
+                            IconButton(
+                              tooltip: 'Next trip day',
+                              icon: const Icon(Icons.chevron_right),
+                              onPressed: active + 1 == plan.days.length
+                                  ? null
+                                  : () => choose(active + 1),
+                            ),
+                          ],
+                        ],
                       ),
                       if (date != null) Text(dateLabel(context, date)),
                       const SizedBox(height: 8),
@@ -601,6 +653,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                               ? canEdit && active >= 0 && draft == null
                               : canEdit,
                           titleOnly: titleOnly,
+                          timeline: editorialWorkspace,
                         ),
                       if (canPlan) ...[
                         const SizedBox(height: 10),
@@ -688,7 +741,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         Expanded(child: agenda),
                         const SizedBox(width: 28),
                         SizedBox(
-                          width: localWorkspace ? 292 : 330,
+                          width: editorialWorkspace ? 268 : 330,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -718,6 +771,20 @@ class _TripDetailState extends ConsumerState<TripDetail>
                 },
               ),
             ],
+          );
+          if (!fixtureWeb || discovery is! FirestoreDiscovery) return workspace;
+          return LayoutBuilder(
+            builder: (_, constraints) {
+              if (constraints.maxWidth < 1160) return workspace;
+              return Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: workspace),
+                  const SizedBox(width: 24),
+                  SizedBox(width: 258, child: _WorkspaceStories(discovery)),
+                ],
+              );
+            },
           );
         }),
       ],
