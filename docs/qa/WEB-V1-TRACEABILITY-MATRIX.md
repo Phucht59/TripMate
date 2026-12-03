@@ -20,9 +20,9 @@ Mã nguồn/contract chính: `app/lib/main.dart`, `app/lib/app/shell.dart`, `app
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-APP-01 | Khởi động ứng dụng. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-01 | Khởi động ứng dụng. | PASS | Chromium Singapore · từ khởi động đến sign-in, sau đó mở shell. |
 | UC-APP-02 | Start planning. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-APP-03 | Điều hướng giữa các module. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-APP-03 | Điều hướng giữa các module. | PASS | Chromium Sandbox và HTTPS · chuyển Today, Explore, Trips và Community trong hai hành trình. |
 | UC-APP-04 | Khôi phục trạng thái phiên. | NOT_RUN | Fixture yêu cầu đăng nhập lại sau reload, cần chốt đối với yêu cầu khôi phục phiên. |
 | UC-APP-05 | Hiển thị trạng thái kết nối. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-APP-06 | Xử lý route không hợp lệ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
@@ -50,17 +50,17 @@ Mã nguồn/contract chính: `features/discovery/explore.dart, B11`.
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-EXP-01 | Xem danh sách địa điểm. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-EXP-02 | Tìm kiếm theo từ khóa. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-01 | Xem danh sách địa điểm. | PASS | Chromium HTTPS và B11-W01 · danh sách Singapore. |
+| UC-EXP-02 | Tìm kiếm theo từ khóa. | PASS | Chromium Sandbox và HTTPS · tìm National Gallery Singapore. |
 | UC-EXP-03 | Tìm kiếm theo tên, địa chỉ hoặc alias. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-EXP-04 | Lọc theo danh mục. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-EXP-05 | Lọc theo quốc gia/thành phố trong phạm vi dataset. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-EXP-06 | Xem chi tiết địa điểm. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-06 | Xem chi tiết địa điểm. | PASS | Chromium Sandbox và HTTPS · detail National Gallery có provenance và địa chỉ lịch sử. |
 | UC-EXP-07 | Lưu địa điểm. | PASS | B16 Flutter · typed bookmark |
 | UC-EXP-08 | Bỏ lưu địa điểm. | PASS | B16 Flutter · typed bookmark |
-| UC-EXP-09 | Thêm địa điểm vào chuyến đi. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-09 | Thêm địa điểm vào chuyến đi. | PASS | Chromium HTTPS · place từ Saved vào Trip rồi commit. |
 | UC-EXP-10 | Khám phá các địa điểm liên quan nếu có cơ sở dữ liệu phù hợp. | NOT_RUN | Cần tiêu chí liên quan dựa trên dữ liệu đủ chất lượng. |
-| UC-EXP-11 | Xử lý tìm kiếm không có kết quả. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-EXP-11 | Xử lý tìm kiếm không có kết quả. | PASS | Chromium HTTPS · search không khớp có empty state và không tạo Trip. |
 
 ### Saved
 
@@ -72,8 +72,8 @@ Mã nguồn/contract chính: `features/discovery/details.dart`, `features/discov
 | UC-SAV-02 | Lưu địa điểm từ Explore. | PASS | B17 Browser · Save từ Place detail |
 | UC-SAV-03 | Bỏ lưu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-SAV-04 | Tìm kiếm/lọc trong Saved. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-SAV-05 | Xem lại place detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-SAV-06 | Thêm địa điểm đã lưu vào chuyến đi. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SAV-05 | Xem lại place detail. | PASS | Chromium HTTPS · mở detail từ Saved. |
+| UC-SAV-06 | Thêm địa điểm đã lưu vào chuyến đi. | PASS | Chromium HTTPS · thêm place từ Saved và xác minh place ID ở plan. |
 | UC-SAV-07 | Khôi phục Saved sau reload. | PASS | B17 Browser · bookmark còn khi đăng nhập lại |
 | UC-SAV-08 | Cách ly Saved giữa các account. | PASS | B17 Browser · member không thấy bookmark owner |
 
@@ -106,15 +106,15 @@ Mã nguồn/contract chính: `features/trips/workspace.dart, firebase/project-b0
 | --- | --- | --- | --- |
 | UC-TRP-01 | Tạo chuyến đi trống. | PASS | B17 Browser · tạo chuyến riêng |
 | UC-TRP-02 | Tạo chuyến đi từ guide. | PASS | WEB-GDE-01 · copy guide đã publish |
-| UC-TRP-03 | Xem danh sách chuyến. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-03 | Xem danh sách chuyến. | PASS | Chromium Sandbox · mở danh sách Trips, phân biệt Trip của owner và member. |
 | UC-TRP-04 | Xem chi tiết chuyến. | PASS | B17 Browser · mở Trip của owner |
 | UC-TRP-05 | Chỉnh sửa thông tin chuyến. | NOT_RUN | B06 có sửa tên. Cần kiểm thử và chốt các trường metadata còn lại. |
 | UC-TRP-06 | Chỉnh sửa ngày bắt đầu/kết thúc. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TRP-07 | Thêm ngày vào lịch trình. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TRP-08 | Thêm activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TRP-09 | Chỉnh sửa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TRP-10 | Di chuyển activity sang ngày khác. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-TRP-11 | Sắp xếp activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TRP-07 | Thêm ngày vào lịch trình. | PASS | Chromium HTTPS · thêm Day 2 và xác minh trong plan đã lưu. |
+| UC-TRP-08 | Thêm activity. | PASS | Chromium HTTPS · tạo activity thủ công và từ catalog. |
+| UC-TRP-09 | Chỉnh sửa activity. | PASS | Chromium HTTPS · đổi tiêu đề và flexible time. |
+| UC-TRP-10 | Di chuyển activity sang ngày khác. | PASS | Chromium HTTPS · move sang Day 2 giữ ID. |
+| UC-TRP-11 | Sắp xếp activity. | PASS | Chromium HTTPS · đổi thứ tự hai hoạt động đã lưu. |
 | UC-TRP-12 | Xóa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TRP-13 | Duplicate trip nếu phù hợp domain model. | NOT_RUN | Chưa có clone Trip độc lập, guide copy đã có hợp đồng riêng. |
 | UC-TRP-14 | Archive trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
@@ -129,22 +129,22 @@ Mã nguồn/contract chính: `features/trips/workspace_editor.dart, firebase/pla
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-ITN-01 | Xem itinerary theo ngày. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-02 | Tạo activity thủ công. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-03 | Tạo activity từ place. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-04 | Chỉnh sửa activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-05 | Chọn ngày. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-06 | Chọn giờ hoặc flexible time. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-07 | Thay đổi thứ tự. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-08 | Move activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-01 | Xem itinerary theo ngày. | PASS | Chromium HTTPS · xem kế hoạch và các ngày, kể cả sau khi tắt server. |
+| UC-ITN-02 | Tạo activity thủ công. | PASS | Chromium HTTPS · thêm Lunch break bằng editor. |
+| UC-ITN-03 | Tạo activity từ place. | PASS | Chromium HTTPS · tạo activity tham chiếu stb-1001. |
+| UC-ITN-04 | Chỉnh sửa activity. | PASS | Chromium HTTPS · đổi tiêu đề và flexible time. |
+| UC-ITN-05 | Chọn ngày. | PASS | Chromium HTTPS · chọn Day 1/2 và chuyển bucket. |
+| UC-ITN-06 | Chọn giờ hoặc flexible time. | PASS | Chromium HTTPS · flexible local 09:30 được lưu và hiện trong Today. |
+| UC-ITN-07 | Thay đổi thứ tự. | PASS | Chromium HTTPS · Move up đổi thứ tự trong plan. |
+| UC-ITN-08 | Move activity. | PASS | Chromium HTTPS · chuyển Day 1 sang Day 2, giữ ID và flexible time. |
 | UC-ITN-09 | Delete activity. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-ITN-10 | Apply to draft. | PASS | B17 Browser · Apply thay đổi draft |
-| UC-ITN-11 | Save changes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-11 | Save changes. | PASS | Chromium HTTPS · Save changes cập nhật revision đã xác nhận. |
 | UC-ITN-12 | Cancel draft. | PASS | B06 Flutter · Cancel bỏ draft |
 | UC-ITN-13 | Xử lý unsaved changes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-ITN-14 | Validate itinerary. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-ITN-15 | Xử lý save failure. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-ITN-16 | Khôi phục lịch trình đã commit. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-ITN-16 | Khôi phục lịch trình đã commit. | PASS | Chromium HTTPS · mở lại thấy revision và activity đã commit. |
 
 ### Today
 
@@ -155,13 +155,13 @@ Mã nguồn/contract chính: `features/today/screen.dart, travel_day.dart`.
 | UC-TDY-01 | Chọn active trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TDY-02 | Xem hoạt động trong ngày. | PASS | B07-W01 · empty, upcoming, undated, elapsed và closed |
 | UC-TDY-03 | Xem hoạt động tiếp theo. | PASS | B07-U03 · thứ tự hoạt động theo giờ |
-| UC-TDY-04 | Xem activity detail. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-04 | Xem activity detail. | PASS | Chromium Sandbox · mở chi tiết activity rồi Mark complete. |
 | UC-TDY-05 | Đánh dấu completed. | PASS | Chromium · commit và đọc lại sau reload |
 | UC-TDY-06 | Đánh dấu skipped nếu được hỗ trợ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-TDY-07 | Hoàn tác trạng thái. | PASS | Chromium · Undo nhận receipt ở revision kế tiếp |
-| UC-TDY-08 | Chuyển sang ngày khác. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-08 | Chuyển sang ngày khác. | PASS | Chromium HTTPS · Today mở đúng ngày đã chọn trong Trips. |
 | UC-TDY-09 | Xử lý ngày không có activity. | PASS | B07-W01 · không có hoạt động |
-| UC-TDY-10 | Khôi phục trạng thái sau reload/offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-TDY-10 | Khôi phục trạng thái sau reload/offline. | PASS | Chromium Sandbox kiểm tra reload của completion. Chromium HTTPS kiểm tra plan đã lưu khi offline. |
 
 ### Community
 
@@ -186,16 +186,16 @@ Mã nguồn/contract chính: `features/sharing, firebase/share-b10.mjs`.
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-SHR-01 | Share trip. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-01 | Share trip. | PASS | Chromium Sandbox · preview đúng người nhận, xác nhận VIEW. |
 | UC-SHR-02 | Share guide. | NOT_RUN | Guide đã công bố theo audience sandbox. Chưa có share riêng theo grant. |
 | UC-SHR-03 | Cấp viewer access. | PASS | B10 Emulator · VIEW |
 | UC-SHR-04 | Cấp editor access nếu supported. | NOT_APPLICABLE | Biến thể có điều kiện. Hiện chỉ VIEW, không cấp quyền ghi Editor. |
-| UC-SHR-05 | Xem danh sách thành viên. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-05 | Xem danh sách thành viên. | PASS | Chromium Sandbox · bảng quyền hiển thị grant và có nút Revoke. |
 | UC-SHR-06 | Thay đổi quyền thành viên. | NOT_RUN | VIEW được cấp/thu hồi. Chuyển giữa vai trò ghi chưa có. |
 | UC-SHR-07 | Thu hồi quyền. | PASS | B10 Emulator · revoke |
-| UC-SHR-08 | Truy cập tài nguyên qua link. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-08 | Truy cập tài nguyên qua link. | PASS | Chromium Sandbox · mở route Shared itinerary từ index và thử URL sau revoke. |
 | UC-SHR-09 | Từ chối unauthorized access. | PASS | B10 Emulator · chỉ owner hoặc viewer đủ quyền |
-| UC-SHR-10 | Xử lý link không còn hợp lệ. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-SHR-10 | Xử lý link không còn hợp lệ. | PASS | Chromium Sandbox · URL sau revoke hiển thị Shared access unavailable. |
 | UC-SHR-11 | Xử lý resource đã bị xóa hoặc unpublish. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-SHR-12 | Xử lý concurrent edits hoặc stale revision. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 
@@ -205,8 +205,8 @@ Mã nguồn/contract chính: `features/privacy, firebase/privacy-b12.mjs`.
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-PVD-01 | Xem thông tin lưu trữ dữ liệu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-PVD-02 | Xem trạng thái local/cloud/sandbox. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-PVD-01 | Xem thông tin lưu trữ dữ liệu. | PASS | Chromium Sandbox · Privacy & Data mở báo cáo bằng đúng phiên owner. |
+| UC-PVD-02 | Xem trạng thái local/cloud/sandbox. | PASS | Chromium Sandbox · Privacy & Data hiển thị Local demo account. |
 | UC-PVD-03 | Export dữ liệu cá nhân nếu phù hợp scope. | NOT_RUN | Chuẩn export cá nhân từ UI chưa được duyệt. |
 | UC-PVD-04 | Import/restore dữ liệu theo format được validate nếu triển khai backup. | NOT_RUN | Restore người dùng từ file chưa được triển khai. |
 | UC-PVD-05 | Xóa dữ liệu cục bộ có confirmation. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
@@ -220,14 +220,14 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 
 | ID | Nghiệp vụ | Trạng thái | Chứng cứ hoặc phần còn thiếu |
 | --- | --- | --- | --- |
-| UC-OFF-01 | Mở web đã được cache khi mất kết nối. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-OFF-02 | Đọc dữ liệu local offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-OFF-03 | Chỉnh sửa dữ liệu local offline. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-OFF-04 | Reload và khôi phục dữ liệu đã lưu. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-OFF-05 | Reconnect. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-01 | Mở web đã được cache khi mất kết nối. | PASS | Chromium HTTPS · warm offline cold reopen khi máy chủ ngừng. |
+| UC-OFF-02 | Đọc dữ liệu local offline. | PASS | Chromium HTTPS · đọc địa chỉ đủ quyền và activity offline. |
+| UC-OFF-03 | Chỉnh sửa dữ liệu local offline. | PASS | Chromium HTTPS · lưu chỉnh sửa IndexedDB khi offline. |
+| UC-OFF-04 | Reload và khôi phục dữ liệu đã lưu. | PASS | Chromium HTTPS · dữ liệu và revision còn sau đóng profile và mở lại. |
+| UC-OFF-05 | Reconnect. | PASS | Chromium HTTPS · reconnect giữ revision và authority local. |
 | UC-OFF-06 | Xử lý dữ liệu chưa đồng bộ nếu có sync. | NOT_RUN | Chưa có cơ chế hòa giải ghi offline giữa các authority. |
 | UC-OFF-07 | Xử lý duplicate writes. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
-| UC-OFF-08 | Xử lý schema migration. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
+| UC-OFF-08 | Xử lý schema migration. | PASS | Chromium HTTPS · migrate B15 schema 1 sang schema 2 sau lần ghi tiếp theo. |
 | UC-OFF-09 | Xử lý persistence failure. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 | UC-OFF-10 | Phân biệt các workspace và account. | NOT_RUN | Cần bằng chứng đúng kịch bản và điều kiện. |
 

@@ -2,6 +2,8 @@
 
 Ngày 03/12/2026, branch `codex/tripmate-web-v1`, xuất phát từ B17 `b3ef531`. Runtime Web đã kiểm thử ở `e4155de`. Thay đổi sau commit đó mở rộng bộ kiểm thử và cập nhật hồ sơ nghiệm thu. **Web Acceptance Gate · FAIL.** Bản build local chạy được và các luồng đã xác minh có thể review. [PRD và 12 module](../product/WEB-V1-PRD.md) · [Hành trình và tiêu chí](../product/WEB-V1-WORKFLOWS.md) · [133 use case và 32 E2E](../qa/WEB-V1-TRACEABILITY-MATRIX.md)
 
+Bảng nghiệm thu ghi 81 use case PASS, 51 NOT_RUN và 1 NOT_APPLICABLE. Browser E2E có 22 PASS, 8 NOT_RUN và 2 NOT_APPLICABLE. Receipt Chromium tính số nhóm kiểm tra đã chạy, có nhóm kiểm tra nhiều E2E cùng lúc.
+
 ## Mở bản local
 
 Tại PowerShell trên laptop, sau khi có toolchain theo khóa repo và projection B11 đã tải:
