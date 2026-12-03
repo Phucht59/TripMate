@@ -22,3 +22,9 @@
 ## Tài sản
 
 `app/assets/trips/singapore-cover.jpg` là ảnh bìa điểm đến và được đóng gói cùng app. Ảnh không nằm trong dataset STB, do đó không mở rộng quyền ảnh Place, prepared snapshot hay Viewer projection. Nguồn do Mustang Joe chụp ngày 01/11/2024, Wikimedia Commons đã xác minh Flickr CC0. TripMate thu nhỏ và nén lại ảnh. [Ảnh gốc và thông tin cấp phép](https://commons.wikimedia.org/wiki/File:Gardens_by_the_Bay,_Singapore_(54150067279).jpg) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+
+## Bằng chứng ngày 03/12/2026
+
+- Chromium dùng release `5aa61b8` và catalog Singapore. 16 nhóm kiểm tra đạt, gồm sửa flexible time thành 09:30, đổi Day 1/Day 2, giữ nháp khi Back trong cùng phiên, xác nhận 1/2 hoạt động đã hoàn thành và mở guide từ cột Travel Stories. Trip và Today đều được chụp và kiểm tra overflow ở tám kích thước. Ảnh bìa 159.742 byte, startup mẫu 1,24 giây, 0 lỗi trang chưa được xử lý và 0 yêu cầu HTTP(S) tới origin ngoài. [Receipt](../evidence/web-trip-workspace-20261203T042203504Z/receipt.json) · [Desktop](../evidence/web-trip-workspace-20261203T042203504Z/trip-workspace-1440.png) · [Mobile](../evidence/web-trip-workspace-20261203T042203504Z/trip-workspace-360.png)
+- Flutter chạy đủ 65 bài. Chromium HTTPS giữ các kiểm tra lập lịch, lưu offline, mở lại, đổi thứ tự và chuyển ngày. Với fixture B15, bản mới đọc schema 1 và lưu sang schema 2 khi tải trực tiếp qua cùng origin. Lần cập nhật tự động vẫn phục vụ app shell cũ, nên gate cập nhật tự động là FAIL trong lượt này. Safari và Home Screen vẫn chưa được kiểm tra lại. [Flutter](../evidence/b14-20261203T042119079Z/flutter.log) · [Kết quả HTTPS](../evidence/b14-20261203T042119079Z/browser-failure.json)
+- Bản review tại [localhost:7357](http://127.0.0.1:7357) dùng release đã kiểm thử. Auth và Firestore lấy lại snapshot của phiên preview trước. Kiểm tra đọc đã đăng nhập bằng fixture và tìm thấy National Gallery Singapore trong catalog phục hồi.

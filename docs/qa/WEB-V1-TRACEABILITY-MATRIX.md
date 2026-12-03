@@ -242,7 +242,7 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | E2E-05 | Tạo trip từ Living Guide. | PASS | Chromium Sandbox · tài khoản thứ hai tạo Trip từ guide v1 và thấy National Gallery Singapore. |
 | E2E-06 | Chỉnh sửa trip vừa tạo, xác nhận guide gốc không thay đổi. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
 | E2E-07 | Chỉnh sửa guide gốc, xác nhận trip đã tạo vẫn độc lập. | NOT_RUN | Đã xác minh ở Emulator bằng WEB-GDE-01, cần browser. |
-| E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | PASS | Chromium HTTPS · đổi tiêu đề, lưu 09:30 và đảo thứ tự hai hoạt động trong plan. |
+| E2E-08 | Chỉnh sửa activity, thời gian và thứ tự. | PASS | Chromium HTTPS · đổi tiêu đề, lưu 09:30 và đảo thứ tự hai hoạt động. Chromium Sandbox · chỉnh 09:30 cho activity từ guide và kiểm tra trong bố cục mới. |
 | E2E-09 | Apply to draft rồi Cancel draft, xác nhận persisted revision không đổi. | PASS | Chromium HTTPS · so sánh record IndexedDB trước Apply, sau Apply và sau Cancel. |
 | E2E-10 | Save changes và kiểm tra dữ liệu sau reload. | PASS | Chromium HTTPS · thời gian sửa trong plan vẫn còn sau mở lại ở revision 3. |
 | E2E-11 | Move activity sang ngày khác. | PASS | Chromium HTTPS · đưa hoạt động từ Day 1 sang Day 2, giữ ID và flexible time. |
@@ -262,8 +262,8 @@ Mã nguồn/contract chính: `features/offline, features/lan, scripts/verify-b14
 | E2E-25 | Reconnect không tạo duplicate activity hoặc bookmark. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-26 | Invalid input, empty state và error recovery. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
 | E2E-27 | Double-click, repeated submit và retry không tạo duplicate. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-28 | Browser back/forward, refresh và deep link. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Today đạt 8/8 và đã xem ảnh. Cần hoàn tất matrix màn hình, trạng thái dài, focus và modal. |
+| E2E-28 | Browser back/forward, refresh và deep link. | NOT_RUN | Chromium Sandbox xác nhận Back giữ nháp trong phiên, reload về sign-in, và deep link kiểm tra quyền. Cần kiểm tra Forward và các route còn lại. |
+| E2E-29 | Responsive layout tại nhiều viewport. | NOT_RUN | Trip và Today đạt kiểm tra overflow ở 8 kích thước. Đã xem bố cục Trip ở desktop, tablet và mobile. Cần hoàn tất matrix màn hình, trạng thái dài, focus và modal. |
 | E2E-30 | Privacy & Data workflow, sử dụng disposable fixtures. | NOT_RUN | Chưa có assertion trình duyệt đầy đủ cho kịch bản này. |
-| E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | PASS | Chromium HTTPS · cùng origin, đối chiếu schema 1, revision 2 và receipt trong bản cũ. Schema 2 ở lần ghi kế tiếp giữ edit và receipt. |
+| E2E-31 | Storage/schema migration trên fixture dữ liệu cũ. | PASS | Chromium HTTPS · cùng origin, đối chiếu schema 1, revision 2 và receipt trong bản cũ. Schema 2 ở lần ghi kế tiếp giữ edit và receipt. Lượt kiểm thử bố cục mới cần tải trực tiếp khi app shell tự động còn cũ. |
 | E2E-32 | Concurrent/stale revision handling nếu shared writes được hỗ trợ. | NOT_APPLICABLE | Biến thể ghi chung. Hiện chỉ owner có quyền ghi. Revision cạnh tranh của cùng owner vẫn được test ở B06 và B09. |
