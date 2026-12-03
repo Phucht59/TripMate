@@ -273,11 +273,22 @@ async function verifyWorkflow(page) {
     {itemId:originalStop.id,text:'Bring the fixture ticket'},
   ]);
   assert.doesNotMatch(JSON.stringify(noted.plan),/fixture ticket|Trip note/);
+  await press(page,'Open Trip Editor');
   await press(page,'Notes');
-  assert.equal(await page.getByRole('textbox',{name:'Private note',exact:true}).inputValue(),'Trip note on this device');
+  const noteField = page.getByRole('textbox',{name:'Private note',exact:true});
+  assert.equal(await noteField.inputValue(),'Trip note on this device');
   await page.screenshot({path:join(evidence,'private-notes-offline-390.png')});
-  await press(page,'Cancel');
-  completed.push('Private trip and activity notes honor Cancel, save offline, and reopen separately from the itinerary');
+  await noteField.tap();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.press('Backspace');
+  await page.keyboard.press('Tab');
+  await press(page,'Apply to draft');
+  await press(page,'Save changes');
+  await show(page,/Local revision 7/i);
+  assert.deepEqual((await deviceState(page)).trips[id].notes,[
+    {itemId:originalStop.id,text:'Bring the fixture ticket'},
+  ]);
+  completed.push('Private trip and activity notes honor Cancel, save offline, reopen, and remove independently from the itinerary');
 
   await page.setViewportSize({width:1440,height:950});
   await navigate(page,'Explore');
