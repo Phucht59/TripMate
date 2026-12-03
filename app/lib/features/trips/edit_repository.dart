@@ -20,12 +20,38 @@ class EditSubmission {
     this.changes, {
     this.itemPosition,
   });
+  EditSubmission.duplicate(
+    TripOperation operation,
+    TripSummary source,
+    String title,
+  ) : this(
+        operation.id,
+        source.id,
+        source.revision,
+        operation.issuedAt.millisecondsSinceEpoch,
+        [
+          {
+            'type': 'duplicate-trip',
+            'sourceId': source.id,
+            'sourceRevision': source.revision,
+            'targetId': operation.targetId,
+            'title': title,
+          },
+        ],
+      );
   final String id;
   final String tripId;
   final int base;
   final int issuedAt;
   final List<TripData> changes;
   final ({int day, int stop})? itemPosition;
+
+  String? get duplicateTarget =>
+      changes.length == 1 &&
+          changes.single['type'] == 'duplicate-trip' &&
+          changes.single['targetId'] is String
+      ? changes.single['targetId'] as String?
+      : null;
 
   String get digest {
     final position = itemPosition;
@@ -95,6 +121,11 @@ class FirestoreTripEdits implements TripEditRepository {
       return const EditOutcome('changed-intent');
     }
     if (data['status'] == 'confirmed') {
+      if (intent.duplicateTarget case final target?) {
+        if (data['targetId'] != target || data['revision'] != 1) {
+          return const EditOutcome('changed-intent');
+        }
+      }
       return EditOutcome('confirmed', revision: data['revision'] as int);
     }
     if (data['status'] == 'rejected') {
@@ -107,13 +138,14 @@ class FirestoreTripEdits implements TripEditRepository {
   Future<EditOutcome> submit(EditSubmission intent) async {
     if (!fixture) return _submitRename(intent);
     final target = intents.doc(intent.id);
+    final copyId = intent.duplicateTarget;
     try {
       final binding = await journal?.record(
         RecoveryIntent(
           intent.id,
-          'EDIT',
-          intent.tripId,
-          intent.base,
+          copyId == null ? 'EDIT' : 'DUPLICATE',
+          copyId ?? intent.tripId,
+          copyId == null ? intent.base : 0,
           DateTime.fromMillisecondsSinceEpoch(intent.issuedAt, isUtc: true),
           intent.digest,
         ),
@@ -124,6 +156,26 @@ class FirestoreTripEdits implements TripEditRepository {
             (transaction) async {
               final entry = (await transaction.get(target)).data();
               if (entry != null) return result(intent, entry);
+              if (copyId != null) {
+                final receipt = (await transaction.get(
+                  db.doc('users/$uid/tripOperations/${intent.id}'),
+                )).data();
+                if (receipt != null) {
+                  if (receipt['targetId'] != copyId ||
+                      receipt['kind'] != 'DUPLICATE' ||
+                      receipt['revision'] != 1 ||
+                      receipt['digest'] != intent.digest ||
+                      receipt['issuedAt'] != intent.issuedAt) {
+                    return const EditOutcome('changed-intent');
+                  }
+                  final copied = (await transaction.get(
+                    db.doc('tripMeta/$copyId'),
+                  )).data();
+                  return ['OPEN', 'CLOSED'].contains(copied?['state'])
+                      ? const EditOutcome('confirmed', revision: 1)
+                      : const EditOutcome('unavailable');
+                }
+              }
               if (DateTime.now().millisecondsSinceEpoch - intent.issuedAt >
                   86400000) {
                 return const EditOutcome('expired');

@@ -28,6 +28,7 @@ import 'sync.dart';
 part 'workspace_editor.dart';
 part 'workspace_presentation.dart';
 part 'workspace_notes.dart';
+part 'workspace_trip_actions.dart';
 
 class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen(this.repo, {super.key});
@@ -412,24 +413,40 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     ),
                   if (!offline &&
                       (!localPwa || localWorkspace) &&
-                      draft == null &&
+                      !saving &&
                       pending == null &&
-                      (!header.closed || fixture && !localPwa))
-                    PopupMenuButton<bool>(
+                      (canPlan ||
+                          draft == null &&
+                              (!header.closed || fixture && !localPwa)))
+                    PopupMenuButton<_TripAction>(
                       tooltip: 'Trip actions',
                       iconColor: editorialWorkspace
                           ? TripCover.foreground
                           : null,
-                      onSelected: (remove) => lifecycle(header, remove: remove),
+                      onSelected: (action) => tripAction(action, confirmed),
                       itemBuilder: (_) => [
-                        if (!header.closed)
+                        if (canPlan)
                           const PopupMenuItem(
-                            value: false,
+                            value: _TripAction.edit,
+                            child: Text('Edit trip details'),
+                          ),
+                        if (canPlan && draft == null)
+                          PopupMenuItem(
+                            value: _TripAction.duplicate,
+                            child: Text(
+                              ref.read(_pendingCopies).containsKey(widget.id)
+                                  ? 'Check copy request'
+                                  : 'Duplicate trip',
+                            ),
+                          ),
+                        if (draft == null && !header.closed)
+                          const PopupMenuItem(
+                            value: _TripAction.close,
                             child: Text('Close trip'),
                           ),
-                        if (fixture && !localPwa)
+                        if (draft == null && fixture && !localPwa)
                           const PopupMenuItem(
-                            value: true,
+                            value: _TripAction.delete,
                             child: Text('Delete trip'),
                           ),
                       ],
@@ -486,6 +503,11 @@ class _TripDetailState extends ConsumerState<TripDetail>
                 )
               else
                 heading,
+              if (header.description.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: Editorial.small),
+                  child: Text(header.description),
+                ),
               if (header.origin case final source?)
                 ExpansionTile(
                   tilePadding: EdgeInsets.zero,

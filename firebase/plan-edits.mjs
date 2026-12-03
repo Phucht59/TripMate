@@ -89,13 +89,48 @@ function timing(input, date, zone) {
   return {mode, minute, duration, anchorDay: date, anchorZone: zone, instant: resolved};
 }
 
-export function applyEdits(tripId, meta, raw, changes, places, privateNotes = []) {
+export function isTripDuplicate(changes) {
+  return changes.length === 1 && changes[0]?.type === 'duplicate-trip';
+}
+
+function copyTrip(tripId, meta, plan, command, places, originCurrent) {
+  fields(command, ['type', 'sourceId', 'sourceRevision', 'targetId', 'title']);
+  const {targetId, title} = command;
+  requireEdit(typeof targetId === 'string' && /^[A-Za-z0-9]{20}$/.test(targetId) &&
+    targetId !== tripId && validText(title, 120));
+  requireEdit(command.sourceId === tripId && command.sourceRevision === meta.revision, 'changed-intent');
+  requireEdit(!meta.origin || originCurrent, 'source-unavailable');
+  requireEdit(plan.days.length >= 1 && plan.days.length <= 7 && plan.unscheduled.length <= 48 &&
+    plan.days.every(day => day.stops.length <= 24) &&
+    plan.days.reduce((n, day) => n + day.stops.length, plan.unscheduled.length) <= 96, 'limit');
+  const activity = (row, id) => {
+    requireEdit(row.placeId == null || places.has(row.placeId), 'source-unavailable');
+    const fields = ['title', 'placeId', 'mode', 'minute', 'duration', 'anchorDay',
+      'anchorZone', 'instant', 'displayMinute', 'checkStart'];
+    return {id, ...Object.fromEntries(fields.filter(key => Object.hasOwn(row, key)).map(key => [key, row[key]]))};
+  };
+  const days = plan.days.map((day, index) => {
+    const id = targetId + ':d' + index;
+    return {id, label: day.label, stops: day.stops.map((row, ordinal) => activity(row, id + ':i' + ordinal))};
+  });
+  const unscheduled = plan.unscheduled.map((row, index) => activity(row, targetId + ':u:i' + index));
+  return {duplicate: {meta: {
+    title, ...(meta.description ? {description: meta.description} : {}),
+    destinationId: meta.destinationId, destinationName: meta.destinationName,
+    startDay: meta.startDay, zone: meta.zone, origin: meta.origin ?? null,
+    state: 'OPEN', revision: 1,
+  }, plan: {schema: 2, tripId: targetId, days, unscheduled}}};
+}
+
+export function applyEdits(tripId, meta, raw, changes, places, privateNotes = [], originCurrent = false) {
   const {days, unscheduled} = normalizePlan(tripId, raw);
+  if (isTripDuplicate(changes)) return copyTrip(tripId, meta, {days, unscheduled}, changes[0], places, originCurrent);
   const notes = new Map(privateNotes.map(({itemId, text}) => [itemId, text]));
   let notesChanged = false;
   const used = new Set(raw.used ?? [...days.flatMap(day => [day.id, ...day.stops.map(item => item.id)]),
     ...unscheduled.map(item => item.id)]);
   let {startDay, zone} = meta;
+  let details;
 
   const day = id => {
     const found = days.find(row => row.id === id);
@@ -138,6 +173,15 @@ export function applyEdits(tripId, meta, raw, changes, places, privateNotes = []
   for (const cmd of changes) {
     requireEdit(cmd && typeof cmd.type === 'string');
     switch (cmd.type) {
+      case 'set-trip-details':
+        fields(cmd, ['type', 'title', 'description']);
+        requireEdit((cmd.title === null || validText(cmd.title, 120)) &&
+          (cmd.description === null || cmd.description === '' || validText(cmd.description, 240)) &&
+          (cmd.title !== null || cmd.description !== null));
+        details ??= {};
+        if (cmd.title !== null) details.title = cmd.title;
+        if (cmd.description !== null) details.description = cmd.description;
+        break;
       case 'add-day':
         fields(cmd, ['type', 'id', 'label']);
         requireEdit(days.length < 7 && validText(cmd.label, 100), 'limit');
@@ -250,5 +294,6 @@ export function applyEdits(tripId, meta, raw, changes, places, privateNotes = []
     row.checkStart = null;
   }
   return {startDay, zone, plan: {schema: 2, tripId, days, unscheduled, used: [...used]},
+    ...(details ? {details} : {}),
     ...(notesChanged ? {notes: [...notes].map(([itemId, text]) => ({itemId, text}))} : {})};
 }

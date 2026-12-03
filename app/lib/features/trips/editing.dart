@@ -5,6 +5,7 @@ import 'repository.dart';
 
 const unscheduledBucket = 'unscheduled';
 const privateNoteLimit = 240;
+const tripDescriptionLimit = 240;
 const timingModes = {
   'UNSCHEDULED': 'Unscheduled',
   'FLEXIBLE_LOCAL': 'Flexible local',
@@ -74,7 +75,9 @@ String canonicalEdit(Object? value) {
 
 class EditDraft {
   EditDraft(this.base)
-    : startDay = base.trip.startDay,
+    : title = base.trip.title,
+      description = base.trip.description,
+      startDay = base.trip.startDay,
       zone = base.trip.zone,
       days = [
         for (final (index, source) in base.days.indexed)
@@ -93,6 +96,8 @@ class EditDraft {
       ],
       unscheduled = asRows(base.unscheduled);
   final TripPlan base;
+  String title;
+  String description;
   int? startDay;
   String zone;
   bool anchorsPending = false;
@@ -103,6 +108,8 @@ class EditDraft {
   TripPlan get projection => TripPlan(
     TripSummary(base.trip.id, {
       ...base.trip.data,
+      'title': title,
+      'description': description,
       'startDay': startDay,
       'zone': zone,
     }),
@@ -147,6 +154,24 @@ class EditDraft {
         : bucket(command['bucket'] as String);
     final found = id == null ? null : find(id);
     switch (type) {
+      case 'set-trip-details':
+        final name = command['title'];
+        final details = command['description'];
+        if ((name != null &&
+                (name is! String ||
+                    name.isEmpty ||
+                    name.trim() != name ||
+                    name.length > 120)) ||
+            (details != null &&
+                (details is! String ||
+                    details.trim() != details ||
+                    details.length > tripDescriptionLimit)) ||
+            ((name == null || title == name) &&
+                (details == null || description == details))) {
+          return false;
+        }
+        if (name is String) title = name;
+        if (details is String) description = details;
       case 'add-day':
         if (days.length >= 7 || bucket(id!) != null) return false;
         days.add({'id': id, 'label': command['label'], 'stops': <TripData>[]});
@@ -238,6 +263,7 @@ class EditDraft {
 }
 
 String editDescription(TripData change) => switch (change['type']) {
+  'set-trip-details' => 'Edit trip details',
   'add-day' => 'Add day · ${change['label']}',
   'add-item' => 'Add activity · ${change['title']}',
   'edit-item' => 'Edit activity · ${change['title']}',

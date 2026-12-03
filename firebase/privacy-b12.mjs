@@ -22,7 +22,7 @@ export async function purgeTrip(db, id) {
   const uid = row.ownerId;
   const deletes = new Map();
   const user = key => `users/${uid}/${key}`;
-  for (const [group, key] of [['editIntents','tripId'],['shareIntents','payload.trip'],['shareIntents','trip'],
+  for (const [group, key] of [['editIntents','tripId'],['editIntents','targetId'],['shareIntents','payload.trip'],['shareIntents','trip'],
     ['socialIntents','payload.trip.id'],['socialIntents','draft.trip.id'],
     ['shareReceipts','trip'],['tripOperations','targetId'],['recoveryJournal','targetId']]) {
     putRefs(deletes, await pathPage(db,user(group),key,id), entry =>

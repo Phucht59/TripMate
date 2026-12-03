@@ -149,7 +149,11 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         title: Text(
-                          '${entry.intent.kind == 'CREATE' ? 'Trip creation' : 'Trip edit'} · ${entry.state}',
+                          '${switch (entry.intent.kind) {
+                            'CREATE' => 'Trip creation',
+                            'DUPLICATE' => 'Trip duplication',
+                            _ => 'Trip edit',
+                          }} · ${entry.state}',
                         ),
                         subtitle: Text(
                           MaterialLocalizations.of(context)

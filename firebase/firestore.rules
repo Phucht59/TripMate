@@ -428,6 +428,7 @@ service cloud.firestore {
         tripIdValid(row.targetId) &&
         operationIsFresh(row.issuedAt) && row.base is int &&
         ((row.kind == 'CREATE' && row.base == 0) ||
+         (fixtureAuthority() && row.kind == 'DUPLICATE' && row.base == 0) ||
          (row.kind == 'EDIT' && row.base > 0 &&
           isTripOwner(get(metaPath(row.targetId)).data))) &&
         row.digest is string && row.digest.matches('^[a-f0-9]{64}$');
@@ -449,10 +450,15 @@ service cloud.firestore {
     }
     function matchesEditBinding(uid, op, row) {
       let path = /databases/$(database)/documents/users/$(uid)/recoveryJournal/$(op);
-      return !exists(path) || (get(path).data.environment == journalNamespace() &&
-        get(path).data.kind == 'EDIT' && get(path).data.targetId == row.tripId &&
-        get(path).data.issuedAt.toMillis() == row.issuedAt && get(path).data.base == row.base &&
-        get(path).data.digest == row.digest);
+      return (exists(path) && validEditBinding(get(path).data, row)) ||
+        (!exists(path) && !(row.changes.size() == 1 && row.changes[0].get('type','') == 'duplicate-trip'));
+    }
+    function validEditBinding(binding, row) {
+      let duplicate = row.changes.size() == 1 && row.changes[0].get('type','') == 'duplicate-trip';
+      return binding.environment == journalNamespace() && binding.issuedAt.toMillis() == row.issuedAt &&
+        binding.digest == row.digest && (duplicate
+          ? binding.kind == 'DUPLICATE' && binding.base == 0 && binding.targetId == row.changes[0].targetId
+          : binding.kind == 'EDIT' && binding.base == row.base && binding.targetId == row.tripId);
     }
     function validSocialDraft(draft, incomplete) {
       return draft.keys().hasAll(['post','base','title','body','image','attachment','trip']) &&

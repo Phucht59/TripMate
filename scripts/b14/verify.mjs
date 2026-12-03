@@ -225,6 +225,47 @@ async function verifyRetry(page, id) {
   completed.push('Reconnect and reload preserve exactly one typed bookmark, one of each offline activity, and the existing receipts');
 }
 
+async function verifyOfflineDuplicate(page, id) {
+  const before = await deviceState(page);
+  await press(page,'Trip actions');
+  await page.getByRole('menuitem',{name:'Edit trip details',exact:true}).tap();
+  await enter(page,'Trip name','Lịch trình cuối tuần');
+  await enter(page,'Description (optional)','Tản bộ bên vịnh và ghé thăm bảo tàng.');
+  await press(page,'Apply to draft');
+  assert.deepEqual(await deviceState(page),before);
+  await press(page,'Save changes');
+  await show(page,/Saved on this device\./i);
+  const saved = await deviceState(page);
+  assert.equal(saved.trips[id].meta.revision,before.trips[id].meta.revision + 1);
+  assert.equal(saved.trips[id].meta.description,'Tản bộ bên vịnh và ghé thăm bảo tàng.');
+  await press(page,'Trip actions');
+  await page.getByRole('menuitem',{name:'Duplicate trip',exact:true}).tap();
+  await enter(page,'Trip name','Bản sao offline');
+  await interceptPlannerWrite(page,'after-commit');
+  await press(page,'Create private copy');
+  await show(page,/Confirmation unavailable. Check the same copy request/i);
+  const written = await deviceState(page);
+  const copies = Object.entries(written.trips).filter(([,trip]) => trip.meta.title === 'Bản sao offline');
+  assert.equal(copies.length,1);
+  const [[copyId,copy]] = copies;
+  assert.notEqual(copyId,id);
+  assert.equal(copy.meta.revision,1);
+  assert.equal(copy.meta.description,saved.trips[id].meta.description);
+  assert.equal(copy.notes,undefined);
+  assert.deepEqual(written.trips[id],saved.trips[id]);
+  assert.equal(copy.plan.days[1].stops[0].minute,570);
+  assert.notEqual(copy.plan.days[1].stops[0].id,saved.trips[id].plan.days[1].stops[0].id);
+  assert.equal(Object.keys(written.receipts).length,Object.keys(saved.receipts).length + 1);
+  await press(page,'Return to trip');
+  await press(page,'Trip actions');
+  await page.getByRole('menuitem',{name:'Check copy request',exact:true}).tap();
+  await press(page,'Check and retry');
+  await page.waitForURL(url => url.hash === `#/trips/${copyId}`);
+  assert.deepEqual(await deviceState(page),written);
+  await page.screenshot({path:join(evidence,'offline-trip-copy.png')});
+  completed.push('Offline Trip details and independent copy survive lost acknowledgement and reuse a single receipt');
+}
+
 async function verifyWorkflow(page) {
   await page.setViewportSize({width:1440,height:950});
   await navigate(page,'Explore');
@@ -410,6 +451,9 @@ async function verifyWorkflow(page) {
   await navigate(page,'Trips');
   await press(page,'All trips');
   await press(page,/^Singapore gallery trip/i);
+  await verifyOfflineDuplicate(page,id);
+  await press(page,'All trips');
+  await press(page,/^Lịch trình cuối tuần/i);
   await verifyRetry(page,id);
 }
 

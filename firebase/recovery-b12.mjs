@@ -99,7 +99,7 @@ export function projectBackup(snapshot, clock = Date.now) {
     } else if (root === 'tripMeta' && key.test(id) && alive(row) && out.members[row.ownerId]?.enabled) {
       const plan = cleanPlan(rows.get(`tripPlans/${id}`),id);
       if (plan.revision !== row.planRevision) throw new Error('Mixed plan revisions');
-      out.trips[id] = {meta:keep(row,['ownerId','title','state','revision','planRevision','destinationId',
+      out.trips[id] = {meta:keep(row,['ownerId','title','description','state','revision','planRevision','destinationId',
         'destinationName','zone','startDay','createdAt','updatedAt']),plan};
     } else if (root === 'posts' && slug.test(id) && !group && row.status === 'published' &&
       row.audience === 'members' && row.releaseId === catalog.releaseId && rows.get(`profiles/${row.authorId}`)?.status === 'active') {

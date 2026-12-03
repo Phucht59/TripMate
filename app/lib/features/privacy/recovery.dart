@@ -164,6 +164,29 @@ class OperationJournal {
               receipt['revision'] != intent.base + 1)) {
         return 'changed-intent';
       }
+      if (intent.kind == 'DUPLICATE') {
+        if (receipt != null) {
+          if (receipt['digest'] != intent.digest ||
+              receipt['issuedAt'] != intent.issued.millisecondsSinceEpoch) {
+            return 'changed-intent';
+          }
+          final trip = await _read('tripMeta/${intent.target}');
+          return ['OPEN', 'CLOSED'].contains(trip?['state'])
+              ? 'confirmed'
+              : 'unavailable';
+        }
+        final request = await _read('users/$uid/editIntents/${intent.id}');
+        if (request != null) {
+          if (request['digest'] != intent.digest ||
+              request['issuedAt'] != intent.issued.millisecondsSinceEpoch) {
+            return 'changed-intent';
+          }
+          if (request['status'] == 'rejected') {
+            return request['code'] == 'expired' ? 'expired' : 'rejected';
+          }
+        }
+        return intent.expired(clock()) ? 'expired' : 'uncertain';
+      }
       if (intent.kind == 'EDIT') {
         if (receipt != null) {
           return receipt['digest'] == intent.digest &&

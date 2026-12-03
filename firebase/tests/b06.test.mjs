@@ -6,6 +6,7 @@ import { disableNetwork, doc, enableNetwork, getDocFromServer, serverTimestamp,
   setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore';
 import { applyEdits, editDigest, localInstant, civilTime } from '../plan-b06.mjs';
 import { processEdit } from '../editor-b06.mjs';
+import { purgeTrip } from '../privacy-b12.mjs';
 
 const projectId = 'demo-tripmate-foundation';
 if (process.env.TRIPMATE_RUN_KIND !== 'canonical-ephemeral' ||
@@ -37,6 +38,12 @@ const initial = uid => ({schema: 1, ownerId: uid, state: 'OPEN', title: 'Synthet
 const body = (changes, base = 1, tripId = one) => ({
   status: 'pending', base, tripId, issuedAt: Date.now(), digest: editDigest(changes), changes,
 });
+const details = (title, description) => ({type:'set-trip-details',title,description});
+const duplicate = (targetId, sourceRevision, sourceId = one) =>
+  ({type:'duplicate-trip',sourceId,sourceRevision,targetId,title:'Bản sao chuyến đi'});
+const journal = (db, uid, op) => doc(db,'users',uid,'recoveryJournal',opId(op));
+const bindCopy = (targetId, request) => ({kind:'DUPLICATE',targetId,base:0,digest:request.digest,
+  environment:projectId,issuedAt:Timestamp.fromMillis(request.issuedAt)});
 
 let env;
 const actor = uid => env.authenticatedContext(uid).firestore();
@@ -90,6 +97,97 @@ test('B06-R01 deny direct meta, plan, forged operation, prompt update and cross-
   await assertFails(updateDoc(queue(owner, 'owner', 1), {status: 'confirmed', revision: 2}));
   await assertFails(getDocFromServer(queue(member, 'owner', 1)));
   assert.equal((await read(meta(owner))).revision, 1);
+});
+
+test('WEB-TRP-05 metadata edits preserve historical creation binding and use the same revision', async () => {
+  const owner = actor('owner');
+  const initialMeta = await read(meta(owner));
+  await assertFails(updateDoc(meta(owner),{description:'Direct write'}));
+  assert.equal((await submit(owner,[details(' ',null)],11)).code,'invalid-edit');
+  assert.equal((await submit(owner,[details(null,'a'.repeat(241))],12)).code,'invalid-edit');
+  assert.equal((await submit(owner,[details('Một ngày ở Singapore','Lịch trình cuối tuần')],13)).revision,2);
+  assert.equal((await submit(owner,[details('Stale change',null)],14)).code,'conflict');
+  assert.equal((await submit(owner,[details(null,'')],15,2)).revision,3);
+  const saved = await read(meta(owner));
+  assert.equal(saved.title,'Một ngày ở Singapore');
+  assert.equal(saved.description,'');
+  assert.equal(saved.planRevision,3);
+  assert.equal(saved.creationIntent.title,initialMeta.title);
+  assert.equal((await read(plan(owner))).days[0].label,'Waterfront');
+  assert.equal((await read(receipt(owner,'owner',13))).kind,'EDIT');
+});
+
+test('WEB-TRP-13 duplicate has fresh IDs, private authority, one receipt, and independent cleanup', async () => {
+  const owner = actor('owner'), member = actor('member');
+  const first = itemId(one,1);
+  const [placed, unplaced] = [fromPlace(1,{timing:timing('FIXED_LOCAL',600,30)}),
+    add(2,{bucket:'unscheduled',timing:timing('FLEXIBLE_LOCAL',720,45)})];
+  await submit(owner, [placed, unplaced, details(null,'Mô tả chuyến thử nghiệm'),
+    {type:'set-progress',id:first,progress:'COMPLETED'},
+    {type:'set-private-note',id:first,text:'Original private note'}],21);
+  const original = await read(meta(owner));
+  const originalPlan = await read(plan(owner));
+  const change = duplicate(three,2);
+  const request = body([change],2);
+  await assertFails(setDoc(queue(owner,'owner',22),request));
+  await assertSucceeds(setDoc(journal(owner,'owner',22),bindCopy(three, request)));
+  await assertFails(setDoc(queue(member,'member',22),request));
+  await assertFails(setDoc(queue(owner,'owner',22),{...request,changes:[{...change,targetId:two}]}));
+  await assertSucceeds(setDoc(queue(owner,'owner',22),request));
+  await operator(async admin => {
+    assert.equal(await processEdit(admin,queue(admin,'owner',22)),'confirmed');
+    assert.equal(await processEdit(admin,queue(admin,'owner',22)),undefined);
+  });
+  assert.equal((await read(queue(owner,'owner',22))).targetId,three);
+  const copied = await read(meta(owner,three));
+  assert.deepEqual([copied.ownerId,copied.revision,copied.planRevision,copied.description,copied.startDay,copied.zone],
+    ['owner',1,1,original.description,start,zone]);
+  const copiedPlan = await read(plan(owner,three));
+  assert.equal(copiedPlan.days[0].id,`${three}:d0`);
+  const expectedStop = {...originalPlan.days[0].stops[0],id:`${three}:d0:i0`};
+  delete expectedStop.progress;
+  assert.deepEqual(copiedPlan.days[0].stops[0],expectedStop);
+  assert.equal(copiedPlan.unscheduled[0].id,`${three}:u:i0`);
+  assert.equal(copiedPlan.unscheduled[0].minute,720);
+  assert.equal(await read(doc(owner,'tripPrivate',three)),undefined);
+  await assertFails(getDocFromServer(plan(member,three)));
+  assert.deepEqual(await read(meta(owner)),original);
+  assert.deepEqual(await read(plan(owner)),originalPlan);
+  const copiedReceipt = await read(receipt(owner,'owner',22));
+  assert.ok(copiedReceipt.committedAt instanceof Timestamp);
+  delete copiedReceipt.committedAt;
+  assert.deepEqual(copiedReceipt,{targetId:three,kind:'DUPLICATE',revision:1,digest:request.digest,issuedAt:request.issuedAt});
+  await operator(async admin => {
+    const ref = meta(admin,three);
+    await setDoc(ref,{ownerId:'owner',state:'DELETION_PENDING',revision:2,lastOperationId:opId(27)});
+    assert.equal(await purgeTrip(admin,three),'pending');
+    assert.equal(await purgeTrip(admin,three),'complete');
+    assert.equal(await read(queue(admin,'owner',22)),undefined);
+    assert.equal(await read(receipt(admin,'owner',22)),undefined);
+    assert.equal(await read(journal(admin,'owner',22)),undefined);
+    assert.equal((await read(doc(admin,'users','owner','retiredOperations',opId(22)))).retired,true);
+  });
+  assert.deepEqual(await read(plan(owner)),originalPlan);
+});
+
+test('WEB-TRP-13 stale sources, existing targets and withdrawn sources cannot create a copy', async () => {
+  const owner = actor('owner');
+  await submit(owner,[fromPlace(1)],31);
+  async function attempt(target,revision,op,expected) {
+    const request = body([duplicate(target,revision)],revision);
+    await assertSucceeds(setDoc(journal(owner,'owner',op),bindCopy(target,request)));
+    await assertSucceeds(setDoc(queue(owner,'owner',op),request));
+    await operator(async admin => {
+      assert.equal(await processEdit(admin,queue(admin,'owner',op)),expected);
+      assert.equal((await read(queue(admin,'owner',op))).code,expected);
+    });
+  }
+  await attempt(three,1,32,'conflict');
+  await attempt(two,2,33,'changed-intent');
+  await operator(admin => updateDoc(doc(admin,'catalog','current'),{durableTripPlaces:{}}));
+  await attempt(three,2,34,'source-unavailable');
+  await operator(async admin => assert.equal(await read(meta(admin,three)),undefined));
+  assert.equal((await read(meta(owner))).revision,2);
 });
 
 test('B06-I01 stable identities, duplicate acknowledgment, reorder, move and day deletion', async () => {

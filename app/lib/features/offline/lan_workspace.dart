@@ -370,6 +370,7 @@ class LanWorkspace
   @override
   Future<EditOutcome> submit(EditSubmission intent) async {
     final changes = intent.changes;
+    final copyId = intent.duplicateTarget;
     if (intent.itemPosition != null ||
         changes.isEmpty ||
         changes.length > 50 ||
@@ -377,15 +378,16 @@ class LanWorkspace
       return const EditOutcome('invalid-edit');
     }
     final receipt = _receipt(
-      'EDIT',
-      intent.tripId,
-      intent.base,
+      copyId == null ? 'EDIT' : 'DUPLICATE',
+      copyId ?? intent.tripId,
+      copyId == null ? intent.base : 0,
       intent.issuedAt,
       intent.digest,
     );
     try {
       LocalPlanEdit? apply;
       var catalogFailed = false;
+      var originCurrent = false;
       final places = <List<dynamic>>[];
       try {
         apply = await editor();
@@ -393,8 +395,25 @@ class LanWorkspace
         // A previous receipt can still be reconciled without the reducer.
       }
       try {
-        final ids = changes
-            .where((row) => row['type'] == 'add-item')
+        final Iterable<dynamic> candidates;
+        if (copyId == null) {
+          candidates = changes.where((row) => row['type'] == 'add-item');
+        } else {
+          final source = await read(intent.tripId);
+          candidates = [
+            if (source != null) ...[
+              for (final day in source.days) ...day['stops'] as List,
+              ...source.unscheduled,
+            ],
+          ];
+          if (source?.trip.origin case final origin?) {
+            final active = await preview(origin['key'] as String);
+            originCurrent =
+                active != null &&
+                canonicalEdit(active.origin) == canonicalEdit(origin);
+          }
+        }
+        final ids = candidates
             .map((row) => row['placeId'])
             .whereType<String>()
             .toSet();
@@ -406,14 +425,18 @@ class LanWorkspace
         catalogFailed = true;
       }
       return await _mutate((state, changed) {
-        final record = state['trips'][intent.tripId];
-        if (record == null) return const EditOutcome('unavailable');
+        final trips = state['trips'] as TripData;
         final receipts = state['receipts'] as TripData;
         if (receipts[intent.id] case final Map existing) {
-          return canonicalEdit(existing) == canonicalEdit(receipt)
-              ? EditOutcome('confirmed', revision: intent.base + 1)
-              : const EditOutcome('changed-intent');
+          if (canonicalEdit(existing) != canonicalEdit(receipt)) {
+            return const EditOutcome('changed-intent');
+          }
+          return trips.containsKey(copyId ?? intent.tripId)
+              ? EditOutcome('confirmed', revision: receipt['revision'] as int)
+              : const EditOutcome('unavailable');
         }
+        final record = trips[intent.tripId];
+        if (record == null) return const EditOutcome('unavailable');
         final meta = record['meta'];
         if (meta['state'] != 'OPEN') return const EditOutcome('unavailable');
         if (meta['revision'] != intent.base) {
@@ -428,12 +451,32 @@ class LanWorkspace
           'changes': changes,
           'places': places,
           'notes': record['notes'],
+          'originCurrent': originCurrent,
         });
         if (edits['error'] case final String code) return EditOutcome(code);
+        if (copyId != null) {
+          if (trips.containsKey(copyId)) {
+            return const EditOutcome('changed-intent');
+          }
+          final copied = asRow(edits['duplicate']);
+          trips[copyId] = {
+            'meta': {
+              ...asRow(copied['meta']),
+              'createdAt': now().millisecondsSinceEpoch,
+            },
+            'plan': copied['plan'],
+          };
+          receipts[intent.id] = receipt;
+          changed();
+          return const EditOutcome('confirmed', revision: 1);
+        }
         final revision = intent.base + 1;
         meta['revision'] = revision;
         meta['zone'] = edits['zone'];
         meta['startDay'] = edits['startDay'];
+        if (edits['details'] case final Map details) {
+          (meta as TripData).addAll(asRow(details));
+        }
         record['plan'] = edits['plan'];
         if (edits['notes'] case final List notes) {
           if (notes.isEmpty) {

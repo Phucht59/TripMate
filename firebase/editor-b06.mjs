@@ -1,7 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
 import { collection, collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
-import { applyEdits, checkEnvelope, EditRejected, requireEdit } from './plan-b06.mjs';
+import { applyEdits, checkEnvelope, EditRejected, isTripDuplicate, normalizePlan, requireEdit } from './plan-b06.mjs';
 import { processSocial } from './publish-b09.mjs';
 import { processShare, projectViewerItinerary } from './share-b10.mjs';
 import { admittedCatalog } from './catalog-mode.mjs';
@@ -20,6 +20,26 @@ function fixtureOnly(db) {
       process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099') {
     throw new Error('Trip edits require local demo emulators.');
   }
+}
+
+async function currentOrigin(read, catalog, origin) {
+  if (!origin || catalog.releaseId !== origin.releaseId) return false;
+  const root = 'catalogReleases/' + origin.releaseId;
+  const source = await read(root + '/tripSources/' + origin.key);
+  if (source?.policy !== 'durable-v1' || source.digest !== origin.digest || source.version !== origin.version) return false;
+  if (source.kind === 'guide') {
+    const guide = source.key.split(':')[1];
+    const card = await read(root + '/guides/' + guide);
+    return card?.version === source.version && Boolean(await read(`guideVersions/${guide}/versions/${source.version}`));
+  }
+  if (source.kind !== 'template') return false;
+  const {postId, version} = source.parent;
+  const post = await read('posts/' + postId);
+  if (post?.status !== 'published' || post.audience !== 'members' || post.releaseId !== origin.releaseId ||
+      post.version !== version || post.templateKey !== origin.key) return false;
+  const profile = await read('profiles/' + post.authorId);
+  return profile?.status === 'active' && profile.releaseId === origin.releaseId &&
+    Boolean(await read(`posts/${postId}/versions/${version}`));
 }
 
 export async function processEdit(db, editRef) {
@@ -48,17 +68,25 @@ export async function processEdit(db, editRef) {
       const planRef = doc(db, 'tripPlans', body.tripId);
       const plan = (await tx.get(planRef)).data();
       requireEdit(plan?.tripId === body.tripId && [1, 2].includes(plan.schema), 'unavailable');
-      const ids = [...new Set(body.changes.filter(command => command?.type === 'add-item' &&
-        command.placeId !== null).map(command => command.placeId))];
+      const duplicate = isTripDuplicate(body.changes);
+      if (duplicate) requireEdit(!(await tx.get(doc(db, 'users', uid, 'retiredOperations', operationId))).exists(), 'expired');
+      const candidates = duplicate ? normalizePlan(body.tripId, plan) : null;
+      const ids = [...new Set((duplicate
+        ? [...candidates.days.flatMap(day => day.stops), ...candidates.unscheduled]
+        : body.changes.filter(command => command?.type === 'add-item'))
+        .map(item => item.placeId).filter(id => id != null))];
       const places = new Map();
-      if (ids.length) {
+      const read = async path => (await tx.get(doc(db, path))).data();
+      let originCurrent = false;
+      if (ids.length || (duplicate && meta.origin)) {
         requireEdit(ids.every(id => typeof id === 'string' && placePattern.test(id)), 'source-unavailable');
-        const catalog = (await tx.get(doc(db, 'catalog', 'current'))).data();
+        const catalog = await read('catalog/current');
         requireEdit(admittedCatalog(catalog) && typeof catalog.releaseId === 'string', 'source-unavailable');
         for (const id of ids) {
-          const place = (await tx.get(doc(db, 'catalogReleases', catalog.releaseId, 'places', id))).data();
+          const place = await read(`catalogReleases/${catalog.releaseId}/places/${id}`);
           if (catalog.durableTripPlaces?.[place?.sourceId] === true) places.set(id, place);
         }
+        if (duplicate && meta.origin) originCurrent = await currentOrigin(read, catalog, meta.origin);
       }
       const privateRef = doc(db, 'tripPrivate', body.tripId);
       const touchesNotes = body.changes.some(cmd => cmd?.type === 'set-private-note' ||
@@ -66,7 +94,22 @@ export async function processEdit(db, editRef) {
       const privateData = touchesNotes ? (await tx.get(privateRef)).data() : undefined;
       requireEdit(!privateData || (privateData.tripId === body.tripId &&
         privateData.revision <= meta.revision && Array.isArray(privateData.notes)), 'unavailable');
-      const changed = applyEdits(body.tripId, meta, plan, body.changes, places, privateData?.notes);
+      const changed = applyEdits(body.tripId, meta, plan, body.changes, places, privateData?.notes, originCurrent);
+      if (changed.duplicate) {
+        const {meta: copy, plan: itinerary} = changed.duplicate;
+        const targetId = itinerary.tripId;
+        const targetMeta = doc(db, 'tripMeta', targetId);
+        const targetPlan = doc(db, 'tripPlans', targetId);
+        requireEdit(!(await tx.get(targetMeta)).exists() && !(await tx.get(targetPlan)).exists(), 'changed-intent');
+        tx.set(targetMeta, {...copy, schema: 1, ownerId: uid, planRevision: 1,
+          lastOperationId: operationId, createOperationId: operationId,
+          createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
+        tx.set(targetPlan, {...itinerary, revision: 1});
+        tx.set(receipt, {targetId, kind: 'DUPLICATE', revision: 1, digest: body.digest,
+          issuedAt: body.issuedAt, committedAt: serverTimestamp()});
+        tx.set(editRef, {...terminal('confirmed', null), targetId, revision: 1});
+        return 'confirmed';
+      }
       const revision = meta.revision + 1;
       const share = (await tx.get(doc(db, 'tripShareStates', body.tripId))).data();
       const sharedView = share?.viewId && share.entries.some(entry => entry.state === 'ACTIVE')
@@ -82,7 +125,7 @@ export async function processEdit(db, editRef) {
       }
       const creationIntent = meta.creationIntent ?? Object.fromEntries(
         ['title', 'destinationId', 'destinationName', 'zone', 'startDay', 'origin'].map(key => [key, meta[key]]));
-      tx.update(metaRef, {startDay: changed.startDay, zone: changed.zone, revision, planRevision: revision, creationIntent,
+      tx.update(metaRef, {...changed.details, startDay: changed.startDay, zone: changed.zone, revision, planRevision: revision, creationIntent,
         lastOperationId: operationId, updatedAt: serverTimestamp()});
       tx.set(planRef, {...changed.plan, revision});
       if (changed.notes?.length) {

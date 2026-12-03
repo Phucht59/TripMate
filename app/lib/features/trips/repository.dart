@@ -68,6 +68,7 @@ class TripSummary {
   final String id;
   final TripData data;
   String get title => data['title'] as String;
+  String get description => data['description'] as String? ?? '';
   String get state => data['state'] as String;
   String get destination => data['destinationName'] as String;
   String get zone => data['zone'] as String;

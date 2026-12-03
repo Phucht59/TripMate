@@ -58,6 +58,14 @@ async function enter(label, value) {
   await page.keyboard.insertText(value);
   await page.keyboard.press('Tab');
 }
+async function replaceField(label,value) {
+  const field = page.getByRole('textbox',{name:label,exact:true});
+  await field.click();
+  await page.keyboard.press('Control+A');
+  if (value) await page.keyboard.insertText(value);
+  else await page.keyboard.press('Backspace');
+  await page.keyboard.press('Tab');
+}
 async function enableSemantics() {
   const placeholder = page.locator('flt-semantics-placeholder').first();
   const semantics = page.locator('flt-semantics-host flt-semantics').first();
@@ -635,6 +643,110 @@ async function verifyResponsiveSurfaces() {
   checks.push('A long Unicode title stays editable when the viewport shrinks, Cancel preserves the plan, and scrolling reveals working row actions on mobile');
 }
 
+async function verifyTripDetailsAndDuplicate() {
+  await page.setViewportSize({width:390,height:844});
+  await coldOpen('#/trips');
+  await session('owner','@mira','Mira Nguyễn');
+  await press('Close');
+  await press('New trip');
+  await enter('Trip name','Metadata fixture trip');
+  await press(/^Destination/i);
+  await press(destinationName);
+  await press(/^Trip timezone/i);
+  await press(zoneName);
+  await press('Create private trip');
+  const source = new URL(page.url()).hash;
+  assert.match(source,/^#\/trips\/[A-Za-z0-9]+$/);
+  await press('Trip actions');
+  await press('Edit trip details');
+  await replaceField('Trip name','');
+  await press('Apply to draft');
+  await show(/Enter a trip name/i);
+  await replaceField('Trip name','Discarded trip name');
+  await press('Apply to draft');
+  await show('Discarded trip name');
+  await press('Cancel draft');
+  await show('Metadata fixture trip');
+
+  const renamed = 'Đi chơi cuối tuần';
+  const description = 'Dành buổi sáng ở bảo tàng, chiều đi bộ ven vịnh.';
+  await press('Trip actions');
+  await press('Edit trip details');
+  await replaceField('Trip name',renamed);
+  await enter('Description (optional)',description);
+  await page.screenshot({path:join(evidence,'trip-details-form-390.png')});
+  await press('Apply to draft');
+  await press('Add activity');
+  const activity = 'Visit the waterfront';
+  await enter('Activity title',activity);
+  await press(/^Timing/i);
+  await press('Flexible local');
+  await enter('Local time','09:30');
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
+  await show(renamed);
+  await show(description);
+  await press(`Actions for ${activity}`);
+  await press('Private note');
+  await enter('Private note','Only in the original fixture trip');
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
+  checks.push('Trip details validate and honor Cancel, then save the Unicode name and description with activity changes');
+
+  await press('Trip actions');
+  await press('Duplicate trip');
+  await press('Cancel');
+  assert.equal(new URL(page.url()).hash,source);
+  await press('Trip actions');
+  await press('Duplicate trip');
+  const title = 'Bản sao lịch trình ven vịnh';
+  await replaceField('Trip name',title);
+  await page.screenshot({path:join(evidence,'trip-duplicate-dialog-390.png')});
+  await press('Create private copy');
+  await show(title);
+  const copy = new URL(page.url()).hash;
+  assert.match(copy,/^#\/trips\/[A-Za-z0-9]+$/);
+  assert.notEqual(copy,source);
+  await show(description);
+  await show(/09:30/i);
+  await press(`Actions for ${activity}`);
+  await press('Private note');
+  const note = page.getByRole('textbox',{name:'Private note',exact:true});
+  await note.click();
+  await page.waitForFunction(() => {
+    let input = document.activeElement;
+    while (input?.shadowRoot?.activeElement) input = input.shadowRoot.activeElement;
+    return input?.value === '';
+  });
+  await press('Cancel');
+  await press(`Actions for ${activity}`);
+  await press('Edit activity');
+  await replaceField('Activity title','Only in the duplicate');
+  await press('Apply to draft');
+  await press('Save changes');
+  await show('Changes saved.');
+  await reopenAs('owner','@mira','Mira Nguyễn');
+  await show(title);
+  await show(/Only in the duplicate/i);
+  await page.screenshot({path:join(evidence,'trip-duplicate-saved-390.png')});
+  await page.evaluate(fragment => { location.hash = fragment; },source);
+  await show(renamed);
+  await show(description);
+  await show(new RegExp(activity,'i'));
+  assert.equal(await button('Actions for Only in the duplicate').count(),0);
+  await press('Account');
+  await press('Privacy & Data');
+  await press('Recheck operations and deletions');
+  await show(/Trip duplication · confirmed/i);
+  await coldOpen(copy);
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await show('Trip unavailable');
+  checks.push('A private Trip duplicate keeps details and flexible time, omits private notes, can be edited independently, and is unavailable to another account');
+}
+
 try {
   if (webV1) worker = spawn(process.execPath, ['editor-b06.mjs'], {windowsHide:true,stdio:'ignore'});
   const started = performance.now();
@@ -769,6 +881,7 @@ try {
     await verifyPrivacyDeletion();
     await verifyColdNavigation(privateRoute);
     if (visual) await verifyResponsiveSurfaces();
+    await verifyTripDetailsAndDuplicate();
   }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);
