@@ -107,6 +107,15 @@ async function reopenAs(role, handle, name) {
   await press('Close');
 }
 
+async function coldOpen(fragment) {
+  await page.goto('about:blank');
+  await page.goto(home + '/' + fragment);
+  await enableSemantics();
+  await show('Sandbox sign-in');
+  assert.equal(new URL(page.url()).hash,fragment);
+  assert.equal(await button('Account').count(),0);
+}
+
 async function captureAt(name, label, width, height) {
   await page.setViewportSize({width,height});
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
@@ -311,11 +320,13 @@ async function verifyLivingGuide() {
   await show('No matching guides');
   assert.equal(await button(guideHeading).count(),0);
   await reopenAs('member','@theo','Theo Rowan');
+  await press(/^Today(?:$|,)/i);
   await show(placeMention);
   checks.push('Unpublished guide disappears for another member and their independent trip retains its activity');
 }
 
 async function openOwnerAccess() {
+  await page.goto(home,{waitUntil:'domcontentloaded'});
   await reopenAs('owner','@mira','Mira Vale');
   await press(/^Trips(?:$|,)/i);
   await press(new RegExp(`^${ownerTrip}`,'i'));
@@ -334,15 +345,25 @@ async function verifyViewerGrant() {
   await press('Confirm view grant');
   await show('View access granted.');
 
-  await reopenAs('member','@theo','Theo Rowan');
-  await press(/^Trips(?:$|,)/i);
-  await press('Shared with me');
+  await coldOpen('#/trips/shared');
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
   await press(new RegExp(`^${destinationName}.*View only`,'i'));
   await show('Shared itinerary');
+  await show(/View only · Confirmed revision/i);
   const sharedRoute = new URL(page.url()).hash;
   assert.match(sharedRoute,/^#\/trips\/shared\/[A-Za-z0-9_-]+$/);
   assert.equal(await button('Add activity').count(),0);
   assert.equal(await button('Save changes').count(),0);
+  await page.reload();
+  await enableSemantics();
+  await show('Sandbox sign-in');
+  assert.equal(new URL(page.url()).hash,sharedRoute);
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await show('Shared itinerary');
+  await show(/View only · Confirmed revision/i);
+  assert.equal(new URL(page.url()).hash,sharedRoute);
 
   await openOwnerAccess();
   await press('Revoke');
@@ -350,15 +371,17 @@ async function verifyViewerGrant() {
   await press('Revoke access');
   await show('Access revoked.');
 
-  await reopenAs('member','@theo','Theo Rowan');
-  await press(/^Trips(?:$|,)/i);
-  await press('Shared with me');
+  await coldOpen('#/trips/shared');
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
   await show(/No shared itineraries available|Shared access unavailable/);
   assert.equal(await button(new RegExp(`^${destinationName}.*View only`,'i')).count(),0);
-  await page.evaluate(fragment => { location.hash = fragment; }, sharedRoute);
+  await coldOpen(sharedRoute);
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
   await show('Shared itinerary');
   await show('Shared access unavailable');
-  checks.push('A recipient reads a view-only itinerary and loses list and direct-link access after revoke');
+  checks.push('A recipient reopens a shared link after sign-in and loses list and cold deep-link access after revoke');
 }
 
 async function verifyProfileEdit() {
@@ -462,6 +485,47 @@ async function verifyPrivacyDeletion() {
   checks.push('Privacy reports cleanup only for the owner after confirmed deletion of a disposable Trip, and its direct link is unavailable');
 }
 
+async function verifyColdNavigation(privateRoute) {
+  const route = privateRoute + '?day=0';
+  await coldOpen(route);
+  await session('owner','@mira','Mira Nguyễn');
+  await press('Close');
+  await show(new RegExp(ownerTrip,'i'));
+  await show('No stops planned');
+  assert.equal(new URL(page.url()).hash,route);
+  assert.equal(await text(ownerDraft).count(),0);
+  await page.screenshot({path:join(evidence,'owner-deep-link-390.png')});
+  await press('Account');
+  await switchAccount();
+  await page.waitForURL(url => url.hash === '' || url.hash === '#/');
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await page.waitForURL(url => url.hash === '#/today');
+
+  await coldOpen(route);
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await show('Trip unavailable');
+  assert.equal(new URL(page.url()).hash,route);
+  assert.equal(await text(ownerTrip).count(),0);
+  checks.push('A cold private Trip link preserves the day query through sign-in, checks membership, and clears on sign-out');
+
+  await coldOpen('#/missing-fixture-page');
+  await press('Fixture owner');
+  await show('Page unavailable');
+  await page.screenshot({path:join(evidence,'unknown-route-390.png')});
+  await press('Back to Today');
+  await page.waitForURL(url => url.hash === '#/today');
+  await show('Account');
+
+  await coldOpen('#//example.invalid');
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await page.waitForURL(url => url.hash === '#/today');
+  assert.equal(new URL(page.url()).origin,home);
+  checks.push('An unknown local URL offers a route back to Today, and a non-local fragment is ignored');
+}
+
 try {
   if (webV1) worker = spawn(process.execPath, ['editor-b06.mjs'], {windowsHide:true,stdio:'ignore'});
   const started = performance.now();
@@ -517,12 +581,18 @@ try {
   await press('Apply to draft');
   await show(/unsaved owner activity/i);
   if (webV1) {
-    await page.evaluate(() => { location.hash = '/trips'; });
+    await press('All trips');
     await show('New trip');
     await page.goBack({waitUntil:'commit'});
     await show(/unsaved owner activity/i);
     assert.equal(new URL(page.url()).hash, privateRoute);
-    checks.push('Browser Back restores the unapplied editor draft within the same account session');
+    await page.goForward({waitUntil:'commit'});
+    await show('New trip');
+    assert.equal(new URL(page.url()).hash,'#/trips');
+    await page.goBack({waitUntil:'commit'});
+    await show(/unsaved owner activity/i);
+    assert.equal(new URL(page.url()).hash,privateRoute);
+    checks.push('Browser Back and Forward preserve the in-session draft and alternate between the Trip and its list');
   }
   await press('Account');
   await press('Sign out and switch');
@@ -585,6 +655,7 @@ try {
     await verifyViewerGrant();
     await verifyProfileEdit();
     await verifyPrivacyDeletion();
+    await verifyColdNavigation(privateRoute);
   }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);

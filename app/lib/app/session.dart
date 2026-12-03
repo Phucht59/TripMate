@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -58,11 +59,13 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
   Timer? expiration;
   StreamSubscription<User?>? pilotAuth;
   StreamSubscription<User?>? fixtureAuth;
+  String? onlineLocation;
   bool storageBlocked = false;
   final email = TextEditingController();
   final password = TextEditingController();
   late String message = loginPrompt;
   bool get fixture => widget.runtime.fixture;
+  bool get fixtureWeb => fixture && kIsWeb;
   String get loginPrompt => fixture
       ? 'Choose a fictional account to open its trips and profile.'
       : 'Sign in with an admitted synthetic identity.';
@@ -191,7 +194,17 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
       }
       pilotTrace('gate', 'admitted');
       newTrips.journal?.reconcileAfterSignIn();
+      final location = fixtureWeb ? Uri.tryParse(Uri.base.fragment) : null;
       setState(() {
+        onlineLocation =
+            location != null &&
+                !location.hasScheme &&
+                !location.hasAuthority &&
+                !location.hasFragment &&
+                location.path.startsWith('/') &&
+                location.path != '/'
+            ? location.toString()
+            : null;
         discovery = FirestoreDiscovery(
           connected.db,
           user.uid,
@@ -333,6 +346,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
     setState(() {
       discovery = null;
       trips = null;
+      onlineLocation = null;
       access = null;
       busy = true;
       message = 'Ending session…';
@@ -353,6 +367,16 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         await online?.auth.signOut();
       } catch (_) {
         // The local login gate is closed.
+      }
+    }
+    if (fixtureWeb) {
+      try {
+        await SystemNavigator.routeInformationUpdated(
+          uri: Uri(path: '/'),
+          replace: true,
+        );
+      } catch (_) {
+        // Address-bar updates must not prevent the session from closing.
       }
     }
     if (mounted) {
@@ -394,7 +418,10 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
             FirestoreSharing(onlineTrips.db, onlineTrips.uid, fixture: fixture),
           ),
         ],
-        child: TripMateShellApp(onSignOut: signOut),
+        child: TripMateShellApp(
+          onSignOut: signOut,
+          initialLocation: onlineLocation,
+        ),
       );
     }
     final offline = access;
@@ -417,83 +444,84 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
         ),
       );
     }
-    return MaterialApp(
-      theme: Editorial.theme(),
-      home: Scaffold(
-        appBar: AppBar(
-          title: Text('TripMate · ${widget.runtime.environment.label}'),
-        ),
-        body: Center(
-          child: SingleChildScrollView(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (fixture) ...[
-                      Text(
-                        'Sandbox sign-in',
-                        style: Theme.of(context).textTheme.headlineLarge,
-                      ),
-                      const SizedBox(height: 8),
-                    ],
-                    Semantics(
-                      liveRegion: true,
-                      child: Text(message, textAlign: TextAlign.center),
+    final login = Scaffold(
+      appBar: AppBar(
+        title: Text('TripMate · ${widget.runtime.environment.label}'),
+      ),
+      body: Center(
+        child: SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (fixture) ...[
+                    Text(
+                      'Sandbox sign-in',
+                      style: Theme.of(context).textTheme.headlineLarge,
                     ),
-                    const SizedBox(height: 16),
-                    if (widget.downloads != null && !storageBlocked)
-                      FilledButton.icon(
-                        onPressed: busy ? null : unlockDownloads,
-                        icon: const Icon(Icons.offline_pin_outlined),
-                        label: const Text('Open prepared trips'),
+                    const SizedBox(height: 8),
+                  ],
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(message, textAlign: TextAlign.center),
+                  ),
+                  const SizedBox(height: 16),
+                  if (widget.downloads != null && !storageBlocked)
+                    FilledButton.icon(
+                      onPressed: busy ? null : unlockDownloads,
+                      icon: const Icon(Icons.offline_pin_outlined),
+                      label: const Text('Open prepared trips'),
+                    ),
+                  if (!fixture) ...[
+                    TextField(
+                      controller: email,
+                      enabled: !busy,
+                      decoration: const InputDecoration(
+                        labelText: 'Synthetic email',
                       ),
-                    if (!fixture) ...[
-                      TextField(
-                        controller: email,
-                        enabled: !busy,
-                        decoration: const InputDecoration(
-                          labelText: 'Synthetic email',
-                        ),
-                      ),
-                      TextField(
-                        controller: password,
-                        enabled: !busy,
-                        obscureText: true,
-                        decoration: const InputDecoration(
-                          labelText: 'Password',
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      FilledButton(
+                    ),
+                    TextField(
+                      controller: password,
+                      enabled: !busy,
+                      obscureText: true,
+                      decoration: const InputDecoration(labelText: 'Password'),
+                    ),
+                    const SizedBox(height: 12),
+                    FilledButton(
+                      onPressed: busy
+                          ? null
+                          : () => signIn((
+                              email: email.text.trim(),
+                              password: password.text,
+                            )),
+                      child: const Text('Sign in'),
+                    ),
+                  ],
+                  for (final role in widget.fixtures.keys)
+                    Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: OutlinedButton(
                         onPressed: busy
                             ? null
-                            : () => signIn((
-                                email: email.text.trim(),
-                                password: password.text,
-                              )),
-                        child: const Text('Sign in'),
+                            : () => signIn(widget.fixtures[role]!),
+                        child: Text('Fixture $role'),
                       ),
-                    ],
-                    for (final role in widget.fixtures.keys)
-                      Padding(
-                        padding: const EdgeInsets.all(4),
-                        child: OutlinedButton(
-                          onPressed: busy
-                              ? null
-                              : () => signIn(widget.fixtures[role]!),
-                          child: Text('Fixture $role'),
-                        ),
-                      ),
-                  ],
-                ),
+                    ),
+                ],
               ),
             ),
           ),
         ),
       ),
+    );
+    // A Navigator would replace the browser fragment with its login page route.
+    return MaterialApp(
+      theme: Editorial.theme(),
+      home: fixtureWeb ? null : login,
+      builder: fixtureWeb ? (_, _) => login : null,
     );
   }
 }

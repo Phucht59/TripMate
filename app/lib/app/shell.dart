@@ -32,11 +32,13 @@ class TripMateShellApp extends StatefulWidget {
     this.onLock,
     this.onReconnect,
     this.travelContext,
+    this.initialLocation,
   });
   final VoidCallback? onSignOut;
   final VoidCallback? onLock;
   final VoidCallback? onReconnect;
   final TodaySession? travelContext;
+  final String? initialLocation;
 
   @override
   State<TripMateShellApp> createState() => _TripMateShellAppState();
@@ -45,7 +47,7 @@ class TripMateShellApp extends StatefulWidget {
 class _TripMateShellAppState extends State<TripMateShellApp> {
   late final todaySession = widget.travelContext ?? TodaySession();
   late final GoRouter router = GoRouter(
-    initialLocation: paths[0],
+    initialLocation: widget.initialLocation ?? paths[0],
     overridePlatformDefaultLocation: widget.travelContext == null,
     errorBuilder: (context, state) => Scaffold(
       appBar: AppBar(title: const Text('TripMate')),
