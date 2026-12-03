@@ -361,6 +361,47 @@ async function verifyViewerGrant() {
   checks.push('A recipient reads a view-only itinerary and loses list and direct-link access after revoke');
 }
 
+async function verifyProfileEdit() {
+  await page.setViewportSize({width:390,height:844});
+  await page.goto(home,{waitUntil:'domcontentloaded'});
+  await reopenAs('owner','@mira','Mira Vale');
+  await press('Account');
+  await press('Edit profile');
+  const name = page.getByRole('textbox',{name:'Display name',exact:true});
+  const bio = page.getByRole('textbox',{name:'Bio (optional)',exact:true});
+  await name.fill('');
+  await press('Save profile');
+  await show('Enter a display name.');
+  await name.fill('Canceled name');
+  await press('Cancel');
+  await show('Mira Vale');
+
+  const displayName = 'Mira Nguyễn';
+  const description = 'Đi bộ quanh vịnh và ghé bảo tàng.';
+  await press('Edit profile');
+  await name.fill(displayName);
+  await bio.fill(description);
+  await page.screenshot({path:join(evidence,'profile-editor-390.png')});
+  await press('Save profile');
+  await show('Profile saved.');
+  await show(displayName);
+  await show(description);
+  await press('Community profile');
+  await show(displayName);
+  await show(description);
+  assert.equal(await button('Edit profile').count(),0);
+  await reopenAs('member','@theo','Theo Rowan');
+  await press('Account');
+  await show('Theo Rowan');
+  assert.equal(await text(description).count(),0);
+  await page.setViewportSize({width:1440,height:900});
+  await reopenAs('owner','@mira',displayName);
+  await press('Account');
+  await show(description);
+  await page.screenshot({path:join(evidence,'profile-saved-1440.png')});
+  checks.push('Profile rejects a blank name, honors Cancel, updates Community, and persists for the same account');
+}
+
 try {
   if (webV1) worker = spawn(process.execPath, ['editor-b06.mjs'], {windowsHide:true,stdio:'ignore'});
   const started = performance.now();
@@ -482,6 +523,7 @@ try {
   if (webV1) {
     await verifyLivingGuide();
     await verifyViewerGrant();
+    await verifyProfileEdit();
   }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);

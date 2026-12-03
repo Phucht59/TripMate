@@ -82,9 +82,12 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
     }
     for (const {id, name, bio} of release.profiles) {
       const profile = ref('profiles/' + id);
-      if (existing.get(profile.path).data()?.status !== 'disabled' && !existing.get(profile.path).data()?.freezePublication) {
-        writes.push([profile, {schema: 1, releaseId, name, bio, status: 'active'}]);
-      }
+      const previous = existing.get(profile.path).data();
+      if (previous?.status === 'disabled' || previous?.freezePublication) continue;
+      writes.push([profile, {
+        schema: 1, releaseId, status: 'active',
+        name: previous?.name ?? name, bio: previous?.bio ?? bio,
+      }]);
     }
     for (const post of release.posts) {
       const {id, version, title, sourceId, authorId, body, image, publishedAt, attachment} = post;

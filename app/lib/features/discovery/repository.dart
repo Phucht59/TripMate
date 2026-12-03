@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 final discoveryProvider = Provider<DiscoveryRepository?>((ref) => null);
 
 typedef Data = Map<String, dynamic>;
+typedef ProfileDetails = ({String name, String bio});
 
 enum ContentKind {
   place('Place'),
@@ -385,6 +386,35 @@ class FirestoreDiscovery implements DiscoveryRepository {
   @override
   Future<Data?> profile(String id) async =>
       (await _authorized(db.doc('profiles/$id')))?.data();
+
+  Future<bool> updateOwnProfile(ProfileDetails before, ProfileDetails after) {
+    if (!fixture || profileId.isEmpty) {
+      throw StateError('Profile edits unavailable');
+    }
+    final target = db.doc('profiles/$profileId');
+    return db
+        .runTransaction(
+          (transaction) async {
+            final current = (await transaction.get(target)).data();
+            if (current == null) throw StateError('Profile unavailable');
+            final changed = <String, String>{};
+            if (after.name != before.name && current['name'] != after.name) {
+              if (current['name'] != before.name) return false;
+              changed['name'] = after.name;
+            }
+            final currentBio = current['bio'] ?? '';
+            if (after.bio != before.bio && currentBio != after.bio) {
+              if (currentBio != before.bio) return false;
+              changed['bio'] = after.bio;
+            }
+            if (changed.isNotEmpty) transaction.update(target, changed);
+            return true;
+          },
+          maxAttempts: 2,
+          timeout: deadline,
+        )
+        .timeout(deadline);
+  }
 
   CollectionReference<Data> get _saved => db.collection('users/$uid/bookmarks');
 

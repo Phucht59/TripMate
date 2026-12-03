@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { initializeTestEnvironment, assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp,
+import { collection, doc, getDoc, getDocFromServer, getDocs, limit, orderBy, query, serverTimestamp,
   setDoc, updateDoc, deleteDoc, where, documentId, startAfter } from 'firebase/firestore';
 import { publishB04 } from '../publish-b04.mjs';
 
@@ -150,4 +150,46 @@ test('B04-R06 revoked membership applies to reads and personal bookmark writes',
   await assertFails(getDoc(doc(reader, 'profiles/mira')));
   await assertFails(getDocs(feed(reader, limit(20))));
   await assertFails(setDoc(doc(reader, 'users/reader/bookmarks/place:amber-quay'), bookmark('place', 'amber-quay')));
+});
+
+test('WEB-AUTH-08 members can edit their own display fields and retain them on reseed', async () => {
+  const path = 'profiles/mira';
+  const owner = doc(db('owner'), path);
+  const reader = doc(db('reader'), path);
+  const before = (await getDocFromServer(owner)).data();
+  const edited = {name: 'Mira Nguyễn', bio: 'Đi bộ quanh vịnh.\nThích bảo tàng.'};
+  await assertSucceeds(updateDoc(owner, edited));
+  assert.deepEqual((await getDocFromServer(reader)).data(), {...before, ...edited});
+  await assertSucceeds(updateDoc(owner, {bio: ''}));
+  await operator(publishB04);
+  assert.deepEqual((await getDocFromServer(reader)).data(), {...before, name: edited.name, bio: ''});
+  assert.deepEqual((await getDocFromServer(doc(db('owner'), 'members/owner'))).data(),
+    {enabled: true, profileId: 'mira'});
+});
+
+test('WEB-AUTH-08 rejects profile escalation, invalid input and inactive principals', async () => {
+  const path = 'profiles/mira';
+  const owner = doc(db('owner'), path);
+  const before = (await getDocFromServer(owner)).data();
+  for (const actor of [db('reader'), db('outsider'), env.unauthenticatedContext().firestore()]) {
+    await assertFails(updateDoc(doc(actor, path), {name: 'Different author'}));
+  }
+  for (const change of [
+    {name: ''}, {name: ' \u00a0 '}, {name: 'Mira\nNguyen'}, {name: ' Mira'},
+    {name: '🙂'.repeat(31)}, {bio: '🙂'.repeat(121)}, {bio: 42},
+    {status: 'disabled'}, {releaseId: 'other-release'}, {schema: 2},
+    {email: 'demo@tripmate.test'}, {profileId: 'theo'}, {freezePublication: false},
+  ]) await assertFails(updateDoc(owner, change));
+  await assertFails(setDoc(doc(db('owner'), 'profiles/not-created'), before));
+  await assertFails(deleteDoc(owner));
+  assert.deepEqual((await getDocFromServer(owner)).data(), before);
+  await operator(admin => updateDoc(doc(admin, path), {freezePublication: true}));
+  await assertFails(updateDoc(owner, {bio: 'Frozen'}));
+  await operator(async admin => {
+    await updateDoc(doc(admin, path), {freezePublication: false});
+    await updateDoc(doc(admin, 'members/owner'), {status: 'disabling'});
+  });
+  await assertFails(updateDoc(owner, {bio: 'Disabling'}));
+  await operator(admin => updateDoc(doc(admin, 'members/owner'), {enabled: false, status: 'disabled'}));
+  await assertFails(updateDoc(owner, {bio: 'Disabled'}));
 });
