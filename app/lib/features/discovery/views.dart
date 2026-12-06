@@ -1,15 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
 import '../../app/design.dart';
 import 'repository.dart';
 
 Future<bool?> openPanel(BuildContext context, String title, Widget body) {
   final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
-  Widget surface(BuildContext context) => Scaffold(
-    appBar: AppBar(leading: const CloseButton(), title: Text(title)),
-    body: body,
-  );
+  Widget surface(BuildContext context) {
+    final close = MaterialLocalizations.of(context).closeButtonTooltip;
+    return Scaffold(
+      appBar: AppBar(
+        leading: afterglowEnabled
+            ? Tooltip(
+                message: close,
+                excludeFromSemantics: true,
+                child: IconButton(
+                  icon: Icon(Icons.close, semanticLabel: close),
+                  onPressed: () => Navigator.maybePop(context),
+                ),
+              )
+            : const CloseButton(),
+        title: Text(title),
+      ),
+      body: body,
+    );
+  }
+
   if (!wide) {
     return Navigator.of(
       context,

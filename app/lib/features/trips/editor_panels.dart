@@ -2,14 +2,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import '../../app/runtime.dart';
+import '../discovery/afterglow_media.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
 import 'creation.dart';
 import 'edit_repository.dart';
 import 'editing.dart';
 import 'repository.dart';
+import 'unload_guard.dart';
+
+final desktopPlaceChooserProvider = Provider<bool>((ref) => afterglowEnabled);
 
 typedef PlaceForPlan = ({String id, String title});
 typedef PlaceRequest = ({String tripId, PlaceForPlan place});
@@ -21,6 +27,40 @@ class RequestedPlace extends Notifier<PlaceRequest?> {
   @override
   PlaceRequest? build() => null;
   void select(PlaceRequest? request) => state = request;
+}
+
+final tripNotesScratchProvider =
+    NotifierProvider<TripNotesScratch, Map<String, Map<String?, String>>>(
+      TripNotesScratch.new,
+    );
+
+class TripNotesScratch extends Notifier<Map<String, Map<String?, String>>> {
+  @override
+  Map<String, Map<String?, String>> build() {
+    final guard = TripUnloadGuard(() {
+      if (state.isNotEmpty) return true;
+      return ref
+          .read(pendingEditsProvider)
+          .values
+          .any(
+            (pending) => pending.draft.changes.any(
+              (change) => change['type'] == 'set-private-note',
+            ),
+          );
+    });
+    ref.onDispose(guard.dispose);
+    return {};
+  }
+
+  void retain(String tripId, Map<String?, String> scratch) {
+    final next = {...state};
+    if (scratch.isEmpty) {
+      next.remove(tripId);
+    } else {
+      next[tripId] = Map.unmodifiable(scratch);
+    }
+    state = next;
+  }
 }
 
 typedef PendingEdit = ({EditSubmission? intent, EditDraft draft});
@@ -96,9 +136,13 @@ class AddPlaceToTrip extends ConsumerWidget {
             RuntimeEnvironment.cloudSandbox) {
       return const SizedBox.shrink();
     }
+    if (ref.watch(desktopPlaceChooserProvider) &&
+        MediaQuery.sizeOf(context).width >= Editorial.wide) {
+      return _PlaceTripMenu(repo, place);
+    }
     return OutlinedButton.icon(
       icon: const Icon(Icons.playlist_add),
-      label: const Text('Add to trip'),
+      label: Text(afterglowText(context, 'Add to trip')),
       onPressed: () async {
         final root = Navigator.of(context, rootNavigator: true);
         final router = GoRouter.of(context);
@@ -118,6 +162,261 @@ class AddPlaceToTrip extends ConsumerWidget {
         root.popUntil((route) => route.isFirst);
         router.go('/trips/$id');
       },
+    );
+  }
+}
+
+class _PlaceTripMenu extends ConsumerStatefulWidget {
+  const _PlaceTripMenu(this.repo, this.place);
+  final TripRepository repo;
+  final PlaceForPlan place;
+
+  @override
+  ConsumerState<_PlaceTripMenu> createState() => _PlaceTripMenuState();
+}
+
+class _PlaceTripMenuState extends ConsumerState<_PlaceTripMenu> {
+  final menu = MenuController();
+  final anchor = FocusNode(debugLabel: 'Add place to trip');
+  Future<TripPage>? page;
+  final previous = <TripSummary>[];
+  String? selected;
+  bool loadingMore = false;
+  int generation = 0;
+
+  void reset() => setState(() {
+    generation++;
+    previous.clear();
+    selected = null;
+    loadingMore = false;
+    page = widget.repo.list();
+  });
+
+  @override
+  void didUpdateWidget(_PlaceTripMenu oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.repo != widget.repo || oldWidget.place != widget.place) {
+      final changed = ++generation;
+      previous.clear();
+      selected = null;
+      loadingMore = false;
+      page = null;
+      if (menu.isOpen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && generation == changed && menu.isOpen) menu.close();
+        });
+      }
+    }
+  }
+
+  Future<void> more(TripPage current) async {
+    if (loadingMore || current.next == null) return;
+    final requestGeneration = generation;
+    final repo = widget.repo;
+    bool currentRequest() =>
+        mounted &&
+        generation == requestGeneration &&
+        widget.repo == repo &&
+        menu.isOpen;
+    setState(() => loadingMore = true);
+    try {
+      final next = await repo.list(after: current.next);
+      if (!currentRequest()) return;
+      setState(() {
+        previous.addAll(current.trips);
+        page = Future.value(next);
+      });
+    } catch (_) {
+      if (mounted && currentRequest()) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              afterglowText(context, 'Could not load more trips. Try again.'),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (currentRequest()) setState(() => loadingMore = false);
+    }
+  }
+
+  void continueToTrip() {
+    final id = selected;
+    if (id == null) return;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    final router = GoRouter.of(context);
+    ref.read(requestedPlaceProvider.notifier).select((
+      tripId: id,
+      place: widget.place,
+    ));
+    menu.close();
+    navigator.popUntil((route) => route.isFirst);
+    router.go('/trips/$id');
+  }
+
+  Future<void> createTrip() async {
+    menu.close();
+    await openTripCreation(
+      context,
+      widget.repo,
+      onCreated: (id) => ref.read(requestedPlaceProvider.notifier).select((
+        tripId: id,
+        place: widget.place,
+      )),
+    );
+  }
+
+  @override
+  void dispose() {
+    anchor.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return MenuAnchor(
+      controller: menu,
+      childFocusNode: anchor,
+      consumeOutsideTap: false,
+      reservedPadding: const EdgeInsets.all(8),
+      alignmentOffset: const Offset(0, 6),
+      style: MenuStyle(
+        alignment: AlignmentDirectional.bottomEnd,
+        padding: const WidgetStatePropertyAll(EdgeInsets.zero),
+        backgroundColor: WidgetStatePropertyAll(colors.surface),
+        surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        shape: WidgetStatePropertyAll(
+          RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(color: colors.outlineVariant),
+          ),
+        ),
+      ),
+      onOpen: reset,
+      onClose: () => generation++,
+      menuChildren: [
+        SizedBox(
+          width: 320,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 4, 4, 0),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        afterglowText(context, 'Choose a trip'),
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: afterglowText(context, 'Close trip chooser'),
+                      onPressed: menu.close,
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: SingleChildScrollView(
+                  primary: false,
+                  child: page == null
+                      ? loadingContent()
+                      : loadContent(page!, reset, (current) {
+                          final trips = [
+                            ...previous,
+                            ...current.trips,
+                          ].where((trip) => !trip.closed).toList();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (trips.isEmpty)
+                                Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Text(
+                                    afterglowText(
+                                      context,
+                                      'No open trips on this page.',
+                                    ),
+                                  ),
+                                ),
+                              for (final trip in trips)
+                                MenuItemButton(
+                                  closeOnActivate: false,
+                                  onPressed: () =>
+                                      setState(() => selected = trip.id),
+                                  trailingIcon: selected == trip.id
+                                      ? const Icon(Icons.check, size: 18)
+                                      : null,
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        trip.title,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      Text(
+                                        trip.destination,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (current.next != null)
+                                MenuItemButton(
+                                  closeOnActivate: false,
+                                  onPressed: loadingMore
+                                      ? null
+                                      : () => more(current),
+                                  child: Text(
+                                    afterglowText(
+                                      context,
+                                      loadingMore ? 'Loading…' : 'More trips',
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          );
+                        }),
+                ),
+              ),
+              const Divider(height: 1),
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 8,
+                  children: [
+                    TextButton(
+                      onPressed: createTrip,
+                      child: Text(afterglowText(context, 'Create a trip')),
+                    ),
+                    FilledButton(
+                      onPressed: selected == null ? null : continueToTrip,
+                      child: Text(afterglowText(context, 'Continue')),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+      builder: (context, controller, _) => OutlinedButton.icon(
+        focusNode: anchor,
+        icon: const Icon(Icons.playlist_add),
+        label: Text(afterglowText(context, 'Add to trip')),
+        onPressed: () =>
+            controller.isOpen ? controller.close() : controller.open(),
+      ),
     );
   }
 }
@@ -210,6 +509,7 @@ class ItemEditor extends StatefulWidget {
     required this.bucket,
     this.item,
     this.place,
+    this.discovery,
     this.titleOnly = false,
     super.key,
   });
@@ -217,6 +517,7 @@ class ItemEditor extends StatefulWidget {
   final String bucket;
   final TripData? item;
   final PlaceForPlan? place;
+  final DiscoveryRepository? discovery;
   final bool titleOnly;
 
   @override
@@ -245,21 +546,34 @@ class _ItemEditorState extends State<ItemEditor> {
   late final duration = TextEditingController(
     text: widget.item?['duration']?.toString() ?? '',
   );
+  final placeSearch = TextEditingController();
+  late bool placeMode =
+      afterglowEnabled &&
+      widget.item == null &&
+      widget.place == null &&
+      widget.discovery != null;
+  late Future<Catalog>? catalog = placeMode
+      ? widget.discovery?.catalog()
+      : null;
+  PlaceForPlan? selectedPlace;
   bool duplicate = false;
   String? error;
+  PlaceForPlan? get chosenPlace =>
+      widget.place ?? (placeMode ? selectedPlace : null);
   bool get repeated =>
-      widget.place != null && widget.draft.repeated(widget.place!.id);
+      chosenPlace != null && widget.draft.repeated(chosenPlace!.id);
 
   @override
   void dispose() {
-    for (final controller in [title, clock, instant, duration]) {
+    for (final controller in [title, clock, instant, duration, placeSearch]) {
       controller.dispose();
     }
     super.dispose();
   }
 
   void accept() {
-    final name = title.text.trim();
+    final selected = chosenPlace;
+    final name = selected?.title ?? title.text.trim();
     if (widget.titleOnly) {
       final item = widget.item!;
       if (name.isEmpty || name.length > 120 || name == item['title']) {
@@ -289,7 +603,8 @@ class _ItemEditorState extends State<ItemEditor> {
                 (mode == 'FIXED_INSTANT'
                     ? utc == item['instant']
                     : time == item['minute'])));
-    if (name.isEmpty ||
+    if ((placeMode && selected == null) ||
+        name.isEmpty ||
         name.length > 120 ||
         (repeated && !duplicate) ||
         (scheduled &&
@@ -297,7 +612,9 @@ class _ItemEditorState extends State<ItemEditor> {
             (minutes == null || minutes < 0 || minutes > 10080)) ||
         (scheduled && (mode == 'FIXED_INSTANT' ? utc == null : time == null))) {
       setState(
-        () => error = repeated && !duplicate
+        () => error = placeMode && selected == null
+            ? 'Choose a place from the catalog.'
+            : repeated && !duplicate
             ? 'Confirm the separate visit.'
             : 'Enter a title and valid timing. Duration can be blank.',
       );
@@ -325,7 +642,7 @@ class _ItemEditorState extends State<ItemEditor> {
               'id': freshPlanId(widget.draft.base.trip.id, 'i'),
               'bucket': bucket,
               'title': name,
-              'placeId': widget.place?.id,
+              'placeId': selected?.id,
               'duplicate': duplicate,
               'timing': values,
             }
@@ -344,23 +661,126 @@ class _ItemEditorState extends State<ItemEditor> {
     mainAxisSize: MainAxisSize.min,
     children: [
       Text(
-        widget.item == null ? 'Add activity' : 'Edit activity',
+        afterglowText(
+          context,
+          widget.item == null ? 'Add activity' : 'Edit activity',
+        ),
         style: Theme.of(context).textTheme.headlineSmall,
       ),
       const SizedBox(height: 14),
-      TextField(
-        controller: title,
-        readOnly: widget.place != null,
-        maxLength: 120,
-        decoration: const InputDecoration(labelText: 'Activity title'),
-      ),
+      if (widget.item == null &&
+          widget.place == null &&
+          widget.discovery != null &&
+          afterglowEnabled) ...[
+        Wrap(
+          spacing: 8,
+          children: [
+            ChoiceChip(
+              label: Text(afterglowText(context, 'Place')),
+              selected: placeMode,
+              onSelected: (_) => setState(() {
+                placeMode = true;
+                error = null;
+              }),
+            ),
+            ChoiceChip(
+              label: Text(afterglowText(context, 'Custom activity')),
+              selected: !placeMode,
+              onSelected: (_) => setState(() {
+                placeMode = false;
+                error = null;
+              }),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+      ],
+      if (placeMode && catalog != null) ...[
+        TextField(
+          controller: placeSearch,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(
+            labelText: afterglowText(context, 'Find a place'),
+            prefixIcon: const Icon(Icons.search),
+          ),
+        ),
+        const SizedBox(height: 8),
+        loadContent(
+          catalog!,
+          () => setState(() {
+            catalog = widget.discovery!.catalog();
+          }),
+          (data) {
+            final query = placeSearch.text.trim();
+            final results = data.places
+                .where(
+                  (card) => matchesSearch(query, [
+                    card.title,
+                    card.category,
+                    card.description,
+                    if (card.data['address'] case final String address) address,
+                    ...(card.data['searchAliases'] as List? ?? const [])
+                        .whereType<String>(),
+                  ]),
+                )
+                .take(5)
+                .toList();
+            if (results.isEmpty) {
+              return Text(
+                afterglowText(context, 'No matching places in the catalog.'),
+              );
+            }
+            return Column(
+              children: [
+                for (final card in results)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: SizedBox(
+                      width: 48,
+                      child:
+                          SingaporePhoto.places[card.ref.id]?.image(
+                            height: 48,
+                            thumbnail: true,
+                          ) ??
+                          const CircleAvatar(child: Icon(Icons.place_outlined)),
+                    ),
+                    title: Text(card.title),
+                    subtitle: card.category.isEmpty
+                        ? null
+                        : Text(card.category),
+                    trailing: selectedPlace?.id == card.ref.id
+                        ? const Icon(Icons.check)
+                        : const Icon(Icons.chevron_right),
+                    onTap: () => setState(() {
+                      selectedPlace = (id: card.ref.id, title: card.title);
+                      duplicate = false;
+                      error = null;
+                    }),
+                  ),
+                if (data.places.length > results.length && query.isEmpty)
+                  Text(afterglowText(context, 'Search to find more places.')),
+              ],
+            );
+          },
+        ),
+      ] else
+        TextField(
+          controller: title,
+          readOnly: widget.place != null,
+          maxLength: 120,
+          decoration: InputDecoration(
+            labelText: afterglowText(context, 'Activity title'),
+          ),
+        ),
       if (widget.item == null) ...[
         const SizedBox(height: 10),
         DropdownButtonFormField<String>(
           initialValue: bucket,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Itinerary day'),
-          items: bucketChoices(widget.draft),
+          decoration: InputDecoration(
+            labelText: afterglowText(context, 'Itinerary day'),
+          ),
+          items: bucketChoices(context, widget.draft),
           onChanged: (value) => setState(() => bucket = value!),
         ),
       ],
@@ -369,10 +789,15 @@ class _ItemEditorState extends State<ItemEditor> {
         DropdownButtonFormField<String>(
           initialValue: mode,
           isExpanded: true,
-          decoration: const InputDecoration(labelText: 'Timing'),
+          decoration: InputDecoration(
+            labelText: afterglowText(context, 'Timing'),
+          ),
           items: [
             for (final entry in timingModes.entries)
-              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+              DropdownMenuItem(
+                value: entry.key,
+                child: Text(afterglowText(context, entry.value)),
+              ),
           ],
           onChanged: (value) => setState(() {
             mode = value!;
@@ -384,16 +809,16 @@ class _ItemEditorState extends State<ItemEditor> {
           if (mode == 'FIXED_INSTANT')
             TextField(
               controller: instant,
-              decoration: const InputDecoration(
-                labelText: 'UTC instant',
+              decoration: InputDecoration(
+                labelText: afterglowText(context, 'UTC instant'),
                 hintText: '2026-12-01T13:30Z',
               ),
             )
           else
             TextField(
               controller: clock,
-              decoration: const InputDecoration(
-                labelText: 'Local time',
+              decoration: InputDecoration(
+                labelText: afterglowText(context, 'Local time'),
                 hintText: '09:30',
               ),
             ),
@@ -401,9 +826,12 @@ class _ItemEditorState extends State<ItemEditor> {
           TextField(
             controller: duration,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Duration in minutes',
-              helperText: 'Blank means unknown. Zero is a point marker.',
+            decoration: InputDecoration(
+              labelText: afterglowText(context, 'Duration in minutes'),
+              helperText: afterglowText(
+                context,
+                'Blank means unknown. Zero is a point marker.',
+              ),
             ),
           ),
         ],
@@ -412,35 +840,46 @@ class _ItemEditorState extends State<ItemEditor> {
         CheckboxListTile(
           contentPadding: EdgeInsets.zero,
           value: duplicate,
-          title: const Text('Add a separate visit'),
-          subtitle: const Text('This place is already in your itinerary.'),
+          title: Text(afterglowText(context, 'Add a separate visit')),
+          subtitle: Text(
+            afterglowText(context, 'This place is already in your itinerary.'),
+          ),
           onChanged: (value) => setState(() => duplicate = value == true),
         ),
       if (error case final warning?)
         Text(
-          warning,
+          afterglowText(context, warning),
           style: TextStyle(color: Theme.of(context).colorScheme.error),
         ),
       const SizedBox(height: 14),
-      FilledButton(onPressed: accept, child: const Text('Apply to draft')),
+      FilledButton(
+        onPressed: accept,
+        child: Text(afterglowText(context, 'Apply to draft')),
+      ),
       TextButton(
         onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
+        child: Text(afterglowText(context, 'Cancel')),
       ),
     ],
   );
 }
 
-List<DropdownMenuItem<String>> bucketChoices(EditDraft draft) => [
+List<DropdownMenuItem<String>> bucketChoices(
+  BuildContext context,
+  EditDraft draft,
+) => [
   for (final (index, day) in draft.days.indexed)
     DropdownMenuItem(
       value: day['id'] as String,
       child: Text(
-        'Day ${index + 1} · ${day['label']}',
+        '${afterglowVietnamese(context) ? 'Ngày' : 'Day'} ${index + 1} · ${day['label']}',
         overflow: TextOverflow.ellipsis,
       ),
     ),
-  const DropdownMenuItem(value: unscheduledBucket, child: Text('Unscheduled')),
+  DropdownMenuItem(
+    value: unscheduledBucket,
+    child: Text(afterglowText(context, 'Unscheduled')),
+  ),
 ];
 
 const resolutions = {
@@ -482,16 +921,56 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
     null => null,
   };
   late String zone = widget.draft.zone;
+  late int dayCount = widget.draft.days.length;
   String resolution = 'reject';
+  bool keepRemoved = false;
 
-  Future<void> pick() async {
+  DateTime? get end =>
+      date == null ? null : civilDate(civilDay(date!) + dayCount - 1);
+
+  int get removedCount => widget.draft.days
+      .skip(dayCount)
+      .fold(0, (count, day) => count + (day['stops'] as List).length);
+
+  Future<void> pick({bool last = false}) async {
     final value = await showDatePicker(
       context: context,
-      initialDate: date ?? DateTime.now(),
-      firstDate: civilDate(earliestTripDay),
-      lastDate: civilDate(latestTripStartDay),
+      helpText: last ? 'Choose end date' : 'Choose start date',
+      initialDate: last ? end : date ?? DateTime.now(),
+      firstDate: last ? date! : civilDate(earliestTripDay),
+      lastDate: last
+          ? civilDate(civilDay(date!) + 6)
+          : civilDate(latestTripStartDay),
     );
-    if (mounted && value != null) setState(() => date = value);
+    if (mounted && value != null) {
+      setState(() {
+        if (last) {
+          dayCount = civilDay(value) - civilDay(date!) + 1;
+          keepRemoved = false;
+        } else {
+          date = value;
+        }
+      });
+    }
+  }
+
+  void apply() {
+    final count = widget.draft.days.length;
+    final resized = date != null && dayCount != count;
+    Navigator.pop(context, {
+      'type': resized ? 'schedule-range' : 'schedule',
+      'zone': zone,
+      'startDay': date == null ? null : civilDay(date!),
+      'resolution': resolution,
+      if (resized) ...{
+        'dayCount': dayCount,
+        'append': [
+          for (var index = count; index < dayCount; index++)
+            freshPlanId(widget.draft.base.trip.id, 'd'),
+        ],
+        'keepRemoved': keepRemoved,
+      },
+    });
   }
 
   @override
@@ -507,14 +986,42 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
       OutlinedButton(
         onPressed: pick,
         child: Text(
-          date == null ? 'Choose start date' : dateLabel(context, date!),
+          date == null
+              ? 'Choose start date'
+              : 'Start · ${dateLabel(context, date!)}',
         ),
       ),
-      if (date != null)
+      if (end case final last?) ...[
+        const SizedBox(height: 8),
+        OutlinedButton(
+          onPressed: () => pick(last: true),
+          child: Text('End · ${dateLabel(context, last)}'),
+        ),
         TextButton(
-          onPressed: () => setState(() => date = null),
+          onPressed: () => setState(() {
+            date = null;
+            dayCount = widget.draft.days.length;
+            keepRemoved = false;
+          }),
           child: const Text('Make undated'),
         ),
+      ],
+      if (removedCount > 0) ...[
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(
+            removedCount == 1
+                ? 'Keep 1 activity in Unscheduled'
+                : 'Keep $removedCount activities in Unscheduled',
+          ),
+          value: keepRemoved,
+          onChanged: (value) => setState(() => keepRemoved = value == true),
+        ),
+        if (widget.draft.unscheduled.length + removedCount > 48)
+          const Text(
+            'Move or remove activities from Unscheduled to make room before shortening the trip.',
+          ),
+      ],
       const SizedBox(height: 10),
       DropdownButtonFormField<String>(
         initialValue: zone,
@@ -539,12 +1046,11 @@ class _ScheduleEditorState extends State<ScheduleEditor> {
       ],
       const SizedBox(height: 14),
       FilledButton(
-        onPressed: () => Navigator.pop(context, {
-          'type': 'schedule',
-          'zone': zone,
-          'startDay': date == null ? null : civilDay(date!),
-          'resolution': resolution,
-        }),
+        onPressed:
+            (removedCount > 0 && !keepRemoved) ||
+                widget.draft.unscheduled.length + removedCount > 48
+            ? null
+            : apply,
         child: const Text('Apply to draft'),
       ),
       TextButton(

@@ -260,7 +260,7 @@ class _ShareAccessState extends State<ShareAccess> {
     if (confirmed case final current?) ...[
       Text(
         'Access revision ${current['base']}',
-        style: const TextStyle(color: Editorial.quiet),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
       const SizedBox(height: 10),
       if ((current['grants'] as List).isEmpty)

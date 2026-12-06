@@ -2,6 +2,21 @@
 {{flutter_build_config}}
 
 async function startTripMate() {
+  const preparedWeb = Boolean(document.querySelector('meta[name="tripmate-prepared-web"]'));
+  if (preparedWeb) {
+    const browserVault = await import('./afterglow/prepared-vault.js');
+    window.tripMateOpenPreparedVault = browserVault.openPreparedVault;
+    window.tripMateOfflineShellReady = async () => false;
+    if (navigator.serviceWorker) {
+      const installed = navigator.serviceWorker.register('./afterglow-prepared-worker.js')
+        .then(() => navigator.serviceWorker.ready)
+        .then(() => true, () => false);
+      window.tripMateOfflineShellReady = () => new Promise(resolve => {
+        const timer = setTimeout(() => resolve(false), 8000);
+        installed.then(ready => { clearTimeout(timer); resolve(ready); });
+      });
+    }
+  }
   const [core, auth, firestore] = await Promise.all([
     import('./firebase-sdk/firebase-app.js'),
     import('./firebase-sdk/firebase-auth.js'),
@@ -20,7 +35,7 @@ async function startTripMate() {
     },
   };
   window.firebase_firestore = firestore;
-  await _flutter.loader.load();
+  await _flutter.loader.load(preparedWeb ? { config: { canvasKitVariant: 'full' } } : {});
 }
 
 startTripMate().catch(() => {

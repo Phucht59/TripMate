@@ -1,0 +1,108 @@
+/* Transitions stay on small regions. The app shell and scroll viewport stay mounted. */
+:where(.primary-nav a, .mobile-nav a, .utility-nav a, .stream-tabs a, .account-nav summary) {
+  transition: background-color var(--time-hover) var(--curve), color var(--time-hover) var(--curve);
+}
+.primary-nav a::after, .stream-tabs a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -1px;
+  height: 2px;
+  background: var(--brand);
+  border-radius: 2px;
+  transform: scaleX(0);
+  transition: transform var(--time-toggle) var(--curve);
+}
+.primary-nav a::after { inset: auto 15px -14px; }
+:is(.primary-nav, .stream-tabs) a[aria-current]::after { transform: scaleX(1); }
+:where(.btn, .cta, .social-action, .textbutton, .feed-photo button, .quick-write) {
+  transition: color var(--time-hover) var(--curve), background-color var(--time-hover) var(--curve),
+    filter var(--time-hover) var(--curve), translate var(--time-press) var(--curve);
+}
+:is(.btn,.cta,.social-action):active { translate: 0 1px; }
+:is(button,input,select,textarea):disabled { cursor: not-allowed; color: var(--muted); }
+main[tabindex="-1"]:focus { outline: none; }
+:is(.card,.community-pick a,.moment-links a,.tile) { overflow: clip; }
+:is(.card,.community-pick a,.moment-links a,.tile) img {
+  transition: scale var(--time-media) var(--curve);
+}
+@media (hover: hover) {
+  :is(.card,.community-pick a,.moment-links a,.tile):hover img { scale: 1.025; }
+}
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+:where(.trip-form input:not([type=radio]), .control-icon, .origin-options span, .search, .contact-search) {
+  transition: background-color var(--time-hover) var(--curve), border-color var(--time-hover) var(--curve);
+}
+:is(.search, .contact-search, .control-icon):focus-within { border-color: var(--focus); }
+
+@keyframes page-in {
+  from { opacity: .72; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes fade-in { from { opacity: .68; } to { opacity: 1; } }
+@keyframes dialog-in {
+  from { opacity: 0; translate: 0 8px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes dialog-out {
+  from { opacity: 1; translate: 0 0; }
+  to { opacity: 0; translate: 0 5px; }
+}
+@keyframes sheet-in {
+  from { transform: translateX(min(40px, 8vw)); opacity: .6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes sheet-up {
+  from { translate: 0 18px; opacity: .65; }
+  to { translate: 0 0; opacity: 1; }
+}
+@keyframes responsive-feedback {
+  50% { scale: 1.13; }
+}
+@keyframes pulse-loading {
+  50% { opacity: .58; }
+}
+@keyframes progress-in {
+  from { scale: .06 1; }
+  to { scale: 1 1; }
+}
+.frame-enter { animation: page-in var(--time-page) var(--curve); }
+.frame-enter[data-transition="tab"] { animation-duration: var(--time-toggle); }
+:where(.feed-photo img, .poster img, .media-pair img) { animation: fade-in var(--time-media) var(--curve); }
+:where(.overlay) { animation: fade-in var(--time-dialog) var(--curve); }
+:where(.overlay .sheet) { animation: sheet-in var(--time-panel) var(--curve); }
+:where(.overlay .dialog, .community-dialog[open], .gallery-dialog[open]) {
+  animation: dialog-in var(--time-dialog) var(--curve);
+}
+:where(.community-dialog[open].is-closing) {
+  animation: dialog-out var(--time-exit) var(--curve) both;
+}
+:where(.account-nav[open] > div) { animation: dialog-in var(--time-toggle) var(--curve); }
+:where(.social-action[aria-pressed=true] svg) { animation: responsive-feedback var(--time-toggle) var(--curve); }
+:where(.skeleton, [data-screen=recognize] .progress) {
+  animation: pulse-loading var(--loading-cycle, 900ms) var(--curve) 2;
+}
+:where(.progress i) {
+  transform-origin: left;
+  animation: progress-in var(--time-media) var(--curve);
+}
+:where(.trip-error:not(:empty), .hint) { animation: fade-in var(--time-toast) var(--curve); }
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  body:not(.reduce-motion) .community-dialog.comments-dialog[open]:not(.is-closing) { animation-name: sheet-up; }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --loading-cycle: 0ms; }
+  :is(.card,.community-pick a,.moment-links a,.tile):hover img { scale: 1; }
+}
+body.reduce-motion { --loading-cycle: 0ms; }
+body.reduce-motion :is(.card,.community-pick a,.moment-links a,.tile):hover img { scale: 1; }
+:is(body.reduce-motion) :where(.frame-enter, .feed-photo img, .poster img, .media-pair img, .overlay,
+ .sheet, .dialog, .community-dialog[open], .account-nav[open] > div, .skeleton, .progress, .progress i,
+ .social-action svg, .trip-error, .hint) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  body :is(.frame-enter, .feed-photo img, .poster img, .media-pair img, .overlay, .sheet, .dialog,
+    .community-dialog[open], .gallery-dialog[open], .account-nav[open] > div, .skeleton, .progress,
+    .progress i, .social-action svg, .trip-error, .hint) { animation: none; }
+}

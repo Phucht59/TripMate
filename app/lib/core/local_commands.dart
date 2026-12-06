@@ -100,6 +100,21 @@ class FirestoreCommands implements LocalCommands {
     } catch (_) {
       // Keep the command identity to reconcile an uncertain result.
     }
+    // A listener can miss or delay a terminal snapshot while other listeners
+    // lose access as a result of the same command. Recheck the exact command
+    // on the server before reporting uncertainty; never accept cached data.
+    try {
+      final snapshot = await target
+          .get(const GetOptions(source: Source.server))
+          .timeout(const Duration(seconds: 6));
+      if (!snapshot.metadata.isFromCache &&
+          !snapshot.metadata.hasPendingWrites) {
+        final result = completed(snapshot.data());
+        if (result != null) return result;
+      }
+    } catch (_) {
+      // The original operation can still be checked using the same ID.
+    }
     return const {'status': 'unknown'};
   }
 }

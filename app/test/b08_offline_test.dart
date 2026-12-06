@@ -14,6 +14,7 @@ import 'package:tripmate/features/offline/authority.dart';
 import 'package:tripmate/features/offline/package.dart';
 import 'package:tripmate/features/offline/service.dart';
 import 'package:tripmate/features/offline/status.dart';
+import 'package:tripmate/features/offline/store.dart';
 import 'package:tripmate/features/today/travel_day.dart';
 import 'package:tripmate/features/trips/repository.dart';
 
@@ -34,7 +35,14 @@ void main() {
       final db = File('$processEvidence/cold-fixture.sqlite');
       final downloads = fixtureDownloads(db, FixtureDevice());
       try {
-        if (processPhase == 'prepare') {
+        if (processPhase == 'web-fixture') {
+          final package = await downloads.prepare(
+            FixtureAuthority(),
+            fixtureTrip,
+          );
+          await File('$processEvidence/browser-package-fixture.json')
+              .writeAsString(package.encode());
+        } else if (processPhase == 'prepare') {
           final package = await downloads.prepare(
             FixtureAuthority(),
             fixtureTrip,
@@ -80,7 +88,7 @@ void main() {
           final bytes = await db.readAsBytes();
           expect(latin1.decode(bytes), isNot(contains('15 Synthetic Quay')));
           final sqlite =
-              (await downloads.store
+              (await (downloads.store as PreparedStore)
                       .customSelect('SELECT sqlite_version() AS version')
                       .getSingle())
                   .read<String>('version');
@@ -121,6 +129,33 @@ void main() {
   tearDown(() async {
     await downloads.store.close();
     await folder.delete(recursive: true);
+  });
+
+  test('Prepared inventory scopes byte totals and reflects lock, expiry and removal', () async {
+    await downloads.prepare(authority, fixtureTrip);
+    final records = await downloads.store.inventory();
+    final ready = await downloads.inventory(fixturePrincipal);
+    expect(ready.entries.single, (id: fixtureTrip, state: DownloadState.ready));
+    expect(
+      ready.bytes,
+      records.grant!.bytes.length + records.downloads.single.bytes!.length,
+    );
+    final other = await downloads.inventory('another-owner');
+    expect(other.entries, isEmpty);
+    expect(other.bytes, 0);
+    await downloads.lock();
+    final locked = await downloads.inventory(fixturePrincipal);
+    expect(locked.entries.single.state, DownloadState.locked);
+    expect(locked.bytes, ready.bytes);
+    await downloads.unlock();
+    now = fixtureClock.add(const Duration(days: 15));
+    final expired = await downloads.inventory(fixturePrincipal);
+    expect(expired.entries.single.state, isNot(DownloadState.ready));
+    now = fixtureClock;
+    await downloads.remove(fixturePrincipal, fixtureTrip);
+    final removed = await downloads.inventory(fixturePrincipal);
+    expect(removed.entries, isEmpty);
+    expect(removed.bytes, records.grant!.bytes.length);
   });
 
   test('B08-S01 complete, validated SQLite snapshot and fresh repository on reopen', () async {
@@ -240,14 +275,15 @@ void main() {
           throwsA(issue(DownloadIssue.invalid)),
         );
       }
-      await downloads.store.customStatement(
+      final store = downloads.store as PreparedStore;
+      await store.customStatement(
         'UPDATE prepared_trip SET sealed = zeroblob(48) WHERE trip_id = ?',
         [fixtureTrip],
       );
       final restored = await downloads.unlock();
       expect(restored.hasTrips, isFalse);
       expect(restored.entries[fixtureTrip]!.state, DownloadState.invalid);
-      await downloads.store.customStatement('PRAGMA user_version = 9');
+      await store.customStatement('PRAGMA user_version = 9');
       await downloads.store.close();
       downloads = fixtureDownloads(database, device, clock: () => now);
       await expectLater(

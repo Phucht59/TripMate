@@ -1,0 +1,10 @@
+node_modules
+tests
+afterglow-media/node_modules
+b13*
+**/*.test.mjs
+afterglow-range-test.json
+firebase-functions-emulator.json
+afterglow-backend-recovery-emulator.json
+test-functions-trigger.mjs
+test-web-firestore-port.mjs

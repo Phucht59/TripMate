@@ -217,6 +217,41 @@ test('B06-I01 stable identities, duplicate acknowledgment, reorder, move and day
   assert.equal((await submit(owner, [fromPlace(1, {duplicate: true})], 4, 3)).code, 'invalid-id');
 });
 
+test('WEB-TRP-06 date range changes preserve activities and reject unacknowledged or stale edits', async () => {
+  const owner = actor('owner');
+  const second = itemId(one, 2);
+  const fixed = timing('FIXED_LOCAL', 600, 30);
+  const privateRef = doc(owner, 'tripPrivate', one);
+  assert.equal((await submit(owner, [add(1, {timing: fixed}),
+    add(2, {bucket: day(one, 1), timing: fixed}), add(3, {bucket: day(one, 1)}),
+    {type: 'set-progress', id: second, progress: 'SKIPPED'},
+    {type: 'set-private-note', id: second, text: 'Retain the reservation'}], 41)).revision, 2);
+  const before = await read(plan(owner));
+  const range = (count, options = {}) => ({type: 'schedule-range', dayCount: count,
+    startDay: start, zone, resolution: 'reject', append: [], keepRemoved: false, ...options});
+  assert.equal((await submit(owner, [range(1)], 42, 2)).code, 'range-activities');
+  assert.equal((await submit(owner, [range(8)], 43, 2)).code, 'invalid-edit');
+  assert.equal((await submit(owner, [range(1, {keepRemoved: true, startDay: start + 1})], 44, 2)).code,
+    'anchor-resolution');
+  assert.deepEqual(await read(plan(owner)), before);
+  assert.equal((await read(meta(owner))).revision, 2);
+
+  assert.equal((await submit(owner, [range(1, {keepRemoved: true})], 45, 2)).revision, 3);
+  const shortened = await read(plan(owner));
+  assert.deepEqual(shortened.days, [before.days[0]]);
+  assert.deepEqual(shortened.unscheduled, before.days[1].stops);
+  assert.equal(shortened.unscheduled[0].anchorDay, start + 1);
+  assert.equal(shortened.unscheduled[0].progress, 'SKIPPED');
+  assert.deepEqual((await read(privateRef)).notes, [{itemId: second, text: 'Retain the reservation'}]);
+  assert.equal((await submit(owner, [range(2, {append: [day(one, 1)]})], 46, 3)).code, 'invalid-id');
+  const newDay = `${one}:d:${'b'.repeat(24)}`;
+  assert.equal((await submit(owner, [range(2, {append: [newDay]})], 47, 2)).code, 'conflict');
+  assert.equal((await submit(owner, [range(2, {append: [newDay]})], 48, 3)).revision, 4);
+  const extended = await read(plan(owner));
+  assert.deepEqual(extended.days, [before.days[0], {id: newDay, label: 'Day 2', stops: []}]);
+  assert.deepEqual(extended.unscheduled, shortened.unscheduled);
+});
+
 test('WEB-NOTES-01 private notes use the itinerary revision, survive moves and are removed with their target', async () => {
   const owner = actor('owner'), other = actor('member');
   const privateRef = db => doc(db,'tripPrivate',one);

@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'afterglow.dart';
+
 abstract final class Editorial {
-  static const paper = Color(0xfffbf7f1);
-  static const ink = Color(0xff282820);
-  static const quiet = Color(0xff615e52);
-  static const clay = Color(0xffa7422b);
-  static const tint = Color(0xfff4dfd3);
-  static const line = Color(0xffe5dcd0);
-  static const white = Color(0xfffffdf9);
+  static const paper = afterglowEnabled ? Afterglow.ivory : Color(0xfffbf7f1);
+  static const ink = afterglowEnabled ? Afterglow.ink : Color(0xff282820);
+  static const quiet = afterglowEnabled
+      ? Afterglow.secondary
+      : Color(0xff615e52);
+  static const clay = afterglowEnabled ? Afterglow.action : Color(0xffa7422b);
+  static const tint = afterglowEnabled
+      ? Afterglow.selection
+      : Color(0xfff4dfd3);
+  static const line = afterglowEnabled ? Afterglow.line : Color(0xffe5dcd0);
+  static const white = afterglowEnabled ? Afterglow.surface : Color(0xfffffdf9);
   static const small = 8.0;
   static const medium = 16.0;
   static const large = 24.0;
@@ -17,6 +23,7 @@ abstract final class Editorial {
   static const wide = 900.0;
 
   static ThemeData theme() {
+    if (afterglowEnabled) return Afterglow.theme();
     final base = ThemeData(
       colorScheme: ColorScheme.fromSeed(seedColor: clay).copyWith(
         primary: clay,
@@ -93,9 +100,15 @@ abstract final class Editorial {
 }
 
 class PageFrame extends StatelessWidget {
-  const PageFrame({required this.children, this.maxWidth = 1120, super.key});
+  const PageFrame({
+    required this.children,
+    this.maxWidth = afterglowEnabled ? 1200 : 1120,
+    this.controller,
+    super.key,
+  });
   final List<Widget> children;
   final double maxWidth;
+  final ScrollController? controller;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +118,7 @@ class PageFrame extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: ListView(
+          controller: controller,
           padding: EdgeInsets.fromLTRB(
             wide ? Editorial.section : Editorial.medium,
             wide ? Editorial.large : Editorial.small,
@@ -131,8 +145,8 @@ class EditorialPanel extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: padding,
     decoration: BoxDecoration(
-      color: Editorial.white,
-      border: Border.all(color: Editorial.line),
+      color: Theme.of(context).colorScheme.surface,
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       borderRadius: BorderRadius.circular(Editorial.radius),
     ),
     child: child,
@@ -223,10 +237,11 @@ class BundledImage extends StatelessWidget {
       'terrace' => 'assets/b04/terrace.png',
       _ => null,
     };
-    Widget fallback() => const ColoredBox(
-      color: Editorial.tint,
+    final colors = Theme.of(context).colorScheme;
+    Widget fallback() => ColoredBox(
+      color: colors.secondaryContainer,
       child: Center(
-        child: Icon(Icons.landscape_outlined, color: Editorial.clay),
+        child: Icon(Icons.landscape_outlined, color: colors.primary),
       ),
     );
     return SizedBox(

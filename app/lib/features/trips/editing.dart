@@ -183,6 +183,39 @@ class EditDraft {
           unscheduled.addAll(removed['stops'] as List<TripData>);
         }
         anchorsPending |= all.any(fixed);
+      case 'schedule-range':
+        final count = command['dayCount'];
+        final additions = command['append'];
+        if (command['startDay'] is! int ||
+            count is! int ||
+            count < 1 ||
+            count > 7 ||
+            additions is! List ||
+            additions.length != max(0, count - days.length)) {
+          return false;
+        }
+        final ids = days.map((row) => row['id']).toSet();
+        for (final id in additions) {
+          if (id is! String || !ids.add(id)) return false;
+        }
+        final moved = [
+          for (final day in days.skip(count)) ...day['stops'] as List<TripData>,
+        ];
+        if ((moved.isNotEmpty && command['keepRemoved'] != true) ||
+            unscheduled.length + moved.length > 48) {
+          return false;
+        }
+        if (count < days.length) days.removeRange(count, days.length);
+        unscheduled.addAll(moved);
+        for (final id in additions) {
+          days.add({
+            'id': id,
+            'label': 'Day ${days.length + 1}',
+            'stops': <TripData>[],
+          });
+        }
+        continue schedule;
+      schedule:
       case 'schedule':
         startDay = command['startDay'] as int?;
         zone = command['zone'] as String;
@@ -273,6 +306,7 @@ String editDescription(TripData change) => switch (change['type']) {
   'set-private-note' => 'Update private note',
   'remove-day' => 'Remove day',
   'schedule' => 'Change trip dates or timezone',
+  'schedule-range' => 'Change the date range to ${change['dayCount']} days',
   _ => 'Change itinerary',
 };
 

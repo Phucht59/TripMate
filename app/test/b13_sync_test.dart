@@ -35,6 +35,42 @@ RuntimeIdentity cloud({
 );
 
 void main() {
+  test('Production mode requires a non-demo project and HTTPS origin', () {
+    const options = FirebaseOptions(
+      projectId: 'tripmate-v5-release',
+      apiKey: 'public-configuration-placeholder',
+      messagingSenderId: '123',
+      appId: '1:123:web:abc',
+    );
+    final live = selectProduction(
+      mode: 'PRODUCTION',
+      project: 'tripmate-v5-release',
+      webOrigin: Uri.parse('https://tripmate.example'),
+      options: options,
+    );
+    expect(live.production, isTrue);
+    expect(live.fixture, isFalse);
+    expect(live.namespace, 'PRODUCTION/tripmate-v5-release');
+    expect(
+      () => selectProduction(
+        mode: 'PRODUCTION',
+        project: fixtureProject,
+        webOrigin: Uri.parse('https://tripmate.example'),
+        options: options,
+      ),
+      throwsFormatException,
+    );
+    expect(
+      () => selectProduction(
+        mode: 'PRODUCTION',
+        project: 'tripmate-v5-release',
+        webOrigin: Uri.parse('http://127.0.0.1:8080'),
+        options: options,
+      ),
+      throwsFormatException,
+    );
+  });
+
   test('B13-U01 explicit entry, project and origin; no cloud fallback', () {
     final address = Uri.parse('http://localhost:7357');
     final local = selectFixture(
@@ -199,5 +235,85 @@ void main() {
     expect(second.hasListener, isFalse);
     await first.close();
     await second.close();
+  });
+
+  testWidgets('Closed trip listener stops claiming sync and can reconnect', (
+    tester,
+  ) async {
+    final first = StreamController<TripRevision>.broadcast();
+    final second = StreamController<TripRevision>.broadcast();
+    var calls = 0;
+    var reloads = 0;
+    Stream<TripRevision> watch(String id) =>
+        (++calls == 1 ? first : second).stream;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TripSync(
+            visible: true,
+            id: 'trip',
+            observe: watch,
+            confirmed: 1,
+            reload: () => reloads++,
+          ),
+        ),
+      ),
+    );
+    first.add((state: TripSyncState.confirmed, revision: 1));
+    await tester.pump();
+    expect(find.text('Synced · Confirmed revision 1'), findsOneWidget);
+    final closed = first.close();
+    await tester.pump();
+    await closed;
+    await tester.pump();
+    expect(
+      find.text('Connection unavailable · Last confirmed revision 1'),
+      findsOneWidget,
+    );
+    expect(find.text('Synced · Confirmed revision 1'), findsNothing);
+    await tester.tap(find.text('Recheck sync'));
+    await tester.pump();
+    expect(calls, 2);
+    expect(reloads, 1);
+    second.add((state: TripSyncState.confirmed, revision: 1));
+    await tester.pump();
+    expect(find.text('Synced · Confirmed revision 1'), findsOneWidget);
+    await tester.pumpWidget(const SizedBox.shrink());
+    await second.close();
+  });
+
+  testWidgets('Closing a rejected listener preserves the access error', (
+    tester,
+  ) async {
+    final changes = StreamController<TripRevision>.broadcast();
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: TripSync(
+            visible: true,
+            id: 'trip',
+            observe: (_) => changes.stream,
+            confirmed: 1,
+            reload: () {},
+          ),
+        ),
+      ),
+    );
+    changes.addError(
+      FirebaseException(plugin: 'firestore', code: 'permission-denied'),
+    );
+    await tester.pump();
+    final closed = changes.close();
+    await tester.pump();
+    await closed;
+    await tester.pump();
+    expect(
+      find.text('Access rejected · Last confirmed revision 1'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Connection unavailable · Last confirmed revision 1'),
+      findsNothing,
+    );
   });
 }

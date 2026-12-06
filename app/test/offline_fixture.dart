@@ -34,7 +34,7 @@ class FixtureDevice implements PreparedDevice {
       freeSpaceReadings.isEmpty ? bytes : freeSpaceReadings.removeAt(0);
 
   @override
-  Future<void> authenticate() async {
+  Future<void> authenticate({PreparedPrompt? prompt}) async {
     prompts++;
     if (!admitted) throw const DownloadFailure(DownloadIssue.deviceLocked);
     authenticated = true;

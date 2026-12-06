@@ -1,10 +1,19 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
 import '../trips/editing.dart';
 import '../trips/repository.dart';
+import '../trips/unload_guard.dart';
+import 'media_gallery.dart';
+import 'media_repository.dart';
+import 'media_selection.dart';
 import 'repository.dart';
 
 Future<bool?> composePost(
@@ -14,32 +23,46 @@ Future<bool?> composePost(
   TripRepository trips, {
   ContentCard? existing,
   TripPlan? source,
+  bool photoComposer = false,
+  void Function(String audience)? onPublished,
 }) => Navigator.of(context, rootNavigator: true).push<bool>(
   MaterialPageRoute(
     fullscreenDialog: true,
-    builder: (_) => _Composer(social, discovery, trips, existing, source),
+    builder: (_) => _Composer(
+      social,
+      discovery,
+      trips,
+      existing,
+      source,
+      photoComposer,
+      onPublished,
+    ),
   ),
 );
 
-class _Composer extends StatefulWidget {
+class _Composer extends ConsumerStatefulWidget {
   const _Composer(
     this.social,
     this.discovery,
     this.trips,
     this.existing,
     this.source,
+    this.photoComposer,
+    this.onPublished,
   );
   final SocialRepository social;
   final DiscoveryRepository discovery;
   final TripRepository trips;
   final ContentCard? existing;
   final TripPlan? source;
+  final bool photoComposer;
+  final void Function(String audience)? onPublished;
 
   @override
-  State<_Composer> createState() => _ComposerState();
+  ConsumerState<_Composer> createState() => _ComposerState();
 }
 
-class _ComposerState extends State<_Composer> {
+class _ComposerState extends ConsumerState<_Composer> {
   late final title = TextEditingController(text: widget.existing?.title);
   late final body = TextEditingController(
     text: widget.existing?.data['body'] as String?,
@@ -47,15 +70,182 @@ class _ComposerState extends State<_Composer> {
   late String? image = widget.existing?.image;
   late ContentRef? attachment = initialAttachment();
   late TripPlan? source = widget.source;
+  late String audience = widget.existing?.data['audience'] == 'private'
+      ? 'private'
+      : 'members';
   final selected = <String>[];
-  late final catalog = widget.discovery.catalog();
+  late Future<Catalog> catalog = widget.discovery.catalog();
   Data? preview;
   SocialCommand? pending;
   bool busy = false;
+  bool uploading = false;
+  int imported = 0;
+  late final uploadScope = AfterglowMedia.newUploadScope();
+  late final uploads = readUploadedPhotos(widget.existing?.data['media']);
   bool acknowledged = false;
   bool removePreviousTemplate = false;
   bool leaveAfterCancel = false;
+  bool checkingDraft = false;
+  int? draftRevision;
+  bool hasSavedDraft = false;
+  late String _cleanDraft;
+  bool _confirmingClose = false;
+  bool _sessionExpired = false;
   String? feedback;
+  late final TripUnloadGuard _unloadGuard;
+
+  bool get canSaveDraft =>
+      afterglowEnabled &&
+      widget.existing == null &&
+      widget.social is FirestoreSocial;
+
+  @override
+  void initState() {
+    super.initState();
+    _cleanDraft = _draftSnapshot();
+    _unloadGuard = TripUnloadGuard(
+      () =>
+          mounted &&
+          !_sessionExpired &&
+          (busy ||
+              uploading ||
+              pending != null ||
+              preview != null ||
+              _cleanDraft != _draftSnapshot()),
+    );
+    if (canSaveDraft) _readDraft();
+  }
+
+  Future<void> _readDraft() async {
+    setState(() => checkingDraft = true);
+    try {
+      final saved = await (widget.social as FirestoreSocial).storyDraft();
+      if (!mounted) return;
+      setState(() {
+        draftRevision = saved?['revision'] as int? ?? 0;
+        hasSavedDraft = saved?['draft'] is Map;
+      });
+    } catch (_) {
+      if (mounted) setState(() => draftRevision = null);
+    } finally {
+      if (mounted) setState(() => checkingDraft = false);
+    }
+  }
+
+  Future<void> restoreDraft() async {
+    final current = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(afterglowText(context, 'Open saved draft?')),
+        content: Text(
+          afterglowText(
+            context,
+            'The saved draft will replace the fields in this editor.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(afterglowText(context, 'Keep editing')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(afterglowText(context, 'Open draft')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || current != true) return;
+    setState(() => busy = true);
+    try {
+      final saved = await (widget.social as FirestoreSocial).storyDraft();
+      final draft = (saved?['draft'] as Map?)?.cast<String, dynamic>();
+      if (draft == null) throw StateError('Saved draft unavailable');
+      final trip = (draft['trip'] as Map?)?.cast<String, dynamic>();
+      TripPlan? plan;
+      if (trip != null) {
+        try {
+          final candidate = await widget.trips.read(trip['id'] as String);
+          if (candidate?.trip.revision == trip['revision']) plan = candidate;
+        } catch (_) {
+          // Keep the saved text when the trip cannot be restored.
+        }
+      }
+      if (!mounted) return;
+      final expired =
+          (saved?['mediaExpiresAt'] as int? ?? 0) <=
+          DateTime.now().millisecondsSinceEpoch;
+      setState(() {
+        title.text = draft['title'] as String;
+        body.text = draft['body'] as String;
+        audience = draft['audience'] == 'private' ? 'private' : 'members';
+        image = draft['image'] as String?;
+        attachment = draft['attachment'] is Map
+            ? ContentRef.fromAttachment(
+                (draft['attachment'] as Map).cast<String, dynamic>(),
+              )
+            : null;
+        source = plan;
+        selected
+          ..clear()
+          ..addAll(
+            plan == null ? const [] : (trip!['items'] as List).cast<String>(),
+          );
+        uploads
+          ..clear()
+          ..addAll(
+            expired ? const [] : readUploadedPhotos(saved?['mediaPreviews']),
+          );
+        draftRevision = saved?['revision'] as int;
+        _cleanDraft = _draftSnapshot();
+        feedback = trip != null && plan == null
+            ? 'Draft restored. Select an itinerary again because the original is unavailable or changed.'
+            : expired && draft['media'] is List
+            ? 'Draft restored. Add media again because its private storage period ended.'
+            : 'Saved draft opened.';
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => feedback =
+              'Saved draft unavailable. Check the connection and retry.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> discardSavedDraft() async {
+    final revision = draftRevision;
+    if (revision == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(afterglowText(context, 'Discard saved draft?')),
+        content: Text(
+          afterglowText(
+            context,
+            'This removes the saved copy from your account. You can keep editing the current fields.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(afterglowText(context, 'Keep draft')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(afterglowText(context, 'Discard saved copy')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    await send(
+      widget.social.begin('discard-story-draft', {'expected': revision}),
+    );
+  }
 
   ContentRef? initialAttachment() {
     final row = widget.existing?.data['attachment'];
@@ -66,12 +256,16 @@ class _ComposerState extends State<_Composer> {
 
   @override
   void dispose() {
+    _unloadGuard.dispose();
     title.dispose();
     body.dispose();
     super.dispose();
   }
 
   Future<void> send(SocialCommand command) async {
+    final savedSnapshot = command.kind == 'save-story-draft'
+        ? _draftSnapshot(omitUnselectedSource: true)
+        : null;
     setState(() {
       pending = command;
       busy = true;
@@ -79,7 +273,14 @@ class _ComposerState extends State<_Composer> {
     });
     final result = await widget.social.submit(command);
     if (!mounted) return;
+    if (_sessionExpired ||
+        ref.read(discoveryProvider) != widget.discovery ||
+        ref.read(socialProvider) != widget.social) {
+      setState(() => _sessionExpired = true);
+      return;
+    }
     if (result['status'] == 'confirmed') {
+      widget.onPublished?.call(audience);
       Navigator.of(context).pop(true);
       return;
     }
@@ -89,7 +290,19 @@ class _ComposerState extends State<_Composer> {
     }
     setState(() {
       busy = false;
-      if (result['status'] == 'ready') {
+      if (result['status'] == 'draft-saved') {
+        draftRevision = result['revision'] as int;
+        hasSavedDraft = command.kind == 'save-story-draft';
+        final sourceNotSaved =
+            hasSavedDraft && source != null && selected.isEmpty;
+        _cleanDraft = hasSavedDraft ? savedSnapshot! : '';
+        feedback = sourceNotSaved
+            ? 'Private draft saved. Choose stops to retain the source trip in the saved draft.'
+            : hasSavedDraft
+            ? 'Private draft saved.'
+            : 'Saved copy discarded.';
+        pending = null;
+      } else if (result['status'] == 'ready') {
         preview = {...result, 'previewId': command.id};
         acknowledged = false;
         pending = null;
@@ -98,7 +311,11 @@ class _ComposerState extends State<_Composer> {
             'Result unconfirmed. Check the same request before trying another.';
       } else {
         if (result['status'] != 'canceled') {
-          feedback = publicationMessage(result['code']);
+          feedback =
+              command.kind.endsWith('story-draft') &&
+                  result['code'] == 'conflict'
+              ? 'The saved copy changed. Reopen the editor and load the current draft before replacing it.'
+              : publicationMessage(result['code']);
         }
         preview = null;
         pending = null;
@@ -121,7 +338,42 @@ class _ComposerState extends State<_Composer> {
     );
   }
 
+  Future<void> closeEditor() async {
+    if (busy || uploading || pending != null || _confirmingClose) return;
+    if (afterglowEnabled && _cleanDraft != _draftSnapshot()) {
+      _confirmingClose = true;
+      final result = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text(afterglowText(context, 'Close with unsaved changes?')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(afterglowText(context, 'Keep editing')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(afterglowText(context, 'Close editor')),
+            ),
+          ],
+        ),
+      );
+      _confirmingClose = false;
+      if (!mounted || result != true) return;
+    }
+    cancel(leave: true);
+  }
+
   void review() {
+    if (uploading) return;
+    if (widget.photoComposer && uploads.isEmpty) {
+      setState(
+        () => feedback = afterglowVideoEnabled
+            ? 'Add a photo or video before reviewing your story.'
+            : 'Add a photo before reviewing your story.',
+      );
+      return;
+    }
     if (title.text.trim().isEmpty || body.text.trim().isEmpty) {
       setState(() => feedback = 'Enter a title and original travel text.');
       return;
@@ -134,29 +386,79 @@ class _ComposerState extends State<_Composer> {
       );
       return;
     }
-    send(
-      widget.social.begin('preview', {
-        'post': widget.existing?.ref.id,
-        'base': widget.existing?.data['version'],
-        'title': title.text.trim(),
-        'body': body.text.trim(),
-        'image': image,
-        'attachment': attachment == null
-            ? null
-            : {
-                'kind': attachment!.kind.name,
-                'id': attachment!.id,
-                'version': attachment!.version,
-              },
-        'trip': source == null || selected.isEmpty
-            ? null
-            : {
-                'id': source!.trip.id,
-                'revision': source!.trip.revision,
-                'items': List.of(selected),
-              },
-      }),
-    );
+    send(widget.social.begin('preview', draftData()));
+  }
+
+  Data draftData() => {
+    'post': widget.existing?.ref.id,
+    'base': widget.existing?.data['version'],
+    'title': title.text.trim(),
+    'body': body.text.trim(),
+    if (widget.social is FirestoreSocial) 'audience': audience,
+    'image': uploads.isEmpty ? image : null,
+    if (uploads.isNotEmpty) 'media': uploads.map((photo) => photo.id).toList(),
+    'attachment': attachment == null
+        ? null
+        : {
+            'kind': attachment!.kind.name,
+            'id': attachment!.id,
+            'version': attachment!.version,
+          },
+    'trip': source == null || selected.isEmpty
+        ? null
+        : {
+            'id': source!.trip.id,
+            'revision': source!.trip.revision,
+            'items': List.of(selected),
+          },
+  };
+
+  String _draftSnapshot({bool omitUnselectedSource = false}) => jsonEncode({
+    ...draftData(),
+    'title': title.text,
+    'body': body.text,
+    'selectedSource':
+        source == null || (omitUnselectedSource && selected.isEmpty)
+        ? null
+        : {'id': source!.trip.id, 'revision': source!.trip.revision},
+    'removePreviousTemplate': removePreviousTemplate,
+  });
+
+  Future<void> _importPhotos() async {
+    if (uploading || uploads.length >= AfterglowMedia.maxPhotos) return;
+    setState(() {
+      uploading = true;
+      imported = 0;
+      feedback = null;
+    });
+    try {
+      final media = ref.read(afterglowMediaProvider);
+      if (media == null) {
+        throw const MediaFailure('Media upload is unavailable.');
+      }
+      final files = await choosePhotos(
+        AfterglowMedia.maxPhotos - uploads.length,
+      );
+      for (final file in files) {
+        if (!mounted) return;
+        final photo = await media.upload(file, uploadScope);
+        if (!mounted) return;
+        setState(() {
+          if (!uploads.any((item) => item.id == photo.id)) uploads.add(photo);
+          imported++;
+        });
+      }
+    } catch (error) {
+      if (mounted) {
+        setState(
+          () => feedback = error is MediaFailure
+              ? error.message
+              : 'Upload was interrupted. Choose the remaining files to retry.',
+        );
+      }
+    } finally {
+      if (mounted) setState(() => uploading = false);
+    }
   }
 
   Future<void> chooseTrip() async {
@@ -171,106 +473,419 @@ class _ComposerState extends State<_Composer> {
     });
   }
 
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy && pending == null && preview == null,
-    child: Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: 'Cancel draft',
-          onPressed: busy || pending != null ? null : () => cancel(leave: true),
-          icon: const Icon(Icons.close),
+  Widget mediaActions(UploadedPhoto item, int index) {
+    void moveTo(int destination) => setState(() {
+      uploads.insert(destination, uploads.removeAt(index));
+    });
+    final label =
+        '${afterglowText(context, item.video ? 'Video' : 'Photo')} ${index + 1}';
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Flexible(
+          child: Text(
+            index == 0 ? '$label · ${afterglowText(context, 'Cover')}' : label,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
-        title: Text(
-          widget.existing == null ? 'New travel story' : 'Edit travel story',
-        ),
-      ),
-      body: PageFrame(
-        maxWidth: 820,
-        children: [
-          if (feedback != null) ...[
-            Semantics(liveRegion: true, child: Text(feedback!)),
-            const SizedBox(height: 12),
+        MenuAnchor(
+          menuChildren: [
+            if (index > 0) ...[
+              MenuItemButton(
+                onPressed: () => moveTo(0),
+                child: Text(afterglowText(context, 'Use as cover')),
+              ),
+              MenuItemButton(
+                onPressed: () => moveTo(index - 1),
+                child: Text(afterglowText(context, 'Move earlier')),
+              ),
+            ],
+            if (index < uploads.length - 1)
+              MenuItemButton(
+                onPressed: () => moveTo(index + 1),
+                child: Text(afterglowText(context, 'Move later')),
+              ),
+            MenuItemButton(
+              onPressed: () => setState(() => uploads.removeAt(index)),
+              child: Text(
+                afterglowText(
+                  context,
+                  item.video ? 'Remove video' : 'Remove photo',
+                ),
+              ),
+            ),
           ],
-          if (busy)
-            loadingContent()
-          else if (pending case final retry?)
-            FilledButton(
-              onPressed: () => send(retry),
-              child: const Text('Check same request'),
-            )
-          else if (preview case final data?)
-            ...previewPanel(data)
-          else
-            ...editor(),
-        ],
-      ),
+          builder: (context, controller, _) => IconButton(
+            tooltip: afterglowVietnamese(context)
+                ? 'Tùy chọn $label'
+                : '$label options',
+            onPressed: uploading
+                ? null
+                : () {
+                    if (controller.isOpen) {
+                      controller.close();
+                    } else {
+                      controller.open();
+                    }
+                  },
+            icon: const Icon(Icons.more_horiz),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget mediaImportButton() => OutlinedButton.icon(
+    onPressed: uploading || uploads.length >= AfterglowMedia.maxPhotos
+        ? null
+        : _importPhotos,
+    icon: const Icon(Icons.add_a_photo_outlined),
+    label: Text(
+      uploading
+          ? '${afterglowText(context, 'Processing media')}… $imported ${afterglowText(context, 'confirmed')}'
+          : afterglowText(
+              context,
+              afterglowVideoEnabled ? 'Add photos or videos' : 'Add photos',
+            ),
     ),
   );
 
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(discoveryProvider) != widget.discovery ||
+        ref.watch(socialProvider) != widget.social) {
+      _sessionExpired = true;
+    }
+    if (_sessionExpired) {
+      return Scaffold(
+        appBar: AppBar(title: Text(afterglowText(context, 'Session changed'))),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                afterglowText(
+                  context,
+                  'This editor belongs to a previous session. Close it to continue.',
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(afterglowText(context, 'Close editor')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return PopScope(
+      canPop:
+          !afterglowEnabled &&
+          !busy &&
+          !uploading &&
+          pending == null &&
+          preview == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && afterglowEnabled) closeEditor();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            tooltip: afterglowText(context, 'Cancel draft'),
+            onPressed: busy || uploading || pending != null
+                ? null
+                : closeEditor,
+            icon: const Icon(Icons.close),
+          ),
+          title: Text(
+            afterglowText(
+              context,
+              widget.photoComposer
+                  ? (afterglowVideoEnabled
+                        ? 'New photo or video story'
+                        : 'New photo story')
+                  : widget.existing == null
+                  ? 'New travel story'
+                  : 'Edit travel story',
+            ),
+          ),
+        ),
+        body: PageFrame(
+          maxWidth: 820,
+          children: [
+            if (feedback != null) ...[
+              Semantics(
+                liveRegion: true,
+                child: Text(afterglowText(context, feedback!)),
+              ),
+              const SizedBox(height: 12),
+            ],
+            if (busy)
+              loadingContent()
+            else if (pending case final retry?)
+              FilledButton(
+                onPressed: () => send(retry),
+                child: Text(afterglowText(context, 'Check same request')),
+              )
+            else if (preview case final data?)
+              ...previewPanel(data)
+            else
+              ...editor(),
+          ],
+        ),
+      ),
+    );
+  }
+
   List<Widget> editor() => [
-    Text('Private draft', style: Theme.of(context).textTheme.headlineSmall),
+    Text(
+      afterglowText(context, 'Private draft'),
+      style: Theme.of(context).textTheme.headlineSmall,
+    ),
+    if (afterglowEnabled && widget.social is FirestoreSocial)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: MenuAnchor(
+          menuChildren: [
+            for (final option in ['members', 'private'])
+              MenuItemButton(
+                leadingIcon: Icon(
+                  option == 'members'
+                      ? Icons.people_outline
+                      : Icons.lock_outline,
+                ),
+                trailingIcon: audience == option
+                    ? const Icon(Icons.check)
+                    : null,
+                onPressed: () => setState(() => audience = option),
+                child: Text(
+                  afterglowText(
+                    context,
+                    option == 'members' ? 'Sandbox members' : 'Only me',
+                  ),
+                ),
+              ),
+          ],
+          builder: (context, controller, _) => OutlinedButton.icon(
+            onPressed: () =>
+                controller.isOpen ? controller.close() : controller.open(),
+            icon: Icon(
+              audience == 'members' ? Icons.people_outline : Icons.lock_outline,
+            ),
+            label: Text(
+              afterglowText(
+                context,
+                audience == 'members'
+                    ? 'Audience: Sandbox members'
+                    : 'Audience: Only me',
+              ),
+            ),
+          ),
+        ),
+      ),
+    if (hasSavedDraft)
+      Wrap(
+        spacing: 8,
+        children: [
+          TextButton(
+            onPressed: uploading ? null : restoreDraft,
+            child: Text(afterglowText(context, 'Restore saved draft')),
+          ),
+          TextButton(
+            onPressed: uploading ? null : discardSavedDraft,
+            child: Text(afterglowText(context, 'Discard saved draft')),
+          ),
+        ],
+      ),
     const SizedBox(height: 12),
     TextField(
       controller: title,
       maxLength: 120,
-      decoration: const InputDecoration(labelText: 'Post title'),
+      decoration: InputDecoration(
+        labelText: afterglowText(context, 'Post title'),
+      ),
     ),
     TextField(
       controller: body,
       maxLength: 1800,
       minLines: 3,
       maxLines: 7,
-      decoration: const InputDecoration(labelText: 'Travel story'),
+      decoration: InputDecoration(
+        labelText: afterglowText(context, 'Travel story'),
+      ),
     ),
-    FutureBuilder(
-      future: catalog,
-      builder: (_, result) {
-        final loaded = result.data;
-        if (loaded == null) return const SizedBox.shrink();
-        if (loaded.notice != null) {
-          return const Text(
-            'Use fictional member stories in this text-only catalog.',
-          );
-        }
-        return Wrap(
-          spacing: 12,
-          runSpacing: 6,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            const Text('Bundled image'),
-            DropdownButton<String>(
-              value: image ?? '',
-              onChanged: (value) =>
-                  setState(() => image = value == '' ? null : value),
-              items: const [
-                DropdownMenuItem(value: '', child: Text('Text only')),
-                DropdownMenuItem(
-                  value: 'harbor',
-                  child: Text('Harbor illustration'),
-                ),
-                DropdownMenuItem(
-                  value: 'terrace',
-                  child: Text('Terrace illustration'),
-                ),
-              ],
+    if (afterglowMediaEnabled) ...[
+      if (afterglowEnabled && uploads.isEmpty)
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
             ),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              Icon(
+                Icons.photo_library_outlined,
+                color: Theme.of(context).colorScheme.primary,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                afterglowText(context, 'Start with your media'),
+                style: Theme.of(context).textTheme.titleSmall,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                afterglowText(
+                  context,
+                  'Choose photos or videos to share your story.',
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              mediaImportButton(),
+            ],
+          ),
+        )
+      else
+        Align(alignment: Alignment.centerLeft, child: mediaImportButton()),
+      Text(
+        afterglowText(
+          context,
+          afterglowVideoEnabled
+              ? 'Up to four files. JPEG, PNG or WebP photos up to 10 MB. MP4 or WebM clips up to 30 seconds and 32 MB.'
+              : 'Up to four JPEG, PNG or WebP photos, 10 MB each. Video upload is unavailable.',
+        ),
+      ),
+      if (uploads.isNotEmpty)
+        Wrap(
+          spacing: 10,
+          runSpacing: 10,
+          children: [
+            for (final (index, photo) in uploads.indexed)
+              SizedBox(
+                key: ValueKey(photo.id),
+                width: 150,
+                child: Column(
+                  children: [
+                    StoryPhoto(
+                      photo,
+                      height: 100,
+                      thumbnail: true,
+                      key: ValueKey(photo.id),
+                    ),
+                    mediaActions(photo, index),
+                  ],
+                ),
+              ),
           ],
-        );
-      },
-    ),
+        ),
+    ],
+    if (!widget.photoComposer && uploads.isEmpty)
+      FutureBuilder(
+        future: catalog,
+        builder: (_, result) {
+          final loaded = result.data;
+          if (loaded == null) return const SizedBox.shrink();
+          if (loaded.notice != null) {
+            return const Text(
+              'Use fictional member stories in this text-only catalog.',
+            );
+          }
+          return Wrap(
+            spacing: 12,
+            runSpacing: 6,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              const Text('Bundled image'),
+              DropdownButton<String>(
+                value: image ?? '',
+                onChanged: (value) =>
+                    setState(() => image = value == '' ? null : value),
+                items: const [
+                  DropdownMenuItem(value: '', child: Text('Text only')),
+                  DropdownMenuItem(
+                    value: 'harbor',
+                    child: Text('Harbor illustration'),
+                  ),
+                  DropdownMenuItem(
+                    value: 'terrace',
+                    child: Text('Terrace illustration'),
+                  ),
+                ],
+              ),
+            ],
+          );
+        },
+      ),
     FutureBuilder(
       future: catalog,
       builder: (_, result) {
         if (result.hasError) {
-          return const Text(
-            'Catalog unavailable. You can still publish original text.',
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                afterglowText(
+                  context,
+                  'Catalog unavailable. You can still publish original text.',
+                ),
+              ),
+              Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(
+                    onPressed: () => setState(() {
+                      catalog = widget.discovery.catalog();
+                    }),
+                    child: Text(afterglowText(context, 'Retry catalog')),
+                  ),
+                  if (attachment != null)
+                    TextButton(
+                      onPressed: () => setState(() => attachment = null),
+                      child: Text(afterglowText(context, 'Remove attachment')),
+                    ),
+                ],
+              ),
+            ],
           );
         }
         final cards = result.data;
-        if (cards == null) return const Text('Loading eligible attachments…');
+        if (cards == null) {
+          return Text(afterglowText(context, 'Loading eligible attachments…'));
+        }
         final all = [...cards.places, ...cards.guides];
         final chosen = attachment;
+        if (afterglowEnabled) {
+          final current = all
+              .where((card) => card.ref.key == chosen?.key)
+              .firstOrNull;
+          return OutlinedButton.icon(
+            onPressed: () async {
+              final choice = await showDialog<_AttachmentChoice>(
+                context: context,
+                builder: (_) => _AttachmentPicker(all, chosen),
+              );
+              if (mounted && choice != null) {
+                setState(() => attachment = choice.ref);
+              }
+            },
+            icon: const Icon(Icons.place_outlined),
+            label: Text(
+              current?.title ??
+                  (chosen == null
+                      ? afterglowText(context, 'Choose a place or guide')
+                      : afterglowText(
+                          context,
+                          'Previous attachment unavailable',
+                        )),
+            ),
+          );
+        }
         return InputDecorator(
           decoration: const InputDecoration(
             labelText: 'Place or guide attachment',
@@ -311,9 +926,15 @@ class _ComposerState extends State<_Composer> {
       },
     ),
     const SizedBox(height: 18),
-    Text('Reusable itinerary', style: Theme.of(context).textTheme.titleLarge),
-    const Text(
-      'Select public venues from a confirmed trip. Private dates, titles and timing stay in Trips.',
+    Text(
+      afterglowText(context, 'Reusable itinerary'),
+      style: Theme.of(context).textTheme.titleLarge,
+    ),
+    Text(
+      afterglowText(
+        context,
+        'Select public venues from a confirmed trip. Private dates, titles and timing stay in Trips.',
+      ),
     ),
     Align(
       alignment: Alignment.centerLeft,
@@ -321,14 +942,40 @@ class _ComposerState extends State<_Composer> {
         onPressed: chooseTrip,
         icon: const Icon(Icons.luggage_outlined),
         label: Text(
-          source == null ? 'Choose source trip' : 'Change source trip',
+          afterglowText(
+            context,
+            source == null ? 'Choose source trip' : 'Change source trip',
+          ),
         ),
       ),
     ),
+    if (source != null)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => setState(() {
+            source = null;
+            selected.clear();
+          }),
+          icon: const Icon(Icons.link_off),
+          label: Text(afterglowText(context, 'Remove source trip')),
+        ),
+      ),
     if (source case final plan?)
       FutureBuilder(
         future: catalog,
         builder: (_, loaded) {
+          if (loaded.connectionState != ConnectionState.done) {
+            return Text(afterglowText(context, 'Loading eligible stops…'));
+          }
+          if (loaded.hasError) {
+            return Text(
+              afterglowText(
+                context,
+                'Stops are unavailable until the catalog is reloaded.',
+              ),
+            );
+          }
           final names = {
             for (final place in loaded.data?.places ?? <ContentCard>[])
               place.ref.id: place.title,
@@ -352,14 +999,20 @@ class _ComposerState extends State<_Composer> {
                   contentPadding: EdgeInsets.zero,
                   value: selected.contains(itemId),
                   title: Text(venue),
-                  subtitle: Text('Trip day ${index + 1}'),
-                  onChanged: (value) => setState(() {
-                    if (value == false) {
-                      selected.remove(itemId);
-                    } else if (selected.length < 12) {
-                      selected.add(itemId);
-                    }
-                  }),
+                  subtitle: Text(
+                    afterglowVietnamese(context)
+                        ? 'Ngày ${index + 1} của chuyến đi'
+                        : 'Trip day ${index + 1}',
+                  ),
+                  onChanged: selected.length >= 12 && !selected.contains(itemId)
+                      ? null
+                      : (value) => setState(() {
+                          if (value == false) {
+                            selected.remove(itemId);
+                          } else if (selected.length < 12) {
+                            selected.add(itemId);
+                          }
+                        }),
                 ),
               );
             }
@@ -368,14 +1021,26 @@ class _ComposerState extends State<_Composer> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                '${plan.trip.title} · confirmed revision ${plan.trip.revision}',
+                afterglowVietnamese(context)
+                    ? '${plan.trip.title} · phiên bản đã xác nhận ${plan.trip.revision}'
+                    : '${plan.trip.title} · confirmed revision ${plan.trip.revision}',
               ),
               if (rows.isEmpty)
-                const Text('No eligible dated-bucket visits to select.'),
+                Text(
+                  afterglowText(
+                    context,
+                    'No eligible dated-bucket visits to select.',
+                  ),
+                ),
               ...rows,
               if (rows.isNotEmpty)
-                Text(
-                  '${selected.length} of 12 maximum selected. Same-day order follows selection.',
+                Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    afterglowVietnamese(context)
+                        ? 'Đã chọn ${selected.length}/12 điểm. Thứ tự trong ngày theo thứ tự chọn.'
+                        : '${selected.length} of 12 maximum selected. Same-day order follows selection.',
+                  ),
                 ),
             ],
           );
@@ -387,103 +1052,334 @@ class _ComposerState extends State<_Composer> {
         value: removePreviousTemplate,
         onChanged: (value) =>
             setState(() => removePreviousTemplate = value ?? false),
-        title: const Text(
-          'Remove the previous itinerary if no new activities are selected',
+        title: Text(
+          afterglowText(
+            context,
+            'Remove the previous itinerary if no new activities are selected',
+          ),
         ),
       ),
     const SizedBox(height: 12),
-    FilledButton(onPressed: review, child: const Text('Preview for members')),
+    Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        if (canSaveDraft)
+          if (!checkingDraft && draftRevision == null)
+            OutlinedButton(
+              onPressed: _readDraft,
+              child: Text(afterglowText(context, 'Check saved draft')),
+            )
+          else
+            OutlinedButton(
+              onPressed: uploading || checkingDraft
+                  ? null
+                  : () => send(
+                      widget.social.begin('save-story-draft', {
+                        'expected': draftRevision,
+                        'draft': draftData(),
+                      }),
+                    ),
+              child: Text(afterglowText(context, 'Save draft')),
+            ),
+        FilledButton(
+          onPressed: uploading ? null : review,
+          child: Text(
+            afterglowText(
+              context,
+              audience == 'private'
+                  ? 'Preview private story'
+                  : 'Preview for members',
+            ),
+          ),
+        ),
+      ],
+    ),
   ];
 
   List<Widget> previewPanel(Data data) {
     final visible = asRow(data['visible']);
+    final privateStory = visible['audience'] == 'private';
     final details = visible['template'] as Map?;
     final linked = visible['attachment'] as Map?;
-    return [
-      Text('Member preview', style: Theme.of(context).textTheme.headlineSmall),
-      const SizedBox(height: 12),
-      EditorialPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    final card = EditorialPanel(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            visible['authorName'] as String,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          Text(
+            visible['title'] as String,
+            style: Theme.of(context).textTheme.headlineSmall,
+          ),
+          const SizedBox(height: 8),
+          Text(visible['body'] as String),
+          if (afterglowMediaEnabled && visible['media'] is List)
+            StoryPhotos(readUploadedPhotos(visible['media'])),
+          if (visible['image'] case final String asset) ...[
+            const SizedBox(height: 12),
+            BundledImage(asset, height: 155),
+          ],
+          if (linked != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              '${linked['kind'] == 'guide' ? 'Guide' : 'Place'} · ${linked['title']}',
+            ),
+            Text(linked['attribution'] as String),
+          ],
+          if (details != null) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Itinerary · ${details['destination']}',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            for (final day in details['days'] as List) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Day ${day['day']}',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              for (final row in day['stops'] as List)
+                Text('${row['title']} · ${row['attribution']}'),
+            ],
+          ],
+        ],
+      ),
+    );
+    final review = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (afterglowEnabled) ...[
+          Text(
+            afterglowText(context, 'Sharing details'),
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const SizedBox(height: 12),
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(
+              privateStory ? Icons.lock_outline : Icons.people_outline,
+            ),
+            title: Text(
+              afterglowText(
+                context,
+                privateStory ? 'Only me' : 'Sandbox members',
+              ),
+            ),
+          ),
+          if (linked != null)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.place_outlined),
+              title: Text('${linked['title']}'),
+            ),
+          if (visible['media'] is List)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.photo_outlined),
+              title: Text(
+                '${(visible['media'] as List).length} ${afterglowText(context, 'media selected')}',
+              ),
+            ),
+        ],
+        Text(
+          afterglowText(
+            context,
+            'Review your own text for private dates, booking details, names and other personal information.',
+          ),
+        ),
+        CheckboxListTile(
+          contentPadding: EdgeInsets.zero,
+          value: acknowledged,
+          onChanged: (value) => setState(() => acknowledged = value ?? false),
+          title: Text(
+            afterglowText(
+              context,
+              privateStory
+                  ? 'I reviewed this story and approve the private audience'
+                  : 'I reviewed this story and approve the sandbox members audience',
+            ),
+          ),
+        ),
+        Wrap(
+          spacing: 12,
           children: [
-            Text(
-              visible['authorName'] as String,
-              style: const TextStyle(color: Editorial.quiet),
+            TextButton(
+              onPressed: () => cancel(leave: false),
+              child: Text(afterglowText(context, 'Back to draft')),
             ),
-            Text(
-              visible['title'] as String,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 8),
-            Text(visible['body'] as String),
-            if (visible['image'] case final String asset) ...[
-              const SizedBox(height: 12),
-              BundledImage(asset, height: 155),
-            ],
-            if (linked != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                '${linked['kind'] == 'guide' ? 'Guide' : 'Place'} · ${linked['title']}',
-              ),
-              Text(linked['attribution'] as String),
-            ],
-            if (details != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                'Itinerary · ${details['destination']}',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              for (final day in details['days'] as List) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Day ${day['day']}',
-                  style: Theme.of(context).textTheme.titleMedium,
+            FilledButton(
+              onPressed: acknowledged
+                  ? () => send(
+                      widget.social.begin('publish', {
+                        'preview': data['previewId'],
+                        'digest': data['digest'],
+                        'audience': privateStory ? 'private' : 'members',
+                      }),
+                    )
+                  : null,
+              child: Text(
+                afterglowText(
+                  context,
+                  widget.existing == null
+                      ? (privateStory
+                            ? 'Publish privately'
+                            : 'Publish to members')
+                      : 'Publish changes',
                 ),
-                for (final row in day['stops'] as List)
-                  Text('${row['title']} · ${row['attribution']}'),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+    return [
+      Text(
+        afterglowText(
+          context,
+          privateStory ? 'Private preview' : 'Member preview',
+        ),
+        style: Theme.of(context).textTheme.headlineSmall,
+      ),
+      if (afterglowEnabled) ...[
+        const SizedBox(height: 6),
+        Text(
+          afterglowText(
+            context,
+            privateStory
+                ? 'Review your story before publishing privately.'
+                : 'Review your story before sharing with members.',
+          ),
+        ),
+      ],
+      const SizedBox(height: 12),
+      LayoutBuilder(
+        builder: (context, constraints) {
+          if (afterglowEnabled && constraints.maxWidth >= 680) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(flex: 3, child: card),
+                const SizedBox(width: 24),
+                Expanded(flex: 2, child: review),
               ],
-            ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [card, const SizedBox(height: 12), review],
+          );
+        },
+      ),
+    ];
+  }
+}
+
+class _AttachmentChoice {
+  const _AttachmentChoice(this.ref);
+  final ContentRef? ref;
+}
+
+class _AttachmentPicker extends StatefulWidget {
+  const _AttachmentPicker(this.cards, this.initial);
+  final List<ContentCard> cards;
+  final ContentRef? initial;
+
+  @override
+  State<_AttachmentPicker> createState() => _AttachmentPickerState();
+}
+
+class _AttachmentPickerState extends State<_AttachmentPicker> {
+  String query = '';
+  late ContentRef? selected = widget.initial;
+
+  @override
+  Widget build(BuildContext context) {
+    final results = widget.cards
+        .where(
+          (card) => matchesSearch(query, [
+            card.title,
+            card.category,
+            card.description,
+            if (card.data['address'] case final String address) address,
+            ...(card.data['searchAliases'] as List? ?? const [])
+                .whereType<String>(),
+          ]),
+        )
+        .toList();
+    return AlertDialog(
+      title: Text(afterglowText(context, 'Attach a place or guide')),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              autofocus: true,
+              onChanged: (value) => setState(() => query = value),
+              decoration: InputDecoration(
+                labelText: afterglowText(context, 'Search places and guides'),
+                prefixIcon: const Icon(Icons.search),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Flexible(
+              child: results.isEmpty
+                  ? Center(
+                      child: Text(
+                        afterglowText(context, 'No matching content'),
+                      ),
+                    )
+                  : ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: results.length,
+                      itemBuilder: (context, index) {
+                        final card = results[index];
+                        return Semantics(
+                          selected: selected?.key == card.ref.key,
+                          child: ListTile(
+                            selected: selected?.key == card.ref.key,
+                            onTap: () => setState(() => selected = card.ref),
+                            title: Text(card.title),
+                            subtitle: Text(
+                              afterglowText(context, card.ref.kind.label),
+                            ),
+                            trailing: selected?.key == card.ref.key
+                                ? const Icon(Icons.check_circle_outline)
+                                : null,
+                          ),
+                        );
+                      },
+                    ),
+            ),
           ],
         ),
       ),
-      const SizedBox(height: 12),
-      const Text(
-        'Review your own text for private dates, booking details, names and other personal information.',
-      ),
-      CheckboxListTile(
-        contentPadding: EdgeInsets.zero,
-        value: acknowledged,
-        onChanged: (value) => setState(() => acknowledged = value ?? false),
-        title: const Text(
-          'I reviewed this story and approve the sandbox members audience',
-        ),
-      ),
-      Wrap(
-        spacing: 12,
-        children: [
+      actions: [
+        if (widget.initial != null)
           TextButton(
-            onPressed: () => cancel(leave: false),
-            child: const Text('Back to draft'),
+            onPressed: () =>
+                Navigator.pop(context, const _AttachmentChoice(null)),
+            child: Text(afterglowText(context, 'Remove attachment')),
           ),
-          FilledButton(
-            onPressed: acknowledged
-                ? () => send(
-                    widget.social.begin('publish', {
-                      'preview': data['previewId'],
-                      'digest': data['digest'],
-                      'audience': 'members',
-                    }),
-                  )
-                : null,
-            child: Text(
-              widget.existing == null
-                  ? 'Publish to members'
-                  : 'Publish changes',
-            ),
-          ),
-        ],
-      ),
-    ];
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(afterglowText(context, 'Cancel')),
+        ),
+        FilledButton(
+          onPressed:
+              selected == null ||
+                  !results.any((card) => card.ref.key == selected!.key)
+              ? null
+              : () => Navigator.pop(context, _AttachmentChoice(selected)),
+          child: Text(afterglowText(context, 'Attach selected')),
+        ),
+      ],
+    );
   }
 }
 
@@ -516,6 +1412,7 @@ class _RemovePost extends StatefulWidget {
 
 class _RemovePostState extends State<_RemovePost> {
   bool get guide => widget.post.data['publicationKind'] == 'guide';
+  bool get privateStory => widget.post.data['audience'] == 'private';
   late final command = widget.social.begin('remove', {
     'post': widget.post.ref.id,
     'base': widget.post.data['version'],
@@ -545,30 +1442,45 @@ class _RemovePostState extends State<_RemovePost> {
   Widget build(BuildContext context) => PopScope(
     canPop: !pending && !unknown,
     child: AlertDialog(
-      title: Text(guide ? 'Unpublish this guide?' : 'Remove this post?'),
+      title: Text(
+        afterglowText(
+          context,
+          guide ? 'Unpublish this guide?' : 'Remove this post?',
+        ),
+      ),
       content: Text(
-        error ??
-            (guide
-                ? 'Members will lose access to this guide. Independent trips remain.'
-                : 'Members will lose access to this story and its itinerary. Independent trips remain.'),
+        afterglowText(
+          context,
+          error ??
+              (guide
+                  ? 'Members will lose access to this guide. Independent trips remain.'
+                  : privateStory
+                  ? 'This private story will be removed. Independent trips remain.'
+                  : 'Members will lose access to this story and its itinerary. Independent trips remain.'),
+        ),
       ),
       actions: [
         if (!unknown)
           TextButton(
             onPressed: pending ? null : () => Navigator.of(context).pop(false),
-            child: Text(error == null ? 'Cancel' : 'Close'),
+            child: Text(
+              afterglowText(context, error == null ? 'Cancel' : 'Close'),
+            ),
           ),
         if (error == null || unknown)
           FilledButton(
             onPressed: pending ? null : submit,
             child: Text(
-              pending
-                  ? 'Checking…'
-                  : unknown
-                  ? 'Check same request'
-                  : guide
-                  ? 'Unpublish guide'
-                  : 'Remove post',
+              afterglowText(
+                context,
+                pending
+                    ? 'Checking…'
+                    : unknown
+                    ? 'Check same request'
+                    : guide
+                    ? 'Unpublish guide'
+                    : 'Remove post',
+              ),
             ),
           ),
       ],
@@ -578,8 +1490,16 @@ class _RemovePostState extends State<_RemovePost> {
 
 class _SourcePickerState extends State<_SourcePicker> {
   late Future<TripPage> result = widget.trips.list();
+  final cursors = <Object?>[null];
   bool reading = false;
   String? error;
+
+  void loadPage() {
+    setState(() {
+      error = null;
+      result = widget.trips.list(after: cursors.last);
+    });
+  }
 
   Future<void> select(String id) async {
     setState(() => reading = true);
@@ -603,39 +1523,58 @@ class _SourcePickerState extends State<_SourcePicker> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: const Text('Your confirmed trips'),
+    title: Text(afterglowText(context, 'Your confirmed trips')),
     content: SizedBox(
       width: 420,
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (error != null) Text(error!),
+            if (error != null) Text(afterglowText(context, error!)),
             loadContent(
               result,
-              () => setState(() {
-                result = widget.trips.list();
-              }),
+              loadPage,
               (page) => Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (page.trips.isEmpty)
-                    const Text('No trips available on this page.'),
+                    Text(
+                      afterglowText(
+                        context,
+                        'No trips available on this page.',
+                      ),
+                    ),
                   for (final trip in page.trips)
                     ListTile(
                       title: Text(trip.title),
                       enabled: !reading,
                       onTap: () => select(trip.id),
                     ),
-                  if (page.next != null)
-                    TextButton(
-                      onPressed: reading
-                          ? null
-                          : () => setState(() {
-                              result = widget.trips.list(after: page.next);
-                            }),
-                      child: const Text('More trips'),
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (cursors.length > 1)
+                        TextButton(
+                          onPressed: reading
+                              ? null
+                              : () {
+                                  cursors.removeLast();
+                                  loadPage();
+                                },
+                          child: Text(afterglowText(context, 'Previous trips')),
+                        ),
+                      if (page.next != null)
+                        TextButton(
+                          onPressed: reading
+                              ? null
+                              : () {
+                                  cursors.add(page.next);
+                                  loadPage();
+                                },
+                          child: Text(afterglowText(context, 'More trips')),
+                        ),
+                    ],
+                  ),
                 ],
               ),
             ),
@@ -646,7 +1585,7 @@ class _SourcePickerState extends State<_SourcePicker> {
     actions: [
       TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Cancel'),
+        child: Text(afterglowText(context, 'Cancel')),
       ),
     ],
   );

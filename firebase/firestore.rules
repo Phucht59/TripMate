@@ -1,11 +1,18 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // B03 deliberately narrow synthetic spike; never deploy. All other paths denied.
+    // Production identities are email-verified members; emulator fixtures remain isolated by project audience.
     function signedIn() { return request.auth != null; }
     function fixtureAuthority() {
       return signedIn() && request.auth.token.aud == 'demo-tripmate-foundation';
     }
+    function productionAuthority() {
+      return signedIn() && request.auth.token.aud is string &&
+        request.auth.token.aud != 'demo-tripmate-foundation' &&
+        request.auth.token.firebase.sign_in_provider == 'password' &&
+        request.auth.token.email_verified == true;
+    }
+    function appAuthority() { return fixtureAuthority() || productionAuthority(); }
     function sandboxAuthority() {
       let admitted = get(/databases/$(database)/documents/runtimeAdmission/current).data;
       return database == '(default)' && admitted.sparkApproved == true &&
@@ -16,15 +23,27 @@ service cloud.firestore {
     function membership() {
       return get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
     }
+    function memberPath(uid) { return /databases/$(database)/documents/members/$(uid); }
+    function profilePath(profile) { return /databases/$(database)/documents/profiles/$(profile); }
+    function directoryPath(profile) { return /databases/$(database)/documents/recipientDirectory/$(profile); }
+    function validAccountHandle(handle) {
+      return handle is string && handle.matches('^[a-z0-9][a-z0-9-]{1,46}[a-z0-9]$');
+    }
+    function validDisplayName(name) {
+      return name is string && name.toUtf8().size() <= 120 &&
+        name.matches('[^\\s\\p{Z}\\p{Cc}]([^\\p{Cc}\\p{Zl}\\p{Zp}]*[^\\s\\p{Z}\\p{Cc}])?');
+    }
     function member() {
       return signedIn() && activeMember(membership());
     }
     function activeMember(row) {
       return row.enabled == true && row.get('status','active') != 'disabling' &&
-        (fixtureAuthority() || (row.sandboxSynthetic == true && sandboxAuthority()));
+        (fixtureAuthority() ||
+         (row.sandboxSynthetic == true && sandboxAuthority()) ||
+         (productionAuthority() && row.get('sandboxSynthetic', false) == false));
     }
     match /runtimeAdmission/current {
-      allow get: if member() && !fixtureAuthority();
+      allow get: if member() && !appAuthority();
     }
     function tripPath(id) { return /databases/$(database)/documents/spikeTrips/$(id); }
     function receiptPath(uid, op) {
@@ -39,8 +58,42 @@ service cloud.firestore {
         r.committedRevision == rev + 1 && r.title == title;
     }
     match /members/{uid} {
-      allow get: if member() && request.auth.uid == uid;
-      allow list, create, update, delete: if false;
+      function validEnrollment() {
+        let row = request.resource.data;
+        let profile = row.profileId;
+        let profileRow = getAfter(profilePath(profile)).data;
+        let directoryRow = getAfter(directoryPath(profile)).data;
+        return productionAuthority() && request.auth.uid == uid &&
+          row.keys().hasOnly(['enabled', 'status', 'profileId', 'createdAt']) &&
+          row.enabled == true && row.status == 'active' &&
+          validAccountHandle(profile) && row.createdAt == request.time &&
+          existsAfter(profilePath(profile)) && existsAfter(directoryPath(profile)) &&
+          profileRow.status == 'active' && profileRow.name is string &&
+          profileRow.createdAt == request.time &&
+          directoryRow.active == true && directoryRow.name == profileRow.name &&
+          directoryRow.createdAt == request.time;
+      }
+      allow get: if signedIn() && request.auth.uid == uid &&
+        ((!exists(memberPath(uid)) && productionAuthority()) || member());
+      allow create: if validEnrollment();
+      allow list, update, delete: if false;
+
+      match /settings/{setting} {
+        function validPreferences() {
+          let row = request.resource.data;
+          return setting == 'preferences' &&
+            row.keys().hasAll(['schema', 'timeZone', 'tripReminders', 'updatedAt']) &&
+            row.keys().hasOnly(['schema', 'timeZone', 'tripReminders', 'updatedAt']) &&
+            row.schema == 1 &&
+            row.timeZone in ['Asia/Singapore', 'Asia/Ho_Chi_Minh', 'Asia/Tokyo', 'Europe/London', 'America/Los_Angeles'] &&
+            row.tripReminders is bool && row.updatedAt == request.time;
+        }
+        allow get: if appAuthority() && member() && request.auth.uid == uid &&
+          setting == 'preferences';
+        allow create, update: if appAuthority() && member() &&
+          request.auth.uid == uid && validPreferences();
+        allow list, delete: if false;
+      }
     }
     match /spikeTrips/{id} {
       allow get: if fixtureAuthority() && member() && resource.data.ownerId == request.auth.uid;
@@ -80,17 +133,36 @@ service cloud.firestore {
     // B04 catalog release and post pointers carry no private planning records.
     function catalogId() {
       let catalog = get(/databases/$(database)/documents/catalog/current).data;
-      return fixtureAuthority() || catalog.synthetic == true ? catalog.releaseId : null;
+      return fixtureAuthority() ||
+        (productionAuthority() && catalog.get('synthetic', true) == false) ||
+        (!productionAuthority() && catalog.get('synthetic', false) == true)
+        ? catalog.releaseId : null;
     }
     function bounded() {
       return request.query.limit != null && request.query.limit > 0 && request.query.limit <= 20;
+    }
+    function boundedDirectoryPage() {
+      return request.query.limit != null && request.query.limit > 0 && request.query.limit <= 12;
     }
     function currentRelease(release) {
       return release is string && release == catalogId();
     }
     function published(row) {
       return row.status == 'published' && row.audience == 'members' &&
-        currentRelease(row.releaseId);
+        currentRelease(row.releaseId) &&
+        (!productionAuthority() || row.get('synthetic', true) == false);
+    }
+    // Private story access is bound to both the authenticated membership and
+    // the server-owned publication binding. It does not expand public feeds.
+    function ownPrivateStory(post, row) {
+      let owner = /databases/$(database)/documents/socialOwners/$(post);
+      return appAuthority() && post.matches('^story-[a-z0-9]{20}$') &&
+        row.status == 'published' && row.audience == 'private' &&
+        currentRelease(row.releaseId) && membership().profileId == row.authorId &&
+        exists(owner) && get(owner).data.uid == request.auth.uid;
+    }
+    match /socialOwners/{post} {
+      allow get: if appAuthority() && member() && resource.data.uid == request.auth.uid;
     }
     function guideCard(release, guide) {
       return /databases/$(database)/documents/catalogReleases/$(release)/guides/$(guide);
@@ -102,10 +174,20 @@ service cloud.firestore {
     function activeProfile(id) {
       let profile = /databases/$(database)/documents/profiles/$(id);
       return exists(profile) && get(profile).data.status == 'active' &&
-        currentRelease(get(profile).data.releaseId);
+        (fixtureAuthority() ||
+         (productionAuthority() && get(profile).data.get('userAccount', false) == true &&
+          get(profile).data.get('synthetic', false) == false) ||
+         (!productionAuthority() && get(profile).data.get('synthetic', false) == true));
+    }
+    function activeInboxProfile(id) {
+      let profile = /databases/$(database)/documents/profiles/$(id);
+      return activeProfile(id) && get(profile).data.get('freezePublication', false) == false;
     }
     match /catalog/current {
-      allow get: if member() && (fixtureAuthority() || resource.data.synthetic == true);
+      allow get: if member() &&
+        (fixtureAuthority() ||
+         (productionAuthority() && resource.data.get('synthetic', true) == false) ||
+         (!productionAuthority() && resource.data.get('synthetic', false) == true));
     }
     match /catalogReleases/{release}/{collection}/{id} {
       allow get: if member() && currentRelease(release) &&
@@ -117,35 +199,260 @@ service cloud.firestore {
       allow get: if member() && validGuide(catalogId(), guide, version);
     }
     match /profiles/{profile} {
+      function directorySynced() {
+        let path = directoryPath(profile);
+        return !exists(path) ||
+          (getAfter(path).data.name == request.resource.data.name &&
+           validDisplayName(getAfter(path).data.lookupName));
+      }
+      function validSignupProfile() {
+        let row = request.resource.data;
+        let member = getAfter(memberPath(request.auth.uid)).data;
+        let directory = getAfter(directoryPath(profile)).data;
+        return productionAuthority() && existsAfter(memberPath(request.auth.uid)) &&
+          member.profileId == profile && member.createdAt == request.time &&
+          row.keys().hasOnly(['schema', 'status', 'name', 'bio', 'createdAt', 'userAccount']) &&
+          row.schema == 1 && row.status == 'active' && row.userAccount == true &&
+          validDisplayName(row.name) &&
+          row.bio == '' && row.createdAt == request.time &&
+          existsAfter(directoryPath(profile)) && directory.active == true &&
+          directory.name == row.name && directory.createdAt == request.time;
+      }
       allow get: if member() && activeProfile(profile);
-      allow update: if fixtureAuthority() && member() &&
+      allow create: if validSignupProfile();
+      allow update: if appAuthority() && member() &&
         membership().profileId == profile && membership().get('status','active') == 'active' &&
         resource.data.status == 'active' && resource.data.get('freezePublication',false) == false &&
-        currentRelease(resource.data.releaseId) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio']) &&
-        request.resource.data.name is string && request.resource.data.name.toUtf8().size() <= 120 &&
-        request.resource.data.name.matches('[^\\s\\p{Z}\\p{Cc}]([^\\p{Cc}\\p{Zl}\\p{Zp}]*[^\\s\\p{Z}\\p{Cc}])?') &&
-        request.resource.data.get('bio','') is string && request.resource.data.get('bio','').toUtf8().size() <= 480;
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','bio','coverAsset','avatarAsset']) &&
+        request.resource.data.get('coverAsset','') in ['', 'bay', 'gallery', 'kampong', 'gardens'] &&
+        request.resource.data.get('avatarAsset','') in ['', 'bay', 'gallery', 'kampong', 'gardens'] &&
+        validDisplayName(request.resource.data.name) &&
+        request.resource.data.get('bio','') is string && request.resource.data.get('bio','').toUtf8().size() <= 480 &&
+        (request.resource.data.name == resource.data.name || directorySynced());
+    }
+    match /recipientDirectory/{profile} {
+      allow get: if appAuthority() && member() &&
+        (membership().profileId == profile ||
+         (resource.data.active == true &&
+          (!productionAuthority() || resource.data.get('userAccount', false) == true) &&
+          activeInboxProfile(profile)));
+      allow list: if appAuthority() && member() && resource.data.active == true &&
+        (!productionAuthority() || resource.data.get('userAccount', false) == true) &&
+        boundedDirectoryPage();
+      allow create: if productionAuthority() &&
+        existsAfter(memberPath(request.auth.uid)) &&
+        getAfter(memberPath(request.auth.uid)).data.profileId == profile &&
+        existsAfter(profilePath(profile)) && getAfter(profilePath(profile)).data.name == request.resource.data.name &&
+        request.resource.data.keys().hasOnly(['name', 'lookupName', 'active', 'createdAt', 'userAccount']) &&
+        request.resource.data.active == true && request.resource.data.userAccount == true &&
+        validDisplayName(request.resource.data.name) &&
+        validDisplayName(request.resource.data.lookupName) &&
+        request.resource.data.createdAt == request.time;
+      allow update: if appAuthority() && member() && membership().profileId == profile &&
+        activeProfile(profile) && resource.data.active == true &&
+        request.resource.data.keys().hasOnly(['releaseId', 'name', 'lookupName', 'active', 'createdAt', 'userAccount', 'synthetic']) &&
+        request.resource.data.active == resource.data.active &&
+        request.resource.data.get('userAccount', false) == resource.data.get('userAccount', false) &&
+        request.resource.data.get('synthetic', false) == resource.data.get('synthetic', false) &&
+        request.resource.data.name == getAfter(/databases/$(database)/documents/profiles/$(profile)).data.name &&
+        validDisplayName(request.resource.data.lookupName);
     }
     match /posts/{post} {
-      allow get: if member() && published(resource.data) && activeProfile(resource.data.authorId);
+      allow get: if member() &&
+        (published(resource.data) || ownPrivateStory(post, resource.data)) &&
+        activeProfile(resource.data.authorId);
       // The operator atomically maintains this projection when a profile is withdrawn.
       allow list: if member() && bounded() && published(resource.data);
       // The only B04 publication mutation is an irreversible author withdrawal.
-      allow update: if fixtureAuthority() && member() && published(resource.data) &&
+      allow update: if appAuthority() && member() && published(resource.data) &&
         !post.matches('^story-[a-z0-9]{20}$') &&
         get(/databases/$(database)/documents/members/$(request.auth.uid)).data.profileId == resource.data.authorId &&
         request.resource.data.status == 'deletion-pending' &&
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']);
       match /versions/{version} {
         allow get: if member() &&
-          published(get(/databases/$(database)/documents/posts/$(post)).data) &&
+          (published(get(/databases/$(database)/documents/posts/$(post)).data) ||
+           ownPrivateStory(post, get(/databases/$(database)/documents/posts/$(post)).data)) &&
           activeProfile(get(/databases/$(database)/documents/posts/$(post)).data.authorId) &&
           get(/databases/$(database)/documents/posts/$(post)).data.version == version;
+      }
+      match /postComments/{comment} {
+        function canDiscuss() {
+          let parent = get(/databases/$(database)/documents/posts/$(post)).data;
+          return appAuthority() && member() && published(parent) &&
+            activeProfile(parent.authorId);
+        }
+        function validComment() {
+          let row = request.resource.data;
+          return comment.matches('^[A-Za-z0-9]{20}$') &&
+            row.keys().hasOnly(['authorId', 'body', 'createdAt']) &&
+            row.authorId == membership().profileId && activeProfile(row.authorId) &&
+            row.body is string && row.body.toUtf8().size() <= 1800 &&
+            row.body.matches('(?s).*[^\\s\\p{Z}\\p{Cc}].*') &&
+            row.createdAt == request.time;
+        }
+        allow get: if canDiscuss();
+        allow list: if canDiscuss() && bounded();
+        allow create: if canDiscuss() && validComment();
+        allow delete: if canDiscuss() && resource.data.authorId == membership().profileId;
+      }
+      function canReact() {
+        let parent = get(/databases/$(database)/documents/posts/$(post)).data;
+        return appAuthority() && member() && published(parent) && activeProfile(parent.authorId);
+      }
+      function reactionSummary() {
+        return /databases/$(database)/documents/posts/$(post)/reactionStats/current;
+      }
+      function ownLike() {
+        return /databases/$(database)/documents/posts/$(post)/postLikes/$(request.auth.uid);
+      }
+      function validReactionDelta() {
+        let stats = reactionSummary();
+        let like = ownLike();
+        let before = exists(stats) ? get(stats).data.likes : 0;
+        let after = getAfter(stats).data.likes;
+        return after is int && after >= 0 &&
+          ((!exists(like) && existsAfter(like) && after == before + 1) ||
+           (exists(like) && !existsAfter(like) && after == before - 1));
+      }
+      match /reactionStats/current {
+        allow get: if canReact();
+        allow create, update: if canReact() &&
+          request.resource.data.keys().hasOnly(['likes']) && validReactionDelta();
+      }
+      match /postLikes/{uid} {
+        allow get: if canReact() && uid == request.auth.uid;
+        allow create: if canReact() && uid == request.auth.uid &&
+          request.resource.data.keys().hasOnly(['authorId']) &&
+          request.resource.data.authorId == membership().profileId && validReactionDelta();
+        allow delete: if canReact() && uid == request.auth.uid && validReactionDelta();
       }
     }
     function validId(id) {
       return id is string && id.matches('^[a-z0-9][a-z0-9-]{0,47}$');
+    }
+    match /placeReviews/{place}/placeReviewEntries/{profile} {
+      function eligiblePlace() {
+        let release = catalogId();
+        return validId(place) && release is string &&
+          exists(/databases/$(database)/documents/catalogReleases/$(release)/places/$(place));
+      }
+      function canReadReview() {
+        return appAuthority() && member() && eligiblePlace();
+      }
+      function ownsReview() {
+        return appAuthority() && member() && membership().profileId == profile;
+      }
+      function validReview() {
+        let row = request.resource.data;
+        return row.keys().hasOnly(['authorId', 'rating', 'body', 'updatedAt']) &&
+          row.authorId == profile && activeProfile(profile) &&
+          row.rating is int && row.rating >= 1 && row.rating <= 5 &&
+          row.body is string && row.body.toUtf8().size() <= 2400 &&
+          row.body.matches('(?s).*[^\\s\\p{Z}\\p{Cc}].*') &&
+          row.updatedAt == request.time;
+      }
+      allow get: if canReadReview() || ownsReview();
+      allow list: if canReadReview() && bounded();
+      allow create, update: if ownsReview() && eligiblePlace() && validReview();
+      allow delete: if ownsReview();
+    }
+    match /directThreads/{thread} {
+      function threadPath() {
+        return /databases/$(database)/documents/directThreads/$(thread);
+      }
+      function messagePath(id) {
+        return /databases/$(database)/documents/directThreads/$(thread)/directMessages/$(id);
+      }
+      function participant(row) {
+        return appAuthority() && member() &&
+          membership().profileId in row.participants;
+      }
+      function activePair(row) {
+        return activeInboxProfile(row.participants[0]) && activeInboxProfile(row.participants[1]);
+      }
+      function validPair(row) {
+        return row.participants is list && row.participants.size() == 2 &&
+          validId(row.participants[0]) && validId(row.participants[1]) &&
+          row.participants[0] < row.participants[1] &&
+          thread == row.participants[0] + '~' + row.participants[1];
+      }
+      function canInspectNewThread() {
+        let profile = membership().profileId;
+        return appAuthority() && member() && validId(profile) &&
+          !exists(threadPath()) &&
+          thread.matches('^(' + profile + '~[a-z0-9-]{1,48}|[a-z0-9-]{1,48}~' + profile + ')$');
+      }
+      function advancesThread(row) {
+        let message = messagePath(row.lastMessageId);
+        let sent = getAfter(message).data;
+        return row.keys().hasOnly(['participants', 'updatedAt', 'lastMessageId', 'lastAuthor']) &&
+          row.updatedAt == request.time && row.lastAuthor == membership().profileId &&
+          row.lastMessageId.matches('^[A-Za-z0-9]{20}$') && !exists(message) &&
+          sent.createdAt == request.time && sent.authorId == row.lastAuthor;
+      }
+      allow get: if exists(threadPath()) && participant(resource.data) && activePair(resource.data);
+      allow get: if canInspectNewThread();
+      allow list: if participant(resource.data) && bounded();
+      allow create: if participant(request.resource.data) && validPair(request.resource.data) &&
+        activePair(request.resource.data) && advancesThread(request.resource.data);
+      allow update: if participant(resource.data) && activePair(resource.data) &&
+        request.resource.data.participants == resource.data.participants &&
+        advancesThread(request.resource.data);
+      match /directMessages/{message} {
+        function currentConversation() {
+          let parent = get(threadPath()).data;
+          return participant(parent) && activePair(parent);
+        }
+        function accessibleAttachment(postId) {
+          let post = get(/databases/$(database)/documents/posts/$(postId)).data;
+          return published(post) && activeProfile(post.authorId);
+        }
+        function validMessage() {
+          let row = request.resource.data;
+          let parent = getAfter(threadPath()).data;
+          return message.matches('^[A-Za-z0-9]{20}$') && participant(parent) &&
+            activePair(parent) && parent.lastMessageId == message && parent.updatedAt == request.time &&
+            row.keys().hasOnly(['authorId', 'body', 'postId', 'createdAt']) &&
+            row.authorId == membership().profileId && row.createdAt == request.time &&
+            row.body is string && row.body.toUtf8().size() <= 2400 &&
+            (row.postId == '' || (validId(row.postId) && accessibleAttachment(row.postId))) &&
+            (row.postId != '' || row.body.matches('(?s).*[^\\s\\p{Z}\\p{Cc}].*'));
+        }
+        allow get: if currentConversation();
+        allow list: if currentConversation() && bounded();
+        allow create: if validMessage();
+      }
+    }
+    match /users/{uid}/followingProfiles/{target} {
+      function owner() { return appAuthority() && member() && request.auth.uid == uid; }
+      allow get: if owner();
+      allow list: if owner() && bounded();
+      allow create: if owner() && validId(target) && target != membership().profileId &&
+        activeProfile(target) &&
+        !get(/databases/$(database)/documents/profiles/$(target)).data.get('freezePublication', false) &&
+        request.resource.data.keys().hasOnly(['target', 'followedAt']) &&
+        request.resource.data.target == target && request.resource.data.followedAt == request.time;
+      allow delete: if owner();
+    }
+    match /users/{uid}/directThreadReads/{thread} {
+      function ownMarker() {
+        return appAuthority() && member() && request.auth.uid == uid;
+      }
+      function validMarker() {
+        let row = request.resource.data;
+        let parent = get(/databases/$(database)/documents/directThreads/$(thread)).data;
+        let message = get(/databases/$(database)/documents/directThreads/$(thread)/directMessages/$(row.messageId)).data;
+        return row.keys().hasOnly(['messageId', 'seenAt']) &&
+          row.messageId.matches('^[A-Za-z0-9]{20}$') &&
+          membership().profileId in parent.participants &&
+          activeInboxProfile(parent.participants[0]) && activeInboxProfile(parent.participants[1]) &&
+          row.seenAt is timestamp && row.seenAt == message.createdAt;
+      }
+      allow get: if ownMarker();
+      allow list: if ownMarker() && bounded();
+      allow create: if ownMarker() && validMarker();
+      allow update: if ownMarker() && validMarker() && request.resource.data.seenAt >= resource.data.seenAt;
     }
     function bookmarkTarget(data, id) {
       let target = data.targetId;
@@ -226,9 +533,21 @@ service cloud.firestore {
     }
     function validOrigin(meta, plan) {
       return (meta.origin == null &&
-          plan.days == [{'label': 'Start planning', 'stops': []}] &&
+          validBlankDays(meta, plan.days) &&
           validBlankDestination(meta)) ||
-        (meta.origin is map && validCopiedPlan(meta, plan, meta.origin));
+        (meta.origin is map && !('initialDayCount' in meta) && validCopiedPlan(meta, plan, meta.origin));
+    }
+    function validBlankDays(meta, days) {
+      let count = meta.get('initialDayCount', 1);
+      return count is int && count >= 1 && count <= 7 &&
+        (count == 1 || meta.startDay is int) && days is list && days.size() == count &&
+        days[0] == {'label': 'Start planning', 'stops': []} &&
+        (count < 2 || days[1] == {'label': 'Day 2', 'stops': []}) &&
+        (count < 3 || days[2] == {'label': 'Day 3', 'stops': []}) &&
+        (count < 4 || days[3] == {'label': 'Day 4', 'stops': []}) &&
+        (count < 5 || days[4] == {'label': 'Day 5', 'stops': []}) &&
+        (count < 6 || days[5] == {'label': 'Day 6', 'stops': []}) &&
+        (count < 7 || days[6] == {'label': 'Day 7', 'stops': []});
     }
     function validBlankDestination(meta) {
       let release = catalogId();
@@ -247,7 +566,7 @@ service cloud.firestore {
     function validCreation(meta, id) {
       let plan = getAfter(planPath(id)).data;
       return meta.keys().hasOnly(['schema', 'ownerId', 'title', 'state', 'revision', 'origin',
-        'destinationId', 'destinationName', 'zone', 'startDay', 'lastOperationId', 'createOperationId',
+        'destinationId', 'destinationName', 'zone', 'startDay', 'initialDayCount', 'lastOperationId', 'createOperationId',
         'createdAt', 'updatedAt']) && meta.schema == 1 && tripIdValid(id) && isTripOwner(meta) &&
         meta.state == 'OPEN' && meta.revision is int && meta.revision == 1 &&
         meta.createOperationId == meta.lastOperationId &&
@@ -276,7 +595,7 @@ service cloud.firestore {
       return state == null || advancesStoredView(state.data.viewId);
     }
     function validRenameHeader(before, after, id) {
-      return !fixtureAuthority() && before.state == 'OPEN' &&
+      return appAuthority() && member() && before.state == 'OPEN' &&
         after.planRevision == after.revision &&
         after.diff(before).affectedKeys().hasOnly(['revision', 'planRevision', 'updatedAt', 'lastOperationId']) &&
         operationLinked(after, id, 'EDIT') && preservesSharedRename(id);
@@ -292,7 +611,7 @@ service cloud.firestore {
         request.resource.data.revision == resource.data.revision + 1 &&
         (validClose(resource.data, request.resource.data, id) ||
          validRenameHeader(resource.data, request.resource.data, id) ||
-         (fixtureAuthority() && validRemoval(request.resource.data, id)));
+         (appAuthority() && validRemoval(request.resource.data, id)));
     }
     match /tripPlans/{id} {
       allow get: if member() && visibleTrip(get(metaPath(id)).data);
@@ -301,12 +620,12 @@ service cloud.firestore {
         request.resource.data.keys().hasOnly(['schema', 'tripId', 'days']) &&
         request.resource.data.schema == 1 && request.resource.data.tripId == id;
       // A matching OPEN -> OPEN header update in this commit enforces member().
-      allow update: if signedIn() && !fixtureAuthority() &&
+      allow update: if appAuthority() && member() &&
         validRenamedPlan(id, resource.data, request.resource.data);
     }
     // Private notes are an owner-only side of the fixture aggregate.
     match /tripPrivate/{id} {
-      allow get: if fixtureAuthority() && member() && visibleTrip(get(metaPath(id)).data);
+      allow get: if appAuthority() && member() && visibleTrip(get(metaPath(id)).data);
     }
     // Compare in order, including legacy stops with identical maps.
     function unchangedOutside(before, after, index) {
@@ -385,7 +704,7 @@ service cloud.firestore {
         (entry.kind == 'CREATE' ? !exists(path) && meta.state == 'OPEN' && matchesCreationBinding(op,entry,meta) :
          (exists(path) && get(path).data.revision + 1 == meta.revision &&
           ((entry.kind == 'CLOSE' && meta.state == 'CLOSED') ||
-           (fixtureAuthority() && entry.kind == 'DELETE' && meta.state == 'DELETION_PENDING'))));
+           (appAuthority() && entry.kind == 'DELETE' && meta.state == 'DELETION_PENDING'))));
     }
     function matchesCreationBinding(op, entry, meta) {
       let path = /databases/$(database)/documents/users/$(request.auth.uid)/recoveryJournal/$(op);
@@ -399,14 +718,15 @@ service cloud.firestore {
         (meta.startDay == null ? '-' : string(meta.startDay)) + '|' +
         (meta.origin == null ? '-' : meta.origin.digest) + '|' +
         hashing.sha256(meta.title).toHexString().lower() + '|' +
-        hashing.sha256(meta.destinationName).toHexString().lower()).toHexString().lower();
+        hashing.sha256(meta.destinationName).toHexString().lower() +
+        ('initialDayCount' in meta ? '|' + string(meta.initialDayCount) : '')).toHexString().lower();
     }
     match /users/{uid}/tripOperations/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if signedIn() && request.auth.uid == uid && freshOperationId(uid,op) &&
+      allow create: if appAuthority() && member() && request.auth.uid == uid && freshOperationId(uid,op) &&
         (request.resource.data.kind == 'EDIT'
-          ? !fixtureAuthority() && validRenameReceipt(op, request.resource.data)
-          : member() && validTripOperation(op, request.resource.data));
+          ? validRenameReceipt(op, request.resource.data)
+          : validTripOperation(op, request.resource.data));
     }
     function freshOperationId(uid, op) {
       return !exists(/databases/$(database)/documents/users/$(uid)/retiredOperations/$(op));
@@ -428,7 +748,7 @@ service cloud.firestore {
         tripIdValid(row.targetId) &&
         operationIsFresh(row.issuedAt) && row.base is int &&
         ((row.kind == 'CREATE' && row.base == 0) ||
-         (fixtureAuthority() && row.kind == 'DUPLICATE' && row.base == 0) ||
+         (appAuthority() && row.kind == 'DUPLICATE' && row.base == 0) ||
          (row.kind == 'EDIT' && row.base > 0 &&
           isTripOwner(get(metaPath(row.targetId)).data))) &&
         row.digest is string && row.digest.matches('^[a-f0-9]{64}$');
@@ -437,7 +757,7 @@ service cloud.firestore {
     // can validate the nested aggregate and replace a pending intent.
     match /users/{uid}/editIntents/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if fixtureAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
+      allow create: if appAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasOnly(['status', 'tripId', 'base', 'issuedAt', 'digest', 'changes']) &&
         request.resource.data.status == 'pending' && tripIdValid(request.resource.data.tripId) &&
         visibleTrip(get(metaPath(request.resource.data.tripId)).data) &&
@@ -462,13 +782,16 @@ service cloud.firestore {
     }
     function validSocialDraft(draft, incomplete) {
       return draft.keys().hasAll(['post','base','title','body','image','attachment','trip']) &&
-        draft.keys().hasOnly(['post','base','title','body','image','attachment','trip','guide']) &&
+        draft.keys().hasOnly(['post','base','title','body','image','attachment','trip','guide','media','audience']) &&
+        (!('audience' in draft) || draft.audience in ['members','private']) &&
         ((draft.post == null && draft.base == null) ||
           (validId(draft.post) && validSocialVersion(draft.base))) &&
         (validTitle(draft.title) || (incomplete && draft.title == '')) &&
         draft.body is string && (incomplete || draft.body.size() > 0) &&
         draft.body.size() <= 1800 && draft.image in [null, 'harbor', 'terrace'] &&
-        (('guide' in draft) ? validLivingGuide(draft, incomplete) : !incomplete) &&
+        (!('media' in draft) ||
+          (!('guide' in draft) && draft.image == null && validStoryMedia(draft.media))) &&
+        (!('guide' in draft) || ((!('audience' in draft) || draft.audience == 'members') && validLivingGuide(draft, incomplete))) &&
         (draft.attachment == null ||
           (draft.attachment is map && draft.attachment.keys().hasOnly(['kind','id','version']) &&
            validId(draft.attachment.id) &&
@@ -478,6 +801,16 @@ service cloud.firestore {
           (draft.trip is map && draft.trip.keys().hasOnly(['id','revision','items']) &&
            tripIdValid(draft.trip.id) && draft.trip.revision is int && draft.trip.revision > 0 &&
            draft.trip.items is list && draft.trip.items.size() > 0 && draft.trip.items.size() <= 12));
+    }
+    function validStoryMedia(media) {
+      return media is list && media.size() >= 1 && media.size() <= 4 &&
+        media.toSet().size() == media.size() && validMediaId(media[0]) &&
+        (media.size() < 2 || validMediaId(media[1])) &&
+        (media.size() < 3 || validMediaId(media[2])) &&
+        (media.size() < 4 || validMediaId(media[3]));
+    }
+    function validMediaId(value) {
+      return value is string && value.matches('^[a-f0-9]{64}$');
     }
     function validLivingGuide(draft, incomplete) {
       let guide = draft.guide;
@@ -492,18 +825,25 @@ service cloud.firestore {
     }
     match /users/{uid}/socialIntents/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if fixtureAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
+      allow create: if appAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasAll(['status', 'kind', 'issuedAt', 'payload']) &&
         request.resource.data.keys().hasOnly(['status', 'kind', 'issuedAt', 'payload']) &&
         request.resource.data.status == 'pending' &&
-        request.resource.data.kind in ['preview', 'publish', 'remove', 'cancel', 'save-guide-draft', 'discard-guide-draft'] &&
+        request.resource.data.kind in ['preview', 'publish', 'remove', 'cancel', 'save-guide-draft', 'discard-guide-draft', 'save-story-draft', 'discard-story-draft'] &&
         request.resource.data.issuedAt is int && request.resource.data.payload is map &&
         ((request.resource.data.kind == 'preview' && validSocialDraft(request.resource.data.payload, false)) ||
          (request.resource.data.kind == 'save-guide-draft' &&
           request.resource.data.payload.keys().hasOnly(['expected','draft']) &&
           request.resource.data.payload.expected is int && request.resource.data.payload.expected >= 0 &&
-          request.resource.data.payload.draft is map && validSocialDraft(request.resource.data.payload.draft, true)) ||
-         (request.resource.data.kind == 'discard-guide-draft' &&
+          request.resource.data.payload.draft is map && 'guide' in request.resource.data.payload.draft &&
+          validSocialDraft(request.resource.data.payload.draft, true)) ||
+         (request.resource.data.kind == 'save-story-draft' &&
+          request.resource.data.payload.keys().hasAll(['expected','draft']) &&
+          request.resource.data.payload.keys().hasOnly(['expected','draft']) &&
+          request.resource.data.payload.expected is int && request.resource.data.payload.expected >= 0 &&
+          request.resource.data.payload.draft is map && !('guide' in request.resource.data.payload.draft) &&
+          request.resource.data.payload.draft.post == null && validSocialDraft(request.resource.data.payload.draft, true)) ||
+         (request.resource.data.kind in ['discard-guide-draft', 'discard-story-draft'] &&
           request.resource.data.payload.keys().hasOnly(['expected']) &&
           request.resource.data.payload.expected is int && request.resource.data.payload.expected >= 0) ||
          (request.resource.data.kind == 'publish' &&
@@ -511,7 +851,7 @@ service cloud.firestore {
           tripIdValid(request.resource.data.payload.preview) &&
           request.resource.data.payload.digest is string &&
           request.resource.data.payload.digest.matches('^[a-f0-9]{64}$') &&
-          request.resource.data.payload.audience == 'members') ||
+          request.resource.data.payload.audience in ['members','private']) ||
          (request.resource.data.kind == 'remove' &&
           request.resource.data.payload.keys().hasOnly(['post','base']) &&
           validId(request.resource.data.payload.post) &&
@@ -523,7 +863,10 @@ service cloud.firestore {
           request.resource.data.payload.digest.matches('^[a-f0-9]{64}$')));
     }
     match /users/{uid}/guideDrafts/{slot} {
-      allow get: if fixtureAuthority() && member() && request.auth.uid == uid && slot == 'current';
+      allow get: if appAuthority() && member() && request.auth.uid == uid && slot == 'current';
+    }
+    match /users/{uid}/storyDrafts/current {
+      allow get: if appAuthority() && member() && request.auth.uid == uid;
     }
     match /users/{uid}/socialReceipts/{op} {
       allow get: if member() && request.auth.uid == uid;
@@ -570,10 +913,26 @@ service cloud.firestore {
         currentShareProjection(view, resource.data);
       allow update: if signedIn() && ownerRenameAdvancesView(view);
     }
+    // A recipient may inspect only their own effective grant, including its
+    // expiry. This is needed to bound a future offline authorization; it does
+    // not grant access to owner data or to other recipient records.
+    match /tripGrants/{view}/recipients/{uid} {
+      allow get: if member() && request.auth.uid == uid && tripIdValid(view) &&
+        effectiveViewer(view) &&
+        exists(/databases/$(database)/documents/tripShareViews/$(view)) &&
+        currentShareProjection(view,
+          get(/databases/$(database)/documents/tripShareViews/$(view)).data);
+    }
     // Opaque identifiers only. A stale pointer cannot disclose trip content.
     match /users/{uid}/sharedTripIndex/{view} {
       allow get: if member() && request.auth.uid == uid;
       allow list: if member() && request.auth.uid == uid && bounded();
+    }
+    // Server-maintained opaque pointers; actual private content still requires
+    // a point read that checks the independent publication ownership binding.
+    match /users/{uid}/privateStoryIndex/{post} {
+      allow get: if appAuthority() && member() && request.auth.uid == uid;
+      allow list: if appAuthority() && member() && request.auth.uid == uid && bounded();
     }
     function sharePayload(kind, data) {
       return data is map && tripIdValid(data.trip) &&
@@ -587,7 +946,7 @@ service cloud.firestore {
     }
     match /users/{uid}/shareIntents/{op} {
       allow get: if member() && request.auth.uid == uid;
-      allow create: if fixtureAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
+      allow create: if appAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasOnly(['status','kind','issuedAt','payload']) &&
         request.resource.data.status == 'pending' && request.resource.data.issuedAt is int &&
         sharePayload(request.resource.data.kind, request.resource.data.payload) &&

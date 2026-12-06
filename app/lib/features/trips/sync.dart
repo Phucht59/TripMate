@@ -3,7 +3,8 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/design.dart';
+import '../../app/afterglow_language.dart';
+
 import '../../app/pilot_diagnostics.dart';
 
 enum TripSyncState {
@@ -47,6 +48,7 @@ class TripSync extends StatefulWidget {
     required this.observe,
     required this.confirmed,
     required this.reload,
+    this.showConfirmedStatus = true,
     super.key,
   });
   final bool visible;
@@ -54,6 +56,7 @@ class TripSync extends StatefulWidget {
   final Stream<TripRevision> Function(String) observe;
   final int? confirmed;
   final VoidCallback reload;
+  final bool showConfirmedStatus;
 
   @override
   State<TripSync> createState() => _TripSyncState();
@@ -61,6 +64,7 @@ class TripSync extends StatefulWidget {
 
 class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
   StreamSubscription<TripRevision>? subscription;
+  int generation = 0;
   TripRevision event = (state: TripSyncState.checking, revision: null);
   bool get foreground =>
       WidgetsBinding.instance.lifecycleState == null ||
@@ -88,6 +92,7 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
   }
 
   void stop() {
+    generation++;
     if (subscription != null) pilotTrace('tripSync', 'unlisten');
     unawaited(subscription?.cancel());
     subscription = null;
@@ -99,12 +104,14 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
       stop();
       return;
     }
-    if (subscription == null) pilotTrace('tripSync', 'listen');
-    subscription ??= widget
+    if (subscription != null) return;
+    pilotTrace('tripSync', 'listen');
+    final current = ++generation;
+    subscription = widget
         .observe(widget.id)
         .listen(
           (next) {
-            if (!mounted || next == event) return;
+            if (!mounted || current != generation || next == event) return;
             pilotTrace('tripSync', next.state.name, revision: next.revision);
             setState(() => event = next);
             if (next.state == TripSyncState.confirmed &&
@@ -114,12 +121,24 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
             }
           },
           onError: (Object error) {
-            if (!mounted) return;
+            if (!mounted || current != generation) return;
             pilotTrace('tripSync', 'error', error: error);
             setState(
               () => event = (state: tripSyncFailure(error), revision: null),
             );
             if (event.state == TripSyncState.rejected) widget.reload();
+          },
+          onDone: () {
+            if (!mounted || current != generation) return;
+            subscription = null;
+            pilotTrace('tripSync', 'closed');
+            if (event.state != TripSyncState.rejected &&
+                event.state != TripSyncState.quota) {
+              setState(
+                () =>
+                    event = (state: TripSyncState.unavailable, revision: null),
+              );
+            }
           },
         );
   }
@@ -140,6 +159,7 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
         state == TripSyncState.confirmed &&
         revision != null &&
         event.revision == revision;
+    if (current && !widget.showConfirmedStatus) return const SizedBox.shrink();
     final label = switch (state) {
       TripSyncState.checking => 'Checking sync',
       TripSyncState.cached => 'Connection unconfirmed',
@@ -156,10 +176,15 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
       children: [
         Text(
           revision == null
-              ? label
+              ? afterglowText(context, label)
+              : afterglowVietnamese(context)
+              ? '${afterglowText(context, label)} · ${current ? 'Phiên bản đã xác nhận' : 'Phiên bản xác nhận gần nhất'} $revision'
               : '$label · ${current ? 'Confirmed' : 'Last confirmed'} revision $revision',
           key: const ValueKey('trip-sync-status'),
-          style: const TextStyle(color: Editorial.quiet, fontSize: 13),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            fontSize: 13,
+          ),
         ),
         if (state == TripSyncState.unavailable ||
             state == TripSyncState.rejected ||
@@ -173,7 +198,7 @@ class _TripSyncState extends State<TripSync> with WidgetsBindingObserver {
               });
               widget.reload();
             },
-            child: const Text('Recheck sync'),
+            child: Text(afterglowText(context, 'Recheck sync')),
           ),
       ],
     );

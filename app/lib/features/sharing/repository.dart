@@ -24,6 +24,9 @@ class SharedView {
 
 typedef SharedPage = ({List<SharedView> trips, Object? next});
 
+/// The current recipient's server-confirmed grant, never another member's.
+typedef SharedGrant = ({int revision, DateTime? expiresAt});
+
 abstract interface class ShareRepository {
   LocalCommands get commands;
   Future<SharedPage> list({Object? after});
@@ -39,6 +42,39 @@ class FirestoreSharing implements ShareRepository {
   @override
   final LocalCommands commands;
   static const limit = 12;
+
+  /// Reads the recipient's grant from the server. A denied or stale grant
+  /// cannot authorize a download; transport failures remain distinguishable.
+  Future<SharedGrant?> currentGrant(String id) async {
+    if (!RegExp(r'^[A-Za-z0-9]{20}$').hasMatch(id)) return null;
+    try {
+      final snapshot = await db
+          .doc('tripGrants/$id/recipients/$uid')
+          .get(FirestoreTrips.server)
+          .timeout(FirestoreTrips.serverReadDeadline);
+      if (snapshot.metadata.isFromCache || snapshot.metadata.hasPendingWrites) {
+        throw StateError('Sharing requires a current server response');
+      }
+      final data = snapshot.data();
+      if (data == null ||
+          data['role'] != 'VIEW' ||
+          data['state'] != 'ACTIVE' ||
+          data['accessRevision'] is! int ||
+          (data['accessRevision'] as int) < 1 ||
+          !(data['expiresAt'] == null || data['expiresAt'] is Timestamp)) {
+        return null;
+      }
+      return (
+        revision: data['accessRevision'] as int,
+        expiresAt: (data['expiresAt'] as Timestamp?)?.toDate().toUtc(),
+      );
+    } on FirebaseException catch (error) {
+      if (['permission-denied', 'unauthenticated'].contains(error.code)) {
+        return null;
+      }
+      rethrow;
+    }
+  }
 
   @override
   Future<SharedView?> view(String id) => _view(id, 'viewerProjection');

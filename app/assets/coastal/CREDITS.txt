@@ -1,0 +1,62 @@
+TripMate Coastal Club — photo credits
+
+Each photograph is bundled locally. TripMate resized the source, encoded WebP
+and produced a smaller thumbnail. The full-size and thumbnail versions use the
+same license shown below. The application may crop the frame to fit its layout.
+
+bay.webp and bay-thumb.webp
+Marina Bay, Singapore (P1110047) — Matti Blume, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Marina_Bay,_Singapore_(P1110047).jpg
+
+gallery.webp and gallery-thumb.webp
+National Gallery looking side-on from Padang — Orderinchaos, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:National_Gallery_looking_side-on_from_Padang.jpg
+
+gallery-evening.webp and gallery-evening-thumb.webp
+Former City Hall, National Gallery Singapore, October 2025 — GoAheadFan95, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Former_City_Hall,_National_Gallery_Singapore,_October_2025.jpg
+
+gardens.webp and gardens-thumb.webp
+Supertree Grove, Singapore (54147550238) — Mustang Joe, CC0 1.0
+https://commons.wikimedia.org/wiki/File:Supertree_Grove,_Singapore_(54147550238).jpg
+
+grove.webp and grove-thumb.webp
+Supertree Grove, Gardens by the Bay, Singapore1 — Mustang Joe, CC0 1.0
+https://commons.wikimedia.org/wiki/File:Supertree_Grove,_Gardens_by_the_Bay,_Singapore1.jpg
+
+chinatown.webp and chinatown-thumb.webp
+Pagoda Street Chinatown Singapore — kallerna, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Pagoda_Street_Chinatown_Singapore.jpg
+
+kampong.webp and kampong-thumb.webp
+Masjid Sultan Singapore — Ypsilon from Finland, CC0 1.0
+https://commons.wikimedia.org/wiki/File:Masjid_Sultan_Singapore.JPG
+
+food.webp and food-thumb.webp
+Tian Tian Hainanese Chicken Rice, Maxwell Food Centre, Singapore (23591563750)
+— bryan..., CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:Food_天天海南雞飯,_麥士威熟食中心,_隨拍,_新加坡,_Tian_Tian_Hainanese_Chicken_Rice,_Maxwell_Food_Centre,_Snapshot,_Singapore_(23591563750).jpg
+
+artscience-thumb.webp
+ArtScience Museum, Marina Bay Sands, Singapore — Basile Morin, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:ArtScience_Museum,_Marina_Bay_Sands,_Singapore.jpg
+
+botanic-thumb.webp
+The Swan Lake Gazebo, Singapore Botanic Gardens — Hugh Llewelyn, CC BY-SA 2.0
+https://commons.wikimedia.org/wiki/File:The_Swan_Lake_Gazebo_(44659892574).jpg
+
+henderson-thumb.webp
+Henderson Waves, Singapore — Schristia, CC BY 2.0
+https://commons.wikimedia.org/wiki/File:Henderson_Waves,_Singapore.jpg
+
+These three files were encoded as WebP from Wikimedia's 330-pixel thumbnails;
+the application may crop them. No full-size version of these files is bundled.
+https://creativecommons.org/licenses/by/2.0/
+
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/2.0/
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Inter.ttf — The Inter Project Authors, SIL OFL 1.1. Subset for Latin and
+Vietnamese preview copy with typographic punctuation and currency symbols.
+See Inter-OFL.txt and https://github.com/rsms/inter.

@@ -1,0 +1,12 @@
+area('Hôm nay & khám phá','explore');
+frame('gardens-place','Địa điểm từ bài cộng đồng',head('Gardens by the Bay','Marina Bay · Thiên nhiên',btn('Thêm vào chuyến','choose-garden'))+split(photo('grove','bigphoto'),paper('<h3>Góc nhìn của người đi trước</h3>'+person('MV','Mira Vale','Buổi sáng ở Supertree Grove')+acts(btn('Mở bài đăng','post','alt'),btn('Lưu nơi này','saved','quiet'))))+sec('Ảnh địa điểm',two(photo('gardens'),photo('grove'))));
+frame('search-load','Tìm kiếm · đang tải',head('Tìm kiếm')+narrow(field('Từ khóa','Singapore')+tabs('Tất cả','Địa điểm','Cẩm nang','Bài đăng')+'<p class="small">Đang tìm kết quả…</p>'+Array.from({length:3},()=>'<div class="skeleton"><i></i><div><b></b><b></b></div></div>').join('')));
+frame('search-error','Tìm kiếm · lỗi tải',head('Tìm kiếm')+narrow(field('Từ khóa','Singapore')+state('alert','Chưa tải được kết quả','Từ khóa và bộ lọc của bạn vẫn được giữ.',btn('Thử lại','search'))));
+area('Chuyến đi & lịch trình','trips');
+frame('calendar','Lịch tháng của chuyến',layer(planner(),'Tháng 12 năm 2026','<div class="calendar">'+['T2','T3','T4','T5','T6','T7','CN','',...Array.from({length:31},(_,i)=>String(i+1))].map(d=>'<span class="'+(['4','5'].includes(d)?'intrip':'')+'">'+d+'</span>').join('')+'</div>'+row('4–5 tháng 12','2 ngày · Singapore')+acts(btn('Xem ngày 1','planner'),btn('Xem ngày 2','day-two','alt')),true));
+frame('day-two','Planner · ngày thứ hai',head(trip,'Singapore · 4–5 tháng 12')+days('Ngày 2 · Th 7',a('planner','Ngày 1 · Th 6'),a('unscheduled','Chưa xếp lịch'))+split('<div class="spread"><h2>Lịch ngày 2</h2>'+btn('＋ Hoạt động','add')+'</div>'+row('Esplanade – Theatres on the Bay','09:30 · 60 phút')+row('Merlion Park','11:00 · 45 phút')+row('Gardens by the Bay','Chưa đặt giờ',photo('gardens')),savedPanel()));
+frame('duplicate','Cảnh báo thêm trùng địa điểm',layer(planner(),'Thêm lại địa điểm?',row('National Gallery Singapore','Đã có trong ngày 1 · 10:00',photo('gallery'))+'<p>Bạn có thể lên lịch quay lại lần hai trong ngày.</p>'+acts(btn('Xem lần đã lên lịch','edit'),btn('Thêm lần nữa','dirty','alt')),true));
+frame('choose-garden','Thêm nơi từ bài đăng',layer(head('Gardens by the Bay')+photo('grove','bigphoto'),'Chọn chuyến',row('Gardens by the Bay','Địa điểm từ bài của Mira Vale',photo('grove'))+row(trip,'Ngày 2 · Thứ Bảy, 5 tháng 12',ic('trips'),btn('Chọn','day-two','alt')),true));
+area('Cộng đồng & trò chuyện','community');
+frame('following','Bảng tin đang theo dõi',clubFeed(true));
+

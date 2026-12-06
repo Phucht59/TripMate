@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'app/afterglow.dart';
 import 'app/runtime.dart';
 import 'app/session.dart';
 import 'app/shell.dart';
@@ -69,7 +70,12 @@ Future<void> main() async {
   }
   PreparedDownloads? downloads;
   try {
-    downloads = await openPreparedDownloads(runtime.namespace);
+    downloads = await openPreparedDownloads(
+      runtime.namespace,
+      browserEnabled:
+          afterglowEnabled &&
+          const bool.fromEnvironment('TRIPMATE_AFTERGLOW_OFFLINE'),
+    );
   } catch (_) {
     // A failure of device storage leaves the normal online login available.
   }

@@ -5,10 +5,13 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/afterglow.dart';
 import '../../app/pilot_diagnostics.dart';
 import '../trips/calendar.dart';
 import '../trips/editing.dart';
 import '../trips/repository.dart';
+import '../offline/status.dart';
+import '../offline/package.dart';
 import 'repository.dart';
 
 class TripsVisibility extends InheritedWidget {
@@ -36,26 +39,43 @@ class _SharedTripsState extends State<SharedTrips> {
     key: ValueKey(pages.length),
     heading: 'Shared with me',
     back: '/trips',
+    tripTabs: afterglowEnabled,
+    fixtureRefresh:
+        widget.repo is! FirestoreSharing ||
+        (widget.repo as FirestoreSharing).fixture,
     read: () => widget.repo.list(after: pages.last),
     render: (page) => [
       if (page.trips.isEmpty)
-        const StatePanel(
-          'No shared itineraries available',
-          message: 'An owner can grant view access to your sandbox identity.',
+        StatePanel(
+          page.next != null
+              ? 'No available itineraries on this page'
+              : pages.length > 1
+              ? 'No available itineraries on this page'
+              : 'No shared itineraries available',
+          message: page.next != null
+              ? 'Continue to the next page to check older shared trips.'
+              : pages.length > 1
+              ? 'Return to the previous page to check other shared trips.'
+              : 'An owner can grant view access to your sandbox identity.',
         ),
-      for (final trip in page.trips)
+      for (final trip in page.trips) ...[
         ListTile(
           contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.visibility_outlined, color: Editorial.clay),
+          leading: Icon(
+            Icons.people_outline,
+            color: Theme.of(context).colorScheme.primary,
+          ),
           title: Text(trip.destination),
           subtitle: Text(
             trip.start == null
                 ? 'Undated · View only'
-                : '${MaterialLocalizations.of(context).formatMediumDate(civilDate(trip.start!))} · View only',
+                : '${AfterglowDates.format(context, civilDate(trip.start!))} · View only',
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.go('/trips/shared/${trip.id}'),
         ),
+        if (afterglowEnabled) const Divider(height: 1),
+      ],
       if (pages.length > 1 || page.next != null)
         Wrap(
           spacing: 8,
@@ -95,12 +115,81 @@ class SharedItinerary extends StatelessWidget {
     render: (value) => [
       Text(
         'View only · ${repo is FirestoreSharing && !(repo as FirestoreSharing).fixture ? 'Last server check, revision' : 'Confirmed revision'} ${value.revision}',
-        style: const TextStyle(color: Editorial.quiet),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
+      if (afterglowEnabled) SharedOfflineStatus(value, key: ValueKey(value.id)),
       const SizedBox(height: 12),
       ViewerPlan(value),
     ],
   );
+}
+
+/// Reads only the locally sealed, still-unexpired viewer projection.
+class OfflineSharedItinerary extends StatefulWidget {
+  const OfflineSharedItinerary(this.access, this.id, {super.key});
+  final PreparedAccess access;
+  final String id;
+  @override
+  State<OfflineSharedItinerary> createState() => _OfflineSharedItineraryState();
+}
+
+class _OfflineSharedItineraryState extends State<OfflineSharedItinerary>
+    with WidgetsBindingObserver {
+  Timer? expiry;
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    expiry?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    expiry?.cancel();
+    final package = widget.access.savedShared(widget.id);
+    if (package != null) {
+      var end = package.savedAt.add(authorizationLifetime);
+      if (package.expiresAt case final DateTime until?
+          when until.isBefore(end)) {
+        end = until;
+      }
+      final remaining = end.difference(widget.access.downloads.clock());
+      expiry = Timer(remaining.isNegative ? Duration.zero : remaining, () {
+        if (mounted) setState(() {});
+      });
+    }
+    return PageFrame(
+      maxWidth: 1180,
+      children: [
+        TextButton.icon(
+          onPressed: () => context.go('/trips/offline'),
+          icon: const Icon(Icons.chevron_left),
+          label: const Text('Offline downloads'),
+        ),
+        if (package == null)
+          const StatePanel(
+            'Shared download expired or unavailable',
+            message: 'Reconnect to check access and prepare it again.',
+          )
+        else ...[
+          const Text('Offline · View only'),
+          const SizedBox(height: 12),
+          ViewerPlan(package.view),
+        ],
+      ],
+    );
+  }
 }
 
 class _OnlineProjection<T> extends StatefulWidget {
@@ -110,6 +199,7 @@ class _OnlineProjection<T> extends StatefulWidget {
     required this.read,
     required this.render,
     this.fixtureRefresh = false,
+    this.tripTabs = false,
     super.key,
   });
   final String heading;
@@ -117,6 +207,7 @@ class _OnlineProjection<T> extends StatefulWidget {
   final Future<T?> Function() read;
   final List<Widget> Function(T data) render;
   final bool fixtureRefresh;
+  final bool tripTabs;
   @override
   State<_OnlineProjection<T>> createState() => _OnlineProjectionState<T>();
 }
@@ -192,8 +283,11 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
     try {
       final confirmed = await widget.read();
       if (mounted && token == generation) {
-        pilotTrace('viewer', confirmed == null ? 'denied' : 'ready',
-            revision: confirmed is SharedView ? confirmed.revision : null);
+        pilotTrace(
+          'viewer',
+          confirmed == null ? 'denied' : 'ready',
+          revision: confirmed is SharedView ? confirmed.revision : null,
+        );
         authorizationWindow?.cancel();
         if (confirmed != null) {
           authorizationWindow = Timer(
@@ -243,6 +337,34 @@ class _OnlineProjectionState<T> extends State<_OnlineProjection<T>>
     return PageFrame(
       maxWidth: 1180,
       children: [
+        if (widget.tripTabs) ...[
+          Text('Trips', style: Theme.of(context).textTheme.displaySmall),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              ActionChip(
+                label: const Text('All trips'),
+                onPressed: () => context.go('/trips'),
+              ),
+              ActionChip(
+                label: const Text('Upcoming'),
+                onPressed: () => context.go('/trips?filter=upcoming'),
+              ),
+              ActionChip(
+                label: const Text('Completed'),
+                onPressed: () => context.go('/trips?filter=completed'),
+              ),
+              ChoiceChip(
+                label: const Text('Shared with me'),
+                selected: true,
+                onSelected: (_) {},
+              ),
+            ],
+          ),
+          const SizedBox(height: 24),
+        ],
         Row(
           children: [
             IconButton(
@@ -325,7 +447,13 @@ class _ViewerPlanState extends State<ViewerPlan> {
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         if (date != null)
-          Text(MaterialLocalizations.of(context).formatFullDate(date)),
+          Text(
+            AfterglowDates.format(
+              context,
+              date,
+              length: AfterglowDateLength.full,
+            ),
+          ),
         if (stops.isEmpty)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
@@ -356,7 +484,9 @@ class _ViewerPlanState extends State<ViewerPlan> {
         ),
         Text(
           '${date == null ? 'Undated · ' : ''}${view.zone}',
-          style: const TextStyle(color: Editorial.quiet),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 14),
         if (!widget.showCalendar)

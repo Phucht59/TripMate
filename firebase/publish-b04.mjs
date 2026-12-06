@@ -27,7 +27,7 @@ export async function publishB04(db) {
   return publishCatalog(db, await readFile(raw, 'utf8'));
 }
 
-export async function publishCatalog(db, bytes, {real = false, expectedRelease} = {}) {
+export async function publishCatalog(db, bytes, {real = false, expectedRelease, recipientDirectory = false} = {}) {
   const {releaseId, digest, release} = parseCatalogRelease(bytes, {real});
 
   const root = 'catalogReleases/' + releaseId;
@@ -55,6 +55,7 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
       ...tripSources.map(([key]) => ref(root + '/tripSources/' + key)),
       ...release.guides.map(({id, version}) => guideVersion(id, version)),
       ...release.profiles.map(({id}) => ref('profiles/' + id)),
+      ...(!recipientDirectory ? release.profiles.map(({id}) => ref('recipientDirectory/' + id)) : []),
       ...release.posts.flatMap(post => [ref('posts/' + post.id), postVersion(post)]),
     ];
     // Read all guarded records before writing. An author withdrawal during seeding
@@ -82,11 +83,20 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
     }
     for (const {id, name, bio} of release.profiles) {
       const profile = ref('profiles/' + id);
+      const directory = ref('recipientDirectory/' + id);
       const previous = existing.get(profile.path).data();
-      if (previous?.status === 'disabled' || previous?.freezePublication) continue;
+      if (previous?.status === 'disabled' || previous?.freezePublication || previous?.userAccount === true) continue;
+      const displayName = previous?.name ?? name;
       writes.push([profile, {
-        schema: 1, releaseId, status: 'active',
-        name: previous?.name ?? name, bio: previous?.bio ?? bio,
+        schema: 1, releaseId, status: 'active', synthetic: true, userAccount: false,
+        name: displayName, bio: previous?.bio ?? bio,
+        ...Object.fromEntries(['coverAsset', 'avatarAsset']
+          .filter(field => ['bay', 'gallery', 'kampong', 'gardens'].includes(previous?.[field]))
+          .map(field => [field, previous[field]])),
+      }]);
+      if (recipientDirectory || existing.get(directory.path)?.exists()) writes.push([directory, {
+        releaseId, name: displayName, lookupName: displayName.toLowerCase(), active: true,
+        synthetic: true, userAccount: false,
       }]);
     }
     for (const post of release.posts) {
@@ -94,6 +104,7 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
       const header = ref('posts/' + id);
       const previous = existing.get(header.path);
       if (['removed','deletion-pending'].includes(previous.data()?.status) ||
+          existing.get('profiles/' + authorId).data()?.userAccount === true ||
           existing.get('profiles/' + authorId).data()?.status === 'disabled' ||
           existing.get('profiles/' + authorId).data()?.freezePublication) continue;
       const content = {schema: 1, sourceId, title, body};
@@ -101,9 +112,14 @@ export async function publishCatalog(db, bytes, {real = false, expectedRelease} 
       if (attachment) content.attachment = attachment;
       const exact = postVersion(post);
       immutable(writes, existing.get(exact.path), exact, content);
+      const feedAttachment = attachment ? {
+        kind: attachment.kind,
+        id: attachment.id,
+        version: attachment.kind === 'place' ? '' : attachment.version,
+      } : null;
       writes.push([header, {
         schema: 1, releaseId, authorId, title, version, status: 'published',
-        audience: 'members', ...(real ? {synthetic: true} : {}),
+        audience: 'members', synthetic: true, attachment: feedAttachment,
         ...(image ? {image} : {}), publishedAt: Timestamp.fromDate(new Date(publishedAt)),
         ...(id === templatePost ? {templateKey} : {}),
       }]);

@@ -38,7 +38,7 @@ class _AndroidDevice implements PreparedDevice {
   final String id;
 
   @override
-  Future<void> authenticate() async {
+  Future<void> authenticate({PreparedPrompt? prompt}) async {
     if (await _channel.invokeMethod<bool>('authenticate') != true) {
       throw const DownloadFailure(DownloadIssue.deviceLocked);
     }

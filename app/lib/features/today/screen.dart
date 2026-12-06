@@ -1,13 +1,18 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/design.dart';
+import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 import '../../app/runtime.dart';
 import '../discovery/repository.dart';
+import '../discovery/screens.dart';
+import '../discovery/afterglow_media.dart';
 import '../offline/status.dart';
 import '../trips/calendar.dart';
 import '../trips/creation.dart';
@@ -65,6 +70,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   Timer? ticker;
   DateTime? lastTick;
   final timelineKey = GlobalKey();
+  final scrollController = ScrollController();
+  Future<AsyncValue<TravelSnapshot>>? progressRefreshRequest;
+  bool progressRefreshPending = false;
+  double? progressStartOffset;
+  double? progressRestoreOffset;
+  bool progressUserScrolled = false;
+  bool progressRestoreReady = false;
+  bool progressNeedsDiscovery = false;
   EditSubmission? progressIntent;
   bool progressSaving = false;
   String? progressMessage;
@@ -80,6 +93,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       'id': item.id,
       'progress': progress,
     })) {
+      progressNeedsDiscovery =
+          afterglowEnabled &&
+          !ref.read(localPwaProvider) &&
+          ref.read(preparedAccessProvider)?.offline != true &&
+          widget.discovery != null &&
+          plan.trip.data['destinationId'] == 'singapore' &&
+          travelPhase(plan, travelLocalDay(now, plan.trip.zone)) ==
+              TravelPhase.active;
       submitProgress(repo, repo.begin(draft));
     }
   }
@@ -89,6 +110,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     EditSubmission change,
   ) async {
     if (progressSaving) return;
+    final tripRepo = widget.trips;
+    final selectedTrip = widget.session.trip;
+    progressStartOffset = scrollController.hasClients
+        ? scrollController.offset
+        : null;
+    progressRestoreOffset = null;
+    progressUserScrolled = false;
     setState(() {
       progressIntent = change;
       progressSaving = true;
@@ -101,6 +129,16 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       result = const EditOutcome('unknown');
     }
     if (!mounted) return;
+    if (widget.trips != tripRepo || ref.read(tripEditsProvider) != repo) {
+      if (progressIntent == change) {
+        setState(() {
+          progressIntent = null;
+          progressSaving = false;
+          progressMessage = null;
+        });
+      }
+      return;
+    }
     setState(() {
       progressSaving = false;
       if (result.code != 'unknown') progressIntent = null;
@@ -113,6 +151,10 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       };
     });
     if (result.code == 'confirmed') {
+      progressRefreshPending = visible && widget.session.trip == selectedTrip;
+      if (progressRefreshPending && !progressUserScrolled) {
+        progressRestoreOffset = progressStartOffset;
+      }
       ref.read(tripRefreshProvider.notifier).changed();
     } else if (result.code != 'unknown') {
       refresh();
@@ -157,7 +199,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   @override
   void didUpdateWidget(covariant TodayScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (visible && oldWidget.trips != widget.trips) request = load();
+    if (oldWidget.trips != widget.trips) {
+      progressRefreshPending = false;
+      progressRefreshRequest = null;
+      progressRestoreOffset = null;
+      progressIntent = null;
+      progressSaving = false;
+      progressMessage = null;
+      if (visible) request = load();
+    }
   }
 
   Future<AsyncValue<TravelSnapshot>> load() => AsyncValue.guard(
@@ -168,11 +218,44 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ).timeout(const Duration(seconds: 15)),
   );
 
-  void refresh() {
+  void refresh({bool keepProgressSnapshot = false}) {
     if (!visible || !mounted) return;
     setState(() {
       request = load();
+      progressRefreshRequest = keepProgressSnapshot ? request : null;
     });
+    if (keepProgressSnapshot && progressRestoreOffset != null) {
+      final pending = request!;
+      progressRestoreReady = false;
+      unawaited(
+        pending.then((result) {
+          if (!mounted || !visible || request != pending || result.hasError) {
+            return;
+          }
+          progressRestoreReady = true;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            restoreProgressScroll(finalize: !progressNeedsDiscovery);
+          });
+        }),
+      );
+    }
+  }
+
+  void restoreProgressScroll({required bool finalize}) {
+    final offset = progressRestoreOffset;
+    if (!mounted ||
+        !visible ||
+        !progressRestoreReady ||
+        offset == null ||
+        progressUserScrolled ||
+        !scrollController.hasClients ||
+        request != progressRefreshRequest) {
+      return;
+    }
+    scrollController.jumpTo(
+      offset.clamp(0, scrollController.position.maxScrollExtent).toDouble(),
+    );
+    if (finalize) progressRestoreOffset = null;
   }
 
   void reloadSelected(TravelSnapshot snapshot, String id) {
@@ -222,6 +305,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       observe: trips.watchRevision,
       confirmed: plan.trip.revision,
       reload: () => reloadSelected(current, id),
+      showConfirmedStatus: false,
     );
   }
 
@@ -234,6 +318,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   @override
   void dispose() {
     ticker?.cancel();
+    scrollController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -253,56 +338,155 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(tripRefreshProvider, (_, _) => refresh());
+    ref.listen(tripRefreshProvider, (_, _) {
+      final keep = progressRefreshPending;
+      progressRefreshPending = false;
+      refresh(keepProgressSnapshot: keep);
+    });
     if (!visible) return const SizedBox.shrink();
     final prepared = ref.watch(preparedAccessProvider);
     final localPwa = ref.watch(localPwaProvider);
+    final pendingCreation = ref.watch(pendingTripProvider) != null;
     return FutureBuilder(
       future: request,
-      builder: (context, snapshot) => PageFrame(
-        maxWidth: 1280,
-        children: [
-          Row(
+      builder: (context, snapshot) {
+        final progressRefreshing =
+            request != null &&
+            request == progressRefreshRequest &&
+            snapshot.connectionState == ConnectionState.waiting &&
+            snapshot.data?.value != null;
+        final firstTrip =
+            afterglowEnabled &&
+            !localPwa &&
+            prepared?.offline != true &&
+            snapshot.connectionState == ConnectionState.done &&
+            snapshot.data?.value?.choices.isEmpty == true &&
+            widget.session.trip == null;
+        final selectedPlan =
+            snapshot.connectionState == ConnectionState.done ||
+                progressRefreshing
+            ? snapshot.data?.value?.selected
+            : null;
+        final contextualDiscovery =
+            afterglowEnabled &&
+            !localPwa &&
+            prepared?.offline != true &&
+            widget.discovery != null &&
+            selectedPlan != null &&
+            selectedPlan.trip.data['destinationId'] == 'singapore' &&
+            travelPhase(
+                  selectedPlan,
+                  travelLocalDay(now, selectedPlan.trip.zone),
+                ) ==
+                TravelPhase.active;
+        return NotificationListener<UserScrollNotification>(
+          onNotification: (event) {
+            if (event.direction != ScrollDirection.idle &&
+                (progressSaving || progressRestoreOffset != null)) {
+              progressUserScrolled = true;
+              progressRestoreOffset = null;
+            }
+            return false;
+          },
+          child: PageFrame(
+            maxWidth: 1200,
+            controller: scrollController,
             children: [
-              Expanded(
-                child: Text(
-                  'Today',
-                  key: const ValueKey('page-Today'),
-                  style: Theme.of(context).textTheme.displaySmall,
+              if (contextualDiscovery) const SizedBox(height: 5),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      firstTrip
+                          ? afterglowText(context, 'Welcome to TripMate')
+                          : contextualDiscovery
+                          ? afterglowVietnamese(context)
+                                ? 'Một ngày của bạn tại ${selectedPlan.trip.destination}.'
+                                : 'Your day in ${selectedPlan.trip.destination}.'
+                          : afterglowText(context, 'Today'),
+                      key: const ValueKey('page-Today'),
+                      style: Theme.of(context).textTheme.displaySmall,
+                    ),
+                  ),
+                  if (contextualDiscovery)
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/trips'),
+                      icon: const Icon(Icons.luggage_outlined, size: 18),
+                      label: Text(afterglowText(context, 'My trips')),
+                    ),
+                  IconButton(
+                    onPressed:
+                        snapshot.connectionState == ConnectionState.waiting
+                        ? null
+                        : refresh,
+                    tooltip: afterglowText(context, 'Refresh Today'),
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+              if (firstTrip)
+                Text(
+                  afterglowText(context, 'Start your journey your way.'),
+                  style: Theme.of(context).textTheme.bodyMedium,
                 ),
+              if (contextualDiscovery)
+                Text(
+                  '${AfterglowDates.format(context, civilDate(travelLocalDay(now, selectedPlan.trip.zone)!), length: AfterglowDateLength.full)} · ${afterglowText(context, 'Trip in progress')}',
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+              // FutureBuilder retains the previous result while a new request is
+              // pending. Do not keep observing that trip through a replacement
+              // repository or while the current selection is being reloaded.
+              syncStatus(
+                snapshot.connectionState == ConnectionState.done
+                    ? snapshot.data
+                    : null,
               ),
-              IconButton(
-                onPressed: snapshot.connectionState == ConnectionState.waiting
-                    ? null
-                    : refresh,
-                tooltip: 'Refresh Today',
-                icon: const Icon(Icons.refresh),
-              ),
+              if (progressMessage case final message?)
+                Semantics(
+                  liveRegion: true,
+                  child: Text(afterglowText(context, message)),
+                ),
+              if (progressSaving || progressRefreshing)
+                const LinearProgressIndicator(),
+              if (ref.read(tripEditsProvider) case final repo?
+                  when !progressSaving && progressIntent != null)
+                OutlinedButton(
+                  onPressed: () => submitProgress(repo, progressIntent!),
+                  child: Text(afterglowText(context, 'Check progress request')),
+                ),
+              SizedBox(height: contextualDiscovery ? 28 : 14),
+              if (snapshot.connectionState != ConnectionState.done &&
+                  !progressRefreshing)
+                StatePanel(
+                  localPwa
+                      ? 'Loading your local trip…'
+                      : afterglowText(
+                          context,
+                          'Checking your confirmed trips…',
+                        ),
+                )
+              else if (snapshot.requireData.hasError)
+                _readError(snapshot.requireData.error!)
+              else ...[
+                ..._content(
+                  context,
+                  snapshot.requireData.requireValue,
+                  prepared,
+                  pendingCreation,
+                  contextualDiscovery,
+                  progressRefreshing,
+                ),
+                if (afterglowEnabled &&
+                    prepared?.offline != true &&
+                    widget.discovery != null &&
+                    !contextualDiscovery)
+                  TodayDiscovery(widget.discovery!, firstTrip: firstTrip),
+              ],
             ],
           ),
-          syncStatus(snapshot.data),
-          if (progressMessage case final message?)
-            Semantics(liveRegion: true, child: Text(message)),
-          if (progressSaving) const LinearProgressIndicator(),
-          if (ref.read(tripEditsProvider) case final repo?
-              when !progressSaving && progressIntent != null)
-            OutlinedButton(
-              onPressed: () => submitProgress(repo, progressIntent!),
-              child: const Text('Check progress request'),
-            ),
-          const SizedBox(height: 14),
-          if (snapshot.connectionState != ConnectionState.done)
-            StatePanel(
-              localPwa
-                  ? 'Loading your local trip…'
-                  : 'Checking your confirmed trips…',
-            )
-          else if (snapshot.requireData.hasError)
-            _readError(snapshot.requireData.error!)
-          else
-            ..._content(context, snapshot.requireData.requireValue, prepared),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -340,6 +524,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     BuildContext context,
     TravelSnapshot snapshot,
     PreparedAccess? prepared,
+    bool pendingCreation,
+    bool contextualDiscovery,
+    bool progressRefreshing,
   ) {
     final offline = prepared?.offline == true;
     final localPwa = ref.read(localPwaProvider);
@@ -351,6 +538,14 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           const StatePanel(
             'No prepared trips',
             message: 'Sign in online to prepare an itinerary.',
+          ),
+        ];
+      }
+      if (afterglowEnabled && !localPwa) {
+        return [
+          _FirstTripHero(
+            onCreate: () => openTripCreation(context, widget.trips),
+            pending: pendingCreation,
           ),
         ];
       }
@@ -379,9 +574,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final instant = now;
     final list = <Widget>[
       if (offline) ...[
-        const Text(
+        Text(
           'Prepared offline · Saved itinerary',
-          style: TextStyle(color: Editorial.clay),
+          style: TextStyle(color: Theme.of(context).colorScheme.primary),
         ),
         const SizedBox(height: 8),
       ],
@@ -389,23 +584,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
         Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: Text(
-            '${snapshot.active.length} active trips. Choose which itinerary to view.',
+            afterglowVietnamese(context)
+                ? 'Có ${snapshot.active.length} chuyến đi đang diễn ra. Chọn lịch trình để xem.'
+                : '${snapshot.active.length} active trips. Choose which itinerary to view.',
             style: Theme.of(context).textTheme.bodyLarge,
           ),
         ),
       if (snapshot.more)
         TextButton(
           onPressed: () => context.go('/trips'),
-          child: const Text('Browse all trips'),
+          child: Text(afterglowText(context, 'Browse all trips')),
         ),
       if (choices.isNotEmpty &&
-          (!localPwa || choices.length > 1 || plan == null))
+          (!localPwa || choices.length > 1 || plan == null) &&
+          (!contextualDiscovery || choices.length > 1 || plan == null))
         Align(
           alignment: Alignment.centerLeft,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 360),
             child: InputDecorator(
-              decoration: const InputDecoration(labelText: 'Trip context'),
+              decoration: InputDecoration(
+                labelText: afterglowText(context, 'Trip context'),
+              ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<String>(
                   isDense: true,
@@ -413,7 +613,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                   value: choices.any((trip) => trip.id == plan?.trip.id)
                       ? plan?.trip.id
                       : null,
-                  hint: const Text('Choose a trip'),
+                  hint: Text(afterglowText(context, 'Choose a trip')),
                   items: [
                     for (final trip in choices)
                       DropdownMenuItem(
@@ -421,7 +621,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
                         child: Text(
                           trip.title +
                               (snapshot.active.contains(trip.id)
-                                  ? ' · Active'
+                                  ? ' · ${afterglowText(context, 'Active')}'
                                   : ''),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -439,26 +639,29 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     ];
     if (plan == null) {
       if (widget.session.trip == null && snapshot.active.length > 1) {
-        list.add(const StatePanel('Choose an active trip'));
+        list.add(StatePanel(afterglowText(context, 'Choose an active trip')));
         return list;
       }
       list.add(
         StatePanel(
-          'Selected trip unavailable',
-          message: 'It may have been removed or access may have changed.',
+          afterglowText(context, 'Selected trip unavailable'),
+          message: afterglowText(
+            context,
+            'It may have been removed or access may have changed.',
+          ),
           action: TextButton(
             onPressed: () {
               widget.session.select(null);
               refresh();
             },
-            child: const Text('Reset trip selection'),
+            child: Text(afterglowText(context, 'Reset trip selection')),
           ),
         ),
       );
       return list;
     }
     if (plan.days.isEmpty) {
-      list.add(const StatePanel('Itinerary unavailable'));
+      list.add(StatePanel(afterglowText(context, 'Itinerary unavailable')));
       return list;
     }
 
@@ -471,10 +674,13 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     final wanted = widget.session.days[trip.id];
     final selected = wanted?.resolve(plan);
     final day = selected ?? current ?? 0;
-    final format = MaterialLocalizations.of(context);
     final actual = local == null
         ? null
-        : format.formatFullDate(civilDate(local));
+        : AfterglowDates.format(
+            context,
+            civilDate(local),
+            length: AfterglowDateLength.full,
+          );
     final date = plan.dateAt(day);
     final next = switch (phase) {
       TravelPhase.active ||
@@ -482,26 +688,44 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
       _ => null,
     };
     final status = switch (phase) {
-      TravelPhase.undated => 'Undated trip',
+      TravelPhase.undated => afterglowText(context, 'Undated trip'),
       TravelPhase.upcoming =>
-        local! + 1 == trip.startDay
+        afterglowVietnamese(context)
+            ? 'Bắt đầu sau ${trip.startDay! - local!} ngày'
+            : local! + 1 == trip.startDay
             ? 'Starts in 1 day'
             : 'Starts in ${trip.startDay! - local} days',
       TravelPhase.active =>
-        'Active trip · Day ${current! + 1} of ${plan.days.length}',
-      TravelPhase.past => 'Trip dates have passed · Still open',
-      TravelPhase.closed => 'Closed trip · Read-only',
-      TravelPhase.dateUnavailable => 'Current travel date unavailable',
+        afterglowVietnamese(context)
+            ? 'Chuyến đi đang diễn ra · Ngày ${current! + 1}/${plan.days.length}'
+            : 'Active trip · Day ${current! + 1} of ${plan.days.length}',
+      TravelPhase.past => afterglowText(
+        context,
+        'Trip dates have passed · Still open',
+      ),
+      TravelPhase.closed => afterglowText(context, 'Closed trip · Read-only'),
+      TravelPhase.dateUnavailable => afterglowText(
+        context,
+        'Current travel date unavailable',
+      ),
     };
+    final showNextStop =
+        afterglowEnabled &&
+        !offline &&
+        phase == TravelPhase.active &&
+        next != null;
 
     final schedule = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (wanted != null && selected == null)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 12),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              'The previously selected day is outside this itinerary.',
+              afterglowText(
+                context,
+                'The previously selected day is outside this itinerary.',
+              ),
             ),
           ),
         if (plan.days.length > 1)
@@ -513,7 +737,11 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
               children: [
                 for (var i = 0; i < plan.days.length; i++)
                   ChoiceChip(
-                    label: Text('Day ${i + 1}'),
+                    label: Text(
+                      afterglowVietnamese(context)
+                          ? 'Ngày ${i + 1}'
+                          : 'Day ${i + 1}',
+                    ),
                     selected: day == i,
                     onSelected: (_) => chooseDay(plan, i),
                   ),
@@ -521,24 +749,28 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ),
           ),
         Text(
-          current == day ? 'Today’s itinerary' : 'Itinerary · Day ${day + 1}',
+          current == day
+              ? afterglowText(context, 'Today’s itinerary')
+              : afterglowVietnamese(context)
+              ? 'Lịch trình · Ngày ${day + 1}'
+              : 'Itinerary · Day ${day + 1}',
           key: timelineKey,
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         Text(
           date == null
-              ? 'Relative day · Dates unassigned'
-              : '${current == day ? 'Travel today' : 'Planning day'} · ${format.formatFullDate(date)}',
+              ? afterglowText(context, 'Relative day · Dates unassigned')
+              : '${afterglowText(context, current == day ? 'Travel today' : 'Planning day')} · ${AfterglowDates.format(context, date, length: AfterglowDateLength.full)}',
         ),
         const SizedBox(height: 10),
-        _activities(plan, day, local, prepared),
+        _activities(plan, day, local, prepared, progressRefreshing),
         const SizedBox(height: 22),
         Text(
-          'Unscheduled activities',
+          afterglowText(context, 'Unscheduled activities'),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: 6),
-        _activities(plan, null, local, prepared),
+        _activities(plan, null, local, prepared, progressRefreshing),
       ],
     );
     final downloadSummary = Column(
@@ -549,7 +781,9 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           const SizedBox(height: 4),
           Text(
             '${localPwa ? 'Local' : 'Confirmed'} revision ${trip.revision}',
-            style: const TextStyle(color: Editorial.quiet),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ],
@@ -564,61 +798,99 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           );
     list.addAll([
       if (list.isNotEmpty) const SizedBox(height: Editorial.medium),
-      EditorialPanel(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              status,
-              style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: Editorial.clay),
-            ),
-            const SizedBox(height: 4),
-            Text(trip.title, style: Theme.of(context).textTheme.headlineLarge),
-            Text(
-              '${trip.destination} · ${trip.zone}',
-              style: const TextStyle(color: Editorial.quiet),
-            ),
-            if (actual != null && trip.startDay != null)
+      if (showNextStop) ...[
+        NextStopSummary(
+          plan: plan,
+          activity: next,
+          currentDay: current!,
+          onOpen: () {
+            widget.session.select(trip.id);
+            context.go('/trips/${trip.id}?day=${next.day}');
+          },
+        ),
+        const SizedBox(height: Editorial.medium),
+      ] else if (contextualDiscovery) ...[
+        EditorialPanel(
+          child: _NextActivity(
+            plan,
+            next,
+            onOpen: (day) => chooseDay(plan, day, reveal: true),
+          ),
+        ),
+        const SizedBox(height: Editorial.medium),
+      ],
+      if (!contextualDiscovery)
+        EditorialPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Text(
-                'Travel-local date · $actual',
-                style: Theme.of(context).textTheme.bodySmall,
+                status,
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: Theme.of(context).colorScheme.primary),
               ),
-            if (phase == TravelPhase.active ||
-                phase == TravelPhase.upcoming) ...[
-              const Divider(height: Editorial.large),
-              _NextActivity(
-                plan,
-                next,
-                onOpen: (day) => chooseDay(plan, day, reveal: true),
+              const SizedBox(height: 4),
+              Text(
+                trip.title,
+                style: Theme.of(context).textTheme.headlineLarge,
+              ),
+              Text(
+                '${trip.destination} · ${trip.zone}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (actual != null && trip.startDay != null)
+                Text(
+                  'Travel-local date · $actual',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              if (!showNextStop &&
+                  (phase == TravelPhase.active ||
+                      phase == TravelPhase.upcoming)) ...[
+                const Divider(height: Editorial.large),
+                _NextActivity(
+                  plan,
+                  next,
+                  onOpen: (day) => chooseDay(plan, day, reveal: true),
+                ),
+              ],
+              const SizedBox(height: Editorial.medium),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: () {
+                    widget.session.select(trip.id);
+                    context.go('/trips/${trip.id}?day=$day');
+                  },
+                  icon: Icon(
+                    offline || trip.closed
+                        ? Icons.arrow_forward
+                        : Icons.edit_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    afterglowText(
+                      context,
+                      offline
+                          ? 'View prepared trip'
+                          : trip.closed
+                          ? 'Open trip details'
+                          : 'Open Trip Editor',
+                    ),
+                  ),
+                ),
               ),
             ],
-            const SizedBox(height: Editorial.medium),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                onPressed: () {
-                  widget.session.select(trip.id);
-                  context.go('/trips/${trip.id}?day=$day');
-                },
-                icon: Icon(
-                  offline || trip.closed
-                      ? Icons.arrow_forward
-                      : Icons.edit_outlined,
-                  size: 18,
-                ),
-                label: Text(
-                  offline
-                      ? 'View prepared trip'
-                      : trip.closed
-                      ? 'Open trip details'
-                      : 'Open Trip Editor',
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
-      ),
+      if (contextualDiscovery)
+        TodayDiscovery(
+          widget.discovery!,
+          featuredDestination: true,
+          onReady: () => restoreProgressScroll(finalize: true),
+          key: const ValueKey('contextual-discovery'),
+        ),
       const SizedBox(height: Editorial.medium),
       LayoutBuilder(
         builder: (context, constraints) {
@@ -661,6 +933,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           );
         },
       ),
+      if (contextualDiscovery) ...[
+        const SizedBox(height: Editorial.section),
+        TodayGuideSuggestions(
+          widget.discovery!,
+          trip.data['destinationId'] as String,
+        ),
+        const SizedBox(height: Editorial.section),
+        TodayCommunitySuggestions(widget.discovery!),
+      ],
     ]);
     return list;
   }
@@ -670,17 +951,22 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
     int? day,
     int? local,
     PreparedAccess? prepared,
+    bool progressRefreshing,
   ) {
     final rows = travelActivities(plan, day).toList();
     if (rows.isEmpty) {
       return Text(
-        day == null
-            ? 'No activities in this bucket.'
-            : 'No planned activities for this day.',
+        afterglowText(
+          context,
+          day == null
+              ? 'No activities in this bucket.'
+              : 'No planned activities for this day.',
+        ),
       );
     }
     final date = day == null ? null : plan.dateAt(day);
     final canMark =
+        !progressRefreshing &&
         progressIntent == null &&
         !plan.trip.closed &&
         ref.read(tripEditsProvider) != null &&
@@ -712,6 +998,178 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
   }
 }
 
+class _FirstTripHero extends StatelessWidget {
+  const _FirstTripHero({required this.onCreate, required this.pending});
+  final VoidCallback onCreate;
+  final bool pending;
+
+  @override
+  Widget build(BuildContext context) {
+    final photo = SingaporePhoto.places['stb-1002']!;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(18),
+          child: SizedBox(
+            height: 300,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                photo.image(height: 300),
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xE51F2430), Color(0x771F2430)],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 32,
+                    vertical: 24,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        afterglowText(context, 'YOUR FIRST TRIP'),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        afterglowText(
+                          context,
+                          'Your next journey starts here.',
+                        ),
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        afterglowText(
+                          context,
+                          'Save places you love and plan a trip of your own.',
+                        ),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      const SizedBox(height: 18),
+                      FilledButton.tonalIcon(
+                        onPressed: onCreate,
+                        icon: const Icon(Icons.arrow_forward, size: 18),
+                        label: Text(
+                          afterglowText(
+                            context,
+                            pending
+                                ? 'Review pending creation'
+                                : 'Create a trip',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        photo.credits(context),
+      ],
+    );
+  }
+}
+
+/// A confirmed next stop; the caller only supplies timed, actionable items.
+class NextStopSummary extends StatelessWidget {
+  const NextStopSummary({
+    required this.plan,
+    required this.activity,
+    required this.currentDay,
+    required this.onOpen,
+    super.key,
+  });
+  final TripPlan plan;
+  final TravelActivity activity;
+  final int currentDay;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final photo = SingaporePhoto.places[activity.place];
+    final details = Row(
+      children: [
+        Text(
+          afterglowTravelTime(context, activity.timeLabel(plan)),
+          style: theme.textTheme.headlineMedium?.copyWith(
+            color: theme.colorScheme.primary,
+            fontWeight: FontWeight.bold,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        const SizedBox(width: 16),
+        if (photo != null) ...[
+          SizedBox(width: 72, child: photo.image(height: 64, thumbnail: true)),
+          const SizedBox(width: 16),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                activity.day == currentDay
+                    ? afterglowText(context, 'NEXT · TODAY')
+                    : afterglowVietnamese(context)
+                    ? 'TIẾP THEO · NGÀY ${activity.day! + 1}'
+                    : 'NEXT · DAY ${activity.day! + 1}',
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+              Text(activity.title, style: theme.textTheme.titleMedium),
+              Text(
+                [
+                  plan.trip.title,
+                  if (activity.duration case final minutes?)
+                    afterglowVietnamese(context)
+                        ? '$minutes phút'
+                        : '$minutes min',
+                ].join(' · '),
+                style: theme.textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final action = FilledButton.icon(
+      onPressed: onOpen,
+      icon: const Icon(Icons.calendar_month_outlined, size: 18),
+      label: Text(afterglowText(context, 'View itinerary')),
+    );
+    return EditorialPanel(
+      child: LayoutBuilder(
+        builder: (context, constraints) => constraints.maxWidth >= 620
+            ? Row(
+                children: [
+                  Expanded(child: details),
+                  const SizedBox(width: 16),
+                  action,
+                ],
+              )
+            : Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [details, const SizedBox(height: 12), action],
+              ),
+      ),
+    );
+  }
+}
+
 class _NextActivity extends StatelessWidget {
   const _NextActivity(this.plan, this.item, {required this.onOpen});
   final TripPlan plan;
@@ -722,7 +1180,10 @@ class _NextActivity extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Text('Next planned', style: Theme.of(context).textTheme.labelLarge),
+      Text(
+        afterglowText(context, 'Next planned'),
+        style: Theme.of(context).textTheme.labelLarge,
+      ),
       if (item case final activity?)
         Material(
           type: MaterialType.transparency,
@@ -731,14 +1192,24 @@ class _NextActivity extends StatelessWidget {
             minTileHeight: Editorial.touch,
             title: Text(activity.title),
             subtitle: Text(
-              '${activity.timeLabel(plan)} · Day ${activity.day! + 1}',
+              '${afterglowTravelTime(context, activity.timeLabel(plan))} · ${afterglowVietnamese(context) ? 'Ngày' : 'Day'} ${activity.day! + 1}',
+              style: afterglowEnabled
+                  ? const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    )
+                  : null,
             ),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => onOpen(activity.day!),
           ),
         )
       else
-        const Text('No timed activity ahead in the confirmed plan.'),
+        Text(
+          afterglowText(
+            context,
+            'No timed activity ahead in the confirmed plan.',
+          ),
+        ),
     ],
   );
 }

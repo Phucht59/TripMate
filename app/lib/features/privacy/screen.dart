@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
 import '../../app/design.dart';
 import '../../app/runtime.dart';
 import '../offline/status.dart';
@@ -122,8 +123,9 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
           else ...[
             TextButton.icon(
               icon: const Icon(Icons.refresh),
-              onPressed: () =>
-                  setState(() => report = inspect(journal, fixture: fixture)),
+              onPressed: () => setState(() {
+                report = inspect(journal, fixture: fixture);
+              }),
               label: Text(
                 fixture
                     ? 'Recheck operations and deletions'
@@ -156,8 +158,10 @@ class _PrivacyScreenState extends ConsumerState<PrivacyScreen> {
                           }} · ${entry.state}',
                         ),
                         subtitle: Text(
-                          MaterialLocalizations.of(context)
-                              .formatMediumDate(entry.intent.issued.toLocal()),
+                          AfterglowDates.format(
+                            context,
+                            entry.intent.issued.toLocal(),
+                          ),
                         ),
                       ),
                     if (fixture) ...[

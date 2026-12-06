@@ -2,22 +2,45 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/discovery/afterglow_create.dart';
+import '../features/discovery/afterglow_search.dart';
 import '../features/discovery/repository.dart';
 import '../features/discovery/screens.dart';
+import '../features/offline/downloads_screen.dart';
+import '../features/offline/platform.dart';
 import '../features/offline/status.dart';
 import '../features/privacy/screen.dart';
 import '../features/sharing/repository.dart';
 import '../features/sharing/viewer.dart';
+import '../features/social/inbox.dart';
 import '../features/today/screen.dart';
 import '../features/trips/repository.dart';
 import '../features/trips/workspace.dart';
 import 'account.dart';
+import 'afterglow.dart';
+import 'afterglow_language.dart';
+import 'afterglow_navigation.dart';
 import 'design.dart';
 import 'pilot_diagnostics.dart';
 import 'runtime.dart';
+import 'session_controls.dart';
 
-const names = ['Today', 'Explore', 'Trips', 'Community'];
-const paths = ['/today', '/explore', '/trips', '/community'];
+const names = [
+  'Today',
+  'Explore',
+  'Trips',
+  'Community',
+  if (afterglowEnabled) 'Saved',
+];
+const paths = [
+  '/today',
+  '/explore',
+  '/trips',
+  '/community',
+  if (afterglowEnabled) '/saved',
+  if (afterglowEnabled) '/inbox',
+  if (afterglowEnabled) '/account',
+];
 const icons = [
   Icons.today_outlined,
   Icons.explore_outlined,
@@ -31,12 +54,14 @@ class TripMateShellApp extends StatefulWidget {
     this.onSignOut,
     this.onLock,
     this.onReconnect,
+    this.onEnterPrepared,
     this.travelContext,
     this.initialLocation,
   });
   final VoidCallback? onSignOut;
   final VoidCallback? onLock;
   final VoidCallback? onReconnect;
+  final Future<void> Function(PreparedPrompt)? onEnterPrepared;
   final TodaySession? travelContext;
   final String? initialLocation;
 
@@ -77,9 +102,162 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
               routes: [
                 GoRoute(
                   path: paths[i],
-                  builder: (context, state) =>
-                      _Page(index: i, todaySession: todaySession),
+                  builder: (context, state) => _Page(
+                    index: i,
+                    todaySession: todaySession,
+                    destination: state.uri.queryParameters['destination'],
+                    query: state.uri.queryParameters['q'],
+                    contentType: state.uri.queryParameters['type'],
+                    attachment: state.uri.queryParameters['post'],
+                    tripFilter: state.uri.queryParameters['filter'],
+                    onSignOut: widget.onSignOut,
+                  ),
                   routes: [
+                    if (i == 1 && afterglowEnabled)
+                      GoRoute(
+                        path: 'destination/:destinationId',
+                        builder: (_, state) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(discoveryProvider);
+                            return repo == null
+                                ? const PageFrame(
+                                    children: [
+                                      StatePanel('Discovery unavailable'),
+                                    ],
+                                  )
+                                : DestinationPage(
+                                    repo,
+                                    state.pathParameters['destinationId']!,
+                                  );
+                          },
+                        ),
+                      ),
+                    if (i == 1 && afterglowEnabled)
+                      GoRoute(
+                        path: 'guide/:guideId/:version',
+                        builder: (_, state) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(discoveryProvider);
+                            final version = state.pathParameters['version']!;
+                            if (repo == null ||
+                                !RegExp(r'^v[1-9][0-9]{0,5}$')
+                                    .hasMatch(version)) {
+                              return const PageFrame(
+                                children: [StatePanel('Guide unavailable')],
+                              );
+                            }
+                            return GuidePage(
+                              repo,
+                              state.pathParameters['guideId']!,
+                              version,
+                            );
+                          },
+                        ),
+                      ),
+                    if (i == 1 && afterglowEnabled)
+                      GoRoute(
+                        path: 'place/:placeId',
+                        builder: (_, state) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(discoveryProvider);
+                            return repo == null
+                                ? const PageFrame(
+                                    children: [
+                                      StatePanel('Discovery unavailable'),
+                                    ],
+                                  )
+                                : PlacePage(
+                                    repo,
+                                    state.pathParameters['placeId']!,
+                                  );
+                          },
+                        ),
+                      ),
+                    if (i == 3 && afterglowEnabled)
+                      GoRoute(
+                        path: 'profile/edit',
+                        onExit: (context, _) => ProviderScope.containerOf(
+                          context,
+                          listen: false,
+                        ).read(profileEditorGuardProvider).canLeave(),
+                        builder: (_, _) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(discoveryProvider);
+                            return repo is FirestoreDiscovery && repo.fixture
+                                ? ProfileEditorPage(repo)
+                                : const PageFrame(
+                                    children: [
+                                      StatePanel('Profile unavailable'),
+                                    ],
+                                  );
+                          },
+                        ),
+                      ),
+                    if (i == 3 && afterglowEnabled)
+                      GoRoute(
+                        path: 'profile/:profileId',
+                        builder: (_, state) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(discoveryProvider);
+                            return repo == null
+                                ? const PageFrame(
+                                    children: [
+                                      StatePanel('Profile unavailable'),
+                                    ],
+                                  )
+                                : CommunityScreen(
+                                    repo,
+                                    author: state.pathParameters['profileId']!,
+                                    profilePage: true,
+                                    profileTab:
+                                        state.uri.queryParameters['tab'],
+                                  );
+                          },
+                        ),
+                      ),
+                    if (i == 3 && afterglowEnabled)
+                      GoRoute(
+                        path: 'post/:postId',
+                        builder: (_, state) => Consumer(
+                          builder: (_, ref, _) {
+                            final repo = ref.watch(discoveryProvider);
+                            return repo == null
+                                ? const PageFrame(
+                                    children: [StatePanel('Post unavailable')],
+                                  )
+                                : PostPage(
+                                    repo,
+                                    state.pathParameters['postId']!,
+                                  );
+                          },
+                        ),
+                      ),
+                    if (i == 2 && afterglowEnabled)
+                      GoRoute(
+                        path: 'offline',
+                        builder: (_, _) => Consumer(
+                          builder: (_, ref, _) {
+                            final access = ref.watch(preparedAccessProvider);
+                            final trips = ref.watch(tripsProvider);
+                            if (access == null || trips == null) {
+                              return const PageFrame(
+                                children: [
+                                  StatePanel(
+                                    'Offline downloads unavailable in this session',
+                                  ),
+                                ],
+                              );
+                            }
+                            return OfflineDownloadsScreen(
+                              key: ObjectKey(access),
+                              access: access,
+                              trips: trips,
+                              enterOffline: widget.onEnterPrepared,
+                              reconnect: widget.onReconnect,
+                            );
+                          },
+                        ),
+                      ),
                     if (i == 2)
                       GoRoute(
                         path: 'shared',
@@ -98,7 +276,16 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
                               builder: (_, ref, _) {
                                 final repo = ref.watch(sharingProvider);
                                 final id = state.pathParameters['viewId']!;
-                                return repo == null
+                                final access = ref.watch(
+                                  preparedAccessProvider,
+                                );
+                                return repo == null && access?.offline == true
+                                    ? OfflineSharedItinerary(
+                                        access!,
+                                        id,
+                                        key: ValueKey(id),
+                                      )
+                                    : repo == null
                                     ? const _SharedUnavailable()
                                     : SharedItinerary(
                                         repo,
@@ -122,7 +309,15 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
                                   state.uri.queryParameters['day'] ?? '',
                                 ) ??
                                 0,
-                            key: ValueKey(state.uri),
+                            settingsMode:
+                                state.uri.queryParameters['view'] == 'settings',
+                            key: ValueKey((
+                              state.pathParameters['tripId'],
+                              int.tryParse(
+                                    state.uri.queryParameters['day'] ?? '',
+                                  ) ??
+                                  0,
+                            )),
                           ),
                         ),
                       ),
@@ -167,11 +362,59 @@ class _TripMateShellAppState extends State<TripMateShellApp> {
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: 'TripMate',
-    theme: Editorial.theme(),
-    routerConfig: router,
-  );
+  Widget build(BuildContext context) {
+    if (!afterglowEnabled) {
+      return MaterialApp.router(
+        title: 'TripMate',
+        theme: Editorial.theme(),
+        routerConfig: router,
+      );
+    }
+    return ValueListenableBuilder(
+      valueListenable: AfterglowAppearance.instance,
+      builder: (context, mode, _) => ValueListenableBuilder(
+        valueListenable: AfterglowLanguage.instance,
+        builder: (context, locale, _) => ValueListenableBuilder<bool>(
+          valueListenable: AfterglowAccountPreferences.reduceMotion,
+          builder: (context, reduceMotion, _) => ValueListenableBuilder<String>(
+            valueListenable: AfterglowAccountPreferences.dateFormat,
+            builder: (context, _, _) => SessionControls(
+              signOut: widget.onSignOut,
+              child: MaterialApp.router(
+                title: 'TripMate',
+                theme: Afterglow.theme(),
+                darkTheme: Afterglow.theme(dark: true),
+                themeMode: mode,
+                locale: locale,
+                supportedLocales: const [Locale('en'), Locale('vi')],
+                localizationsDelegates: GlobalMaterialLocalizations.delegates,
+                themeAnimationDuration:
+                    reduceMotion ||
+                        WidgetsBinding
+                            .instance
+                            .platformDispatcher
+                            .accessibilityFeatures
+                            .disableAnimations
+                    ? Duration.zero
+                    : const Duration(milliseconds: 180),
+                builder: (context, child) {
+                  final media = MediaQuery.of(context);
+                  return MediaQuery(
+                    data: media.copyWith(
+                      disableAnimations:
+                          reduceMotion || media.disableAnimations,
+                    ),
+                    child: child ?? const SizedBox.shrink(),
+                  );
+                },
+                routerConfig: router,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 final _exploreSearchFocus = Provider.autoDispose<FocusNode>((ref) {
@@ -198,9 +441,24 @@ class _SharedUnavailable extends StatelessWidget {
 }
 
 class _Page extends ConsumerWidget {
-  const _Page({required this.index, required this.todaySession});
+  const _Page({
+    required this.index,
+    required this.todaySession,
+    this.destination,
+    this.query,
+    this.contentType,
+    this.attachment,
+    this.tripFilter,
+    this.onSignOut,
+  });
   final int index;
   final TodaySession todaySession;
+  final String? destination;
+  final String? query;
+  final String? contentType;
+  final String? attachment;
+  final String? tripFilter;
+  final VoidCallback? onSignOut;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -238,17 +496,58 @@ class _Page extends ConsumerWidget {
       return ExploreScreen(
         repo,
         includeCommunity: !localPwa,
+        initialDestination: afterglowEnabled && destination == 'singapore'
+            ? destination
+            : null,
+        initialQuery: afterglowEnabled ? query : null,
+        initialKind: afterglowEnabled
+            ? switch (contentType) {
+                'guide' => ContentKind.guide,
+                'place' => ContentKind.place,
+                _ => null,
+              }
+            : null,
         searchFocus: workspace || ref.watch(runtimeProvider)?.fixture == true
             ? ref.watch(_exploreSearchFocus)
             : null,
       );
     }
     if (index == 3) return CommunityScreen(repo);
+    if (index == 4) {
+      return repo != null
+          ? SavedScreen(repo)
+          : const PageFrame(
+              children: [StatePanel('Saved is available online')],
+            );
+    }
+    if (index == 5) {
+      return repo is FirestoreDiscovery && repo.fixture
+          ? InboxScreen(
+              repo,
+              attachment:
+                  attachment != null &&
+                      RegExp(r'^[a-z0-9][a-z0-9-]{0,47}$').hasMatch(attachment!)
+                  ? attachment
+                  : null,
+            )
+          : const PageFrame(
+              children: [StatePanel('Inbox requires a member session')],
+            );
+    }
+    if (index == 6) {
+      return repo != null && onSignOut != null
+          ? accountSettingsScreen(repo, onSignOut!)
+          : const PageFrame(
+              children: [StatePanel('Account settings are unavailable')],
+            );
+    }
     final trips = ref.watch(tripsProvider);
     if (index == 0 && trips != null) {
       return TodayScreen(trips, repo, todaySession);
     }
-    if (index == 2 && trips != null) return TripsScreen(trips);
+    if (index == 2 && trips != null) {
+      return TripsScreen(trips, routeFilter: tripFilter);
+    }
     return PageFrame(
       children: [
         Text(
@@ -307,18 +606,32 @@ class _Shell extends ConsumerWidget {
     final workspace = ref.watch(localWorkspaceProvider);
     final desktopWorkspace =
         wide && repo != null && (workspace || fixtureAccount);
-    final searchFocus = desktopWorkspace
+    final searchFocus = !afterglowEnabled && desktopWorkspace
         ? ref.watch(_exploreSearchFocus)
         : null;
     final branch = TodayTabVisibility(
       index == 0,
-      child: TripsVisibility(index == 2, child: navigation),
+      child: CommunityVisibility(
+        index == 3,
+        child: TripsVisibility(index == 2, child: navigation),
+      ),
     );
     final actions = <Widget>[
+      if (afterglowEnabled && fixtureAccount)
+        IconButton(
+          tooltip: afterglowEnabled ? afterglowText(context, 'Inbox') : 'Inbox',
+          isSelected: index == 5,
+          onPressed: () => index == 5 ? context.go('/inbox') : go(5),
+          icon: const AfterglowGlyph('message'),
+        ),
       if (fixtureAccount)
         IconButton(
-          tooltip: 'Account',
-          onPressed: () => openAccount(context, repo, onSignOut!),
+          tooltip: afterglowEnabled
+              ? afterglowText(context, 'Account')
+              : 'Account',
+          isSelected: afterglowEnabled && index == 6,
+          onPressed: () =>
+              afterglowEnabled ? go(6) : openAccount(context, repo, onSignOut!),
           icon: const Icon(Icons.account_circle_outlined),
         )
       else if (onSignOut != null)
@@ -339,7 +652,9 @@ class _Shell extends ConsumerWidget {
           onPressed: onLock,
           icon: const Icon(Icons.lock_outline),
         ),
-      if (runtime != null && repo != null)
+      if (runtime != null &&
+          repo != null &&
+          (!afterglowEnabled || MediaQuery.sizeOf(context).width >= 1100))
         Center(
           child: Padding(
             padding: const EdgeInsets.only(right: 4),
@@ -347,7 +662,9 @@ class _Shell extends ConsumerWidget {
               message: runtime.namespace,
               child: Text(
                 runtime.fixture ? 'Local demo' : 'Cloud sandbox',
-                style: const TextStyle(color: Editorial.quiet),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ),
@@ -371,7 +688,10 @@ class _Shell extends ConsumerWidget {
             ),
           ),
         ),
-      if (!desktopWorkspace && repo != null && (!localPwa || workspace))
+      if (!afterglowEnabled &&
+          !desktopWorkspace &&
+          repo != null &&
+          (!localPwa || workspace))
         IconButton(
           tooltip: 'Saved',
           onPressed: () => openSaved(context, repo),
@@ -385,6 +705,39 @@ class _Shell extends ConsumerWidget {
         ),
       const SizedBox(width: 8),
     ];
+    if (afterglowEnabled) {
+      return Scaffold(
+        // Let anchored menus receive outside taps in otherwise empty page space.
+        body: Listener(
+          behavior: HitTestBehavior.opaque,
+          child: Column(
+            children: [
+              AfterglowNavigation(
+                index: index,
+                destinations: names,
+                onSelect: go,
+                search: repo == null
+                    ? null
+                    : AfterglowSearch(repo, key: ValueKey(('search', index))),
+                create: repo == null || index == 3
+                    ? null
+                    : AfterglowCreate(
+                        key: ValueKey(('create', index)),
+                        discovery: repo,
+                      ),
+                actions: actions,
+              ),
+              Expanded(
+                child: SavedVisibility(
+                  index == 4,
+                  child: InboxVisibility(index == 5, child: branch),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     return Scaffold(
       appBar: desktopWorkspace
           ? null
@@ -444,18 +797,19 @@ class _Shell extends ConsumerWidget {
                                               child: SizedBox(
                                                 width: double.infinity,
                                                 child: OutlinedButton.icon(
-                                                  style:
-                                                      OutlinedButton.styleFrom(
-                                                        alignment: Alignment
-                                                            .centerLeft,
-                                                        backgroundColor:
-                                                            Editorial.paper,
-                                                        foregroundColor:
-                                                            Editorial.quiet,
-                                                        side: const BorderSide(
-                                                          color: Editorial.line,
-                                                        ),
-                                                      ),
+                                                  style: OutlinedButton.styleFrom(
+                                                    alignment:
+                                                        Alignment.centerLeft,
+                                                    backgroundColor:
+                                                        Editorial.paper,
+                                                    foregroundColor:
+                                                        Theme.of(context)
+                                                            .colorScheme
+                                                            .onSurfaceVariant,
+                                                    side: const BorderSide(
+                                                      color: Editorial.line,
+                                                    ),
+                                                  ),
                                                   onPressed: () {
                                                     go(1);
                                                     searchFocus?.requestFocus();
@@ -491,7 +845,7 @@ class _Shell extends ConsumerWidget {
                   NavigationRail(
                     backgroundColor: Editorial.white,
                     minWidth: 118,
-                    selectedIndex: index,
+                    selectedIndex: index < names.length ? index : null,
                     onDestinationSelected: go,
                     labelType: NavigationRailLabelType.all,
                     destinations: [
@@ -603,12 +957,14 @@ class _WorkspaceSidebar extends StatelessWidget {
                 account == null
                     ? Icons.lock_outline
                     : Icons.account_circle_outlined,
-                color: Editorial.quiet,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 size: 19,
               ),
               title: Text(
                 account == null ? 'Local only' : '@$account',
-                style: const TextStyle(color: Editorial.quiet),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
           ],

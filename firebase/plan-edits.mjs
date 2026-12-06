@@ -200,8 +200,24 @@ export function applyEdits(tripId, meta, raw, changes, places, privateNotes = []
         resolveAnchors(cmd.resolution);
         break;
       }
+      case 'schedule-range': {
+        fields(cmd, ['type', 'zone', 'startDay', 'resolution', 'dayCount', 'append', 'keepRemoved']);
+        requireEdit(Number.isInteger(cmd.startDay) && integer(cmd.dayCount, 1, 7) &&
+          Array.isArray(cmd.append) && cmd.append.length === Math.max(0, cmd.dayCount - days.length) &&
+          typeof cmd.keepRemoved === 'boolean');
+        const removed = days.slice(cmd.dayCount).flatMap(row => row.stops);
+        requireEdit(removed.length === 0 || cmd.keepRemoved, 'range-activities');
+        days.splice(cmd.dayCount);
+        unscheduled.push(...removed);
+        for (const id of cmd.append) {
+          fresh(id, 'd');
+          days.push({id, label: `Day ${days.length + 1}`, stops: []});
+        }
+        // Use the same date and fixed-commitment validation as a start-only edit.
+      }
+      // falls through
       case 'schedule':
-        fields(cmd, ['type', 'zone', 'startDay', 'resolution']);
+        if (cmd.type === 'schedule') fields(cmd, ['type', 'zone', 'startDay', 'resolution']);
         requireEdit(zones.includes(cmd.zone) && (cmd.startDay === null || integer(cmd.startDay, earliest, latest)));
         startDay = cmd.startDay;
         zone = cmd.zone;

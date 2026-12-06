@@ -10,8 +10,9 @@ import { processEdit } from '../editor-b06.mjs';
 import { editDigest } from '../plan-b06.mjs';
 
 const projectId = 'demo-tripmate-foundation';
+const firestoreMatch = /^127\.0\.0\.1:(\d+)$/.exec(process.env.FIRESTORE_EMULATOR_HOST ?? '');
 if (process.env.TRIPMATE_RUN_KIND !== 'canonical-ephemeral' ||
-    process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
+    !firestoreMatch || Number(firestoreMatch[1]) < 1 || Number(firestoreMatch[1]) > 65535 ||
     process.env.GCLOUD_PROJECT !== projectId) throw new Error('Use the ephemeral local runner');
 
 let env, release;
@@ -75,7 +76,7 @@ async function edit(uid, trip, title, base = 1, note = null) {
 
 before(async () => {
   env = await initializeTestEnvironment({projectId, firestore: {
-    host: '127.0.0.1', port: 8080,
+    host: '127.0.0.1', port: Number(firestoreMatch[1]),
     rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8'),
   }});
 });
@@ -120,6 +121,14 @@ test('B09-R01 draft, origins and receipts are private; published writes are work
   await assertFails(getDocFromServer(doc(b, 'posts', preview.target)));
 });
 
+test('B09-U02 catalog seed publishes place and guide attachment projections', async () => {
+  const reader = actor('member');
+  assert.deepEqual((await read(reader, 'posts/slow-morning')).attachment,
+    {kind: 'place', id: 'amber-quay', version: ''});
+  assert.deepEqual((await read(reader, 'posts/hill-walk')).attachment,
+    {kind: 'guide', id: 'weekend-by-the-water', version: 'v2'});
+});
+
 test('B09-I01 complete distinct-account social loop, exact copy and independent B06 edit', async () => {
   const a = actor('owner'), b = actor('member');
   const trip = await newGuideTrip();
@@ -141,6 +150,7 @@ test('B09-I01 complete distinct-account social loop, exact copy and independent 
     orderBy('publishedAt','desc'), limit(20));
   assert.equal((await getDocsFromServer(feed)).docs[0].id, published.post);
   const pointer = await read(b, post);
+  assert.deepEqual(pointer.attachment, {kind: 'place', id: 'amber-quay', version: ''});
   const exactRef = templateRef(pointer.templateKey);
   const exact = await read(b, exactRef);
   assert.equal(exact.parent.version, 'v1');
@@ -164,6 +174,7 @@ test('B09-I01 complete distinct-account social loop, exact copy and independent 
     post: published.post, base:'v1', title:'Revised story',
   }));
   assert.equal((await submit('owner', 'publish', publishPayload(editPreview))).version, 'v2');
+  assert.equal((await read(b, post)).attachment, null, 'editing away an attachment clears the feed projection');
   await assertFails(getDocFromServer(doc(b, v1)));
   await assertFails(getDocFromServer(doc(a, exactRef)));
   await assertFails(createTrip('member', exact));

@@ -10,8 +10,33 @@ typedef SealedDownload = ({
   SavedDownloadStatus status,
   Uint8List? bytes,
 });
+typedef PreparedRecords = ({
+  SealedGrant? grant,
+  List<SealedDownload> downloads,
+});
 
-class PreparedStore extends GeneratedDatabase {
+abstract interface class PreparedStorage {
+  Future<SealedGrant?> grant();
+  Future<List<SealedDownload>> downloads();
+  Future<PreparedRecords> inventory();
+  Future<bool> containsDownload(String id);
+  Future<void> promote({
+    required String id,
+    required SealedGrant owner,
+    required Uint8List sealed,
+    required Future<void> Function(Uint8List staged) validateBeforeCommit,
+  });
+  Future<void> mark({
+    required String tag,
+    required SealedDownload expected,
+    required SavedDownloadStatus status,
+  });
+  Future<void> remove(String tag, String id);
+  Future<void> clear();
+  Future<void> close();
+}
+
+class PreparedStore extends GeneratedDatabase implements PreparedStorage {
   PreparedStore(super.executor);
 
   @override
@@ -46,6 +71,7 @@ class PreparedStore extends GeneratedDatabase {
         throw const DownloadFailure(DownloadIssue.invalid),
   );
 
+  @override
   Future<SealedGrant?> grant() async {
     final row = await customSelect('SELECT tag, sealed FROM prepared_grant')
         .getSingleOrNull();
@@ -54,6 +80,7 @@ class PreparedStore extends GeneratedDatabase {
         : (tag: row.read<String>('tag'), bytes: row.read<Uint8List>('sealed'));
   }
 
+  @override
   Future<List<SealedDownload>> downloads() async => [
     for (final row in await customSelect('''
       SELECT trip_id, status, sealed FROM prepared_trip ORDER BY trip_id
@@ -66,12 +93,18 @@ class PreparedStore extends GeneratedDatabase {
       ),
   ];
 
+  @override
   Future<bool> containsDownload(String id) async =>
       (await customSelect(
         'SELECT 1 FROM prepared_trip WHERE trip_id = ?',
         variables: [Variable.withString(id)],
       ).getSingleOrNull()) !=
       null;
+
+  @override
+  Future<PreparedRecords> inventory() => transaction(
+    () async => (grant: await grant(), downloads: await downloads()),
+  );
 
   Future<void> _assertTag(String tag) async {
     if ((await grant())?.tag != tag) {
@@ -81,6 +114,7 @@ class PreparedStore extends GeneratedDatabase {
 
   /// Uncommitted rows are the staging area. SQLite publishes the complete grant
   /// and package together only after validation and the final authority check.
+  @override
   Future<void> promote({
     required String id,
     required SealedGrant owner,
@@ -116,6 +150,7 @@ class PreparedStore extends GeneratedDatabase {
     );
   });
 
+  @override
   Future<void> mark({
     required String tag,
     required SealedDownload expected,
@@ -132,11 +167,13 @@ class PreparedStore extends GeneratedDatabase {
     );
   });
 
+  @override
   Future<void> remove(String tag, String id) => transaction(() async {
     await _assertTag(tag);
     await customStatement('DELETE FROM prepared_trip WHERE trip_id = ?', [id]);
   });
 
+  @override
   Future<void> clear() => transaction(() async {
     await customStatement('DELETE FROM prepared_trip');
     await customStatement('DELETE FROM prepared_grant');

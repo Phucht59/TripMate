@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
 import '../../app/design.dart';
 import 'repository.dart';
 
@@ -96,7 +97,9 @@ class _TripCalendarState extends State<TripCalendar> {
                   child: Text(
                     format.narrowWeekdays[index % 7],
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: Editorial.quiet),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
             ],
@@ -124,7 +127,12 @@ class _TripCalendarState extends State<TripCalendar> {
     final index = civilDay(date) - widget.plan.trip.startDay!;
     if (index < 0 || index >= widget.plan.days.length) {
       return Center(
-        child: Text('$day', style: const TextStyle(color: Editorial.quiet)),
+        child: Text(
+          '$day',
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
       );
     }
     final selected = index == widget.selected;
@@ -135,17 +143,23 @@ class _TripCalendarState extends State<TripCalendar> {
         selected: selected,
         child: IconButton(
           tooltip:
-              'Go to itinerary day ${index + 1}, ${format.formatFullDate(date)}${current ? ' (travel today)' : ''}',
+              'Go to itinerary day ${index + 1}, ${AfterglowDates.format(context, date, length: AfterglowDateLength.full)}${current ? ' (travel today)' : ''}',
           style: IconButton.styleFrom(
-            backgroundColor: selected ? Editorial.clay : Editorial.tint,
+            backgroundColor: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.secondaryContainer,
             side: current && !selected
-                ? const BorderSide(color: Editorial.clay)
+                ? BorderSide(color: Theme.of(context).colorScheme.primary)
                 : null,
           ),
           onPressed: () => widget.select(index),
           icon: Text(
             '$day',
-            style: TextStyle(color: selected ? Colors.white : Editorial.ink),
+            style: TextStyle(
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.onSecondaryContainer,
+            ),
           ),
         ),
       ),

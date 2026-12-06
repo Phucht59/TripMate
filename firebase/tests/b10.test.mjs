@@ -150,9 +150,12 @@ test('B10-R01 only exact enabled recipient can point-read a safe projection', as
     await assertFails(getDocFromServer(doc(actor,view(key))));
   }
   for (const target of ['tripMeta/' + trip,'tripPlans/' + trip,'tripShareStates/' + trip,
-    'tripShareBindings/' + key,'shareRecipients/theo',grant(key)]) {
+    'tripShareBindings/' + key,'shareRecipients/theo']) {
     await assertFails(getDocFromServer(doc(viewer,target)));
   }
+  const ownGrant = await assertSucceeds(getDocFromServer(doc(viewer,grant(key))));
+  assert.equal(ownGrant.data().role, 'VIEW');
+  await assertFails(getDocFromServer(doc(other,grant(key))));
   await assertFails(setDoc(doc(viewer,path('viewer',id(viewer))),payload('preview',{trip,handle:'jun',expires:null})));
   await assertFails(setDoc(doc(owner,path('owner',id(owner))),payload('preview',{trip,handle:'theo',expires:null,extra:true})));
   await assertFails(updateDoc(doc(owner,view(key)), {'days':[{notes:'PRIVATE'}]}));

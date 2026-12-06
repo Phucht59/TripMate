@@ -1,6 +1,48 @@
 {
   "indexes": [
     {
+      "collectionGroup": "recipientDirectory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "lookupName", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "recipientDirectory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "userAccount", "order": "ASCENDING" },
+        { "fieldPath": "lookupName", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "recipientDirectory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "recipientDirectory",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "active", "order": "ASCENDING" },
+        { "fieldPath": "userAccount", "order": "ASCENDING" },
+        { "fieldPath": "__name__", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "directThreads",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "participants", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "updatedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "tripMeta",
       "queryScope": "COLLECTION",
       "fields": [
@@ -36,6 +78,10 @@
           "order": "ASCENDING"
         },
         {
+          "fieldPath": "synthetic",
+          "order": "ASCENDING"
+        },
+        {
           "fieldPath": "publishedAt",
           "order": "DESCENDING"
         }
@@ -55,6 +101,10 @@
         },
         {
           "fieldPath": "audience",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "synthetic",
           "order": "ASCENDING"
         },
         {
@@ -82,6 +132,20 @@
         { "fieldPath": "releaseId", "order": "ASCENDING" },
         { "fieldPath": "status", "order": "ASCENDING" },
         { "fieldPath": "audience", "order": "ASCENDING" },
+        { "fieldPath": "synthetic", "order": "ASCENDING" },
+        { "fieldPath": "publicationKind", "order": "ASCENDING" },
+        { "fieldPath": "publishedAt", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "releaseId", "order": "ASCENDING" },
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "audience", "order": "ASCENDING" },
+        { "fieldPath": "synthetic", "order": "ASCENDING" },
+        { "fieldPath": "authorId", "order": "ASCENDING" },
         { "fieldPath": "publicationKind", "order": "ASCENDING" },
         { "fieldPath": "publishedAt", "order": "DESCENDING" }
       ]
@@ -99,9 +163,67 @@
           "order": "DESCENDING"
         }
       ]
+    },
+    {
+      "collectionGroup": "v5Media",
+      "queryScope": "COLLECTION_GROUP",
+      "fields": [
+        { "fieldPath": "status", "order": "ASCENDING" },
+        { "fieldPath": "expiresAt", "order": "ASCENDING" }
+      ]
     }
   ],
   "fieldOverrides": [
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "summary",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "attachment",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "followingProfiles",
+      "fieldPath": "target",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
+    {
+      "collectionGroup": "postLikes",
+      "fieldPath": "authorId",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
+    {
+      "collectionGroup": "v5Media",
+      "fieldPath": "expiresAt",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
+    {
+      "collectionGroup": "directMessages",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "placeReviewEntries",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "placeReviewEntries",
+      "fieldPath": "authorId",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
+    {
+      "collectionGroup": "postComments",
+      "fieldPath": "body",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "postComments",
+      "fieldPath": "authorId",
+      "indexes": [{ "order": "ASCENDING", "queryScope": "COLLECTION_GROUP" }]
+    },
     {
       "collectionGroup": "versions",
       "fieldPath": "trip.id",

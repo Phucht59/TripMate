@@ -1,0 +1,17 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "afterglow-media/storage.rules"
+  },
+  "emulators": {
+    "auth": { "host": "127.0.0.1", "port": 19819 },
+    "firestore": { "host": "127.0.0.1", "port": 19820 },
+    "storage": { "host": "127.0.0.1", "port": 19821 },
+    "hub": { "host": "127.0.0.1", "port": 19822 },
+    "logging": { "host": "127.0.0.1", "port": 19823 },
+    "ui": { "enabled": false }
+  }
+}

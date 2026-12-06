@@ -7,6 +7,11 @@ class _TripNotesEditor extends StatefulWidget {
     required this.initialItemId,
     required this.changes,
     required this.editable,
+    this.scratch = const {},
+    this.onScratchChanged,
+    this.onApply,
+    this.onCancel,
+    super.key,
   });
 
   final Future<Map<String?, String>> Function() read;
@@ -14,6 +19,10 @@ class _TripNotesEditor extends StatefulWidget {
   final String? initialItemId;
   final List<TripData> changes;
   final bool editable;
+  final Map<String?, String> scratch;
+  final ValueChanged<Map<String?, String>>? onScratchChanged;
+  final ValueChanged<List<TripData>>? onApply;
+  final VoidCallback? onCancel;
 
   @override
   State<_TripNotesEditor> createState() => _TripNotesEditorState();
@@ -57,7 +66,9 @@ class _TripNotesEditorState extends State<_TripNotesEditor> {
           }
           if (snapshot.hasError) {
             return failedContent(
-              () => setState(() => request = load()),
+              () => setState(() {
+                request = load();
+              }),
               error: snapshot.error,
             );
           }
@@ -67,6 +78,10 @@ class _TripNotesEditorState extends State<_TripNotesEditor> {
             initialItemId: widget.initialItemId,
             editable: widget.editable,
             remaining: 50 - widget.changes.length,
+            scratch: widget.scratch,
+            onScratchChanged: widget.onScratchChanged,
+            onApply: widget.onApply,
+            onCancel: widget.onCancel,
           );
         },
       ),
@@ -81,6 +96,10 @@ class _TripNotesForm extends StatefulWidget {
     required this.initialItemId,
     required this.editable,
     required this.remaining,
+    this.scratch = const {},
+    this.onScratchChanged,
+    this.onApply,
+    this.onCancel,
   });
 
   final Map<String?, String> notes;
@@ -88,6 +107,10 @@ class _TripNotesForm extends StatefulWidget {
   final String? initialItemId;
   final bool editable;
   final int remaining;
+  final Map<String?, String> scratch;
+  final ValueChanged<Map<String?, String>>? onScratchChanged;
+  final ValueChanged<List<TripData>>? onApply;
+  final VoidCallback? onCancel;
 
   @override
   State<_TripNotesForm> createState() => _TripNotesFormState();
@@ -95,8 +118,10 @@ class _TripNotesForm extends StatefulWidget {
 
 class _TripNotesFormState extends State<_TripNotesForm> {
   late String? itemId = widget.initialItemId;
-  late final text = TextEditingController(text: widget.notes[itemId]);
-  final changes = <String?, String>{};
+  late final text = TextEditingController(
+    text: widget.scratch[itemId] ?? widget.notes[itemId],
+  );
+  late final changes = <String?, String>{...widget.scratch};
 
   @override
   void dispose() {
@@ -111,6 +136,7 @@ class _TripNotesFormState extends State<_TripNotesForm> {
     } else {
       changes[itemId] = note;
     }
+    widget.onScratchChanged?.call(Map.of(changes));
   });
 
   @override
@@ -175,18 +201,25 @@ class _TripNotesFormState extends State<_TripNotesForm> {
             onPressed:
                 changes.isEmpty || invalid || changes.length > widget.remaining
                 ? null
-                : () => Navigator.pop(context, [
-                    for (final entry in changes.entries)
-                      <String, dynamic>{
-                        'type': 'set-private-note',
-                        'id': entry.key,
-                        'text': entry.value.isEmpty ? null : entry.value,
-                      },
-                  ]),
+                : () {
+                    final commands = [
+                      for (final entry in changes.entries)
+                        <String, dynamic>{
+                          'type': 'set-private-note',
+                          'id': entry.key,
+                          'text': entry.value.isEmpty ? null : entry.value,
+                        },
+                    ];
+                    if (widget.onApply case final apply?) {
+                      apply(commands);
+                    } else {
+                      Navigator.pop(context, commands);
+                    }
+                  },
             child: const Text('Apply to draft'),
           ),
         TextButton(
-          onPressed: () => Navigator.pop(context),
+          onPressed: widget.onCancel ?? () => Navigator.pop(context),
           child: Text(widget.editable ? 'Cancel' : 'Close'),
         ),
       ],

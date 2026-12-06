@@ -46,7 +46,9 @@ try {
       batch.set(doc(db,'shareRecipients',profileId),{uid:ids[role]});
     }
     await batch.commit();
-    const release = await (real ? publishB11(db, {bytes: webV1Bytes}) : publishB04(db));
+    const release = await (real ? publishB11(db, {bytes: webV1Bytes,
+      recipientDirectory: requested === 'SingaporeWebV1',
+    }) : publishB04(db));
     console.log('Local catalog activated:', release);
     const ref=doc(db,'spikeTrips/trip-a');
     const old=await getDoc(ref);

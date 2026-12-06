@@ -1,0 +1,20 @@
+{
+  "functions": {
+    "source": ".",
+    "runtime": "nodejs22"
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": { "rules": "afterglow-media/storage.rules" },
+  "emulators": {
+    "auth": { "host": "127.0.0.1", "port": 9399 },
+    "firestore": { "host": "127.0.0.1", "port": 8280 },
+    "functions": { "host": "127.0.0.1", "port": 5002 },
+    "storage": { "host": "127.0.0.1", "port": 9298 },
+    "hub": { "host": "127.0.0.1", "port": 9480 },
+    "logging": { "host": "127.0.0.1", "port": 9490 },
+    "ui": { "enabled": false }
+  }
+}

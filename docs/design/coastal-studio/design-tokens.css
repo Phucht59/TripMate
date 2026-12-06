@@ -1,0 +1,87 @@
+@font-face {
+  font-family: Inter;
+  src: url('../../../app/assets/coastal/Inter.ttf') format('truetype');
+  font-display: swap;
+  font-weight: 100 900;
+}
+@font-face {
+  font-family: Newsreader;
+  src: url('../../../app/assets/fonts/Newsreader.ttf') format('truetype');
+  font-display: swap;
+  font-weight: 200 800;
+}
+:root {
+  --body-type: Inter, Arial, sans-serif;
+  --display: Newsreader, Georgia, serif;
+  --ink: #1e2c2a;
+  --muted: #52635f;
+  --brand: #1d5658;
+  --on: #ffffff;
+  --sage: #e5eeea;
+  --paper: #f7f4ee;
+  --canvas: #fbfaf7;
+  --base: #ffffff;
+  --line: #d7e0db;
+  --edge: var(--line);
+  --rail: #f7f9f6;
+  --clay: #b84b2e;
+  --warn: #92500c;
+  --error: #a2312b;
+  --success: #28634e;
+  --focus: var(--brand);
+  --tint: #fbede6;
+  --curve: cubic-bezier(.2,.75,.25,1);
+  --time-hover: 120ms;
+  --time-press: 90ms;
+  --time-toggle: 170ms;
+  --time-media: 180ms;
+  --time-page: 200ms;
+  --time-toast: 200ms;
+  --time-dialog: 220ms;
+  --time-panel: 250ms;
+  --time-exit: 140ms;
+}
+body.dark {
+  color-scheme: dark;
+  --ink: #edf4ef;
+  --muted: #bdccc5;
+  --brand: #a7d9d1;
+  --on: #1e2c2a;
+  --sage: #2c4943;
+  --paper: #233730;
+  --canvas: #17231f;
+  --base: #17231f;
+  --rail: #1c2a25;
+  --line: #374b43;
+  --edge: var(--line);
+  --focus: var(--brand);
+  --clay: #ffbba5;
+  --warn: #ffd2a0;
+  --error: #ffb4ab;
+  --success: #a7dbbc;
+  --tint: #402c25;
+}
+body.reduce-motion {
+  --time-hover: 0ms;
+  --time-press: 0ms;
+  --time-toggle: 0ms;
+  --time-media: 0ms;
+  --time-page: 0ms;
+  --time-toast: 0ms;
+  --time-dialog: 0ms;
+  --time-panel: 0ms;
+  --time-exit: 0ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  body {
+    --time-hover: 0ms;
+    --time-press: 0ms;
+    --time-toggle: 0ms;
+    --time-media: 0ms;
+    --time-page: 0ms;
+    --time-toast: 0ms;
+    --time-dialog: 0ms;
+    --time-panel: 0ms;
+    --time-exit: 0ms;
+  }
+}

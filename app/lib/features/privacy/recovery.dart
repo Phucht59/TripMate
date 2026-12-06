@@ -54,7 +54,7 @@ class RecoveryIntent {
   bool expired(DateTime now) => !now.isBefore(issued.add(operationHorizon));
 }
 
-typedef RecoveryResult = ({RecoveryIntent intent, String state});
+typedef RecoveryResult = ({RecoveryIntent intent, String state, String? title});
 
 class OperationJournal {
   OperationJournal(
@@ -137,9 +137,14 @@ class OperationJournal {
         .map((doc) => RecoveryIntent.fromRecord(doc.id, doc.data()))
         .toList();
     return Future.wait(
-      entries.map(
-        (intent) async => (intent: intent, state: await check(intent)),
-      ),
+      entries.map((intent) async {
+        String? title;
+        final state = await check(
+          intent,
+          onConfirmedTitle: (value) => title = value,
+        );
+        return (intent: intent, state: state, title: title);
+      }),
     );
   }
 
@@ -155,7 +160,10 @@ class OperationJournal {
     return [for (final item in page.docs) item.data()['state'] as String];
   }
 
-  Future<String> check(RecoveryIntent intent) async {
+  Future<String> check(
+    RecoveryIntent intent, {
+    void Function(String)? onConfirmedTitle,
+  }) async {
     try {
       final receipt = await _read('users/$uid/tripOperations/${intent.id}');
       if (receipt != null &&
@@ -217,10 +225,14 @@ class OperationJournal {
           return 'unavailable';
         }
         final original = (trip['creationIntent'] as Map?) ?? trip;
-        return trip['createOperationId'] == intent.id &&
-                creationDigest(original) == intent.digest
-            ? 'confirmed'
-            : 'changed-intent';
+        if (trip['createOperationId'] != intent.id ||
+            creationDigest(original) != intent.digest) {
+          return 'changed-intent';
+        }
+        if (trip['title'] case final String title) {
+          onConfirmedTitle?.call(title);
+        }
+        return 'confirmed';
       }
       return intent.expired(clock()) ? 'expired' : 'uncertain';
     } on FirebaseException catch (error) {
@@ -252,6 +264,7 @@ String creationDigest(Map original) {
       (original['origin'] as Map?)?['digest'] ?? '-',
       hash(original['title'] as String),
       hash(original['destinationName'] as String? ?? ''),
+      if (original['initialDayCount'] != null) original['initialDayCount'],
     ].join('|'),
   );
 }

@@ -40,6 +40,7 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
         bucket: bucket,
         item: item,
         place: place,
+        discovery: ref.read(discoveryProvider),
         titleOnly: titleOnly,
       ),
     );
@@ -140,16 +141,16 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     final remove = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Remove activity?'),
+        title: Text(afterglowText(context, 'Remove activity?')),
         content: Text(item['title'] as String),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+            child: Text(afterglowText(context, 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Remove activity'),
+            child: Text(afterglowText(context, 'Remove activity')),
           ),
         ],
       ),
@@ -313,6 +314,37 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (afterglowEnabled && count > 0) ...[
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.edit_note,
+                  size: 18,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    afterglowVietnamese(context)
+                        ? '${saving || pending != null ? 'Bản nháp đang chờ xác nhận' : 'Bản nháp chưa lưu'} · $count thay đổi'
+                        : '${saving || pending != null ? 'Draft awaiting confirmation' : 'Unsaved draft'} · $count ${count == 1 ? 'change' : 'changes'}',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSecondaryContainer,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+        ],
         if (localPwa || count > 0 || found != null)
           Wrap(
             spacing: 10,
@@ -320,27 +352,35 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                '${localPwa ? 'Local' : 'Confirmed'} revision ${confirmed.trip.revision}',
+                afterglowVietnamese(context)
+                    ? '${localPwa ? 'Phiên bản trên thiết bị' : 'Phiên bản đã xác nhận'} ${confirmed.trip.revision}'
+                    : '${localPwa ? 'Local' : 'Confirmed'} revision ${confirmed.trip.revision}',
               ),
-              if (count != 0)
+              if (count != 0 && !afterglowEnabled)
                 Text('$count draft ${count == 1 ? 'change' : 'changes'}'),
               if (saving)
                 Text(
-                  localPwa ? 'Saving on this device…' : 'Confirming changes…',
+                  afterglowText(
+                    context,
+                    localPwa ? 'Saving on this device…' : 'Confirming changes…',
+                  ),
                 ),
               if (pending != null && !saving)
                 OutlinedButton(
                   onPressed: saveEdit,
-                  child: const Text('Check and retry'),
+                  child: Text(afterglowText(context, 'Check and retry')),
                 ),
               if (pending != null && !saving)
                 TextButton(
                   onPressed: () =>
                       setState(() => confirmedView = !confirmedView),
                   child: Text(
-                    confirmedView
-                        ? 'Show submitted draft'
-                        : 'Show confirmed itinerary',
+                    afterglowText(
+                      context,
+                      confirmedView
+                          ? 'Show submitted draft'
+                          : 'Show confirmed itinerary',
+                    ),
                   ),
                 ),
               if (pending == null && count > 0) ...[
@@ -348,22 +388,22 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                   onPressed: found == 'conflict' || found == 'reload-failed'
                       ? null
                       : saveEdit,
-                  child: const Text('Save changes'),
+                  child: Text(afterglowText(context, 'Save changes')),
                 ),
                 TextButton(
                   onPressed: discard,
-                  child: const Text('Cancel draft'),
+                  child: Text(afterglowText(context, 'Cancel draft')),
                 ),
                 if (found != 'conflict' && found != 'reload-failed')
                   TextButton(
                     onPressed: reviewDraft,
-                    child: const Text('Review draft'),
+                    child: Text(afterglowText(context, 'Review draft')),
                   ),
               ],
               if (found == 'conflict' || found == 'reload-failed')
                 OutlinedButton(
                   onPressed: reapply,
-                  child: const Text('Review and reapply'),
+                  child: Text(afterglowText(context, 'Review and reapply')),
                 ),
             ],
           ),
@@ -372,30 +412,33 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
             padding: const EdgeInsets.only(top: 5),
             child: Semantics(
               liveRegion: true,
-              child: Text(switch (found) {
-                'confirmed' =>
-                  localPwa ? 'Saved on this device.' : 'Changes saved.',
-                'unknown' => 'Confirmation unavailable. Check the same submission before editing again.',
-                'conflict' => 'The trip changed elsewhere. Review the latest revision and choose changes to reapply.',
-                'reload-failed' =>
-                  'Could not load the latest revision. Try reviewing again.',
-                'some-skipped' =>
-                  'Some selected changes no longer have a valid target.',
-                'source-unavailable' => 'A selected place is no longer eligible. Remove the draft or choose another source.',
-                'planner-unavailable' => 'Could not load the planning tools. Reopen TripMate to try again.',
-                'catalog-unavailable' => 'Could not check the selected place. Keep the draft and retry when the catalog is available.',
-                'ambiguous-time' => 'The local time is ambiguous or does not exist in that zone. Choose another time or an explicit UTC instant.',
-                'anchor-resolution' =>
-                  'Resolve the affected fixed commitments before saving.',
-                'fixed-date' =>
-                  'The commitment does not match the selected itinerary day.',
-                'duplicate-advisory' => 'This visit already exists. Confirm a separate visit on the current itinerary.',
-                'unavailable' =>
-                  'The trip is closed or unavailable for editing.',
-                'expired' =>
-                  'The request expired. Reload the trip before trying again.',
-                _ => 'The draft could not be applied. Review its activities and dates.',
-              }),
+              child: Text(
+                afterglowText(context, switch (found) {
+                  'confirmed' =>
+                    localPwa ? 'Saved on this device.' : 'Changes saved.',
+                  'unknown' => 'Confirmation unavailable. Check the same submission before editing again.',
+                  'conflict' => 'The trip changed elsewhere. Review the latest revision and choose changes to reapply.',
+                  'reload-failed' =>
+                    'Could not load the latest revision. Try reviewing again.',
+                  'some-skipped' =>
+                    'Some selected changes no longer have a valid target.',
+                  'source-unavailable' => 'A selected place is no longer eligible. Remove the draft or choose another source.',
+                  'planner-unavailable' => 'Could not load the planning tools. Reopen TripMate to try again.',
+                  'catalog-unavailable' => 'Could not check the selected place. Keep the draft and retry when the catalog is available.',
+                  'ambiguous-time' => 'The local time is ambiguous or does not exist in that zone. Choose another time or an explicit UTC instant.',
+                  'anchor-resolution' =>
+                    'Resolve the affected fixed commitments before saving.',
+                  'range-activities' => 'Confirm where to keep the activities from the removed days.',
+                  'fixed-date' =>
+                    'The commitment does not match the selected itinerary day.',
+                  'duplicate-advisory' => 'This visit already exists. Confirm a separate visit on the current itinerary.',
+                  'unavailable' =>
+                    'The trip is closed or unavailable for editing.',
+                  'expired' =>
+                    'The request expired. Reload the trip before trying again.',
+                  _ => 'The draft could not be applied. Review its activities and dates.',
+                }),
+              ),
             ),
           ),
       ],
@@ -411,34 +454,73 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     required bool timeline,
     ValueChanged<String>? openNote,
   }) {
-    if (stops.isEmpty) return const StatePanel('No stops planned');
+    if (stops.isEmpty) {
+      return StatePanel(afterglowText(context, 'No stops planned'));
+    }
     Widget tile(int index) {
       final item = stops[index];
       final id = item['id'] as String;
       final minute = (item['displayMinute'] ?? item['minute']) as int?;
+      final photo = SingaporePhoto.places[item['placeId']];
+      final showTimelinePhoto =
+          afterglowEnabled && MediaQuery.sizeOf(context).width >= 700;
       final content = Column(
         children: [
           ListTile(
             contentPadding: const EdgeInsets.symmetric(horizontal: 2),
             leading: timeline
                 ? SizedBox(
-                    width: 58,
+                    width: showTimelinePhoto ? 126 : 58,
                     child: Row(
-                      spacing: 7,
                       children: [
-                        const Icon(
-                          Icons.circle,
-                          size: 8,
-                          color: Editorial.clay,
+                        SizedBox(
+                          width: 58,
+                          child: Row(
+                            spacing: 7,
+                            children: [
+                              Icon(
+                                Icons.circle,
+                                size: 8,
+                                color: Theme.of(context).colorScheme.primary,
+                              ),
+                              if (minute != null) Text(clockLabel(minute)),
+                            ],
+                          ),
                         ),
-                        if (minute != null) Text(clockLabel(minute)),
+                        if (showTimelinePhoto) ...[
+                          const SizedBox(width: 8),
+                          SizedBox(
+                            width: 56,
+                            child:
+                                photo?.image(height: 56, thumbnail: true) ??
+                                Container(
+                                  height: 56,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
+                                    borderRadius: BorderRadius.circular(14),
+                                  ),
+                                  child: Icon(
+                                    item['placeId'] == null
+                                        ? Icons.event_note_outlined
+                                        : Icons.place_outlined,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                          ),
+                        ],
                       ],
                     ),
                   )
                 : CircleAvatar(
                     radius: 15,
-                    backgroundColor: Editorial.tint,
-                    foregroundColor: Editorial.ink,
+                    backgroundColor: Theme.of(context)
+                        .colorScheme
+                        .secondaryContainer,
+                    foregroundColor: Theme.of(context).colorScheme.onSurface,
                     child: Text('${index + 1}'),
                   ),
             title: Text(
@@ -472,9 +554,9 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                       ReorderableDragStartListener(
                         index: index,
                         child: Tooltip(
-                          message: 'Drag to reorder',
+                          message: afterglowText(context, 'Drag to reorder'),
                           child: Semantics(
-                            label: 'Drag to reorder',
+                            label: afterglowText(context, 'Drag to reorder'),
                             child: const Padding(
                               padding: EdgeInsets.all(8),
                               child: Icon(Icons.drag_indicator),
@@ -482,8 +564,9 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                           ),
                         ),
                       ),
-                      PopupMenuButton<String>(
-                        tooltip: 'Actions for ${item['title']}',
+                      _EscapePopupMenu<String>(
+                        tooltip:
+                            '${afterglowVietnamese(context) ? 'Tác vụ cho' : 'Actions for'} ${item['title']}',
                         onSelected: (action) {
                           switch (action) {
                             case 'edit':
@@ -513,32 +596,40 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
                           }
                         },
                         itemBuilder: (_) => [
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'edit',
-                            child: Text('Edit activity'),
+                            child: Text(
+                              afterglowText(context, 'Edit activity'),
+                            ),
                           ),
                           if (openNote != null)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'note',
-                              child: Text('Private note'),
+                              child: Text(
+                                afterglowText(context, 'Private note'),
+                              ),
                             ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'move',
-                            child: Text('Move activity'),
+                            child: Text(
+                              afterglowText(context, 'Move activity'),
+                            ),
                           ),
                           if (index > 0)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'up',
-                              child: Text('Move up'),
+                              child: Text(afterglowText(context, 'Move up')),
                             ),
                           if (index + 1 < stops.length)
-                            const PopupMenuItem(
+                            PopupMenuItem(
                               value: 'down',
-                              child: Text('Move down'),
+                              child: Text(afterglowText(context, 'Move down')),
                             ),
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: 'remove',
-                            child: Text('Remove activity'),
+                            child: Text(
+                              afterglowText(context, 'Remove activity'),
+                            ),
                           ),
                         ],
                       ),
@@ -554,13 +645,15 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
         child: timeline
             ? Stack(
                 children: [
-                  const PositionedDirectional(
+                  PositionedDirectional(
                     start: 5,
                     top: 0,
                     bottom: 1,
                     child: SizedBox(
                       width: 1,
-                      child: ColoredBox(color: Editorial.line),
+                      child: ColoredBox(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                   ),
                   content,
@@ -596,7 +689,10 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       _ => null,
     };
     if (mode == 'UNSCHEDULED') {
-      return ['Time to be planned', ?progress].join(' · ');
+      return [
+        afterglowText(context, 'Time to be planned'),
+        if (progress != null) afterglowText(context, progress),
+      ].join(' · ');
     }
     final duration = item['duration'] as int?;
     final minute = (item['displayMinute'] ?? item['minute']) as int?;
@@ -607,18 +703,20 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
       'FIXED_INSTANT' when item['instant'] is int => utcLabel(
         item['instant'] as int,
       ),
-      _ => timingModes[mode] ?? mode,
+      _ => afterglowText(context, timingModes[mode] ?? mode),
     };
     return [
-      ?progress,
+      if (progress != null) afterglowText(context, progress),
       if (showClock && minute != null) clockLabel(minute),
       anchor,
       duration == null
-          ? 'Duration unknown'
+          ? afterglowText(context, 'Duration unknown')
           : duration == 0
-          ? 'Point marker'
+          ? afterglowText(context, 'Point marker')
+          : afterglowVietnamese(context)
+          ? '$duration phút'
           : '$duration min',
-      if (item['draftTiming'] == true) 'Draft timing',
+      if (item['draftTiming'] == true) afterglowText(context, 'Draft timing'),
     ].join(' · ');
   }
 
@@ -688,7 +786,7 @@ class _MoveEditorState extends State<_MoveEditor> {
         initialValue: bucket,
         isExpanded: true,
         decoration: const InputDecoration(labelText: 'Move to'),
-        items: bucketChoices(widget.draft),
+        items: bucketChoices(context, widget.draft),
         onChanged: (value) => setState(() => bucket = value!),
       ),
       if (widget.draft.fixed(widget.item) && bucket != unscheduledBucket) ...[

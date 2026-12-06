@@ -63,7 +63,7 @@ function validateSingapore(release) {
         day.stops.length > 0 && day.stops.length <= 8 && day.stops.every(id => ids.has(id))));
 }
 
-export async function publishB11(db, {bytes, expectedRelease} = {}) {
+export async function publishB11(db, {bytes, expectedRelease, recipientDirectory} = {}) {
   checkPublishingEnvironment();
   const release = bytes ?? await readFile(singaporeRelease, 'utf8');
   if (Buffer.byteLength(release) > 96 * 1024 || !validateSingapore(JSON.parse(release))) {
@@ -71,5 +71,5 @@ export async function publishB11(db, {bytes, expectedRelease} = {}) {
   }
   const previous = expectedRelease === undefined
     ? (await getDocFromServer(doc(db, 'catalog/current'))).data()?.releaseId ?? null : expectedRelease;
-  return publishCatalog(db, release, {real: true, expectedRelease: previous});
+  return publishCatalog(db, release, {real: true, expectedRelease: previous, recipientDirectory});
 }

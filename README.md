@@ -2,6 +2,14 @@
 
 Ứng dụng Flutter tới B13A gồm bốn tab Today, Explore, Trips và Community, cùng lối tắt Saved. Bản phát triển dùng Firebase Emulator với tài khoản sandbox và hai catalog cục bộ, gồm bộ hồi quy giả lập và catalog Singapore đã rà soát.
 
+## Đăng ký tài khoản thật
+
+Mã nguồn có luồng production riêng: đăng ký email/mật khẩu, xác minh email, chọn tên và handle duy nhất, đăng nhập và đặt lại mật khẩu. Bản production không nạp tài khoản hay hồ sơ mẫu. Để tạo bản web cá nhân, đặt Firebase Web config của project thật vào `.local/firebase-production.json`, rồi chạy `scripts/build-production.ps1`. Lệnh chỉ build, không deploy; cấu hình Firebase Auth, rules, indexes, HTTPS và các backend còn lại vẫn cần được thiết lập riêng. [Chi tiết đăng ký và các điều kiện còn thiếu](docs/decisions/B18-real-account-enrollment.md)
+
+## TripMate Travel Workspace
+
+Chạy `.\scripts\run-coastal.ps1` rồi mở [TripMate](http://127.0.0.1:7364/) để lập chuyến, lưu địa điểm và viết nhật ký trong trình duyệt. Explore dùng catalog Singapore Tourism Board và ảnh Wikimedia Commons. [Thiết kế, dữ liệu và kết quả tester](docs/design/TRIPMATE-TRAVEL-WORKSPACE.md)
+
 ## Chạy trên Chrome
 
 Chạy từ thư mục gốc trong PowerShell. Dòng đầu áp dụng khi máy này dùng bộ SDK trong `.local`.

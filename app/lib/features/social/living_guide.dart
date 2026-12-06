@@ -1,10 +1,15 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import '../discovery/repository.dart';
 import '../discovery/views.dart';
 import '../trips/editing.dart';
 import '../trips/repository.dart';
+import '../trips/unload_guard.dart';
 import 'repository.dart';
 
 Future<bool?> editLivingGuide(
@@ -34,7 +39,7 @@ class _GuideDay {
   };
 }
 
-class _GuideEditor extends StatefulWidget {
+class _GuideEditor extends ConsumerStatefulWidget {
   const _GuideEditor(this.social, this.discovery, this.trips, this.published);
   final FirestoreSocial social;
   final DiscoveryRepository discovery;
@@ -42,10 +47,10 @@ class _GuideEditor extends StatefulWidget {
   final ContentCard? published;
 
   @override
-  State<_GuideEditor> createState() => _GuideEditorState();
+  ConsumerState<_GuideEditor> createState() => _GuideEditorState();
 }
 
-class _GuideEditorState extends State<_GuideEditor> {
+class _GuideEditorState extends ConsumerState<_GuideEditor> {
   final title = TextEditingController();
   final description = TextEditingController();
   final days = <_GuideDay>[];
@@ -57,6 +62,35 @@ class _GuideEditorState extends State<_GuideEditor> {
   SocialCommand? pending;
   String? notice;
   bool busy = false;
+  bool _sessionExpired = false;
+  bool _confirmingClose = false;
+  bool _leaveAfterCancel = false;
+  String? _cleanDraft;
+  late final TripUnloadGuard _unloadGuard;
+
+  @override
+  void initState() {
+    super.initState();
+    _unloadGuard = TripUnloadGuard(
+      () =>
+          mounted &&
+          !_sessionExpired &&
+          (busy ||
+              pending != null ||
+              reviewed != null ||
+              (_cleanDraft != null && _cleanDraft != _draftSnapshot())),
+    );
+  }
+
+  bool get _currentSession =>
+      !_sessionExpired &&
+      ref.read(discoveryProvider) == widget.discovery &&
+      ref.read(socialProvider) == widget.social &&
+      ref.read(tripsProvider) == widget.trips;
+
+  void _expireSession() {
+    if (!_sessionExpired) setState(() => _sessionExpired = true);
+  }
 
   Future<Catalog> load() async {
     final inventory = await widget.discovery.catalog();
@@ -73,7 +107,7 @@ class _GuideEditorState extends State<_GuideEditor> {
     if (current != null && !resumes && template == null) {
       throw StateError('This guide version is no longer available.');
     }
-    if (!mounted) return inventory;
+    if (!mounted || !_currentSession) return inventory;
     savedDraft = draft;
     draftRevision = stored?['revision'] as int? ?? 0;
     if (resumes) {
@@ -105,11 +139,13 @@ class _GuideEditorState extends State<_GuideEditor> {
       destination = inventory.destinations.singleOrNull?['id'] as String?;
       days.add(_GuideDay('Day 1'));
     }
+    _cleanDraft = _draftSnapshot();
     return inventory;
   }
 
   @override
   void dispose() {
+    _unloadGuard.dispose();
     title.dispose();
     description.dispose();
     for (final day in days) {
@@ -132,8 +168,28 @@ class _GuideEditorState extends State<_GuideEditor> {
     },
   };
 
+  String _draftSnapshot() => jsonEncode({
+    'title': title.text,
+    'description': description.text,
+    'destination': destination,
+    'days': [
+      for (final day in days)
+        {
+          'label': day.label.text,
+          'places': [...day.places],
+        },
+    ],
+  });
+
   Future<void> send(SocialCommand command) async {
     if (busy) return;
+    if (!_currentSession) {
+      _expireSession();
+      return;
+    }
+    final savedSnapshot = command.kind == 'save-guide-draft'
+        ? _draftSnapshot()
+        : null;
     setState(() {
       busy = true;
       pending = command;
@@ -141,8 +197,18 @@ class _GuideEditorState extends State<_GuideEditor> {
     });
     final result = await widget.social.submit(command);
     if (!mounted) return;
+    if (!_currentSession) {
+      _expireSession();
+      return;
+    }
     if (command.kind == 'publish' && result['status'] == 'confirmed') {
       Navigator.pop(context, true);
+      return;
+    }
+    if (command.kind == 'cancel' &&
+        result['status'] == 'canceled' &&
+        _leaveAfterCancel) {
+      Navigator.pop(context, false);
       return;
     }
     setState(() {
@@ -157,6 +223,8 @@ class _GuideEditorState extends State<_GuideEditor> {
           savedDraft = command.kind == 'save-guide-draft'
               ? asRow(command.payload['draft'])
               : null;
+          if (savedSnapshot != null) _cleanDraft = savedSnapshot;
+          if (command.kind == 'discard-guide-draft') _cleanDraft = '';
           notice = savedDraft == null
               ? 'Saved draft removed.'
               : 'Private guide draft saved.';
@@ -164,6 +232,7 @@ class _GuideEditorState extends State<_GuideEditor> {
           notice = 'Result unconfirmed. Check the same request.';
           return;
         default:
+          _leaveAfterCancel = false;
           notice = result['code'] == 'conflict'
               ? 'The guide or saved draft changed. Close and reopen the editor.'
               : publicationMessage(result['code']);
@@ -235,7 +304,7 @@ class _GuideEditorState extends State<_GuideEditor> {
     send(widget.social.begin('preview', payload));
   }
 
-  void finishReview(String kind) => send(
+  Future<void> finishReview(String kind) => send(
     widget.social.begin(kind, {
       'preview': reviewed!['preview'],
       'digest': reviewed!['digest'],
@@ -243,53 +312,149 @@ class _GuideEditorState extends State<_GuideEditor> {
     }),
   );
 
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !busy && (pending != null || reviewed == null),
-    child: Scaffold(
-      appBar: AppBar(
-        leading: CloseButton(
-          onPressed: busy
-              ? () {}
-              : () {
-                  if (reviewed != null && pending == null) {
-                    finishReview('cancel');
-                  } else {
-                    Navigator.pop(context);
-                  }
-                },
-        ),
-        title: Text(
-          widget.published == null
-              ? 'Create Living Guide'
-              : 'Edit Living Guide',
-        ),
-      ),
-      body: PageFrame(
-        maxWidth: 760,
-        children: [
-          if (notice != null) ...[
-            Semantics(liveRegion: true, child: Text(notice!)),
-            const SizedBox(height: 12),
+  Future<void> closeEditor() async {
+    if (busy || _confirmingClose) return;
+    if (pending != null) {
+      _confirmingClose = true;
+      final leave = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(
+            afterglowText(dialog, 'Leave with an unconfirmed request?'),
+          ),
+          content: Text(
+            afterglowText(
+              dialog,
+              'The result is not confirmed. The request may still complete after closing.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(afterglowText(dialog, 'Keep editing')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(afterglowText(dialog, 'Leave anyway')),
+            ),
           ],
-          if (busy) loadingContent(),
-          if (pending != null && !busy)
-            OutlinedButton(
-              onPressed: () => send(pending!),
-              child: const Text('Check guide request'),
+        ),
+      );
+      _confirmingClose = false;
+      if (mounted && leave == true) Navigator.of(context).pop(false);
+      return;
+    }
+    if (_cleanDraft != null && _cleanDraft != _draftSnapshot()) {
+      _confirmingClose = true;
+      final discard = await showDialog<bool>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: Text(afterglowText(dialog, 'Discard guide changes?')),
+          content: Text(
+            afterglowText(
+              dialog,
+              savedDraft == null ? 'Your unsaved guide changes will be lost.' : 'Your unsaved changes will be lost. The saved private draft remains.',
             ),
-          if (reviewed != null)
-            ...reviewContent(asRow(reviewed!['visible']))
-          else
-            loadContent(
-              catalog,
-              () => setState(() => catalog = load()),
-              editContent,
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog, false),
+              child: Text(afterglowText(dialog, 'Keep editing')),
             ),
-        ],
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, true),
+              child: Text(afterglowText(dialog, 'Discard changes')),
+            ),
+          ],
+        ),
+      );
+      _confirmingClose = false;
+      if (!mounted || discard != true) return;
+      if (!_currentSession) {
+        _expireSession();
+        return;
+      }
+    }
+    if (reviewed != null) {
+      _leaveAfterCancel = true;
+      await finishReview('cancel');
+    } else {
+      Navigator.of(context).pop(false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (ref.watch(discoveryProvider) != widget.discovery ||
+        ref.watch(socialProvider) != widget.social ||
+        ref.watch(tripsProvider) != widget.trips) {
+      _sessionExpired = true;
+    }
+    if (_sessionExpired) {
+      return Scaffold(
+        appBar: AppBar(title: Text(afterglowText(context, 'Session changed'))),
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                afterglowText(
+                  context,
+                  'This editor belongs to a previous session. Close it to continue.',
+                ),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: Text(afterglowText(context, 'Close editor')),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) closeEditor();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          leading: CloseButton(onPressed: busy ? () {} : closeEditor),
+          title: Text(
+            widget.published == null
+                ? 'Create Living Guide'
+                : 'Edit Living Guide',
+          ),
+        ),
+        body: PageFrame(
+          maxWidth: 760,
+          children: [
+            if (notice != null) ...[
+              Semantics(liveRegion: true, child: Text(notice!)),
+              const SizedBox(height: 12),
+            ],
+            if (busy) loadingContent(),
+            if (pending != null && !busy)
+              OutlinedButton(
+                onPressed: () => send(pending!),
+                child: const Text('Check guide request'),
+              ),
+            if (reviewed != null)
+              ...reviewContent(asRow(reviewed!['visible']))
+            else
+              loadContent(
+                catalog,
+                () => setState(() {
+                  catalog = load();
+                }),
+                editContent,
+              ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   List<Widget> reviewContent(Data visible) {
     final template = asRow(visible['template']);

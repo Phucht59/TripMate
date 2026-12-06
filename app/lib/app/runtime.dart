@@ -5,7 +5,8 @@ const fixtureProject = 'demo-tripmate-foundation';
 
 enum RuntimeEnvironment {
   localFixture('LOCAL_FIXTURE'),
-  cloudSandbox('CLOUD_SANDBOX');
+  cloudSandbox('CLOUD_SANDBOX'),
+  production('PRODUCTION');
 
   const RuntimeEnvironment(this.label);
   final String label;
@@ -18,6 +19,7 @@ class RuntimeIdentity {
   final String project;
   final String? emulatorHost;
   bool get fixture => environment == RuntimeEnvironment.localFixture;
+  bool get production => environment == RuntimeEnvironment.production;
   String get namespace => '${environment.label}/$project';
 
   // The local format already exists in B12 journals.
@@ -80,4 +82,28 @@ RuntimeIdentity selectSandbox({
     throw const FormatException('Cloud sandbox admission is closed.');
   }
   return RuntimeIdentity._(RuntimeEnvironment.cloudSandbox, project);
+}
+
+RuntimeIdentity selectProduction({
+  required String mode,
+  required String project,
+  required Uri? webOrigin,
+  required FirebaseOptions options,
+}) {
+  if (mode != RuntimeEnvironment.production.label ||
+      webOrigin == null ||
+      webOrigin.scheme != 'https' ||
+      webOrigin.host == 'localhost' ||
+      webOrigin.host == '127.0.0.1' ||
+      webOrigin.host.isEmpty ||
+      project.trim().isEmpty ||
+      project.startsWith('demo-') ||
+      options.projectId != project ||
+      options.apiKey.isEmpty ||
+      options.appId.isEmpty ||
+      !options.appId.contains(':web:') ||
+      options.messagingSenderId.isEmpty) {
+    throw const FormatException('Production environment selection rejected.');
+  }
+  return RuntimeIdentity._(RuntimeEnvironment.production, project);
 }

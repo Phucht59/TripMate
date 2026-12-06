@@ -1,15 +1,22 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import '../../app/runtime.dart';
+import '../discovery/afterglow_media.dart';
 import '../discovery/repository.dart';
 import '../discovery/screens.dart' show openContent, openSaved;
 import '../discovery/views.dart';
 import '../offline/service.dart' show DownloadState;
 import '../offline/status.dart';
+import '../privacy/recovery.dart';
 import '../social/composer.dart';
 import '../social/repository.dart';
 import '../sharing/owner.dart';
@@ -19,10 +26,13 @@ import '../today/travel_activity.dart';
 import '../today/travel_day.dart';
 import 'calendar.dart';
 import 'creation.dart';
+import 'creation_recovery.dart';
 import 'editing.dart';
 import 'edit_repository.dart';
 import 'editor_panels.dart';
 import 'repository.dart';
+import 'list_filter.dart';
+import 'gallery.dart';
 import 'sync.dart';
 
 part 'workspace_editor.dart';
@@ -31,21 +41,151 @@ part 'workspace_notes.dart';
 part 'workspace_trip_actions.dart';
 
 class TripsScreen extends ConsumerStatefulWidget {
-  const TripsScreen(this.repo, {super.key});
+  const TripsScreen(this.repo, {this.routeFilter, super.key});
   final TripRepository repo;
+  final String? routeFilter;
   @override
   ConsumerState<TripsScreen> createState() => _TripsScreenState();
 }
 
-class _TripsScreenState extends ConsumerState<TripsScreen> {
+class _TripsScreenState extends ConsumerState<TripsScreen>
+    with WidgetsBindingObserver {
   late Future<TripPage> page = widget.repo.list();
   bool loadingMore = false;
+  StreamSubscription<void>? listWatch;
+  final List<StreamSubscription<List<TripSummary>>> additionalWatches = [];
+  int watchGeneration = 0;
+  int pageWatchGeneration = 0;
+  bool visible = false;
+  bool foreground = true;
+  late TripListFilter filter = _filterFromRoute(widget.routeFilter);
+
+  TripListFilter _filterFromRoute(String? value) => switch (value) {
+    'upcoming' => TripListFilter.upcoming,
+    'completed' => TripListFilter.completed,
+    _ => TripListFilter.all,
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    foreground =
+        WidgetsBinding.instance.lifecycleState == null ||
+        WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed;
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    visible =
+        TripsVisibility.of(context) &&
+        (ModalRoute.of(context)?.isCurrent ?? true);
+    updateWatch();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    foreground = state == AppLifecycleState.resumed;
+    updateWatch();
+  }
+
+  void stopWatch() {
+    watchGeneration++;
+    unawaited(listWatch?.cancel());
+    listWatch = null;
+    clearAdditionalWatches();
+  }
+
+  void clearAdditionalWatches() {
+    pageWatchGeneration++;
+    for (final watch in additionalWatches) {
+      unawaited(watch.cancel());
+    }
+    additionalWatches.clear();
+  }
+
+  void watchAdditionalPage(Object cursor, List<TripSummary> expected) {
+    final repo = widget.repo;
+    if (!visible || !foreground || repo is! TripListWatchRepository) return;
+    String fingerprint(List<TripSummary> trips) => trips
+        .map(
+          (trip) =>
+              '${trip.id}:${trip.data['revision']}:${trip.data['planRevision']}',
+        )
+        .join('|');
+    final expectedFingerprint = fingerprint(expected);
+    final generation = watchGeneration;
+    final pageGeneration = pageWatchGeneration;
+    final watch = (repo as TripListWatchRepository)
+        .watchTripListPage(cursor)
+        .listen(
+          (items) {
+            if (mounted &&
+                generation == watchGeneration &&
+                pageGeneration == pageWatchGeneration &&
+                fingerprint(items) != expectedFingerprint) {
+              refresh();
+            }
+          },
+          onError: (Object _) {
+            if (mounted &&
+                generation == watchGeneration &&
+                pageGeneration == pageWatchGeneration) {
+              refresh();
+            }
+          },
+        );
+    additionalWatches.add(watch);
+  }
+
+  void updateWatch() {
+    final repo = widget.repo;
+    if (!visible || !foreground || repo is! TripListWatchRepository) {
+      stopWatch();
+      return;
+    }
+    if (listWatch != null) return;
+    final generation = ++watchGeneration;
+    listWatch = (repo as TripListWatchRepository).watchTripListChanges().listen(
+      (_) {
+        if (mounted && generation == watchGeneration) refresh();
+      },
+      onError: (Object _) {
+        if (mounted && generation == watchGeneration) refresh();
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    stopWatch();
+    super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(covariant TripsScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.repo, widget.repo)) {
+      stopWatch();
+      loadingMore = false;
+      page = widget.repo.list();
+      updateWatch();
+    }
+    if (oldWidget.routeFilter != widget.routeFilter) {
+      filter = _filterFromRoute(widget.routeFilter);
+    }
+  }
+
   void refresh() => setState(() {
+    clearAdditionalWatches();
     loadingMore = false;
     page = widget.repo.list();
   });
 
   Future<void> more(TripPage previous) async {
+    if (loadingMore || previous.next == null) return;
     final current = page;
     setState(() => loadingMore = true);
     try {
@@ -57,13 +197,16 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
           );
           loadingMore = false;
         });
+        watchAdditionalPage(previous.next!, result.trips);
       }
     } catch (_) {
       if (mounted && identical(current, page)) {
         setState(() => loadingMore = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Could not load more trips. Try again.'),
+          SnackBar(
+            content: Text(
+              afterglowText(context, 'Could not load more trips. Try again.'),
+            ),
           ),
         );
       }
@@ -74,10 +217,13 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   Widget build(BuildContext context) {
     ref.listen(tripRefreshProvider, (_, _) => refresh());
     final pending = ref.watch(pendingTripProvider);
-    final offline = ref.watch(preparedAccessProvider)?.offline == true;
+    final prepared = ref.watch(preparedAccessProvider);
+    final offline = prepared?.offline == true;
     final localPwa = ref.watch(localPwaProvider);
     final localWorkspace = ref.watch(localWorkspaceProvider);
     final sharing = ref.watch(sharingProvider);
+    final journal = ref.watch(operationJournalProvider);
+    final now = ref.watch(travelClockProvider)();
     return PageFrame(
       children: [
         Wrap(
@@ -86,7 +232,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             Text(
-              offline ? 'Prepared trips' : 'Trips',
+              afterglowText(context, offline ? 'Prepared trips' : 'Trips'),
               key: const ValueKey('page-Trips'),
               style: Theme.of(context).textTheme.displaySmall,
             ),
@@ -95,18 +241,64 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                 onPressed: () => openTripCreation(context, widget.repo),
                 icon: const Icon(Icons.add),
                 label: Text(
-                  pending == null ? 'New trip' : 'Review pending creation',
+                  afterglowText(
+                    context,
+                    pending == null ? 'New trip' : 'Review pending creation',
+                  ),
                 ),
+              ),
+            if (afterglowEnabled && prepared != null)
+              OutlinedButton.icon(
+                onPressed: () => context.go('/trips/offline'),
+                icon: const Icon(Icons.download_outlined),
+                label: Text(afterglowText(context, 'Offline and downloads')),
               ),
             IconButton(
               onPressed: refresh,
-              tooltip: 'Refresh Trips',
+              tooltip: afterglowText(context, 'Refresh Trips'),
               icon: const Icon(Icons.refresh),
             ),
           ],
         ),
         const SizedBox(height: 18),
-        if (sharing != null)
+        if (afterglowEnabled && !offline && journal != null)
+          TripCreationRecovery(key: ObjectKey(journal), load: journal.recent),
+        if (afterglowEnabled && !offline) ...[
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final option in TripListFilter.values)
+                ChoiceChip(
+                  label: Text(
+                    afterglowText(context, switch (option) {
+                      TripListFilter.all => 'All trips',
+                      TripListFilter.upcoming => 'Upcoming',
+                      TripListFilter.completed =>
+                        afterglowVietnamese(context)
+                            ? 'Completed trips'
+                            : 'Completed',
+                    }),
+                  ),
+                  selected: filter == option,
+                  onSelected: (_) => context.go(
+                    option == TripListFilter.all
+                        ? '/trips'
+                        : '/trips?filter=${option.name}',
+                  ),
+                ),
+              if (sharing != null)
+                ActionChip(
+                  label: Text(afterglowText(context, 'Shared with me')),
+                  onPressed: () => context.go('/trips/shared'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          if (filter == TripListFilter.completed)
+            Text(afterglowText(context, 'Trips you have closed.')),
+        ],
+        if (sharing != null && !afterglowEnabled)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Row(
@@ -128,48 +320,104 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
         loadContent(
           page,
           refresh,
-          (value) => value.trips.isEmpty
+          (value) => value.trips.isEmpty && value.next == null
               ? StatePanel(
-                  offline ? 'No prepared trips' : 'No trips yet',
-                  message: offline
-                      ? 'Sign in online to prepare a trip.'
-                      : 'Start a blank trip or use a guide from Explore.',
+                  afterglowText(
+                    context,
+                    offline ? 'No prepared trips' : 'No trips yet',
+                  ),
+                  message: afterglowText(
+                    context,
+                    offline
+                        ? 'Sign in online to prepare a trip.'
+                        : 'Start a blank trip or use a guide from Explore.',
+                  ),
                 )
               : Column(
                   children: [
-                    for (final trip in value.trips)
-                      Card(
-                        margin: const EdgeInsets.only(bottom: Editorial.small),
-                        color: Editorial.white,
-                        elevation: 0,
-                        clipBehavior: Clip.antiAlias,
-                        shape: RoundedRectangleBorder(
-                          side: const BorderSide(color: Editorial.line),
-                          borderRadius: BorderRadius.circular(Editorial.radius),
-                        ),
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: Editorial.medium,
-                            vertical: Editorial.small,
+                    if (value.trips.isEmpty ||
+                        !value.trips.any(
+                          (trip) =>
+                              !afterglowEnabled ||
+                              offline ||
+                              matchesTripFilter(trip, filter, now),
+                        ))
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 24),
+                        child: Text(
+                          afterglowText(
+                            context,
+                            value.next == null ? 'No trips match this filter.' : 'No matching trips in this page. Load more to continue.',
                           ),
-                          leading: Icon(
-                            trip.closed
-                                ? Icons.lock_outline
-                                : Icons.luggage_outlined,
-                            color: Editorial.clay,
-                          ),
-                          title: Text(trip.title),
-                          subtitle: Text(
-                            '${trip.destination} · ${trip.startDay == null ? 'Undated' : dateLabel(context, civilDate(trip.startDay!))}${trip.closed ? ' · Closed' : ''}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => context.go('/trips/${trip.id}'),
                         ),
                       ),
+                    if (afterglowEnabled && !offline)
+                      filter == TripListFilter.all
+                          ? GroupedTripGallery(
+                              value.trips,
+                              now,
+                              repo: widget.repo,
+                            )
+                          : TripGallery(
+                              value.trips
+                                  .where(
+                                    (trip) =>
+                                        matchesTripFilter(trip, filter, now),
+                                  )
+                                  .toList(),
+                            )
+                    else
+                      for (final trip in value.trips.where(
+                        (trip) =>
+                            !afterglowEnabled ||
+                            offline ||
+                            matchesTripFilter(trip, filter, now),
+                      ))
+                        Card(
+                          margin: const EdgeInsets.only(
+                            bottom: Editorial.small,
+                          ),
+                          color: Theme.of(context).colorScheme.surface,
+                          elevation: 0,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            side: BorderSide(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .outlineVariant,
+                            ),
+                            borderRadius: BorderRadius.circular(
+                              Editorial.radius,
+                            ),
+                          ),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: Editorial.medium,
+                              vertical: Editorial.small,
+                            ),
+                            leading: Icon(
+                              trip.closed
+                                  ? Icons.lock_outline
+                                  : Icons.luggage_outlined,
+                              color: Theme.of(context).colorScheme.primary,
+                            ),
+                            title: Text(trip.title),
+                            subtitle: Text(
+                              '${trip.destination} · ${trip.startDay == null ? afterglowText(context, 'Undated') : dateLabel(context, civilDate(trip.startDay!))}${trip.closed ? ' · ${afterglowText(context, 'Closed')}' : ''}',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.go('/trips/${trip.id}'),
+                          ),
+                        ),
                     if (value.next != null)
                       TextButton(
                         onPressed: loadingMore ? null : () => more(value),
-                        child: Text(loadingMore ? 'Loading…' : 'More trips'),
+                        child: Text(
+                          afterglowText(
+                            context,
+                            loadingMore ? 'Loading…' : 'More trips',
+                          ),
+                        ),
                       ),
                   ],
                 ),
@@ -180,10 +428,17 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
 }
 
 class TripDetail extends ConsumerStatefulWidget {
-  const TripDetail(this.repo, this.id, {this.initialDay = 0, super.key});
+  const TripDetail(
+    this.repo,
+    this.id, {
+    this.initialDay = 0,
+    this.settingsMode = false,
+    super.key,
+  });
   final TripRepository? repo;
   final String id;
   final int initialDay;
+  final bool settingsMode;
 
   @override
   ConsumerState<TripDetail> createState() => _TripDetailState();
@@ -194,6 +449,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
   late Future<TripPlan?> trip = widget.repo?.read(widget.id) ?? Future.value();
   final itinerary = GlobalKey();
   late int selected = widget.initialDay;
+  int noteEditorEpoch = 0;
   @override
   void initState() {
     super.initState();
@@ -216,15 +472,15 @@ class _TripDetailState extends ConsumerState<TripDetail>
       final leave = await showDialog<bool>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Discard this draft?'),
+          title: Text(afterglowText(context, 'Discard this draft?')),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog, false),
-              child: const Text('Keep editing'),
+              child: Text(afterglowText(context, 'Keep editing')),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(dialog, true),
-              child: const Text('Discard draft'),
+              child: Text(afterglowText(context, 'Discard draft')),
             ),
           ],
         ),
@@ -248,23 +504,54 @@ class _TripDetailState extends ConsumerState<TripDetail>
   }
 
   Future<void> lifecycle(TripSummary trip, {required bool remove}) async {
+    final scratch = ref.read(tripNotesScratchProvider)[widget.id];
+    if (scratch != null && scratch.isNotEmpty) {
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          title: const Text('Unapplied note draft'),
+          content: const Text(
+            'Apply or discard the note draft before closing or deleting this trip.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialog),
+              child: const Text('OK'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text(remove ? 'Delete this trip?' : 'Close this trip?'),
+        title: Text(
+          afterglowText(
+            context,
+            remove ? 'Delete this trip?' : 'Close this trip?',
+          ),
+        ),
         content: Text(
-          remove
-              ? 'Online access ends as soon as deletion is accepted. Check cleanup progress in Privacy & Data.'
-              : 'The trip will remain in your list for read-only reference.',
+          afterglowText(
+            context,
+            remove
+                ? 'Online access ends as soon as deletion is accepted. Check cleanup progress in Privacy & Data.'
+                : ref.read(localPwaProvider)
+                ? 'The trip stays in your list for read-only reference.'
+                : 'The trip stays in your list for read-only reference. Viewers will lose access.',
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+            child: Text(afterglowText(context, 'Cancel')),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: Text(remove ? 'Delete trip' : 'Close trip'),
+            child: Text(
+              afterglowText(context, remove ? 'Delete trip' : 'Close trip'),
+            ),
           ),
         ],
       ),
@@ -278,6 +565,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     );
     if (!mounted) return;
     if (result == true) {
+      ref.read(tripNotesScratchProvider.notifier).retain(widget.id, {});
       ref.read(tripRefreshProvider.notifier).changed();
       if (remove) {
         final prepared = ref.read(preparedAccessProvider);
@@ -298,6 +586,174 @@ class _TripDetailState extends ConsumerState<TripDetail>
     refresh();
   }
 
+  String workspacePath({bool settings = false}) => Uri(
+    path: '/trips/${Uri.encodeComponent(widget.id)}',
+    queryParameters: {
+      if (widget.initialDay != 0) 'day': '${widget.initialDay}',
+      if (settings) 'view': 'settings',
+    },
+  ).toString();
+
+  Widget settingsPage(
+    TripNoteRepository? notes,
+    ShareRepository? sharing,
+    bool fixture,
+  ) => PageFrame(
+    maxWidth: 1168,
+    children: [
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          onPressed: () => context.go(workspacePath()),
+          icon: const Icon(Icons.chevron_left),
+          label: const Text('Itinerary'),
+        ),
+      ),
+      loadContent(trip, refresh, (confirmed) {
+        if (confirmed == null) return const StatePanel('Trip unavailable');
+        final planning = ref.watch(tripEditsProvider) != null;
+        final canPlan =
+            planning && !confirmed.trip.closed && pending == null && !saving;
+        final plan = draft?.projection ?? confirmed;
+        final header = plan.trip;
+        final first = plan.dateAt(0);
+        final last = plan.dateAt(plan.days.length - 1);
+        final details = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'Trip information',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            ListTile(
+              leading: const Icon(Icons.edit_outlined),
+              title: const Text('Trip name'),
+              subtitle: Text(header.title),
+              trailing: canPlan ? const Icon(Icons.chevron_right) : null,
+              onTap: canPlan
+                  ? () => tripAction(_TripAction.edit, confirmed)
+                  : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.place_outlined),
+              title: const Text('Destination'),
+              subtitle: Text(header.destination),
+            ),
+            ListTile(
+              leading: const Icon(Icons.calendar_today_outlined),
+              title: const Text('Dates'),
+              subtitle: Text(
+                first == null
+                    ? 'Undated trip'
+                    : first == last
+                    ? dateLabel(context, first)
+                    : '${dateLabel(context, first)} – ${dateLabel(context, last!)}',
+              ),
+              trailing: canPlan ? const Icon(Icons.chevron_right) : null,
+              onTap: canPlan ? () => showSchedule(confirmed) : null,
+            ),
+            ListTile(
+              leading: const Icon(Icons.schedule),
+              title: const Text('Time zone'),
+              subtitle: Text(header.zone),
+              trailing: canPlan ? const Icon(Icons.chevron_right) : null,
+              onTap: canPlan ? () => showSchedule(confirmed) : null,
+            ),
+            const SizedBox(height: 24),
+            Text(
+              'Manage trip',
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+            if (sharing != null && fixture && draft == null && pending == null)
+              ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: const Text('Sharing and access'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () =>
+                    openShareAccess(context, sharing, confirmed.trip.id),
+              ),
+            if (widget.repo != null &&
+                !header.closed &&
+                draft == null &&
+                pending == null &&
+                !saving)
+              ListTile(
+                leading: const Icon(Icons.archive_outlined),
+                title: const Text('Close trip'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => lifecycle(confirmed.trip, remove: false),
+              ),
+          ],
+        );
+        final notePanel = notes == null
+            ? const StatePanel('Trip notes unavailable')
+            : _TripNotesEditor(
+                key: ValueKey((confirmed.trip.revision, noteEditorEpoch)),
+                read: () =>
+                    notes.readPrivateNotes(draft?.base.trip ?? confirmed.trip),
+                plan: plan,
+                initialItemId: null,
+                changes: draft?.changes ?? const [],
+                editable: canPlan,
+                scratch:
+                    ref.read(tripNotesScratchProvider)[widget.id] ?? const {},
+                onScratchChanged: (value) => ref
+                    .read(tripNotesScratchProvider.notifier)
+                    .retain(widget.id, value),
+                onApply: (commands) {
+                  for (final command in commands) {
+                    stage(confirmed, command);
+                  }
+                  setState(() {
+                    ref
+                        .read(tripNotesScratchProvider.notifier)
+                        .retain(widget.id, {});
+                    noteEditorEpoch++;
+                  });
+                },
+                onCancel: () => setState(() {
+                  ref
+                      .read(tripNotesScratchProvider.notifier)
+                      .retain(widget.id, {});
+                  noteEditorEpoch++;
+                }),
+              );
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Trip notes & settings',
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            const SizedBox(height: 4),
+            Text('${header.title} · ${header.destination}'),
+            const SizedBox(height: 20),
+            if (planning) editStatus(confirmed),
+            const SizedBox(height: 20),
+            LayoutBuilder(
+              builder: (_, constraints) {
+                if (constraints.maxWidth < 700) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [notePanel, const SizedBox(height: 32), details],
+                  );
+                }
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(child: notePanel),
+                    const SizedBox(width: 32),
+                    Expanded(child: details),
+                  ],
+                );
+              },
+            ),
+          ],
+        );
+      }),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final prepared = ref.watch(preparedAccessProvider);
@@ -308,6 +764,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final localWorkspace = ref.watch(localWorkspaceProvider);
     final fixtureWeb = kIsWeb && runtime?.fixture == true && !offline;
     final editorialWorkspace = localWorkspace || fixtureWeb;
+    final referenceLayout =
+        afterglowEnabled && MediaQuery.sizeOf(context).width >= 1024;
+    final coverHeading = editorialWorkspace && !referenceLayout;
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
@@ -318,15 +777,22 @@ class _TripDetailState extends ConsumerState<TripDetail>
     if (offline || localWorkspace) {
       ref.listen(tripRefreshProvider, (_, _) => refresh());
     }
+    if (afterglowEnabled && widget.settingsMode && !offline) {
+      return settingsPage(notes, sharing, fixture);
+    }
     return PageFrame(
-      maxWidth: fixtureWeb ? 1540 : 1400,
+      maxWidth: referenceLayout
+          ? 1168
+          : fixtureWeb
+          ? 1540
+          : 1400,
       children: [
         Align(
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: leaveWorkspace,
             icon: const Icon(Icons.arrow_back),
-            label: const Text('All trips'),
+            label: Text(afterglowText(context, 'All trips')),
           ),
         ),
         if (widget.repo case final FirestoreTrips repo)
@@ -343,7 +809,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
             ),
           ),
         loadContent(trip, refresh, (confirmed) {
-          if (confirmed == null) return const StatePanel('Trip unavailable');
+          if (confirmed == null) {
+            return StatePanel(afterglowText(context, 'Trip unavailable'));
+          }
           final planning = ref.watch(tripEditsProvider) != null;
           final titleOnly =
               localPwa && !localWorkspace ||
@@ -360,13 +828,16 @@ class _TripDetailState extends ConsumerState<TripDetail>
               : plan.days.length - 1;
           final day = active < 0 ? null : plan.days[active] as Map;
           final dayNumber = 'Day ${active + 1}';
+          final displayedDay = afterglowVietnamese(context)
+              ? 'Ngày ${active + 1}'
+              : dayNumber;
           final dayLabel = day?['label'] as String? ?? '';
           final agendaTitle = day == null
-              ? 'Unscheduled activities'
+              ? afterglowText(context, 'Unscheduled activities')
               : dayLabel.isEmpty ||
                     dayLabel.toLowerCase() == dayNumber.toLowerCase()
-              ? dayNumber
-              : '$dayNumber · $dayLabel';
+              ? displayedDay
+              : '$displayedDay · $dayLabel';
           final date = active < 0 ? null : plan.dateAt(active);
           final bucket = active < 0 ? unscheduledBucket : plan.dayId(active);
           final first = plan.dateAt(0);
@@ -395,7 +866,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     child: Text(
                       header.title,
                       style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: editorialWorkspace ? TripCover.foreground : null,
+                        color: coverHeading ? TripCover.foreground : null,
                       ),
                     ),
                   ),
@@ -405,10 +876,10 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       draft == null &&
                       pending == null)
                     IconButton(
-                      tooltip: 'Share trip',
+                      tooltip: afterglowText(context, 'Share trip'),
                       onPressed: () =>
                           openShareAccess(context, sharing, confirmed.trip.id),
-                      color: editorialWorkspace ? TripCover.foreground : null,
+                      color: coverHeading ? TripCover.foreground : null,
                       icon: const Icon(Icons.share_outlined),
                     ),
                   if (!offline &&
@@ -418,36 +889,39 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       (canPlan ||
                           draft == null &&
                               (!header.closed || fixture && !localPwa)))
-                    PopupMenuButton<_TripAction>(
-                      tooltip: 'Trip actions',
-                      iconColor: editorialWorkspace
-                          ? TripCover.foreground
-                          : null,
+                    _EscapePopupMenu<_TripAction>(
+                      tooltip: afterglowText(context, 'Trip actions'),
+                      iconColor: coverHeading ? TripCover.foreground : null,
                       onSelected: (action) => tripAction(action, confirmed),
                       itemBuilder: (_) => [
                         if (canPlan)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: _TripAction.edit,
-                            child: Text('Edit trip details'),
+                            child: Text(
+                              afterglowText(context, 'Edit trip details'),
+                            ),
                           ),
                         if (canPlan && draft == null)
                           PopupMenuItem(
                             value: _TripAction.duplicate,
                             child: Text(
-                              ref.read(_pendingCopies).containsKey(widget.id)
-                                  ? 'Check copy request'
-                                  : 'Duplicate trip',
+                              afterglowText(
+                                context,
+                                ref.read(_pendingCopies).containsKey(widget.id)
+                                    ? 'Check copy request'
+                                    : 'Duplicate trip',
+                              ),
                             ),
                           ),
                         if (draft == null && !header.closed)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: _TripAction.close,
-                            child: Text('Close trip'),
+                            child: Text(afterglowText(context, 'Close trip')),
                           ),
                         if (draft == null && fixture && !localPwa)
-                          const PopupMenuItem(
+                          PopupMenuItem(
                             value: _TripAction.delete,
-                            child: Text('Delete trip'),
+                            child: Text(afterglowText(context, 'Delete trip')),
                           ),
                       ],
                     ),
@@ -461,32 +935,32 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   _TripDatum(
                     Icons.place_outlined,
                     header.destination,
-                    cover: editorialWorkspace,
+                    cover: coverHeading,
                   ),
                   _TripDatum(
                     Icons.calendar_today_outlined,
                     first == null
-                        ? 'Undated trip'
+                        ? afterglowText(context, 'Undated trip')
                         : first == last
                         ? dateLabel(context, first)
                         : '${dateLabel(context, first)} – ${dateLabel(context, last!)}',
-                    cover: editorialWorkspace,
+                    cover: coverHeading,
                   ),
-                  _TripDatum(
-                    Icons.schedule,
-                    header.zone,
-                    cover: editorialWorkspace,
-                  ),
+                  _TripDatum(Icons.schedule, header.zone, cover: coverHeading),
                   _TripDatum(
                     header.closed ? Icons.lock_outline : Icons.person_outline,
-                    header.closed
-                        ? 'Closed · private'
-                        : localPwa
-                        ? 'On this device'
-                        : 'Private trip',
-                    cover: editorialWorkspace,
+                    afterglowText(
+                      context,
+                      header.closed
+                          ? 'Closed · private'
+                          : localPwa
+                          ? 'On this device'
+                          : 'Private trip',
+                    ),
+                    cover: coverHeading,
                   ),
-                  if (editorialWorkspace) _TripProgress(confirmed),
+                  if (editorialWorkspace)
+                    _TripProgress(confirmed, cover: coverHeading),
                 ],
               ),
             ],
@@ -494,7 +968,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
           final workspace = Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              if (editorialWorkspace)
+              if (coverHeading)
                 TripCover(
                   imageAsset: header.data['destinationId'] == 'singapore'
                       ? 'assets/trips/singapore-cover.jpg'
@@ -517,7 +991,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
                   children: [
                     SelectableText(
                       source['attribution'] as String? ?? '',
-                      style: const TextStyle(color: Editorial.quiet),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -541,17 +1017,21 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       OutlinedButton.icon(
                         onPressed: () => showSchedule(confirmed),
                         icon: const Icon(Icons.edit_calendar_outlined),
-                        label: const Text('Change dates and timezone'),
+                        label: Text(
+                          afterglowText(context, 'Change dates and timezone'),
+                        ),
                       ),
                     if (notes != null)
                       OutlinedButton.icon(
-                        onPressed: () => showPrivateNotes(
-                          confirmed,
-                          notes,
-                          editable: canPlan,
-                        ),
+                        onPressed: () => referenceLayout
+                            ? context.go(workspacePath(settings: true))
+                            : showPrivateNotes(
+                                confirmed,
+                                notes,
+                                editable: canPlan,
+                              ),
                         icon: const Icon(Icons.notes_outlined),
-                        label: const Text('Notes'),
+                        label: Text(afterglowText(context, 'Notes')),
                       ),
                     if (!offline &&
                         draft == null &&
@@ -561,7 +1041,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         widget.repo != null)
                       TextButton.icon(
                         icon: const Icon(Icons.edit_note),
-                        label: const Text('Create travel story'),
+                        label: Text(
+                          afterglowText(context, 'Create travel story'),
+                        ),
                         onPressed: () async {
                           final result = await composePost(
                             context,
@@ -597,7 +1079,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         onPressed: () => ref
                             .read(requestedPlaceProvider.notifier)
                             .select(null),
-                        child: const Text('Dismiss place'),
+                        child: Text(afterglowText(context, 'Dismiss place')),
                       ),
                     ],
                   ),
@@ -605,32 +1087,41 @@ class _TripDetailState extends ConsumerState<TripDetail>
               const Divider(height: 24),
               LayoutBuilder(
                 builder: (_, size) {
-                  final sideDays = editorialWorkspace && size.maxWidth >= 898;
+                  final sideDays =
+                      editorialWorkspace &&
+                      !referenceLayout &&
+                      size.maxWidth >= 898;
                   final dayActions = <Widget>[
                     for (final (index, _) in plan.days.indexed)
                       if (sideDays)
                         _TripDayButton(
-                          label: 'Day ${index + 1}',
+                          label: afterglowVietnamese(context)
+                              ? 'Ngày ${index + 1}'
+                              : 'Day ${index + 1}',
                           date: plan.dateAt(index),
                           selected: active == index,
                           onSelect: () => choose(index),
                         )
                       else
                         ChoiceChip(
-                          label: Text('Day ${index + 1}'),
+                          label: Text(
+                            afterglowVietnamese(context)
+                                ? 'Ngày ${index + 1}'
+                                : 'Day ${index + 1}',
+                          ),
                           selected: active == index,
                           onSelected: (_) => choose(index),
                         ),
                     if ((planning && !titleOnly) || plan.unscheduled.isNotEmpty)
                       ChoiceChip(
-                        label: const Text('Unscheduled'),
+                        label: Text(afterglowText(context, 'Unscheduled')),
                         selected: active < 0,
                         onSelected: (_) => choose(-1),
                       ),
                     if (canPlan && plan.days.length < 7)
                       TextButton.icon(
                         icon: const Icon(Icons.add),
-                        label: const Text('Add day'),
+                        label: Text(afterglowText(context, 'Add day')),
                         onPressed: () {
                           stage(confirmed, {
                             'type': 'add-day',
@@ -645,11 +1136,13 @@ class _TripDetailState extends ConsumerState<TripDetail>
                     key: itinerary,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Itinerary',
-                        style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      const SizedBox(height: 10),
+                      if (!referenceLayout) ...[
+                        Text(
+                          afterglowText(context, 'Itinerary'),
+                          style: Theme.of(context).textTheme.headlineSmall,
+                        ),
+                        const SizedBox(height: 10),
+                      ],
                       if (!sideDays)
                         editorialWorkspace
                             ? SingleChildScrollView(
@@ -675,14 +1168,17 @@ class _TripDetailState extends ConsumerState<TripDetail>
                               active >= 0 &&
                               plan.days.length > 1) ...[
                             IconButton(
-                              tooltip: 'Previous trip day',
+                              tooltip: afterglowText(
+                                context,
+                                'Previous trip day',
+                              ),
                               icon: const Icon(Icons.chevron_left),
                               onPressed: active == 0
                                   ? null
                                   : () => choose(active - 1),
                             ),
                             IconButton(
-                              tooltip: 'Next trip day',
+                              tooltip: afterglowText(context, 'Next trip day'),
                               icon: const Icon(Icons.chevron_right),
                               onPressed: active + 1 == plan.days.length
                                   ? null
@@ -695,7 +1191,12 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       const SizedBox(height: 8),
                       if (offline) ...[
                         if (stops.isEmpty)
-                          const Text('No planned activities for this day.'),
+                          Text(
+                            afterglowText(
+                              context,
+                              'No planned activities for this day.',
+                            ),
+                          ),
                         for (final item in travelActivities(
                           plan,
                           active < 0 ? null : active,
@@ -735,7 +1236,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
                             FilledButton.icon(
                               onPressed: () => showItem(confirmed, bucket),
                               icon: const Icon(Icons.add),
-                              label: const Text('Add activity'),
+                              label: Text(
+                                afterglowText(context, 'Add activity'),
+                              ),
                             ),
                             if (active >= 0 && plan.days.length > 1)
                               TextButton(
@@ -744,7 +1247,9 @@ class _TripDetailState extends ConsumerState<TripDetail>
                                   bucket,
                                   stops.isNotEmpty,
                                 ),
-                                child: const Text('Remove day'),
+                                child: Text(
+                                  afterglowText(context, 'Remove day'),
+                                ),
                               ),
                           ],
                         ),
@@ -752,25 +1257,41 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       if (planning && !titleOnly) ...[
                         const Divider(height: 24),
                         Text(
-                          draft == null
-                              ? 'Timing review'
-                              : 'Timing review · confirmed itinerary',
+                          afterglowText(
+                            context,
+                            draft == null
+                                ? 'Timing review'
+                                : 'Timing review · confirmed itinerary',
+                          ),
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         if (draft?.anchorsPending == true)
-                          const Text(
-                            'Fixed commitments will be checked against the new dates when you save.',
+                          Text(
+                            afterglowText(
+                              context,
+                              'Fixed commitments will be checked against the new dates when you save.',
+                            ),
                           ),
                         if (review.conflicts.isEmpty && review.checked >= 2)
-                          const Text('No overlaps among known intervals.'),
+                          Text(
+                            afterglowText(
+                              context,
+                              'No overlaps among known intervals.',
+                            ),
+                          ),
                         if (review.checked < 2)
-                          const Text(
-                            'Fewer than two known intervals to compare.',
+                          Text(
+                            afterglowText(
+                              context,
+                              'Fewer than two known intervals to compare.',
+                            ),
                           ),
                         for (final conflict in review.conflicts) Text(conflict),
                         if (review.unknown != 0)
                           Text(
-                            review.unknown == 1
+                            afterglowVietnamese(context)
+                                ? '${review.unknown} hoạt động chưa xác định được giờ hoặc thời lượng.'
+                                : review.unknown == 1
                                 ? '1 activity has unresolved time or duration.'
                                 : '${review.unknown} activities have unresolved time or duration.',
                           ),
@@ -813,7 +1334,11 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         Expanded(child: agenda),
                         const SizedBox(width: 28),
                         SizedBox(
-                          width: editorialWorkspace ? 268 : 330,
+                          width: referenceLayout
+                              ? 352
+                              : editorialWorkspace
+                              ? 268
+                              : 330,
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -853,6 +1378,16 @@ class _TripDetailState extends ConsumerState<TripDetail>
             ],
           );
           if (!fixtureWeb || discovery is! FirestoreDiscovery) return workspace;
+          if (referenceLayout) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                workspace,
+                const SizedBox(height: 32),
+                _WorkspaceStories(discovery),
+              ],
+            );
+          }
           return LayoutBuilder(
             builder: (_, constraints) {
               if (constraints.maxWidth < 1160) return workspace;
@@ -883,7 +1418,9 @@ class _TripDatum extends StatelessWidget {
     children: [
       Icon(
         icon,
-        color: cover ? TripCover.foreground : Editorial.quiet,
+        color: cover
+            ? TripCover.foreground
+            : Theme.of(context).colorScheme.onSurfaceVariant,
         size: 17,
       ),
       const SizedBox(width: 6),

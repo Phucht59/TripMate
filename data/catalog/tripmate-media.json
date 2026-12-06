@@ -1,0 +1,36 @@
+{
+  "media": {
+    "bay": ["Marina Bay, Singapore (P1110047).jpg", "Matti Blume", "CC BY-SA 4.0", 960],
+    "gallery": ["National Gallery looking side-on from Padang.jpg", "Orderinchaos", "CC BY-SA 4.0", 960],
+    "gallery-evening": ["Former City Hall, National Gallery Singapore, October 2025.jpg", "GoAheadFan95", "CC BY-SA 4.0", 960],
+    "gardens": ["Supertree Grove, Singapore (54147550238).jpg", "Mustang Joe", "CC0 1.0", 960],
+    "grove": ["Supertree Grove, Gardens by the Bay, Singapore1.jpg", "Mustang Joe", "CC0 1.0", 960],
+    "chinatown": ["Pagoda Street Chinatown Singapore.jpg", "kallerna", "CC BY-SA 4.0", 960],
+    "kampong": ["Masjid Sultan Singapore.JPG", "Ypsilon from Finland", "CC0 1.0", 960],
+    "food": ["Food 天天海南雞飯, 麥士威熟食中心, 隨拍, 新加坡, Tian Tian Hainanese Chicken Rice, Maxwell Food Centre, Snapshot, Singapore (23591563750).jpg", "bryan...", "CC BY-SA 2.0", 960],
+    "artscience": ["ArtScience Museum, Marina Bay Sands, Singapore.jpg", "Basile Morin", "CC BY-SA 4.0", 960],
+    "lau-pa-sat": ["Lau Pa Sat, 2018 (04).jpg", "Bahnfrend", "CC BY-SA 4.0", 960],
+    "botanic": ["The Swan Lake Gazebo (44659892574).jpg", "Hugh Llewelyn", "CC BY-SA 2.0", 960],
+    "henderson": ["Henderson Waves, Singapore.jpg", "Schristia", "CC BY 2.0", 960]
+  },
+  "places": {
+    "stb-1016": ["gardens", "grove"],
+    "stb-1001": ["gallery", "gallery-evening"],
+    "stb-1002": ["kampong"],
+    "stb-1027": ["artscience"],
+    "stb-1022": ["lau-pa-sat"],
+    "stb-988": ["botanic"],
+    "stb-1034": ["henderson"],
+    "stb-982": ["bay"]
+  },
+  "guideCovers": {
+    "singapore-river-and-bay": "bay",
+    "singapore-civic-district-arts": "gallery",
+    "singapore-chinatown-heritage": "chinatown",
+    "singapore-gardens-and-parks": "botanic",
+    "singapore-bay-outdoors": "grove",
+    "singapore-museums-and-design": "artscience",
+    "singapore-neighbourhood-landmarks": "kampong",
+    "singapore-green-and-coastal": "henderson"
+  }
+}

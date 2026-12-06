@@ -25,6 +25,7 @@ enum DownloadIssue {
   tooLarge,
   limit,
   deviceLocked,
+  passphrase,
   connection,
 }
 
@@ -44,6 +45,8 @@ class DownloadFailure implements Exception {
     DownloadIssue.tooLarge => 'This trip exceeds the download size limit.',
     DownloadIssue.limit => 'Remove a download before preparing another trip.',
     DownloadIssue.deviceLocked => 'Confirm the device screen lock to continue.',
+    DownloadIssue.passphrase =>
+      'Enter the offline passphrase to open these downloads.',
     DownloadIssue.connection =>
       'Could not check the current trip. Try again when connected.',
   };

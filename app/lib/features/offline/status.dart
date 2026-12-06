@@ -1,22 +1,57 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../app/design.dart';
+import '../../app/afterglow.dart';
+
 import '../../app/runtime.dart';
 import '../discovery/repository.dart';
+import '../sharing/repository.dart';
 import '../trips/creation.dart';
 import 'authority.dart';
 import 'package.dart';
+import 'passphrase.dart';
 import 'service.dart';
+import 'shared_authority.dart';
+import 'shared_package.dart';
 
 final preparedAccessProvider = Provider<PreparedAccess?>((ref) => null);
 
+Future<bool> confirmPreparedRemoval(BuildContext context) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove this download?'),
+        content: const Text('The trip stays in your online Trips list.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove download'),
+          ),
+        ],
+      ),
+    ) ==
+    true;
+
 class PreparedAccess {
-  const PreparedAccess(this.downloads, this.principal, {this.authority});
+  const PreparedAccess(
+    this.downloads,
+    this.principal, {
+    this.authority,
+    this.sharedAuthority,
+  });
   final PreparedDownloads downloads;
   final String principal;
   final PreparedAuthority? authority;
+  final SharedPreparedAuthority? sharedAuthority;
   bool get offline => authority == null;
+
+  PreparedSharedPackage? savedShared(String id) =>
+      downloads.shared(principal, id);
 
   PreparedPackage? saved(String id) {
     final session = downloads.unlocked;
@@ -34,6 +69,140 @@ class PreparedAccess {
 
   Future<TargetResult> resolve(String tripId, ContentRef ref) async =>
       saved(tripId)?.place(ref) ?? const TargetResult(TargetStatus.unavailable);
+}
+
+class SharedOfflineStatus extends ConsumerStatefulWidget {
+  const SharedOfflineStatus(this.view, {super.key});
+  final SharedView view;
+
+  @override
+  ConsumerState<SharedOfflineStatus> createState() =>
+      _SharedOfflineStatusState();
+}
+
+class _SharedOfflineStatusState extends ConsumerState<SharedOfflineStatus> {
+  PreparedAccess? previous;
+  String? previousId;
+  Future<DownloadState>? request;
+  bool busy = false;
+  String? notice;
+
+  Future<void> run(
+    PreparedAccess access,
+    Future<void> Function() action,
+  ) async {
+    setState(() {
+      busy = true;
+      notice = null;
+    });
+    try {
+      await action();
+    } on DownloadFailure catch (failure) {
+      notice = failure.message;
+    } catch (_) {
+      notice = 'Download could not be updated. Try again.';
+    } finally {
+      if (mounted && identical(ref.read(preparedAccessProvider), access)) {
+        setState(() {
+          busy = false;
+          request = access.downloads.status(access.principal, widget.view.id);
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final access = ref.watch(preparedAccessProvider);
+    final authority = access?.sharedAuthority;
+    if (access == null || authority == null) return const SizedBox.shrink();
+    if (!identical(previous, access) || previousId != widget.view.id) {
+      previous = access;
+      previousId = widget.view.id;
+      request = access.downloads.status(access.principal, widget.view.id);
+      notice = null;
+    }
+    return FutureBuilder<DownloadState>(
+      future: request,
+      builder: (context, snapshot) {
+        final state = snapshot.data;
+        final allowed = widget.view.data['offlineAllowed'] == true;
+        final saved = access.savedShared(widget.view.id);
+        final label = state == null
+            ? 'Checking download…'
+            : switch (state) {
+                DownloadState.absent =>
+                  allowed
+                      ? 'Offline download not prepared'
+                      : 'Offline download unavailable for this content',
+                DownloadState.ready => 'Available offline',
+                DownloadState.stale => 'Older offline revision',
+                DownloadState.locked =>
+                  'Download locked · Verify on this device',
+                DownloadState.invalid => 'Offline download invalid',
+                DownloadState.restricted => 'Offline download restricted',
+              };
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(busy ? 'Checking shared download…' : label),
+            ),
+            if (notice != null) Text(notice!),
+            Wrap(
+              spacing: 8,
+              children: [
+                if (allowed && state != null)
+                  TextButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => run(access, () async {
+                            await access.downloads.prepareShared(
+                              authority,
+                              widget.view.id,
+                              prompt: kIsWeb
+                                  ? ({required initial}) =>
+                                        openPreparedPassphrase(
+                                          context,
+                                          initial: initial,
+                                        )
+                                  : null,
+                            );
+                          }),
+                    icon: const Icon(Icons.download_outlined),
+                    label: Text(
+                      saved == null
+                          ? 'Prepare shared trip offline'
+                          : 'Refresh shared download',
+                    ),
+                  ),
+                if (state != null && state != DownloadState.absent)
+                  TextButton(
+                    onPressed: busy
+                        ? null
+                        : () async {
+                            if (!await confirmPreparedRemoval(context) ||
+                                !context.mounted) {
+                              return;
+                            }
+                            await run(
+                              access,
+                              () => access.downloads.remove(
+                                access.principal,
+                                widget.view.id,
+                              ),
+                            );
+                          },
+                    child: const Text('Remove download'),
+                  ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class OfflineTripStatus extends ConsumerStatefulWidget {
@@ -88,24 +257,7 @@ class _OfflineTripStatusState extends ConsumerState<OfflineTripStatus> {
   }
 
   Future<void> remove(PreparedAccess access) async {
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Remove this download?'),
-        content: const Text('The trip stays in your online Trips list.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove download'),
-          ),
-        ],
-      ),
-    );
-    if (proceed != true || !mounted) return;
+    if (!await confirmPreparedRemoval(context) || !mounted) return;
     await run(access, 'Removing download…', () async {
       await access.downloads.remove(access.principal, widget.tripId);
       return 'Download removed from this device.';
@@ -156,8 +308,10 @@ class _OfflineTripStatusState extends ConsumerState<OfflineTripStatus> {
             ),
             if (package != null && time != null)
               Text(
-                'Saved ${format.formatFullDate(time)} · ${format.formatTimeOfDay(TimeOfDay.fromDateTime(time))} · revision ${package.revision}',
-                style: const TextStyle(color: Editorial.quiet),
+                'Saved ${AfterglowDates.format(context, time, length: AfterglowDateLength.full)} · ${format.formatTimeOfDay(TimeOfDay.fromDateTime(time))} · revision ${package.revision}',
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             if (notice != null) Text(notice!),
             if (working == null)
@@ -174,6 +328,13 @@ class _OfflineTripStatusState extends ConsumerState<OfflineTripStatus> {
                           await access.downloads.prepare(
                             authority,
                             widget.tripId,
+                            prompt: kIsWeb
+                                ? ({required initial}) =>
+                                      openPreparedPassphrase(
+                                        context,
+                                        initial: initial,
+                                      )
+                                : null,
                           );
                           return null;
                         },
@@ -189,6 +350,12 @@ class _OfflineTripStatusState extends ConsumerState<OfflineTripStatus> {
                       onPressed: () => run(access, 'Verifying download…', () async {
                         await access.downloads.unlock(
                           expectedPrincipal: access.principal,
+                          prompt: kIsWeb
+                              ? ({required initial}) => openPreparedPassphrase(
+                                  context,
+                                  initial: initial,
+                                )
+                              : null,
                         );
                         return await access.downloads.reconcile(
                               access.authority!,

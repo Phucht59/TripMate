@@ -73,7 +73,7 @@ class _TripDetailsEditorState extends State<_TripDetailsEditor> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Edit trip details',
+          afterglowText(context, 'Edit trip details'),
           style: Theme.of(context).textTheme.headlineSmall,
         ),
         const SizedBox(height: Editorial.medium),
@@ -81,8 +81,13 @@ class _TripDetailsEditorState extends State<_TripDetailsEditor> {
           controller: title,
           maxLength: 120,
           textInputAction: TextInputAction.next,
-          decoration: const InputDecoration(labelText: 'Trip name'),
-          validator: _checkTripTitle,
+          decoration: InputDecoration(
+            labelText: afterglowText(context, 'Trip name'),
+          ),
+          validator: (value) {
+            final error = _checkTripTitle(value);
+            return error == null ? null : afterglowText(context, error);
+          },
         ),
         const SizedBox(height: Editorial.small),
         TextFormField(
@@ -90,12 +95,12 @@ class _TripDetailsEditorState extends State<_TripDetailsEditor> {
           maxLength: tripDescriptionLimit,
           minLines: 2,
           maxLines: 4,
-          decoration: const InputDecoration(
-            labelText: 'Description (optional)',
+          decoration: InputDecoration(
+            labelText: afterglowText(context, 'Description (optional)'),
           ),
           validator: (value) =>
               (value ?? '').trim().length > tripDescriptionLimit
-              ? 'Shorten the description.'
+              ? afterglowText(context, 'Shorten the description.')
               : null,
         ),
         const SizedBox(height: Editorial.medium),
@@ -117,11 +122,11 @@ class _TripDetailsEditorState extends State<_TripDetailsEditor> {
                   : details,
             });
           },
-          child: const Text('Apply to draft'),
+          child: Text(afterglowText(context, 'Apply to draft')),
         ),
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
+          child: Text(afterglowText(context, 'Cancel')),
         ),
       ],
     ),

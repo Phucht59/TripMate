@@ -1,4 +1,4 @@
-import { doc, runTransaction, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, runTransaction, serverTimestamp, timestampFromMillis } from './firestore-port.mjs';
 import { editDigest, EditRejected, fields, requireEdit, zones } from './plan-b06.mjs';
 import { checkPublishingEnvironment } from './publish-b09.mjs';
 import { admittedCatalog } from './catalog-mode.mjs';
@@ -27,6 +27,11 @@ export function safeViewerItinerary(meta, plan, catalog, destination, places) {
       !(meta.startDay === null || integer(meta.startDay, 18262, 47475)) ||
       !Array.isArray(plan.days) || plan.days.length < 1 || plan.days.length > 7 ||
       plan.days.some(day => !Array.isArray(day.stops) || day.stops.length > 24)) return null;
+  // Offline permission is intentionally narrower than permission to view.
+  // An older projection has no such assertion and must be treated as denied.
+  let offlineAllowed = catalog.synthetic === true &&
+    Array.isArray(catalog.sources?.[destination.sourceId]?.preparedDestinationFields) &&
+    catalog.sources[destination.sourceId].preparedDestinationFields.includes('name');
   // No user-authored strings, private IDs, or arbitrary catalog fields.
   const publicStops = (rows, scheduled) => rows.flatMap(row => {
     const place = places.get(row.placeId);
@@ -36,9 +41,12 @@ export function safeViewerItinerary(meta, plan, catalog, destination, places) {
         !categories.has(place.category) || !text(place.name, 160) ||
         !text(source?.attribution, 280) ||
         ![undefined, 'UNSCHEDULED', 'FLEXIBLE_LOCAL'].includes(row.mode)) return [];
+    const address = policy.address === true && text(place.address, 280) ? place.address : null;
+    if (!Array.isArray(source.preparedPlaceFields) || !source.preparedPlaceFields.includes('name') ||
+        (address !== null && !source.preparedPlaceFields.includes('address'))) offlineAllowed = false;
     return [{
       name: place.name,
-      address: policy.address === true && text(place.address, 280) ? place.address : null,
+      address,
       attribution: source.attribution,
       minute: scheduled && row.mode === 'FLEXIBLE_LOCAL' && integer(row.minute, 0, 1439)
         ? row.minute : null,
@@ -47,11 +55,12 @@ export function safeViewerItinerary(meta, plan, catalog, destination, places) {
   const unscheduled = plan.unscheduled ?? [];
   if (!Array.isArray(unscheduled) || unscheduled.length > 48 ||
       plan.days.reduce((count, day) => count + day.stops.length, unscheduled.length) > 96) return null;
+  const days = plan.days.map((day, index) => ({ordinal: index + 1, stops: publicStops(day.stops, true)}));
+  const projectedUnscheduled = publicStops(unscheduled, false);
   return {
     schema: 1, revision: meta.revision, releaseId: catalog.releaseId, policyDigest: catalog.digest,
     destination: destination.name, startDay: meta.startDay, zone: meta.zone,
-    days: plan.days.map((day, index) => ({ordinal: index + 1, stops: publicStops(day.stops, true)})),
-    unscheduled: publicStops(unscheduled, false),
+    days, unscheduled: projectedUnscheduled, offlineAllowed,
   };
 }
 
@@ -141,11 +150,11 @@ export async function processShare(db, reference, clock = Date.now) {
           entries: entries.map(entry => entry === previous ? revoked : entry)});
         transaction.set(doc(db, 'tripGrants', state.viewId, 'recipients', previous.uid), {
           role:'VIEW', state:'REVOKED', accessRevision:next,
-          expiresAt: previous.expires === null ? null : Timestamp.fromMillis(previous.expires),
+            expiresAt: previous.expires === null ? null : timestampFromMillis(db, previous.expires),
         });
         transaction.delete(doc(db, 'users', previous.uid, 'sharedTripIndex', state.viewId));
         transaction.set(doc(db, receiptPath), {kind, trip:tripId, accessRevision:next,
-          inputDigest:fingerprint, committedAt:serverTimestamp()});
+          inputDigest:fingerprint, committedAt:serverTimestamp(db)});
         finish('confirmed', {accessRevision:next});
         return;
       }
@@ -198,11 +207,11 @@ export async function processShare(db, reference, clock = Date.now) {
       transaction.set(doc(db, 'tripShareViews', viewId), projected);
       transaction.set(doc(db, 'tripGrants', viewId, 'recipients', binding.uid), {
         role:'VIEW', state:'ACTIVE', accessRevision:next,
-        expiresAt: expires === null ? null : Timestamp.fromMillis(expires),
+        expiresAt: expires === null ? null : timestampFromMillis(db, expires),
       });
       transaction.set(doc(db, 'users', binding.uid, 'sharedTripIndex', viewId), {schema:1});
       transaction.set(doc(db, receiptPath), {kind:previous ? 'regrant' : 'grant', trip:tripId,
-        accessRevision:next, inputDigest:fingerprint, committedAt:serverTimestamp()});
+        accessRevision:next, inputDigest:fingerprint, committedAt:serverTimestamp(db)});
       transaction.set(previewRef, {kind:'preview', status:'consumed', inputDigest:preview.inputDigest});
       finish('confirmed', {accessRevision:next});
     } catch (error) {

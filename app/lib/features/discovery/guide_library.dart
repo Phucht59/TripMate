@@ -17,7 +17,11 @@ class _GuideLibraryState extends ConsumerState<_GuideLibrary> {
   String? destination;
   bool mine = false;
 
-  void refresh() => setState(() => search = widget.repo.guidePosts());
+  void refresh() {
+    setState(() {
+      search = widget.repo.guidePosts();
+    });
+  }
 
   void more(ContentPage<ContentCard> loaded) => setState(() {
     search = widget.repo

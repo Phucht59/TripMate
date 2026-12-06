@@ -266,6 +266,54 @@ async function verifyOfflineDuplicate(page, id) {
   completed.push('Offline Trip details and independent copy survive lost acknowledgement and reuse a single receipt');
 }
 
+async function chooseDate(page, button, value) {
+  await press(page,button);
+  await press(page,'Switch to input');
+  await enter(page,'Enter Date',value);
+  await press(page,'OK');
+}
+
+async function verifyDateRange(page, id) {
+  const first = Date.UTC(2026,11,1) / 86400000;
+  const before = (await deviceState(page)).trips[id];
+  assert.equal(before.meta.startDay,null);
+  assert.equal(before.plan.days.length,2);
+  await press(page,'Change dates and timezone');
+  await chooseDate(page,'Choose start date','12/01/2026');
+  await chooseDate(page,/^End ·/i,'12/03/2026');
+  await press(page,'Apply to draft');
+  assert.deepEqual((await deviceState(page)).trips[id],before);
+  await press(page,'Save changes');
+  await show(page,new RegExp(`Local revision ${before.meta.revision + 1}`,'i'));
+  const dated = (await deviceState(page)).trips[id];
+  assert.equal(dated.meta.startDay,first);
+  assert.equal(dated.plan.days.length,3);
+  assert.deepEqual(dated.plan.days.slice(0,2),before.plan.days);
+  assert.match(dated.plan.days[2].id,new RegExp(`^${id}:d:[a-f0-9]{24}$`));
+  assert.equal(dated.plan.days[2].stops.length,0);
+
+  await press(page,'Change dates and timezone');
+  await chooseDate(page,/^End ·/i,'12/01/2026');
+  await show(page,'Keep 1 activity in Unscheduled');
+  assert.equal(await page.getByRole('button',{name:'Apply to draft',exact:true}).isDisabled(),true);
+  await page.screenshot({path:join(evidence,'trip-date-range-keep.png')});
+  await press(page,'Keep 1 activity in Unscheduled');
+  await press(page,'Apply to draft');
+  assert.deepEqual((await deviceState(page)).trips[id],dated);
+  await press(page,'Save changes');
+  await show(page,new RegExp(`Local revision ${dated.meta.revision + 1}`,'i'));
+  const shortened = (await deviceState(page)).trips[id];
+  assert.equal(shortened.meta.startDay,first);
+  assert.deepEqual(shortened.plan.days,[dated.plan.days[0]]);
+  assert.deepEqual(shortened.plan.unscheduled,[...dated.plan.unscheduled,...dated.plan.days[1].stops]);
+  assert.deepEqual(shortened.notes,dated.notes);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await enableSemantics(page);
+  await show(page,'Local only');
+  assert.deepEqual((await deviceState(page)).trips[id],shortened);
+  completed.push('Date range extends with fresh days, preserves activities with explicit confirmation on shrink, and reopens the saved itinerary');
+}
+
 async function verifyWorkflow(page) {
   await page.setViewportSize({width:1440,height:950});
   await navigate(page,'Explore');
@@ -455,6 +503,7 @@ async function verifyWorkflow(page) {
   await press(page,'All trips');
   await press(page,/^Lịch trình cuối tuần/i);
   await verifyRetry(page,id);
+  await verifyDateRange(page,id);
 }
 
 async function verifyUpgrade() {

@@ -747,6 +747,61 @@ async function verifyTripDetailsAndDuplicate() {
   await press('Close');
   await show('Trip unavailable');
   checks.push('A private Trip duplicate keeps details and flexible time, omits private notes, can be edited independently, and is unavailable to another account');
+  return {source, renamed, activity};
+}
+
+async function verifyTripClosure({source, renamed, activity}) {
+  await coldOpen(source);
+  await session('owner','@mira','Mira Nguyễn');
+  await press('Close');
+  await press('Share trip');
+  await enter('Recipient handle','theo');
+  await press(/^Expiry policy/i);
+  await press('No expiry');
+  await press('Preview view access');
+  await press('Confirm view grant');
+  await show('View access granted.');
+
+  await coldOpen('#/trips/shared');
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await press(new RegExp(`^${destinationName}.*View only`,'i'));
+  await show(/View only · Confirmed revision/i);
+  await show(new RegExp(activity,'i'));
+  const sharedRoute = new URL(page.url()).hash;
+
+  await coldOpen(source);
+  await session('owner','@mira','Mira Nguyễn');
+  await press('Close');
+  await press('Trip actions');
+  await press('Close trip');
+  await show('Close this trip?');
+  await press('Cancel');
+  await show('Add activity');
+  await press('Trip actions');
+  await press('Close trip');
+  await press('Close trip');
+  await show('Closed · private');
+  await show(new RegExp(activity,'i'));
+  assert.equal(await button('Add activity').count(),0);
+  assert.equal(await button('Change dates and timezone').count(),0);
+  await page.screenshot({path:join(evidence,'trip-closed-390.png')});
+
+  await press(/^Today(?:$|,)/i);
+  await press(/^Trip context/i);
+  await press(renamed);
+  await show('Closed trip · Read-only');
+  await show('Open trip details');
+  assert.equal(await button('Mark complete').count(),0);
+  assert.equal(await page.getByText('Next planned',{exact:true}).count(),0);
+  await press('Open trip details');
+  await show('Closed · private');
+
+  await coldOpen(sharedRoute);
+  await session('member','@theo','Theo Rowan');
+  await press('Close');
+  await show('Shared access unavailable');
+  checks.push('Closing cancels safely, preserves owner read-only access in Trips and Today, and ends VIEW access');
 }
 
 try {
@@ -883,7 +938,7 @@ try {
     await verifyPrivacyDeletion();
     await verifyColdNavigation(privateRoute);
     if (visual) await verifyResponsiveSurfaces();
-    await verifyTripDetailsAndDuplicate();
+    await verifyTripClosure(await verifyTripDetailsAndDuplicate());
   }
   assert.equal(pageErrors,0);
   assert.equal(externalRequests,0);

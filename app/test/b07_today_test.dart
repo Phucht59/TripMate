@@ -1,11 +1,15 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:tripmate/app/shell.dart';
+import 'package:tripmate/app/runtime.dart';
 import 'package:tripmate/features/discovery/repository.dart';
 import 'package:tripmate/features/today/travel_day.dart';
+import 'package:tripmate/features/today/screen.dart';
 import 'package:tripmate/features/trips/edit_repository.dart';
 import 'package:tripmate/features/trips/repository.dart';
 
@@ -64,6 +68,33 @@ class TodayTrips extends FixtureTrips {
     inquiries++;
     if (issue case final error?) throw error;
     return super.list(after: after);
+  }
+}
+
+class DelayedTodayTrips extends TodayTrips {
+  final page = Completer<TripPage>();
+  @override
+  Future<TripPage> list({Object? after}) => page.future;
+}
+
+class DelayedProgressEdits extends editor.FixtureEdits {
+  final result = Completer<EditOutcome>();
+
+  @override
+  Future<EditOutcome> submit(EditSubmission intent) {
+    attempts.add(intent);
+    return result.future;
+  }
+}
+
+class DeferredRefreshTodayTrips extends TodayTrips {
+  final refreshPage = Completer<TripPage>();
+  int calls = 0;
+
+  @override
+  Future<TripPage> list({Object? after}) {
+    if (++calls == 1) return super.list(after: after);
+    return refreshPage.future;
   }
 }
 
@@ -149,6 +180,219 @@ Future<void> refresh(WidgetTester tester) async {
 }
 
 void main() {
+  testWidgets(
+    'next-stop summary shows confirmed timing and opens its itinerary',
+    (tester) async {
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final instant = epochMinute(initialNow) + 60;
+      final plan = sample(
+        'next',
+        start: today,
+        first: [
+          {
+            ...activity('Museum visit', minute: 540, instant: instant),
+            'duration': 90,
+          },
+        ],
+      );
+      final next = nextTravelActivity(plan, initialNow)!;
+      var opened = 0;
+      for (final width in [320.0, 1440.0]) {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = Size(width, 900);
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: NextStopSummary(
+                plan: plan,
+                activity: next,
+                currentDay: 0,
+                onOpen: () => opened++,
+              ),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('NEXT · TODAY'), findsOneWidget);
+        expect(find.text('09:00'), findsOneWidget);
+        expect(find.text('Museum visit'), findsOneWidget);
+        expect(find.text('Trip next · 90 min'), findsOneWidget);
+        await tester.tap(find.text('View itinerary'));
+        expect(tester.takeException(), isNull);
+      }
+      expect(opened, 2);
+    },
+  );
+  testWidgets('Today hides previous account data while the new account loads', (
+    tester,
+  ) async {
+    final previous = TodayTrips()
+      ..trips['old'] = sample(
+        'old',
+        start: today,
+        first: [activity('Previous account stop')],
+      );
+    await open(tester, previous);
+    expect(find.text('Previous account stop'), findsOneWidget);
+    final next = DelayedTodayTrips()
+      ..trips['new'] = sample(
+        'new',
+        start: today,
+        first: [activity('New account stop')],
+      );
+    await open(tester, next);
+    expect(find.text('Previous account stop'), findsNothing);
+    expect(find.text('Checking your confirmed trips…'), findsOneWidget);
+    next.page.complete(TripPage([next.trips['new']!.trip], null));
+    await tester.pumpAndSettle();
+    expect(find.text('New account stop'), findsOneWidget);
+    expect(find.text('Previous account stop'), findsNothing);
+  });
+  testWidgets(
+    'an old account progress reply cannot overwrite the new account',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 1100);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final previous = TodayTrips()
+        ..trips['old'] = sample(
+          'old',
+          start: today,
+          first: [activity('Old progress stop')],
+        );
+      final next = DelayedTodayTrips()
+        ..trips['new'] = sample(
+          'new',
+          start: today,
+          first: [activity('New account stop')],
+        );
+      final edits = DelayedProgressEdits();
+      final session = TodaySession();
+      Widget screen(TodayTrips trips) => ProviderScope(
+        overrides: [
+          tripEditsProvider.overrideWithValue(edits),
+          localWorkspaceProvider.overrideWithValue(true),
+          travelClockProvider.overrideWithValue(() => initialNow),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: TodayScreen(trips, null, session)),
+        ),
+      );
+      await tester.pumpWidget(screen(previous));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Old progress stop'));
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Mark complete'));
+      await tester.tap(find.text('Mark complete'));
+      await tester.pump();
+      expect(edits.attempts, hasLength(1));
+      await tester.pumpWidget(screen(next));
+      await tester.pump();
+      expect(find.text('Old progress stop'), findsNothing);
+      edits.result.complete(const EditOutcome('confirmed'));
+      await tester.pump();
+      expect(find.text('Activity progress saved.'), findsNothing);
+      next.page.complete(TripPage([next.trips['new']!.trip], null));
+      await tester.pumpAndSettle();
+      expect(find.text('New account stop'), findsOneWidget);
+      expect(find.text('Old progress stop'), findsNothing);
+    },
+  );
+  testWidgets(
+    'confirmed progress keeps the current trip visible while rechecking',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 1100);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final trips = DeferredRefreshTodayTrips()
+        ..trips['trip'] = sample(
+          'trip',
+          start: today,
+          first: [activity('Progress stop')],
+        );
+      final edits = editor.FixtureEdits()..outcomes.add('confirmed');
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            tripEditsProvider.overrideWithValue(edits),
+            localWorkspaceProvider.overrideWithValue(true),
+            travelClockProvider.overrideWithValue(() => initialNow),
+          ],
+          child: MaterialApp(
+            home: Scaffold(body: TodayScreen(trips, null, TodaySession())),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Progress stop'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Mark complete'));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Progress stop'), findsOneWidget);
+      expect(find.text('Checking your confirmed trips…'), findsNothing);
+      expect(find.text('Mark complete'), findsNothing);
+      trips.trips['trip'] = sample(
+        'trip',
+        start: today,
+        first: [
+          {...activity('Progress stop'), 'progress': 'COMPLETED'},
+        ],
+        revision: 2,
+      );
+      trips.refreshPage.complete(TripPage([trips.trips['trip']!.trip], null));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Completed'), findsOneWidget);
+      expect(find.text('Progress stop'), findsOneWidget);
+    },
+  );
+  testWidgets('scrolling while progress is pending is not undone', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(900, 600);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    final trips = TodayTrips()
+      ..trips['trip'] = sample(
+        'trip',
+        start: today,
+        first: [for (var i = 0; i < 18; i++) activity('Stop $i')],
+      );
+    final edits = DelayedProgressEdits();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tripEditsProvider.overrideWithValue(edits),
+          localWorkspaceProvider.overrideWithValue(true),
+          travelClockProvider.overrideWithValue(() => initialNow),
+        ],
+        child: MaterialApp(
+          home: Scaffold(body: TodayScreen(trips, null, TodaySession())),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Stop 3'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Stop 3'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Mark complete'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Mark complete'));
+    await tester.pump();
+    final list = find.byType(ListView).first;
+    await tester.drag(list, const Offset(0, -250));
+    await tester.pumpAndSettle();
+    final controller = tester.widget<ListView>(list).controller!;
+    final moved = controller.offset;
+    edits.result.complete(const EditOutcome('confirmed'));
+    await tester.pumpAndSettle();
+    expect((controller.offset - moved).abs(), lessThan(80));
+  });
   test('B07-U01 travel midnight and DST use the trip zone', () {
     expect(
       travelLocalDay(DateTime.utc(2026, 12, 2, 17), 'Asia/Ho_Chi_Minh'),

@@ -8,6 +8,33 @@ enum DownloadReview { current, stale, restricted }
 
 bool admitsPreparedCatalog(TripData? pointer) => pointer?['synthetic'] == true;
 
+Future<T> retryPreparedAuthorityRead<T>(Future<T> Function() read) async {
+  for (var attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await read().timeout(const Duration(seconds: 15));
+    } on DownloadFailure catch (failure) {
+      if (failure.issue != DownloadIssue.connection || attempt == 1) {
+        rethrow;
+      }
+    } on FirebaseException catch (error) {
+      if (['permission-denied', 'unauthenticated'].contains(error.code)) {
+        throw const DownloadFailure(DownloadIssue.restricted);
+      }
+      if (attempt == 1) {
+        throw const DownloadFailure(DownloadIssue.connection);
+      }
+    } on TripSnapshotStale {
+      throw const DownloadFailure(DownloadIssue.changed);
+    } catch (_) {
+      if (attempt == 1) {
+        throw const DownloadFailure(DownloadIssue.connection);
+      }
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 350));
+  }
+  throw const DownloadFailure(DownloadIssue.connection);
+}
+
 typedef PreparedAuthorityStamp = ({
   TripData plan,
   String catalog,
@@ -34,23 +61,8 @@ class FirestorePreparedAuthority implements PreparedAuthority {
   String get principal => trips.uid;
   FirebaseFirestore get db => trips.db;
 
-  Future<T> _online<T>(Future<T> Function() read) async {
-    try {
-      return await read().timeout(const Duration(seconds: 15));
-    } on DownloadFailure {
-      rethrow;
-    } on FirebaseException catch (error) {
-      throw DownloadFailure(
-        ['permission-denied', 'unauthenticated'].contains(error.code)
-            ? DownloadIssue.restricted
-            : DownloadIssue.connection,
-      );
-    } on TripSnapshotStale {
-      throw const DownloadFailure(DownloadIssue.changed);
-    } catch (_) {
-      throw const DownloadFailure(DownloadIssue.connection);
-    }
-  }
+  Future<T> _online<T>(Future<T> Function() read) =>
+      retryPreparedAuthorityRead(read);
 
   Future<({PreparedAuthorityStamp stamp, TripData sources})> _readStamp(
     String id,
@@ -128,14 +140,19 @@ class FirestorePreparedAuthority implements PreparedAuthority {
 
   @override
   Future<void> check(String tripId, PreparedAuthorityStamp expected) =>
-      _online(() async {
-        final latest = (await _readStamp(tripId)).stamp;
-        if (latest.catalog != expected.catalog ||
-            latest.policy != expected.policy ||
-            preparedDigest(latest.plan) != preparedDigest(expected.plan)) {
-          throw const DownloadFailure(DownloadIssue.changed);
-        }
-      });
+      _online(() => _checkStamp(tripId, expected));
+
+  Future<void> _checkStamp(
+    String tripId,
+    PreparedAuthorityStamp expected,
+  ) async {
+    final latest = (await _readStamp(tripId)).stamp;
+    if (latest.catalog != expected.catalog ||
+        latest.policy != expected.policy ||
+        preparedDigest(latest.plan) != preparedDigest(expected.plan)) {
+      throw const DownloadFailure(DownloadIssue.changed);
+    }
+  }
 
   @override
   Future<DownloadReview> review(PreparedPackage package) async {
@@ -148,7 +165,7 @@ class FirestorePreparedAuthority implements PreparedAuthority {
           result.sources,
           package.places.keys.toList(),
         );
-        await check(package.tripId, stamp);
+        await _checkStamp(package.tripId, stamp);
         for (final entry in package.places.entries) {
           if (placeUseRestricted(entry.value, latest[entry.key]!)) {
             return DownloadReview.restricted;

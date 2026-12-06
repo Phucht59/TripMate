@@ -113,6 +113,13 @@ class FixtureSharing implements ShareRepository {
   }
 }
 
+class SparseSharing extends FixtureSharing {
+  @override
+  Future<SharedPage> list({Object? after}) async => after == null
+      ? (trips: <SharedView>[], next: 'next')
+      : (trips: [const SharedView(viewId, projected)], next: null);
+}
+
 Future<void> tap(WidgetTester tester, Finder finder) async {
   await tester.ensureVisible(finder.last);
   await tester.tap(finder.last);
@@ -127,6 +134,29 @@ void resize(WidgetTester tester, double width) {
 }
 
 void main() {
+  testWidgets('Shared list retains navigation past an empty authorized page', (
+    tester,
+  ) async {
+    resize(tester, 1440);
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          tripsProvider.overrideWithValue(FixtureTrips()),
+          sharingProvider.overrideWithValue(SparseSharing()),
+        ],
+        child: const TripMateShellApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, find.text('Trips'));
+    await tap(tester, find.text('Shared with me'));
+    expect(find.text('No available itineraries on this page'), findsOneWidget);
+    expect(find.text('No shared itineraries available'), findsNothing);
+    await tap(tester, find.text('Next page'));
+    expect(find.text('Porto Vela'), findsOneWidget);
+    await tap(tester, find.text('Previous page'));
+    expect(find.text('No available itineraries on this page'), findsOneWidget);
+  });
   testWidgets(
     'B10-W01 exact recipient and preview, canceled grant and same-operation retry',
     (tester) async {

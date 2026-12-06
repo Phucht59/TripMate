@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
-import { initializeTestEnvironment } from '@firebase/rules-unit-testing';
-import { collection, collectionGroup, doc, limit, onSnapshot, query, runTransaction, serverTimestamp, where } from 'firebase/firestore';
+import { onSnapshot } from 'firebase/firestore';
+import { collection, collectionGroup, doc, isAdminFirestore, limit, query, runTransaction,
+  serverTimestamp, where } from './firestore-port.mjs';
 import { applyEdits, checkEnvelope, EditRejected, isTripDuplicate, normalizePlan, requireEdit } from './plan-b06.mjs';
 import { processSocial } from './publish-b09.mjs';
 import { processShare, projectViewerItinerary } from './share-b10.mjs';
@@ -11,13 +12,20 @@ const projectId = 'demo-tripmate-foundation';
 const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
 const idPattern = /^[A-Za-z0-9]{20}$/;
 const placePattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const demoProject = value => typeof value === 'string' && /^demo-[a-z0-9-]+$/.test(value);
+const loopbackEmulator = value => {
+  const match = /^127\.0\.0\.1:(\d+)$/.exec(value ?? '');
+  const port = Number(match?.[1]);
+  return Number.isInteger(port) && port > 0 && port <= 65535;
+};
 
 function fixtureOnly(db) {
+  if (isAdminFirestore(db)) return;
   if (!allowed.has(process.env.TRIPMATE_RUN_KIND) ||
-      process.env.GCLOUD_PROJECT !== projectId ||
-      (db !== undefined && db.app?.options.projectId !== projectId) ||
-      process.env.FIRESTORE_EMULATOR_HOST !== '127.0.0.1:8080' ||
-      process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099') {
+      !demoProject(process.env.GCLOUD_PROJECT) ||
+      (db !== undefined && db.app?.options.projectId !== process.env.GCLOUD_PROJECT) ||
+      !loopbackEmulator(process.env.FIRESTORE_EMULATOR_HOST) ||
+      !loopbackEmulator(process.env.FIREBASE_AUTH_EMULATOR_HOST)) {
     throw new Error('Trip edits require local demo emulators.');
   }
 }
@@ -103,10 +111,10 @@ export async function processEdit(db, editRef) {
         requireEdit(!(await tx.get(targetMeta)).exists() && !(await tx.get(targetPlan)).exists(), 'changed-intent');
         tx.set(targetMeta, {...copy, schema: 1, ownerId: uid, planRevision: 1,
           lastOperationId: operationId, createOperationId: operationId,
-          createdAt: serverTimestamp(), updatedAt: serverTimestamp()});
+          createdAt: serverTimestamp(db), updatedAt: serverTimestamp(db)});
         tx.set(targetPlan, {...itinerary, revision: 1});
         tx.set(receipt, {targetId, kind: 'DUPLICATE', revision: 1, digest: body.digest,
-          issuedAt: body.issuedAt, committedAt: serverTimestamp()});
+          issuedAt: body.issuedAt, committedAt: serverTimestamp(db)});
         tx.set(editRef, {...terminal('confirmed', null), targetId, revision: 1});
         return 'confirmed';
       }
@@ -124,9 +132,10 @@ export async function processEdit(db, editRef) {
         else tx.delete(sharedView);
       }
       const creationIntent = meta.creationIntent ?? Object.fromEntries(
-        ['title', 'destinationId', 'destinationName', 'zone', 'startDay', 'origin'].map(key => [key, meta[key]]));
+        ['title', 'destinationId', 'destinationName', 'zone', 'startDay', 'origin',
+          ...(meta.initialDayCount === undefined ? [] : ['initialDayCount'])].map(key => [key, meta[key]]));
       tx.update(metaRef, {...changed.details, startDay: changed.startDay, zone: changed.zone, revision, planRevision: revision, creationIntent,
-        lastOperationId: operationId, updatedAt: serverTimestamp()});
+        lastOperationId: operationId, updatedAt: serverTimestamp(db)});
       tx.set(planRef, {...changed.plan, revision});
       if (changed.notes?.length) {
         tx.set(privateRef, {tripId: body.tripId, revision, notes: changed.notes});
@@ -134,7 +143,7 @@ export async function processEdit(db, editRef) {
         tx.delete(privateRef);
       }
       tx.set(receipt, {targetId: body.tripId, kind: 'EDIT', revision, digest: body.digest,
-        issuedAt: body.issuedAt, committedAt: serverTimestamp()});
+        issuedAt: body.issuedAt, committedAt: serverTimestamp(db)});
       tx.set(editRef, {...terminal('confirmed', null), revision});
       return 'confirmed';
     } catch (error) {
@@ -160,6 +169,7 @@ async function waitForFirestore() {
 
 async function worker() {
   fixtureOnly();
+  const { initializeTestEnvironment } = await import('@firebase/rules-unit-testing');
   await waitForFirestore();
   const env = await initializeTestEnvironment({projectId, firestore: {host: '127.0.0.1', port: 8080}});
   try {

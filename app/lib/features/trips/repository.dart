@@ -16,6 +16,9 @@ const zones = [
   'Asia/Ho_Chi_Minh',
   'America/New_York',
   'Asia/Singapore',
+  'Asia/Tokyo',
+  'Europe/London',
+  'America/Los_Angeles',
 ];
 const earliestTripDay = 18262;
 const latestTripStartDay = 47475;
@@ -102,12 +105,16 @@ class TripDraft {
     this.zone,
     this.startDay, {
     this.source,
+    this.dayCount = 1,
   });
   final String title;
   final DestinationChoice destination;
   final String zone;
   final int? startDay;
   final TripSource? source;
+
+  /// Number of days in a new blank itinerary; copied sources retain their days.
+  final int dayCount;
 
   bool matches(TripData trip) {
     final actual = (trip['origin'] as Map?)?.cast<String, dynamic>();
@@ -117,6 +124,7 @@ class TripDraft {
         trip['destinationName'] == destination.name &&
         trip['zone'] == zone &&
         trip['startDay'] == startDay &&
+        (source != null || (trip['initialDayCount'] ?? 1) == dayCount) &&
         (expected == null
             ? actual == null
             : actual != null &&
@@ -172,12 +180,18 @@ abstract interface class TripNoteRepository {
   Future<Map<String?, String>> readPrivateNotes(TripSummary trip);
 }
 
+abstract interface class TripListWatchRepository {
+  Stream<void> watchTripListChanges();
+  Stream<List<TripSummary>> watchTripListPage(Object after);
+}
+
 Map<String?, String> decodeTripNotes(Object? notes) => {
   for (final row in notes as List? ?? const [])
     row['itemId'] as String?: row['text'] as String,
 };
 
-class FirestoreTrips implements TripRepository, TripNoteRepository {
+class FirestoreTrips
+    implements TripRepository, TripNoteRepository, TripListWatchRepository {
   const FirestoreTrips(this.db, this.uid, {this.journal, this.fixture = true});
   final FirebaseFirestore db;
   final String uid;
@@ -194,6 +208,43 @@ class FirestoreTrips implements TripRepository, TripNoteRepository {
       db.doc('users/$uid/tripOperations/$id');
   DocumentReference<TripData> sourceRef(String release, String key) =>
       db.doc('catalogReleases/$release/tripSources/$key');
+
+  @override
+  Stream<void> watchTripListChanges() => db
+      .collection('tripMeta')
+      .where('ownerId', isEqualTo: uid)
+      .where('state', whereIn: ['OPEN', 'CLOSED'])
+      .orderBy('createdAt', descending: true)
+      .orderBy(FieldPath.documentId, descending: true)
+      .limit(size)
+      .snapshots(includeMetadataChanges: true)
+      .where(
+        (snapshot) =>
+            !snapshot.metadata.isFromCache &&
+            !snapshot.metadata.hasPendingWrites,
+      )
+      .map((_) {});
+
+  @override
+  Stream<List<TripSummary>> watchTripListPage(Object after) => db
+      .collection('tripMeta')
+      .where('ownerId', isEqualTo: uid)
+      .where('state', whereIn: ['OPEN', 'CLOSED'])
+      .orderBy('createdAt', descending: true)
+      .orderBy(FieldPath.documentId, descending: true)
+      .startAfterDocument(after as DocumentSnapshot<TripData>)
+      .limit(size)
+      .snapshots(includeMetadataChanges: true)
+      .where(
+        (snapshot) =>
+            !snapshot.metadata.isFromCache &&
+            !snapshot.metadata.hasPendingWrites,
+      )
+      .map(
+        (snapshot) => [
+          for (final doc in snapshot.docs) TripSummary(doc.id, doc.data()),
+        ],
+      );
 
   Stream<TripRevision> watchRevision(String id) =>
       meta(id).snapshots(includeMetadataChanges: true).map((snapshot) {
@@ -390,6 +441,8 @@ class FirestoreTrips implements TripRepository, TripNoteRepository {
         'destinationName': draft.destination.name,
         'zone': draft.zone,
         'startDay': draft.startDay,
+        if (draft.source == null && draft.dayCount != 1)
+          'initialDayCount': draft.dayCount,
         'origin': draft.source?.origin,
       });
       try {
@@ -475,76 +528,86 @@ class FirestoreTrips implements TripRepository, TripNoteRepository {
   }
 
   @override
-  Future<TripCommandStatus> create(TripOperation operation, TripDraft draft) =>
-      _run(operation, (transaction) async {
-        final id = operation.targetId;
-        final op = receipt(operation.id);
-        final recorded = (await transaction.get(op)).data();
-        if (recorded != null) {
-          if (!operation.matches(recorded)) return TripCommandStatus.conflict;
-          return _committed(
-            operation,
-            (await transaction.get(meta(id))).data(),
-            draft,
-          );
-        }
-        if (_expired(operation)) return TripCommandStatus.expired;
-        final source = draft.source;
-        final release = (await transaction.get(pointer)).data()?['releaseId'];
-        if (release == null || (source != null && release != source.release)) {
+  Future<TripCommandStatus> create(TripOperation operation, TripDraft draft) {
+    if (draft.source == null &&
+        (draft.dayCount < 1 ||
+            draft.dayCount > 7 ||
+            (draft.dayCount > 1 && draft.startDay == null))) {
+      return Future.value(TripCommandStatus.unavailable);
+    }
+    return _run(operation, (transaction) async {
+      final id = operation.targetId;
+      final op = receipt(operation.id);
+      final recorded = (await transaction.get(op)).data();
+      if (recorded != null) {
+        if (!operation.matches(recorded)) return TripCommandStatus.conflict;
+        return _committed(
+          operation,
+          (await transaction.get(meta(id))).data(),
+          draft,
+        );
+      }
+      if (_expired(operation)) return TripCommandStatus.expired;
+      final source = draft.source;
+      final release = (await transaction.get(pointer)).data()?['releaseId'];
+      if (release == null || (source != null && release != source.release)) {
+        return TripCommandStatus.unavailable;
+      }
+      if (source != null) {
+        final current = (await transaction.get(
+          sourceRef(source.release, source.key),
+        )).data();
+        if (current?['digest'] != source.digest) {
           return TripCommandStatus.unavailable;
         }
-        if (source != null) {
-          final current = (await transaction.get(
-            sourceRef(source.release, source.key),
-          )).data();
-          if (current?['digest'] != source.digest) {
-            return TripCommandStatus.unavailable;
-          }
-        } else {
-          final destination = db.doc(
-            'catalogReleases/$release/destinations/${draft.destination.id}',
-          );
-          if ((await transaction.get(destination)).data()?['name'] !=
-              draft.destination.name) {
-            return TripCommandStatus.unavailable;
-          }
+      } else {
+        final destination = db.doc(
+          'catalogReleases/$release/destinations/${draft.destination.id}',
+        );
+        if ((await transaction.get(destination)).data()?['name'] !=
+            draft.destination.name) {
+          return TripCommandStatus.unavailable;
         }
-        final now = FieldValue.serverTimestamp();
-        transaction.set(meta(id), {
-          'schema': 1,
-          'ownerId': uid,
-          'title': draft.title,
-          'state': 'OPEN',
-          'revision': 1,
-          'origin': source?.origin,
-          'destinationId': draft.destination.id,
-          'destinationName': draft.destination.name,
-          'zone': draft.zone,
-          'startDay': draft.startDay,
-          'lastOperationId': operation.id,
-          'createOperationId': operation.id,
-          'createdAt': now,
-          'updatedAt': now,
-        });
-        transaction.set(plan(id), {
-          'schema': 1,
-          'tripId': id,
-          'days':
-              source?.days ??
-              [
-                {'label': 'Start planning', 'stops': []},
-              ],
-        });
-        transaction.set(op, _receipt(operation));
-        return TripCommandStatus.confirmed;
-      }, draft: draft);
+      }
+      final now = FieldValue.serverTimestamp();
+      transaction.set(meta(id), {
+        'schema': 1,
+        'ownerId': uid,
+        'title': draft.title,
+        'state': 'OPEN',
+        'revision': 1,
+        'origin': source?.origin,
+        'destinationId': draft.destination.id,
+        'destinationName': draft.destination.name,
+        'zone': draft.zone,
+        'startDay': draft.startDay,
+        if (source == null && draft.dayCount != 1)
+          'initialDayCount': draft.dayCount,
+        'lastOperationId': operation.id,
+        'createOperationId': operation.id,
+        'createdAt': now,
+        'updatedAt': now,
+      });
+      transaction.set(plan(id), {
+        'schema': 1,
+        'tripId': id,
+        'days':
+            source?.days ??
+            [
+              for (var day = 0; day < draft.dayCount; day++)
+                {
+                  'label': day == 0 ? 'Start planning' : 'Day ${day + 1}',
+                  'stops': [],
+                },
+            ],
+      });
+      transaction.set(op, _receipt(operation));
+      return TripCommandStatus.confirmed;
+    }, draft: draft);
+  }
 
   @override
   Future<TripCommandStatus> changeLifecycle(TripOperation operation) async {
-    if (!fixture && operation.kind == 'DELETE') {
-      return TripCommandStatus.unavailable;
-    }
     return _run(operation, (transaction) async {
       final id = operation.targetId;
       final op = receipt(operation.id);

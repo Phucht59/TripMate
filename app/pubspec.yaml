@@ -31,6 +31,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  intl: 0.20.3
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -42,6 +43,9 @@ dependencies:
   cloud_firestore: ^7.2.0
   drift: 2.35.0
   crypto: 3.0.8
+  flutter_svg: ^2.5.1
+  http: 1.6.0
+  web: 1.1.2
 
 dev_dependencies:
   flutter_test:
@@ -96,10 +100,22 @@ flutter:
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
   assets:
+    - assets/afterglow/brand/
+    - assets/afterglow/icons/
+    - assets/afterglow/icons/selected/
+    - assets/afterglow/type/OFL.txt
     - assets/b04/
+    - assets/coastal/
+    - assets/travel/
     - assets/trips/singapore-cover.jpg
     - assets/fonts/Newsreader-OFL.txt
   fonts:
+    - family: AfterglowSans
+      fonts:
+        - asset: assets/afterglow/type/AfterglowSans.ttf
+    - family: CoastalInter
+      fonts:
+        - asset: assets/coastal/Inter.ttf
     - family: Newsreader
       fonts:
         - asset: assets/fonts/Newsreader.ttf

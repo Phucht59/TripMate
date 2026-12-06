@@ -74,7 +74,7 @@ export function dataset(dayText) {
       mode:'FLEXIBLE_LOCAL', minute:540, duration:60, instant:null, anchorDay:null,
       anchorZone:null, displayMinute:540, checkStart:day * 1440 + 540}]}]};
   const projection = {schema:1, revision:1, releaseId:release, policyDigest:digest,
-    destination:destination.name, zone:'Etc/UTC', startDay:day, unscheduled:[],
+    destination:destination.name, zone:'Etc/UTC', startDay:day, unscheduled:[], offlineAllowed:false,
     days:[{ordinal:1, stops:[{name:place.name, address:place.address, attribution, minute:540}]}]};
   const member = {enabled:true, sandboxSynthetic:true, status:'active'};
   return {documents:{

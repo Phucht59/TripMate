@@ -2,6 +2,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
+import '../discovery/afterglow_media.dart';
 import '../discovery/repository.dart';
 import '../trips/editing.dart';
 import '../trips/repository.dart';
@@ -34,14 +37,47 @@ class TravelActivityRow extends StatelessWidget {
       expandedCrossAxisAlignment: CrossAxisAlignment.start,
       expandedAlignment: Alignment.centerLeft,
       dense: true,
+      shape: afterglowEnabled
+          ? Border(bottom: BorderSide(color: Theme.of(context).dividerColor))
+          : null,
+      collapsedShape: afterglowEnabled
+          ? Border(bottom: BorderSide(color: Theme.of(context).dividerColor))
+          : null,
+      leading: afterglowEnabled
+          ? _ActivityLeading(item, plan, prepared: prepared)
+          : null,
       title: Text(item.title),
-      subtitle: Text([item.timeLabel(plan), ?item.progressLabel].join(' · ')),
+      subtitle: Text(
+        afterglowEnabled
+            ? [
+                if (item.duration case final minutes?)
+                  afterglowVietnamese(context)
+                      ? '$minutes phút'
+                      : '$minutes min'
+                else
+                  afterglowText(context, 'Duration unknown'),
+                if (item.progressLabel case final progress?)
+                  afterglowText(context, progress),
+              ].join(' · ')
+            : [
+                afterglowTravelTime(context, item.timeLabel(plan)),
+                if (item.progressLabel case final progress?)
+                  afterglowText(context, progress),
+              ].join(' · '),
+      ),
       children: [
         if (item.unresolved(plan))
-          const Text('This timing cannot be placed on the dated itinerary.'),
+          Text(
+            afterglowText(
+              context,
+              'This timing cannot be placed on the dated itinerary.',
+            ),
+          ),
         Text(
           item.duration == null
-              ? 'Duration unknown'
+              ? afterglowText(context, 'Duration unknown')
+              : afterglowVietnamese(context)
+              ? 'Thời lượng dự kiến · ${item.duration} phút'
               : 'Planned duration · ${item.duration} min',
         ),
         if (onProgress case final update?)
@@ -51,16 +87,16 @@ class TravelActivityRow extends StatelessWidget {
               if (item.progressLabel == null) ...[
                 FilledButton(
                   onPressed: () => update('COMPLETED'),
-                  child: const Text('Mark complete'),
+                  child: Text(afterglowText(context, 'Mark complete')),
                 ),
                 TextButton(
                   onPressed: () => update('SKIPPED'),
-                  child: const Text('Skip activity'),
+                  child: Text(afterglowText(context, 'Skip activity')),
                 ),
               ] else
                 OutlinedButton(
                   onPressed: () => update('PLANNED'),
-                  child: const Text('Undo progress'),
+                  child: Text(afterglowText(context, 'Undo progress')),
                 ),
             ],
           ),
@@ -72,10 +108,55 @@ class TravelActivityRow extends StatelessWidget {
               prepared,
             )
           else
-            const Text('Place details unavailable.'),
+            Text(afterglowText(context, 'Place details unavailable.')),
       ],
     ),
   );
+}
+
+class _ActivityLeading extends StatelessWidget {
+  const _ActivityLeading(this.item, this.plan, {required this.prepared});
+  final TravelActivity item;
+  final TripPlan plan;
+  final bool prepared;
+
+  @override
+  Widget build(BuildContext context) {
+    final time = afterglowTravelTime(context, item.timeLabel(plan));
+    final photo = prepared ? null : SingaporePhoto.places[item.place];
+    final showPhoto = photo != null && MediaQuery.sizeOf(context).width >= 480;
+    final timeWidth = time.length > 8 ? 116.0 : 58.0;
+    return SizedBox(
+      width: timeWidth + (showPhoto ? 80 : 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: timeWidth,
+            child: Semantics(
+              label: time,
+              child: ExcludeSemantics(
+                child: Text(
+                  time,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          if (showPhoto) ...[
+            const SizedBox(width: 8),
+            SizedBox(
+              width: 64,
+              child: photo.image(height: 56, thumbnail: true),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class _TravelPlace extends StatefulWidget {
