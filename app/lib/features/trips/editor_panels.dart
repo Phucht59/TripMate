@@ -558,6 +558,9 @@ class _ItemEditorState extends State<ItemEditor> {
   PlaceForPlan? selectedPlace;
   bool duplicate = false;
   String? error;
+  String? titleError;
+  String? timeError;
+  String? durationError;
   PlaceForPlan? get chosenPlace =>
       widget.place ?? (placeMode ? selectedPlace : null);
   bool get repeated =>
@@ -603,23 +606,52 @@ class _ItemEditorState extends State<ItemEditor> {
                 (mode == 'FIXED_INSTANT'
                     ? utc == item['instant']
                     : time == item['minute'])));
+    final invalidTitle = name.isEmpty || name.length > 120;
+    final invalidDuration =
+        scheduled &&
+        duration.text.trim().isNotEmpty &&
+        (minutes == null || minutes < 0 || minutes > 10080);
+    final invalidTiming =
+        scheduled && (mode == 'FIXED_INSTANT' ? utc == null : time == null);
     if ((placeMode && selected == null) ||
-        name.isEmpty ||
-        name.length > 120 ||
+        invalidTitle ||
         (repeated && !duplicate) ||
-        (scheduled &&
-            duration.text.trim().isNotEmpty &&
-            (minutes == null || minutes < 0 || minutes > 10080)) ||
-        (scheduled && (mode == 'FIXED_INSTANT' ? utc == null : time == null))) {
-      setState(
-        () => error = placeMode && selected == null
+        invalidDuration ||
+        invalidTiming) {
+      setState(() {
+        titleError = !placeMode && invalidTitle
+            ? (name.isEmpty
+                  ? 'Enter an activity title.'
+                  : 'Use 120 characters or fewer.')
+            : null;
+        timeError = invalidTiming
+            ? (mode == 'FIXED_INSTANT'
+                  ? 'Enter a valid UTC instant (YYYY-MM-DDTHH:MMZ).'
+                  : 'Enter a valid local time in HH:MM format (00:00–23:59).')
+            : null;
+        durationError = invalidDuration
+            ? 'Enter whole minutes from 0 to 10080, or leave blank.'
+            : null;
+        error = placeMode && selected == null
             ? 'Choose a place from the catalog.'
             : repeated && !duplicate
             ? 'Confirm the separate visit.'
-            : 'Enter a title and valid timing. Duration can be blank.',
-      );
+            : invalidTitle && !invalidTiming && !invalidDuration
+            ? 'Enter an activity title.'
+            : invalidTiming && !invalidTitle && !invalidDuration
+            ? timeError
+            : invalidDuration && !invalidTitle && !invalidTiming
+            ? durationError
+            : 'Enter a title and valid timing. Duration can be blank.';
+      });
       return;
     }
+    setState(() {
+      titleError = null;
+      timeError = null;
+      durationError = null;
+      error = null;
+    });
     if (!unchanged &&
         mode.startsWith('FIXED') &&
         (bucket == unscheduledBucket || widget.draft.startDay == null)) {
@@ -768,8 +800,14 @@ class _ItemEditorState extends State<ItemEditor> {
           controller: title,
           readOnly: widget.place != null,
           maxLength: 120,
+          onChanged: (_) {
+            if (titleError != null) setState(() => titleError = null);
+          },
           decoration: InputDecoration(
             labelText: afterglowText(context, 'Activity title'),
+            errorText: titleError == null
+                ? null
+                : afterglowText(context, titleError!),
           ),
         ),
       if (widget.item == null) ...[
@@ -809,29 +847,47 @@ class _ItemEditorState extends State<ItemEditor> {
           if (mode == 'FIXED_INSTANT')
             TextField(
               controller: instant,
+              onChanged: (_) {
+                if (timeError != null) setState(() => timeError = null);
+              },
               decoration: InputDecoration(
                 labelText: afterglowText(context, 'UTC instant'),
                 hintText: '2026-12-01T13:30Z',
+                errorText: timeError == null
+                    ? null
+                    : afterglowText(context, timeError!),
               ),
             )
           else
             TextField(
               controller: clock,
+              onChanged: (_) {
+                if (timeError != null) setState(() => timeError = null);
+              },
               decoration: InputDecoration(
                 labelText: afterglowText(context, 'Local time'),
                 hintText: '09:30',
+                errorText: timeError == null
+                    ? null
+                    : afterglowText(context, timeError!),
               ),
             ),
           const SizedBox(height: 10),
           TextField(
             controller: duration,
             keyboardType: TextInputType.number,
+            onChanged: (_) {
+              if (durationError != null) setState(() => durationError = null);
+            },
             decoration: InputDecoration(
               labelText: afterglowText(context, 'Duration in minutes'),
               helperText: afterglowText(
                 context,
                 'Blank means unknown. Zero is a point marker.',
               ),
+              errorText: durationError == null
+                  ? null
+                  : afterglowText(context, durationError!),
             ),
           ),
         ],

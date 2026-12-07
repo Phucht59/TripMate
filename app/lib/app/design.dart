@@ -102,7 +102,7 @@ abstract final class Editorial {
 class PageFrame extends StatelessWidget {
   const PageFrame({
     required this.children,
-    this.maxWidth = afterglowEnabled ? 1200 : 1120,
+    this.maxWidth = afterglowEnabled ? AfterglowLayout.maxContentWidth : 1120,
     this.controller,
     super.key,
   });
@@ -112,18 +112,30 @@ class PageFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final wide = MediaQuery.sizeOf(context).width >= Editorial.wide;
+    final width = MediaQuery.sizeOf(context).width;
+    final wide = width >= Editorial.wide;
+    final compact = afterglowEnabled && AfterglowLayout.isCompact(width);
+    final horizontal = afterglowEnabled
+        ? (width >= 1200 ? 32.0 : 20.0)
+        : (wide ? Editorial.section : Editorial.medium);
+    final outerMaxWidth = afterglowEnabled
+        ? maxWidth + horizontal * 2
+        : maxWidth;
     return Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: maxWidth),
+        constraints: BoxConstraints(maxWidth: outerMaxWidth),
         child: ListView(
           controller: controller,
           padding: EdgeInsets.fromLTRB(
-            wide ? Editorial.section : Editorial.medium,
-            wide ? Editorial.large : Editorial.small,
-            wide ? Editorial.section : Editorial.medium,
-            Editorial.section,
+            horizontal,
+            wide ? Editorial.large : Editorial.medium,
+            horizontal,
+            compact
+                ? 112.0
+                : afterglowEnabled
+                ? 48.0
+                : Editorial.section,
           ),
           children: children,
         ),
@@ -147,7 +159,9 @@ class EditorialPanel extends StatelessWidget {
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
       border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      borderRadius: BorderRadius.circular(Editorial.radius),
+      borderRadius: BorderRadius.circular(
+        afterglowEnabled ? AfterglowRadii.card : Editorial.radius,
+      ),
     ),
     child: child,
   );

@@ -63,6 +63,23 @@ class PlaceReviewRepository {
     );
   }
 
+  Stream<ContentPage<PlaceReview>> watchPage(String place, {Object? cursor}) {
+    final ordered = _reviews(place)
+        .orderBy('updatedAt', descending: true)
+        .orderBy(FieldPath.documentId, descending: true);
+    final query = cursor == null
+        ? ordered
+        : ordered.startAfterDocument(cursor as DocumentSnapshot<Data>);
+    return query.limit(pageSize).snapshots().map(
+      (results) => ContentPage(
+        results.docs
+            .map((document) => PlaceReview.fromData(document.data()))
+            .toList(),
+        cursor: results.docs.length == pageSize ? results.docs.last : null,
+      ),
+    );
+  }
+
   Future<void> save(
     String place,
     int rating,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import 'repository.dart';
 
@@ -39,8 +40,8 @@ class _TripCalendarState extends State<TripCalendar> {
     final plan = widget.plan;
     final selected = plan.dateAt(widget.selected < 0 ? 0 : widget.selected);
     if (selected == null) {
-      return const StatePanel(
-        'Trip calendar',
+      return StatePanel(
+        afterglowText(context, 'Trip calendar'),
         message: 'Calendar dates appear on dated trips. Use the itinerary to browse relative days.',
       );
     }
@@ -58,7 +59,7 @@ class _TripCalendarState extends State<TripCalendar> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
-              'Trip calendar',
+              afterglowText(context, 'Trip calendar'),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),

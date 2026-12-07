@@ -31,4 +31,10 @@ data/private/
 data/backups/
 docs/evidence/*
 !docs/evidence/README.md
+# Exclude large review archives, local temporary QA scripts, and unpacked design dumps.
+/*.zip
+docs/design/*.zip
+docs/design/TripMate-Coastal-Club-*/
+firebase/tests/browser/*-temporary.mjs
+web_demo_design/
 # Lockfiles are intentionally NOT ignored.

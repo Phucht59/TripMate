@@ -89,21 +89,21 @@ class _AfterglowSearchState extends State<AfterglowSearch> {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    final full = MediaQuery.sizeOf(context).width >= 1130;
     return MenuAnchor(
       controller: _menu,
       childFocusNode: _anchor,
-      alignmentOffset: const Offset(0, 8),
-      reservedPadding: const EdgeInsets.all(8),
+      alignmentOffset: const Offset(-250, 8),
+      reservedPadding: const EdgeInsets.all(12),
       consumeOutsideTap: false,
       style: MenuStyle(
-        alignment: AlignmentDirectional.bottomStart,
-        padding: const WidgetStatePropertyAll(EdgeInsets.all(8)),
+        alignment: AlignmentDirectional.bottomEnd,
+        padding: const WidgetStatePropertyAll(EdgeInsets.all(12)),
         backgroundColor: WidgetStatePropertyAll(colors.surface),
         surfaceTintColor: const WidgetStatePropertyAll(Colors.transparent),
+        elevation: const WidgetStatePropertyAll(6),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(16),
             side: BorderSide(color: colors.outlineVariant),
           ),
         ),
@@ -132,9 +132,14 @@ class _AfterglowSearchState extends State<AfterglowSearch> {
                 textInputAction: TextInputAction.search,
                 maxLength: 100,
                 decoration: InputDecoration(
-                  labelText: afterglowText(context, 'Search TripMate'),
+                  hintText: afterglowText(context, 'Search TripMate'),
                   counterText: '',
-                  prefixIcon: Icon(Icons.search, size: 19),
+                  isDense: true,
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  prefixIcon: const Icon(Icons.search, size: 19),
                 ),
                 onSubmitted: (_) => _submit(),
               ),
@@ -208,34 +213,25 @@ class _AfterglowSearchState extends State<AfterglowSearch> {
       builder: (context, controller, _) {
         void toggle() =>
             controller.isOpen ? controller.close() : controller.open();
-        if (!full) {
-          return IconButton(
+        final compact = AfterglowLayout.isCompact(
+          MediaQuery.sizeOf(context).width,
+        );
+        return Tooltip(
+          message: afterglowText(context, _queryLabel),
+          excludeFromSemantics: true,
+          child: IconButton(
             focusNode: _anchor,
             tooltip: afterglowText(context, _queryLabel),
             onPressed: widget.enabled ? toggle : null,
-            icon: const AfterglowGlyph('search'),
-          );
-        }
-        return SizedBox(
-          width: 295,
-          child: TextButton.icon(
-            focusNode: _anchor,
-            onPressed: widget.enabled ? toggle : null,
-            style: TextButton.styleFrom(
-              minimumSize: const Size(0, 38),
-              alignment: Alignment.centerLeft,
-              backgroundColor: colors.secondaryContainer.withValues(alpha: .65),
-              foregroundColor: colors.onSurfaceVariant,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(11),
-              ),
-            ),
-            icon: const AfterglowGlyph('search', size: 17),
-            label: Text(
-              afterglowText(context, _queryLabel),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+            style: compact
+                ? null
+                : IconButton.styleFrom(
+                    minimumSize: const Size(40, 40),
+                    fixedSize: const Size(40, 40),
+                    backgroundColor: colors.surface,
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+            icon: const AfterglowGlyph('search', size: 18),
           ),
         );
       },

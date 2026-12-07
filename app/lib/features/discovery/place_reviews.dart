@@ -376,11 +376,11 @@ class PlaceReviewSection extends StatefulWidget {
 class _PlaceReviewSectionState extends State<PlaceReviewSection> {
   late final _repo = PlaceReviewRepository(widget.discovery);
   final _cursors = <Object?>[null];
-  Future<ContentPage<PlaceReview>>? _read;
+  Stream<ContentPage<PlaceReview>>? _stream;
   bool _expanded = false;
 
   void _page() => setState(
-    () => _read = _repo.page(widget.place.ref.id, cursor: _cursors.last),
+    () => _stream = _repo.watchPage(widget.place.ref.id, cursor: _cursors.last),
   );
 
   @override
@@ -397,72 +397,106 @@ class _PlaceReviewSectionState extends State<PlaceReviewSection> {
         onPressed: () => setState(() {
           _expanded = !_expanded;
           if (_expanded) {
-            _read = _repo.page(widget.place.ref.id, cursor: _cursors.last);
+            _stream = _repo.watchPage(
+              widget.place.ref.id,
+              cursor: _cursors.last,
+            );
+          } else {
+            _stream = null;
           }
         }),
       ),
       if (_expanded) ...[
-        Align(
-          alignment: Alignment.centerLeft,
-          child: OutlinedButton(
-            onPressed: () async {
-              final changed = await openPlaceReview(
-                context,
-                widget.discovery,
-                place: widget.place,
-              );
-              if (mounted && changed == true) {
-                _cursors.removeRange(1, _cursors.length);
-                _page();
-              }
-            },
-            child: Text(afterglowText(context, 'Write or edit your review')),
-          ),
-        ),
-        if (_read case final future?)
-          loadContent(
-            future,
-            _page,
-            (page) => Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (page.items.isEmpty)
-                  ListTile(
-                    title: Text(
-                      afterglowText(context, 'No reviews on this page'),
-                    ),
-                  ),
-                for (final review in page.items) ...[
-                  const Divider(height: 16),
-                  Text(
-                    '@${review.author} · ${review.rating} ${afterglowText(context, 'out of 5')}',
-                    style: Theme.of(context).textTheme.labelLarge,
-                  ),
-                  Semantics(container: true, child: Text(review.body)),
-                ],
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    if (_cursors.length > 1)
-                      TextButton(
-                        onPressed: () {
-                          _cursors.removeLast();
-                          _page();
-                        },
-                        child: Text(afterglowText(context, 'Previous reviews')),
-                      ),
-                    if (page.cursor != null)
-                      TextButton(
-                        onPressed: () {
-                          _cursors.add(page.cursor);
-                          _page();
-                        },
-                        child: Text(afterglowText(context, 'Older reviews')),
-                      ),
-                  ],
-                ),
-              ],
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            OutlinedButton(
+              onPressed: () async {
+                final changed = await openPlaceReview(
+                  context,
+                  widget.discovery,
+                  place: widget.place,
+                );
+                if (mounted && changed == true) {
+                  _cursors.removeRange(1, _cursors.length);
+                  _page();
+                }
+              },
+              child: Text(afterglowText(context, 'Write or edit your review')),
             ),
+            IconButton(
+              onPressed: _page,
+              tooltip: afterglowText(context, 'Refresh'),
+              icon: const Icon(Icons.refresh, size: 20),
+            ),
+          ],
+        ),
+        if (_stream case final stream?)
+          StreamBuilder<ContentPage<PlaceReview>>(
+            stream: stream,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: TextButton.icon(
+                    onPressed: _page,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(afterglowText(context, 'Retry')),
+                  ),
+                );
+              }
+              if (!snapshot.hasData) {
+                return const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: LinearProgressIndicator(),
+                );
+              }
+              final page = snapshot.data!;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (page.items.isEmpty)
+                    ListTile(
+                      title: Text(
+                        afterglowText(context, 'No reviews on this page'),
+                      ),
+                    ),
+                  for (final review in page.items) ...[
+                    const Divider(height: 16),
+                    Text(
+                      '@${review.author} · ${review.rating} ${afterglowText(context, 'out of 5')}',
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    Semantics(container: true, child: Text(review.body)),
+                  ],
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      if (_cursors.length > 1)
+                        TextButton(
+                          onPressed: () {
+                            _cursors.removeLast();
+                            _page();
+                          },
+                          child: Text(
+                            afterglowText(context, 'Previous reviews'),
+                          ),
+                        ),
+                      if (page.cursor != null)
+                        TextButton(
+                          onPressed: () {
+                            _cursors.add(page.cursor);
+                            _page();
+                          },
+                          child: Text(afterglowText(context, 'Older reviews')),
+                        ),
+                    ],
+                  ),
+                ],
+              );
+            },
           ),
       ],
     ],

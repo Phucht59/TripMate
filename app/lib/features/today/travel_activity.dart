@@ -122,12 +122,13 @@ class _ActivityLeading extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final time = afterglowTravelTime(context, item.timeLabel(plan));
     final photo = prepared ? null : SingaporePhoto.places[item.place];
-    final showPhoto = photo != null && MediaQuery.sizeOf(context).width >= 480;
-    final timeWidth = time.length > 8 ? 116.0 : 58.0;
+    final showThumbSlot = !prepared && MediaQuery.sizeOf(context).width >= 360;
+    final timeWidth = time.length > 8 ? 104.0 : 54.0;
     return SizedBox(
-      width: timeWidth + (showPhoto ? 80 : 8),
+      width: timeWidth + 20 + (showThumbSlot ? 74 : 4),
       child: Row(
         children: [
           SizedBox(
@@ -140,17 +141,49 @@ class _ActivityLeading extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: colors.primary,
+                    fontWeight: FontWeight.w700,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
             ),
           ),
-          if (showPhoto) ...[
-            const SizedBox(width: 8),
-            SizedBox(
-              width: 64,
-              child: photo.image(height: 56, thumbnail: true),
+          const SizedBox(width: 6),
+          Container(
+            width: 9,
+            height: 9,
+            decoration: BoxDecoration(
+              color: item.progressLabel == 'Completed'
+                  ? colors.primary
+                  : colors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.primary, width: 2),
+            ),
+          ),
+          if (showThumbSlot) ...[
+            const SizedBox(width: 10),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 64,
+                height: 50,
+                child: photo != null
+                    ? photo.image(height: 50, thumbnail: true)
+                    : Container(
+                        color: colors.secondaryContainer.withValues(alpha: 0.65),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          item.title.toLowerCase().contains('lunch') ||
+                                  item.title.toLowerCase().contains('dinner') ||
+                                  item.title.toLowerCase().contains('food')
+                              ? Icons.restaurant_outlined
+                              : Icons.place_outlined,
+                          size: 20,
+                          color: colors.primary,
+                        ),
+                      ),
+              ),
             ),
           ],
         ],
@@ -247,38 +280,76 @@ class _TravelPlaceState extends State<_TravelPlace> {
       }
       final address = card.data['address'] as String?;
       final source = value.source?['attribution'] as String?;
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const SizedBox(height: 8),
-          Text(card.title, style: Theme.of(context).textTheme.titleSmall),
-          Text(address ?? 'Address unavailable'),
-          if (card.data['freshness'] == 'stale')
+      final theme = Theme.of(context);
+      final colors = theme.colorScheme;
+      final muted = theme.textTheme.bodySmall?.copyWith(
+        color: colors.onSurfaceVariant,
+        height: 1.45,
+      );
+      return Container(
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
-              'Historical catalog record · ${card.data['observedOn']}. Current address and access are unverified.',
+              card.title,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          Text(
-            source == null
-                ? (widget.prepared
-                      ? 'Prepared catalog source'
-                      : 'Current catalog source')
-                : '${widget.prepared ? 'Prepared catalog source' : 'Current catalog source'} · $source',
-          ),
-          for (final fact in card.data['facts'] as List? ?? const []) ...[
+            const SizedBox(height: 4),
             Text(
-              '${fact['label']} · ${widget.reviewDate == null ? 'Date unconfirmed' : factStatusFor(asRow(fact), widget.reviewDate!)}',
+              address ?? 'Address unavailable',
+              style: theme.textTheme.bodyMedium,
             ),
-            if (widget.prepared && fact['value'] is String)
-              Text(fact['value'] as String),
+            if (card.data['freshness'] == 'stale') ...[
+              const SizedBox(height: 8),
+              Text(
+                'Historical catalog record · ${card.data['observedOn']}. Current address and access are unverified.',
+                style: muted,
+              ),
+            ],
+            const SizedBox(height: 6),
+            Text(
+              source == null
+                  ? (widget.prepared
+                        ? 'Prepared catalog source'
+                        : 'Current catalog source')
+                  : '${widget.prepared ? 'Prepared catalog source' : 'Current catalog source'} · $source',
+              style: muted,
+            ),
+            for (final fact in card.data['facts'] as List? ?? const []) ...[
+              const SizedBox(height: 4),
+              Text(
+                '${fact['label']} · ${widget.reviewDate == null ? 'Date unconfirmed' : factStatusFor(asRow(fact), widget.reviewDate!)}',
+                style: muted,
+              ),
+              if (widget.prepared && fact['value'] is String)
+                Text(fact['value'] as String, style: muted),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                if (copyableText(value) != null)
+                  OutlinedButton.icon(
+                    onPressed: copying ? null : copy,
+                    icon: const Icon(Icons.copy_outlined, size: 16),
+                    label: const Text('Copy place text'),
+                  ),
+                if (copyableText(value) != null) const SizedBox(width: 12),
+                Expanded(
+                  child: Text('Map and directions unavailable', style: muted),
+                ),
+              ],
+            ),
           ],
-          if (copyableText(value) != null)
-            TextButton.icon(
-              onPressed: copying ? null : copy,
-              icon: const Icon(Icons.copy_outlined),
-              label: const Text('Copy place text'),
-            ),
-          const Text('Map and directions unavailable'),
-        ],
+        ),
       );
     },
   );

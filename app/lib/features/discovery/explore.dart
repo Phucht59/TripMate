@@ -506,8 +506,70 @@ class _ExploreScreenState extends State<ExploreScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = widget.repo;
+    if (afterglowEnabled) {
+      if (repo == null || catalog == null) {
+        return PageFrame(
+          maxWidth: AfterglowLayout.maxContentWidth,
+          children: [
+            Text(
+              afterglowText(context, 'Explore'),
+              key: const ValueKey('page-Explore'),
+              style: Theme.of(context).textTheme.displaySmall,
+            ),
+            const SizedBox(height: 16),
+            const StatePanel('Explore requires fixture sign-in'),
+          ],
+        );
+      }
+      return FutureBuilder<Catalog>(
+        future: catalog!,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return PageFrame(
+              maxWidth: AfterglowLayout.maxContentWidth,
+              children: [
+                Text(
+                  afterglowText(context, 'Explore'),
+                  key: const ValueKey('page-Explore'),
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
+                const SizedBox(height: 20),
+                _searchField(),
+                const SizedBox(height: 20),
+                loadingContent(),
+              ],
+            );
+          }
+          if (snapshot.hasError) {
+            return PageFrame(
+              maxWidth: AfterglowLayout.maxContentWidth,
+              children: [
+                Text(
+                  afterglowText(context, 'Explore'),
+                  key: const ValueKey('page-Explore'),
+                  style: Theme.of(context).textTheme.displaySmall,
+                ),
+                const SizedBox(height: 16),
+                _searchField(),
+                const SizedBox(height: 12),
+                _catalogFailure(snapshot.error),
+              ],
+            );
+          }
+          final q = search.text.trim();
+          final showFeature = q.isEmpty && kind == null && destination == null;
+          if (showFeature) {
+            return _v6FullBleedExplore(context, snapshot.data!, repo);
+          }
+          return PageFrame(
+            maxWidth: AfterglowLayout.maxContentWidth,
+            children: [_browse(context, snapshot.data!, repo)],
+          );
+        },
+      );
+    }
     return PageFrame(
-      maxWidth: afterglowEnabled ? 1200 : 1240,
+      maxWidth: 1240,
       children: [
         Text(
           afterglowText(context, 'Explore'),
@@ -533,7 +595,6 @@ class _ExploreScreenState extends State<ExploreScreen> {
                 return loadingContent();
               }
               if (snapshot.hasError) {
-                if (afterglowEnabled) return _catalogFailure(snapshot.error);
                 return failedContent(refresh, error: snapshot.error);
               }
               return _browse(context, snapshot.data!, repo);
@@ -684,25 +745,88 @@ class _ExploreScreenState extends State<ExploreScreen> {
     ];
     final showFeature =
         afterglowEnabled && q.isEmpty && kind == null && destination == null;
+    Future<void> openManualFinder() async {
+      final choice = await showDialog<ContentRef>(
+        context: context,
+        builder: (_) => _ManualPlaceFinder(data.places),
+      );
+      if (context.mounted &&
+          mounted &&
+          widget.repo == repo &&
+          choice != null) {
+        await _openDiscoveryCard(context, repo, choice);
+      }
+    }
+
+    if (afterglowEnabled && showFeature) {
+      final singapore = data.destinations
+          .where((item) => item['id'] == 'singapore')
+          .firstOrNull;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _v6ExploreHero(
+            context,
+            types: types,
+            onOpenDestination: singapore == null
+                ? null
+                : () => context.go('/explore/destination/singapore'),
+            onOpenManualFinder: widget.includeCommunity
+                ? openManualFinder
+                : null,
+          ),
+          const SizedBox(height: AfterglowSpace.section),
+          _v6PlacesShowcase(
+            context,
+            repo: repo,
+            data: data,
+            onViewAll: singapore == null
+                ? null
+                : () => context.go('/explore/destination/singapore'),
+          ),
+          const SizedBox(height: AfterglowSpace.section),
+          _v6InterestBar(context, types),
+          const SizedBox(height: AfterglowSpace.section),
+          if (data.guides.isNotEmpty) ...[
+            TodayContentGrid(
+              repo,
+              data.guides.take(3).toList(),
+              heading: 'Featured guides',
+            ),
+            const SizedBox(height: AfterglowSpace.section),
+          ],
+          if (widget.includeCommunity) ...[
+            _FirstTripStories(repo),
+            const SizedBox(height: AfterglowSpace.xxl),
+          ],
+          if (data.notice != null)
+            SelectableText(data.notice!, style: theme.textTheme.bodySmall),
+        ],
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        if (afterglowEnabled) ...[
+          Text(
+            afterglowText(context, 'Search'),
+            key: const ValueKey('page-Explore'),
+            style: theme.textTheme.displaySmall,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            afterglowText(context, 'Find places and guides for your next trip.'),
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          _searchField(),
+          const SizedBox(height: 10),
+        ],
         if (afterglowEnabled && widget.includeCommunity)
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: () async {
-                final choice = await showDialog<ContentRef>(
-                  context: context,
-                  builder: (_) => _ManualPlaceFinder(data.places),
-                );
-                if (context.mounted &&
-                    mounted &&
-                    widget.repo == repo &&
-                    choice != null) {
-                  await _openDiscoveryCard(context, repo, choice);
-                }
-              },
+              onPressed: openManualFinder,
               icon: const Icon(Icons.search),
               label: Text(afterglowText(context, 'Find a place manually')),
             ),
@@ -999,10 +1123,978 @@ class _ExploreScreenState extends State<ExploreScreen> {
     destination = null;
   });
 
+  Widget _v6FullBleedExplore(
+    BuildContext context,
+    Catalog data,
+    DiscoveryRepository repo,
+  ) {
+    final theme = Theme.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = AfterglowLayout.isCompact(width);
+    final horizontal = compact ? 20.0 : (width >= 1400 ? 112.0 : 32.0);
+    final types = data.places.map((place) => place.category).toSet().toList()
+      ..sort();
+    final singapore = data.destinations
+        .where((item) => item['id'] == 'singapore')
+        .firstOrNull;
+    Future<void> openManualFinder() async {
+      final choice = await showDialog<ContentRef>(
+        context: context,
+        builder: (_) => _ManualPlaceFinder(data.places),
+      );
+      if (context.mounted &&
+          mounted &&
+          widget.repo == repo &&
+          choice != null) {
+        await _openDiscoveryCard(context, repo, choice);
+      }
+    }
+
+    return ListView(
+      padding: EdgeInsets.only(bottom: compact ? 32 : 48),
+      children: [
+        _v6ExploreHero(
+          context,
+          types: types,
+          onOpenDestination: singapore == null
+              ? null
+              : () => context.go('/explore/destination/singapore'),
+          onOpenManualFinder: widget.includeCommunity ? openManualFinder : null,
+        ),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(
+              maxWidth: AfterglowLayout.maxContentWidth + 224,
+            ),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                horizontal,
+                compact ? 18 : 26,
+                horizontal,
+                0,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _v6PlacesShowcase(
+                    context,
+                    repo: repo,
+                    data: data,
+                    onViewAll: singapore == null
+                        ? null
+                        : () => context.go('/explore/destination/singapore'),
+                  ),
+                  SizedBox(height: compact ? 20 : 28),
+                  _v6InterestBar(context, types),
+                  SizedBox(height: compact ? 28 : 36),
+                  if (data.guides.isNotEmpty) ...[
+                    TodayContentGrid(
+                      repo,
+                      data.guides.take(3).toList(),
+                      heading: 'Featured guides',
+                    ),
+                    const SizedBox(height: 32),
+                  ],
+                  if (widget.includeCommunity) ...[
+                    _FirstTripStories(repo),
+                    const SizedBox(height: 24),
+                  ],
+                  if (data.notice != null)
+                    SelectableText(
+                      data.notice!,
+                      style: theme.textTheme.bodySmall,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _v6ExploreHero(
+    BuildContext context, {
+    required List<String> types,
+    required VoidCallback? onOpenDestination,
+    required VoidCallback? onOpenManualFinder,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = AfterglowLayout.isCompact(width);
+    final vi = afterglowVietnamese(context);
+    final headline = vi
+        ? 'Khám phá\nchuyến đi mới.'
+        : 'Discover your\nnext journey.';
+    final subtitle = vi
+        ? 'Đi xa hơn, trải nghiệm sâu hơn. Tìm nơi chốn và những câu chuyện đáng nhớ.'
+        : 'Go further, experience deeper. Find places and stories worth returning to.';
+    final eyebrow = vi ? 'TRIPMATE / KHÁM PHÁ' : 'TRIPMATE / EXPLORE';
+    final photo = SingaporePhoto.marina;
+
+    if (compact) {
+      return SizedBox(
+        height: 256,
+        width: double.infinity,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              'assets/coastal/${photo.asset}.webp',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              semanticLabel: photo.title,
+              errorBuilder: (_, _, _) =>
+                  ColoredBox(color: colors.secondaryContainer),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withValues(alpha: 0.08),
+                    Colors.black.withValues(alpha: 0.42),
+                    Colors.black.withValues(alpha: 0.72),
+                  ],
+                  stops: const [0.0, 0.46, 1.0],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              headline,
+                              key: const ValueKey('page-Explore'),
+                              style: theme.textTheme.headlineLarge?.copyWith(
+                                color: Colors.white,
+                                fontSize: 31,
+                                height: 1.08,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              vi
+                                  ? 'Đi xa hơn, trải nghiệm sâu hơn.'
+                                  : 'Go further, experience deeper.',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.92),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (onOpenManualFinder != null) ...[
+                        const SizedBox(width: 10),
+                        _V6CircleAction(
+                          tooltip: afterglowText(
+                            context,
+                            'Find a place manually',
+                          ),
+                          icon: Icons.camera_alt_outlined,
+                          onPressed: onOpenManualFinder,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(child: _v6SearchCapsule(context)),
+                      const SizedBox(width: 8),
+                      _v6FilterPopover(context, types),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final wash = dark ? const Color(0xff241C1B) : const Color(0xffFCEEE6);
+    final horizontal = width >= 1200 ? 32.0 : 20.0;
+    return Container(
+      width: double.infinity,
+      constraints: const BoxConstraints(minHeight: 398),
+      color: wash,
+      child: Stack(
+        children: [
+          Positioned(
+            top: 0,
+            bottom: 0,
+            right: 0,
+            width: (width * 0.58).clamp(520.0, 960.0),
+            child: Image.asset(
+              'assets/coastal/${photo.asset}.webp',
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              semanticLabel: photo.title,
+              errorBuilder: (_, _, _) => ColoredBox(color: wash),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.centerLeft,
+                  end: Alignment.centerRight,
+                  colors: [
+                    wash,
+                    wash,
+                    wash.withValues(alpha: 0.88),
+                    wash.withValues(alpha: 0.0),
+                  ],
+                  stops: const [0.0, 0.36, 0.46, 0.66],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    theme.scaffoldBackgroundColor.withValues(alpha: 0.0),
+                    theme.scaffoldBackgroundColor.withValues(alpha: 0.0),
+                    theme.scaffoldBackgroundColor.withValues(alpha: 0.42),
+                    theme.scaffoldBackgroundColor,
+                  ],
+                  stops: const [0.0, 0.72, 0.88, 1.0],
+                ),
+              ),
+            ),
+          ),
+          Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxWidth: AfterglowLayout.maxContentWidth + horizontal * 2,
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(horizontal, 48, horizontal, 42),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 532),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          eyebrow,
+                          style: theme.textTheme.labelMedium?.copyWith(
+                            color: colors.primary,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 1.35,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          headline,
+                          key: const ValueKey('page-Explore'),
+                          style: theme.textTheme.displayMedium?.copyWith(
+                            fontSize: 58,
+                            height: 1.04,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -0.5,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Text(
+                          subtitle,
+                          style: theme.textTheme.bodyLarge?.copyWith(
+                            color: colors.onSurfaceVariant,
+                            height: 1.45,
+                          ),
+                        ),
+                        const SizedBox(height: 24),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: _v6SearchCapsule(
+                                context,
+                                trailingFilter: _v6FilterPopover(
+                                  context,
+                                  types,
+                                  embedded: true,
+                                ),
+                              ),
+                            ),
+                            if (onOpenManualFinder != null) ...[
+                              const SizedBox(width: 10),
+                              _V6CircleAction(
+                                tooltip: afterglowText(
+                                  context,
+                                  'Find a place manually',
+                                ),
+                                icon: Icons.camera_alt_outlined,
+                                onPressed: onOpenManualFinder,
+                              ),
+                            ],
+                          ],
+                        ),
+                        if (category case final active?) ...[
+                          const SizedBox(height: 10),
+                          InputChip(
+                            label: Text(afterglowText(context, active)),
+                            selected: true,
+                            showCheckmark: false,
+                            onDeleted: () => update(() => category = null),
+                            deleteButtonTooltipMessage: afterglowText(
+                              context,
+                              'Clear filter',
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _v6SearchCapsule(BuildContext context, {Widget? trailingFilter}) {
+    final colors = Theme.of(context).colorScheme;
+    final vi = afterglowVietnamese(context);
+    return Container(
+      height: 54,
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(AfterglowRadii.pill),
+        border: Border.all(color: colors.outlineVariant),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 12,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.only(left: 16, right: 6),
+      child: Row(
+        children: [
+          Icon(Icons.search, size: 20, color: colors.onSurfaceVariant),
+          const SizedBox(width: 10),
+          Expanded(
+            child: TextField(
+              controller: search,
+              focusNode: widget.searchFocus,
+              onChanged: (_) {
+                if (widget.includeCommunity) {
+                  update(() {});
+                  return;
+                }
+                debounce?.cancel();
+                debounce = Timer(
+                  const Duration(milliseconds: 220),
+                  () => update(() {}),
+                );
+              },
+              decoration: InputDecoration(
+                hintText: vi ? 'Tìm trong Singapore' : 'Search in Singapore',
+                border: InputBorder.none,
+                enabledBorder: InputBorder.none,
+                focusedBorder: InputBorder.none,
+                filled: false,
+                isDense: true,
+                contentPadding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+          ),
+          if (search.text.trim().isNotEmpty)
+            IconButton(
+              tooltip: afterglowText(context, 'Clear search'),
+              onPressed: () => update(search.clear),
+              icon: const Icon(Icons.close, size: 18),
+            ),
+          ?trailingFilter,
+        ],
+      ),
+    );
+  }
+
+  Widget _v6FilterPopover(
+    BuildContext context,
+    List<String> types, {
+    bool embedded = false,
+  }) {
+    final colors = Theme.of(context).colorScheme;
+    final vi = afterglowVietnamese(context);
+    return PopupMenuButton<String>(
+      tooltip: vi ? 'Lọc theo sở thích' : 'Filter by interest',
+      offset: const Offset(0, 48),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AfterglowRadii.popover),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      color: colors.surface,
+      elevation: 8,
+      onSelected: (value) {
+        if (value == '__all__') {
+          update(() => category = null);
+        } else {
+          update(() => category = value);
+        }
+      },
+      itemBuilder: (context) => [
+        PopupMenuItem<String>(
+          value: '__all__',
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  afterglowText(context, 'All interests'),
+                  style: TextStyle(
+                    fontWeight: category == null
+                        ? FontWeight.w700
+                        : FontWeight.w500,
+                    color: category == null ? colors.primary : colors.onSurface,
+                  ),
+                ),
+              ),
+              if (category == null)
+                Icon(Icons.check, size: 18, color: colors.primary),
+            ],
+          ),
+        ),
+        for (final type in types)
+          PopupMenuItem<String>(
+            value: type,
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    afterglowText(context, type),
+                    style: TextStyle(
+                      fontWeight: category == type
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: category == type
+                          ? colors.primary
+                          : colors.onSurface,
+                    ),
+                  ),
+                ),
+                if (category == type)
+                  Icon(Icons.check, size: 18, color: colors.primary),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        width: embedded ? 38 : 48,
+        height: embedded ? 38 : 48,
+        decoration: BoxDecoration(
+          color: category != null ? colors.secondaryContainer : colors.surface,
+          shape: BoxShape.circle,
+          border: embedded ? null : Border.all(color: colors.outlineVariant),
+        ),
+        child: Icon(
+          Icons.tune,
+          size: 19,
+          color: category != null ? colors.primary : colors.onSurface,
+        ),
+      ),
+    );
+  }
+
+  Widget _v6PlacesShowcase(
+    BuildContext context, {
+    required DiscoveryRepository repo,
+    required Catalog data,
+    required VoidCallback? onViewAll,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final vi = afterglowVietnamese(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = AfterglowLayout.isCompact(width);
+    final candidates = data.places
+        .where((place) => category == null || place.category == category)
+        .toList();
+    final ordered = [
+      ...candidates.where(
+        (place) => SingaporePhoto.places.containsKey(place.ref.id),
+      ),
+      ...candidates.where(
+        (place) => !SingaporePhoto.places.containsKey(place.ref.id),
+      ),
+    ];
+    final cards = ordered.take(compact ? 6 : 4).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                vi ? 'Địa điểm tại Singapore' : 'Places in Singapore',
+                style: compact
+                    ? theme.textTheme.headlineSmall?.copyWith(fontSize: 20)
+                    : theme.textTheme.headlineSmall,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (onViewAll != null)
+              TextButton(
+                onPressed: onViewAll,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      vi ? 'Xem tất cả' : 'View all',
+                      style: TextStyle(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 2),
+                    Icon(Icons.chevron_right, size: 18, color: colors.primary),
+                  ],
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        if (cards.isEmpty)
+          StatePanel(
+            afterglowText(
+              context,
+              data.places.isEmpty
+                  ? 'No places in this release'
+                  : 'No places for this interest',
+            ),
+          )
+        else if (compact)
+          SizedBox(
+            height: 172,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: cards.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 14),
+              itemBuilder: (context, index) => SizedBox(
+                width: 264,
+                child: _V6PlacePhotoTile(repo: repo, card: cards[index]),
+              ),
+            ),
+          )
+        else
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final columns = constraints.maxWidth >= 960
+                  ? 4
+                  : constraints.maxWidth >= 640
+                  ? 2
+                  : 1;
+              const gap = 20.0;
+              final tileWidth =
+                  (constraints.maxWidth - gap * (columns - 1)) / columns;
+              return Wrap(
+                spacing: gap,
+                runSpacing: gap,
+                children: [
+                  for (final card in cards)
+                    SizedBox(
+                      width: tileWidth,
+                      height: 196,
+                      child: _V6PlacePhotoTile(repo: repo, card: card),
+                    ),
+                ],
+              );
+            },
+          ),
+      ],
+    );
+  }
+
+  Widget _v6InterestBar(BuildContext context, List<String> types) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final vi = afterglowVietnamese(context);
+    final compact = AfterglowLayout.isCompact(MediaQuery.sizeOf(context).width);
+    IconData iconFor(String? interest) => switch (interest?.toLowerCase()) {
+      null => Icons.explore_outlined,
+      'outdoors' => Icons.terrain_outlined,
+      'culture' => Icons.public_outlined,
+      'food' => Icons.restaurant_outlined,
+      'waterfront' => Icons.location_on_outlined,
+      _ => Icons.place_outlined,
+    };
+    final items = <({String? value, String label})>[
+      (value: null, label: vi ? 'Tất cả' : 'All'),
+      for (final type in types)
+        (value: type, label: afterglowText(context, type)),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          vi ? 'Gợi ý theo sở thích' : 'Explore by interest',
+          style: compact
+              ? theme.textTheme.headlineSmall?.copyWith(fontSize: 20)
+              : theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 14),
+        if (compact)
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                for (var i = 0; i < items.length; i++) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  _V6InterestTile(
+                    label: items[i].label,
+                    icon: iconFor(items[i].value),
+                    selected: category == items[i].value,
+                    onTap: () => update(() => category = items[i].value),
+                  ),
+                ],
+              ],
+            ),
+          )
+        else
+          Wrap(
+            spacing: 12,
+            runSpacing: 10,
+            children: [
+              for (final item in items)
+                ChoiceChip(
+                  showCheckmark: false,
+                  avatar: Icon(
+                    iconFor(item.value),
+                    size: 17,
+                    color: category == item.value
+                        ? colors.primary
+                        : colors.onSurfaceVariant,
+                  ),
+                  label: Text(
+                    item.label,
+                    style: TextStyle(
+                      color: category == item.value
+                          ? colors.primary
+                          : colors.onSurface,
+                      fontWeight: category == item.value
+                          ? FontWeight.w700
+                          : FontWeight.w600,
+                    ),
+                  ),
+                  selected: category == item.value,
+                  onSelected: (_) => update(() => category = item.value),
+                ),
+            ],
+          ),
+      ],
+    );
+  }
+
   Widget _more() => TextButton(
     onPressed: () => setState(() => visible += 20),
     child: const Text('Show more'),
   );
+}
+
+class _V6CircleAction extends StatelessWidget {
+  const _V6CircleAction({
+    required this.tooltip,
+    required this.icon,
+    required this.onPressed,
+  });
+
+  final String tooltip;
+  final IconData icon;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Material(
+        color: colors.surface,
+        shape: CircleBorder(side: BorderSide(color: colors.outlineVariant)),
+        elevation: 1,
+        child: InkWell(
+          onTap: onPressed,
+          customBorder: const CircleBorder(),
+          child: SizedBox(
+            width: 46,
+            height: 46,
+            child: Center(
+              child: Icon(
+                icon,
+                size: 20,
+                color: colors.onSurface,
+                semanticLabel: tooltip,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _V6InterestTile extends StatelessWidget {
+  const _V6InterestTile({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: SizedBox(
+          width: 63,
+          child: Column(
+            children: [
+              AnimatedContainer(
+                duration: AfterglowMotion.of(context, AfterglowMotion.feedback),
+                width: 54,
+                height: 54,
+                decoration: BoxDecoration(
+                  color: selected ? colors.secondaryContainer : colors.surface,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: selected
+                        ? colors.secondaryContainer
+                        : colors.outlineVariant,
+                  ),
+                ),
+                child: Icon(
+                  icon,
+                  size: 22,
+                  color: selected ? colors.primary : colors.onSurface,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                  color: selected ? colors.primary : colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _V6PlacePhotoTile extends StatefulWidget {
+  const _V6PlacePhotoTile({required this.repo, required this.card});
+
+  final DiscoveryRepository repo;
+  final ContentCard card;
+
+  @override
+  State<_V6PlacePhotoTile> createState() => _V6PlacePhotoTileState();
+}
+
+class _V6PlacePhotoTileState extends State<_V6PlacePhotoTile> {
+  late Future<bool> saved = widget.repo.isSaved(widget.card.ref);
+  bool pending = false;
+
+  @override
+  void didUpdateWidget(covariant _V6PlacePhotoTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.repo != widget.repo ||
+        oldWidget.card.ref.key != widget.card.ref.key) {
+      saved = widget.repo.isSaved(widget.card.ref);
+    }
+  }
+
+  Future<void> _toggle(bool next) async {
+    if (pending) return;
+    setState(() => pending = true);
+    try {
+      await widget.repo.setSaved(widget.card.ref, next);
+      if (mounted) setState(() => saved = Future.value(next));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              afterglowText(
+                context,
+                'Could not update Saved. Recheck the item and connection.',
+              ),
+            ),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => pending = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final card = widget.card;
+    final colors = Theme.of(context).colorScheme;
+    final photo = SingaporePhoto.places[card.ref.id];
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(AfterglowRadii.media),
+      child: Material(
+        color: colors.surface,
+        child: InkWell(
+          onTap: () => _openDiscoveryCard(context, widget.repo, card.ref),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (photo != null)
+                Image.asset(
+                  'assets/coastal/${photo.asset}-thumb.webp',
+                  fit: BoxFit.cover,
+                  semanticLabel: card.title,
+                  errorBuilder: (_, _, _) =>
+                      ColoredBox(color: colors.secondaryContainer),
+                )
+              else
+                ColoredBox(
+                  color: colors.secondaryContainer,
+                  child: Icon(Icons.place_outlined, color: colors.primary),
+                ),
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Colors.black.withValues(alpha: 0.04),
+                        Colors.black.withValues(alpha: 0.22),
+                        Colors.black.withValues(alpha: 0.78),
+                      ],
+                      stops: const [0.0, 0.45, 1.0],
+                    ),
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 10,
+                right: 10,
+                child: FutureBuilder<bool>(
+                  future: saved,
+                  builder: (context, snapshot) {
+                    final isSaved = snapshot.data ?? false;
+                    final label =
+                        '${isSaved ? 'Remove saved' : 'Save'} ${card.title}';
+                    return Tooltip(
+                      message: label,
+                      excludeFromSemantics: true,
+                      child: Material(
+                        color: colors.surface.withValues(alpha: 0.94),
+                        shape: const CircleBorder(),
+                        child: InkWell(
+                          onTap: pending ? null : () => _toggle(!isSaved),
+                          customBorder: const CircleBorder(),
+                          child: SizedBox(
+                            width: 40,
+                            height: 40,
+                            child: Center(
+                              child: Icon(
+                                isSaved
+                                    ? Icons.bookmark
+                                    : Icons.bookmark_border,
+                                size: 19,
+                                color: isSaved
+                                    ? colors.primary
+                                    : colors.onSurface,
+                                semanticLabel: label,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              Positioned(
+                left: 14,
+                right: 14,
+                bottom: 12,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      card.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.5,
+                        height: 1.18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      afterglowText(context, card.category),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.88),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _ManualPlaceFinder extends StatefulWidget {
@@ -1188,35 +2280,7 @@ class _GuideResultsState extends State<_GuideResults> {
               }),
             ),
           ],
-          if (photos.isNotEmpty)
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: () => showDialog<void>(
-                  context: context,
-                  builder: (context) => AlertDialog(
-                    title: const Text('Guide photo credits'),
-                    content: SingleChildScrollView(
-                      child: Semantics(
-                        label: photos
-                            .map((photo) => photo.attribution)
-                            .join('\n\n'),
-                        child: SelectableText(
-                          photos.map((photo) => photo.attribution).join('\n\n'),
-                        ),
-                      ),
-                    ),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(context),
-                        child: const Text('Close'),
-                      ),
-                    ],
-                  ),
-                ),
-                child: const Text('Guide photo credits'),
-              ),
-            ),
+          if (photos.isNotEmpty) const SizedBox.shrink(),
         ],
       ),
     );

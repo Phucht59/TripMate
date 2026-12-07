@@ -1214,48 +1214,86 @@ class _ProfileEditorState extends State<_ProfileEditor> {
   }
 
   Widget buildPage(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final displayTitle =
+        name.text.trim().isEmpty ? widget.before.name : name.text.trim();
+    final initials = displayTitle
+        .split(RegExp(r'\s+'))
+        .where((part) => part.isNotEmpty)
+        .take(2)
+        .map((part) => part.substring(0, 1).toUpperCase())
+        .join();
+    final coverPhoto = SingaporePhoto.profilePresets[_cover];
+    final avatarPhoto = SingaporePhoto.profilePresets[_avatar];
     final preview = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        if (_cover.isEmpty && _avatar.isEmpty)
-          Container(
-            height: 210,
-            width: double.infinity,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.secondaryContainer,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(Icons.person_outline, size: 64),
-          )
-        else
-          ProfilePhotoPreview(cover: _cover, avatar: _avatar, coverHeight: 220),
-        const SizedBox(height: 20),
-        Text(
-          name.text.trim().isEmpty ? widget.before.name : name.text.trim(),
-          style: Theme.of(context).textTheme.headlineSmall,
-        ),
-        Text(
-          '@${widget.repo.profileId}',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
+        Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.bottomCenter,
           children: [
-            OutlinedButton(
-              onPressed: saving ? null : () => _pickPhoto(cover: false),
-              child: Text(afterglowText(context, 'Choose avatar')),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: SizedBox(
+                height: 210,
+                width: double.infinity,
+                child: coverPhoto != null
+                    ? coverPhoto.image(height: 210)
+                    : Container(
+                        color: colors.secondaryContainer,
+                        alignment: Alignment.center,
+                        child: Icon(
+                          Icons.landscape_outlined,
+                          size: 48,
+                          color: colors.primary,
+                        ),
+                      ),
+              ),
             ),
-            OutlinedButton(
-              onPressed: saving ? null : () => _pickPhoto(cover: true),
-              child: Text(afterglowText(context, 'Choose cover photo')),
+            Positioned(
+              bottom: -36,
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: colors.secondaryContainer,
+                  border: Border.all(color: colors.surface, width: 4),
+                ),
+                clipBehavior: Clip.antiAlias,
+                alignment: Alignment.center,
+                child: avatarPhoto != null
+                    ? avatarPhoto.image(height: 76, thumbnail: true)
+                    : Text(
+                        initials.isEmpty ? 'TM' : initials,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+              ),
             ),
           ],
         ),
+        const SizedBox(height: 46),
+        Text(
+          displayTitle,
+          style: theme.textTheme.headlineSmall,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 2),
+        Text(
+          '@${widget.repo.profileId}',
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+          textAlign: TextAlign.center,
+        ),
+        if (coverPhoto != null) ...[
+          const SizedBox(height: 6),
+          coverPhoto.credits(context),
+        ],
       ],
     );
     final fields = Form(
@@ -1263,66 +1301,150 @@ class _ProfileEditorState extends State<_ProfileEditor> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextFormField(
-            controller: name,
-            enabled: !saving,
-            onChanged: (_) => setState(() {}),
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(
-              labelText: afterglowText(context, 'Display name'),
+          Text(
+            afterglowText(context, 'Display name'),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
-            validator: (input) {
-              final value = input!.trim();
-              if (value.isEmpty) {
-                return afterglowText(context, 'Enter a display name.');
-              }
-              if (lineBreakOrControl.hasMatch(value)) {
-                return afterglowText(
-                  context,
-                  'Use a single line for the display name.',
-                );
-              }
-              if (utf8.encode(value).length > 120) {
-                return afterglowText(context, 'Shorten the display name.');
-              }
-              return null;
-            },
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            label: afterglowText(context, 'Display name'),
+            child: TextFormField(
+              controller: name,
+              enabled: !saving,
+              onChanged: (_) => setState(() {}),
+              textInputAction: TextInputAction.next,
+              decoration: InputDecoration(
+                hintText: afterglowText(context, 'Display name'),
+              ),
+              validator: (input) {
+                final value = input!.trim();
+                if (value.isEmpty) {
+                  return afterglowText(context, 'Enter a display name.');
+                }
+                if (lineBreakOrControl.hasMatch(value)) {
+                  return afterglowText(
+                    context,
+                    'Use a single line for the display name.',
+                  );
+                }
+                if (utf8.encode(value).length > 120) {
+                  return afterglowText(context, 'Shorten the display name.');
+                }
+                return null;
+              },
+            ),
           ),
           const SizedBox(height: 16),
-          InputDecorator(
-            decoration: InputDecoration(
-              labelText: afterglowText(context, 'Username'),
+          Text(
+            afterglowText(context, 'Username'),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
-            child: Text('@${widget.repo.profileId}'),
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            readOnly: true,
+            label:
+                '${afterglowText(context, 'Username')}: @${widget.repo.profileId} (${afterglowVietnamese(context) ? 'Chỉ đọc' : 'Read-only'})',
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              decoration: BoxDecoration(
+                color: colors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: colors.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '@${widget.repo.profileId}',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.lock_outline,
+                    size: 16,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    afterglowVietnamese(context) ? 'Chỉ đọc' : 'Read-only',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 16),
-          TextFormField(
-            controller: bio,
-            enabled: !saving,
-            onChanged: (_) => setState(() {}),
-            minLines: 2,
-            maxLines: 4,
-            decoration: InputDecoration(
-              labelText: afterglowText(context, 'Bio (optional)'),
+          Text(
+            afterglowText(context, 'Bio (optional)'),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
             ),
-            validator: (input) => utf8.encode(input!.trim()).length > 480
-                ? afterglowText(context, 'Shorten the bio.')
-                : null,
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 6),
+          Semantics(
+            label: afterglowText(context, 'Bio (optional)'),
+            child: TextFormField(
+              controller: bio,
+              enabled: !saving,
+              onChanged: (_) => setState(() {}),
+              minLines: 3,
+              maxLines: 5,
+              decoration: InputDecoration(
+                hintText: afterglowText(context, 'Bio (optional)'),
+              ),
+              validator: (input) => utf8.encode(input!.trim()).length > 480
+                  ? afterglowText(context, 'Shorten the bio.')
+                  : null,
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: saving ? null : () => _pickPhoto(cover: true),
+                  icon: const Icon(Icons.image_outlined, size: 18),
+                  label: Text(afterglowText(context, 'Choose cover photo')),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: saving ? null : () => _pickPhoto(cover: false),
+                  icon: const Icon(Icons.person_outline, size: 18),
+                  label: Text(afterglowText(context, 'Choose avatar')),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
           Text(
             afterglowText(
               context,
               'Your name and bio are visible to TripMate members.',
             ),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
           ),
           if (error case final message?) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 10),
             Semantics(
               liveRegion: true,
               child: Text(
                 message,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                style: TextStyle(color: colors.error),
               ),
             ),
           ],
@@ -1336,22 +1458,21 @@ class _ProfileEditorState extends State<_ProfileEditor> {
                 child: Text(afterglowText(context, 'Review latest profile')),
               ),
             ),
-          const SizedBox(height: 20),
-          const Divider(),
-          const SizedBox(height: 8),
-          Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 8,
+          const SizedBox(height: 24),
+          Row(
             children: [
-              TextButton(
+              Expanded(
+                child: FilledButton(
+                  onPressed: saving ? null : save,
+                  child: Text(
+                    afterglowText(context, saving ? 'Saving…' : 'Save profile'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              OutlinedButton(
                 onPressed: saving ? null : leave,
                 child: Text(afterglowText(context, 'Cancel')),
-              ),
-              FilledButton(
-                onPressed: saving ? null : save,
-                child: Text(
-                  afterglowText(context, saving ? 'Saving…' : 'Save profile'),
-                ),
               ),
             ],
           ),
@@ -1364,7 +1485,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
         if (!didPop && !saving && !allowPop) leave();
       },
       child: PageFrame(
-        maxWidth: 1200,
+        maxWidth: AfterglowLayout.maxContentWidth,
         children: [
           Align(
             alignment: Alignment.centerLeft,
@@ -1377,14 +1498,19 @@ class _ProfileEditorState extends State<_ProfileEditor> {
           const SizedBox(height: 8),
           Text(
             afterglowText(context, 'Edit profile'),
-            style: Theme.of(context).textTheme.headlineLarge,
+            style: theme.textTheme.headlineLarge,
           ),
           const SizedBox(height: 6),
-          Text(afterglowText(context, 'Update how you appear on TripMate.')),
-          const SizedBox(height: 24),
+          Text(
+            afterglowText(context, 'Update how you appear on TripMate.'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(height: 28),
           LayoutBuilder(
             builder: (context, constraints) {
-              if (constraints.maxWidth < 720) {
+              if (constraints.maxWidth < 760) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [preview, const SizedBox(height: 28), fields],
@@ -1393,9 +1519,9 @@ class _ProfileEditorState extends State<_ProfileEditor> {
               return Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: preview),
-                  const SizedBox(width: 28),
-                  Expanded(child: fields),
+                  Expanded(flex: 680, child: fields),
+                  const SizedBox(width: 58),
+                  Expanded(flex: 478, child: preview),
                 ],
               );
             },

@@ -87,72 +87,137 @@ class _PlacePageState extends State<PlacePage> {
         final data = card.data;
         final photo = SingaporePhoto.places[card.ref.id];
         final facts = (data['facts'] as List? ?? const []);
+        final colors = Theme.of(context).colorScheme;
         final title = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(card.title, style: Theme.of(context).textTheme.headlineLarge),
+            Text(card.title, style: Theme.of(context).textTheme.displaySmall),
             const SizedBox(height: 6),
             Text(
-              afterglowText(context, card.category),
-              style: Theme.of(context).textTheme.bodyMedium,
+              [
+                if (data['destinationId'] == 'singapore') 'Singapore',
+                afterglowText(context, card.category),
+              ].join(' · '),
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
             ),
           ],
         );
         final actions = Wrap(
-          spacing: 8,
+          spacing: 10,
           runSpacing: 8,
           children: [
             _SaveButton(widget.repo, card.ref),
             AddPlaceToTrip((id: card.ref.id, title: card.title)),
           ],
         );
+        final isWide = MediaQuery.sizeOf(context).width >= 840;
+        final photoHeight = isWide ? 360.0 : 240.0;
         final image = photo != null
             ? Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  photo.image(height: 320),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AfterglowRadii.card),
+                    child: photo.image(height: photoHeight),
+                  ),
+                  const SizedBox(height: 6),
                   Align(
-                    alignment: Alignment.centerRight,
+                    alignment: Alignment.centerLeft,
                     child: photo.credits(context),
                   ),
                 ],
               )
-            : BundledImage(card.image, height: 320);
+            : BundledImage(card.image, height: photoHeight);
+        Widget detailRow({
+          required IconData icon,
+          required String heading,
+          required String value,
+        }) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 19, color: colors.primary),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      heading,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontSize: 14.5,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      value,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
         final overview = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              afterglowText(context, card.category).toUpperCase(),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 8),
             Text(
               afterglowText(context, 'About this place'),
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 10),
-            if (card.description.isNotEmpty) Text(card.description),
-            const SizedBox(height: 20),
-            Text(
-              afterglowText(context, 'Address'),
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            Text(
-              data['address'] as String? ??
+            if (card.description.isNotEmpty)
+              Text(
+                card.description,
+                style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            detailRow(
+              icon: Icons.location_on_outlined,
+              heading: afterglowText(context, 'Address'),
+              value:
+                  data['address'] as String? ??
                   afterglowText(context, 'Address unavailable'),
             ),
+            const Divider(height: 1),
+            if (facts.isEmpty) ...[
+              detailRow(
+                icon: Icons.schedule_outlined,
+                heading: afterglowText(context, 'Practical details'),
+                value: afterglowText(context, 'Practical details unavailable'),
+              ),
+              const Divider(height: 1),
+            ],
             if (data['freshness'] == 'stale') ...[
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
                 afterglowVietnamese(context)
                     ? 'Thông tin danh mục cũ · ${data['observedOn']}. Địa chỉ và khả năng tiếp cận hiện tại chưa được xác minh.'
                     : 'Historical catalog record · ${data['observedOn']}. Current address and access are unverified.',
+                style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
-            const SizedBox(height: 12),
+            const SizedBox(height: 14),
             OutlinedButton.icon(
               onPressed: refresh,
-              icon: const Icon(Icons.refresh),
+              icon: const Icon(Icons.refresh, size: 18),
               label: Text(afterglowText(context, 'Recheck')),
             ),
           ],
@@ -253,37 +318,77 @@ class _PlacePageState extends State<PlacePage> {
                 ),
               ),
             ],
-            const SizedBox(height: 24),
-            Text(
-              afterglowText(context, 'Practical details'),
-              style: Theme.of(context).textTheme.headlineSmall,
+            const SizedBox(height: 28),
+            EditorialPanel(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    afterglowText(context, 'Practical details'),
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                  if (result.source case final source?) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      afterglowVietnamese(context)
+                          ? 'Nguồn · ${source['attribution']} · bản phát hành ${source['version']}'
+                          : 'Source · ${source['attribution']} · release ${source['version']}',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (facts.isNotEmpty)
+                    TextButton.icon(
+                      icon: const Icon(Icons.event_outlined, size: 18),
+                      label: Text(
+                        '${afterglowText(context, 'Review date')} · ${reviewDate.toIso8601String().split('T').first}',
+                      ),
+                      onPressed: selectReviewDate,
+                    )
+                  else
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 18,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            afterglowText(
+                              context,
+                              'Practical details unavailable',
+                            ),
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  for (final row in facts)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: _Fact(
+                        (row as Map).cast<String, dynamic>(),
+                        reviewDate,
+                      ),
+                    ),
+                  if (widget.repo case final FirestoreDiscovery repo
+                      when repo.fixture) ...[
+                    const Divider(height: 24),
+                    PlaceReviewSection(repo, card, key: ValueKey(card.ref.id)),
+                  ],
+                ],
+              ),
             ),
-            if (result.source case final source?)
-              Text(
-                afterglowVietnamese(context)
-                    ? 'Nguồn · ${source['attribution']} · bản phát hành ${source['version']}'
-                    : 'Source · ${source['attribution']} · release ${source['version']}',
-              ),
-            if (facts.isNotEmpty)
-              TextButton.icon(
-                icon: const Icon(Icons.event_outlined),
-                label: Text(
-                  '${afterglowText(context, 'Review date')} · ${reviewDate.toIso8601String().split('T').first}',
-                ),
-                onPressed: selectReviewDate,
-              )
-            else
-              StatePanel(
-                afterglowText(context, 'Practical details unavailable'),
-              ),
-            for (final row in facts)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: _Fact((row as Map).cast<String, dynamic>(), reviewDate),
-              ),
-            if (widget.repo case final FirestoreDiscovery repo
-                when repo.fixture)
-              PlaceReviewSection(repo, card, key: ValueKey(card.ref.id)),
           ],
         );
       }),
@@ -328,112 +433,262 @@ class _GuidePageState extends State<GuidePage> {
       Align(
         alignment: Alignment.centerLeft,
         child: TextButton.icon(
-          onPressed: () => context.go('/explore'),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go('/explore');
+            }
+          },
           icon: const Icon(Icons.chevron_left),
-          label: const Text('Explore'),
+          label: Text(afterglowText(context, 'Explore')),
         ),
       ),
       const SizedBox(height: 12),
       loadContent(target, refresh, (result) {
         if (result.status == TargetStatus.unavailable) {
-          return const StatePanel('Guide unavailable');
+          return StatePanel(afterglowText(context, 'Guide unavailable'));
         }
         if (result.status == TargetStatus.superseded) {
           return StatePanel(
-            'This guide version is no longer current',
-            message: 'Open the current version to review its itinerary.',
+            afterglowText(context, 'This guide version is no longer current'),
+            message: afterglowText(
+              context,
+              'Open the current version to review its itinerary.',
+            ),
             action: OutlinedButton(
               onPressed: () =>
                   _openDiscoveryCard(context, widget.repo, result.card!.ref),
-              child: const Text('Open current preview'),
+              child: Text(afterglowText(context, 'Open current preview')),
             ),
           );
         }
         final card = result.card!;
         final photo = SingaporePhoto.guideCovers[card.ref.id];
         final days = card.data['days'] as List? ?? const [];
-        final summary = Column(
+        final totalStops = days.fold<int>(
+          0,
+          (sum, day) => sum + ((day['stops'] as List?)?.length ?? 0),
+        );
+        final colors = Theme.of(context).colorScheme;
+        final vi = afterglowVietnamese(context);
+        Widget metaPill(String label, {bool primary = false}) => Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: primary
+                ? colors.secondaryContainer
+                : colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: primary ? colors.primary : colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        );
+        final itinerarySection = Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(card.title, style: Theme.of(context).textTheme.headlineLarge),
-            const SizedBox(height: 8),
-            Text(card.description),
-            const SizedBox(height: 8),
             Text(
-              'Guide version ${card.ref.version} · ${days.length} ${days.length == 1 ? 'day' : 'days'}',
+              afterglowText(context, 'Itinerary'),
+              style: Theme.of(context).textTheme.headlineSmall,
             ),
-            const SizedBox(height: 14),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                TripSourceAction(card.ref.key, template: false),
-                _SaveButton(widget.repo, card.ref),
-                OutlinedButton.icon(
-                  onPressed: refresh,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Recheck'),
+            const SizedBox(height: 6),
+            Text(
+              afterglowText(
+                context,
+                'Choose your own dates and times when planning.',
+              ),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 16),
+            for (final (index, day) in days.indexed) ...[
+              Container(
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainerLow,
+                  borderRadius: BorderRadius.circular(AfterglowRadii.card),
+                  border: Border.all(color: colors.outlineVariant),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                child: Theme(
+                  data: Theme.of(
+                    context,
+                  ).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    key: ValueKey('${card.ref.key}:$index'),
+                    initiallyExpanded: index == 0,
+                    title: Text(
+                      vi
+                          ? 'Ngày ${index + 1} · ${day['name']}'
+                          : 'Day ${index + 1} · ${day['name']}',
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    subtitle: Text(
+                      vi
+                          ? '${(day['stops'] as List).length} địa điểm'
+                          : '${(day['stops'] as List).length} places',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                    children: [
+                      for (final id in (day['stops'] as List).cast<String>())
+                        _ReferenceRow(
+                          widget.repo,
+                          ContentRef(ContentKind.place, id),
+                          fullPage: true,
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ],
+        );
+        final guideCopyCard = Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(AfterglowRadii.card),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  metaPill(
+                    vi
+                        ? '${days.length} ngày · $totalStops điểm dừng'
+                        : '${days.length} ${days.length == 1 ? 'day' : 'days'} · $totalStops ${totalStops == 1 ? 'stop' : 'stops'}',
+                    primary: true,
+                  ),
+                  metaPill(
+                    vi
+                        ? 'Phiên bản ${card.ref.version}'
+                        : 'Guide version ${card.ref.version}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                vi
+                    ? 'Tạo bản sao riêng tư của cẩm nang này vào mục Chuyến đi để tuỳ chỉnh ngày, giờ và ghi chú.'
+                    : 'Copy this guide into your private Trips workspace to customize dates, timings, and stops.',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                  height: 1.45,
+                ),
+              ),
+              const SizedBox(height: 16),
+              TripSourceAction(card.ref.key, template: false),
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _SaveButton(widget.repo, card.ref, secondary: true),
+                  OutlinedButton.icon(
+                    onPressed: refresh,
+                    icon: const Icon(Icons.refresh, size: 18),
+                    label: Text(afterglowText(context, 'Recheck')),
+                  ),
+                ],
+              ),
+              if (result.source case final source?) ...[
+                const SizedBox(height: 14),
+                const Divider(height: 1),
+                const SizedBox(height: 10),
+                Text(
+                  'Source · ${source['attribution']} · release ${source['version']}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                    height: 1.4,
+                  ),
                 ),
               ],
+            ],
+          ),
+        );
+        final headerText = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(card.title, style: Theme.of(context).textTheme.displaySmall),
+            const SizedBox(height: 10),
+            Text(
+              card.description,
+              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                color: colors.onSurfaceVariant,
+                height: 1.48,
+              ),
             ),
           ],
         );
-        final cover = photo == null
-            ? BundledImage(card.image, height: 245)
-            : Column(
-                children: [
-                  photo.image(height: 245),
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: photo.credits(context),
-                  ),
-                ],
-              );
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            LayoutBuilder(
-              builder: (context, constraints) => constraints.maxWidth >= 700
-                  ? Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: summary),
-                        const SizedBox(width: 28),
-                        Expanded(child: cover),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [summary, const SizedBox(height: 18), cover],
-                    ),
-            ),
-            const SizedBox(height: 28),
-            Text('Itinerary', style: Theme.of(context).textTheme.headlineSmall),
-            const SizedBox(height: 8),
-            const Text('Choose your own dates and times when planning.'),
-            for (final (index, day) in days.indexed)
-              ExpansionTile(
-                key: ValueKey('${card.ref.key}:$index'),
-                initiallyExpanded: index == 0,
-                title: Text('Day ${index + 1} · ${day['name']}'),
-                subtitle: Text('${(day['stops'] as List).length} places'),
-                children: [
-                  for (final id in (day['stops'] as List).cast<String>())
-                    _ReferenceRow(
-                      widget.repo,
-                      ContentRef(ContentKind.place, id),
-                      fullPage: true,
-                    ),
-                ],
-              ),
-            if (result.source case final source?) ...[
-              const SizedBox(height: 20),
-              Text(
-                'Source · ${source['attribution']} · release ${source['version']}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+        final cover = ClipRRect(
+          borderRadius: BorderRadius.circular(AfterglowRadii.card),
+          child: Stack(
+            children: [
+              photo == null
+                  ? BundledImage(card.image, height: 270)
+                  : photo.image(height: 270),
+              if (photo != null)
+                Positioned(
+                  right: 12,
+                  bottom: 12,
+                  child: photo.infoOverlayButton(context),
+                ),
             ],
-          ],
+          ),
+        );
+        return LayoutBuilder(
+          builder: (context, constraints) => constraints.maxWidth >= 840
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 7,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          headerText,
+                          const SizedBox(height: 28),
+                          itinerarySection,
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 32),
+                    Expanded(
+                      flex: 5,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          cover,
+                          const SizedBox(height: 18),
+                          guideCopyCard,
+                        ],
+                      ),
+                    ),
+                  ],
+                )
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    cover,
+                    const SizedBox(height: 18),
+                    headerText,
+                    const SizedBox(height: 18),
+                    guideCopyCard,
+                    const SizedBox(height: 28),
+                    itinerarySection,
+                  ],
+                ),
         );
       }),
     ],
@@ -915,9 +1170,178 @@ class _ContentDetailState extends ConsumerState<_ContentDetail> {
         final card = result.card!;
         final data = card.data;
         final source = result.source;
-        final photo = afterglowEnabled && card.ref.kind == ContentKind.place
-            ? SingaporePhoto.places[card.ref.id]
+        final colors = Theme.of(context).colorScheme;
+        final vi = afterglowVietnamese(context);
+        final photo = afterglowEnabled
+            ? switch (card.ref.kind) {
+                ContentKind.place => SingaporePhoto.places[card.ref.id],
+                ContentKind.guide =>
+                  SingaporePhoto.guideCovers[card.ref.id] ??
+                      SingaporePhoto.marina,
+                ContentKind.post => null,
+              }
             : null;
+        if (afterglowEnabled && card.ref.kind == ContentKind.guide) {
+          final days = (data['days'] as List? ?? const []);
+          final totalStops = days.fold<int>(
+            0,
+            (sum, day) => sum + ((day['stops'] as List?)?.length ?? 0),
+          );
+          Widget pill(String label, {bool primary = false}) => Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+            decoration: BoxDecoration(
+              color: primary
+                  ? colors.secondaryContainer
+                  : colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                color: primary ? colors.primary : colors.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          );
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (photo != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AfterglowRadii.card),
+                  child: Stack(
+                    children: [
+                      photo.image(height: 215),
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: photo.infoOverlayButton(context),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  pill(
+                    vi
+                        ? '${days.length} ngày · $totalStops điểm dừng'
+                        : '${days.length} ${days.length == 1 ? 'day' : 'days'} · $totalStops ${totalStops == 1 ? 'stop' : 'stops'}',
+                    primary: true,
+                  ),
+                  pill(
+                    vi
+                        ? 'Phiên bản ${card.ref.version}'
+                        : 'Guide version ${card.ref.version}',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                card.title,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              if (card.description.isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  card.description,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  TripSourceAction(card.ref.key, template: false),
+                  _SaveButton(widget.repo, card.ref, secondary: true),
+                  OutlinedButton.icon(
+                    onPressed: () {
+                      final router = GoRouter.of(context);
+                      Navigator.of(context).pop();
+                      router.go(
+                        '/explore/guide/${Uri.encodeComponent(card.ref.id)}/${Uri.encodeComponent(card.ref.version)}',
+                      );
+                    },
+                    icon: const Icon(Icons.open_in_new, size: 17),
+                    label: Text(
+                      vi ? 'Xem toàn bộ cẩm nang' : 'Open full guide',
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: refresh,
+                    tooltip: afterglowText(context, 'Recheck'),
+                    icon: const Icon(Icons.refresh, size: 20),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              Text(
+                afterglowText(context, 'Itinerary'),
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                data['sourceId'] == 'tripmate-editorial'
+                    ? (vi
+                          ? 'Gợi ý theo từng ngày tương đối. Bạn tự chọn ngày và giờ khi lập lịch.'
+                          : 'Editorial suggestions for relative days. Set your own dates and times when planning.')
+                    : (vi
+                          ? 'Chỉ xem trước. Lưu để giữ đúng phiên bản này trong mục Đã lưu.'
+                          : 'Preview only. Saving keeps this exact version in Saved.'),
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 12),
+              for (final (index, day) in days.indexed) ...[
+                Container(
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(AfterglowRadii.card),
+                    border: Border.all(color: colors.outlineVariant),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        vi
+                            ? 'Ngày ${index + 1} · ${day['name']}'
+                            : 'Day ${index + 1} · ${day['name']}',
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 6),
+                      for (final id in (day['stops'] as List).cast<String>())
+                        _ReferenceRow(
+                          widget.repo,
+                          ContentRef(ContentKind.place, id),
+                          fullPage: true,
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              if (source != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    'Source · ${source['attribution']} · release ${source['version']}',
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+            ],
+          );
+        }
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1338,35 +1762,57 @@ class _GuidePlaceRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = SingaporePhoto.places[card.ref.id];
+    final photo = SingaporePhoto.forPlace(card.ref.id, category: card.category);
+    final colors = Theme.of(context).colorScheme;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 6),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              SizedBox(
-                width: 64,
-                child:
-                    photo?.image(height: 56, thumbnail: true) ??
-                    BundledImage(card.image, height: 56),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    TextButton(
-                      onPressed: () =>
-                          _openDiscoveryCard(context, repo, card.ref),
-                      child: Text('Place · ${card.title}'),
-                    ),
-                    if (photo != null) photo.credits(context),
-                  ],
+        InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _openDiscoveryCard(context, repo, card.ref),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox(
+                    width: 68,
+                    height: 54,
+                    child: photo.image(height: 54, thumbnail: true),
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        afterglowText(context, card.category),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  Icons.chevron_right,
+                  size: 18,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
         const Divider(height: 1),
@@ -1376,9 +1822,10 @@ class _GuidePlaceRow extends StatelessWidget {
 }
 
 class _SaveButton extends StatefulWidget {
-  const _SaveButton(this.repo, this.reference);
+  const _SaveButton(this.repo, this.reference, {this.secondary = false});
   final DiscoveryRepository repo;
   final ContentRef reference;
+  final bool secondary;
 
   @override
   State<_SaveButton> createState() => _SaveButtonState();
@@ -1504,19 +1951,28 @@ class _SaveButtonState extends State<_SaveButton> {
       }
       final value = snapshot.data!;
       final pending = coordinator.isBusy(widget.reference.key);
+      final icon = Icon(value ? Icons.bookmark : Icons.bookmark_border, size: 18);
+      final label = Text(
+        afterglowText(
+          context,
+          pending
+              ? 'Updating…'
+              : value
+              ? 'Unsave'
+              : 'Save',
+        ),
+      );
+      if (widget.secondary) {
+        return OutlinedButton.icon(
+          onPressed: pending ? null : () => change(!value),
+          icon: icon,
+          label: label,
+        );
+      }
       return FilledButton.icon(
         onPressed: pending ? null : () => change(!value),
-        icon: Icon(value ? Icons.bookmark : Icons.bookmark_border),
-        label: Text(
-          afterglowText(
-            context,
-            pending
-                ? 'Updating…'
-                : value
-                ? 'Unsave'
-                : 'Save',
-          ),
-        ),
+        icon: icon,
+        label: label,
       );
     },
   );
@@ -1820,45 +2276,87 @@ class _SavedScreenState extends State<SavedScreen> {
             ),
         ],
       ),
-      const SizedBox(height: 9),
-      TextField(
-        controller: searchController,
-        onChanged: (value) => setState(() => query = value),
-        decoration: InputDecoration(
-          labelText: afterglowText(context, 'Search this saved page'),
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: query.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: afterglowText(context, 'Clear search'),
-                  onPressed: clearSearch,
-                  icon: const Icon(Icons.close),
-                ),
+      const SizedBox(height: 16),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 620),
+          child: TextField(
+          controller: searchController,
+          onChanged: (value) => setState(() => query = value),
+          decoration: InputDecoration(
+            hintText: afterglowText(context, 'Search this saved page'),
+            prefixIcon: const Icon(Icons.search, size: 20),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+              borderSide: BorderSide(
+                color: Theme.of(context).colorScheme.primary,
+                width: 1.5,
+              ),
+            ),
+            suffixIcon: query.isEmpty
+                ? null
+                : IconButton(
+                    tooltip: afterglowText(context, 'Clear search'),
+                    onPressed: clearSearch,
+                    icon: const Icon(Icons.close, size: 18),
+                  ),
+          ),
         ),
       ),
-      Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        children: [
-          ChoiceChip(
-            label: Text(afterglowText(context, 'All saved')),
-            selected: kind == null,
-            onSelected: (_) => filter(null),
-          ),
-          for (final type in ContentKind.values)
-            ChoiceChip(
-              label: Text(afterglowText(context, type.label)),
-              selected: kind == type,
-              onSelected: (on) => filter(on ? type : null),
-            ),
-          IconButton(
-            tooltip: afterglowText(context, 'Refresh Saved'),
-            onPressed: () => filter(kind),
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
       ),
-      const SizedBox(height: 14),
+      const SizedBox(height: 16),
+      Container(
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    _SavedUnderlineTab(
+                      label: afterglowText(context, 'All saved'),
+                      selected: kind == null,
+                      onTap: () => filter(null),
+                    ),
+                    const SizedBox(width: 24),
+                    for (final type in ContentKind.values) ...[
+                      _SavedUnderlineTab(
+                        label: afterglowText(context, type.label),
+                        selected: kind == type,
+                        onTap: () => filter(type),
+                      ),
+                      const SizedBox(width: 24),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            IconButton(
+              tooltip: afterglowText(context, 'Refresh Saved'),
+              onPressed: () => filter(kind),
+              icon: const Icon(Icons.refresh, size: 20),
+            ),
+          ],
+        ),
+      ),
+      const SizedBox(height: 20),
       if (watchError case final error?)
         failedContent(restartPage, error: error)
       else if (checking)
@@ -2068,5 +2566,49 @@ class _SavedScreenState extends State<SavedScreen> {
     } finally {
       if (current()) setState(() => busyId = null);
     }
+  }
+}
+
+class _SavedUnderlineTab extends StatelessWidget {
+  const _SavedUnderlineTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? colors.primary : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

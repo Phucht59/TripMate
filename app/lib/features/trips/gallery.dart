@@ -146,50 +146,80 @@ class _ActiveTrip extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Stack(
-            children: [
-              Positioned.fill(
-                child: trip.destination == 'Singapore'
-                    ? SingaporePhoto.marina.image(height: double.infinity)
-                    : ColoredBox(color: Theme.of(context).colorScheme.primary),
-              ),
-              Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    color: const Color(0x991f2430),
-                    borderRadius: BorderRadius.circular(14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(AfterglowRadii.card),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: trip.destination == 'Singapore'
+                      ? SingaporePhoto.marina.image(height: 218)
+                      : ColoredBox(color: Theme.of(context).colorScheme.primary),
+                ),
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Colors.black.withValues(alpha: 0.04),
+                          Colors.black.withValues(alpha: 0.18),
+                          Colors.black.withValues(alpha: 0.78),
+                        ],
+                        stops: const [0.0, 0.48, 1.0],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(
-                width: double.infinity,
-                height: 280,
-                child: Padding(
-                  padding: const EdgeInsets.all(28),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        trip.title,
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(color: Colors.white),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        '$range · ${trip.destination}',
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      const SizedBox(height: 18),
-                      FilledButton(
-                        onPressed: () => context.go('/trips/${trip.id}'),
-                        child: Text(afterglowText(context, 'Open itinerary')),
-                      ),
-                    ],
+                SizedBox(
+                  width: double.infinity,
+                  height: 218,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 20, 24, 20),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.end,
+                            children: [
+                              Text(
+                                trip.title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context)
+                                    .textTheme
+                                    .headlineMedium
+                                    ?.copyWith(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$range · ${trip.destination}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        FilledButton(
+                          onPressed: () => context.go('/trips/${trip.id}'),
+                          child: Text(afterglowText(context, 'Open itinerary')),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
           if (trip.destination == 'Singapore')
             SingaporePhoto.marina.credits(context),

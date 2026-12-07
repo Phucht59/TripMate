@@ -75,6 +75,9 @@ class _FirstTripStoryCover extends StatelessWidget {
         key: ValueKey((card.ref.id, photo.id)),
       );
     }
+    if (afterglowEnabled) {
+      return SingaporePhoto.forStory(card.title).image(height: 200);
+    }
     if (card.image != null) return BundledImage(card.image, height: 200);
     return Container(
       height: 200,
@@ -642,45 +645,7 @@ class _TodayContentGridState extends State<TodayContentGrid> {
             ],
           ),
         ),
-        if (!widget.stories && photos.isNotEmpty)
-          TextButton(
-            onPressed: () => showDialog<void>(
-              context: context,
-              builder: (context) => AlertDialog(
-                title: Text(
-                  afterglowText(
-                    context,
-                    widget.mixed
-                        ? 'Photo credits'
-                        : places
-                        ? 'Place photo credits'
-                        : 'Guide photo credits',
-                  ),
-                ),
-                content: SingleChildScrollView(
-                  child: SelectableText(
-                    photos.map((photo) => photo.attribution).join('\n\n'),
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: Text(afterglowText(context, 'Close')),
-                  ),
-                ],
-              ),
-            ),
-            child: Text(
-              afterglowText(
-                context,
-                widget.mixed
-                    ? 'Photo credits'
-                    : places
-                    ? 'Place photo credits'
-                    : 'Guide photo credits',
-              ),
-            ),
-          ),
+        if (!widget.stories && photos.isNotEmpty) const SizedBox.shrink(),
       ],
     );
   }

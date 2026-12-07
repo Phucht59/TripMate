@@ -728,17 +728,32 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
     bool enabled,
   ) {
     final discovery = ref.watch(discoveryProvider);
+    final savedInspector = discovery != null && enabled
+        ? _PlanningSaved(
+            discovery,
+            (place) => showItem(confirmed, bucket, place: place),
+          )
+        : null;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (afterglowEnabled && savedInspector != null && inspectedPlace == null) ...[
+          savedInspector,
+          const SizedBox(height: 16),
+        ],
         calendar,
         if (discovery != null && inspectedPlace != null) ...[
           const Divider(height: 24),
           Row(
             children: [
-              const Expanded(child: Text('Place details')),
+              Expanded(
+                child: Text(
+                  afterglowText(context, 'Place details'),
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
               IconButton(
-                tooltip: 'Close place details',
+                tooltip: afterglowText(context, 'Close place details'),
                 icon: const Icon(Icons.close),
                 onPressed: () => setState(() => inspectedPlace = null),
               ),
@@ -750,12 +765,9 @@ mixin _WorkspaceEditing on ConsumerState<TripDetail> {
             date,
             key: ValueKey((inspectedPlace, date, confirmed.trip.revision)),
           ),
-        ] else if (discovery != null && enabled) ...[
+        ] else if (!afterglowEnabled && savedInspector != null) ...[
           const Divider(height: 24),
-          _PlanningSaved(
-            discovery,
-            (place) => showItem(confirmed, bucket, place: place),
-          ),
+          savedInspector,
         ],
       ],
     );
@@ -892,47 +904,109 @@ class _PlanningSavedState extends State<_PlanningSaved> {
     places = widget.repo.bookmarks(kind: ContentKind.place);
   });
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      Row(
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return EditorialPanel(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: Text(
-              'Saved places',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  afterglowText(context, 'Saved places'),
+                  style: theme.textTheme.titleLarge?.copyWith(fontSize: 19),
+                ),
+              ),
+              IconButton(
+                tooltip: afterglowText(context, 'Refresh Saved'),
+                icon: const Icon(Icons.refresh, size: 18),
+                onPressed: refresh,
+              ),
+            ],
           ),
-          TextButton(
-            onPressed: () => openSaved(context, widget.repo),
-            child: const Text('See all'),
-          ),
-          IconButton(
-            tooltip: 'Refresh saved places',
-            icon: const Icon(Icons.refresh),
-            onPressed: refresh,
-          ),
+          const SizedBox(height: 10),
+          loadContent(places, refresh, (result) {
+            final available = result.items
+                .where((row) => row.target.status == TargetStatus.available)
+                .take(4)
+                .toList();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (available.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      afterglowText(context, 'Places you save appear here.'),
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ),
+                for (var i = 0; i < available.length; i++) ...[
+                  if (i > 0) const Divider(height: 16),
+                  Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: SizedBox(
+                          width: 48,
+                          height: 48,
+                          child: (SingaporePhoto.places[available[i].ref.id] ??
+                                  SingaporePhoto.marina)
+                              .image(height: 48, thumbnail: true),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              available[i].target.card!.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            if (available[i].target.card!.category.isNotEmpty)
+                              Text(
+                                afterglowText(
+                                  context,
+                                  available[i].target.card!.category,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                          ],
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: afterglowVietnamese(context)
+                            ? 'Thêm ${available[i].target.card!.title} vào lịch trình'
+                            : 'Add ${available[i].target.card!.title} to itinerary',
+                        onPressed: () => widget.add((
+                          id: available[i].ref.id,
+                          title: available[i].target.card!.title,
+                        )),
+                        icon: Icon(Icons.add, size: 20, color: colors.primary),
+                      ),
+                    ],
+                  ),
+                ],
+                const SizedBox(height: 14),
+                OutlinedButton(
+                  onPressed: () => openSaved(context, widget.repo),
+                  child: Text(afterglowText(context, 'See all')),
+                ),
+              ],
+            );
+          }),
         ],
       ),
-      loadContent(places, refresh, (result) {
-        final available = result.items
-            .where((row) => row.target.status == TargetStatus.available)
-            .take(4)
-            .toList();
-        return Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (available.isEmpty) const Text('Places you save appear here.'),
-            for (final row in available)
-              TextButton.icon(
-                onPressed: () =>
-                    widget.add((id: row.ref.id, title: row.target.card!.title)),
-                icon: const Icon(Icons.add, size: 17),
-                label: Text(row.target.card!.title),
-              ),
-          ],
-        );
-      }),
-    ],
-  );
+    );
+  }
 }

@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import '../discovery/member_directory.dart';
 import '../discovery/repository.dart';
@@ -243,40 +244,45 @@ class _InboxScreenState extends State<InboxScreen> {
       Row(
         children: [
           Expanded(
-            child: Text(
-              'Inbox',
-              style: Theme.of(context).textTheme.headlineSmall,
+            child: TextField(
+              controller: _search,
+              focusNode: _searchFocus,
+              onChanged: _searchMembers,
+              decoration: InputDecoration(
+                hintText: afterglowText(context, 'Find people'),
+                prefixIcon: const Icon(Icons.search, size: 19),
+                fillColor: Theme.of(context).scaffoldBackgroundColor,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AfterglowRadii.pill),
+                  borderSide: BorderSide.none,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AfterglowRadii.pill),
+                  borderSide: BorderSide.none,
+                ),
+                suffixIcon: _filter.isEmpty
+                    ? null
+                    : IconButton(
+                        tooltip: 'Clear people search',
+                        onPressed: () {
+                          _search.clear();
+                          _searchMembers('');
+                          _searchFocus.requestFocus();
+                        },
+                        icon: const Icon(Icons.close, size: 18),
+                      ),
+              ),
             ),
           ),
+          const SizedBox(width: 6),
           IconButton(
-            tooltip: 'New message',
+            tooltip: afterglowText(context, 'New message'),
             onPressed: _new,
-            icon: const Icon(Icons.edit_outlined),
+            icon: const Icon(Icons.edit_outlined, size: 20),
           ),
         ],
       ),
       const SizedBox(height: 12),
-      TextField(
-        controller: _search,
-        focusNode: _searchFocus,
-        onChanged: _searchMembers,
-        decoration: InputDecoration(
-          labelText: 'Find people',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: _filter.isEmpty
-              ? null
-              : IconButton(
-                  tooltip: 'Clear people search',
-                  onPressed: () {
-                    _search.clear();
-                    _searchMembers('');
-                    _searchFocus.requestFocus();
-                  },
-                  icon: const Icon(Icons.close, size: 18),
-                ),
-        ),
-      ),
-      const SizedBox(height: 10),
       Expanded(
         child: SingleChildScrollView(
           child: _filter.isNotEmpty
@@ -288,25 +294,36 @@ class _InboxScreenState extends State<InboxScreen> {
                       if (page.items.isEmpty)
                         const StatePanel('No conversations yet'),
                       for (final thread in page.items)
-                        ListTile(
-                          key: ValueKey(thread.id),
-                          selected: _recipient == thread.other,
-                          selectedTileColor: Theme.of(context)
-                              .colorScheme
-                              .secondaryContainer,
-                          leading: _initials(thread.name ?? thread.other),
-                          title: Text(
-                            thread.name ?? '@${thread.other}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: ListTile(
+                            key: ValueKey(thread.id),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            selected: _recipient == thread.other,
+                            selectedTileColor: Theme.of(context)
+                                .colorScheme
+                                .secondaryContainer,
+                            leading: _initials(thread.name ?? thread.other),
+                            title: Text(
+                              thread.name ?? '@${thread.other}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                              ),
+                            ),
+                            subtitle: Text(
+                              thread.unread
+                                  ? '@${thread.other} · ${afterglowText(context, 'Unread')}'
+                                  : '@${thread.other} · ${AfterglowDates.format(context, thread.updatedAt.toDate().toLocal(), length: AfterglowDateLength.short)}',
+                              style: Theme.of(context).textTheme.bodySmall,
+                            ),
+                            trailing: const Icon(Icons.chevron_right, size: 18),
+                            onTap: () => _choose(thread.other),
                           ),
-                          subtitle: Text(
-                            thread.unread
-                                ? '@${thread.other} · Unread'
-                                : '@${thread.other} · ${AfterglowDates.format(context, thread.updatedAt.toDate().toLocal(), length: AfterglowDateLength.short)}',
-                          ),
-                          trailing: const Icon(Icons.chevron_right, size: 18),
-                          onTap: () => _choose(thread.other),
                         ),
                       if (_cursors.length > 1)
                         TextButton(
@@ -394,30 +411,59 @@ class _InboxScreenState extends State<InboxScreen> {
   @override
   Widget build(BuildContext context) {
     final recipient = _recipient;
+    final theme = Theme.of(context);
+    final vi = afterglowVietnamese(context);
     return LayoutBuilder(
       builder: (context, constraints) {
         final split = constraints.maxWidth >= 780;
         return Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1240),
+            constraints: const BoxConstraints(
+              maxWidth: AfterglowLayout.maxContentWidth,
+            ),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
-                    children: [
-                      if (split)
-                        SizedBox(width: 300, child: _list())
-                      else if (recipient == null)
-                        Expanded(child: _list()),
+              padding: EdgeInsets.fromLTRB(
+                split ? 32 : 16,
+                split ? 24 : 16,
+                split ? 32 : 16,
+                16,
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (split || recipient == null) ...[
+                    Text(
+                      afterglowText(context, 'Inbox'),
+                      style: theme.textTheme.displaySmall,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      vi ? 'Tin nhắn của bạn.' : 'Your messages.',
+                      style: TextStyle(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
+                  Expanded(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surface,
+                        borderRadius: BorderRadius.circular(
+                          AfterglowRadii.card,
+                        ),
+                        border: Border.all(
+                          color: theme.colorScheme.outlineVariant,
+                        ),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Row(
+                          children: [
+                            if (split)
+                              SizedBox(width: 328, child: _list())
+                            else if (recipient == null)
+                              Expanded(child: _list()),
                       if (split) const VerticalDivider(width: 24),
                       if (recipient != null && _visible == true)
                         Expanded(
@@ -458,6 +504,9 @@ class _InboxScreenState extends State<InboxScreen> {
                   ),
                 ),
               ),
+            ),
+          ],
+        ),
             ),
           ),
         );
@@ -763,8 +812,11 @@ class _ConversationState extends State<_Conversation>
         padding: const EdgeInsets.all(12),
         constraints: const BoxConstraints(maxWidth: 450),
         decoration: BoxDecoration(
-          color: own ? colors.secondaryContainer : colors.surface,
-          borderRadius: BorderRadius.circular(12),
+          color: own
+              ? colors.secondaryContainer
+              : Theme.of(context).scaffoldBackgroundColor,
+          borderRadius: BorderRadius.circular(16),
+          border: own ? null : Border.all(color: colors.outlineVariant),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -795,21 +847,38 @@ class _ConversationState extends State<_Conversation>
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      Row(
-        children: [
-          if (widget.back != null)
-            IconButton(
-              tooltip: 'Back to conversations',
-              icon: const Icon(Icons.arrow_back),
-              onPressed: widget.back,
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Row(
+          children: [
+            if (widget.back != null)
+              IconButton(
+                tooltip: afterglowText(context, 'Back to conversations'),
+                icon: const Icon(Icons.arrow_back),
+                onPressed: widget.back,
+              ),
+            CircleAvatar(
+              radius: 18,
+              backgroundColor: Theme.of(context).colorScheme.secondaryContainer,
+              foregroundColor: Theme.of(
+                context,
+              ).colorScheme.onSecondaryContainer,
+              child: Text(
+                widget.recipient.isEmpty
+                    ? '?'
+                    : widget.recipient.substring(0, 1).toUpperCase(),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
-          Expanded(
-            child: Text(
-              '@${widget.recipient}',
-              style: Theme.of(context).textTheme.headlineSmall,
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                '@${widget.recipient}',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
       const Divider(),
       Expanded(
@@ -938,22 +1007,43 @@ class _ConversationState extends State<_Conversation>
           ),
         ),
       Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
             child: TextField(
               controller: widget.field,
               enabled: !_busy && _pending == null,
               maxLength: 800,
-              maxLines: 5,
+              maxLines: 4,
               minLines: 1,
-              decoration: const InputDecoration(labelText: 'Write a message'),
+              decoration: InputDecoration(
+                hintText: afterglowText(context, 'Write a message'),
+                counterText: '',
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AfterglowRadii.pill),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(AfterglowRadii.pill),
+                  borderSide: BorderSide(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 12,
+                ),
+              ),
             ),
           ),
           const SizedBox(width: 10),
           FilledButton(
             onPressed: _busy || !canSend ? null : _send,
-            child: Text(_pending == null ? 'Send message' : 'Retry message'),
+            child: Text(
+              afterglowText(
+                context,
+                _pending == null ? 'Send message' : 'Retry message',
+              ),
+            ),
           ),
         ],
       ),

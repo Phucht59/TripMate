@@ -53,9 +53,8 @@ class _EscapePopupMenuState<T> extends State<_EscapePopupMenu<T>> {
   @override
   Widget build(BuildContext context) => Focus(
     focusNode: _anchor,
-    skipTraversal: true,
     onKeyEvent: (node, event) {
-      if (node.hasPrimaryFocus &&
+      if (node.hasFocus &&
           event is KeyDownEvent &&
           (event.logicalKey == LogicalKeyboardKey.enter ||
               event.logicalKey == LogicalKeyboardKey.space)) {
@@ -64,18 +63,32 @@ class _EscapePopupMenuState<T> extends State<_EscapePopupMenu<T>> {
       }
       return KeyEventResult.ignored;
     },
-    child: PopupMenuButton<T>(
-      key: _menu,
-      requestFocus: true,
-      tooltip: widget.tooltip,
-      iconColor: widget.iconColor,
-      itemBuilder: widget.itemBuilder,
-      onOpened: () => _open = true,
-      onCanceled: () => _open = false,
-      onSelected: (value) {
-        _open = false;
-        widget.onSelected(value);
-      },
+    child: Tooltip(
+      message: widget.tooltip,
+      excludeFromSemantics: true,
+      child: Semantics(
+        button: true,
+        label: widget.tooltip,
+        excludeSemantics: true,
+        child: PopupMenuButton<T>(
+          key: _menu,
+          requestFocus: true,
+          tooltip: '',
+          iconColor: widget.iconColor,
+          itemBuilder: widget.itemBuilder,
+          onOpened: () => _open = true,
+          onCanceled: () {
+            _open = false;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _anchor.requestFocus();
+            });
+          },
+          onSelected: (value) {
+            _open = false;
+            widget.onSelected(value);
+          },
+        ),
+      ),
     ),
   );
 }
@@ -209,7 +222,7 @@ class _WorkspaceStoriesState extends ConsumerState<_WorkspaceStories> {
             children: [
               Expanded(
                 child: Text(
-                  'Travel Stories',
+                  afterglowText(context, 'Travel Stories'),
                   style: theme.textTheme.headlineSmall,
                 ),
               ),
@@ -226,26 +239,10 @@ class _WorkspaceStoriesState extends ConsumerState<_WorkspaceStories> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 for (final post in posts) ...[
-                  const Divider(height: 24),
-                  Text(
-                    [
-                      if (post.data['authorName'] case final String author)
-                        author,
-                      if (post.data['publicationKind'] == 'guide')
-                        'Living Guide',
-                      if (post.data['synthetic'] == true) 'Sandbox',
-                    ].join(' · '),
-                    style: theme.textTheme.labelMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  TextButton(
-                    style: TextButton.styleFrom(
-                      alignment: Alignment.centerLeft,
-                      padding: EdgeInsets.zero,
-                      minimumSize: const Size(0, Editorial.touch),
-                    ),
-                    onPressed: () => openContent(
+                  const Divider(height: 20),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: () => openContent(
                       context,
                       widget.repo,
                       post.ref,
@@ -253,10 +250,62 @@ class _WorkspaceStoriesState extends ConsumerState<_WorkspaceStories> {
                           ? 'Living Guide'
                           : null,
                     ),
-                    child: Text(post.title),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 96,
+                            height: 64,
+                            child: SingaporePhoto.forStory(
+                              post.title,
+                            ).image(height: 64, thumbnail: true),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  [
+                                    if (post.data['authorName']
+                                        case final String author)
+                                      author,
+                                    if (post.data['publicationKind'] == 'guide')
+                                      'Living Guide',
+                                    if (post.data['synthetic'] == true)
+                                      'Sandbox',
+                                  ].join(' · '),
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  post.title,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Icon(
+                            Icons.chevron_right,
+                            size: 18,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
-                  if (post.image case final image?)
-                    BundledImage(image, height: 116),
                 ],
               ],
             );

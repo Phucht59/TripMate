@@ -393,36 +393,88 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             controller: scrollController,
             children: [
               if (contextualDiscovery) const SizedBox(height: 5),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      firstTrip
-                          ? afterglowText(context, 'Welcome to TripMate')
-                          : contextualDiscovery
-                          ? afterglowVietnamese(context)
-                                ? 'Một ngày của bạn tại ${selectedPlan.trip.destination}.'
-                                : 'Your day in ${selectedPlan.trip.destination}.'
-                          : afterglowText(context, 'Today'),
-                      key: const ValueKey('page-Today'),
-                      style: Theme.of(context).textTheme.displaySmall,
-                    ),
-                  ),
-                  if (contextualDiscovery)
-                    OutlinedButton.icon(
-                      onPressed: () => context.go('/trips'),
-                      icon: const Icon(Icons.luggage_outlined, size: 18),
-                      label: Text(afterglowText(context, 'My trips')),
-                    ),
-                  IconButton(
-                    onPressed:
-                        snapshot.connectionState == ConnectionState.waiting
-                        ? null
-                        : refresh,
-                    tooltip: afterglowText(context, 'Refresh Today'),
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final compactHeader = constraints.maxWidth < 520;
+                  final headingText = Text(
+                    firstTrip
+                        ? afterglowText(context, 'Welcome to TripMate')
+                        : contextualDiscovery
+                        ? afterglowVietnamese(context)
+                              ? 'Một ngày của bạn tại ${selectedPlan.trip.destination}.'
+                              : 'Your day in ${selectedPlan.trip.destination}.'
+                        : afterglowText(context, 'Today'),
+                    key: const ValueKey('page-Today'),
+                    style: compactHeader
+                        ? Theme.of(context).textTheme.headlineMedium?.copyWith(
+                            fontSize: 28,
+                            height: 1.14,
+                            fontWeight: FontWeight.w800,
+                          )
+                        : Theme.of(context).textTheme.displaySmall,
+                  );
+                  final headerActions = Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (contextualDiscovery)
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/trips'),
+                          icon: const Icon(Icons.luggage_outlined, size: 18),
+                          label: Text(afterglowText(context, 'My trips')),
+                        ),
+                      IconButton(
+                        onPressed:
+                            snapshot.connectionState == ConnectionState.waiting
+                            ? null
+                            : refresh,
+                        tooltip: afterglowText(context, 'Refresh Today'),
+                        icon: const Icon(Icons.refresh),
+                      ),
+                    ],
+                  );
+                  if (compactHeader) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            contextualDiscovery
+                                ? afterglowText(context, 'Today')
+                                : headingText.data ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.headlineMedium,
+                          ),
+                        ),
+                        if (contextualDiscovery)
+                          IconButton(
+                            onPressed: () => context.go('/trips'),
+                            tooltip: afterglowText(context, 'My trips'),
+                            icon: const Icon(Icons.luggage_outlined, size: 20),
+                          ),
+                        IconButton(
+                          onPressed:
+                              snapshot.connectionState ==
+                                  ConnectionState.waiting
+                              ? null
+                              : refresh,
+                          tooltip: afterglowText(context, 'Refresh Today'),
+                          icon: const Icon(Icons.refresh, size: 20),
+                        ),
+                      ],
+                    );
+                  }
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(child: headingText),
+                      const SizedBox(width: 12),
+                      headerActions,
+                    ],
+                  );
+                },
               ),
               if (firstTrip)
                 Text(
@@ -729,23 +781,31 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ),
           ),
         if (plan.days.length > 1)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: Wrap(
-              spacing: 6,
-              runSpacing: 4,
-              children: [
-                for (var i = 0; i < plan.days.length; i++)
-                  ChoiceChip(
-                    label: Text(
-                      afterglowVietnamese(context)
+          Container(
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              ),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (var i = 0; i < plan.days.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 24),
+                    _TodayUnderlineTab(
+                      label: afterglowVietnamese(context)
                           ? 'Ngày ${i + 1}'
                           : 'Day ${i + 1}',
+                      selected: day == i,
+                      onTap: () => chooseDay(plan, i),
                     ),
-                    selected: day == i,
-                    onSelected: (_) => chooseDay(plan, i),
-                  ),
-              ],
+                  ],
+                ],
+              ),
             ),
           ),
         Text(
@@ -884,7 +944,7 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             ],
           ),
         ),
-      if (contextualDiscovery)
+      if (contextualDiscovery && !showNextStop)
         TodayDiscovery(
           widget.discovery!,
           featuredDestination: true,
@@ -933,6 +993,15 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
           );
         },
       ),
+      if (contextualDiscovery && showNextStop) ...[
+        const SizedBox(height: Editorial.section),
+        TodayDiscovery(
+          widget.discovery!,
+          featuredDestination: false,
+          onReady: () => restoreProgressScroll(finalize: true),
+          key: const ValueKey('contextual-discovery'),
+        ),
+      ],
       if (contextualDiscovery) ...[
         const SizedBox(height: Editorial.section),
         TodayGuideSuggestions(
@@ -1005,79 +1074,111 @@ class _FirstTripHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final photo = SingaporePhoto.places['stb-1002']!;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final photo = SingaporePhoto.marina;
+    final width = MediaQuery.sizeOf(context).width;
+    final compact = AfterglowLayout.isCompact(width);
+    final vi = afterglowVietnamese(context);
+    final headline = vi
+        ? 'Đi một nơi mới.\nTheo cách của bạn.'
+        : 'Go somewhere new.\nYour way.';
+    final body = vi
+        ? 'Lập chuyến đi từ cẩm nang hoặc bắt đầu với lịch trình trống.'
+        : 'Save places you love and plan a trip of your own.';
+    final actions = Wrap(
+      spacing: 10,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
       children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: SizedBox(
-            height: 300,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                photo.image(height: 300),
-                const DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [Color(0xE51F2430), Color(0x771F2430)],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 32,
-                    vertical: 24,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        afterglowText(context, 'YOUR FIRST TRIP'),
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        afterglowText(
-                          context,
-                          'Your next journey starts here.',
-                        ),
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        afterglowText(
-                          context,
-                          'Save places you love and plan a trip of your own.',
-                        ),
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                      const SizedBox(height: 18),
-                      FilledButton.tonalIcon(
-                        onPressed: onCreate,
-                        icon: const Icon(Icons.arrow_forward, size: 18),
-                        label: Text(
-                          afterglowText(
-                            context,
-                            pending
-                                ? 'Review pending creation'
-                                : 'Create a trip',
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+        FilledButton.icon(
+          onPressed: onCreate,
+          icon: const Icon(Icons.add, size: 18),
+          label: Text(
+            afterglowText(
+              context,
+              pending ? 'Review pending creation' : 'Create a trip',
             ),
           ),
         ),
-        photo.credits(context),
+        OutlinedButton.icon(
+          onPressed: () => context.go('/explore'),
+          icon: const Icon(Icons.explore_outlined, size: 18),
+          label: Text(afterglowText(context, 'Explore')),
+        ),
+      ],
+    );
+    final copy = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Text(
+          afterglowText(context, 'YOUR FIRST TRIP'),
+          style: theme.textTheme.labelMedium?.copyWith(
+            color: colors.primary,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1.2,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          headline,
+          style: theme.textTheme.displaySmall?.copyWith(
+            fontSize: compact ? 28 : 36,
+            height: 1.08,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Text(
+          body,
+          style: theme.textTheme.bodyLarge?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 20),
+        actions,
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: colors.secondaryContainer.withValues(
+              alpha: theme.brightness == Brightness.dark ? 0.55 : 0.72,
+            ),
+            borderRadius: BorderRadius.circular(AfterglowRadii.card),
+            border: Border.all(color: colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: compact
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    photo.image(height: 184),
+                    Padding(padding: const EdgeInsets.all(18), child: copy),
+                  ],
+                )
+              : SizedBox(
+                  height: 296,
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Expanded(
+                        flex: 5,
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: copy,
+                        ),
+                      ),
+                      Expanded(flex: 6, child: photo.image(height: 296)),
+                    ],
+                  ),
+                ),
+        ),
+        const SizedBox(height: 6),
+        Align(alignment: Alignment.centerRight, child: photo.credits(context)),
       ],
     );
   }
@@ -1100,71 +1201,312 @@ class NextStopSummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final photo = SingaporePhoto.places[activity.place];
-    final details = Row(
-      children: [
-        Text(
-          afterglowTravelTime(context, activity.timeLabel(plan)),
-          style: theme.textTheme.headlineMedium?.copyWith(
-            color: theme.colorScheme.primary,
-            fontWeight: FontWeight.bold,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
-        ),
-        const SizedBox(width: 16),
-        if (photo != null) ...[
-          SizedBox(width: 72, child: photo.image(height: 64, thumbnail: true)),
-          const SizedBox(width: 16),
-        ],
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                activity.day == currentDay
-                    ? afterglowText(context, 'NEXT · TODAY')
-                    : afterglowVietnamese(context)
-                    ? 'TIẾP THEO · NGÀY ${activity.day! + 1}'
-                    : 'NEXT · DAY ${activity.day! + 1}',
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.primary,
+    final coverPhoto = SingaporePhoto.marina;
+    final timeStr = afterglowTravelTime(context, activity.timeLabel(plan));
+    Widget buildTripCard(double height) => ClipRRect(
+      borderRadius: BorderRadius.circular(AfterglowRadii.card),
+      child: SizedBox(
+        height: height,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            coverPhoto.image(height: height),
+            Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Colors.black.withValues(alpha: 0.02),
+                      Colors.black.withValues(alpha: 0.16),
+                      Colors.black.withValues(alpha: 0.72),
+                    ],
+                    stops: const [0.0, 0.5, 1.0],
+                  ),
                 ),
               ),
-              Text(activity.title, style: theme.textTheme.titleMedium),
-              Text(
-                [
-                  plan.trip.title,
-                  if (activity.duration case final minutes?)
-                    afterglowVietnamese(context)
-                        ? '$minutes phút'
-                        : '$minutes min',
-                ].join(' · '),
-                style: theme.textTheme.bodySmall,
+            ),
+            Positioned(
+              left: 18,
+              right: 18,
+              bottom: 14,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    plan.trip.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: height < 180 ? 20 : 24,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    '${plan.trip.destination} · ${plan.trip.zone}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.9),
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final desktopNextPanel = SizedBox(
+      height: 228,
+      child: EditorialPanel(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              activity.day == currentDay
+                  ? afterglowText(context, 'NEXT · TODAY')
+                  : afterglowVietnamese(context)
+                  ? 'TIẾP THEO · NGÀY ${activity.day! + 1}'
+                  : 'NEXT · DAY ${activity.day! + 1}',
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 1.0,
+              ),
+            ),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Text(
+                  timeStr,
+                  style: theme.textTheme.displaySmall?.copyWith(
+                    color: colors.primary,
+                    fontSize: 32,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+                const SizedBox(width: 16),
+                if (photo != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      width: 82,
+                      child: photo.image(height: 68, thumbnail: true),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        activity.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontSize: 17,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        [
+                          plan.trip.title,
+                          if (activity.duration case final minutes?)
+                            afterglowVietnamese(context)
+                                ? '$minutes phút'
+                                : '$minutes min',
+                        ].join(' · '),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            FilledButton.icon(
+              onPressed: onOpen,
+              icon: const Icon(Icons.route_outlined, size: 18),
+              label: Text(afterglowText(context, 'View itinerary')),
+            ),
+          ],
+        ),
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= 760) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(flex: 528, child: buildTripCard(228)),
+              const SizedBox(width: 24),
+              Expanded(flex: 663, child: desktopNextPanel),
             ],
+          );
+        }
+        final narrow = constraints.maxWidth < 340;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            buildTripCard(153),
+            const SizedBox(height: 14),
+            Text(
+              activity.day == currentDay
+                  ? afterglowText(context, 'NEXT · TODAY')
+                  : afterglowVietnamese(context)
+                  ? 'TIẾP THEO · NGÀY ${activity.day! + 1}'
+                  : 'NEXT · DAY ${activity.day! + 1}',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.primary,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.9,
+              ),
+            ),
+            const SizedBox(height: 8),
+            InkWell(
+              onTap: onOpen,
+              borderRadius: BorderRadius.circular(AfterglowRadii.card),
+              child: EditorialPanel(
+                padding: const EdgeInsets.all(12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    if (photo != null) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          width: narrow ? 60 : 76,
+                          height: narrow ? 60 : 72,
+                          child: photo.image(
+                            height: narrow ? 60 : 72,
+                            thumbnail: true,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                    ],
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            timeStr,
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: colors.primary,
+                              fontWeight: FontWeight.w700,
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            activity.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontSize: 15.5,
+                              height: 1.25,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            [
+                              plan.trip.title,
+                              if (activity.duration case final minutes?)
+                                afterglowVietnamese(context)
+                                    ? '$minutes phút'
+                                    : '$minutes min',
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                          const SizedBox(height: 6),
+                          TextButton.icon(
+                            onPressed: onOpen,
+                            style: TextButton.styleFrom(
+                              padding: EdgeInsets.zero,
+                              minimumSize: const Size(0, 32),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              alignment: Alignment.centerLeft,
+                            ),
+                            icon: const Icon(Icons.route_outlined, size: 16),
+                            label: Text(afterglowText(context, 'View itinerary')),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Icon(
+                      Icons.arrow_forward,
+                      size: 18,
+                      color: colors.primary,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _TodayUnderlineTab extends StatelessWidget {
+  const _TodayUnderlineTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? colors.primary : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
-      ],
-    );
-    final action = FilledButton.icon(
-      onPressed: onOpen,
-      icon: const Icon(Icons.calendar_month_outlined, size: 18),
-      label: Text(afterglowText(context, 'View itinerary')),
-    );
-    return EditorialPanel(
-      child: LayoutBuilder(
-        builder: (context, constraints) => constraints.maxWidth >= 620
-            ? Row(
-                children: [
-                  Expanded(child: details),
-                  const SizedBox(width: 16),
-                  action,
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [details, const SizedBox(height: 12), action],
-              ),
       ),
     );
   }

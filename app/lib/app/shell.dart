@@ -616,15 +616,35 @@ class _Shell extends ConsumerWidget {
         child: TripsVisibility(index == 2, child: navigation),
       ),
     );
+    final colors = Theme.of(context).colorScheme;
+    final compactShell = AfterglowLayout.isCompact(
+      MediaQuery.sizeOf(context).width,
+    );
+    final profileInitials = repo != null && repo.profileId.isNotEmpty
+        ? repo.profileId.substring(0, repo.profileId.length >= 2 ? 2 : 1).toUpperCase()
+        : null;
     final actions = <Widget>[
-      if (afterglowEnabled && fixtureAccount)
+      if (afterglowEnabled && fixtureAccount) ...[
+        const SizedBox(width: 6),
         IconButton(
-          tooltip: afterglowEnabled ? afterglowText(context, 'Inbox') : 'Inbox',
+          tooltip: afterglowText(context, 'Inbox'),
           isSelected: index == 5,
           onPressed: () => index == 5 ? context.go('/inbox') : go(5),
-          icon: const AfterglowGlyph('message'),
+          style: compactShell
+              ? null
+              : IconButton.styleFrom(
+                  minimumSize: const Size(40, 40),
+                  fixedSize: const Size(40, 40),
+                  backgroundColor: index == 5
+                      ? colors.secondaryContainer
+                      : colors.surface,
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+          icon: const AfterglowGlyph('message', size: 18),
         ),
-      if (fixtureAccount)
+      ],
+      if (fixtureAccount) ...[
+        const SizedBox(width: 6),
         IconButton(
           tooltip: afterglowEnabled
               ? afterglowText(context, 'Account')
@@ -632,9 +652,27 @@ class _Shell extends ConsumerWidget {
           isSelected: afterglowEnabled && index == 6,
           onPressed: () =>
               afterglowEnabled ? go(6) : openAccount(context, repo, onSignOut!),
-          icon: const Icon(Icons.account_circle_outlined),
-        )
-      else if (onSignOut != null)
+          style: afterglowEnabled
+              ? IconButton.styleFrom(
+                  minimumSize: const Size(38, 38),
+                  fixedSize: const Size(38, 38),
+                  backgroundColor: colors.secondaryContainer,
+                  foregroundColor: colors.primary,
+                  padding: EdgeInsets.zero,
+                )
+              : null,
+          icon: afterglowEnabled && profileInitials != null
+              ? Text(
+                  profileInitials,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
+                    color: colors.primary,
+                  ),
+                )
+              : const Icon(Icons.account_circle_outlined),
+        ),
+      ] else if (onSignOut != null)
         IconButton(
           tooltip: 'Privacy & Data',
           onPressed: () => openPrivacy(context, repo?.profileId),
@@ -652,9 +690,7 @@ class _Shell extends ConsumerWidget {
           onPressed: onLock,
           icon: const Icon(Icons.lock_outline),
         ),
-      if (runtime != null &&
-          repo != null &&
-          (!afterglowEnabled || MediaQuery.sizeOf(context).width >= 1100))
+      if (runtime != null && repo != null && !afterglowEnabled)
         Center(
           child: Padding(
             padding: const EdgeInsets.only(right: 4),
@@ -706,6 +742,11 @@ class _Shell extends ConsumerWidget {
       const SizedBox(width: 8),
     ];
     if (afterglowEnabled) {
+      final width = MediaQuery.sizeOf(context).width;
+      final compact = AfterglowLayout.isCompact(width);
+      final location = GoRouterState.of(context).uri.path;
+      final hideCompactDock =
+          location == '/community/profile/edit' || location == '/inbox';
       return Scaffold(
         // Let anchored menus receive outside taps in otherwise empty page space.
         body: Listener(
@@ -719,7 +760,7 @@ class _Shell extends ConsumerWidget {
                 search: repo == null
                     ? null
                     : AfterglowSearch(repo, key: ValueKey(('search', index))),
-                create: repo == null || index == 3
+                create: repo == null || index == 3 || compact
                     ? null
                     : AfterglowCreate(
                         key: ValueKey(('create', index)),
@@ -736,6 +777,9 @@ class _Shell extends ConsumerWidget {
             ],
           ),
         ),
+        bottomNavigationBar: compact && !hideCompactDock
+            ? AfterglowCompactDock(currentBranch: index, onSelectBranch: go)
+            : null,
       );
     }
     return Scaffold(

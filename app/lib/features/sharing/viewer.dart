@@ -67,9 +67,16 @@ class _SharedTripsState extends State<SharedTrips> {
           ),
           title: Text(trip.destination),
           subtitle: Text(
-            trip.start == null
-                ? 'Undated · View only'
-                : '${AfterglowDates.format(context, civilDate(trip.start!))} · View only',
+            [
+              if (trip.start == null)
+                'Undated'
+              else
+                AfterglowDates.format(context, civilDate(trip.start!)),
+              '${trip.days.length} ${trip.days.length == 1 ? 'day' : 'days'}',
+              'View only',
+              if (trip.id.length >= 4)
+                '#${trip.id.substring(trip.id.length - 4)}',
+            ].join(' · '),
           ),
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.go('/trips/shared/${trip.id}'),

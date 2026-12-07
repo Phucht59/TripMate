@@ -127,91 +127,264 @@ abstract final class AfterglowDates {
   }
 }
 
-abstract final class Afterglow {
-  // Brand swatches from the supplied reference.
-  static const ink = Color(0xff1f2430);
-  static const sunset = Color(0xffff7a59);
-  static const peach = Color(0xffffc4a3);
-  static const ivory = Color(0xfffff8f3);
-  static const mist = Color(0xffa6b8ff);
+abstract final class AfterglowSpace {
+  static const xs = 4.0;
+  static const sm = 8.0;
+  static const md = 12.0;
+  static const lg = 16.0;
+  static const xl = 20.0;
+  static const xxl = 24.0;
+  static const section = 32.0;
+  static const hero = 40.0;
+  static const wide = 48.0;
+  static const macro = 64.0;
+}
 
-  static const surface = Color(0xfffffdfb);
-  static const secondary = Color(0xff575e69);
-  static const action = Color(0xffa33829);
-  static const selection = Color(0xffffe9df);
-  static const line = Color(0xffe7dfda);
+abstract final class AfterglowRadii {
+  static const media = 16.0;
+  static const card = 18.0;
+  static const popover = 20.0;
+  static const dock = 34.0;
+  static const pill = 999.0;
+}
+
+abstract final class AfterglowLayout {
+  static const compactBreakpoint = 840.0;
+  static const tabletBreakpoint = 600.0;
+  static const desktopWideBreakpoint = 1200.0;
+  static const maxContentWidth = 1216.0;
+  static const headerHeight = 72.0;
+  static const compactDockHeight = 67.0;
+
+  static bool isCompact(double width) => width < compactBreakpoint;
+
+  static double pageHorizontalPadding(double width) {
+    if (width >= 1400) return 112.0;
+    if (width >= 1200) return 56.0;
+    if (width >= 840) return 32.0;
+    return 20.0;
+  }
+}
+
+abstract final class AfterglowMotion {
+  static const press = Duration(milliseconds: 100);
+  static const feedback = Duration(milliseconds: 160);
+  static const standard = Duration(milliseconds: 220);
+  static const enter = Duration(milliseconds: 280);
+  static const exit = Duration(milliseconds: 190);
+  static const spatial = Duration(milliseconds: 340);
+  static const reduced = Duration(milliseconds: 80);
+
+  static const curve = Curves.easeOutCubic;
+  static const exitCurve = Curves.easeInCubic;
+
+  static bool isReduced(BuildContext context) =>
+      MediaQuery.disableAnimationsOf(context) ||
+      AfterglowAccountPreferences.reduceMotion.value;
+
+  static Duration of(BuildContext context, Duration normal) =>
+      isReduced(context) ? Duration.zero : normal;
+}
+
+abstract final class Afterglow {
+  // V6 Afterglow Design Master semantic tokens (05-SPEC/tokens.json).
+  static const canvas = Color(0xffFAF8F6);
+  static const surface = Color(0xffFFFEFC);
+  static const ink = Color(0xff22232A);
+  static const muted = Color(0xff706A67);
+  static const divider = Color(0xffE7DFD9);
+  static const action = Color(0xffA33D2B);
+  static const selection = Color(0xffFBE4D6);
+
+  // Dark theme semantic tokens (05-SPEC/tokens.json).
+  static const darkCanvas = Color(0xff1D1919);
+  static const darkSurface = Color(0xff292323);
+  static const darkInk = Color(0xffFAF0EC);
+  static const darkMuted = Color(0xffC2B8B2);
+  static const darkDivider = Color(0xff443837);
+  static const darkAction = Color(0xffF6A383);
+  static const darkSelection = Color(0xff4B302B);
+
+  // Legacy-compatible aliases mapped to V6 semantics.
+  static const sunset = Color(0xffFF7A59);
+  static const peach = selection;
+  static const ivory = canvas;
+  static const mist = Color(0xffA6B8FF);
+  static const secondary = muted;
+  static const line = divider;
 
   static ThemeData theme({bool dark = false}) {
-    const buttonSize = Size(40, 40);
-    final control = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(11),
-    );
+    const buttonSize = Size(44, 44);
+    const pill = StadiumBorder();
     final scheme = dark
         ? const ColorScheme.dark(
-            primary: Color(0xffffad9b),
-            onPrimary: Color(0xff321810),
-            secondary: Color(0xffb9bec8),
-            secondaryContainer: Color(0xff473139),
-            onSecondaryContainer: Color(0xfff7f4f1),
-            surface: Color(0xff222630),
-            onSurface: Color(0xfff7f4f1),
-            onSurfaceVariant: Color(0xffb9bec8),
-            outline: Color(0xff9a9fab),
-            outlineVariant: Color(0xff383d48),
-            error: Color(0xffffb4aa),
+            primary: darkAction,
+            onPrimary: Color(0xff2A140F),
+            secondary: darkMuted,
+            secondaryContainer: darkSelection,
+            onSecondaryContainer: darkAction,
+            surface: darkSurface,
+            onSurface: darkInk,
+            onSurfaceVariant: darkMuted,
+            outline: Color(0xff6B5D5A),
+            outlineVariant: darkDivider,
+            error: Color(0xffFFB4AA),
           )
         : const ColorScheme.light(
             primary: action,
             onPrimary: Colors.white,
-            secondary: secondary,
+            secondary: muted,
             secondaryContainer: selection,
-            onSecondaryContainer: ink,
+            onSecondaryContainer: action,
             surface: surface,
             onSurface: ink,
-            onSurfaceVariant: secondary,
-            outline: Color(0xff83746f),
-            outlineVariant: line,
-            error: Color(0xffa52e35),
+            onSurfaceVariant: muted,
+            outline: Color(0xffB9ADA6),
+            outlineVariant: divider,
+            error: Color(0xffA52E35),
           );
     final base = ThemeData(
       brightness: scheme.brightness,
       colorScheme: scheme,
       fontFamily: 'AfterglowSans',
       fontFamilyFallback: const ['Segoe UI', 'Arial', 'sans-serif'],
-      scaffoldBackgroundColor: dark ? const Color(0xff171a22) : ivory,
+      scaffoldBackgroundColor: dark ? darkCanvas : canvas,
       dividerColor: scheme.outlineVariant,
+      dividerTheme: DividerThemeData(
+        color: scheme.outlineVariant,
+        thickness: 1,
+        space: 1,
+      ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(minimumSize: buttonSize, shape: control),
+        style: FilledButton.styleFrom(
+          minimumSize: buttonSize,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: pill,
+          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+        ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           minimumSize: buttonSize,
-          shape: control,
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          shape: pill,
+          side: BorderSide(color: scheme.outlineVariant),
+          backgroundColor: scheme.surface,
+          foregroundColor: scheme.onSurface,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(44, 40),
+          shape: pill,
+          textStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: scheme.surface,
+        selectedColor: scheme.secondaryContainer,
+        side: BorderSide(color: scheme.outlineVariant),
+        shape: pill,
+        labelStyle: TextStyle(
+          color: scheme.onSurface,
+          fontWeight: FontWeight.w600,
+          fontSize: 13.5,
+        ),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      ),
+      cardTheme: CardThemeData(
+        color: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AfterglowRadii.card),
+          side: BorderSide(color: scheme.outlineVariant),
         ),
       ),
       appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         surfaceTintColor: Colors.transparent,
+        elevation: 0,
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: scheme.surface,
         isDense: true,
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(11)),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.primary, width: 1.6),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: scheme.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AfterglowRadii.popover),
+        ),
       ),
     );
-    TextStyle heading(TextStyle? style, double size) =>
+    TextStyle heading(TextStyle? style, double size, {double height = 1.18}) =>
         (style ?? const TextStyle()).copyWith(
           fontSize: size,
-          height: 1.15,
-          letterSpacing: size >= 30 ? -.9 : -.35,
+          height: height,
+          letterSpacing: size >= 40
+              ? -0.45
+              : size >= 28
+              ? -0.2
+              : 0.0,
           fontWeight: FontWeight.w700,
+          color: scheme.onSurface,
         );
     return base.copyWith(
       textTheme: base.textTheme.copyWith(
-        displaySmall: heading(base.textTheme.displaySmall, 33),
-        headlineLarge: heading(base.textTheme.headlineLarge, 30),
-        headlineSmall: heading(base.textTheme.headlineSmall, 22),
+        displayMedium: heading(base.textTheme.displayMedium, 52, height: 1.08),
+        displaySmall: heading(base.textTheme.displaySmall, 36, height: 1.15),
+        headlineLarge: heading(base.textTheme.headlineLarge, 34, height: 1.18),
+        headlineMedium: heading(base.textTheme.headlineMedium, 28, height: 1.2),
+        headlineSmall: heading(base.textTheme.headlineSmall, 24, height: 1.22),
+        titleLarge: heading(base.textTheme.titleLarge, 20, height: 1.24),
+        titleMedium: (base.textTheme.titleMedium ?? const TextStyle()).copyWith(
+          fontSize: 16,
+          height: 1.32,
+          letterSpacing: 0,
+          fontWeight: FontWeight.w700,
+          color: scheme.onSurface,
+        ),
+        titleSmall: (base.textTheme.titleSmall ?? const TextStyle()).copyWith(
+          fontSize: 14.5,
+          height: 1.32,
+          letterSpacing: 0,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurface,
+        ),
+        bodyLarge: (base.textTheme.bodyLarge ?? const TextStyle()).copyWith(
+          fontSize: 15.5,
+          height: 1.5,
+          letterSpacing: 0,
+          color: scheme.onSurface,
+        ),
+        bodyMedium: (base.textTheme.bodyMedium ?? const TextStyle()).copyWith(
+          fontSize: 14.5,
+          height: 1.48,
+          letterSpacing: 0,
+          color: scheme.onSurface,
+        ),
+        bodySmall: (base.textTheme.bodySmall ?? const TextStyle()).copyWith(
+          fontSize: 13,
+          height: 1.42,
+          letterSpacing: 0,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -245,30 +418,38 @@ class AfterglowGlyph extends StatelessWidget {
   }
 }
 
+/// Owner-approved TripMate brand mark (review-only crop from
+/// `03-ASSETS/brand/approved-mark.png`; production master SVG + 1024x1024 PNG
+/// remains tracked as a release asset gate).
 class AfterglowBrand extends StatelessWidget {
-  const AfterglowBrand({this.showName = true, super.key});
+  const AfterglowBrand({this.showName = true, this.markSize = 34, super.key});
 
   final bool showName;
+  final double markSize;
 
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      SvgPicture.asset(
-        'assets/afterglow/brand/mark.svg',
-        width: 34,
-        height: 34,
-        excludeFromSemantics: showName,
-        semanticsLabel: showName ? null : 'TripMate home',
+      ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: Image.asset(
+          'assets/afterglow/brand/approved-mark.png',
+          width: markSize,
+          height: markSize,
+          fit: BoxFit.contain,
+          excludeFromSemantics: showName,
+          semanticLabel: showName ? null : 'TripMate home',
+        ),
       ),
       if (showName) ...[
-        const SizedBox(width: 7),
+        const SizedBox(width: 8),
         Text(
           'TripMate',
           style: Theme.of(context).textTheme.titleLarge?.copyWith(
             color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w800,
-            letterSpacing: -.65,
+            letterSpacing: -.6,
           ),
         ),
       ],

@@ -443,75 +443,155 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
     final choice = destination ?? (options.length == 1 ? options.first : null);
     final singapore = choice?.name == 'Singapore';
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final compactCover = MediaQuery.sizeOf(context).width < 420;
+    final liveTitle = title.text.trim();
+    final previewDestination = destination?.name ?? (singapore ? 'Singapore' : t('Flexible'));
+    final previewSchedule = dated && start != null
+        ? '${dateLabel(context, start!)}${end != null && end != start ? ' – ${dateLabel(context, end!)}' : ''}'
+        : t('Flexible days');
     final visual = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        AspectRatio(
-          aspectRatio: 1.84,
-          child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+        ClipRRect(
+          borderRadius: BorderRadius.circular(AfterglowRadii.card),
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: compactCover ? 196 : 330),
             child: Stack(
-              fit: StackFit.expand,
               children: [
+                Positioned.fill(
+                  child: singapore
+                      ? SingaporePhoto.marina.image(height: double.infinity)
+                      : ColoredBox(
+                          color: colors.surfaceContainerHighest,
+                        ),
+                ),
                 if (singapore)
-                  SingaporePhoto.marina.image(height: double.infinity)
-                else
-                  ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
-                if (singapore)
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xb91f2430), Color(0x001f2430)],
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
+                  const Positioned.fill(
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            Color(0xD61A1412),
+                            Color(0x8A1A1412),
+                            Color(0x281A1412),
+                          ],
+                          stops: [0.0, 0.55, 1.0],
+                          begin: Alignment.bottomLeft,
+                          end: Alignment.topRight,
+                        ),
                       ),
                     ),
                   ),
+                if (singapore)
+                  Positioned(
+                    right: 12,
+                    top: 12,
+                    child: SingaporePhoto.marina.infoOverlayButton(context),
+                  ),
                 Padding(
-                  padding: const EdgeInsets.all(28),
+                  padding: EdgeInsets.all(compactCover ? 18 : 28),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       DecoratedBox(
                         decoration: BoxDecoration(
-                          color: theme.colorScheme.secondaryContainer,
-                          borderRadius: BorderRadius.circular(20),
+                          color: colors.secondaryContainer,
+                          borderRadius: BorderRadius.circular(999),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
+                            horizontal: 11,
                             vertical: 5,
                           ),
                           child: Text(
                             t('NEW JOURNEY'),
                             style: theme.textTheme.labelSmall?.copyWith(
-                              color: theme.colorScheme.onSecondaryContainer,
+                              color: colors.onSecondaryContainer,
                               fontWeight: FontWeight.w700,
+                              letterSpacing: 0.5,
                             ),
                           ),
                         ),
                       ),
                       const SizedBox(height: 12),
                       Text(
-                        t(
-                          singapore ? 'Singapore awaits.' : 'Your next journey',
-                        ),
+                        liveTitle.isNotEmpty
+                            ? liveTitle
+                            : t(
+                                singapore
+                                    ? 'Singapore awaits.'
+                                    : 'Your next journey',
+                              ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.headlineMedium?.copyWith(
+                          fontSize: compactCover ? 24 : 30,
                           fontWeight: FontWeight.w700,
-                          color: singapore
-                              ? Colors.white
-                              : theme.colorScheme.onSurface,
+                          color: singapore ? Colors.white : colors.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 6),
                       Text(
                         t('Plan at your own pace.'),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: singapore
-                              ? Colors.white
-                              : theme.colorScheme.onSurface,
+                              ? Colors.white.withValues(alpha: 0.92)
+                              : colors.onSurfaceVariant,
                         ),
+                      ),
+                      const SizedBox(height: 16),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final item in [
+                            (Icons.place_outlined, previewDestination),
+                            (Icons.calendar_today_outlined, previewSchedule),
+                            if (zone != null) (Icons.schedule, zone!),
+                          ])
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: singapore
+                                    ? Colors.black.withValues(alpha: 0.36)
+                                    : colors.surface.withValues(alpha: 0.9),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: singapore
+                                      ? Colors.white.withValues(alpha: 0.22)
+                                      : colors.outlineVariant,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    item.$1,
+                                    size: 13,
+                                    color: singapore
+                                        ? Colors.white
+                                        : colors.primary,
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    item.$2,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: singapore
+                                          ? Colors.white
+                                          : colors.onSurface,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
@@ -520,20 +600,55 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
             ),
           ),
         ),
-        if (singapore) SingaporePhoto.marina.credits(context),
+        if (!compactCover) ...[
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(Icons.lock_outline, size: 18, color: colors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    afterglowVietnamese(context)
+                        ? 'Chuyến đi mới luôn ở chế độ riêng tư. Bạn có thể thêm địa điểm, điều chỉnh lịch trình hoặc chia sẻ chỉ xem bất cứ lúc nào.'
+                        : 'New trips start private to your account. You can adjust dates, add places, or share view-only access anytime.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ],
+    );
+    final framedFields = EditorialPanel(
+      padding: EdgeInsets.all(compactCover ? 16 : 26),
+      child: fields,
     );
     return LayoutBuilder(
       builder: (context, constraints) {
-        if (constraints.maxWidth < 700) {
-          return Column(children: [visual, const SizedBox(height: 20), fields]);
+        if (constraints.maxWidth < 760) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [visual, const SizedBox(height: 18), framedFields],
+          );
         }
         return Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: visual),
-            const SizedBox(width: 28),
-            Expanded(child: fields),
+            Expanded(flex: 5, child: visual),
+            const SizedBox(width: 32),
+            Expanded(flex: 6, child: framedFields),
           ],
         );
       },
@@ -542,90 +657,218 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
 
   Widget reviewContent(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final vi = afterglowVietnamese(context);
     final singapore = destination!.name == 'Singapore';
-    final image = Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        AspectRatio(
-          aspectRatio: 1.73,
-          child: singapore
-              ? SingaporePhoto.marina.image(height: double.infinity)
-              : Container(
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(
-                    Icons.luggage_outlined,
-                    size: 48,
-                    color: theme.colorScheme.onSurfaceVariant,
+    final compactCover = MediaQuery.sizeOf(context).width < 420;
+    final daySpan = dated && start != null
+        ? (civilDay(end ?? start!) - civilDay(start!) + 1)
+        : widget.source?.days.length;
+    Widget detailItem({
+      required IconData icon,
+      required String label,
+      required String value,
+    }) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 11),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: colors.secondaryContainer,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 18, color: colors.primary),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.labelMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-        ),
-        if (singapore) SingaporePhoto.marina.credits(context),
-      ],
-    );
-    final details = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(title.text.trim(), style: theme.textTheme.titleLarge),
-        const SizedBox(height: 6),
-        Text(t('New private trip'), style: theme.textTheme.bodySmall),
-        const SizedBox(height: 20),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.place_outlined),
-          title: Text(t('Destination')),
-          subtitle: Text(destination!.name),
-        ),
-        const Divider(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.calendar_today_outlined),
-          title: Text(t('Start date')),
-          subtitle: Text(dated ? dateLabel(context, start!) : t('Undated')),
-        ),
-        if (dated) ...[
-          const Divider(),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.event_outlined),
-            title: Text(t('End date')),
-            subtitle: Text(dateLabel(context, end ?? start!)),
+                const SizedBox(height: 2),
+                Text(
+                  value,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
-        const Divider(),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.schedule),
-          title: Text(t('Trip timezone')),
-          subtitle: Text(zone!),
-        ),
-        if (widget.source case final source?)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.menu_book_outlined),
-            title: Text(t('Source')),
-            subtitle: Text('${source.title} · ${source.version}'),
-          ),
-        const SizedBox(height: 20),
-        Wrap(
-          alignment: WrapAlignment.end,
-          spacing: 10,
-          runSpacing: 10,
+      ),
+    );
+    final image = ClipRRect(
+      borderRadius: BorderRadius.circular(AfterglowRadii.card),
+      child: SizedBox(
+        height: compactCover ? 200 : 300,
+        width: double.infinity,
+        child: Stack(
           children: [
-            OutlinedButton(
-              onPressed: busy ? null : () => setState(() => reviewing = false),
-              child: Text(t('Back to trip details')),
+            Positioned.fill(
+              child: singapore
+                  ? SingaporePhoto.marina.image(height: double.infinity)
+                  : Container(
+                      color: colors.surfaceContainerHighest,
+                      child: Icon(
+                        Icons.luggage_outlined,
+                        size: 48,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
             ),
-            FilledButton.icon(
-              onPressed: busy ? null : submit,
-              icon: const Icon(Icons.check),
-              label: Text(t('Create private trip')),
+            if (singapore)
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xD61A1412), Color(0x331A1412)],
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                    ),
+                  ),
+                ),
+              ),
+            if (singapore)
+              Positioned(
+                right: 12,
+                top: 12,
+                child: SingaporePhoto.marina.infoOverlayButton(context),
+              ),
+            Positioned(
+              left: 22,
+              right: 22,
+              bottom: 20,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.secondaryContainer,
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Text(
+                      t('New private trip'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSecondaryContainer,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    title.text.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.headlineSmall?.copyWith(
+                      color: singapore ? Colors.white : colors.onSurface,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
-      ],
+      ),
+    );
+    final details = EditorialPanel(
+      padding: EdgeInsets.all(compactCover ? 16 : 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          detailItem(
+            icon: Icons.place_outlined,
+            label: t('Destination'),
+            value: destination!.name,
+          ),
+          const Divider(height: 1),
+          detailItem(
+            icon: Icons.calendar_today_outlined,
+            label: t('Start date'),
+            value: dated
+                ? '${dateLabel(context, start!)}${daySpan != null ? ' · $daySpan ${vi ? 'ngày' : (daySpan == 1 ? 'day' : 'days')}' : ''}'
+                : t('Undated'),
+          ),
+          if (dated) ...[
+            const Divider(height: 1),
+            detailItem(
+              icon: Icons.event_outlined,
+              label: t('End date'),
+              value: dateLabel(context, end ?? start!),
+            ),
+          ],
+          const Divider(height: 1),
+          detailItem(
+            icon: Icons.schedule,
+            label: t('Trip timezone'),
+            value: zone!,
+          ),
+          if (widget.source case final source?) ...[
+            const Divider(height: 1),
+            detailItem(
+              icon: Icons.menu_book_outlined,
+              label: t('Source'),
+              value: '${source.title} · ${source.version}',
+            ),
+          ],
+          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.verified_user_outlined, size: 18, color: colors.primary),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    vi
+                        ? 'Lưu trực tiếp vào tài khoản riêng tư của bạn và mở ngay không gian lịch trình.'
+                        : 'Saved privately to your account and opened directly in your itinerary workspace.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              OutlinedButton(
+                onPressed: busy ? null : () => setState(() => reviewing = false),
+                child: Text(t('Back to trip details')),
+              ),
+              FilledButton.icon(
+                onPressed: busy ? null : submit,
+                icon: const Icon(Icons.check, size: 18),
+                label: Text(t('Create private trip')),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -635,23 +878,24 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
         Text(
           t('Confirm the details before creating your itinerary.'),
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
+            color: colors.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 24),
         LayoutBuilder(
           builder: (context, constraints) {
-            if (constraints.maxWidth < 700) {
+            if (constraints.maxWidth < 760) {
               return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [image, const SizedBox(height: 20), details],
               );
             }
             return Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: image),
-                const SizedBox(width: 28),
-                Expanded(child: details),
+                Expanded(flex: 5, child: image),
+                const SizedBox(width: 32),
+                Expanded(flex: 6, child: details),
               ],
             );
           },
@@ -811,25 +1055,54 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            TextFormField(
-                              controller: title,
-                              onChanged: (_) => setState(() => dirty = true),
-                              enabled: !locked,
-                              maxLength: 120,
-                              decoration: InputDecoration(
-                                labelText: t('Trip name'),
-                              ),
-                              validator: (value) =>
-                                  (value?.trim().isEmpty ?? true)
-                                  ? t('Enter a trip name.')
-                                  : null,
+                            Text(
+                              t('Trip name'),
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 6),
+                            Semantics(
+                              label: t('Trip name'),
+                              child: TextFormField(
+                                controller: title,
+                                onChanged: (_) => setState(() => dirty = true),
+                                enabled: !locked,
+                                maxLength: 120,
+                                decoration: InputDecoration(
+                                  hintText: afterglowVietnamese(context)
+                                      ? 'Ví dụ: Kỳ nghỉ 3 ngày ở Singapore'
+                                      : 'e.g. Singapore City Break',
+                                ),
+                                validator: (value) =>
+                                    (value?.trim().isEmpty ?? true)
+                                    ? t('Enter a trip name.')
+                                    : null,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              t('Destination'),
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               initialValue:
                                   destination?.id ?? draft?.destination.id,
                               decoration: InputDecoration(
-                                labelText: t('Destination'),
+                                hintText: afterglowVietnamese(context)
+                                    ? 'Chọn điểm đến'
+                                    : 'Select destination',
                               ),
                               isExpanded: true,
                               items: [
@@ -851,11 +1124,24 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
                                   ? t('Choose a destination.')
                                   : null,
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 16),
+                            Text(
+                              t('Trip timezone'),
+                              style: Theme.of(context).textTheme.labelMedium
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                            ),
+                            const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               initialValue: zone ?? draft?.zone,
                               decoration: InputDecoration(
-                                labelText: t('Trip timezone'),
+                                hintText: afterglowVietnamese(context)
+                                    ? 'Chọn múi giờ'
+                                    : 'Select timezone',
                               ),
                               isExpanded: true,
                               items: [
@@ -875,24 +1161,55 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
                                   ? t('Choose a timezone.')
                                   : null,
                             ),
-                            const SizedBox(height: 12),
-                            SwitchListTile(
-                              title: Text(t('Set trip dates')),
-                              contentPadding: EdgeInsets.zero,
-                              subtitle: dated
-                                  ? null
-                                  : Text(
-                                      t('Plan by day without calendar dates.'),
-                                    ),
-                              value: dated,
-                              onChanged: locked
-                                  ? null
-                                  : (value) => setState(() {
-                                      dated = value;
-                                      dateRequired = false;
-                                      dirty = true;
-                                    }),
+                            const SizedBox(height: 16),
+                            Material(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerLow,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                                side: BorderSide(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.outlineVariant,
+                                ),
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                child: SwitchListTile(
+                                  title: Text(
+                                    t('Set trip dates'),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleSmall
+                                        ?.copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                                  contentPadding: EdgeInsets.zero,
+                                  subtitle: Text(
+                                    dated
+                                        ? (afterglowVietnamese(context)
+                                              ? 'Chọn ngày đi và ngày về cho lịch trình.'
+                                              : 'Choose start and end dates for your itinerary.')
+                                        : t(
+                                            'Plan by day without calendar dates.',
+                                          ),
+                                  ),
+                                  value: dated,
+                                  onChanged: locked
+                                      ? null
+                                      : (value) => setState(() {
+                                          dated = value;
+                                          dateRequired = false;
+                                          dirty = true;
+                                        }),
+                                ),
+                              ),
                             ),
+                            if (dated) const SizedBox(height: 12),
                             if (dated)
                               if (ref.watch(tripReviewEnabledProvider) &&
                                   !locked)
@@ -988,10 +1305,16 @@ class _CreationFormState extends ConsumerState<_CreationForm> {
                                 runSpacing: 10,
                                 children: [
                                   OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                    ),
                                     onPressed: busy ? null : cancel,
                                     child: Text(t('Cancel')),
                                   ),
                                   FilledButton.icon(
+                                    style: FilledButton.styleFrom(
+                                      minimumSize: const Size(0, 44),
+                                    ),
                                     onPressed: busy ? null : submit,
                                     icon: const Icon(Icons.chevron_right),
                                     label: Text(t('Review trip')),

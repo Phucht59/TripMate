@@ -134,6 +134,27 @@ class SingaporePhoto {
     food.asset: food,
   };
 
+  static SingaporePhoto forStory(String seed) {
+    final lower = seed.toLowerCase();
+    if (lower.contains('supertree') || lower.contains('garden')) return grove;
+    if (lower.contains('chinatown') || lower.contains('pagoda')) {
+      return chinatown;
+    }
+    if (lower.contains('gallery') || lower.contains('civic')) {
+      return places['stb-1001']!;
+    }
+    if (lower.contains('mosque') || lower.contains('kampong')) {
+      return places['stb-1002']!;
+    }
+    if (lower.contains('food') ||
+        lower.contains('lunch') ||
+        lower.contains('hawker')) {
+      return food;
+    }
+    if (lower.contains('museum') || lower.contains('art')) return artScience;
+    return marina;
+  }
+
   // These mappings come from the reviewed guideCovers manifest.
   static final guideCovers = <String, SingaporePhoto>{
     'singapore-river-and-bay': marina,
@@ -146,39 +167,97 @@ class SingaporePhoto {
     'singapore-green-and-coastal': henderson,
   };
 
-  Widget image({required double height, bool thumbnail = false}) => SizedBox(
-    height: height,
-    width: double.infinity,
-    child: ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: Image.asset(
-        'assets/coastal/$asset${thumbnail || thumbnailOnly ? '-thumb' : ''}.webp',
-        fit: BoxFit.cover,
-        alignment: asset == 'bay' ? Alignment.topCenter : Alignment.center,
-        semanticLabel: '$title · $creator · $license',
-        errorBuilder: (_, _, _) => const ColoredBox(color: Afterglow.selection),
-      ),
-    ),
+  Widget image({required double height, bool thumbnail = false}) => Builder(
+    builder: (context) {
+      final colors = Theme.of(context).colorScheme;
+      final duration = AfterglowMotion.of(context, AfterglowMotion.standard);
+      return SizedBox(
+        height: height,
+        width: double.infinity,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(AfterglowRadii.media),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: colors.secondaryContainer.withValues(alpha: 0.42),
+            ),
+            child: Image.asset(
+              'assets/coastal/$asset${thumbnail || thumbnailOnly ? '-thumb' : ''}.webp',
+              fit: BoxFit.cover,
+              gaplessPlayback: true,
+              alignment:
+                  asset == 'bay' ? Alignment.topCenter : Alignment.center,
+              semanticLabel: '$title · $creator · $license',
+              frameBuilder: (context, child, frame, wasSynchronouslyLoaded) {
+                if (wasSynchronouslyLoaded || duration == Duration.zero) {
+                  return child;
+                }
+                return AnimatedOpacity(
+                  opacity: frame == null ? 0 : 1,
+                  duration: duration,
+                  curve: AfterglowMotion.curve,
+                  child: child,
+                );
+              },
+              errorBuilder: (_, _, _) => ColoredBox(
+                color: colors.secondaryContainer,
+                child: Center(
+                  child: Icon(
+                    Icons.landscape_outlined,
+                    color: colors.primary,
+                    size: 28,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    },
   );
 
-  Widget credits(BuildContext context) => TextButton(
-    onPressed: () => showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Photo credit'),
-        content: Semantics(
-          label: attribution,
-          child: SelectableText(attribution),
+  static SingaporePhoto forPlace(String id, {String? category}) {
+    if (places[id] case final exact?) return exact;
+    final lower = (category ?? '').toLowerCase();
+    if (lower.contains('food') || lower.contains('dining')) return food;
+    if (lower.contains('outdoor') || lower.contains('garden') || lower.contains('nature')) {
+      return grove;
+    }
+    if (lower.contains('waterfront') || lower.contains('bay')) return marina;
+    if (lower.contains('heritage') || lower.contains('temple') || lower.contains('culture')) {
+      return chinatown;
+    }
+    return forStory(id);
+  }
+
+  Widget credits(BuildContext context) => const SizedBox.shrink();
+
+  /// Compact, accessible attribution trigger overlaid in the corner of detail
+  /// hero photography so license information remains reachable without
+  /// cluttering cards or captions.
+  Widget infoOverlayButton(BuildContext context) => Material(
+    color: Colors.black.withValues(alpha: 0.48),
+    shape: const CircleBorder(),
+    child: IconButton(
+      tooltip: 'Photo attribution: $title ($creator · $license)',
+      constraints: const BoxConstraints.tightFor(width: 32, height: 32),
+      padding: EdgeInsets.zero,
+      iconSize: 16,
+      color: Colors.white,
+      icon: const Icon(Icons.info_outline),
+      onPressed: () => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Photo attribution'),
+          content: SelectableText(attribution),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Close'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
-          ),
-        ],
       ),
     ),
-    child: Text('$creator · $license'),
   );
 }
 

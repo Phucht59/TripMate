@@ -226,73 +226,124 @@ class _TripsScreenState extends ConsumerState<TripsScreen>
     final now = ref.watch(travelClockProvider)();
     return PageFrame(
       children: [
-        Wrap(
-          spacing: 14,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            Text(
-              afterglowText(context, offline ? 'Prepared trips' : 'Trips'),
-              key: const ValueKey('page-Trips'),
-              style: Theme.of(context).textTheme.displaySmall,
-            ),
-            if (!offline && (!localPwa || localWorkspace))
-              FilledButton.icon(
-                onPressed: () => openTripCreation(context, widget.repo),
-                icon: const Icon(Icons.add),
-                label: Text(
-                  afterglowText(
-                    context,
-                    pending == null ? 'New trip' : 'Review pending creation',
-                  ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final titleBlock = Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  afterglowText(context, offline ? 'Prepared trips' : 'Trips'),
+                  key: const ValueKey('page-Trips'),
+                  style: Theme.of(context).textTheme.displaySmall,
                 ),
-              ),
-            if (afterglowEnabled && prepared != null)
-              OutlinedButton.icon(
-                onPressed: () => context.go('/trips/offline'),
-                icon: const Icon(Icons.download_outlined),
-                label: Text(afterglowText(context, 'Offline and downloads')),
-              ),
-            IconButton(
-              onPressed: refresh,
-              tooltip: afterglowText(context, 'Refresh Trips'),
-              icon: const Icon(Icons.refresh),
-            ),
-          ],
+                if (afterglowEnabled && !offline) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    afterglowText(context, 'Each journey, a story.'),
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ],
+            );
+            final actionBlock = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                if (afterglowEnabled && prepared != null)
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/trips/offline'),
+                    icon: const Icon(Icons.download_outlined, size: 18),
+                    label: Text(
+                      afterglowText(context, 'Offline and downloads'),
+                    ),
+                  ),
+                IconButton(
+                  onPressed: refresh,
+                  tooltip: afterglowText(context, 'Refresh Trips'),
+                  icon: const Icon(Icons.refresh, size: 20),
+                ),
+                if (!offline && (!localPwa || localWorkspace))
+                  FilledButton.icon(
+                    onPressed: () => openTripCreation(context, widget.repo),
+                    icon: const Icon(Icons.add, size: 18),
+                    label: Text(
+                      afterglowText(
+                        context,
+                        pending == null
+                            ? 'New trip'
+                            : 'Review pending creation',
+                      ),
+                    ),
+                  ),
+              ],
+            );
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  titleBlock,
+                  const SizedBox(height: 12),
+                  actionBlock,
+                ],
+              );
+            }
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                Expanded(child: titleBlock),
+                const SizedBox(width: 16),
+                actionBlock,
+              ],
+            );
+          },
         ),
         const SizedBox(height: 18),
         if (afterglowEnabled && !offline && journal != null)
           TripCreationRecovery(key: ObjectKey(journal), load: journal.recent),
         if (afterglowEnabled && !offline) ...[
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final option in TripListFilter.values)
-                ChoiceChip(
-                  label: Text(
-                    afterglowText(context, switch (option) {
-                      TripListFilter.all => 'All trips',
-                      TripListFilter.upcoming => 'Upcoming',
-                      TripListFilter.completed =>
-                        afterglowVietnamese(context)
-                            ? 'Completed trips'
-                            : 'Completed',
-                    }),
-                  ),
-                  selected: filter == option,
-                  onSelected: (_) => context.go(
-                    option == TripListFilter.all
-                        ? '/trips'
-                        : '/trips?filter=${option.name}',
-                  ),
+          DecoratedBox(
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
                 ),
-              if (sharing != null)
-                ActionChip(
-                  label: Text(afterglowText(context, 'Shared with me')),
-                  onPressed: () => context.go('/trips/shared'),
-                ),
-            ],
+              ),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final option in TripListFilter.values) ...[
+                    _V6UnderlineTab(
+                      label: afterglowText(context, switch (option) {
+                        TripListFilter.all => 'All trips',
+                        TripListFilter.upcoming => 'Upcoming',
+                        TripListFilter.completed =>
+                          afterglowVietnamese(context)
+                              ? 'Completed trips'
+                              : 'Completed',
+                      }),
+                      selected: filter == option,
+                      onTap: () => context.go(
+                        option == TripListFilter.all
+                            ? '/trips'
+                            : '/trips?filter=${option.name}',
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  if (sharing != null)
+                    _V6UnderlineTab(
+                      label: afterglowText(context, 'Shared with me'),
+                      selected: false,
+                      onTap: () => context.go('/trips/shared'),
+                    ),
+                ],
+              ),
+            ),
           ),
           const SizedBox(height: 20),
           if (filter == TripListFilter.completed)
@@ -599,7 +650,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     ShareRepository? sharing,
     bool fixture,
   ) => PageFrame(
-    maxWidth: 1168,
+    maxWidth: AfterglowLayout.maxContentWidth,
     children: [
       Align(
         alignment: Alignment.centerLeft,
@@ -766,7 +817,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     final editorialWorkspace = localWorkspace || fixtureWeb;
     final referenceLayout =
         afterglowEnabled && MediaQuery.sizeOf(context).width >= 1024;
-    final coverHeading = editorialWorkspace && !referenceLayout;
+    final coverHeading = editorialWorkspace && !afterglowEnabled && !referenceLayout;
     final social = ref.watch(socialProvider);
     final discovery = ref.watch(discoveryProvider);
     final sharing = ref.watch(sharingProvider);
@@ -782,7 +833,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
     }
     return PageFrame(
       maxWidth: referenceLayout
-          ? 1168
+          ? AfterglowLayout.maxContentWidth
           : fixtureWeb
           ? 1540
           : 1400,
@@ -1091,6 +1142,46 @@ class _TripDetailState extends ConsumerState<TripDetail>
                       editorialWorkspace &&
                       !referenceLayout &&
                       size.maxWidth >= 898;
+                  Widget dayTab(String label, bool selected, VoidCallback onTap) {
+                    final colors = Theme.of(context).colorScheme;
+                    return Semantics(
+                      selected: selected,
+                      button: true,
+                      child: InkWell(
+                        onTap: onTap,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: selected
+                                    ? colors.primary
+                                    : Colors.transparent,
+                                width: 2.5,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 14.5,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: selected
+                                  ? colors.primary
+                                  : colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
                   final dayActions = <Widget>[
                     for (final (index, _) in plan.days.indexed)
                       if (sideDays)
@@ -1101,6 +1192,14 @@ class _TripDetailState extends ConsumerState<TripDetail>
                           date: plan.dateAt(index),
                           selected: active == index,
                           onSelect: () => choose(index),
+                        )
+                      else if (afterglowEnabled)
+                        dayTab(
+                          afterglowVietnamese(context)
+                              ? 'Ngày ${index + 1}'
+                              : 'Day ${index + 1}',
+                          active == index,
+                          () => choose(index),
                         )
                       else
                         ChoiceChip(
@@ -1113,11 +1212,18 @@ class _TripDetailState extends ConsumerState<TripDetail>
                           onSelected: (_) => choose(index),
                         ),
                     if ((planning && !titleOnly) || plan.unscheduled.isNotEmpty)
-                      ChoiceChip(
-                        label: Text(afterglowText(context, 'Unscheduled')),
-                        selected: active < 0,
-                        onSelected: (_) => choose(-1),
-                      ),
+                      if (afterglowEnabled)
+                        dayTab(
+                          afterglowText(context, 'Unscheduled'),
+                          active < 0,
+                          () => choose(-1),
+                        )
+                      else
+                        ChoiceChip(
+                          label: Text(afterglowText(context, 'Unscheduled')),
+                          selected: active < 0,
+                          onSelected: (_) => choose(-1),
+                        ),
                     if (canPlan && plan.days.length < 7)
                       TextButton.icon(
                         icon: const Icon(Icons.add),
@@ -1335,7 +1441,7 @@ class _TripDetailState extends ConsumerState<TripDetail>
                         const SizedBox(width: 28),
                         SizedBox(
                           width: referenceLayout
-                              ? 352
+                              ? 380
                               : editorialWorkspace
                               ? 268
                               : 330,
@@ -1475,4 +1581,48 @@ class _LifecycleRequestState extends State<_LifecycleRequest> {
       ],
     ),
   );
+}
+
+class _V6UnderlineTab extends StatelessWidget {
+  const _V6UnderlineTab({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            border: Border(
+              bottom: BorderSide(
+                color: selected ? colors.primary : Colors.transparent,
+                width: 2.5,
+              ),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 14.5,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              color: selected ? colors.primary : colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }

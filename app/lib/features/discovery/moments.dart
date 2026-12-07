@@ -348,15 +348,21 @@ class _MomentViewerState extends ConsumerState<_MomentViewer>
         focusNode: _viewerFocus,
         autofocus: true,
         child: Dialog(
-          insetPadding: const EdgeInsets.all(16),
-          constraints: const BoxConstraints(maxWidth: 500),
+          backgroundColor: const Color(0xFF141110),
+          surfaceTintColor: Colors.transparent,
+          insetPadding: MediaQuery.sizeOf(context).width < 440
+              ? const EdgeInsets.symmetric(horizontal: 10, vertical: 14)
+              : const EdgeInsets.all(16),
+          constraints: const BoxConstraints(maxWidth: 460),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(24),
+            side: BorderSide(color: Colors.white.withValues(alpha: 0.12)),
           ),
+          clipBehavior: Clip.antiAlias,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final height = (constraints.maxHeight - 152)
-                  .clamp(120.0, 410.0)
+              final height = (constraints.maxHeight - 136)
+                  .clamp(220.0, 520.0)
                   .toDouble();
               return FutureBuilder<ContentCard?>(
                 future: _post,
@@ -368,15 +374,43 @@ class _MomentViewerState extends ConsumerState<_MomentViewer>
                       snapshot.connectionState == ConnectionState.done;
                   final post = done ? snapshot.data : null;
                   final author = post?.data['authorName'] as String?;
+                  final initials = (author ?? 'M')
+                      .trim()
+                      .split(RegExp(r'\s+'))
+                      .where((part) => part.isNotEmpty)
+                      .take(2)
+                      .map((part) => part[0].toUpperCase())
+                      .join();
                   return SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.fromLTRB(18, 6, 10, 6),
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 10, 10),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1C1715),
+                            border: Border(
+                              bottom: BorderSide(
+                                color: Colors.white.withValues(alpha: 0.08),
+                              ),
+                            ),
+                          ),
                           child: Row(
                             children: [
+                              CircleAvatar(
+                                radius: 17,
+                                backgroundColor: const Color(0xFF3A241E),
+                                foregroundColor: const Color(0xFFF29B7E),
+                                child: Text(
+                                  initials.isEmpty ? 'M' : initials,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
                               Expanded(
                                 child: Semantics(
                                   header: true,
@@ -385,73 +419,107 @@ class _MomentViewerState extends ConsumerState<_MomentViewer>
                                     author == null
                                         ? 'Moment'
                                         : 'Moment · $author',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                     style: Theme.of(context)
                                         .textTheme
-                                        .titleMedium,
+                                        .titleMedium
+                                        ?.copyWith(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w600,
+                                        ),
                                   ),
                                 ),
                               ),
+                              if (!_reduced)
+                                IconButton(
+                                  tooltip: _paused
+                                      ? 'Resume moments'
+                                      : 'Pause moments',
+                                  color: Colors.white70,
+                                  onPressed: () {
+                                    setState(() => _paused = !_paused);
+                                    if (!_paused) _viewerFocus.requestFocus();
+                                    _playIfReady();
+                                  },
+                                  icon: Icon(
+                                    _paused ? Icons.play_arrow : Icons.pause,
+                                    size: 20,
+                                  ),
+                                ),
                               IconButton(
                                 tooltip: 'Close moment',
+                                color: Colors.white,
                                 onPressed: () => Navigator.pop(context),
-                                icon: const Icon(Icons.close),
+                                icon: const Icon(Icons.close, size: 20),
                               ),
                             ],
                           ),
                         ),
-                        const Divider(height: 1),
-                        Padding(
-                          padding: const EdgeInsets.all(18),
-                          child: SizedBox(
-                            height: height,
-                            child: _picture(
-                              post,
-                              done: done,
-                              failed: snapshot.hasError,
-                              currentSession: currentSession,
-                            ),
+                        SizedBox(
+                          height: height,
+                          child: _picture(
+                            post,
+                            done: done,
+                            failed: snapshot.hasError,
+                            currentSession: currentSession,
                           ),
                         ),
-                        const Divider(height: 1),
                         Focus(
                           canRequestFocus: false,
                           onFocusChange: (value) {
                             _controlsFocused = value;
                             _playIfReady();
                           },
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 7, 16, 9),
+                          child: Container(
+                            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF1C1715),
+                              border: Border(
+                                top: BorderSide(
+                                  color: Colors.white.withValues(alpha: 0.08),
+                                ),
+                              ),
+                            ),
                             child: OverflowBar(
                               spacing: 8,
                               overflowSpacing: 6,
-                              alignment: MainAxisAlignment.end,
+                              alignment: MainAxisAlignment.spaceBetween,
                               children: [
-                                if (!_reduced)
-                                  IconButton(
-                                    tooltip: _paused
-                                        ? 'Resume moments'
-                                        : 'Pause moments',
-                                    onPressed: () {
-                                      setState(() => _paused = !_paused);
-                                      if (!_paused) _viewerFocus.requestFocus();
-                                      _playIfReady();
-                                    },
-                                    icon: Icon(
-                                      _paused ? Icons.play_arrow : Icons.pause,
+                                OutlinedButton.icon(
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: Colors.white,
+                                    disabledForegroundColor: Colors.white38,
+                                    backgroundColor: const Color(0xFF28211F),
+                                    disabledBackgroundColor: const Color(
+                                      0xFF231D1B,
+                                    ),
+                                    side: BorderSide(
+                                      color: Colors.white.withValues(
+                                        alpha: _index == 0 ? 0.10 : 0.24,
+                                      ),
                                     ),
                                   ),
-                                OutlinedButton.icon(
                                   onPressed: _index == 0
                                       ? null
                                       : () => _show(_index - 1),
-                                  icon: const Icon(Icons.chevron_left),
+                                  icon: const Icon(Icons.chevron_left, size: 18),
                                   label: const Text('Previous moment'),
                                 ),
                                 FilledButton.icon(
+                                  style: FilledButton.styleFrom(
+                                    disabledBackgroundColor: const Color(
+                                      0xFF231D1B,
+                                    ),
+                                    disabledForegroundColor: Colors.white38,
+                                  ),
                                   onPressed: _index + 1 >= widget.ids.length
                                       ? null
                                       : () => _show(_index + 1),
-                                  icon: const Icon(Icons.chevron_right),
+                                  icon: const Icon(
+                                    Icons.chevron_right,
+                                    size: 18,
+                                  ),
                                   label: const Text('Next moment'),
                                 ),
                               ],
@@ -511,7 +579,7 @@ class _MomentViewerState extends ConsumerState<_MomentViewer>
           if (velocity.abs() > 100) _show(_index + (velocity < 0 ? 1 : -1));
         },
         child: ClipRRect(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.zero,
           child: Stack(
             fit: StackFit.expand,
             children: [

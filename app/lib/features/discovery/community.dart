@@ -693,18 +693,54 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
         Text(bio),
       const SizedBox(height: 18),
     ];
-    final filters = [
-      ChoiceChip(
-        label: Text(afterglowText(context, 'For you')),
-        selected: !following,
-        onSelected: (_) => _filter(false),
-      ),
-      ChoiceChip(
-        label: Text(afterglowText(context, 'Following')),
-        selected: following,
-        onSelected: (_) => _filter(true),
-      ),
-    ];
+    Widget feedTab(String label, bool selected, VoidCallback onTap) {
+      final colors = Theme.of(context).colorScheme;
+      return Semantics(
+        selected: selected,
+        button: true,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              border: Border(
+                bottom: BorderSide(
+                  color: selected ? colors.primary : Colors.transparent,
+                  width: 2.5,
+                ),
+              ),
+            ),
+            child: Text(
+              afterglowText(context, label),
+              style: TextStyle(
+                fontSize: 14.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+                color: selected ? colors.primary : colors.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final filters = afterglowEnabled
+        ? [
+            feedTab('For you', !following, () => _filter(false)),
+            feedTab('Following', following, () => _filter(true)),
+          ]
+        : [
+            ChoiceChip(
+              label: Text(afterglowText(context, 'For you')),
+              selected: !following,
+              onSelected: (_) => _filter(false),
+            ),
+            ChoiceChip(
+              label: Text(afterglowText(context, 'Following')),
+              selected: following,
+              onSelected: (_) => _filter(true),
+            ),
+          ];
     final feed = <Widget>[
       if (repo == null)
         const StatePanel('Community requires fixture sign-in')
@@ -742,42 +778,73 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
             remove: (_) async {},
             removing: false,
             saved: false,
-            child: EditorialPanel(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      ExcludeSemantics(
-                        child: CircleAvatar(
-                          radius: 20,
-                          child:
-                              _profileInitials(
-                                card.data['authorName'] as String? ??
-                                    card.authorId,
-                              ).isEmpty
-                              ? const Icon(Icons.person_outline, size: 20)
-                              : Text(
-                                  _profileInitials(
-                                    card.data['authorName'] as String? ??
-                                        card.authorId,
-                                  ),
-                                ),
+            child: Container(
+              padding: afterglowEnabled
+                  ? const EdgeInsets.symmetric(vertical: 18)
+                  : const EdgeInsets.all(Editorial.medium),
+              decoration: afterglowEnabled
+                  ? BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
+                    )
+                  : BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                      borderRadius: BorderRadius.circular(Editorial.radius),
+                    ),
+              child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              card.data['authorName'] as String? ??
-                                  card.authorId,
-                              style: Theme.of(context).textTheme.titleSmall,
+                            ExcludeSemantics(
+                              child: CircleAvatar(
+                                radius: 20,
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.secondaryContainer,
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primary,
+                                child:
+                                    _profileInitials(
+                                      card.data['authorName'] as String? ??
+                                          card.authorId,
+                                    ).isEmpty
+                                    ? const Icon(Icons.person_outline, size: 20)
+                                    : Text(
+                                        _profileInitials(
+                                          card.data['authorName'] as String? ??
+                                              card.authorId,
+                                        ),
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                              ),
                             ),
-                            Text(
-                              [
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    card.data['authorName'] as String? ??
+                                        card.authorId,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontSize: 15),
+                                  ),
+                                  Text(
+                                    [
                                 if (card.authorId.isNotEmpty)
                                   '@${card.authorId}',
                                 if (card.data['publicationKind'] == 'guide')
@@ -813,71 +880,163 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                     Text(summary, maxLines: 3, overflow: TextOverflow.ellipsis),
                   ],
                   if (cover case final photo?) ...[
-                    const SizedBox(height: 10),
-                    AspectRatio(
-                      aspectRatio: 1.91,
-                      child: _FeedCover(
-                        photo,
-                        card.ref.id,
-                        key: ValueKey((card.ref.id, photo.id)),
+                    const SizedBox(height: 12),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () async {
+                        if (afterglowEnabled &&
+                            MediaQuery.sizeOf(context).width >=
+                                Editorial.wide) {
+                          context.go(
+                            '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                          );
+                          return;
+                        }
+                        final changed = await openContent(
+                          context,
+                          repo,
+                          card.ref,
+                          title: card.data['publicationKind'] == 'guide'
+                              ? 'Living Guide'
+                              : null,
+                        );
+                        if (mounted && changed == true) await load();
+                      },
+                      child: AspectRatio(
+                        aspectRatio: 1.75,
+                        child: _FeedCover(
+                          photo,
+                          card.ref.id,
+                          key: ValueKey((card.ref.id, photo.id)),
+                        ),
                       ),
+                    ),
+                  ] else if (afterglowEnabled) ...[
+                    const SizedBox(height: 12),
+                    InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () async {
+                        if (MediaQuery.sizeOf(context).width >=
+                            Editorial.wide) {
+                          context.go(
+                            '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                          );
+                          return;
+                        }
+                        final changed = await openContent(
+                          context,
+                          repo,
+                          card.ref,
+                          title: card.data['publicationKind'] == 'guide'
+                              ? 'Living Guide'
+                              : null,
+                        );
+                        if (mounted && changed == true) await load();
+                      },
+                      child: SingaporePhoto.forStory(
+                        card.title,
+                      ).image(height: 310),
                     ),
                   ] else if (card.image != null) ...[
                     const SizedBox(height: 10),
                     BundledImage(card.image),
                   ],
                   const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                  Row(
                     children: [
-                      if (repo is FirestoreDiscovery && repo.fixture)
-                        PostLikeButton(
-                          repo,
-                          card.ref.id,
-                          key: ValueKey('feed-like-${card.ref.id}'),
-                        ),
-                      _SaveButton(repo, card.ref),
-                      FilledButton.tonal(
-                        onPressed: () async {
-                          if (afterglowEnabled &&
-                              MediaQuery.sizeOf(context).width >=
-                                  Editorial.wide) {
-                            context.go(
-                              '/community/post/${Uri.encodeComponent(card.ref.id)}',
-                            );
-                            return;
-                          }
-                          final changed = await openContent(
-                            context,
-                            repo,
-                            card.ref,
-                            title: card.data['publicationKind'] == 'guide'
-                                ? 'Living Guide'
-                                : null,
-                          );
-                          if (mounted && changed == true) await load();
-                        },
-                        child: Text(
-                          afterglowVietnamese(context)
-                              ? 'Đọc ${card.title}'
-                              : 'Read ${card.title}',
+                      Expanded(
+                        child: Wrap(
+                          spacing: 4,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (repo is FirestoreDiscovery && repo.fixture)
+                              PostLikeButton(
+                                repo,
+                                card.ref.id,
+                                key: ValueKey('feed-like-${card.ref.id}'),
+                              ),
+                            if (afterglowEnabled &&
+                                repo is FirestoreDiscovery &&
+                                repo.fixture)
+                              TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                icon: const Icon(
+                                  Icons.chat_bubble_outline,
+                                  size: 17,
+                                ),
+                                onPressed: () =>
+                                    openDiscussion(context, repo, card),
+                                label: Text(
+                                  afterglowText(context, 'Discussion'),
+                                ),
+                              ),
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
+                              ),
+                              onPressed: () async {
+                                if (afterglowEnabled &&
+                                    MediaQuery.sizeOf(context).width >=
+                                        Editorial.wide) {
+                                  context.go(
+                                    '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                                  );
+                                  return;
+                                }
+                                final changed = await openContent(
+                                  context,
+                                  repo,
+                                  card.ref,
+                                  title: card.data['publicationKind'] == 'guide'
+                                      ? 'Living Guide'
+                                      : null,
+                                );
+                                if (mounted && changed == true) await load();
+                              },
+                              child: Text(
+                                !afterglowEnabled
+                                    ? 'Read ${card.title}'
+                                    : afterglowVietnamese(context)
+                                    ? 'Đọc bài'
+                                    : 'Read story',
+                              ),
+                            ),
+                            if (author == null)
+                              TextButton(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 8,
+                                  ),
+                                ),
+                                onPressed: () =>
+                                    openProfile(context, repo, card.authorId),
+                                child: Text(
+                                  afterglowText(context, 'Author profile'),
+                                ),
+                              ),
+                          ],
                         ),
                       ),
-                      if (author == null)
-                        TextButton(
-                          onPressed: () =>
-                              openProfile(context, repo, card.authorId),
-                          child: Text(afterglowText(context, 'Author profile')),
-                        ),
-                      if (afterglowEnabled &&
-                          repo is FirestoreDiscovery &&
-                          repo.fixture)
-                        TextButton.icon(
-                          icon: const Icon(Icons.chat_bubble_outline, size: 16),
-                          onPressed: () => openDiscussion(context, repo, card),
-                          label: Text(afterglowText(context, 'Discussion')),
-                        ),
+                      _SaveButton(repo, card.ref),
                     ],
                   ),
                 ],
@@ -899,32 +1058,84 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
       return PageFrame(maxWidth: 780, children: [...header, ...feed]);
     }
     return PageFrame(
-      maxWidth: 1344,
+      maxWidth: 1216,
       children: [
         ...header,
         LayoutBuilder(
           builder: (context, constraints) {
-            final leftRail = canFollow && constraints.maxWidth >= 1120;
+            final leftRail = canFollow && constraints.maxWidth >= 1060;
+            final momentsRail = _V6MomentsRail(
+              posts: items.take(3).toList(),
+              onOpen: (card) async {
+                if (MediaQuery.sizeOf(context).width >= Editorial.wide) {
+                  context.go(
+                    '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                  );
+                  return;
+                }
+                final changed = await openContent(
+                  context,
+                  repo,
+                  card.ref,
+                  title: card.data['publicationKind'] == 'guide'
+                      ? 'Living Guide'
+                      : null,
+                );
+                if (mounted && changed == true) await load();
+              },
+            );
             final body = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (canFollow && !leftRail) ...[
-                  Wrap(spacing: 8, children: filters),
-                  if (afterglowMediaEnabled) CommunityMoments(repo, items),
-                  const SizedBox(height: 12),
-                ],
-                if (TickerMode.valuesOf(context).enabled) ...[
-                  EditorialPanel(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
+                if (canFollow) ...[
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: Theme.of(context).colorScheme.outlineVariant,
+                        ),
+                      ),
                     ),
                     child: Row(
                       children: [
-                        const ExcludeSemantics(
+                        for (var i = 0; i < filters.length; i++) ...[
+                          if (i > 0) const SizedBox(width: 20),
+                          filters[i],
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+                if (canFollow && !leftRail && afterglowMediaEnabled) ...[
+                  CommunityMoments(repo, items),
+                  const SizedBox(height: 12),
+                ],
+                if (TickerMode.valuesOf(context).enabled) ...[
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(context).colorScheme.surface,
+                      borderRadius: BorderRadius.circular(AfterglowRadii.pill),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        ExcludeSemantics(
                           child: CircleAvatar(
                             radius: 18,
-                            child: Icon(Icons.person_outline, size: 18),
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.secondaryContainer,
+                            foregroundColor: Theme.of(
+                              context,
+                            ).colorScheme.primary,
+                            child: const Icon(Icons.person_outline, size: 18),
                           ),
                         ),
                         const SizedBox(width: 4),
@@ -959,12 +1170,12 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       ],
                     ),
                   ),
-                  const SizedBox(height: 14),
+                  const SizedBox(height: 16),
                 ],
                 ...feed,
               ],
             );
-            if (constraints.maxWidth < 920) {
+            if (constraints.maxWidth < 900) {
               return body;
             }
             return Row(
@@ -972,22 +1183,25 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
               children: [
                 if (leftRail) ...[
                   SizedBox(
-                    width: 174,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        ...filters,
-                        if (afterglowMediaEnabled)
-                          CommunityMoments(repo, items),
-                      ],
+                    width: 186,
+                    child: afterglowMediaEnabled
+                        ? CommunityMoments(repo, items)
+                        : momentsRail,
+                  ),
+                  const SizedBox(width: 28),
+                ],
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: body,
                     ),
                   ),
-                  const SizedBox(width: 24),
-                ],
-                Expanded(child: body),
-                const SizedBox(width: 24),
+                ),
+                const SizedBox(width: 28),
                 SizedBox(
-                  width: 258,
+                  width: 280,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
@@ -2217,42 +2431,96 @@ class _PeopleSuggestionsState extends ConsumerState<_PeopleSuggestions> {
     ref.listen(followingRefreshProvider, (_, _) => refresh());
     return loadContent(_suggestions, refresh, (people) {
       if (people.isEmpty) return const SizedBox.shrink();
+      final theme = Theme.of(context);
+      final colors = theme.colorScheme;
       return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: EditorialPanel(
-          padding: const EdgeInsets.all(10),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'People to follow',
-                style: Theme.of(context).textTheme.titleMedium,
+        padding: const EdgeInsets.only(bottom: 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              afterglowText(context, 'People to follow'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              for (final person in people)
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextButton(
-                        onPressed: () =>
-                            openProfile(context, widget.repo, person.handle),
-                        child: Text(
-                          person.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 14),
+            for (var i = 0; i < people.length; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () =>
+                          openProfile(context, widget.repo, people[i].handle),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2),
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 38,
+                              height: 38,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: colors.secondaryContainer,
+                              ),
+                              alignment: Alignment.center,
+                              child: Text(
+                                people[i].name
+                                    .split(RegExp(r'\s+'))
+                                    .where((p) => p.isNotEmpty)
+                                    .take(2)
+                                    .map((p) => p.substring(0, 1).toUpperCase())
+                                    .join(),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: colors.primary,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    people[i].name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    '@${people[i].handle}',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
-                    ProfileFollow(
-                      widget.repo,
-                      person.handle,
-                      initial: false,
-                      label: 'Follow ${person.name}',
-                      key: ValueKey(person.handle),
-                    ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  ProfileFollow(
+                    widget.repo,
+                    people[i].handle,
+                    initial: false,
+                    compact: true,
+                    label: 'Follow ${people[i].name}',
+                    key: ValueKey(people[i].handle),
+                  ),
+                ],
+              ),
             ],
-          ),
+          ],
         ),
       );
     });
@@ -2265,12 +2533,14 @@ class ProfileFollow extends ConsumerStatefulWidget {
     this.profile, {
     this.initial,
     this.label,
+    this.compact = false,
     super.key,
   });
   final FollowingRepository repo;
   final String profile;
   final bool? initial;
   final String? label;
+  final bool compact;
 
   @override
   ConsumerState<ProfileFollow> createState() => _ProfileFollowState();
@@ -2323,6 +2593,23 @@ class _ProfileFollowState extends ConsumerState<ProfileFollow> {
       setState(() => _followed = values.contains(profile));
       if (desired != null) {
         ref.read(followingRefreshProvider.notifier).changed();
+        if (mounted) {
+          final vi = afterglowVietnamese(context);
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              duration: const Duration(seconds: 2),
+              content: Text(
+                desired
+                    ? (vi
+                          ? 'Đã theo dõi @$profile'
+                          : 'Following @$profile')
+                    : (vi
+                          ? 'Đã bỏ theo dõi @$profile'
+                          : 'Unfollowed @$profile'),
+              ),
+            ),
+          );
+        }
       }
     } catch (_) {
       if (current()) setState(() => _error = true);
@@ -2338,6 +2625,37 @@ class _ProfileFollowState extends ConsumerState<ProfileFollow> {
       return OutlinedButton(
         onPressed: _check,
         child: Text(afterglowText(context, 'Recheck follow status')),
+      );
+    }
+    if (widget.compact) {
+      return Semantics(
+        label: widget.label,
+        child: TextButton(
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            minimumSize: const Size(0, 34),
+            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          ),
+          onPressed: _pending || followed == null
+              ? null
+              : () => _check(!followed),
+          child: Text(
+            afterglowText(
+              context,
+              followed == null
+                  ? '…'
+                  : followed
+                  ? 'Unfollow'
+                  : 'Follow',
+            ),
+            style: TextStyle(
+              color: followed == true
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : Theme.of(context).colorScheme.primary,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
       );
     }
     return Semantics(
@@ -2396,25 +2714,104 @@ class _GuideSuggestionsState extends State<_GuideSuggestions> {
             .where((guide) => guide.ref.id == 'singapore-river-and-bay')
             .firstOrNull;
         if (guide == null) return const SizedBox.shrink();
-        return EditorialPanel(
-          padding: const EdgeInsets.all(12),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Suggested guide',
-                style: Theme.of(context).textTheme.titleMedium,
+        final theme = Theme.of(context);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              afterglowText(context, 'Suggested guide'),
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
-              const SizedBox(height: 9),
-              SingaporePhoto.marina.image(height: 132, thumbnail: true),
-              const SizedBox(height: 8),
-              TextButton(
-                onPressed: () => openContent(context, widget.repo, guide.ref),
-                child: Text(guide.title),
+            ),
+            const SizedBox(height: 12),
+            InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => openContent(context, widget.repo, guide.ref),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SingaporePhoto.marina.image(height: 148, thumbnail: true),
+                  const SizedBox(height: 10),
+                  Text(
+                    guide.title,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
               ),
-              SingaporePhoto.marina.credits(context),
-            ],
-          ),
+            ),
+            const SizedBox(height: 2),
+            SingaporePhoto.marina.credits(context),
+          ],
         );
       });
+}
+
+class _V6MomentsRail extends StatelessWidget {
+  const _V6MomentsRail({required this.posts, required this.onOpen});
+
+  final List<ContentCard> posts;
+  final ValueChanged<ContentCard> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    if (posts.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SizedBox(height: 52),
+        Text(
+          afterglowVietnamese(context) ? 'Khoảnh khắc' : 'Moments',
+          style: theme.textTheme.titleSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            for (var i = 0; i < posts.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => onOpen(posts[i]),
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: SizedBox(
+                          height: 82,
+                          child: SingaporePhoto.forStory(
+                            posts[i].title,
+                          ).image(height: 82, thumbnail: true),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        ((posts[i].data['authorName'] as String?) ??
+                                posts[i].authorId)
+                            .split(' ')
+                            .first,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontSize: 11.5,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/afterglow.dart';
+import '../../app/afterglow_language.dart';
 
 import '../../app/runtime.dart';
 import '../discovery/repository.dart';
@@ -268,7 +269,14 @@ class _OfflineTripStatusState extends ConsumerState<OfflineTripStatus> {
   Widget build(BuildContext context) {
     if (ref.watch(localPwaProvider)) return const Text('Stored on this device');
     final access = ref.watch(preparedAccessProvider);
-    if (access == null) return const Text('Offline preparation unavailable');
+    if (access == null) {
+      return Text(
+        afterglowText(context, 'Offline preparation unavailable'),
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+        ),
+      );
+    }
     if (!identical(previous, access) || previousId != widget.tripId) {
       previous = access;
       previousId = widget.tripId;

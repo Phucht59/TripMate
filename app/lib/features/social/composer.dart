@@ -92,6 +92,8 @@ class _ComposerState extends ConsumerState<_Composer> {
   bool _confirmingClose = false;
   bool _sessionExpired = false;
   String? feedback;
+  String? titleError;
+  String? bodyError;
   late final TripUnloadGuard _unloadGuard;
 
   bool get canSaveDraft =>
@@ -375,9 +377,21 @@ class _ComposerState extends ConsumerState<_Composer> {
       return;
     }
     if (title.text.trim().isEmpty || body.text.trim().isEmpty) {
-      setState(() => feedback = 'Enter a title and original travel text.');
+      setState(() {
+        titleError = title.text.trim().isEmpty
+            ? 'Enter a title for your story.'
+            : null;
+        bodyError = body.text.trim().isEmpty
+            ? 'Write your travel story before previewing.'
+            : null;
+        feedback = 'Enter a title and original travel text.';
+      });
       return;
     }
+    setState(() {
+      titleError = null;
+      bodyError = null;
+    });
     if (widget.existing?.data['templateKey'] != null &&
         selected.isEmpty &&
         !removePreviousTemplate) {
@@ -612,7 +626,7 @@ class _ComposerState extends ConsumerState<_Composer> {
           ),
         ),
         body: PageFrame(
-          maxWidth: 820,
+          maxWidth: afterglowEnabled ? AfterglowLayout.maxContentWidth : 820,
           children: [
             if (feedback != null) ...[
               Semantics(
@@ -630,6 +644,130 @@ class _ComposerState extends ConsumerState<_Composer> {
               )
             else if (preview case final data?)
               ...previewPanel(data)
+            else if (afterglowEnabled)
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  if (constraints.maxWidth < 860) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: editor(),
+                    );
+                  }
+                  final colors = Theme.of(context).colorScheme;
+                  final vi = afterglowVietnamese(context);
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        flex: 800,
+                        child: EditorialPanel(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: editor(includeActions: false),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 42),
+                      Expanded(
+                        flex: 374,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              vi ? 'Trước khi đăng' : 'Before you publish',
+                              style: Theme.of(context).textTheme.headlineSmall,
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              vi
+                                  ? 'Kiểm tra đối tượng được xem, nội dung và địa điểm đính kèm. Lưu bản nháp nếu chưa sẵn sàng.'
+                                  : 'Review your audience, story details, and eligible attachments. Save a private draft anytime.',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(color: colors.onSurfaceVariant),
+                            ),
+                            const SizedBox(height: 20),
+                            _composerActionButtons(expandPrimary: true),
+                            if (widget.social is FirestoreSocial) ...[
+                              const SizedBox(height: 20),
+                              EditorialPanel(
+                                padding: const EdgeInsets.all(18),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      vi
+                                          ? 'Đối tượng được xem'
+                                          : 'Who can see this',
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleMedium,
+                                    ),
+                                    const SizedBox(height: 10),
+                                    for (final option in [
+                                      'members',
+                                      'private',
+                                    ]) ...[
+                                      ListTile(
+                                        contentPadding: EdgeInsets.zero,
+                                        dense: true,
+                                        leading: CircleAvatar(
+                                          radius: 18,
+                                          backgroundColor:
+                                              colors.secondaryContainer,
+                                          foregroundColor: colors.primary,
+                                          child: Icon(
+                                            option == 'members'
+                                                ? Icons.public_outlined
+                                                : Icons.lock_outline,
+                                            size: 18,
+                                          ),
+                                        ),
+                                        title: Text(
+                                          afterglowText(
+                                            context,
+                                            option == 'members'
+                                                ? 'Sandbox members'
+                                                : 'Only me',
+                                          ),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                        subtitle: Text(
+                                          option == 'members'
+                                              ? (vi
+                                                    ? 'Theo quyền hiện tại'
+                                                    : 'Visible to sandbox members')
+                                              : (vi
+                                                    ? 'Chỉ mình tôi'
+                                                    : 'Private to your account'),
+                                          style: Theme.of(
+                                            context,
+                                          ).textTheme.bodySmall,
+                                        ),
+                                        trailing: audience == option
+                                            ? Icon(
+                                                Icons.check,
+                                                color: colors.primary,
+                                                size: 18,
+                                              )
+                                            : null,
+                                        onTap: () =>
+                                            setState(() => audience = option),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              )
             else
               ...editor(),
           ],
@@ -638,105 +776,223 @@ class _ComposerState extends ConsumerState<_Composer> {
     );
   }
 
-  List<Widget> editor() => [
-    Text(
-      afterglowText(context, 'Private draft'),
-      style: Theme.of(context).textTheme.headlineSmall,
-    ),
-    if (afterglowEnabled && widget.social is FirestoreSocial)
-      Align(
-        alignment: Alignment.centerLeft,
-        child: MenuAnchor(
-          menuChildren: [
-            for (final option in ['members', 'private'])
-              MenuItemButton(
-                leadingIcon: Icon(
-                  option == 'members'
-                      ? Icons.people_outline
-                      : Icons.lock_outline,
-                ),
-                trailingIcon: audience == option
-                    ? const Icon(Icons.check)
-                    : null,
-                onPressed: () => setState(() => audience = option),
-                child: Text(
-                  afterglowText(
-                    context,
-                    option == 'members' ? 'Sandbox members' : 'Only me',
+  Widget _composerActionButtons({bool expandPrimary = false}) {
+    final saveBtn = canSaveDraft
+        ? (!checkingDraft && draftRevision == null
+              ? OutlinedButton(
+                  onPressed: _readDraft,
+                  child: Text(afterglowText(context, 'Check saved draft')),
+                )
+              : OutlinedButton(
+                  onPressed: uploading || checkingDraft
+                      ? null
+                      : () => send(
+                          widget.social.begin('save-story-draft', {
+                            'expected': draftRevision,
+                            'draft': draftData(),
+                          }),
+                        ),
+                  child: Text(afterglowText(context, 'Save draft')),
+                ))
+        : null;
+    final previewBtn = FilledButton(
+      onPressed: uploading ? null : review,
+      child: Text(
+        afterglowText(
+          context,
+          audience == 'private'
+              ? 'Preview private story'
+              : 'Preview for members',
+        ),
+      ),
+    );
+    if (expandPrimary) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          previewBtn,
+          if (saveBtn != null) ...[const SizedBox(height: 10), saveBtn],
+        ],
+      );
+    }
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [?saveBtn, previewBtn],
+    );
+  }
+
+  List<Widget> editor({bool includeActions = true}) {
+    final colors = Theme.of(context).colorScheme;
+    final vi = afterglowVietnamese(context);
+    final profileHandle = widget.discovery.profileId;
+    final initials = profileHandle.isEmpty
+        ? 'TM'
+        : profileHandle.substring(0, profileHandle.length >= 2 ? 2 : 1).toUpperCase();
+    return [
+    Row(
+      children: [
+        CircleAvatar(
+          radius: 20,
+          backgroundColor: colors.secondaryContainer,
+          foregroundColor: colors.primary,
+          child: Text(
+            initials,
+            style: Theme.of(context).textTheme.labelLarge?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colors.primary,
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      afterglowText(
+                        context,
+                        widget.photoComposer
+                            ? 'Share a travel moment'
+                            : 'Private draft',
+                      ),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
+                  if (widget.photoComposer) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.secondaryContainer,
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Text(
+                        vi ? 'KHOẢNH KHẮC' : 'MOMENT',
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.4,
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              Text(
+                '@$profileHandle · ${afterglowText(context, audience == 'members' ? 'Sandbox members' : 'Only me')}',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
                 ),
               ),
-          ],
-          builder: (context, controller, _) => OutlinedButton.icon(
-            onPressed: () =>
-                controller.isOpen ? controller.close() : controller.open(),
-            icon: Icon(
-              audience == 'members' ? Icons.people_outline : Icons.lock_outline,
-            ),
-            label: Text(
-              afterglowText(
-                context,
+            ],
+          ),
+        ),
+      ],
+    ),
+    if (includeActions && afterglowEnabled && widget.social is FirestoreSocial)
+      Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: MenuAnchor(
+            menuChildren: [
+              for (final option in ['members', 'private'])
+                MenuItemButton(
+                  leadingIcon: Icon(
+                    option == 'members'
+                        ? Icons.people_outline
+                        : Icons.lock_outline,
+                  ),
+                  trailingIcon: audience == option
+                      ? const Icon(Icons.check)
+                      : null,
+                  onPressed: () => setState(() => audience = option),
+                  child: Text(
+                    afterglowText(
+                      context,
+                      option == 'members' ? 'Sandbox members' : 'Only me',
+                    ),
+                  ),
+                ),
+            ],
+            builder: (context, controller, _) => OutlinedButton.icon(
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              icon: Icon(
                 audience == 'members'
-                    ? 'Audience: Sandbox members'
-                    : 'Audience: Only me',
+                    ? Icons.people_outline
+                    : Icons.lock_outline,
+              ),
+              label: Text(
+                afterglowText(
+                  context,
+                  audience == 'members'
+                      ? 'Audience: Sandbox members'
+                      : 'Audience: Only me',
+                ),
               ),
             ),
           ),
         ),
       ),
     if (hasSavedDraft)
-      Wrap(
-        spacing: 8,
-        children: [
-          TextButton(
-            onPressed: uploading ? null : restoreDraft,
-            child: Text(afterglowText(context, 'Restore saved draft')),
-          ),
-          TextButton(
-            onPressed: uploading ? null : discardSavedDraft,
-            child: Text(afterglowText(context, 'Discard saved draft')),
-          ),
-        ],
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: Wrap(
+          spacing: 8,
+          children: [
+            TextButton(
+              onPressed: uploading ? null : restoreDraft,
+              child: Text(afterglowText(context, 'Restore saved draft')),
+            ),
+            TextButton(
+              onPressed: uploading ? null : discardSavedDraft,
+              child: Text(afterglowText(context, 'Discard saved draft')),
+            ),
+          ],
+        ),
       ),
-    const SizedBox(height: 12),
-    TextField(
-      controller: title,
-      maxLength: 120,
-      decoration: InputDecoration(
-        labelText: afterglowText(context, 'Post title'),
-      ),
-    ),
-    TextField(
-      controller: body,
-      maxLength: 1800,
-      minLines: 3,
-      maxLines: 7,
-      decoration: InputDecoration(
-        labelText: afterglowText(context, 'Travel story'),
-      ),
-    ),
     if (afterglowMediaEnabled) ...[
+      const SizedBox(height: 16),
       if (afterglowEnabled && uploads.isEmpty)
         Container(
           width: double.infinity,
-          padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
+          padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-            borderRadius: BorderRadius.circular(14),
+            color: colors.surfaceContainerLow,
+            border: Border.all(color: colors.outlineVariant),
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
             children: [
-              Icon(
-                Icons.photo_library_outlined,
-                color: Theme.of(context).colorScheme.primary,
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.secondaryContainer,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.add_photo_alternate_outlined,
+                  color: colors.primary,
+                  size: 24,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               Text(
                 afterglowText(context, 'Start with your media'),
-                style: Theme.of(context).textTheme.titleSmall,
+                style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 6),
               Text(
@@ -745,14 +1001,116 @@ class _ComposerState extends ConsumerState<_Composer> {
                   'Choose photos or videos to share your story.',
                 ),
                 textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 14),
               mediaImportButton(),
+              if (uploading) ...[
+                const SizedBox(height: 14),
+                const LinearProgressIndicator(),
+              ],
             ],
           ),
         )
-      else
-        Align(alignment: Alignment.centerLeft, child: mediaImportButton()),
+      else ...[
+        Row(
+          children: [
+            Text(
+              vi
+                  ? 'Hình ảnh & video (${uploads.length}/4)'
+                  : 'Media (${uploads.length}/4)',
+              style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const Spacer(),
+            mediaImportButton(),
+          ],
+        ),
+        if (uploading) ...[
+          const SizedBox(height: 8),
+          const LinearProgressIndicator(),
+        ],
+        const SizedBox(height: 10),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final count = uploads.length;
+            final single = count == 1;
+            final cardWidth = single
+                ? constraints.maxWidth
+                : ((constraints.maxWidth - 12) / 2).clamp(140.0, 380.0);
+            final photoHeight = single
+                ? (constraints.maxWidth < 420 ? 200.0 : 260.0)
+                : (count == 2 ? 196.0 : 168.0);
+            return Wrap(
+              spacing: 12,
+              runSpacing: 12,
+              children: [
+                for (final (index, photo) in uploads.indexed)
+                  Container(
+                    key: ValueKey(photo.id),
+                    width: cardWidth,
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerLow,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: colors.outlineVariant),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Stack(
+                          children: [
+                            StoryPhoto(
+                              photo,
+                              height: photoHeight,
+                              thumbnail: !single,
+                              key: ValueKey(photo.id),
+                            ),
+                            Positioned(
+                              left: 10,
+                              top: 10,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 9,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.black.withValues(alpha: 0.64),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  index == 0
+                                      ? (vi ? '1 · Ảnh bìa' : '1 · Cover')
+                                      : '${index + 1}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          child: mediaActions(photo, index),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ],
+      const SizedBox(height: 8),
       Text(
         afterglowText(
           context,
@@ -760,31 +1118,63 @@ class _ComposerState extends ConsumerState<_Composer> {
               ? 'Up to four files. JPEG, PNG or WebP photos up to 10 MB. MP4 or WebM clips up to 30 seconds and 32 MB.'
               : 'Up to four JPEG, PNG or WebP photos, 10 MB each. Video upload is unavailable.',
         ),
-      ),
-      if (uploads.isNotEmpty)
-        Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            for (final (index, photo) in uploads.indexed)
-              SizedBox(
-                key: ValueKey(photo.id),
-                width: 150,
-                child: Column(
-                  children: [
-                    StoryPhoto(
-                      photo,
-                      height: 100,
-                      thumbnail: true,
-                      key: ValueKey(photo.id),
-                    ),
-                    mediaActions(photo, index),
-                  ],
-                ),
-              ),
-          ],
+        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: colors.onSurfaceVariant,
         ),
+      ),
     ],
+    const SizedBox(height: 16),
+    Text(
+      afterglowText(context, 'Post title'),
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: colors.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    const SizedBox(height: 6),
+    Semantics(
+      label: afterglowText(context, 'Post title'),
+      child: TextField(
+        controller: title,
+        maxLength: 120,
+        onChanged: (_) {
+          if (titleError != null) setState(() => titleError = null);
+        },
+        decoration: InputDecoration(
+          hintText: afterglowText(context, 'Post title'),
+          errorText: titleError == null
+              ? null
+              : afterglowText(context, titleError!),
+        ),
+      ),
+    ),
+    const SizedBox(height: 12),
+    Text(
+      afterglowText(context, 'Travel story'),
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+        color: colors.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    const SizedBox(height: 6),
+    Semantics(
+      label: afterglowText(context, 'Travel story'),
+      child: TextField(
+        controller: body,
+        maxLength: 1800,
+        minLines: 4,
+        maxLines: 8,
+        onChanged: (_) {
+          if (bodyError != null) setState(() => bodyError = null);
+        },
+        decoration: InputDecoration(
+          hintText: afterglowText(context, 'Travel story'),
+          errorText: bodyError == null
+              ? null
+              : afterglowText(context, bodyError!),
+        ),
+      ),
+    ),
     if (!widget.photoComposer && uploads.isEmpty)
       FutureBuilder(
         future: catalog,
@@ -792,8 +1182,14 @@ class _ComposerState extends ConsumerState<_Composer> {
           final loaded = result.data;
           if (loaded == null) return const SizedBox.shrink();
           if (loaded.notice != null) {
-            return const Text(
-              'Use fictional member stories in this text-only catalog.',
+            return Text(
+              afterglowText(
+                context,
+                'Use fictional member stories in this text-only catalog.',
+              ),
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             );
           }
           return Wrap(
@@ -1059,43 +1455,12 @@ class _ComposerState extends ConsumerState<_Composer> {
           ),
         ),
       ),
-    const SizedBox(height: 12),
-    Wrap(
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        if (canSaveDraft)
-          if (!checkingDraft && draftRevision == null)
-            OutlinedButton(
-              onPressed: _readDraft,
-              child: Text(afterglowText(context, 'Check saved draft')),
-            )
-          else
-            OutlinedButton(
-              onPressed: uploading || checkingDraft
-                  ? null
-                  : () => send(
-                      widget.social.begin('save-story-draft', {
-                        'expected': draftRevision,
-                        'draft': draftData(),
-                      }),
-                    ),
-              child: Text(afterglowText(context, 'Save draft')),
-            ),
-        FilledButton(
-          onPressed: uploading ? null : review,
-          child: Text(
-            afterglowText(
-              context,
-              audience == 'private'
-                  ? 'Preview private story'
-                  : 'Preview for members',
-            ),
-          ),
-        ),
-      ],
-    ),
+    if (includeActions) ...[
+      const SizedBox(height: 12),
+      _composerActionButtons(),
+    ],
   ];
+  }
 
   List<Widget> previewPanel(Data data) {
     final visible = asRow(data['visible']);
