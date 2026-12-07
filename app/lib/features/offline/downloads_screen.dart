@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/afterglow_language.dart';
 import '../../app/design.dart';
 import '../trips/creation.dart';
 import '../trips/repository.dart';
@@ -303,12 +304,15 @@ class _OfflineDownloadsScreenState extends ConsumerState<OfflineDownloadsScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Offline and downloads',
+                  afterglowText(context, 'Offline and downloads'),
                   style: theme.textTheme.headlineLarge,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Prepare itineraries for when you have no connection.',
+                  afterglowText(
+                    context,
+                    'Prepare itineraries for when you have no connection.',
+                  ),
                   style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
                 ),
               ],
@@ -318,7 +322,7 @@ class _OfflineDownloadsScreenState extends ConsumerState<OfflineDownloadsScreen>
                   ? null
                   : () => _manageStorage(inventory, titles),
               icon: const Icon(Icons.settings_outlined),
-              label: const Text('Manage storage'),
+              label: Text(afterglowText(context, 'Manage storage')),
             ),
           ],
         ),
@@ -326,8 +330,8 @@ class _OfflineDownloadsScreenState extends ConsumerState<OfflineDownloadsScreen>
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
           secondary: const Icon(Icons.offline_pin_outlined),
-          title: const Text('Offline mode'),
-          subtitle: const Text('Use prepared itineraries'),
+          title: Text(afterglowText(context, 'Offline mode')),
+          subtitle: Text(afterglowText(context, 'Use prepared itineraries')),
           value: access.offline,
           onChanged:
               busy ||
@@ -346,14 +350,20 @@ class _OfflineDownloadsScreenState extends ConsumerState<OfflineDownloadsScreen>
               child: Text(
                 _notice ??
                     (_switching
-                        ? 'Checking prepared downloads…'
-                        : 'Offline mode is on. Prepared itineraries are read-only.'),
+                        ? afterglowText(context, 'Checking prepared downloads…')
+                        : afterglowText(
+                            context,
+                            'Offline mode is on. Prepared itineraries are read-only.',
+                          )),
               ),
             ),
           ),
         ],
         const SizedBox(height: 24),
-        Text('Prepared trips', style: theme.textTheme.titleLarge),
+        Text(
+          afterglowText(context, 'Prepared trips'),
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 10),
         if (inventory == null)
           if (storage.hasError)

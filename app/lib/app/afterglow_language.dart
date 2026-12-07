@@ -274,6 +274,14 @@ const _vietnamese = <String, String>{
   'New photo or video story': 'Bài viết ảnh hoặc video mới',
   'New photo story': 'Bài viết ảnh mới',
   'Start a photo or video story': 'Bắt đầu khoảnh khắc ảnh hoặc video',
+  'Prepare itineraries for when you have no connection.':
+      'Chuẩn bị lịch trình khi không có kết nối mạng.',
+  'Manage storage': 'Quản lý bộ nhớ',
+  'Offline mode': 'Chế độ ngoại tuyến',
+  'Use prepared itineraries': 'Sử dụng lịch trình đã chuẩn bị',
+  'Checking prepared downloads…': 'Đang kiểm tra bản tải xuống…',
+  'Offline mode is on. Prepared itineraries are read-only.':
+      'Chế độ ngoại tuyến đang bật. Lịch trình đã chuẩn bị ở chế độ chỉ đọc.',
   'New travel story': 'Bài viết mới',
   'Edit travel story': 'Chỉnh sửa bài viết',
   'Private draft': 'Bản nháp riêng tư',
