@@ -288,35 +288,53 @@ class _ReviewEditorState extends State<_ReviewEditor> {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
               ),
-              const SizedBox(height: 6),
-              Wrap(
-                spacing: 8,
-                runSpacing: 6,
+              const SizedBox(height: 8),
+              // Apple Maps / Airbnb-style interactive 5-star rating selector
+              Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   for (var rating = 1; rating <= 5; rating++)
-                    ChoiceChip(
+                    Semantics(
+                      button: true,
                       selected: _rating == rating,
-                      label: Semantics(
-                        label: afterglowVietnamese(context)
-                            ? '$rating sao'
-                            : '$rating ${rating == 1 ? 'star' : 'stars'}',
-                        excludeSemantics: true,
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('$rating'),
-                            const SizedBox(width: 4),
-                            const Icon(Icons.star_outline, size: 14),
-                          ],
+                      label: afterglowVietnamese(context)
+                          ? '$rating sao'
+                          : '$rating ${rating == 1 ? 'star' : 'stars'}',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: _busy
+                            ? null
+                            : () => setState(() {
+                                _rating = rating;
+                                _clearValidationNotice();
+                              }),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 5,
+                            vertical: 6,
+                          ),
+                          child: Icon(
+                            (_rating ?? 0) >= rating
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            size: 32,
+                            color: (_rating ?? 0) >= rating
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.outline,
+                          ),
                         ),
                       ),
-                      onSelected: _busy
-                          ? null
-                          : (_) => setState(() {
-                              _rating = rating;
-                              _clearValidationNotice();
-                            }),
                     ),
+                  if (_rating != null) ...[
+                    const SizedBox(width: 10),
+                    Text(
+                      '$_rating / 5',
+                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                    ),
+                  ],
                 ],
               ),
               const SizedBox(height: 16),
@@ -454,22 +472,158 @@ class _PlaceReviewSectionState extends State<PlaceReviewSection> {
                 );
               }
               final page = snapshot.data!;
+              final colors = Theme.of(context).colorScheme;
+              final avg = page.items.isEmpty
+                  ? null
+                  : page.items.fold<int>(0, (s, r) => s + r.rating) /
+                        page.items.length;
               return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  if (avg != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: colors.outlineVariant),
+                      ),
+                      child: Row(
+                        children: [
+                          Text(
+                            avg.toStringAsFixed(1),
+                            style: Theme.of(context).textTheme.headlineMedium
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  for (var i = 1; i <= 5; i++)
+                                    Icon(
+                                      avg >= i - 0.3
+                                          ? Icons.star_rounded
+                                          : Icons.star_outline_rounded,
+                                      size: 16,
+                                      color: colors.primary,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${page.items.length} ${afterglowText(context, page.items.length == 1 ? 'review' : 'reviews')}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   if (page.items.isEmpty)
-                    ListTile(
-                      title: Text(
-                        afterglowText(context, 'No reviews on this page'),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Container(
+                        padding: const EdgeInsets.all(18),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: colors.outlineVariant.withValues(alpha: .6),
+                          ),
+                        ),
+                        child: Text(
+                          afterglowText(context, 'No reviews on this page'),
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(color: colors.onSurfaceVariant),
+                        ),
                       ),
                     ),
                   for (final review in page.items) ...[
-                    const Divider(height: 16),
-                    Text(
-                      '@${review.author} · ${review.rating} ${afterglowText(context, 'out of 5')}',
-                      style: Theme.of(context).textTheme.labelLarge,
+                    const SizedBox(height: 10),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: colors.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: colors.outlineVariant.withValues(alpha: .7),
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 15,
+                                backgroundColor: colors.secondaryContainer,
+                                foregroundColor: colors.primary,
+                                child: Text(
+                                  review.author.isNotEmpty
+                                      ? review.author
+                                            .substring(0, 1)
+                                            .toUpperCase()
+                                      : '?',
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '@${review.author} · ${review.rating} ${afterglowText(context, 'out of 5')}',
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .labelLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                    Row(
+                                      children: [
+                                        for (var i = 1; i <= 5; i++)
+                                          Icon(
+                                            i <= review.rating
+                                                ? Icons.star_rounded
+                                                : Icons.star_outline_rounded,
+                                            size: 13,
+                                            color: i <= review.rating
+                                                ? colors.primary
+                                                : colors.outline,
+                                          ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Semantics(
+                            container: true,
+                            child: Text(
+                              review.body,
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodyMedium?.copyWith(height: 1.45),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    Semantics(container: true, child: Text(review.body)),
                   ],
                   Wrap(
                     spacing: 8,

@@ -374,7 +374,18 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                 repo is FirestoreDiscovery &&
                 repo.fixture &&
                 data['freezePublication'] != true)
-              ProfileFollow(repo, author, key: ValueKey(author)),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ProfileFollow(repo, author, key: ValueKey(author)),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/inbox'),
+                    icon: const Icon(Icons.chat_bubble_outline, size: 17),
+                    label: Text(afterglowText(context, 'Message')),
+                  ),
+                ],
+              ),
           ],
         ),
         const SizedBox(height: 24),
@@ -801,246 +812,398 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.center,
                           children: [
-                            ExcludeSemantics(
-                              child: CircleAvatar(
-                                radius: 20,
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.secondaryContainer,
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primary,
-                                child:
-                                    _profileInitials(
-                                      card.data['authorName'] as String? ??
-                                          card.authorId,
-                                    ).isEmpty
-                                    ? const Icon(Icons.person_outline, size: 20)
-                                    : Text(
-                                        _profileInitials(
-                                          card.data['authorName'] as String? ??
-                                              card.authorId,
+                            Expanded(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(12),
+                                onTap: author == null
+                                    ? () => openProfile(
+                                        context,
+                                        repo,
+                                        card.authorId,
+                                      )
+                                    : null,
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 2,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .primary
+                                                .withValues(alpha: .55),
+                                            width: 1.5,
+                                          ),
                                         ),
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          fontSize: 13,
+                                        child: ExcludeSemantics(
+                                          child: CircleAvatar(
+                                            radius: 18,
+                                            backgroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.secondaryContainer,
+                                            foregroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                            child:
+                                                _profileInitials(
+                                                  card.data['authorName']
+                                                          as String? ??
+                                                      card.authorId,
+                                                ).isEmpty
+                                                ? const Icon(
+                                                    Icons.person_outline,
+                                                    size: 18,
+                                                  )
+                                                : Text(
+                                                    _profileInitials(
+                                                      card.data['authorName']
+                                                              as String? ??
+                                                          card.authorId,
+                                                    ),
+                                                    style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 12,
+                                                    ),
+                                                  ),
+                                          ),
                                         ),
                                       ),
+                                      const SizedBox(width: 10),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              card.data['authorName']
+                                                      as String? ??
+                                                  card.authorId,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .titleMedium
+                                                  ?.copyWith(
+                                                    fontSize: 14.5,
+                                                    fontWeight: FontWeight.w700,
+                                                  ),
+                                            ),
+                                            Text(
+                                              [
+                                                if (card.authorId.isNotEmpty)
+                                                  '@${card.authorId}',
+                                                if (card.data['publicationKind'] ==
+                                                    'guide')
+                                                  afterglowText(
+                                                    context,
+                                                    'Living Guide',
+                                                  ),
+                                                if (card.publishedOn.isNotEmpty)
+                                                  card.publishedOn,
+                                              ].join(' · '),
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: Theme.of(context)
+                                                  .textTheme
+                                                  .bodySmall
+                                                  ?.copyWith(
+                                                    color: Theme.of(context)
+                                                        .colorScheme
+                                                        .onSurfaceVariant,
+                                                  ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    card.data['authorName'] as String? ??
-                                        card.authorId,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleMedium
-                                        ?.copyWith(fontSize: 15),
-                                  ),
-                                  Text(
-                                    [
-                                if (card.authorId.isNotEmpty)
-                                  '@${card.authorId}',
-                                if (card.data['publicationKind'] == 'guide')
-                                  afterglowText(context, 'Living Guide'),
-                                if (card.data['synthetic'] == true)
-                                  afterglowText(
-                                    context,
-                                    'Fictional sandbox post',
-                                  ),
-                                if (card.publishedOn.isNotEmpty)
-                                  card.publishedOn,
-                              ].join(' · '),
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    card.title,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  if (card.data['summary'] case final String summary
-                      when summary.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text(summary, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  ],
-                  if (cover case final photo?) ...[
-                    const SizedBox(height: 12),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () async {
-                        if (afterglowEnabled &&
-                            MediaQuery.sizeOf(context).width >=
-                                Editorial.wide) {
-                          context.go(
-                            '/community/post/${Uri.encodeComponent(card.ref.id)}',
-                          );
-                          return;
-                        }
-                        final changed = await openContent(
-                          context,
-                          repo,
-                          card.ref,
-                          title: card.data['publicationKind'] == 'guide'
-                              ? 'Living Guide'
-                              : null,
-                        );
-                        if (mounted && changed == true) await load();
-                      },
-                      child: AspectRatio(
-                        aspectRatio: 1.75,
-                        child: _FeedCover(
-                          photo,
-                          card.ref.id,
-                          key: ValueKey((card.ref.id, photo.id)),
-                        ),
-                      ),
-                    ),
-                  ] else if (afterglowEnabled) ...[
-                    const SizedBox(height: 12),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(16),
-                      onTap: () async {
-                        if (MediaQuery.sizeOf(context).width >=
-                            Editorial.wide) {
-                          context.go(
-                            '/community/post/${Uri.encodeComponent(card.ref.id)}',
-                          );
-                          return;
-                        }
-                        final changed = await openContent(
-                          context,
-                          repo,
-                          card.ref,
-                          title: card.data['publicationKind'] == 'guide'
-                              ? 'Living Guide'
-                              : null,
-                        );
-                        if (mounted && changed == true) await load();
-                      },
-                      child: SingaporePhoto.forStory(
-                        card.title,
-                      ).image(height: 310),
-                    ),
-                  ] else if (card.image != null) ...[
-                    const SizedBox(height: 10),
-                    BundledImage(card.image),
-                  ],
-                  const SizedBox(height: 10),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Wrap(
-                          spacing: 4,
-                          runSpacing: 4,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          children: [
-                            if (repo is FirestoreDiscovery && repo.fixture)
-                              PostLikeButton(
-                                repo,
-                                card.ref.id,
-                                key: ValueKey('feed-like-${card.ref.id}'),
-                              ),
                             if (afterglowEnabled &&
+                                author == null &&
+                                card.authorId.isNotEmpty &&
+                                card.authorId != repo.profileId &&
                                 repo is FirestoreDiscovery &&
                                 repo.fixture)
-                              TextButton.icon(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
-                                  ),
-                                ),
-                                icon: const Icon(
-                                  Icons.chat_bubble_outline,
-                                  size: 17,
-                                ),
-                                onPressed: () =>
-                                    openDiscussion(context, repo, card),
-                                label: Text(
-                                  afterglowText(context, 'Discussion'),
-                                ),
-                              ),
-                            TextButton(
-                              style: TextButton.styleFrom(
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.onSurfaceVariant,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 10,
-                                  vertical: 8,
-                                ),
-                              ),
-                              onPressed: () async {
-                                if (afterglowEnabled &&
-                                    MediaQuery.sizeOf(context).width >=
-                                        Editorial.wide) {
-                                  context.go(
-                                    '/community/post/${Uri.encodeComponent(card.ref.id)}',
-                                  );
-                                  return;
-                                }
-                                final changed = await openContent(
-                                  context,
-                                  repo,
-                                  card.ref,
-                                  title: card.data['publicationKind'] == 'guide'
-                                      ? 'Living Guide'
-                                      : null,
-                                );
-                                if (mounted && changed == true) await load();
-                              },
-                              child: Text(
-                                !afterglowEnabled
-                                    ? 'Read ${card.title}'
-                                    : afterglowVietnamese(context)
-                                    ? 'Đọc bài'
-                                    : 'Read story',
-                              ),
-                            ),
-                            if (author == null)
-                              TextButton(
-                                style: TextButton.styleFrom(
-                                  foregroundColor: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 8,
-                                  ),
-                                ),
-                                onPressed: () =>
-                                    openProfile(context, repo, card.authorId),
-                                child: Text(
-                                  afterglowText(context, 'Author profile'),
-                                ),
+                              ProfileFollow(
+                                repo,
+                                card.authorId,
+                                label: 'Follow @${card.authorId}',
+                                compact: true,
                               ),
                           ],
                         ),
-                      ),
-                      _SaveButton(repo, card.ref),
-                    ],
-                  ),
-                ],
-              ),
+                        if (cover case final photo?) ...[
+                          const SizedBox(height: 12),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () async {
+                              if (afterglowEnabled &&
+                                  MediaQuery.sizeOf(context).width >=
+                                      Editorial.wide) {
+                                context.go(
+                                  '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                                );
+                                return;
+                              }
+                              final changed = await openContent(
+                                context,
+                                repo,
+                                card.ref,
+                                title: card.data['publicationKind'] == 'guide'
+                                    ? 'Living Guide'
+                                    : null,
+                              );
+                              if (mounted && changed == true) await load();
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: AspectRatio(
+                                aspectRatio: 1.45,
+                                child: _FeedCover(
+                                  photo,
+                                  card.ref.id,
+                                  key: ValueKey((card.ref.id, photo.id)),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ] else if (afterglowEnabled) ...[
+                          const SizedBox(height: 12),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(16),
+                            onTap: () async {
+                              if (MediaQuery.sizeOf(context).width >=
+                                  Editorial.wide) {
+                                context.go(
+                                  '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                                );
+                                return;
+                              }
+                              final changed = await openContent(
+                                context,
+                                repo,
+                                card.ref,
+                                title: card.data['publicationKind'] == 'guide'
+                                    ? 'Living Guide'
+                                    : null,
+                              );
+                              if (mounted && changed == true) await load();
+                            },
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(16),
+                              child: Stack(
+                                children: [
+                                  SingaporePhoto.forStory(
+                                    card.title,
+                                  ).image(height: 330),
+                                  if (card.data['attachment']
+                                      case final Map att
+                                      when att['title'] is String &&
+                                          (att['title'] as String)
+                                              .isNotEmpty)
+                                    Positioned(
+                                      left: 12,
+                                      bottom: 12,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 6,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.black.withValues(
+                                            alpha: .62,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            999,
+                                          ),
+                                        ),
+                                        child: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              att['kind'] == 'guide'
+                                                  ? Icons.menu_book_outlined
+                                                  : Icons.place_outlined,
+                                              size: 14,
+                                              color: const Color(0xFFF28C66),
+                                            ),
+                                            const SizedBox(width: 5),
+                                            Text(
+                                              att['title'] as String,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w600,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ] else if (card.image != null) ...[
+                          const SizedBox(height: 10),
+                          BundledImage(card.image),
+                        ],
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 4,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (repo is FirestoreDiscovery &&
+                                      repo.fixture)
+                                    PostLikeButton(
+                                      repo,
+                                      card.ref.id,
+                                      key: ValueKey('feed-like-${card.ref.id}'),
+                                    ),
+                                  if (afterglowEnabled &&
+                                      repo is FirestoreDiscovery &&
+                                      repo.fixture)
+                                    IconButton(
+                                      tooltip: afterglowText(
+                                        context,
+                                        'Discussion',
+                                      ),
+                                      onPressed: () =>
+                                          openDiscussion(context, repo, card),
+                                      icon: const Icon(
+                                        Icons.chat_bubble_outline,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  if (afterglowEnabled &&
+                                      repo is FirestoreDiscovery &&
+                                      repo.fixture)
+                                    IconButton(
+                                      tooltip: afterglowText(
+                                        context,
+                                        'Send in a message',
+                                      ),
+                                      onPressed: () => context.go(
+                                        Uri(
+                                          path: '/inbox',
+                                          queryParameters: {
+                                            'post': card.ref.id,
+                                          },
+                                        ).toString(),
+                                      ),
+                                      icon: const Icon(
+                                        Icons.send_outlined,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  if (!afterglowEnabled)
+                                    TextButton(
+                                      onPressed: () async {
+                                        final changed = await openContent(
+                                          context,
+                                          repo,
+                                          card.ref,
+                                          title:
+                                              card.data['publicationKind'] ==
+                                                  'guide'
+                                              ? 'Living Guide'
+                                              : null,
+                                        );
+                                        if (mounted && changed == true) {
+                                          await load();
+                                        }
+                                      },
+                                      child: Text('Read ${card.title}'),
+                                    ),
+                                  if (!afterglowEnabled && author == null)
+                                    TextButton(
+                                      onPressed: () => openProfile(
+                                        context,
+                                        repo,
+                                        card.authorId,
+                                      ),
+                                      child: Text(
+                                        afterglowText(
+                                          context,
+                                          'Author profile',
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                            _SaveButton(repo, card.ref),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () async {
+                            if (afterglowEnabled &&
+                                MediaQuery.sizeOf(context).width >=
+                                    Editorial.wide) {
+                              context.go(
+                                '/community/post/${Uri.encodeComponent(card.ref.id)}',
+                              );
+                              return;
+                            }
+                            final changed = await openContent(
+                              context,
+                              repo,
+                              card.ref,
+                              title: card.data['publicationKind'] == 'guide'
+                                  ? 'Living Guide'
+                                  : null,
+                            );
+                            if (mounted && changed == true) await load();
+                          },
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                card.title,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(
+                                      fontSize: 16.5,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: -.2,
+                                    ),
+                              ),
+                              if (card.data['summary'] case final String summary
+                                  when summary.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  summary,
+                                  maxLines: 3,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context).textTheme.bodyMedium
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                        height: 1.45,
+                                      ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1481,13 +1644,33 @@ class _CommunityProfileHero extends StatelessWidget {
           clipBehavior: Clip.none,
           children: [
             if (background != null)
-              background.image(height: 220)
+              ClipRRect(
+                borderRadius: BorderRadius.circular(20),
+                child: background.image(height: 168),
+              )
             else
               Container(
-                height: 220,
+                height: 152,
                 decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(16),
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: Theme.of(context).brightness == Brightness.dark
+                        ? [
+                            const Color(0xFF2B1F1B),
+                            const Color(0xFF1F1917),
+                            colors.primary.withValues(alpha: .22),
+                          ]
+                        : [
+                            colors.primary.withValues(alpha: .16),
+                            colors.secondaryContainer.withValues(alpha: .45),
+                            colors.surfaceContainerHighest,
+                          ],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: colors.outlineVariant.withValues(alpha: .6),
+                  ),
                 ),
               ),
             Positioned(

@@ -1175,7 +1175,49 @@ class _ComposerState extends ConsumerState<_Composer> {
         ),
       ),
     ),
-    if (!widget.photoComposer && uploads.isEmpty)
+    if (afterglowEnabled) ...[
+      const SizedBox(height: 6),
+      Wrap(
+        spacing: 8,
+        runSpacing: 6,
+        children: [
+          for (final tag in const [
+            '#singapore',
+            '#travel',
+            '#food',
+            '#hiddenGem',
+            '@',
+          ])
+            ActionChip(
+              visualDensity: VisualDensity.compact,
+              backgroundColor: colors.surfaceContainerLow,
+              side: BorderSide(color: colors.outlineVariant),
+              label: Text(
+                tag == '@'
+                    ? (vi ? '@ Gắn thẻ bạn bè' : '@ Tag a friend')
+                    : tag,
+                style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                  color: colors.primary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onPressed: () {
+                final prefix = body.text.isEmpty || body.text.endsWith(' ')
+                    ? ''
+                    : ' ';
+                final insert = tag == '@' ? '@' : '$tag ';
+                body.text = '${body.text}$prefix$insert';
+                body.selection = TextSelection.collapsed(
+                  offset: body.text.length,
+                );
+                if (bodyError != null) setState(() => bodyError = null);
+              },
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+    ],
+    if (!widget.photoComposer && uploads.isEmpty && !afterglowEnabled)
       FutureBuilder(
         future: catalog,
         builder: (_, result) {

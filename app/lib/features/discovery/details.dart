@@ -888,38 +888,128 @@ class _PostPageState extends ConsumerState<PostPage>
           final privateStory = data['audience'] == 'private';
           final author = result.author?['name'] as String? ?? card.authorId;
           final attachment = data['attachment'];
+          final colors = Theme.of(context).colorScheme;
           final content = EditorialPanel(
+            padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () =>
-                        openProfile(context, widget.repo, card.authorId),
-                    child: Text(author),
+                // Clickable Instagram-style author header (avatar + name + @handle -> opens profile)
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => openProfile(context, widget.repo, card.authorId),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(2),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: colors.primary.withValues(alpha: .55),
+                              width: 1.5,
+                            ),
+                          ),
+                          child: CircleAvatar(
+                            radius: 19,
+                            backgroundColor: colors.secondaryContainer,
+                            foregroundColor: colors.primary,
+                            child: Text(
+                              author.isNotEmpty
+                                  ? author.substring(0, 1).toUpperCase()
+                                  : '?',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                author,
+                                style: Theme.of(context).textTheme.titleMedium
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                '@${card.authorId}${card.publishedOn.isNotEmpty ? ' · ${card.publishedOn}' : ''}',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(color: colors.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(
+                          Icons.chevron_right_rounded,
+                          size: 18,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                Text(card.title, style: Theme.of(context).textTheme.titleLarge),
-                if (privateStory)
-                  Text(afterglowText(context, 'Only you can view this story')),
-                const SizedBox(height: 8),
-                Text(data['body'] as String? ?? ''),
+                const SizedBox(height: 14),
                 if (afterglowMediaEnabled && data['media'] is List) ...[
-                  const SizedBox(height: 14),
-                  StoryPhotos(
-                    readUploadedPhotos(data['media']),
-                    post: card.ref.id,
-                    height: 390,
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: StoryPhotos(
+                      readUploadedPhotos(data['media']),
+                      post: card.ref.id,
+                      height: 390,
+                    ),
                   ),
-                ] else if (card.image != null) ...[
                   const SizedBox(height: 14),
-                  BundledImage(card.image, height: 390),
+                ] else if (card.image != null) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: BundledImage(card.image, height: 390),
+                  ),
+                  const SizedBox(height: 14),
+                ] else if (afterglowEnabled) ...[
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SingaporePhoto.forStory(
+                      card.title,
+                    ).image(height: 320),
+                  ),
+                  const SizedBox(height: 14),
                 ],
-                const SizedBox(height: 12),
+                Text(
+                  card.title,
+                  style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: -.2,
+                  ),
+                ),
+                if (privateStory) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    afterglowText(context, 'Only you can view this story'),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: colors.primary,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  data['body'] as String? ?? '',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyLarge?.copyWith(height: 1.55),
+                ),
+                const SizedBox(height: 14),
+                Divider(height: 1, color: colors.outlineVariant),
+                const SizedBox(height: 10),
                 Wrap(
                   spacing: 8,
                   runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     if (widget.repo case final FirestoreDiscovery repo
                         when repo.fixture && !privateStory)
@@ -939,8 +1029,8 @@ class _PostPageState extends ConsumerState<PostPage>
                             queryParameters: {'post': card.ref.id},
                           ).toString(),
                         ),
-                        icon: const Icon(Icons.send_outlined),
-                        label: const Text('Send in a message'),
+                        icon: const Icon(Icons.send_outlined, size: 18),
+                        label: Text(afterglowText(context, 'Send in a message')),
                       ),
                     if (!privateStory && card.authorId == widget.repo.profileId)
                       TextButton(
@@ -948,7 +1038,7 @@ class _PostPageState extends ConsumerState<PostPage>
                           await openContent(context, widget.repo, card.ref);
                           if (mounted) refresh();
                         },
-                        child: const Text('Manage post'),
+                        child: Text(afterglowText(context, 'Manage post')),
                       ),
                     if (privateStory &&
                         card.authorId == widget.repo.profileId &&
@@ -1105,28 +1195,81 @@ class _PostAttachmentState extends State<_PostAttachment> {
     if (result.status != TargetStatus.available || card == null) {
       return const StatePanel('Attached content unavailable');
     }
+    final colors = Theme.of(context).colorScheme;
+    final photo = card.ref.kind == ContentKind.place
+        ? SingaporePhoto.forPlace(card.ref.id, category: card.category)
+        : SingaporePhoto.forStory(card.title);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Explore this attachment',
-          style: Theme.of(context).textTheme.headlineSmall,
+          afterglowText(context, 'Explore this attachment'),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 8),
-        TextButton.icon(
-          onPressed: () => _openDiscoveryCard(context, widget.repo, card.ref),
-          icon: Icon(
-            card.ref.kind == ContentKind.place
-                ? Icons.place_outlined
-                : Icons.menu_book_outlined,
+        const SizedBox(height: 10),
+        InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _openDiscoveryCard(context, widget.repo, card.ref),
+          child: Container(
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 68,
+                    height: 68,
+                    child: photo.image(height: 68),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        card.ref.kind == ContentKind.place
+                            ? afterglowText(context, 'Tagged place')
+                            : afterglowText(context, 'Attached guide'),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: colors.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        card.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right_rounded,
+                  color: colors.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
-          label: Text(card.title),
         ),
-        if (card.ref.kind == ContentKind.place)
+        if (card.ref.kind == ContentKind.place) ...[
+          const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
             child: AddPlaceToTrip((id: card.ref.id, title: card.title)),
           ),
+        ],
       ],
     );
   });

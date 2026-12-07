@@ -1408,27 +1408,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
                   : null,
             ),
           ),
-          const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: saving ? null : () => _pickPhoto(cover: true),
-                  icon: const Icon(Icons.image_outlined, size: 18),
-                  label: Text(afterglowText(context, 'Choose cover photo')),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: saving ? null : () => _pickPhoto(cover: false),
-                  icon: const Icon(Icons.person_outline, size: 18),
-                  label: Text(afterglowText(context, 'Choose avatar')),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Text(
             afterglowText(
               context,
@@ -1458,11 +1438,15 @@ class _ProfileEditorState extends State<_ProfileEditor> {
                 child: Text(afterglowText(context, 'Review latest profile')),
               ),
             ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 22),
           Row(
             children: [
               Expanded(
                 child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 46),
+                    shape: const StadiumBorder(),
+                  ),
                   onPressed: saving ? null : save,
                   child: Text(
                     afterglowText(context, saving ? 'Saving…' : 'Save profile'),
@@ -1471,6 +1455,10 @@ class _ProfileEditorState extends State<_ProfileEditor> {
               ),
               const SizedBox(width: 12),
               OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 46),
+                  shape: const StadiumBorder(),
+                ),
                 onPressed: saving ? null : leave,
                 child: Text(afterglowText(context, 'Cancel')),
               ),
@@ -1485,7 +1473,7 @@ class _ProfileEditorState extends State<_ProfileEditor> {
         if (!didPop && !saving && !allowPop) leave();
       },
       child: PageFrame(
-        maxWidth: AfterglowLayout.maxContentWidth,
+        maxWidth: 720,
         children: [
           Align(
             alignment: Alignment.centerLeft,
@@ -1495,36 +1483,74 @@ class _ProfileEditorState extends State<_ProfileEditor> {
               label: Text(afterglowText(context, 'My profile')),
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             afterglowText(context, 'Edit profile'),
-            style: theme.textTheme.headlineLarge,
+            style: theme.textTheme.headlineLarge?.copyWith(
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.4,
+            ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           Text(
             afterglowText(context, 'Update how you appear on TripMate.'),
             style: theme.textTheme.bodyMedium?.copyWith(
               color: colors.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 28),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              if (constraints.maxWidth < 760) {
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [preview, const SizedBox(height: 28), fields],
-                );
-              }
-              return Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(flex: 680, child: fields),
-                  const SizedBox(width: 58),
-                  Expanded(flex: 478, child: preview),
-                ],
-              );
-            },
+          const SizedBox(height: 20),
+          // Instagram / Apple Settings style identity card with inline photo/cover triggers
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                preview,
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size(0, 40),
+                        ),
+                        onPressed: saving ? null : () => _pickPhoto(cover: false),
+                        icon: const Icon(Icons.camera_alt_outlined, size: 17),
+                        label: Text(afterglowText(context, 'Choose avatar')),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          shape: const StadiumBorder(),
+                          minimumSize: const Size(0, 40),
+                        ),
+                        onPressed: saving ? null : () => _pickPhoto(cover: true),
+                        icon: const Icon(Icons.photo_outlined, size: 17),
+                        label: Text(afterglowText(context, 'Choose cover photo')),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 20),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: colors.surface,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: fields,
           ),
         ],
       ),

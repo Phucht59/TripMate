@@ -599,6 +599,49 @@ class _TodayScreenState extends ConsumerState<TodayScreen>
             onCreate: () => openTripCreation(context, widget.trips),
             pending: pendingCreation,
           ),
+          const SizedBox(height: 18),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: () => context.go('/explore'),
+                icon: const Icon(Icons.explore_outlined, size: 18),
+                label: Text(afterglowText(context, 'Explore')),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: () => context.go('/community'),
+                icon: const Icon(Icons.people_outline, size: 18),
+                label: Text(afterglowText(context, 'Community')),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  shape: const StadiumBorder(),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 12,
+                  ),
+                ),
+                onPressed: () => context.go('/saved'),
+                icon: const Icon(Icons.bookmark_border_rounded, size: 18),
+                label: Text(afterglowText(context, 'Saved')),
+              ),
+            ],
+          ),
         ];
       }
       return [

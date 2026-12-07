@@ -2672,27 +2672,76 @@ class _CardGrid extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     onTap: () => _openDiscoveryCard(context, repo, card.ref),
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        if (afterglowEnabled &&
-                            card.ref.kind == ContentKind.place &&
-                            SingaporePhoto.places.containsKey(card.ref.id))
-                          SingaporePhoto.places[card.ref.id]!.image(
-                            height: 152,
-                            thumbnail: true,
+                        if (afterglowEnabled)
+                          Stack(
+                            children: [
+                              ClipRRect(
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(16),
+                                ),
+                                child: (card.ref.kind == ContentKind.place
+                                        ? SingaporePhoto.forPlace(
+                                            card.ref.id,
+                                            category: card.category,
+                                          )
+                                        : SingaporePhoto.forStory(card.title))
+                                    .image(height: 152, thumbnail: true),
+                              ),
+                              Positioned(
+                                top: 10,
+                                left: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: .58),
+                                    borderRadius: BorderRadius.circular(999),
+                                  ),
+                                  child: Text(
+                                    afterglowText(context, card.ref.kind.label),
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           )
                         else if (card.image != null)
                           BundledImage(card.image, height: 134),
-                        ListTile(
-                          title: Text(card.title),
-                          subtitle: Text(
-                            [
-                              afterglowText(context, card.ref.kind.label),
-                              if (card.category.isNotEmpty)
-                                afterglowText(context, card.category),
-                              if (card.ref.version.isNotEmpty) card.ref.version,
-                            ].join(' · '),
+                        SizedBox(
+                          height: afterglowEnabled ? 74 : null,
+                          child: ListTile(
+                            dense: afterglowEnabled,
+                            title: Text(
+                              card.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: Theme.of(context).textTheme.titleSmall
+                                  ?.copyWith(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              [
+                                afterglowText(context, card.ref.kind.label),
+                                if (card.category.isNotEmpty)
+                                  afterglowText(context, card.category),
+                                if (card.ref.version.isNotEmpty)
+                                  card.ref.version,
+                              ].join(' · '),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            trailing: const Icon(
+                              Icons.chevron_right_rounded,
+                              size: 18,
+                            ),
                           ),
-                          trailing: const Icon(Icons.chevron_right),
                         ),
                       ],
                     ),

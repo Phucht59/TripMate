@@ -265,66 +265,205 @@ class _PostDiscussionState extends ConsumerState<PostDiscussion> {
       }
     });
     return loadContent(_current, _reload, (page) {
+      final theme = Theme.of(context);
+      final colors = theme.colorScheme;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            controller: _text,
-            enabled: !_busy && !draft.busy && draft.pending == null,
-            onChanged: (value) =>
-                ref.read(commentDraftsProvider.notifier).edit(_key, value),
-            minLines: 2,
-            maxLines: 5,
-            maxLength: 600,
-            decoration: const InputDecoration(labelText: 'Write a comment'),
-          ),
-          if ((_notice ?? draft.notice) case final message?)
-            Semantics(liveRegion: true, child: Text(message)),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton(
-              onPressed: _busy || draft.busy ? null : _send,
-              child: Text(
-                _busy || draft.busy
-                    ? 'Working…'
-                    : draft.pending == null
-                    ? 'Send comment'
-                    : 'Retry comment',
+          if (page.items.isEmpty)
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: colors.outlineVariant.withValues(alpha: .6),
+                ),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.chat_bubble_outline_rounded,
+                    size: 28,
+                    color: colors.onSurfaceVariant.withValues(alpha: .7),
+                  ),
+                  const SizedBox(height: 8),
+                  Semantics(
+                    container: true,
+                    child: Text(
+                      'No comments yet',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Start the conversation below.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            for (final comment in page.items) ...[
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    CircleAvatar(
+                      radius: 16,
+                      backgroundColor: colors.secondaryContainer,
+                      foregroundColor: colors.primary,
+                      child: Text(
+                        comment.authorId.isNotEmpty
+                            ? comment.authorId.substring(0, 1).toUpperCase()
+                            : '?',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.surfaceContainerLow,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    '@${comment.authorId} · ${AfterglowDates.format(context, comment.createdAt.toLocal(), length: AfterglowDateLength.short)}',
+                                    style: theme.textTheme.labelMedium
+                                        ?.copyWith(
+                                          fontWeight: FontWeight.w700,
+                                          color: colors.onSurface,
+                                        ),
+                                  ),
+                                ),
+                                if (comment.authorId ==
+                                    widget.discovery.profileId)
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    constraints: const BoxConstraints(),
+                                    padding: EdgeInsets.zero,
+                                    tooltip: 'Delete comment',
+                                    onPressed: _busy || draft.busy
+                                        ? null
+                                        : () => _remove(comment),
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      size: 16,
+                                      color: colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Semantics(
+                              container: true,
+                              child: Text(
+                                comment.body,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  height: 1.4,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          if (page.cursor != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _loadingMore ? null : () => _older(page),
+                child: Text(
+                  _loadingMore ? 'Loading comments…' : 'Older comments',
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 12),
-          if (page.items.isEmpty)
-            Semantics(container: true, child: const Text('No comments yet')),
-          for (final comment in page.items) ...[
-            const Divider(height: 19),
-            Row(
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+            decoration: BoxDecoration(
+              color: colors.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: colors.outlineVariant),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Expanded(
-                  child: Text(
-                    '@${comment.authorId} · ${AfterglowDates.format(context, comment.createdAt.toLocal(), length: AfterglowDateLength.short)}',
-                    style: Theme.of(context).textTheme.labelLarge,
+                  child: TextField(
+                    controller: _text,
+                    enabled: !_busy && !draft.busy && draft.pending == null,
+                    onChanged: (value) => ref
+                        .read(commentDraftsProvider.notifier)
+                        .edit(_key, value),
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 600,
+                    decoration: const InputDecoration(
+                      hintText: 'Write a comment',
+                      border: InputBorder.none,
+                      enabledBorder: InputBorder.none,
+                      focusedBorder: InputBorder.none,
+                      counterText: '',
+                      contentPadding: EdgeInsets.symmetric(vertical: 8),
+                    ),
                   ),
                 ),
-                if (comment.authorId == widget.discovery.profileId)
-                  IconButton(
-                    tooltip: 'Delete comment',
-                    onPressed: _busy || draft.busy
-                        ? null
-                        : () => _remove(comment),
-                    icon: const Icon(Icons.delete_outline),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    shape: const StadiumBorder(),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
                   ),
+                  onPressed: _busy || draft.busy ? null : _send,
+                  child: Text(
+                    _busy || draft.busy
+                        ? 'Working…'
+                        : draft.pending == null
+                        ? 'Send comment'
+                        : 'Retry comment',
+                  ),
+                ),
               ],
             ),
-            Semantics(container: true, child: Text(comment.body)),
-          ],
-          if (page.cursor != null)
-            TextButton(
-              onPressed: _loadingMore ? null : () => _older(page),
+          ),
+          if ((_notice ?? draft.notice) case final message?) ...[
+            const SizedBox(height: 8),
+            Semantics(
+              liveRegion: true,
               child: Text(
-                _loadingMore ? 'Loading comments…' : 'Older comments',
+                message,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: colors.primary,
+                ),
               ),
             ),
+          ],
         ],
       );
     });

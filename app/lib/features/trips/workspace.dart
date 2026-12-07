@@ -372,16 +372,89 @@ class _TripsScreenState extends ConsumerState<TripsScreen>
           page,
           refresh,
           (value) => value.trips.isEmpty && value.next == null
-              ? StatePanel(
-                  afterglowText(
-                    context,
-                    offline ? 'No prepared trips' : 'No trips yet',
+              ? Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 28,
+                    vertical: 40,
                   ),
-                  message: afterglowText(
-                    context,
-                    offline
-                        ? 'Sign in online to prepare a trip.'
-                        : 'Start a blank trip or use a guide from Explore.',
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        Theme.of(
+                          context,
+                        ).colorScheme.primary.withValues(alpha: .1),
+                        Theme.of(context).colorScheme.surfaceContainerLow,
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        backgroundColor: Theme.of(
+                          context,
+                        ).colorScheme.secondaryContainer,
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        child: const Icon(Icons.luggage_outlined, size: 28),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        afterglowText(
+                          context,
+                          offline ? 'No prepared trips' : 'No trips yet',
+                        ),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        afterglowText(
+                          context,
+                          offline
+                              ? 'Sign in online to prepare a trip.'
+                              : 'Start a blank trip or use a guide from Explore.',
+                        ),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      if (!offline && afterglowEnabled) ...[
+                        const SizedBox(height: 18),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 10,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                shape: const StadiumBorder(),
+                                minimumSize: const Size(0, 44),
+                              ),
+                              onPressed: () => context.go('/trips/new'),
+                              icon: const Icon(Icons.add, size: 18),
+                              label: Text(afterglowText(context, 'New trip')),
+                            ),
+                            OutlinedButton.icon(
+                              style: OutlinedButton.styleFrom(
+                                shape: const StadiumBorder(),
+                                minimumSize: const Size(0, 44),
+                              ),
+                              onPressed: () => context.go('/explore'),
+                              icon: const Icon(Icons.explore_outlined, size: 18),
+                              label: Text(afterglowText(context, 'Explore')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ],
                   ),
                 )
               : Column(

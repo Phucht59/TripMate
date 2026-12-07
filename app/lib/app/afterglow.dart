@@ -418,41 +418,46 @@ class AfterglowGlyph extends StatelessWidget {
   }
 }
 
-/// Owner-approved TripMate brand mark (review-only crop from
-/// `03-ASSETS/brand/approved-mark.png`; production master SVG + 1024x1024 PNG
-/// remains tracked as a release asset gate).
+/// Crisp theme-aware vector TripMate brand mark (eliminates dark-mode raster
+/// halo artifacts while staying razor-sharp at every display density).
 class AfterglowBrand extends StatelessWidget {
-  const AfterglowBrand({this.showName = true, this.markSize = 34, super.key});
+  const AfterglowBrand({this.showName = true, this.markSize = 30, super.key});
 
   final bool showName;
   final double markSize;
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(8),
-        child: Image.asset(
-          'assets/afterglow/brand/approved-mark.png',
+  Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final primaryStroke = dark ? '#F7F1EB' : '#1F2430';
+    final accentFill = dark ? '#F28C66' : '#E55D43';
+    final svg =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28">'
+        '<path d="M2.6 11.6C3.8 6.3 8.8 4.1 15.4 4.1H25.2C22.8 6.6 19.2 8.2 15.2 8.8C10.6 9.4 6.5 10.2 2.6 11.6ZM15.4 10.2C12.3 13.4 10.4 17.2 9.4 21.9C9 23.8 7.8 24.8 5.6 24.8H3.7C4.4 17.5 8.8 12.3 15.4 10.2Z" fill="$primaryStroke"/>'
+        '<path d="M24.1 10L27 8.8L25.8 11.7L24.1 10Z" fill="$accentFill"/>'
+        '</svg>';
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        SvgPicture.string(
+          svg,
           width: markSize,
           height: markSize,
-          fit: BoxFit.contain,
           excludeFromSemantics: showName,
-          semanticLabel: showName ? null : 'TripMate home',
+          semanticsLabel: showName ? null : 'TripMate home',
         ),
-      ),
-      if (showName) ...[
-        const SizedBox(width: 8),
-        Text(
-          'TripMate',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w800,
-            letterSpacing: -.6,
+        if (showName) ...[
+          const SizedBox(width: 9),
+          Text(
+            'TripMate',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -.6,
+            ),
           ),
-        ),
+        ],
       ],
-    ],
-  );
+    );
+  }
 }
