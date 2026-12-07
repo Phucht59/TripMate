@@ -41,7 +41,7 @@ try {
         'build', 'web', '--release', '--no-pub', '--no-web-resources-cdn',
         '--no-wasm-dry-run', '--optimization-level=1', '--pwa-strategy=none',
         '--target=lib/main_production.dart', '--dart-define=TRIPMATE_AFTERGLOW=true',
-        "--dart-define=TRIPMATE_AFTERGLOW_MEDIA=$([bool]$mediaUri)",
+        "--dart-define=TRIPMATE_AFTERGLOW_MEDIA=$(([bool]$mediaUri).ToString().ToLowerInvariant())",
         "--dart-define=TRIPMATE_AFTERGLOW_MEDIA_ENDPOINT=$mediaEndpoint",
         "--dart-define-from-file=$configPath", '--output=build/production'
     )

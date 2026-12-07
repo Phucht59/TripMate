@@ -13,7 +13,7 @@ import {pruneExpiredOperations, purgePost, purgeTrip} from '../privacy-b12.mjs';
 import {registerAdminFirestore} from '../firestore-port.mjs';
 import {cleanExpiredMedia, createMediaHandler} from '../afterglow-media/cloud.mjs';
 
-setGlobalOptions({maxInstances: 3});
+setGlobalOptions({region: 'asia-southeast1', maxInstances: 3});
 
 const demoProject = (process.env.GCLOUD_PROJECT ?? '').startsWith('demo-');
 let firebaseConfig = {};

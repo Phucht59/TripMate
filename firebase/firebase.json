@@ -6,9 +6,16 @@
   "firestore": { "rules": "firestore.rules", "indexes": "firestore.indexes.json" },
   "storage": { "rules": "afterglow-media/storage.rules" },
   "hosting": {
-    "public": "../app/build/afterglow",
+    "public": "../app/build/production",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "rewrites": [
+      {
+        "source": "/v5/media/**",
+        "function": {
+          "functionId": "afterglowMedia",
+          "region": "asia-southeast1"
+        }
+      },
       { "source": "**", "destination": "/index.html" }
     ],
     "headers": [
