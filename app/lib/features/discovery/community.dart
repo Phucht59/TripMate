@@ -1161,7 +1161,10 @@ class _CommunityScreenState extends ConsumerState<CommunityScreen> {
                             social != null &&
                             trips != null)
                           IconButton(
-                            tooltip: 'Start a photo or video story',
+                            tooltip: afterglowText(
+                              context,
+                              'Start a photo or video story',
+                            ),
                             onPressed: () =>
                                 _compose(social, repo, trips, photo: true),
                             icon: const AfterglowGlyph('photo'),

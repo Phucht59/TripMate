@@ -273,6 +273,7 @@ const _vietnamese = <String, String>{
   'Attach selected': 'Gắn mục đã chọn',
   'New photo or video story': 'Bài viết ảnh hoặc video mới',
   'New photo story': 'Bài viết ảnh mới',
+  'Start a photo or video story': 'Bắt đầu khoảnh khắc ảnh hoặc video',
   'New travel story': 'Bài viết mới',
   'Edit travel story': 'Chỉnh sửa bài viết',
   'Private draft': 'Bản nháp riêng tư',
