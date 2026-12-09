@@ -9,7 +9,7 @@ service cloud.firestore {
     function productionAuthority() {
       return signedIn() && request.auth.token.aud is string &&
         request.auth.token.aud != 'demo-tripmate-foundation' &&
-        request.auth.token.firebase.sign_in_provider == 'password' &&
+        request.auth.token.firebase.sign_in_provider in ['password', 'google.com', 'facebook.com'] &&
         request.auth.token.email_verified == true;
     }
     function appAuthority() { return fixtureAuthority() || productionAuthority(); }
@@ -186,7 +186,7 @@ service cloud.firestore {
     match /catalog/current {
       allow get: if member() &&
         (fixtureAuthority() ||
-         (productionAuthority() && resource.data.get('synthetic', true) == false) ||
+         (productionAuthority() && (resource == null || resource.data.get('synthetic', true) == false)) ||
          (!productionAuthority() && resource.data.get('synthetic', false) == true));
     }
     match /catalogReleases/{release}/{collection}/{id} {
@@ -534,7 +534,8 @@ service cloud.firestore {
     function validOrigin(meta, plan) {
       return (meta.origin == null &&
           validBlankDays(meta, plan.days) &&
-          validBlankDestination(meta)) ||
+          ((productionAuthority() && meta.destinationId == 'custom' &&
+            validDisplayName(meta.destinationName)) || validBlankDestination(meta))) ||
         (meta.origin is map && !('initialDayCount' in meta) && validCopiedPlan(meta, plan, meta.origin));
     }
     function validBlankDays(meta, days) {
@@ -732,7 +733,9 @@ service cloud.firestore {
       return !exists(/databases/$(database)/documents/users/$(uid)/retiredOperations/$(op));
     }
     function journalNamespace() {
-      return fixtureAuthority() ? 'demo-tripmate-foundation' : 'CLOUD_SANDBOX/' + request.auth.token.aud;
+      return fixtureAuthority() ? 'demo-tripmate-foundation' :
+        (productionAuthority() && membership().get('sandboxSynthetic', false) == false
+          ? 'PRODUCTION/' : 'CLOUD_SANDBOX/') + request.auth.token.aud;
     }
     match /users/{uid}/recoveryJournal/{op} {
       allow get: if member() && request.auth.uid == uid &&
@@ -955,6 +958,17 @@ service cloud.firestore {
     match /users/{uid}/shareReceipts/{op} {
       allow get: if member() && request.auth.uid == uid;
     }
+    // Server-managed Email OTP challenges and rate limits are never accessible to clients.
+    match /accountDeletionRequests/{uid} {
+      allow get: if productionAuthority() && member() && request.auth.uid == uid;
+      allow create: if productionAuthority() && member() && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['status', 'requestedAt']) &&
+        request.resource.data.status == 'requested' &&
+        request.resource.data.requestedAt == request.time;
+      allow list, update, delete: if false;
+    }
+    match /authOtpChallenges/{id} { allow read, write: if false; }
+    match /authOtpRateLimits/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }
 }

@@ -8,10 +8,12 @@ import 'media_repository.dart';
 Future<List<SelectedPhoto>> choosePhotos(
   int limit, {
   bool imagesOnly = false,
+  bool localVideo = false,
 }) async {
+  final allowVideo = (afterglowVideoEnabled || localVideo) && !imagesOnly;
   final picker = web.HTMLInputElement()
     ..type = 'file'
-    ..accept = afterglowVideoEnabled && !imagesOnly
+    ..accept = allowVideo
         ? 'image/jpeg,image/png,image/webp,video/mp4,video/webm,.mp4,.webm'
         : 'image/jpeg,image/png,image/webp'
     ..multiple = limit > 1;
@@ -37,7 +39,7 @@ Future<List<SelectedPhoto>> choosePhotos(
     final files = await selection.future;
     final selected = <SelectedPhoto>[];
     for (final file in files) {
-      final mime = _selectedMime(file);
+      final mime = _selectedMime(file, allowVideo);
       if (imagesOnly &&
           !['image/jpeg', 'image/png', 'image/webp'].contains(mime)) {
         throw const MediaFailure('Choose a JPEG, PNG or WebP image.');
@@ -68,8 +70,8 @@ Future<List<SelectedPhoto>> choosePhotos(
   }
 }
 
-String _selectedMime(web.File file) {
-  if (!afterglowVideoEnabled || file.type.isNotEmpty) return file.type;
+String _selectedMime(web.File file, bool allowVideo) {
+  if (!allowVideo || file.type.isNotEmpty) return file.type;
   final name = file.name.toLowerCase();
   if (name.endsWith('.mp4')) return 'video/mp4';
   if (name.endsWith('.webm')) return 'video/webm';

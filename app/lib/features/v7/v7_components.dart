@@ -1,8 +1,83 @@
 ﻿import 'package:material_ui/material_ui.dart';
+import 'package:flutter/semantics.dart' show SemanticsRole;
 import 'package:flutter_svg/flutter_svg.dart';
+import 'dart:typed_data';
 
+import 'v7_editor_keyboard_stub.dart'
+    if (dart.library.js_interop) 'v7_editor_keyboard_web.dart';
 import 'v7_models.dart';
 import 'v7_tokens.dart';
+
+class V7ModalSemantics extends StatefulWidget {
+  const V7ModalSemantics({
+    super.key,
+    required this.title,
+    required this.child,
+    this.dismissOnWebEscape = false,
+  });
+
+  final String title;
+  final Widget child;
+  final bool dismissOnWebEscape;
+
+  static Future<T> showNested<T>(
+    BuildContext context,
+    Future<T> Function() show,
+  ) async {
+    final modal = context.findAncestorStateOfType<_V7ModalSemanticsState>();
+    if (modal == null) return show();
+    modal._nestedDialogs++;
+    try {
+      return await show();
+    } finally {
+      // The web and Flutter handlers can observe the same physical Escape.
+      await Future<void>.delayed(Duration.zero);
+      modal._nestedDialogs--;
+    }
+  }
+
+  @override
+  State<V7ModalSemantics> createState() => _V7ModalSemanticsState();
+}
+
+class _V7ModalSemanticsState extends State<V7ModalSemantics> {
+  VoidCallback? _removeEscapeListener;
+  int _nestedDialogs = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.dismissOnWebEscape) {
+      _removeEscapeListener = listenForEditorEscape(() {
+        if (!mounted) return false;
+        final isCurrent = ModalRoute.of(context)?.isCurrent == true;
+        if (_nestedDialogs > 0) {
+          if (!isCurrent) Navigator.of(context).maybePop();
+          return true;
+        }
+        if (!isCurrent) return false;
+        Navigator.of(context).maybePop();
+        return true;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _removeEscapeListener?.call();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+        role: SemanticsRole.dialog,
+        scopesRoute: true,
+        namesRoute: true,
+        explicitChildNodes: true,
+        label: widget.title,
+        child: widget.child,
+      );
+}
 
 /// Existing TripMate brand mark & wordmark (no V7 badge, no third-party logos).
 class V7BrandMark extends StatelessWidget {
@@ -75,36 +150,56 @@ class V7MediaImage extends StatelessWidget {
         height: height,
         color: c.surfaceSubtle,
         alignment: Alignment.center,
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.image_not_supported_outlined,
-                color: c.inkMuted, size: 28),
-            const SizedBox(height: 6),
-            Text(
-              'Ảnh chưa khả dụng',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: c.inkMuted),
+        child: LayoutBuilder(
+          builder: (_, box) => Semantics(
+            image: true,
+            label: 'Ảnh chưa khả dụng',
+            child: ExcludeSemantics(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.image_outlined,
+                    color: c.inkMuted, size: box.maxHeight < 48 ? 18 : 26),
+                  if (box.maxHeight >= 70 && box.maxWidth >= 108) ...[
+                    const SizedBox(height: 4),
+                    Text('Ảnh chưa khả dụng',
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 12, color: c.inkMuted)),
+                  ],
+                ],
+              ),
             ),
-          ],
+          ),
         ),
       );
     } else {
-      child = Image.asset(
-        assetPath,
-        width: width,
-        height: height,
-        fit: fit,
-        semanticLabel: semanticsLabel,
-        errorBuilder: (_, _, _) => Container(
+      child = LayoutBuilder(builder: (context, box) {
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final small = (width ?? box.maxWidth) * dpr <= 640 &&
+            (height ?? box.maxHeight) * dpr <= 500;
+        final source = small && assetPath.startsWith('assets/v71/')
+            ? assetPath.replaceFirst(RegExp(r'\.webp$'), '-thumb.webp')
+            : assetPath;
+        return Image.asset(
+          source,
           width: width,
           height: height,
-          color: c.surfaceSubtle,
-          alignment: Alignment.center,
-          child: Icon(Icons.broken_image_outlined, color: c.inkMuted, size: 26),
-        ),
-      );
+          fit: fit,
+          semanticLabel: semanticsLabel,
+          frameBuilder: (context, image, frame, wasSynchronouslyLoaded) {
+            if (wasSynchronouslyLoaded || frame != null) return image;
+            return SizedBox(
+              width: width,
+              height: height,
+              child: ColoredBox(color: c.surfaceSubtle),
+            );
+          },
+          errorBuilder: (_, _, _) => V7MediaImage(
+            assetPath: '', width: width, height: height, isMissing: true,
+          ),
+        );
+      });
     }
 
     if (borderRadius != null) {
@@ -123,19 +218,36 @@ class V7Avatar extends StatelessWidget {
     this.size = 38,
     this.hasStoryRing = false,
     this.storyViewed = false,
+    this.localBytes,
   });
+
+  V7Avatar.user(
+    V7User? user, {
+    super.key,
+    String fallbackInitial = '?',
+    String fallbackAsset = '',
+    this.size = 38,
+    this.hasStoryRing = false,
+    this.storyViewed = false,
+  }) : assetPath = user?.avatarAsset ?? fallbackAsset,
+       fallbackInitial = user?.displayName ?? fallbackInitial,
+       localBytes = user?.avatarBytes;
 
   final String assetPath;
   final String fallbackInitial;
   final double size;
   final bool hasStoryRing;
   final bool storyViewed;
+  final Uint8List? localBytes;
 
   @override
   Widget build(BuildContext context) {
     final c = context.v7;
     final inner = ClipOval(
-      child: assetPath.isNotEmpty
+      child: localBytes != null
+          ? Image.memory(localBytes!, width: size, height: size, fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _initialBox(c))
+          : assetPath.isNotEmpty
           ? Image.asset(
               assetPath,
               width: size,
@@ -320,19 +432,13 @@ class V7AuthorRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.v7;
-    return Row(
-      children: [
-        Expanded(
-          child: InkWell(
+    final stackAction = trailing != null && MediaQuery.textScalerOf(context).scale(14) > 21;
+    final author = InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(V7Radius.sm),
             child: Row(
               children: [
-                V7Avatar(
-                  assetPath: user.avatarAsset,
-                  fallbackInitial: user.displayName,
-                  size: 38,
-                ),
+                V7Avatar.user(user),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
@@ -362,8 +468,16 @@ class V7AuthorRow extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
+    );
+    if (stackAction) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [author, const SizedBox(height: 8), trailing!],
+      );
+    }
+    return Row(
+      children: [
+        Expanded(child: author),
         if (trailing != null) ?trailing,
       ],
     );
@@ -468,6 +582,47 @@ class V7TripAttachmentCard extends StatelessWidget {
       );
     }
 
+    final stackAction = MediaQuery.textScalerOf(context).scale(14) > 21;
+    final action = FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        minimumSize: const Size(0, 36),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      ),
+      child: Text(ctaLabel, style: const TextStyle(fontSize: 12.5)),
+    );
+    final details = Row(
+      children: [
+        V7MediaImage(
+          assetPath: coverAsset,
+          width: 56,
+          height: 48,
+          borderRadius: BorderRadius.circular(V7Radius.sm),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                maxLines: stackAction ? 3 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                maxLines: stackAction ? 2 : 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.5, color: c.inkSecondary),
+              ),
+            ],
+          ),
+        ),
+        if (!stackAction) ...[const SizedBox(width: 8), action],
+      ],
+    );
     return Container(
       padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
@@ -475,50 +630,12 @@ class V7TripAttachmentCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(V7Radius.md),
         border: Border.all(color: c.border),
       ),
-      child: Row(
-        children: [
-          V7MediaImage(
-            assetPath: coverAsset,
-            width: 56,
-            height: 48,
-            borderRadius: BorderRadius.circular(V7Radius.sm),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
+      child: stackAction
+          ? Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: c.inkPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(fontSize: 12.5, color: c.inkSecondary),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          FilledButton(
-            onPressed: onTap,
-            style: FilledButton.styleFrom(
-              minimumSize: const Size(0, 36),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            ),
-            child: Text(ctaLabel, style: const TextStyle(fontSize: 12.5)),
-          ),
-        ],
-      ),
+              children: [details, const SizedBox(height: 8), action],
+            )
+          : details,
     );
   }
 }
@@ -610,12 +727,14 @@ class V7PillBadge extends StatelessWidget {
             Icon(icon, size: 13, color: textColor ?? c.inkSecondary),
             const SizedBox(width: 4),
           ],
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: textColor ?? c.inkSecondary,
+          Flexible(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: textColor ?? c.inkSecondary,
+              ),
             ),
           ),
         ],

@@ -71,10 +71,12 @@ class FirestoreTripEdits implements TripEditRepository {
     this.db,
     this.uid, {
     this.journal,
+    this.processPending,
   });
   final FirebaseFirestore db;
   final String uid;
   final OperationJournal? journal;
+  final Future<void> Function(String operationId)? processPending;
 
   CollectionReference<TripData> get intents =>
       db.collection('users/$uid/editIntents');
@@ -170,6 +172,7 @@ class FirestoreTripEdits implements TripEditRepository {
           )
           .timeout(const Duration(seconds: 9));
       if (existing != null) return existing;
+      await processPending?.call(intent.id);
       final judged = await target
           .snapshots(includeMetadataChanges: true)
           .where(

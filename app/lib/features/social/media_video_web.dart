@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:web/web.dart' as web;
 
 class TravelVideo extends StatefulWidget {
-  const TravelVideo(this.bytes, {super.key});
+  const TravelVideo(this.bytes, {super.key, this.contentType = 'video/mp4'});
 
   final Uint8List bytes;
+  final String contentType;
 
   @override
   State<TravelVideo> createState() => _TravelVideoState();
@@ -36,7 +37,7 @@ class _TravelVideoState extends State<TravelVideo> {
       if (!mounted) return;
       final blob = web.Blob(
         [widget.bytes.toJS].toJS,
-        web.BlobPropertyBag(type: 'video/mp4'),
+        web.BlobPropertyBag(type: widget.contentType),
       );
       final url = web.URL.createObjectURL(blob);
       final video = element as web.HTMLVideoElement;

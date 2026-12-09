@@ -1,9 +1,14 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/semantics.dart' show SemanticsRole;
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 
+import '../social/media_repository.dart' show MediaFailure;
+import '../social/media_selection.dart';
 import 'v7_components.dart';
-import 'v7_fixtures.dart';
+import 'v7_editor_keyboard_stub.dart'
+    if (dart.library.js_interop) 'v7_editor_keyboard_web.dart';
 import 'v7_models.dart';
 import 'v7_state.dart';
 import 'v7_tokens.dart';
@@ -81,6 +86,100 @@ Future<bool> showV7ConfirmDialog(
   return result == true;
 }
 
+Future<void> showV7PostAppealDialog(BuildContext context, WidgetRef ref, V7Post post) =>
+    _showV7ModerationRequest(context, ref, post: post);
+
+Future<void> showV7CatalogCorrectionDialog(BuildContext context, WidgetRef ref, V7Place place) async {
+  if (!await ensureV7SignedIn(context, ref, actionLabel: 'đề xuất hiệu chỉnh') || !context.mounted) return;
+  await _showV7ModerationRequest(context, ref, place: place);
+}
+
+Future<void> _showV7ModerationRequest(
+  BuildContext context,
+  WidgetRef ref, {
+  V7Post? post,
+  V7Place? place,
+}) async {
+  assert((post == null) != (place == null));
+  final owner = ref.read(v7StateProvider).currentUserId;
+  final form = GlobalKey<FormState>();
+  var reason = '';
+  String? hours;
+  String? price;
+  String? error;
+  await showDialog<void>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (formContext, update) => AlertDialog(
+        scrollable: true,
+        title: Text(place == null ? 'Khiếu nại về bài viết' : 'Đề xuất hiệu chỉnh'),
+        content: Form(
+          key: form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (place != null) ...[
+                Text(place.name),
+                const SizedBox(height: 8),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Giờ mở cửa đề xuất'),
+                  onChanged: (value) => hours = value.trim(),
+                ),
+                const SizedBox(height: 8),
+                TextFormField(
+                  decoration: const InputDecoration(labelText: 'Chi phí đề xuất'),
+                  onChanged: (value) => price = value.trim(),
+                ),
+                const SizedBox(height: 8),
+              ],
+              TextFormField(
+                decoration: const InputDecoration(labelText: 'Lý do'),
+                maxLines: 3,
+                onChanged: (value) => reason = value.trim(),
+                validator: (_) => reason.isEmpty ? 'Nhập lý do.' : null,
+              ),
+              if (error != null)
+                Text(error!, style: TextStyle(color: formContext.v7.danger)),
+            ],
+          ),
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Huỷ'),
+          ),
+          FilledButton(
+            onPressed: () {
+              if (!form.currentState!.validate() || !context.mounted) return;
+              final current = ref.read(v7StateProvider);
+              if (current.currentUserId != owner) {
+                Navigator.of(dialogContext).pop();
+                return;
+              }
+              if (place != null && (hours == null || hours!.isEmpty || hours == place.openingHours) &&
+                  (price == null || price!.isEmpty || price == place.priceHint)) {
+                update(() => error = 'Nhập giờ mở cửa hoặc chi phí mới.');
+                return;
+              }
+              final notifier = ref.read(v7StateProvider.notifier);
+              final saved = place == null
+                  ? notifier.submitPostAppeal(post!.id, reason)
+                  : notifier.submitCatalogCorrection(place.id, (openingHours: hours, priceHint: price), reason);
+              if (saved) {
+                Navigator.of(dialogContext).pop();
+              } else {
+                update(() => error = 'Chưa thể gửi yêu cầu. Hãy thử lại.');
+              }
+            },
+            child: Text(place == null ? 'Gửi khiếu nại' : 'Gửi đề xuất'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
 /// Add Place to Trip Modal (02-trips-and-planner.png #5).
 Future<void> showV7AddToTripModal(
   BuildContext context,
@@ -91,8 +190,9 @@ Future<void> showV7AddToTripModal(
     return;
   }
   final state = ref.read(v7StateProvider);
-  final editableTrips =
-      state.trips.where((t) => state.canEditTrip(t)).toList();
+  final editableTrips = state.trips.where((trip) =>
+      state.canEditTrip(trip) && trip.lifecycle != V7TripLifecycle.archived &&
+      trip.days.isNotEmpty).toList();
 
   if (!context.mounted) return;
   if (editableTrips.isEmpty) {
@@ -104,20 +204,31 @@ Future<void> showV7AddToTripModal(
 
   String selectedTripId = editableTrips.first.id;
   int selectedDay = editableTrips.first.days.first.dayNumber;
-  String selectedTime = '14:00 – 16:00';
+  String selectedTime = '';
+  const title = 'Thêm vào chuyến đi';
 
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setState) {
         final trip = editableTrips.firstWhere((t) => t.id == selectedTripId);
-        return Dialog(
+        final phone = v7UsesPhoneLayout(MediaQuery.sizeOf(ctx).width);
+        final dialog = Dialog(
+          semanticsRole: SemanticsRole.none,
+          alignment: phone ? Alignment.bottomCenter : Alignment.center,
+          insetPadding: phone ? EdgeInsets.zero : const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(V7Radius.xl),
+            borderRadius: phone
+                ? const BorderRadius.vertical(top: Radius.circular(V7Radius.xl))
+                : BorderRadius.circular(V7Radius.xl),
           ),
+          clipBehavior: Clip.antiAlias,
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 540),
-            child: Padding(
+            child: SingleChildScrollView(
+              child: SizedBox(
+                width: double.infinity,
+                child: Padding(
               padding: const EdgeInsets.all(V7Space.xl),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -127,7 +238,7 @@ Future<void> showV7AddToTripModal(
                     children: [
                       Expanded(
                         child: Text(
-                          'Thêm vào chuyến đi',
+                          title,
                           style: Theme.of(ctx).textTheme.titleLarge,
                         ),
                       ),
@@ -178,6 +289,7 @@ Future<void> showV7AddToTripModal(
                   const SizedBox(height: 6),
                   DropdownButtonFormField<String>(
                     initialValue: selectedTripId,
+                    isExpanded: true,
                     items: editableTrips
                         .map((t) => DropdownMenuItem(
                               value: t.id,
@@ -205,7 +317,9 @@ Future<void> showV7AddToTripModal(
                                 style: TextStyle(fontWeight: FontWeight.w600)),
                             const SizedBox(height: 6),
                             DropdownButtonFormField<int>(
+                              key: ValueKey(selectedTripId),
                               initialValue: selectedDay,
+                              isExpanded: true,
                               items: trip.days
                                   .map((d) => DropdownMenuItem(
                                         value: d.dayNumber,
@@ -229,7 +343,9 @@ Future<void> showV7AddToTripModal(
                             const SizedBox(height: 6),
                             DropdownButtonFormField<String>(
                               initialValue: selectedTime,
+                              isExpanded: true,
                               items: const [
+                                DropdownMenuItem(value: '', child: Text('Chưa hẹn giờ')),
                                 DropdownMenuItem(
                                     value: '08:30 – 10:30',
                                     child: Text('08:30 – 10:30')),
@@ -250,14 +366,15 @@ Future<void> showV7AddToTripModal(
                     ],
                   ),
                   const SizedBox(height: 20),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    spacing: 10,
+                    runSpacing: 8,
                     children: [
                       OutlinedButton(
                         onPressed: () => Navigator.of(ctx).pop(),
                         child: const Text('Huỷ'),
                       ),
-                      const SizedBox(width: 10),
                       FilledButton.icon(
                         icon: const Icon(Icons.add_task_rounded, size: 18),
                         label: const Text('Thêm & mở Planner'),
@@ -275,10 +392,13 @@ Future<void> showV7AddToTripModal(
                     ],
                   ),
                 ],
+                ),
               ),
+            ),
             ),
           ),
         );
+        return V7ModalSemantics(title: title, child: dialog);
       },
     ),
   );
@@ -297,21 +417,66 @@ Future<void> showV7SaveToCollectionModal(
   if (!await ensureV7SignedIn(context, ref, actionLabel: 'lưu vào bộ sưu tập')) {
     return;
   }
-  final newColController = TextEditingController();
+  if (ref.read(v7LiveProvider) != null) {
+    ref.read(v7StateProvider.notifier).saveItemToCollection(
+      kind: kind,
+      targetId: targetId,
+      title: title,
+      subtitle: subtitle,
+      thumbnailAsset: thumbnailAsset,
+      collectionId: 'bookmarks',
+    );
+    return;
+  }
   if (!context.mounted) return;
+  final owner = ref.read(v7StateProvider).currentUserId;
+  final newColController = TextEditingController();
+  ({String? collectionId, String? name, bool saved})? retry;
 
   await showDialog<void>(
     context: context,
-    builder: (ctx) => Consumer(
+    builder: (ctx) => StatefulBuilder(builder: (ctx, update) => Consumer(
       builder: (ctx, ref, _) {
         final state = ref.watch(v7StateProvider);
+        if (state.currentUserId != owner || !state.canSaveTarget(kind, targetId)) {
+          return AlertDialog(
+            title: const Text('Nội dung không còn khả dụng'),
+            actions: [
+              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: const Text('Đóng')),
+            ],
+          );
+        }
+
+        void apply(({String? collectionId, String? name, bool saved}) attempt) {
+          final current = ref.read(v7StateProvider);
+          if (current.currentUserId != owner || !current.canSaveTarget(kind, targetId)) return;
+          if (current.simulateOffline || current.simulateMutationError) {
+            update(() => retry = attempt);
+            return;
+          }
+          final actions = ref.read(v7StateProvider.notifier);
+          final collectionId = attempt.collectionId ?? actions.createCollection(attempt.name!);
+          if (collectionId == null) return;
+          final applied = actions.saveItemToCollection(
+            kind: kind,
+            targetId: targetId,
+            title: title,
+            subtitle: subtitle,
+            thumbnailAsset: thumbnailAsset,
+            collectionId: collectionId,
+            saved: attempt.saved,
+          );
+          update(() => retry = applied ? null : attempt);
+          if (applied && attempt.name != null) newColController.clear();
+        }
+
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(V7Radius.xl),
           ),
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 440),
-            child: Padding(
+            child: SingleChildScrollView(
               padding: const EdgeInsets.all(V7Space.xl),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -324,6 +489,7 @@ Future<void> showV7SaveToCollectionModal(
                             style: Theme.of(ctx).textTheme.titleLarge),
                       ),
                       IconButton(
+                        tooltip: 'Đóng bộ sưu tập',
                         onPressed: () => Navigator.of(ctx).pop(),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -335,7 +501,30 @@ Future<void> showV7SaveToCollectionModal(
                           fontWeight: FontWeight.w600,
                           color: ctx.v7.inkSecondary)),
                   const SizedBox(height: 12),
-                  ...state.collections.map((col) {
+                  if (retry case final pending?)
+                    Semantics(
+                      liveRegion: true,
+                      child: Wrap(
+                        spacing: 8,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text('Chưa cập nhật mục đã lưu.',
+                              style: TextStyle(color: ctx.v7.danger)),
+                          TextButton(onPressed: () => apply(pending), child: const Text('Thử lại')),
+                          if (const bool.fromEnvironment('TRIPMATE_V71_QA') &&
+                              (state.simulateOffline || state.simulateMutationError))
+                            TextButton(
+                              onPressed: () {
+                                final actions = ref.read(v7StateProvider.notifier);
+                                actions.setSimulateOffline(false);
+                                actions.setSimulateMutationError(false);
+                              },
+                              child: const Text('Tắt mô phỏng'),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ...state.myCollections.map((col) {
                     final saved = state.savedItems.any((s) =>
                         s.kind == kind &&
                         s.targetId == targetId &&
@@ -355,16 +544,7 @@ Future<void> showV7SaveToCollectionModal(
                         height: 40,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      onChanged: (_) {
-                        ref.read(v7StateProvider.notifier).saveItemToCollection(
-                              kind: kind,
-                              targetId: targetId,
-                              title: title,
-                              subtitle: subtitle,
-                              thumbnailAsset: thumbnailAsset,
-                              collectionId: col.id,
-                            );
-                      },
+                      onChanged: (value) => apply((collectionId: col.id, name: null, saved: value == true)),
                     );
                   }),
                   const Divider(height: 20),
@@ -373,8 +553,9 @@ Future<void> showV7SaveToCollectionModal(
                       Expanded(
                         child: TextField(
                           controller: newColController,
+                          autofillHints: null,
                           decoration: const InputDecoration(
-                            hintText: 'Tạo bộ sưu tập mới...',
+                            labelText: 'Tên bộ sưu tập mới',
                           ),
                         ),
                       ),
@@ -383,22 +564,7 @@ Future<void> showV7SaveToCollectionModal(
                         onPressed: () {
                           final name = newColController.text.trim();
                           if (name.isEmpty) return;
-                          final id = ref
-                              .read(v7StateProvider.notifier)
-                              .createCollection(name);
-                          if (id != null) {
-                            ref
-                                .read(v7StateProvider.notifier)
-                                .saveItemToCollection(
-                                  kind: kind,
-                                  targetId: targetId,
-                                  title: title,
-                                  subtitle: subtitle,
-                                  thumbnailAsset: thumbnailAsset,
-                                  collectionId: id,
-                                );
-                            newColController.clear();
-                          }
+                          apply((collectionId: null, name: name, saved: true));
                         },
                         child: const Text('Tạo'),
                       ),
@@ -410,7 +576,7 @@ Future<void> showV7SaveToCollectionModal(
           ),
         );
       },
-    ),
+    )),
   );
   newColController.dispose();
 }
@@ -481,6 +647,7 @@ Future<void> showV7PublishTripModal(
                   ),
                   const SizedBox(height: 14),
                   TextField(
+                    autofillHints: null,
                     controller: summaryCtrl,
                     maxLines: 2,
                     decoration: const InputDecoration(
@@ -568,12 +735,28 @@ Future<void> showV7CopyItineraryModal(
   WidgetRef ref, {
   required String sourceTitle,
   required List<V7TripDay> days,
-  required String? Function(Set<int> selectedDays) onConfirmCopy,
+  required String? Function(Set<int> days, Set<String>? places,
+      ({String tripId, int dayNumber})? destination) onConfirmCopy,
 }) async {
   if (!await ensureV7SignedIn(context, ref, actionLabel: 'sao chép lịch trình này')) {
     return;
   }
   final selectedDays = days.map((d) => d.dayNumber).toSet();
+  final state = ref.read(v7StateProvider);
+  final places = {
+    for (final day in days)
+      for (final activity in day.activities)
+        ?activity.placeId: state.placeById(activity.placeId!)?.name ?? activity.title,
+  };
+  final selectedPlaces = <String>{};
+  final destinations = state.trips.where((trip) =>
+      state.canEditTrip(trip) && trip.days.isNotEmpty &&
+      trip.lifecycle != V7TripLifecycle.archived &&
+      trip.lifecycle != V7TripLifecycle.completed).toList();
+  V7Trip? destination;
+  int? destinationDay;
+  String? error;
+  var selectPlaces = false;
   if (!context.mounted) return;
 
   await showDialog<void>(
@@ -585,7 +768,7 @@ Future<void> showV7CopyItineraryModal(
         ),
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(V7Space.xl),
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -595,11 +778,32 @@ Future<void> showV7CopyItineraryModal(
                     style: Theme.of(ctx).textTheme.titleLarge),
                 const SizedBox(height: 6),
                 Text(
-                  'Tạo bản sao độc lập từ "$sourceTitle". Mọi chỉnh sửa của bạn không làm thay đổi bản gốc (BR-06).',
+                  'Chọn nội dung từ "$sourceTitle" để đưa vào lịch trình của bạn.',
                   style: Theme.of(ctx).textTheme.bodyMedium,
                 ),
                 const SizedBox(height: 12),
-                ...days.map((d) {
+                if (places.isNotEmpty)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Chọn theo địa điểm'),
+                    value: selectPlaces,
+                    onChanged: (enabled) => setState(() => selectPlaces = enabled),
+                  ),
+                if (selectPlaces)
+                  for (final entry in places.entries)
+                    CheckboxListTile(
+                      value: selectedPlaces.contains(entry.key),
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(entry.value),
+                      onChanged: (value) => setState(() {
+                        if (value == true) {
+                          selectedPlaces.add(entry.key);
+                        } else {
+                          selectedPlaces.remove(entry.key);
+                        }
+                      }),
+                    )
+                else ...days.map((d) {
                   final checked = selectedDays.contains(d.dayNumber);
                   return CheckboxListTile(
                     value: checked,
@@ -618,23 +822,77 @@ Future<void> showV7CopyItineraryModal(
                   );
                 }),
                 const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+                if (destinations.isNotEmpty)
+                  DropdownButtonFormField<String>(
+                    isExpanded: true,
+                    initialValue: '',
+                    decoration: const InputDecoration(labelText: 'Đích sao chép'),
+                    items: [
+                      const DropdownMenuItem(value: '', child: Text('Tạo chuyến đi mới')),
+                      for (final trip in destinations)
+                        DropdownMenuItem(
+                          value: trip.id,
+                          child: Text('Thêm vào ${trip.title}', overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() {
+                      destination = destinations.where((trip) => trip.id == id).firstOrNull;
+                      destinationDay = destination?.days.first.dayNumber;
+                      error = null;
+                    }),
+                  ),
+                if (destination case final trip?) ...[
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    key: ValueKey(trip.id),
+                    isExpanded: true,
+                    initialValue: destinationDay,
+                    decoration: const InputDecoration(labelText: 'Ngày đích'),
+                    items: [
+                      for (final day in trip.days)
+                        DropdownMenuItem(
+                          value: day.dayNumber,
+                          child: Text('Ngày ${day.dayNumber} · ${day.title}',
+                              overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (day) => setState(() => destinationDay = day),
+                  ),
+                ],
+                if (error != null) Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(error!, style: TextStyle(color: ctx.v7.danger)),
+                ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.end,
                   children: [
                     OutlinedButton(
                       onPressed: () => Navigator.of(ctx).pop(),
                       child: const Text('Huỷ'),
                     ),
-                    const SizedBox(width: 10),
                     FilledButton(
-                      onPressed: () {
-                        final newTripId = onConfirmCopy(selectedDays);
-                        Navigator.of(ctx).pop();
-                        if (newTripId != null) {
-                          context.go('/trips/$newTripId/planner');
+                      onPressed: selectPlaces && selectedPlaces.isEmpty ? null : () {
+                        final target = (destination != null && destinationDay != null)
+                            ? (tripId: destination!.id, dayNumber: destinationDay!)
+                            : null;
+                        final tripId = onConfirmCopy(
+                          selectPlaces ? days.map((day) => day.dayNumber).toSet() : selectedDays,
+                          selectPlaces ? selectedPlaces : null,
+                          target,
+                        );
+                        if (tripId == null) {
+                          setState(() => error = 'Không thể sao chép lịch trình vào đích đã chọn.');
+                          return;
                         }
+                        Navigator.of(ctx).pop();
+                        context.go('/trips/$tripId/planner${target == null ? '' : '?day=${target.dayNumber}'}');
                       },
-                      child: Text('Sao chép (${selectedDays.length} ngày)'),
+                      child: Text(selectPlaces
+                          ? 'Sao chép (${selectedPlaces.length} địa điểm)'
+                          : 'Sao chép (${selectedDays.length} ngày)'),
                     ),
                   ],
                 ),
@@ -696,14 +954,10 @@ Future<void> showV7InviteCollaboratorsModal(
                             orElse: () => null);
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: V7Avatar(
-                        assetPath: user.avatarAsset,
-                        fallbackInitial: user.displayName,
-                        size: 36,
-                      ),
+                      leading: V7Avatar.user(user, size: 36),
                       title: Text(user.displayName,
                           style: const TextStyle(fontWeight: FontWeight.w600)),
-                      subtitle: Text('@${user.handle}'),
+                      subtitle: Text('@${user.handle}${member != null && !member.accepted ? ' · Đang chờ chấp nhận' : ''}'),
                       trailing: isOwner
                           ? Row(
                               mainAxisSize: MainAxisSize.min,
@@ -779,7 +1033,85 @@ Future<void> showV7InviteCollaboratorsModal(
   );
 }
 
-/// Canonical Review Editor Modal (04-popups-and-overlays.png #8 & BR-11).
+enum V7EditorExit { keepEditing, discard, saveDraft }
+
+Widget guardV7EditorClose({required VoidCallback close, required Widget child}) =>
+    _V7EditorCloseGuard(close: close, child: child);
+
+class _V7EditorCloseGuard extends StatefulWidget {
+  const _V7EditorCloseGuard({required this.close, required this.child});
+
+  final VoidCallback close;
+  final Widget child;
+
+  @override
+  State<_V7EditorCloseGuard> createState() => _V7EditorCloseGuardState();
+}
+
+class _V7EditorCloseGuardState extends State<_V7EditorCloseGuard> {
+  late final VoidCallback _stopListening;
+
+  @override
+  void initState() {
+    super.initState();
+    HardwareKeyboard.instance.addHandler(_handleKeyboard);
+    _stopListening = listenForEditorEscape(_closeCurrentEditor);
+  }
+
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_handleKeyboard);
+    _stopListening();
+    super.dispose();
+  }
+
+  bool _handleKeyboard(KeyEvent event) {
+    return event is KeyDownEvent &&
+        event.logicalKey == LogicalKeyboardKey.escape && _closeCurrentEditor();
+  }
+
+  bool _closeCurrentEditor() {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return false;
+    widget.close();
+    return true;
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) widget.close();
+      },
+      child: widget.child,
+    );
+}
+
+Future<V7EditorExit> confirmV7EditorExit(BuildContext context, String editor) async {
+  final choice = await showDialog<V7EditorExit>(
+    context: context,
+    builder: (dialog) => AlertDialog(
+      title: const Text('Bạn có thay đổi chưa lưu'),
+      content: Text('Bạn muốn lưu bản nháp cho $editor trước khi đóng?'),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, V7EditorExit.keepEditing),
+          child: const Text('Tiếp tục chỉnh sửa'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(dialog, V7EditorExit.discard),
+          child: const Text('Bỏ thay đổi'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(dialog, V7EditorExit.saveDraft),
+          child: const Text('Lưu nháp'),
+        ),
+      ],
+    ),
+  );
+  return choice ?? V7EditorExit.keepEditing;
+}
+
+/// Canonical review editor with a private draft for each place.
 Future<void> showV7ReviewEditorModal(
   BuildContext context,
   WidgetRef ref,
@@ -789,95 +1121,129 @@ Future<void> showV7ReviewEditorModal(
     return;
   }
   final state = ref.read(v7StateProvider);
+  final owner = state.currentUserId;
+  if (owner == null || !context.mounted) return;
+  final drafts = ref.read(v7ReviewEditDraftsProvider);
+  final key = (owner, place.id);
   final existing = state.reviews.cast<V7Review?>().firstWhere(
-        (r) => r?.placeId == place.id && r?.authorId == state.currentUserId,
+        (r) => r?.placeId == place.id && r?.authorId == owner,
         orElse: () => null,
       );
 
-  int rating = existing?.rating ?? 5;
-  final bodyCtrl = TextEditingController(text: existing?.body ?? '');
-  if (!context.mounted) return;
+  final draft = drafts[key];
+  var rating = draft?.rating ?? existing?.rating ?? 5;
+  var body = draft?.body ?? existing?.body ?? '';
+  var confirming = false;
 
   await showDialog<void>(
     context: context,
     builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(V7Radius.xl),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 480),
-          child: Padding(
-            padding: const EdgeInsets.all(V7Space.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  existing == null ? 'Viết đánh giá' : 'Cập nhật đánh giá chuẩn của bạn',
-                  style: Theme.of(ctx).textTheme.titleLarge,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  '${place.name} · Mỗi tài khoản giữ 1 đánh giá chuẩn (BR-11).',
-                  style: Theme.of(ctx).textTheme.bodyMedium,
-                ),
-                const SizedBox(height: 14),
-                Row(
-                  children: List.generate(5, (i) {
-                    final star = i + 1;
-                    return IconButton(
-                      tooltip: '$star sao',
-                      onPressed: () => setState(() => rating = star),
-                      icon: Icon(
-                        star <= rating
-                            ? Icons.star_rounded
-                            : Icons.star_outline_rounded,
-                        color: const Color(0xFFE59A1D),
-                        size: 32,
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: bodyCtrl,
-                  maxLines: 4,
-                  decoration: const InputDecoration(
-                    hintText: 'Chia sẻ trải nghiệm thực tế, thời điểm nên đi, lưu ý...',
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
+      builder: (ctx, setState) {
+        Future<void> close() async {
+          if (confirming) return;
+          final dirty = rating != (draft?.rating ?? existing?.rating ?? 5) ||
+              body != (draft?.body ?? existing?.body ?? '');
+          if (dirty) {
+            confirming = true;
+            final choice = await confirmV7EditorExit(ctx, 'đánh giá này');
+            confirming = false;
+            if (!ctx.mounted || choice == V7EditorExit.keepEditing) return;
+            if (choice == V7EditorExit.saveDraft &&
+                ref.read(v7StateProvider).currentUserId == owner) {
+              drafts[key] = (rating: rating, body: body);
+            }
+          }
+          if (ctx.mounted) Navigator.of(ctx).pop();
+        }
+
+        return guardV7EditorClose(
+          close: close,
+          child: Dialog(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(V7Radius.xl),
+            ),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(V7Space.xl),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('Huỷ'),
+                    Text(
+                      existing == null ? 'Viết đánh giá' : 'Cập nhật đánh giá chuẩn của bạn',
+                      style: Theme.of(ctx).textTheme.titleLarge,
                     ),
-                    const SizedBox(width: 10),
-                    FilledButton(
-                      onPressed: () {
-                        if (bodyCtrl.text.trim().isEmpty) return;
-                        ref.read(v7StateProvider.notifier).upsertReview(
-                              placeId: place.id,
-                              rating: rating,
-                              body: bodyCtrl.text,
-                            );
-                        Navigator.of(ctx).pop();
-                      },
-                      child: Text(existing == null ? 'Đăng đánh giá' : 'Lưu cập nhật'),
+                    const SizedBox(height: 6),
+                    if (draft != null) const Text('Đã khôi phục bản nháp'),
+                    Text(
+                      '${place.name} · Mỗi tài khoản giữ 1 đánh giá chuẩn (BR-11).',
+                      style: Theme.of(ctx).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 14),
+                    Wrap(
+                      children: List.generate(5, (i) {
+                        final star = i + 1;
+                        return IconButton(
+                          tooltip: '$star sao',
+                          onPressed: () => setState(() => rating = star),
+                          icon: Icon(
+                            star <= rating
+                                ? Icons.star_rounded
+                                : Icons.star_outline_rounded,
+                            color: const Color(0xFFE59A1D),
+                            size: 32,
+                          ),
+                        );
+                      }),
+                    ),
+                    const SizedBox(height: 8),
+                    TextFormField(
+                      autofillHints: null,
+                      initialValue: body,
+                      onChanged: (value) => body = value,
+                      maxLines: 4,
+                      decoration: const InputDecoration(
+                        labelText: 'Nội dung đánh giá',
+                        hintText: 'Chia sẻ trải nghiệm thực tế, thời điểm nên đi, lưu ý...',
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      spacing: 10,
+                      children: [
+                        OutlinedButton(
+                          onPressed: close,
+                          child: const Text('Huỷ'),
+                        ),
+                        FilledButton(
+                          onPressed: () {
+                            if (body.trim().isEmpty ||
+                                ref.read(v7StateProvider).currentUserId != owner) {
+                              return;
+                            }
+                            ref.read(v7StateProvider.notifier).upsertReview(
+                                  placeId: place.id,
+                                  rating: rating,
+                                  body: body,
+                                );
+                            drafts.remove(key);
+                            Navigator.of(ctx).pop();
+                          },
+                          child: Text(existing == null ? 'Đăng đánh giá' : 'Lưu cập nhật'),
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     ),
   );
-  bodyCtrl.dispose();
 }
 
 /// Share Post Modal (01-community-post-and-composer.png #5).
@@ -886,362 +1252,716 @@ Future<void> showV7SharePostModal(
   WidgetRef ref,
   V7Post post,
 ) async {
-  final state = ref.read(v7StateProvider);
-  await showDialog<void>(
-    context: context,
-    builder: (ctx) => Dialog(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(V7Radius.xl),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 440),
-        child: Padding(
-          padding: const EdgeInsets.all(V7Space.xl),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('Chia sẻ bài viết',
-                        style: Theme.of(ctx).textTheme.titleLarge),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.of(ctx).pop(),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
+  final initial = ref.read(v7StateProvider);
+  final source = post.repostOfId == null ? post : initial.postById(post.repostOfId!);
+  if (source == null || !initial.canViewPost(source)) return;
+  final selections = <String>{};
+  var query = '';
+  final local = ref.read(v7LiveProvider) == null;
+  const title = 'Chia sẻ bài viết';
+
+  Widget body(BuildContext context) => Consumer(builder: (context, ref, _) {
+    final snapshot = ref.watch(v7StateProvider);
+    return StatefulBuilder(builder: (context, set) {
+      final conversations = snapshot.visibleConversations
+          .where((row) => row.requestAccepted && row.title.toLowerCase().contains(query))
+          .toList();
+      return ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Row(children: [
+              Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+              IconButton(tooltip: 'Đóng chia sẻ', autofocus: true,
+                onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded)),
+            ]),
+            if (local && !snapshot.isGuest) ...[
+              TextField(
+                decoration: const InputDecoration(
+                  labelText: 'Tìm cuộc trò chuyện', prefixIcon: Icon(Icons.search_rounded),
+                ),
+                onChanged: (value) => set(() => query = value.trim().toLowerCase()),
               ),
-              const SizedBox(height: 10),
-              Text(post.caption,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(ctx).textTheme.bodyMedium),
-              const SizedBox(height: 14),
-              const Text('Gửi nhanh qua Tin nhắn',
-                  style: TextStyle(fontWeight: FontWeight.w600)),
-              const SizedBox(height: 8),
-              ...state.conversations.map((conv) => ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: V7Avatar(
-                      assetPath: conv.avatarAsset,
-                      fallbackInitial: conv.title,
-                      size: 36,
-                    ),
-                    title: Text(conv.title),
-                    trailing: FilledButton.tonal(
-                      onPressed: () {
-                        ref.read(v7StateProvider.notifier).sendMessage(
-                              conversationId: conv.id,
-                              body: 'Đã chia sẻ bài viết: "${post.caption.substring(0, post.caption.length.clamp(0, 48))}..."',
-                            );
-                        Navigator.of(ctx).pop();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Đã gửi tới ${conv.title}')),
-                        );
-                      },
-                      child: const Text('Gửi'),
-                    ),
-                  )),
+              for (final conversation in conversations)
+                CheckboxListTile(
+                  value: selections.contains(conversation.id),
+                  title: Text(conversation.title),
+                  onChanged: (checked) => set(() {
+                    if (checked == true) {
+                      selections.add(conversation.id);
+                    } else {
+                      selections.remove(conversation.id);
+                    }
+                  }),
+                ),
+              if (selections.isNotEmpty)
+                FilledButton(
+                  onPressed: () {
+                    final actions = ref.read(v7StateProvider.notifier);
+                    for (final id in selections) {
+                      actions.sendMessage(
+                        conversationId: id, body: 'Đã chia sẻ một bài viết',
+                        attachedPostId: source.id,
+                      );
+                    }
+                    final failed = snapshot.simulateMutationError || snapshot.simulateOffline;
+                    Navigator.of(context).pop(failed ? 'Thao tác chưa gửi được. Thử lại trong Tin nhắn.'
+                        : 'Đã gửi bài viết vào các cuộc trò chuyện đã chọn.');
+                  },
+                  child: Text('Gửi (${selections.length})'),
+                ),
               const Divider(height: 20),
+            ],
+            ListTile(
+              leading: const Icon(Icons.link_rounded),
+              title: const Text('Sao chép liên kết bài viết'),
+              onTap: () async {
+                final url = Uri.base.replace(fragment: '/post/${source.id}').toString();
+                try {
+                  await Clipboard.setData(ClipboardData(text: url));
+                  if (context.mounted) Navigator.of(context).pop('Đã sao chép liên kết bài viết.');
+                } catch (_) {
+                  if (context.mounted) Navigator.of(context).pop('Không thể sao chép liên kết.');
+                }
+              },
+            ),
+            if (local && !snapshot.isGuest &&
+                source.audience == V7Audience.public && source.authorId != snapshot.currentUserId)
               ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.link_rounded),
-                title: const Text('Sao chép liên kết bài viết'),
-                subtitle: Text('/post/${post.id}'),
+                leading: const Icon(Icons.repeat_rounded),
+                title: const Text('Đăng lại kèm nguồn'),
                 onTap: () {
-                  Navigator.of(ctx).pop();
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Đã sao chép liên kết /post/${post.id}')),
-                  );
+                  final id = ref.read(v7StateProvider.notifier).repostPost(source.id);
+                  Navigator.of(context).pop(id == null ? 'Bài viết đã được đăng lại hoặc không còn khả dụng.'
+                      : 'Đã đăng lại bài viết kèm nguồn.');
                 },
               ),
-            ],
+          ]),
+        ),
+      );
+    });
+  });
+
+  final result = v7UsesPhoneLayout(MediaQuery.sizeOf(context).width)
+    ? await showModalBottomSheet<String>(
+        context: context, useRootNavigator: true, useSafeArea: true, isScrollControlled: true,
+        showDragHandle: true,
+        builder: (context) => Padding(
+          padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+          child: V7ModalSemantics(
+            title: title,
+            dismissOnWebEscape: true,
+            child: body(context),
           ),
         ),
-      ),
-    ),
-  );
+      )
+    : await showDialog<String>(
+        context: context,
+        builder: (context) => V7ModalSemantics(
+          title: title,
+          child: Dialog(semanticsRole: SemanticsRole.none, child: body(context)),
+        ),
+      );
+  if (result != null && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+  }
 }
 
-/// 24h Story Viewer Modal.
+/// Story playback is paused while the viewer is typing or has requested less motion.
 Future<void> showV7StoryViewerModal(
   BuildContext context,
   WidgetRef ref,
-  V7Story story,
-) async {
-  ref.read(v7StateProvider.notifier).markStoryViewed(story.id);
-  final author = ref.read(v7StateProvider).userById(story.authorId);
-  final replyCtrl = TextEditingController();
-
-  await showDialog<void>(
+  V7Story story, {
+  bool archived = false,
+}) async {
+  final state = ref.read(v7StateProvider);
+  final stories = state.stories
+      .where(archived ? state.canViewArchivedStory : state.canViewStory)
+      .toList();
+  final index = stories.indexWhere((item) => item.id == story.id);
+  if (index < 0) return;
+  final router = GoRouter.of(context);
+  final destination = await showDialog<String>(
     context: context,
-    builder: (ctx) => Dialog(
-      backgroundColor: Colors.black,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(V7Radius.xl),
-      ),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 400, maxHeight: 680),
+    builder: (_) => _V7StoryViewer(
+      stories: stories,
+      initialIndex: index,
+      viewerId: state.currentUserId,
+      archived: archived,
+    ),
+  );
+  if (destination != null && context.mounted) router.go(destination);
+}
+
+Future<void> showV7StoryArchive(BuildContext context, WidgetRef ref) async {
+  final ownerId = ref.read(v7StateProvider).currentUserId;
+  if (ownerId == null) return;
+  final story = await showDialog<V7Story>(
+    context: context,
+    builder: (context) => Consumer(builder: (context, ref, _) {
+      final state = ref.watch(v7StateProvider);
+      final now = ref.watch(v7StoryClockProvider);
+      final stories = [
+        if (state.currentUserId == ownerId)
+          ...state.stories.where((story) => state.canViewArchivedStory(story, now: now)),
+      ]..sort((a, b) => b.expiresAt!.compareTo(a.expiresAt!));
+      return AlertDialog(
+        title: const Text('Kho Story của tôi'),
+        scrollable: true,
+        content: stories.isEmpty
+            ? const Text('Chưa có Story hết hạn trong phiên này.')
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text('Chỉ bạn có thể xem các Story đã hết hạn trong phiên này.'),
+                  const SizedBox(height: 8),
+                  for (final item in stories)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item.overlayText.isEmpty ? 'Story' : item.overlayText),
+                      subtitle: Text(MaterialLocalizations.of(context)
+                          .formatMediumDate(item.expiresAt!.subtract(const Duration(hours: 24)))),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => Navigator.of(context).pop(item),
+                    ),
+                ],
+              ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Đóng kho Story')),
+        ],
+      );
+    }),
+  );
+  if (story != null && context.mounted) {
+    await showV7StoryViewerModal(context, ref, story, archived: true);
+  }
+}
+
+class _V7StoryViewer extends ConsumerStatefulWidget {
+  const _V7StoryViewer({
+    required this.stories,
+    required this.initialIndex,
+    required this.viewerId,
+    required this.archived,
+  });
+
+  final List<V7Story> stories;
+  final int initialIndex;
+  final String? viewerId;
+  final bool archived;
+
+  @override
+  ConsumerState<_V7StoryViewer> createState() => _V7StoryViewerState();
+}
+
+class _V7StoryViewerState extends ConsumerState<_V7StoryViewer>
+    with SingleTickerProviderStateMixin {
+  late int _index = widget.initialIndex;
+  late final AnimationController _progress;
+  final _reply = TextEditingController();
+  final _focus = FocusNode();
+  bool _paused = false;
+  bool _reduced = false;
+  String? _conversationId;
+  String? _result;
+
+  V7Story get _story => widget.stories[_index];
+
+  @override
+  void initState() {
+    super.initState();
+    _progress = AnimationController(vsync: this, duration: const Duration(seconds: 12))
+      ..addStatusListener((status) {
+        if (status == AnimationStatus.completed) _move(1);
+      });
+    _focus.addListener(_syncPlayback);
+    if (!widget.archived) _markViewed();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _reduced = widget.archived || MediaQuery.disableAnimationsOf(context);
+    _syncPlayback();
+  }
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    _reply.dispose();
+    _progress.dispose();
+    super.dispose();
+  }
+
+  void _markViewed() {
+    final id = _story.id;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _story.id == id) {
+        ref.read(v7StateProvider.notifier).markStoryViewed(id);
+      }
+    });
+  }
+
+  void _syncPlayback() {
+    if (_paused || _focus.hasFocus || _reduced ||
+        _reply.text.trim().isNotEmpty || _conversationId != null) {
+      _progress.stop();
+    } else {
+      _progress.forward();
+    }
+  }
+
+  void _move(int step) {
+    final state = ref.read(v7StateProvider);
+    final now = DateTime.now();
+    final canView = widget.archived ? state.canViewArchivedStory : state.canViewStory;
+    var next = _index + step;
+    while (next >= 0 && next < widget.stories.length &&
+        !canView(widget.stories[next], now: now)) {
+      next += step;
+    }
+    if (next >= widget.stories.length) {
+      Navigator.of(context).pop();
+      return;
+    }
+    if (next < 0) return;
+    setState(() {
+      _index = next;
+      _result = null;
+      _conversationId = null;
+      _reply.clear();
+      _progress.reset();
+    });
+    _focus.unfocus();
+    if (!widget.archived) _markViewed();
+    _syncPlayback();
+  }
+
+  void _send(String body) {
+    final viewer = widget.viewerId;
+    if (viewer == null || _conversationId != null || body.trim().isEmpty) return;
+    final id = ref.read(v7StateProvider.notifier).replyToStory(
+      storyId: _story.id,
+      viewerId: viewer,
+      body: body,
+    );
+    if (id == null) {
+      setState(() => _result = 'Không thể gửi phản hồi cho Story này.');
+      return;
+    }
+    final message = ref.read(v7StateProvider).visibleConversations
+        .firstWhere((row) => row.id == id).messages.last;
+    setState(() {
+      _conversationId = id;
+      _result = message.isFailed
+          ? 'Gửi thất bại. Bạn có thể thử lại trong cuộc trò chuyện.'
+          : 'Đã gửi phản hồi.';
+      _reply.clear();
+    });
+    _focus.unfocus();
+    _syncPlayback();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(v7StateProvider);
+    final now = ref.watch(v7StoryClockProvider);
+    final story = state.stories.where((item) => item.id == _story.id).firstOrNull;
+    if (story == null || state.currentUserId != widget.viewerId ||
+        !(widget.archived ? state.canViewArchivedStory(story, now: now) : state.canViewStory(story, now: now))) {
+      _progress.stop();
+      return AlertDialog(
+        title: const Text('Story không còn khả dụng'),
+        content: const Text('Story đã hết hạn hoặc quyền xem đã thay đổi.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Đóng Story')),
+        ],
+      );
+    }
+    final author = state.userById(story.authorId);
+    final ownStory = story.authorId == widget.viewerId;
+    final canReply = !widget.archived && !ownStory && widget.viewerId != null;
+    final dateLabel = widget.archived
+        ? MaterialLocalizations.of(context)
+            .formatMediumDate(story.expiresAt!.subtract(const Duration(hours: 24)))
+        : story.createdAtLabel;
+    final media = MediaQuery.sizeOf(context);
+    final compact = v7UsesPhoneLayout(media.width);
+    return Dialog(
+      insetPadding: compact ? EdgeInsets.zero : const EdgeInsets.all(24),
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: context.v7.inkPrimary,
+      child: SizedBox(
+        width: compact ? 480 : 420,
+        height: compact ? media.height : 710,
         child: Stack(
           fit: StackFit.expand,
           children: [
-            V7MediaImage(
-              assetPath: story.mediaAsset,
-              borderRadius: BorderRadius.circular(V7Radius.xl),
+            if (story.localMedia?.localBytes case final bytes?)
+              Image.memory(bytes, fit: BoxFit.contain, errorBuilder: (_, _, _) =>
+                const V7MediaImage(assetPath: '', isMissing: true))
+            else
+              V7MediaImage(assetPath: story.mediaAsset, fit: BoxFit.contain),
+            const DecoratedBox(
+              decoration: BoxDecoration(gradient: LinearGradient(
+                colors: [Color(0xE6000000), Color(0x00000000), Color(0xF0000000)],
+                stops: [0, .46, 1],
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+              )),
             ),
-            Container(
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(V7Radius.xl),
-                gradient: const LinearGradient(
-                  colors: [Color(0xAA000000), Colors.transparent, Color(0xCC000000)],
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                ),
-              ),
-            ),
-            Positioned(
-              top: 16,
-              left: 16,
-              right: 16,
+            Padding(
+              padding: const EdgeInsets.all(14),
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  LinearProgressIndicator(
-                    value: 0.72,
-                    color: Colors.white,
-                    backgroundColor: Colors.white30,
-                    borderRadius: BorderRadius.circular(99),
-                  ),
+                  if (!widget.archived)
+                    Row(children: [
+                      for (var i = 0; i < widget.stories.length; i++)
+                        Expanded(child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 2),
+                          child: i == _index && !_reduced
+                            ? AnimatedBuilder(
+                                animation: _progress,
+                                builder: (_, _) => _progressBar(_progress.value),
+                              )
+                            : _progressBar(i <= _index ? 1 : 0),
+                        )),
+                    ]),
                   const SizedBox(height: 12),
-                  Row(
+                  Row(children: [
+                    V7Avatar.user(author, fallbackInitial: 'T', size: 34),
+                    const SizedBox(width: 8),
+                    Expanded(child: Semantics(
+                      container: true,
+                      child: Text(
+                        '${author?.displayName ?? 'TripMate'}\n$dateLabel${story.closeFriendsOnly ? ' · Bạn thân' : ''}',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                      ),
+                    )),
+                    if (!_reduced)
+                      _storyButton(
+                        label: _paused ? 'Tiếp tục Story' : 'Tạm dừng Story',
+                        icon: _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                        onPressed: () {
+                          setState(() => _paused = !_paused);
+                          _syncPlayback();
+                        },
+                      ),
+                    _storyButton(
+                      label: 'Đóng Story',
+                      icon: Icons.close_rounded,
+                      onPressed: () => Navigator.of(context).pop(),
+                    ),
+                  ]),
+                  Expanded(child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      if (author != null)
-                        V7Avatar(
-                          assetPath: author.avatarAsset,
-                          fallbackInitial: author.displayName,
-                          size: 34,
-                        ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              author?.displayName ?? 'TripMate',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            Text(
-                              '${story.createdAtLabel}${story.closeFriendsOnly ? ' · Bạn thân' : ''}',
-                              style: const TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.of(ctx).pop(),
-                        icon: const Icon(Icons.close_rounded, color: Colors.white),
-                      ),
+                      _storyButton(label: 'Story trước', icon: Icons.chevron_left_rounded,
+                          onPressed: _index == 0 ? null : () => _move(-1)),
+                      _storyButton(label: 'Story tiếp theo', icon: Icons.chevron_right_rounded,
+                          onPressed: widget.archived && _index == widget.stories.length - 1
+                              ? null : () => _move(1)),
                     ],
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 20,
-              right: 20,
-              bottom: 84,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                  )),
                   if (story.placeName != null && story.placeId != null)
-                    V7LocationTagChip(
+                    Align(alignment: Alignment.centerLeft, child: V7LocationTagChip(
                       label: story.placeName!,
                       darkOverlay: true,
-                      onTap: () {
-                        Navigator.of(ctx).pop();
-                        context.go('/place/${story.placeId}');
-                      },
+                      onTap: () => Navigator.of(context).pop('/place/${story.placeId}'),
+                    )),
+                  if (story.overlayText.isNotEmpty)
+                    Semantics(
+                      container: true,
+                      label: story.overlayText,
+                      excludeSemantics: true,
+                      child: Text(story.overlayText, maxLines: 3, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w700)),
                     ),
-                  const SizedBox(height: 8),
-                  Text(
-                    story.overlayText,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 16,
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: replyCtrl,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: InputDecoration(
-                        hintText: 'Trả lời Story...',
-                        hintStyle: const TextStyle(color: Colors.white70),
-                        fillColor: Colors.white12,
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(V7Radius.pill),
-                          borderSide: const BorderSide(color: Colors.white38),
+                  if (story.mentionHandles.isNotEmpty)
+                    Wrap(children: [
+                      for (final handle in story.mentionHandles)
+                        TextButton(
+                          onPressed: () => Navigator.of(context).pop('/profile/$handle'),
+                          child: Text('@$handle', style: const TextStyle(color: Colors.white)),
                         ),
+                    ]),
+                  const SizedBox(height: 8),
+                  if (_result case final result?)
+                    Text(result, style: const TextStyle(color: Colors.white)),
+                  if (_conversationId case final id?)
+                    FilledButton.tonal(
+                      onPressed: () => Navigator.of(context).pop(
+                        Uri(path: '/inbox', queryParameters: {'conversation': id}).toString(),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  IconButton.filled(
-                    onPressed: () {
-                      if (replyCtrl.text.trim().isEmpty) return;
-                      final conv = ref.read(v7StateProvider).conversations.first;
-                      ref.read(v7StateProvider.notifier).sendMessage(
-                            conversationId: conv.id,
-                            body: 'Trả lời Story: ${replyCtrl.text.trim()}',
-                          );
-                      Navigator.of(ctx).pop();
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Đã gửi phản hồi Story vào Tin nhắn.')),
-                      );
-                    },
-                    icon: const Icon(Icons.send_rounded),
-                  ),
+                      child: const Text('Mở cuộc trò chuyện'),
+                    )
+                  else if (canReply)
+                    Row(children: [
+                      Expanded(child: TextField(
+                        autofillHints: null,
+                        controller: _reply,
+                        focusNode: _focus,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: const InputDecoration(
+                          labelText: 'Trả lời Story',
+                          hintStyle: TextStyle(color: Colors.white70),
+                          filled: true,
+                          fillColor: Colors.black54,
+                        ),
+                        onSubmitted: _send,
+                      )),
+                      _storyButton(label: 'Thả tim Story', icon: Icons.favorite_border,
+                          onPressed: () => _send('❤️')),
+                      _storyButton(label: 'Gửi phản hồi Story', icon: Icons.send_rounded,
+                          onPressed: () => _send(_reply.text)),
+                    ]),
                 ],
               ),
             ),
           ],
         ),
       ),
-    ),
+    );
+  }
+
+  Widget _progressBar(double value) => LinearProgressIndicator(
+    value: value, color: Colors.white, backgroundColor: Colors.white30,
+    borderRadius: BorderRadius.circular(99),
   );
-  replyCtrl.dispose();
+
+  Widget _storyButton({
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+  }) => IconButton(
+    tooltip: label,
+    color: Colors.white,
+    disabledColor: Colors.white38,
+    onPressed: onPressed,
+    icon: Icon(icon),
+  );
 }
 
-/// 24h Story Composer Modal.
-Future<void> showV7StoryComposerModal(
-  BuildContext context,
-  WidgetRef ref,
-) async {
-  if (!await ensureV7SignedIn(context, ref, actionLabel: 'tạo Story 24h')) {
+/// Local Story editor. The preview shows the same overlay and media used by playback.
+Future<void> showV7StoryComposerModal(BuildContext context, WidgetRef ref) async {
+  if (!await ensureV7SignedIn(context, ref, actionLabel: 'tạo Story') ||
+      !context.mounted) {
     return;
   }
-  final textCtrl = TextEditingController();
-  String selectedAsset = V7Fixtures.imgTerrace;
-  String? selectedPlaceId = 'pl_dalat';
-  bool closeFriends = false;
-
-  if (!context.mounted) return;
+  if (ref.read(v7LiveProvider) != null) return;
   await showDialog<void>(
     context: context,
-    builder: (ctx) => StatefulBuilder(
-      builder: (ctx, setState) => Dialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(V7Radius.xl),
-        ),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: Padding(
-            padding: const EdgeInsets.all(V7Space.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Tạo Story 24h (Prototype)',
-                    style: Theme.of(ctx).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                SizedBox(
-                  height: 76,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    children: [
-                      V7Fixtures.imgTerrace,
-                      V7Fixtures.imgChinatown,
-                      V7Fixtures.imgHarbor,
-                      V7Fixtures.imgSingapore,
-                      V7Fixtures.imgBay,
-                    ].map((asset) {
-                      final active = asset == selectedAsset;
-                      return Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: InkWell(
-                          onTap: () => setState(() => selectedAsset = asset),
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              border: Border.all(
-                                color: active ? ctx.v7.accent : Colors.transparent,
-                                width: 2.5,
-                              ),
-                            ),
-                            child: V7MediaImage(
-                              assetPath: asset,
-                              width: 72,
-                              height: 72,
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: textCtrl,
-                  decoration: const InputDecoration(
-                    labelText: 'Chữ hiển thị trên Story',
-                    hintText: 'VD: Sáng sớm ở Đà Lạt...',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                SwitchListTile(
-                  value: closeFriends,
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Chỉ chia sẻ với Bạn thân'),
-                  onChanged: (v) => setState(() => closeFriends = v),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  children: [
-                    OutlinedButton(
-                      onPressed: () => Navigator.of(ctx).pop(),
-                      child: const Text('Huỷ'),
-                    ),
-                    const SizedBox(width: 10),
-                    FilledButton(
-                      onPressed: () {
-                        ref.read(v7StateProvider.notifier).createStory(
-                              overlayText: textCtrl.text,
-                              mediaAsset: selectedAsset,
-                              placeId: selectedPlaceId,
-                              closeFriendsOnly: closeFriends,
-                            );
-                        Navigator.of(ctx).pop();
-                      },
-                      child: const Text('Đăng Story'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
+    builder: (_) => const _V7StoryEditor(),
   );
-  textCtrl.dispose();
+}
+
+class _V7StoryEditor extends ConsumerStatefulWidget {
+  const _V7StoryEditor();
+  @override
+  ConsumerState<_V7StoryEditor> createState() => _V7StoryEditorState();
+}
+
+class _V7StoryEditorState extends ConsumerState<_V7StoryEditor> {
+  final _text = TextEditingController();
+  final _mentions = TextEditingController();
+  final _friends = <String>{};
+  V7PostMedia? _media;
+  String? _place;
+  String? _error;
+  String _audience = 'public';
+  bool _preview = false;
+  bool _reading = false;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    _mentions.dispose();
+    super.dispose();
+  }
+
+  Future<void> _choose() async {
+    if (_reading) return;
+    final actor = ref.read(v7StateProvider).currentUserId;
+    setState(() => _reading = true);
+    try {
+      final images = await choosePhotos(1, imagesOnly: true);
+      if (!mounted || ref.read(v7StateProvider).currentUserId != actor) return;
+      final image = images.firstOrNull;
+      if (image != null) {
+        setState(() {
+        _error = null;
+        _media = V7PostMedia(assetPath: '', localBytes: image.bytes, contentType: image.contentType);
+      });
+      }
+    } on MediaFailure catch (error) {
+      if (mounted) setState(() => _error = error.message);
+    } finally {
+      if (mounted) setState(() => _reading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final state = ref.watch(v7StateProvider);
+    final place = _place == null ? null : state.placeById(_place!);
+    final available = state.places.where((row) => row.coverAsset.isNotEmpty);
+    final mentionHandles = RegExp(r'@?([a-zA-Z0-9_.]+)')
+        .allMatches(_mentions.text)
+        .map((match) => match[1]!)
+        .where((handle) => state.userByHandle(handle) != null).toSet().toList();
+    final canPost = _media != null && (_audience != 'friends' || _friends.isNotEmpty);
+    final bytes = _media?.localBytes;
+    final viewport = MediaQuery.sizeOf(context);
+    final phone = v7UsesPhoneLayout(viewport.width);
+    return Dialog(
+      clipBehavior: Clip.antiAlias,
+      insetPadding: phone ? EdgeInsets.zero : const EdgeInsets.all(12),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxWidth: phone ? v7PhoneContentWidth : 760),
+        child: LayoutBuilder(builder: (context, box) {
+          final compact = phone || box.maxWidth < 700;
+          final preview = ClipRRect(
+            borderRadius: BorderRadius.circular(V7Radius.lg),
+            child: SizedBox(
+              height: phone ? (viewport.height * .46).clamp(220.0, 420.0) : (compact ? 275 : 530),
+              child: Stack(fit: StackFit.expand, children: [
+                if (bytes != null)
+                  Image.memory(bytes, fit: BoxFit.contain,
+                    errorBuilder: (_, _, _) => const V7MediaImage(assetPath: '', isMissing: true))
+                else if (_media case final media?)
+                  V7MediaImage(assetPath: media.assetPath, fit: BoxFit.cover)
+                else
+                  const V7MediaImage(assetPath: '', isMissing: true),
+                if (_media != null)
+                  const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                    colors: [Colors.transparent, Colors.black87],
+                    begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                    stops: [.35, 1],
+                  ))),
+                Positioned(
+                  left: 12, right: 12, bottom: 12,
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    if (place != null)
+                      Text(place.name, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                    if (_text.text.trim().isNotEmpty)
+                      Text(_text.text, maxLines: 4, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Colors.white, fontSize: 21, fontWeight: FontWeight.w700)),
+                    if (mentionHandles.isNotEmpty)
+                      Text(mentionHandles.map((handle) => '@$handle').join('  '),
+                        style: const TextStyle(color: Colors.white)),
+                  ]),
+                ),
+              ]),
+            ),
+          );
+          final options = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (!_preview) ...[
+              OutlinedButton.icon(onPressed: _reading ? null : _choose,
+                icon: const Icon(Icons.image_outlined),
+                label: Text(_reading ? 'Đang đọc ảnh…' : 'Chọn ảnh từ thiết bị')),
+              PopupMenuButton<V7Place>(
+                initialValue: place,
+                tooltip: 'Ảnh địa điểm có sẵn',
+                onSelected: (value) => setState(() {
+                  _media = V7PostMedia(assetPath: value.coverAsset);
+                  _place = value.id;
+                }),
+                itemBuilder: (_) => [
+                  for (final item in available) PopupMenuItem(value: item, child: Text(item.name)),
+                ],
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 12),
+                  child: Text('Hoặc dùng ảnh địa điểm có sẵn'),
+                ),
+              ),
+              TextField(autofillHints: null, controller: _text, maxLength: 180, maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Chữ trên Story'),
+                onChanged: (_) => setState(() {})),
+              TextField(autofillHints: null, controller: _mentions,
+                decoration: const InputDecoration(labelText: 'Nhắc người dùng (@tài_khoản)'),
+                onChanged: (_) => setState(() {})),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                key: ValueKey(_place), initialValue: _place ?? '', isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Nhãn địa điểm'),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Không gắn địa điểm')),
+                  for (final item in state.places)
+                    DropdownMenuItem(value: item.id, child: Text(item.name, overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (value) => setState(() => _place = value == '' ? null : value),
+              ),
+            ],
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              initialValue: _audience, isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Ai được xem'),
+              items: const [
+                DropdownMenuItem(value: 'public', child: Text('Công khai')),
+                DropdownMenuItem(value: 'followers', child: Text('Người theo dõi')),
+                DropdownMenuItem(value: 'friends', child: Text('Bạn thân đã chọn')),
+              ],
+              onChanged: (value) => setState(() => _audience = value ?? 'public'),
+            ),
+            if (_audience == 'friends')
+              Wrap(spacing: 6, children: [
+                for (final friend in state.users.where((user) => user.id != state.currentUserId &&
+                    !user.isModerator && !state.hasBlockWith(user.id)))
+                  FilterChip(label: Text(friend.displayName), selected: _friends.contains(friend.id),
+                    onSelected: (selected) => setState(() {
+                      if (selected) {
+                        _friends.add(friend.id);
+                      } else {
+                        _friends.remove(friend.id);
+                      }
+                    })),
+              ]),
+            if (_error case final error?) Text(error, style: TextStyle(color: context.v7.danger)),
+            const Padding(padding: EdgeInsets.symmetric(vertical: 12),
+              child: Text('Story hết hạn sau 24 giờ. Ảnh và phản hồi ở phiên thử nghiệm hiện tại.')),
+            if (_preview)
+              FilledButton(
+                onPressed: canPost ? () {
+                  ref.read(v7StateProvider.notifier).createStory(
+                    overlayText: _text.text, mediaAsset: _media!.assetPath,
+                    localMedia: _media, placeId: _place,
+                    audience: _audience == 'followers' ? V7Audience.followers : V7Audience.public,
+                    closeFriendsOnly: _audience == 'friends', closeFriendIds: _friends,
+                    mentionHandles: mentionHandles,
+                  );
+                  Navigator.of(context).pop();
+                } : null,
+                child: const Text('Đăng Story'),
+              )
+            else
+              FilledButton(onPressed: canPost ? () => setState(() => _preview = true) : null,
+                child: const Text('Xem trước Story')),
+            if (_preview)
+              TextButton(onPressed: () => setState(() => _preview = false), child: const Text('Chỉnh sửa')),
+          ]);
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(children: [
+              Row(children: [
+                Expanded(child: Text(_preview ? 'Xem trước Story' : 'Tạo Story',
+                  style: Theme.of(context).textTheme.titleLarge)),
+                IconButton(tooltip: 'Đóng trình chỉnh sửa Story',
+                  onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close_rounded)),
+              ]),
+              const SizedBox(height: 12),
+              if (compact) ...[preview, const SizedBox(height: 16), options]
+              else Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Expanded(child: preview), const SizedBox(width: 20), Expanded(child: options),
+              ]),
+            ]),
+          );
+        }),
+      ),
+    );
+  }
 }

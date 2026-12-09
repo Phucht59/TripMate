@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/v5/auth/otp/:action",
+      "destination": "/api/otp?action=:action"
+    },
+    {
+      "source": "/otp/:action",
+      "destination": "/api/otp?action=:action"
+    }
+  ]
+}

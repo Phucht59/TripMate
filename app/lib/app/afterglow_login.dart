@@ -26,9 +26,25 @@ class AfterglowLogin extends StatelessWidget {
                 width: double.infinity,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: const AfterglowBrand(showName: true, markSize: 32),
+                  child: Row(
+                    children: [
+                      const AfterglowBrand(showName: true, markSize: 32),
+                      const Spacer(),
+                      ValueListenableBuilder<Locale>(
+                        valueListenable: AfterglowLanguage.instance,
+                        builder: (context, locale, _) {
+                          final isVi = locale.languageCode == 'vi';
+                          return TextButton.icon(
+                            key: const ValueKey('login-language-toggle'),
+                            onPressed: () => AfterglowLanguage.instance.select(
+                              isVi ? 'en' : 'vi',
+                            ),
+                            icon: const Icon(Icons.language, size: 17),
+                            label: Text(isVi ? 'VI' : 'EN'),
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ),
               ),

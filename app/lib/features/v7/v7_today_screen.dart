@@ -35,20 +35,33 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
 
     final visibleTrips =
         state.trips.where((t) => state.canViewTrip(t)).toList();
-    final upcomingTrip = visibleTrips.cast<V7Trip?>().firstWhere(
-          (t) => t?.lifecycle == V7TripLifecycle.upcoming,
-          orElse: () => visibleTrips.isEmpty ? null : visibleTrips.first,
-        );
-    final ongoingTrip = visibleTrips.cast<V7Trip?>().firstWhere(
-          (t) => t?.lifecycle == V7TripLifecycle.ongoing,
-          orElse: () => null,
-        );
+    final today = DateTime.now();
+    final civilToday = DateTime.utc(today.year, today.month, today.day);
+    int? dayOffset(V7Trip trip) {
+      final start = trip.startDate;
+      return start == null ? null :
+          civilToday.difference(DateTime.utc(start.year, start.month, start.day)).inDays;
+    }
+    final upcoming = visibleTrips.where((trip) {
+      final offset = dayOffset(trip);
+      return trip.lifecycle == V7TripLifecycle.upcoming && (offset == null || offset < 0);
+    }).toList()
+      ..sort((first, second) => (first.startDate ?? DateTime(9999))
+          .compareTo(second.startDate ?? DateTime(9999)));
+    final upcomingTrip = upcoming.firstOrNull;
+    final ongoingTrip = visibleTrips.where((trip) {
+      final offset = dayOffset(trip);
+      if (offset == null) return trip.lifecycle == V7TripLifecycle.ongoing;
+      return (trip.lifecycle == V7TripLifecycle.ongoing || trip.lifecycle == V7TripLifecycle.upcoming) &&
+          offset >= 0 && offset < trip.days.length;
+    }).firstOrNull;
+    final day = ongoingTrip?.days.skip(dayOffset(ongoingTrip) ?? 0).firstOrNull;
 
     final mainColumn = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (_travelModeFocus && ongoingTrip != null)
-          _buildOngoingTravelModeHero(context, ongoingTrip, isVi)
+          _buildOngoingTravelModeHero(context, ongoingTrip, day, isVi)
         else
           _buildEditorialHero(context, state, ongoingTrip, isVi),
         const SizedBox(height: V7Space.lg),
@@ -152,7 +165,7 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
             children: [
               const Positioned.fill(
                 child: V7MediaImage(
-                  assetPath: V7Fixtures.imgGrove,
+                  assetPath: V7Fixtures.imgHaLong,
                   semanticsLabel: 'Scenic travel landscape hero',
                 ),
               ),
@@ -269,11 +282,9 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
   }
 
   Widget _buildOngoingTravelModeHero(
-      BuildContext context, V7Trip trip, bool isVi) {
+      BuildContext context, V7Trip trip, V7TripDay? day, bool isVi) {
     final c = context.v7;
-    final nextAct = trip.days.isNotEmpty && trip.days.first.activities.isNotEmpty
-        ? trip.days.first.activities.first
-        : null;
+    final nextAct = day?.activities.firstOrNull;
 
     return V7SurfaceCard(
       padding: const EdgeInsets.all(V7Space.xl),
@@ -363,7 +374,10 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
       (
         Icons.menu_book_outlined,
         v7T(isVi, 'Xem cẩm nang', 'Read guides'),
-        () => context.go('/guide/gd_dalat_3n2d'),
+        () {
+          final guide = ref.read(v7StateProvider).discoverableGuides.firstOrNull;
+          context.go(guide == null ? '/explore' : '/guide/${guide.id}');
+        },
       ),
       (
         Icons.star_outline_rounded,
@@ -378,8 +392,9 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
     ];
 
     if (viewportWidth < 680) {
+      final extraTextHeight = MediaQuery.textScalerOf(context).scale(13) - 13;
       return SizedBox(
-        height: 86,
+        height: 86 + extraTextHeight.clamp(0, double.infinity),
         child: ListView.separated(
           scrollDirection: Axis.horizontal,
           itemCount: items.length,
@@ -524,8 +539,7 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
   Widget _buildCommunityPreviewGrid(
       BuildContext context, V7AppState state, int columns) {
     final visiblePosts = state.posts
-        .where((p) =>
-            !p.isTakenDown && !state.blockedUserIds.contains(p.authorId))
+        .where((p) => p.audience != V7Audience.linkOnly && state.canViewPost(p))
         .take(4)
         .toList();
 
@@ -573,11 +587,7 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
                 child: Row(
                   children: [
                     if (author != null)
-                      V7Avatar(
-                        assetPath: author.avatarAsset,
-                        fallbackInitial: author.displayName,
-                        size: 28,
-                      ),
+                      V7Avatar.user(author, size: 28),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Column(
@@ -642,15 +652,14 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(Icons.event_note_rounded, size: 18, color: c.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  v7T(isVi, 'Chuyến đi sắp tới', 'Upcoming trip'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              Text(
+                v7T(isVi, 'Chuyến đi sắp tới', 'Upcoming trip'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               TextButton(
                 onPressed: () => context.go('/trips'),
@@ -837,8 +846,8 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
                 Text(
                   v7T(
                     isVi,
-                    'Bản prototype cục bộ không hiển thị nhiệt độ giả lập.',
-                    'Local UI prototype omits live weather data instead of mocking values.',
+                    'Dự báo hiện chưa khả dụng.',
+                    'Weather forecasts are currently unavailable.',
                   ),
                   style: TextStyle(fontSize: 12, color: c.inkSecondary),
                 ),
@@ -857,7 +866,7 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
         .where((u) =>
             !u.isModerator &&
             u.id != state.currentUserId &&
-            !state.blockedUserIds.contains(u.id))
+            !state.hasBlockWith(u.id))
         .take(3)
         .toList();
 
@@ -865,15 +874,14 @@ class _V7TodayScreenState extends ConsumerState<V7TodayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          Wrap(
+            spacing: 8,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Icon(Icons.people_outline_rounded, size: 18, color: c.accent),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  v7T(isVi, 'Gợi ý theo dõi', 'Suggested travelers'),
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+              Text(
+                v7T(isVi, 'Gợi ý theo dõi', 'Suggested travelers'),
+                style: Theme.of(context).textTheme.titleMedium,
               ),
               TextButton(
                 onPressed: () => context.go('/community'),

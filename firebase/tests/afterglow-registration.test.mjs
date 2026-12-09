@@ -28,21 +28,24 @@ test('verified real users can claim a unique handle through one atomic enrollmen
   const owner = `registration-owner-${suffix}`;
   const rival = `registration-rival-${suffix}`;
   const reader = `registration-reader-${suffix}`;
+  const facebook = `registration-facebook-${suffix}`;
   const handle = `hanh-${suffix}`;
   const readerHandle = `ngoc-${suffix}`;
+  const facebookHandle = `facebook-${suffix}`;
   const memberPath = uid => `members/${uid}`;
   const profilePath = id => `profiles/${id}`;
   const directoryPath = id => `recipientDirectory/${id}`;
   const paths = [
-    memberPath(owner), memberPath(rival), memberPath(reader),
+    memberPath(owner), memberPath(rival), memberPath(reader), memberPath(facebook),
     profilePath(handle), directoryPath(handle), profilePath(readerHandle), directoryPath(readerHandle),
+    profilePath(facebookHandle), directoryPath(facebookHandle), `accountDeletionRequests/${facebook}`,
     profilePath('fixture-persona'), directoryPath('fixture-persona'), 'posts/fixture-post',
   ];
   let previousCatalog;
-  const account = uid => env.authenticatedContext(uid, {
+  const account = (uid, provider = 'password', verified = true) => env.authenticatedContext(uid, {
     aud: 'tripmate-production-qa',
-    email_verified: true,
-    firebase: { sign_in_provider: 'password' },
+    email_verified: verified,
+    firebase: { sign_in_provider: provider },
   }).firestore();
   const unverified = env.authenticatedContext(`unverified-${suffix}`, {
     aud: 'tripmate-production-qa',
@@ -85,6 +88,17 @@ test('verified real users can claim a unique handle through one atomic enrollmen
       });
     });
     await assertFails(enrollment(unverified, `unverified-${suffix}`, handle));
+    const unverifiedFacebook = account(facebook, 'facebook.com', false);
+    const verifiedFacebook = account(facebook, 'facebook.com');
+    await assertFails(enrollment(unverifiedFacebook, facebook, facebookHandle));
+    await assertSucceeds(enrollment(verifiedFacebook, facebook, facebookHandle));
+    const requestPath = `accountDeletionRequests/${facebook}`;
+    const deletionRequest = {status: 'requested', requestedAt: serverTimestamp()};
+    await assertFails(setDoc(doc(unverifiedFacebook, requestPath), deletionRequest));
+    await assertSucceeds(setDoc(doc(verifiedFacebook, requestPath), deletionRequest));
+    assert.equal((await assertSucceeds(getDocFromServer(doc(verifiedFacebook, requestPath)))).data().status, 'requested');
+    await assertFails(setDoc(doc(verifiedFacebook, requestPath), {status: 'complete'}));
+    await assertFails(deleteDoc(doc(verifiedFacebook, requestPath)));
     await assertFails(setDoc(doc(account(owner), memberPath('someone-else')), {
       enabled: true, status: 'active', profileId: handle, createdAt: serverTimestamp(),
     }));
@@ -102,6 +116,7 @@ test('verified real users can claim a unique handle through one atomic enrollmen
     await assertSucceeds(enrollment(account(reader), reader, readerHandle, 'Đỗ Minh Ngọc'));
     const ownerDb = account(owner);
     const readerDb = account(reader);
+    await assertFails(getDocFromServer(doc(readerDb, requestPath)));
     await assertFails(getDocFromServer(doc(ownerDb, profilePath('fixture-persona'))));
     await assertFails(getDocFromServer(doc(ownerDb, directoryPath('fixture-persona'))));
     await assertFails(getDocFromServer(doc(ownerDb, 'posts/fixture-post')));

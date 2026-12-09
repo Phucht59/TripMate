@@ -269,7 +269,6 @@ class FirestoreTrips
 
   @override
   Future<Map<String?, String>> readPrivateNotes(TripSummary trip) async {
-    if (!fixture) throw StateError('Private notes require a fixture workspace');
     final notes = await db
         .doc('tripPrivate/${trip.id}')
         .get(server)
@@ -549,8 +548,9 @@ class FirestoreTrips
       }
       if (_expired(operation)) return TripCommandStatus.expired;
       final source = draft.source;
-      final release = (await transaction.get(pointer)).data()?['releaseId'];
-      if (release == null || (source != null && release != source.release)) {
+      final custom = !fixture && source == null && draft.destination.id == 'custom';
+      final release = custom ? null : (await transaction.get(pointer)).data()?['releaseId'];
+      if (!custom && (release == null || (source != null && release != source.release))) {
         return TripCommandStatus.unavailable;
       }
       if (source != null) {
@@ -560,7 +560,7 @@ class FirestoreTrips
         if (current?['digest'] != source.digest) {
           return TripCommandStatus.unavailable;
         }
-      } else {
+      } else if (!custom) {
         final destination = db.doc(
           'catalogReleases/$release/destinations/${draft.destination.id}',
         );

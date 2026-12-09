@@ -2,9 +2,11 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 const fixtureProject = 'demo-tripmate-foundation';
+const v7AccountsProject = 'demo-tripmate-v71-accounts';
 
 enum RuntimeEnvironment {
   localFixture('LOCAL_FIXTURE'),
+  localV7Accounts('LOCAL_V7_ACCOUNTS'),
   cloudSandbox('CLOUD_SANDBOX'),
   production('PRODUCTION');
 
@@ -20,10 +22,13 @@ class RuntimeIdentity {
   final String? emulatorHost;
   bool get fixture => environment == RuntimeEnvironment.localFixture;
   bool get production => environment == RuntimeEnvironment.production;
+  bool get usesV7Accounts =>
+      production || environment == RuntimeEnvironment.localV7Accounts;
   String get namespace => '${environment.label}/$project';
 
   // The local format already exists in B12 journals.
-  String get journalNamespace => fixture ? project : namespace;
+  String get journalNamespace =>
+      fixture ? project : usesV7Accounts ? 'PRODUCTION/$project' : namespace;
 }
 
 final runtimeProvider = Provider<RuntimeIdentity?>((ref) => null);
@@ -49,6 +54,17 @@ RuntimeIdentity selectFixture({
     RuntimeEnvironment.localFixture,
     fixtureProject,
     emulatorHost: host,
+  );
+}
+
+RuntimeIdentity selectLocalV7Accounts(Uri? webOrigin) {
+  if (webOrigin == null || !loopbackOrigin(webOrigin)) {
+    throw const FormatException('V7 account preview requires loopback web.');
+  }
+  return const RuntimeIdentity._(
+    RuntimeEnvironment.localV7Accounts,
+    v7AccountsProject,
+    emulatorHost: '127.0.0.1',
   );
 }
 
@@ -89,19 +105,26 @@ RuntimeIdentity selectProduction({
   required String project,
   required Uri? webOrigin,
   required FirebaseOptions options,
+  bool isWeb = true,
 }) {
+  final validPlatformOrigin = isWeb
+      ? webOrigin != null &&
+            webOrigin.scheme == 'https' &&
+            webOrigin.host != 'localhost' &&
+            webOrigin.host != '127.0.0.1' &&
+            webOrigin.host.isNotEmpty
+      : true;
+  final validPlatformAppId = isWeb
+      ? options.appId.contains(':web:')
+      : options.appId.contains(':android:') || options.appId.contains(':ios:');
   if (mode != RuntimeEnvironment.production.label ||
-      webOrigin == null ||
-      webOrigin.scheme != 'https' ||
-      webOrigin.host == 'localhost' ||
-      webOrigin.host == '127.0.0.1' ||
-      webOrigin.host.isEmpty ||
+      !validPlatformOrigin ||
       project.trim().isEmpty ||
       project.startsWith('demo-') ||
       options.projectId != project ||
       options.apiKey.isEmpty ||
       options.appId.isEmpty ||
-      !options.appId.contains(':web:') ||
+      !validPlatformAppId ||
       options.messagingSenderId.isEmpty) {
     throw const FormatException('Production environment selection rejected.');
   }

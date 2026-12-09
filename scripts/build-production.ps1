@@ -20,6 +20,8 @@ if ($options.TRIPMATE_MODE -ne 'PRODUCTION' -or
     [string]$options.TRIPMATE_FIREBASE_APP_ID -notmatch '^1:\d+:web:[A-Za-z0-9]+$') {
     throw 'The production config must name a non-demo Firebase Web project.'
 }
+$authOtpEndpoint = 'https://api.heytripmate.me/v5/auth'
+$hostingPath = Join-Path $root 'firebase/build/hosting'
 $mediaEndpoint = [string]$options.TRIPMATE_AFTERGLOW_MEDIA_ENDPOINT
 $mediaUri = $null
 if (-not [string]::IsNullOrWhiteSpace($mediaEndpoint)) {
@@ -40,19 +42,23 @@ try {
     $buildArguments = @(
         'build', 'web', '--release', '--no-pub', '--no-web-resources-cdn',
         '--no-wasm-dry-run', '--optimization-level=1', '--pwa-strategy=none',
-        '--target=lib/main_production.dart', '--dart-define=TRIPMATE_AFTERGLOW=true',
+        '--target=lib/main.dart', '--dart-define=TRIPMATE_AFTERGLOW=true',
         "--dart-define=TRIPMATE_AFTERGLOW_MEDIA=$(([bool]$mediaUri).ToString().ToLowerInvariant())",
         "--dart-define=TRIPMATE_AFTERGLOW_MEDIA_ENDPOINT=$mediaEndpoint",
-        "--dart-define-from-file=$configPath", '--output=build/production'
+        "--dart-define-from-file=$configPath",
+        "--dart-define=TRIPMATE_AUTH_OTP_ENDPOINT=$authOtpEndpoint", "--output=$hostingPath"
     )
     & flutter @buildArguments
     if ($LASTEXITCODE -ne 0) { throw "Production build failed ($LASTEXITCODE)." }
-    $indexPath = Join-Path $root 'app/build/production/index.html'
+    $indexPath = Join-Path $hostingPath 'index.html'
     $index = [IO.File]::ReadAllText($indexPath)
-    $productionConnect = "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com"
+    $productionConnect = "connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://accounts.google.com https://apis.google.com https://api.heytripmate.me"
     if ($mediaUri) { $productionConnect += ' ' + $mediaUri.GetLeftPart([UriPartial]::Authority) }
     $productionConnect += ';'
+    if (-not $index.Contains("connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099;")) {
+        throw 'The web CSP template changed. Check the TripMate production connect-src policy.'
+    }
     $index = $index.Replace("connect-src 'self' http://127.0.0.1:8080 http://127.0.0.1:9099;", $productionConnect)
     [IO.File]::WriteAllText($indexPath, $index)
 } finally { Pop-Location }
-Write-Host "Production artifact built at $(Join-Path $root 'app/build/production'). No deploy was performed."
+Write-Host "Production artifact built at $hostingPath. No deploy was performed."

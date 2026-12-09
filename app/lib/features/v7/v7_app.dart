@@ -1,4 +1,9 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show kProfileMode;
+import 'package:flutter/rendering.dart' show debugProfileLayoutsEnabled, debugProfilePaintsEnabled;
+import 'package:flutter/services.dart' show TextInput;
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -12,9 +17,32 @@ import 'v7_today_screen.dart';
 import 'v7_tokens.dart';
 import 'v7_trips_screen.dart';
 
-GoRouter createV7Router({String initialLocation = '/today'}) {
+GoRoute _screen(
+  String path,
+  Widget Function(BuildContext, GoRouterState) build, {
+  List<RouteBase> routes = const [],
+}) {
+  return GoRoute(
+    path: path,
+    routes: routes,
+    pageBuilder: (context, state) => NoTransitionPage<void>(
+      key: state.pageKey,
+      child: build(context, state),
+    ),
+  );
+}
+
+GoRouter createV7Router({String initialLocation = '/today', bool live = false}) {
   return GoRouter(
     initialLocation: initialLocation,
+    overridePlatformDefaultLocation: live && initialLocation != '/today',
+    redirect: (_, state) {
+      if (!live) return null;
+      return switch (state.uri.path) {
+        '/auth' || '/ops' || '/gallery' || '/compose' => '/today',
+        _ => null,
+      };
+    },
     routes: [
       // Legacy V6 route compatibility redirects
       GoRoute(path: '/', redirect: (_, _) => '/today'),
@@ -28,108 +56,119 @@ GoRouter createV7Router({String initialLocation = '/today'}) {
       GoRoute(path: '/login', redirect: (_, _) => '/auth'),
       GoRoute(path: '/me', redirect: (_, _) => '/profile/me'),
 
-      ShellRoute(
-        builder: (context, state, child) => V7Shell(
-          location: state.uri.toString(),
-          child: child,
+      StatefulShellRoute(
+        navigatorContainerBuilder: (context, shell, branches) => IndexedStack(
+          index: shell.currentIndex,
+          children: [
+            for (final (index, branch) in branches.indexed)
+              Offstage(
+                offstage: index != shell.currentIndex,
+                child: TickerMode(
+                  enabled: index == shell.currentIndex,
+                  child: RepaintBoundary(child: branch),
+                ),
+              ),
+          ],
         ),
-        routes: [
-          GoRoute(
-            path: '/today',
-            builder: (context, state) => const V7TodayScreen(),
-          ),
-          GoRoute(
-            path: '/explore',
-            builder: (context, state) => const V7ExploreScreen(),
-          ),
-          GoRoute(
-            path: '/search',
-            builder: (context, state) => V7SearchScreen(
+        builder: (context, state, navigationShell) => V7Shell(
+          location: state.uri.toString(),
+          child: navigationShell,
+        ),
+        branches: [
+          StatefulShellBranch(routes: [
+            _screen('/today', (_, _) => const V7TodayScreen()),
+          ]),
+          StatefulShellBranch(routes: [
+            _screen('/explore', (_, _) => const V7ExploreScreen()),
+            _screen('/search', (_, state) => V7SearchScreen(
               initialQuery: state.uri.queryParameters['q'] ?? '',
+            )),
+            _screen('/place/:placeId', (_, state) => V7PlaceDetailScreen(
+              key: ValueKey(state.pathParameters['placeId']),
+              placeId: state.pathParameters['placeId']!,
+            )),
+            _screen('/guide/:guideId', (_, state) => V7LivingGuideScreen(
+              key: ValueKey(state.pathParameters['guideId']),
+              guideId: state.pathParameters['guideId']!,
+            )),
+          ]),
+          StatefulShellBranch(routes: [
+            _screen('/trips', (_, _) => const V7TripsListScreen()),
+            _screen('/trips/new', (_, _) => const V7CreateTripWizardScreen()),
+            if (!live)
+              _screen('/trips/:tripId/invite', (_, state) => V7TripInvitationScreen(
+                tripId: state.pathParameters['tripId']!,
+              )),
+            _screen('/trips/:tripId', (_, state) => V7TripDetailScreen(
+              key: ValueKey(state.pathParameters['tripId']),
+              tripId: state.pathParameters['tripId']!,
+            )),
+            _screen('/trips/:tripId/planner', (_, state) => V7DayPlannerScreen(
+              key: ValueKey(state.pathParameters['tripId']),
+              tripId: state.pathParameters['tripId']!,
+              initialDayNumber: int.tryParse(state.uri.queryParameters['day'] ?? ''),
+            )),
+            _screen('/publication/:pubId', (_, state) => V7PublicationScreen(
+              pubId: state.pathParameters['pubId']!,
+            )),
+          ]),
+          StatefulShellBranch(routes: [
+            _screen('/community', (_, _) => const V7CommunityScreen(), routes: [
+              if (!live)
+                GoRoute(
+                  path: 'post/:postId',
+                  pageBuilder: (context, state) {
+                    final mobile = v7UsesPhoneLayout(MediaQuery.sizeOf(context).width);
+                    final duration = mobile ? Duration.zero : V7Motion.overlay(context);
+                    return CustomTransitionPage<void>(
+                      key: state.pageKey,
+                      opaque: mobile,
+                      barrierDismissible: !mobile,
+                      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+                      barrierColor: Colors.black54,
+                      transitionDuration: duration,
+                      reverseTransitionDuration: duration,
+                      transitionsBuilder: (_, animation, _, child) =>
+                          FadeTransition(opacity: animation, child: child),
+                      child: V7PostDetailScreen(
+                        key: ValueKey(state.pathParameters['postId']),
+                        postId: state.pathParameters['postId']!,
+                        inFeed: true,
+                        initialMediaIndex: int.tryParse(state.uri.queryParameters['media'] ?? '') ?? 0,
+                      ),
+                    );
+                  },
+                ),
+            ]),
+            _screen('/post/:postId', (_, state) => V7PostDetailScreen(
+              key: ValueKey(state.pathParameters['postId']),
+              postId: state.pathParameters['postId']!,
+              initialCommentId: state.uri.queryParameters['comment'],
+            )),
+            GoRoute(
+              path: '/compose',
+              onExit: (context, _) => confirmV7ComposerExit(context),
+              pageBuilder: (_, state) => NoTransitionPage<void>(
+                key: state.pageKey, child: const V7ComposeScreen(),
+              ),
             ),
-          ),
-          GoRoute(
-            path: '/place/:placeId',
-            builder: (context, state) => V7PlaceDetailScreen(
-              placeId: state.pathParameters['placeId'] ?? '',
-            ),
-          ),
-          GoRoute(
-            path: '/guide/:guideId',
-            builder: (context, state) => V7LivingGuideScreen(
-              guideId: state.pathParameters['guideId'] ?? '',
-            ),
-          ),
-          GoRoute(
-            path: '/trips',
-            builder: (context, state) => const V7TripsListScreen(),
-          ),
-          GoRoute(
-            path: '/trips/new',
-            builder: (context, state) => const V7CreateTripWizardScreen(),
-          ),
-          GoRoute(
-            path: '/trips/:tripId',
-            builder: (context, state) => V7TripDetailScreen(
-              tripId: state.pathParameters['tripId'] ?? '',
-            ),
-          ),
-          GoRoute(
-            path: '/trips/:tripId/planner',
-            builder: (context, state) => V7DayPlannerScreen(
-              tripId: state.pathParameters['tripId'] ?? '',
-            ),
-          ),
-          GoRoute(
-            path: '/publication/:pubId',
-            builder: (context, state) => V7PublicationScreen(
-              pubId: state.pathParameters['pubId'] ?? '',
-            ),
-          ),
-          GoRoute(
-            path: '/community',
-            builder: (context, state) => const V7CommunityScreen(),
-          ),
-          GoRoute(
-            path: '/post/:postId',
-            builder: (context, state) => V7PostDetailScreen(
-              postId: state.pathParameters['postId'] ?? '',
-            ),
-          ),
-          GoRoute(
-            path: '/compose',
-            builder: (context, state) => const V7ComposeScreen(),
-          ),
-          GoRoute(
-            path: '/saved',
-            builder: (context, state) => const V7SavedScreen(),
-          ),
-          GoRoute(
-            path: '/profile/:handle',
-            builder: (context, state) => V7ProfileScreen(
-              handle: state.pathParameters['handle'] ?? 'me',
-            ),
-          ),
-          GoRoute(
-            path: '/inbox',
-            builder: (context, state) => const V7InboxScreen(),
-          ),
-          GoRoute(
-            path: '/settings',
-            builder: (context, state) => const V7SettingsScreen(),
-          ),
-          GoRoute(
-            path: '/auth',
-            builder: (context, state) => const V7AuthScreen(),
-          ),
-          GoRoute(
-            path: '/ops',
-            builder: (context, state) => const V7OperationsScreen(),
-          ),
-          GoRoute(
-            path: '/gallery',
-            builder: (context, state) => const V7GalleryScreen(),
-          ),
+          ]),
+          StatefulShellBranch(routes: [
+            _screen('/saved', (_, _) => const V7SavedScreen()),
+          ]),
+          StatefulShellBranch(initialLocation: '/profile/me', routes: [
+            _screen('/profile/:handle', (_, state) => V7ProfileScreen(
+              key: ValueKey(state.pathParameters['handle']),
+              handle: state.pathParameters['handle']!,
+            )),
+            _screen('/inbox', (_, state) => V7InboxScreen(
+              conversationId: state.uri.queryParameters['conversation'],
+            )),
+            _screen('/settings', (_, _) => const V7SettingsScreen()),
+            _screen('/auth', (_, _) => const V7AuthScreen()),
+            _screen('/ops', (_, _) => const V7OperationsScreen()),
+            _screen('/gallery', (_, _) => const V7GalleryScreen()),
+          ]),
         ],
       ),
     ],
@@ -151,25 +190,62 @@ class _TripMateV7AppState extends ConsumerState<TripMateV7App> {
   @override
   void initState() {
     super.initState();
-    _router = createV7Router(initialLocation: widget.initialLocation);
+    if (kProfileMode && const bool.fromEnvironment('TRIPMATE_V71_PROFILE')) {
+      debugProfileBuildsEnabled = true;
+      debugProfileLayoutsEnabled = true;
+      debugProfilePaintsEnabled = true;
+    }
+    final live = ref.read(v7LiveProvider) != null;
+    _router = createV7Router(initialLocation: widget.initialLocation, live: live);
+    if (live) {
+      _router.routeInformationProvider.addListener(_syncRoute);
+      WidgetsBinding.instance.addPostFrameCallback((_) => _syncRoute());
+    }
+  }
+
+  void _syncRoute() {
+    if (!mounted) return;
+    final uri = _router.routeInformationProvider.value.uri;
+    unawaited(ref.read(v7StateProvider.notifier).openLiveRoute(uri.path));
   }
 
   @override
   void dispose() {
+    _router.routeInformationProvider.removeListener(_syncRoute);
     _router.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    final state = ref.watch(v7StateProvider);
+    ref.listen(v7StateProvider.select((state) => state.currentUserId), (_, _) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      TextInput.finishAutofillContext(shouldSave: false);
+    });
+    final (themeMode, reduceMotion) = ref.watch(v7StateProvider.select(
+      (state) => (state.themeMode, state.reducedMotion),
+    ));
     return MaterialApp.router(
       title: 'TripMate',
       debugShowCheckedModeBanner: false,
-      themeMode: state.themeMode,
+      themeMode: themeMode,
       theme: V7Theme.build(V7Colors.light),
       darkTheme: V7Theme.build(V7Colors.dark),
       routerConfig: _router,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final scaleForQa = const bool.fromEnvironment('TRIPMATE_V71_QA') &&
+            Uri.base.queryParameters['ui-text-scale'] == '2';
+        if (!reduceMotion && !scaleForQa) return child!;
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: scaleForQa ? const TextScaler.linear(2) : null,
+            disableAnimations: reduceMotion ? true : null,
+            accessibleNavigation: reduceMotion ? true : null,
+          ),
+          child: child!,
+        );
+      },
     );
   }
 }

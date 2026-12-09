@@ -107,9 +107,18 @@ flutter:
     - assets/b04/
     - assets/coastal/
     - assets/travel/
+    - assets/v71/
+    - assets/v71/fonts/NotoEmoji-OFL.txt
+    - assets/v71/fonts/NotoSansSymbols2-OFL.txt
     - assets/trips/singapore-cover.jpg
     - assets/fonts/Newsreader-OFL.txt
   fonts:
+    - family: Noto Emoji
+      fonts:
+        - asset: assets/v71/fonts/NotoEmoji-Regular.ttf
+    - family: Noto Sans Symbols 2
+      fonts:
+        - asset: assets/v71/fonts/NotoSansSymbols2-Regular.ttf
     - family: AfterglowSans
       fonts:
         - asset: assets/afterglow/type/AfterglowSans.ttf

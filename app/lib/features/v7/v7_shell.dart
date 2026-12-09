@@ -1,9 +1,13 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿import 'dart:async';
+
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'v7_components.dart';
+import 'v7_models.dart' show V7Place;
 import 'v7_overlays.dart';
+import 'v7_search_text.dart';
 import 'v7_state.dart';
 import 'v7_tokens.dart';
 
@@ -23,9 +27,40 @@ class V7Shell extends ConsumerStatefulWidget {
 
 class _V7ShellState extends ConsumerState<V7Shell> {
   final TextEditingController _searchCtrl = TextEditingController();
+  final _createAnchor = GlobalKey();
+  final _notificationsAnchor = GlobalKey();
+  final _accountAnchor = GlobalKey();
+  PageStorageBucket _pageStorage = PageStorageBucket();
+  late final _desktopTab = ValueNotifier(_desktopTabIndex(widget.location));
+  late final _desktopTopNav = ValueListenableBuilder<int>(
+    valueListenable: _desktopTab,
+    builder: (_, activeIndex, _) => Consumer(
+      builder: (context, ref, _) {
+        ref.watch(v7StateProvider.select((state) => (
+          state.currentUser,
+          state.isVietnamese,
+          state.unreadInboxCount,
+          state.unreadNotificationsCount,
+        )));
+        return _buildDesktopTopNav(
+          context,
+          ref.read(v7StateProvider),
+          MediaQuery.sizeOf(context).width,
+          activeIndex,
+        );
+      },
+    ),
+  );
+
+  @override
+  void didUpdateWidget(V7Shell oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _desktopTab.value = _desktopTabIndex(widget.location);
+  }
 
   @override
   void dispose() {
+    _desktopTab.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
@@ -44,7 +79,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
       return 3;
     }
     if (loc.startsWith('/saved')) return 4;
-    return 0; // Today
+    return loc.startsWith('/today') ? 0 : -1;
   }
 
   int _mobileTabIndex(String loc) {
@@ -68,11 +103,24 @@ class _V7ShellState extends ConsumerState<V7Shell> {
     return 0; // Community
   }
 
+  EdgeInsets? _utilityInsets(BuildContext context, GlobalKey anchor) {
+    final size = MediaQuery.sizeOf(context);
+    final box = anchor.currentContext?.findRenderObject();
+    if (v7UsesPhoneLayout(size.width) || box is! RenderBox || !box.hasSize) return null;
+    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero));
+    return EdgeInsets.fromLTRB(
+      12, bottomRight.dy + 8, (size.width - bottomRight.dx).clamp(12, size.width - 12), 12,
+    );
+  }
+
   void _openCreateMenu(BuildContext context) {
-    final c = context.v7;
+    final insets = _utilityInsets(context, _createAnchor);
     showDialog<void>(
       context: context,
+      barrierColor: insets == null ? null : Colors.transparent,
       builder: (ctx) => Dialog(
+        alignment: insets == null ? Alignment.center : Alignment.topRight,
+        insetPadding: insets,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(V7Radius.xl),
         ),
@@ -80,7 +128,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
           constraints: const BoxConstraints(maxWidth: 380),
           child: Padding(
             padding: const EdgeInsets.all(V7Space.lg),
-            child: Column(
+            child: SingleChildScrollView(child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -109,6 +157,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                   },
                 ),
                 const SizedBox(height: 8),
+                if (ref.read(v7LiveProvider) == null) ...[
                 _CreateActionTile(
                   icon: Icons.edit_note_rounded,
                   title: 'Viết bài chia sẻ',
@@ -135,16 +184,13 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                   subtitle: 'Đọc, đề xuất chỉnh sửa hoặc sao chép lịch trình',
                   onTap: () {
                     Navigator.of(ctx).pop();
-                    context.go('/guide/gd_dalat_3n2d');
+                    final guide = ref.read(v7StateProvider).discoverableGuides.firstOrNull;
+                    context.go(guide == null ? '/explore' : '/guide/${guide.id}');
                   },
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  'Chỉ hiển thị các loại nội dung được hỗ trợ thật trong bản prototype cục bộ.',
-                  style: TextStyle(fontSize: 11.5, color: c.inkMuted),
-                ),
+                ],
               ],
-            ),
+            )),
           ),
         ),
       ),
@@ -152,12 +198,16 @@ class _V7ShellState extends ConsumerState<V7Shell> {
   }
 
   void _openNotificationsDialog(BuildContext context) {
+    final insets = _utilityInsets(context, _notificationsAnchor);
     showDialog<void>(
       context: context,
+      barrierColor: insets == null ? null : Colors.transparent,
       builder: (ctx) => Consumer(
         builder: (ctx, ref, _) {
           final state = ref.watch(v7StateProvider);
           return Dialog(
+            alignment: insets == null ? Alignment.center : Alignment.topRight,
+            insetPadding: insets,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(V7Radius.xl),
             ),
@@ -165,7 +215,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
               constraints: const BoxConstraints(maxWidth: 420),
               child: Padding(
                 padding: const EdgeInsets.all(V7Space.lg),
-                child: Column(
+                child: SingleChildScrollView(child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -182,6 +232,11 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                                 .markAllNotificationsRead(),
                             child: const Text('Đánh dấu đã đọc'),
                           ),
+                        IconButton(
+                          tooltip: 'Đóng thông báo',
+                          onPressed: () => Navigator.of(ctx).pop(),
+                          icon: const Icon(Icons.close_rounded),
+                        ),
                       ],
                     ),
                     const SizedBox(height: 8),
@@ -191,14 +246,19 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                         child: Text(
                             'Đăng nhập để xem thông báo chuyến đi và tương tác cộng đồng.'),
                       )
+                    else if (state.visibleNotifications.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Text('Bạn chưa có thông báo.'),
+                      )
                     else
-                      ...state.notifications.map((n) => ListTile(
+                      ...state.visibleNotifications.map((n) => ListTile(
                             contentPadding:
                                 const EdgeInsets.symmetric(horizontal: 4),
-                            leading: V7Avatar(
-                              assetPath: n.actorAvatar,
+                            leading: V7Avatar.user(
+                              n.actorId == null ? null : state.userById(n.actorId!),
+                              fallbackAsset: n.actorAvatar,
                               fallbackInitial: n.actorName,
-                              size: 38,
                             ),
                             title: Text.rich(
                               TextSpan(
@@ -226,12 +286,13 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                                     ),
                                   ),
                             onTap: () {
+                              ref.read(v7StateProvider.notifier).markNotificationRead(n.id);
                               Navigator.of(ctx).pop();
                               context.go(n.targetRoute);
                             },
                           )),
                   ],
-                ),
+                )),
               ),
             ),
           );
@@ -242,9 +303,13 @@ class _V7ShellState extends ConsumerState<V7Shell> {
 
   void _openAccountMenu(BuildContext context) {
     final state = ref.read(v7StateProvider);
+    final insets = _utilityInsets(context, _accountAnchor);
     showDialog<void>(
       context: context,
+      barrierColor: insets == null ? null : Colors.transparent,
       builder: (ctx) => Dialog(
+        alignment: insets == null ? Alignment.center : Alignment.topRight,
+        insetPadding: insets,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(V7Radius.xl),
         ),
@@ -259,9 +324,9 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                 children: [
                   Row(
                     children: [
-                      V7Avatar(
-                        assetPath: state.currentUser?.avatarAsset ?? '',
-                        fallbackInitial: state.currentUser?.displayName ?? 'G',
+                      V7Avatar.user(
+                        state.currentUser,
+                        fallbackInitial: 'G',
                         size: 42,
                       ),
                       const SizedBox(width: 12),
@@ -283,6 +348,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                         ),
                       ),
                       IconButton(
+                        tooltip: 'Đóng menu tài khoản',
                         onPressed: () => Navigator.of(ctx).pop(),
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -324,6 +390,27 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                       context.go('/settings');
                     },
                   ),
+                  if (ref.read(v7LiveProvider) != null) ...[
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.refresh_rounded),
+                      title: const Text('Đồng bộ dữ liệu'),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        unawaited(ref.read(v7StateProvider.notifier).refreshLive());
+                      },
+                    ),
+                    ListTile(
+                      dense: true,
+                      leading: const Icon(Icons.logout_rounded),
+                      title: const Text('Đăng xuất'),
+                      onTap: () {
+                        Navigator.of(ctx).pop();
+                        final signOut = ref.read(v7SignOutProvider);
+                        if (signOut != null) unawaited(signOut());
+                      },
+                    ),
+                  ] else ...[
                   ListTile(
                     dense: true,
                     leading: const Icon(Icons.palette_outlined),
@@ -354,6 +441,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                       context.go('/auth');
                     },
                   ),
+                  if (const bool.fromEnvironment('TRIPMATE_V71_QA')) ...[
                   const Divider(height: 20),
                   Text(
                     'Chuyển tài khoản kiểm thử quyền (BR-03)',
@@ -428,6 +516,8 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                       ),
                     ],
                   ),
+                  ],
+                  ],
                 ],
               ),
             ),
@@ -439,17 +529,23 @@ class _V7ShellState extends ConsumerState<V7Shell> {
 
   void _openQuickSearchPopover(BuildContext context) {
     final ctrl = TextEditingController(text: _searchCtrl.text);
+    final placeTerms = Expando<List<String>>();
     showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) {
           final state = ref.read(v7StateProvider);
-          final q = ctrl.text.trim().toLowerCase();
+          final q = normalizeV7Search(ctrl.text);
+          bool matches(V7Place place) {
+            final terms = placeTerms[place] ??= [
+              normalizeV7Search(place.name),
+              normalizeV7Search(place.region),
+              normalizeV7Search(place.country),
+            ];
+            return terms.any((term) => term.contains(q));
+          }
           final matchedPlaces = state.places
-              .where((p) =>
-                  q.isEmpty ||
-                  p.name.toLowerCase().contains(q) ||
-                  p.region.toLowerCase().contains(q))
+              .where((place) => q.isEmpty || matches(place))
               .take(4)
               .toList();
 
@@ -466,6 +562,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     TextField(
+                      autofillHints: null,
                       controller: ctrl,
                       autofocus: true,
                       decoration: InputDecoration(
@@ -494,6 +591,8 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                     Text('Gợi ý nhanh',
                         style: Theme.of(ctx).textTheme.labelSmall),
                     const SizedBox(height: 6),
+                    if (matchedPlaces.isEmpty)
+                      const Text('Chưa có địa điểm phù hợp.'),
                     ...matchedPlaces.map((p) => ListTile(
                           dense: true,
                           contentPadding: EdgeInsets.zero,
@@ -539,39 +638,85 @@ class _V7ShellState extends ConsumerState<V7Shell> {
   @override
   Widget build(BuildContext context) {
     final c = context.v7;
-    final state = ref.watch(v7StateProvider);
+    ref.watch(v7StateProvider.select((s) => (
+      s.currentUser,
+      s.isVietnamese,
+      s.unreadInboxCount,
+      s.unreadNotificationsCount,
+      s.simulateOffline,
+      s.simulateMutationError,
+    )));
+    ref.listen(v7StateProvider.select((s) => s.currentUserId), (_, _) {
+      _searchCtrl.clear();
+      setState(() => _pageStorage = PageStorageBucket());
+    });
+    final state = ref.read(v7StateProvider);
     final width = MediaQuery.sizeOf(context).width;
-    final layout = v7LayoutForWidth(width);
+    final phone = v7UsesPhoneLayout(width);
 
-    ref.listen<String?>(
-      v7StateProvider.select((s) => s.toastMessage),
-      (prev, next) {
-        if (next != null && next.isNotEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
+    ref.listen(
+      v7StateProvider.select((s) => (s.currentUserId, s.toastMessage)),
+      (previous, next) {
+        final (userId, message) = next;
+        final messenger = ScaffoldMessenger.of(context);
+        if (previous?.$1 != userId) {
+          messenger.clearSnackBars();
+          messenger.removeCurrentSnackBar();
+        }
+        if (message != null && message.isNotEmpty) {
+          messenger.showSnackBar(
             SnackBar(
-              content: Text(next),
+              content: Text(message),
               behavior: SnackBarBehavior.floating,
               duration: const Duration(seconds: 3),
             ),
           );
-          Future.microtask(
-              () => ref.read(v7StateProvider.notifier).clearToast());
+          Future.microtask(() {
+            if (!mounted) return;
+            final state = ref.read(v7StateProvider);
+            if (state.currentUserId == userId && state.toastMessage == message) {
+              ref.read(v7StateProvider.notifier).clearToast();
+            }
+          });
         }
       },
+    );
+
+    final feedPostOpen = widget.location.startsWith('/community/post/');
+    final immersive = phone &&
+        (widget.location.startsWith('/post/') ||
+            feedPostOpen ||
+            widget.location.startsWith('/inbox') ||
+            widget.location.startsWith('/compose'));
+
+    Widget behindPost(Widget child) => Stack(
+      children: [
+        ExcludeFocus(
+          excluding: feedPostOpen,
+          child: ExcludeSemantics(excluding: feedPostOpen, child: child),
+        ),
+        if (feedPostOpen)
+          Positioned.fill(
+            child: GestureDetector(
+              excludeFromSemantics: true,
+              onTap: () => context.pop(),
+              child: const ColoredBox(color: Colors.black54),
+            ),
+          ),
+      ],
     );
 
     return Scaffold(
       backgroundColor: c.canvas,
       body: Column(
         children: [
-          if (layout == V7LayoutClass.desktop)
-            _buildDesktopTopNav(context, state, width)
-          else if (layout == V7LayoutClass.tablet)
-            _buildTabletTopNav(context, state)
-          else
-            _buildMobileTopBar(context, state),
+          if (!immersive)
+            if (phone)
+              _buildMobileTopBar(context, state)
+            else
+              behindPost(_desktopTopNav),
           if (state.simulateOffline || state.simulateMutationError)
-            Container(
+            behindPost(Container(
               width: double.infinity,
               color: state.simulateOffline ? c.warningSoft : c.dangerSoft,
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -612,11 +757,25 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                   ),
                 ],
               ),
+            )),
+          Expanded(
+            key: const ValueKey('tripmate-route-content'),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: phone ? v7PhoneContentWidth : double.infinity,
+                ),
+                child: SizedBox.expand(
+                  child: ClipRect(
+                    child: PageStorage(bucket: _pageStorage, child: widget.child),
+                  ),
+                ),
+              ),
             ),
-          Expanded(child: widget.child),
+          ),
         ],
       ),
-      bottomNavigationBar: layout == V7LayoutClass.mobile
+      bottomNavigationBar: phone && !immersive
           ? _buildMobileBottomNav(context, state)
           : null,
     );
@@ -625,9 +784,8 @@ class _V7ShellState extends ConsumerState<V7Shell> {
   /// Desktop Top Navigation strictly matching 00-today-approved-direction.png:
   /// Logo | Today | Explore | Trips | Community | Saved | Search | + | Inbox | Bell | Avatar
   Widget _buildDesktopTopNav(
-      BuildContext context, V7AppState state, double width) {
+      BuildContext context, V7AppState state, double width, int activeIdx) {
     final c = context.v7;
-    final activeIdx = _desktopTabIndex(widget.location);
     final compactSearch = width < 1180;
     final isVi = state.isVietnamese;
 
@@ -663,7 +821,6 @@ class _V7ShellState extends ConsumerState<V7Shell> {
               SizedBox(width: width < 1180 ? 10 : 20),
               // Primary horizontal navigation tabs
               Flexible(
-                flex: 3,
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -684,44 +841,36 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                 ),
               ),
               const SizedBox(width: 12),
-              // Search pill
-              Flexible(
-                flex: 2,
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: compactSearch ? 180 : 250,
-                    minWidth: 110,
-                  ),
-                  child: SizedBox(
-                    height: 40,
-                    child: InkWell(
-                      onTap: () => _openQuickSearchPopover(context),
+              // Reserve search space so the tab row can use all remaining width.
+              SizedBox(
+                width: compactSearch ? 180 : 250,
+                height: 40,
+                child: InkWell(
+                  onTap: () => _openQuickSearchPopover(context),
+                  borderRadius: BorderRadius.circular(V7Radius.pill),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    decoration: BoxDecoration(
+                      color: c.surfaceSubtle,
                       borderRadius: BorderRadius.circular(V7Radius.pill),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        decoration: BoxDecoration(
-                          color: c.surfaceSubtle,
-                          borderRadius: BorderRadius.circular(V7Radius.pill),
-                          border: Border.all(color: c.border),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(Icons.search_rounded,
+                            size: 18, color: c.inkSecondary),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            v7T(isVi, 'Tìm địa điểm, chuyến đi, cẩm nang...',
+                                'Search places, trips, guides...'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style:
+                                TextStyle(fontSize: 13, color: c.inkMuted),
+                          ),
                         ),
-                        child: Row(
-                          children: [
-                            Icon(Icons.search_rounded,
-                                size: 18, color: c.inkSecondary),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                v7T(isVi, 'Tìm địa điểm, chuyến đi, cẩm nang...',
-                                    'Search places, trips, guides...'),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style:
-                                    TextStyle(fontSize: 13, color: c.inkMuted),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                      ],
                     ),
                   ),
                 ),
@@ -729,6 +878,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
               const SizedBox(width: 10),
               // Create (+) button
               Tooltip(
+                key: _createAnchor,
                 message: 'Tạo mới',
                 child: InkWell(
                   onTap: () => _openCreateMenu(context),
@@ -755,6 +905,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
               ),
               // Notifications bell
               _BadgeIconButton(
+                key: _notificationsAnchor,
                 tooltip: 'Thông báo',
                 icon: Icons.notifications_none_rounded,
                 badgeCount: state.unreadNotificationsCount,
@@ -763,16 +914,22 @@ class _V7ShellState extends ConsumerState<V7Shell> {
               const SizedBox(width: 6),
               // Account Avatar
               Tooltip(
+                key: _accountAnchor,
                 message: state.currentUser != null
                     ? '${state.currentUser!.displayName} (@${state.currentUser!.handle})'
                     : 'Khách (Guest)',
                 child: InkWell(
                   onTap: () => _openAccountMenu(context),
                   borderRadius: BorderRadius.circular(999),
-                  child: V7Avatar(
-                    assetPath: state.currentUser?.avatarAsset ?? '',
-                    fallbackInitial: state.currentUser?.displayName ?? 'G',
-                    size: 36,
+                  child: Semantics(
+                    label: 'Tài khoản @${state.currentUser?.handle ?? 'guest'}',
+                    button: true,
+                    excludeSemantics: true,
+                    child: V7Avatar.user(
+                      state.currentUser,
+                      fallbackInitial: 'G',
+                      size: 36,
+                    ),
                   ),
                 ),
               ),
@@ -783,123 +940,78 @@ class _V7ShellState extends ConsumerState<V7Shell> {
     );
   }
 
-  Widget _buildTabletTopNav(BuildContext context, V7AppState state) {
-    final c = context.v7;
-    final activeIdx = _desktopTabIndex(widget.location);
-    final tabs = [
-      (Icons.home_rounded, 'Today', '/today'),
-      (Icons.explore_rounded, 'Explore', '/explore'),
-      (Icons.luggage_rounded, 'Trips', '/trips'),
-      (Icons.people_rounded, 'Community', '/community'),
-      (Icons.bookmark_rounded, 'Saved', '/saved'),
-    ];
-    return Container(
-      height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(bottom: BorderSide(color: c.border)),
-      ),
-      child: Row(
-        children: [
-          InkWell(
-            onTap: () => context.go('/today'),
-            child: const V7BrandMark(compact: true),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: [
-                  for (var i = 0; i < tabs.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 4),
-                      child: _TopNavPill(
-                        icon: tabs[i].$1,
-                        label: tabs[i].$2,
-                        active: activeIdx == i,
-                        onTap: () => context.go(tabs[i].$3),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          IconButton(
-            tooltip: 'Tìm kiếm',
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () => _openQuickSearchPopover(context),
-          ),
-          IconButton(
-            tooltip: 'Tạo mới',
-            icon: Icon(Icons.add_circle_rounded, color: c.accent),
-            onPressed: () => _openCreateMenu(context),
-          ),
-          _BadgeIconButton(
-            tooltip: 'Thông báo',
-            icon: Icons.notifications_none_rounded,
-            badgeCount: state.unreadNotificationsCount,
-            onTap: () => _openNotificationsDialog(context),
-          ),
-          InkWell(
-            onTap: () => _openAccountMenu(context),
-            child: V7Avatar(
-              assetPath: state.currentUser?.avatarAsset ?? '',
-              fallbackInitial: state.currentUser?.displayName ?? 'G',
-              size: 32,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildMobileTopBar(BuildContext context, V7AppState state) {
     final c = context.v7;
+    final isFeed = widget.location.startsWith('/community');
+    final compactBrand = MediaQuery.textScalerOf(context).scale(19) > 28;
     return SafeArea(
       bottom: false,
-      child: Container(
-        height: 56,
-        padding: const EdgeInsets.symmetric(horizontal: 10),
+      child: DecoratedBox(
         decoration: BoxDecoration(
           color: c.surface,
           border: Border(bottom: BorderSide(color: c.border)),
         ),
-        child: Row(
-          children: [
-            Flexible(
-              child: InkWell(
-                onTap: () => context.go('/today'),
-                child: const V7BrandMark(),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: v7PhoneContentWidth),
+            child: SizedBox(
+              height: 56,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Tài khoản @${state.currentUser?.handle ?? 'guest'}',
+                      onPressed: () => _openAccountMenu(context),
+                      icon: V7Avatar.user(state.currentUser, fallbackInitial: 'G', size: 30),
+                    ),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: isFeed && !compactBrand
+                            ? Text('TripMate',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                  color: c.accentInk,
+                                  fontWeight: FontWeight.w800,
+                                ))
+                            : IconButton(
+                                tooltip: 'Today',
+                                onPressed: () => context.go('/today'),
+                                icon: const V7BrandMark(compact: true),
+                              ),
+                      ),
+                    ),
+                    if (!isFeed)
+                      IconButton(
+                        tooltip: 'Tìm kiếm',
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.search_rounded),
+                        onPressed: () => _openQuickSearchPopover(context),
+                      ),
+                    IconButton(
+                      tooltip: 'Tạo mới',
+                      icon: Icon(Icons.add_box_rounded, color: c.accent),
+                      onPressed: () => _openCreateMenu(context),
+                    ),
+                    _BadgeIconButton(
+                      tooltip: 'Thông báo',
+                      icon: Icons.notifications_none_rounded,
+                      badgeCount: state.unreadNotificationsCount,
+                      onTap: () => _openNotificationsDialog(context),
+                    ),
+                    _BadgeIconButton(
+                      tooltip: 'Tin nhắn',
+                      icon: Icons.send_outlined,
+                      badgeCount: state.unreadInboxCount,
+                      onTap: () => context.go('/inbox'),
+                    ),
+                  ],
+                ),
               ),
             ),
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: 'Tìm kiếm',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.search_rounded),
-              onPressed: () => _openQuickSearchPopover(context),
-            ),
-            IconButton(
-              tooltip: 'Tạo mới',
-              visualDensity: VisualDensity.compact,
-              icon: Icon(Icons.add_box_outlined, color: c.accent),
-              onPressed: () => _openCreateMenu(context),
-            ),
-            _BadgeIconButton(
-              tooltip: 'Thông báo',
-              icon: Icons.notifications_none_rounded,
-              badgeCount: state.unreadNotificationsCount,
-              onTap: () => _openNotificationsDialog(context),
-            ),
-            _BadgeIconButton(
-              tooltip: 'Tin nhắn',
-              icon: Icons.send_outlined,
-              badgeCount: state.unreadInboxCount,
-              onTap: () => context.go('/inbox'),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -910,11 +1022,17 @@ class _V7ShellState extends ConsumerState<V7Shell> {
   Widget _buildMobileBottomNav(BuildContext context, V7AppState state) {
     final c = context.v7;
     final idx = _mobileTabIndex(widget.location);
-    return NavigationBar(
+    return ColoredBox(
+      color: c.surface,
+      child: Align(
+        heightFactor: 1,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: v7PhoneContentWidth),
+          child: NavigationBar(
       selectedIndex: idx,
       backgroundColor: c.surface,
       indicatorColor: c.accentSoft,
-      height: 64,
+      height: 64 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 36) * 2,
       onDestinationSelected: (i) {
         switch (i) {
           case 0:
@@ -962,6 +1080,9 @@ class _V7ShellState extends ConsumerState<V7Shell> {
           label: 'Hồ sơ',
         ),
       ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -1003,7 +1124,7 @@ class _TopNavPill extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                   color: active ? c.accentInk : c.inkPrimary,
                 ),
               ),
@@ -1017,6 +1138,7 @@ class _TopNavPill extends StatelessWidget {
 
 class _BadgeIconButton extends StatelessWidget {
   const _BadgeIconButton({
+    super.key,
     required this.tooltip,
     required this.icon,
     required this.badgeCount,
@@ -1031,12 +1153,11 @@ class _BadgeIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = context.v7;
-    return Tooltip(
-      message: tooltip,
-      child: Stack(
+    return Stack(
         clipBehavior: Clip.none,
         children: [
           IconButton(
+            tooltip: tooltip,
             visualDensity: VisualDensity.compact,
             onPressed: onTap,
             icon: Icon(icon, color: c.inkPrimary, size: 22),
@@ -1045,7 +1166,7 @@ class _BadgeIconButton extends StatelessWidget {
             Positioned(
               right: 6,
               top: 6,
-              child: Container(
+              child: ExcludeSemantics(child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
                   color: c.accent,
@@ -1059,10 +1180,9 @@ class _BadgeIconButton extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-              ),
+              )),
             ),
         ],
-      ),
     );
   }
 }

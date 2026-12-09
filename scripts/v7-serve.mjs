@@ -4,6 +4,10 @@ import path from 'node:path';
 
 const root = path.resolve(process.argv[2] || 'app/build/web_v7');
 const port = Number(process.argv[3] || 4177);
+const cacheControl = process.env.TRIPMATE_SERVE_CACHE === 'benchmark'
+  ? 'public, max-age=600'
+  : 'no-cache';
+const isolateWasm = fs.existsSync(path.join(root, 'main.dart.wasm'));
 
 const mimeTypes = {
   '.html': 'text/html; charset=utf-8',
@@ -42,7 +46,11 @@ const server = http.createServer((req, res) => {
   const ext = path.extname(filePath).toLowerCase();
   res.writeHead(200, {
     'Content-Type': mimeTypes[ext] || 'application/octet-stream',
-    'Cache-Control': 'no-cache',
+    'Cache-Control': cacheControl,
+    ...(isolateWasm ? {
+      'Cross-Origin-Opener-Policy': 'same-origin',
+      'Cross-Origin-Embedder-Policy': 'require-corp',
+    } : {}),
   });
   fs.createReadStream(filePath).pipe(res);
 });

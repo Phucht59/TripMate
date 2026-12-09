@@ -376,12 +376,12 @@ class FirestoreDiscovery
         pointer.metadata.hasPendingWrites ||
         data == null ||
         data['schema'] != 1 ||
-        (data['synthetic'] != true &&
-            !(fixture &&
-                data['synthetic'] == false &&
-                data['edition'] == 'singapore-reviewed' &&
-                RegExp(r'^b11-[0-9a-f]{24}$')
-                    .hasMatch('${data['releaseId']}')))) {
+        !(fixture
+            ? data['synthetic'] == true ||
+                (data['synthetic'] == false &&
+                    data['edition'] == 'singapore-reviewed' &&
+                    RegExp(r'^b11-[0-9a-f]{24}$').hasMatch('${data['releaseId']}'))
+            : data['synthetic'] == false)) {
       throw StateError('Catalog unavailable');
     }
     return data['releaseId'] as String;
@@ -405,6 +405,10 @@ class FirestoreDiscovery
   @override
   Future<Catalog> catalog() async {
     final pointer = await _pointer();
+    if (!fixture && !pointer.exists &&
+        !pointer.metadata.isFromCache && !pointer.metadata.hasPendingWrites) {
+      return const Catalog([], [], []);
+    }
     final release = _release(pointer);
     final digest = pointer.data()?['digest'];
     final cached = _catalogCache;
@@ -1183,7 +1187,7 @@ class FirestoreDiscovery
     ProfileImages? previousImages,
     ProfileImages? nextImages,
   }) {
-    if (!fixture || profileId.isEmpty) {
+    if (profileId.isEmpty || (!fixture && (previousImages != null || nextImages != null))) {
       throw StateError('Profile edits unavailable');
     }
     final target = db.doc('profiles/$profileId');

@@ -2,6 +2,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'v7_account_data.dart';
 import 'v7_components.dart';
 import 'v7_fixtures.dart';
 import 'v7_models.dart';
@@ -184,7 +185,29 @@ class V7SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(v7StateProvider);
-    final c = context.v7;
+    final live = ref.watch(v7LiveProvider);
+    final stackChoices = MediaQuery.sizeOf(context).width < 600 ||
+        MediaQuery.textScalerOf(context).scale(16) > 24;
+
+    Widget choice({required String label, required Widget control, String? caption}) {
+      if (!stackChoices) {
+        return ListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(label),
+          subtitle: caption == null ? null : Text(caption),
+          trailing: control,
+        );
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: Theme.of(context).textTheme.titleSmall),
+          if (caption != null) Text(caption),
+          const SizedBox(height: 8),
+          control,
+        ],
+      );
+    }
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -204,12 +227,10 @@ class V7SettingsScreen extends ConsumerWidget {
                     Text('Giao diện & Ngôn ngữ',
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 12),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Chế độ màu (Light / Dark)'),
-                      subtitle: const Text(
-                          'Màu trung tính ấm ở Light Mode và xám tối chuẩn AA ở Dark Mode'),
-                      trailing: SegmentedButton<ThemeMode>(
+                    choice(
+                      label: 'Chế độ màu (Light / Dark)',
+                      caption: 'Chọn bảng màu sáng hoặc tối.',
+                      control: SegmentedButton<ThemeMode>(
                         segments: const [
                           ButtonSegment(
                               value: ThemeMode.light, label: Text('Sáng')),
@@ -227,10 +248,10 @@ class V7SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     const Divider(),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Ngôn ngữ hiển thị (VI / EN)'),
-                      trailing: SegmentedButton<bool>(
+                    choice(
+                      label: 'Ngôn ngữ hiển thị (VI / EN)',
+                      control: SegmentedButton<bool>(
+                        direction: stackChoices ? Axis.vertical : Axis.horizontal,
                         segments: const [
                           ButtonSegment(value: true, label: Text('Tiếng Việt')),
                           ButtonSegment(value: false, label: Text('English')),
@@ -256,6 +277,7 @@ class V7SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 16),
+              if (live == null && const bool.fromEnvironment('TRIPMATE_V71_QA'))
               V7SurfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -277,11 +299,28 @@ class V7SettingsScreen extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       title: const Text('Mô phỏng lỗi gửi (Retry test)'),
                       subtitle: const Text(
-                          'Bình luận và tin nhắn mới sẽ báo lỗi kèm nút Thử lại (BR-14)'),
+                          'Bình luận, tin nhắn và lưu bộ sưu tập sẽ báo lỗi kèm nút Thử lại (BR-14)'),
                       value: state.simulateMutationError,
                       onChanged: (v) => ref
                           .read(v7StateProvider.notifier)
                           .setSimulateMutationError(v),
+                    ),
+                    choice(
+                      label: 'Tài khoản thử nghiệm',
+                      caption: 'Đổi vai trò để kiểm tra quyền và dữ liệu riêng.',
+                      control: DropdownButton<String>(
+                        value: state.currentUserId ?? '',
+                        isExpanded: stackChoices,
+                        items: [
+                          const DropdownMenuItem(value: '', child: Text('Khách')),
+                          for (final user in state.users)
+                            DropdownMenuItem(value: user.id, child: Text('@${user.handle}')),
+                        ],
+                        onChanged: (id) {
+                          if (id == null) return;
+                          ref.read(v7StateProvider.notifier).switchAccount(id.isEmpty ? null : id);
+                        },
+                      ),
                     ),
                   ],
                 ),
@@ -294,37 +333,10 @@ class V7SettingsScreen extends ConsumerWidget {
                     Text('Dữ liệu & Tài khoản',
                         style: Theme.of(context).textTheme.titleMedium),
                     const SizedBox(height: 10),
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        OutlinedButton.icon(
-                          icon: const Icon(Icons.download_outlined),
-                          label: const Text('Xuất dữ liệu cá nhân (JSON)'),
-                          onPressed: () =>
-                              ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                                content: Text(
-                                    'Đã tạo bản xem trước xuất dữ liệu cục bộ (không ghi cloud).')),
-                          ),
-                        ),
-                        OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                              foregroundColor: c.danger),
-                          icon: const Icon(Icons.delete_forever_outlined),
-                          label: const Text('Yêu cầu xoá tài khoản'),
-                          onPressed: () async {
-                            await showV7ConfirmDialog(
-                              context,
-                              title: 'Yêu cầu xoá tài khoản?',
-                              message:
-                                  'Đây là luồng xác nhận mẫu trong bản prototype cục bộ — dữ liệu gốc không bị xoá trên server.',
-                              confirmLabel: 'Xác nhận (Mô phỏng)',
-                            );
-                          },
-                        ),
-                      ],
-                    ),
+                    if (live != null)
+                      V7AccountData(repository: live, vi: state.isVietnamese)
+                    else
+                      const V7LocalAccountData(),
                   ],
                 ),
               ),
@@ -343,20 +355,16 @@ class V7OperationsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final state = ref.watch(v7StateProvider);
-    final c = context.v7;
 
     if (state.currentUser?.isModerator != true) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: V7EmptyStateCard(
+          child: const V7EmptyStateCard(
             icon: Icons.admin_panel_settings_outlined,
             title: 'Khu vực giới hạn quyền Điều phối (Moderator)',
             description:
                 'Chỉ tài khoản có vai trò Moderator mới truy cập được hàng đợi kiểm duyệt, gỡ nội dung và khiếu nại (BR-17).',
-            actionLabel: 'Chuyển sang tài khoản Moderator (Demo)',
-            onAction: () =>
-                ref.read(v7StateProvider.notifier).switchAccount('u_mod'),
           ),
         ),
       );
@@ -368,83 +376,131 @@ class V7OperationsScreen extends ConsumerWidget {
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text('Operations & Moderation Queue',
                   style: Theme.of(context).textTheme.headlineMedium),
               const SizedBox(height: 6),
               Text(
-                'Quản lý báo cáo vi phạm, gỡ bài viết (takedown), khiếu nại và hiệu chỉnh danh mục địa điểm.',
+                'Xử lý báo cáo bài viết, bình luận, khiếu nại và hiệu chỉnh danh mục địa điểm.',
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
-              ...state.moderationItems.map((item) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: V7SurfaceCard(
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Wrap(
-                                  spacing: 8,
-                                  children: [
-                                    V7PillBadge(
-                                      label: item.kind.toUpperCase(),
-                                      backgroundColor: c.accentSoft,
-                                      textColor: c.accentInk,
-                                    ),
-                                    V7PillBadge(
-                                      label: item.status.name.toUpperCase(),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 8),
-                                Text(item.targetTitle,
-                                    style:
-                                        Theme.of(context).textTheme.titleMedium),
-                                Text(
-                                    'Lý do: ${item.reason} · Báo cáo bởi @${item.reporterHandle}',
-                                    style:
-                                        Theme.of(context).textTheme.bodyMedium),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Wrap(
-                            spacing: 8,
-                            children: [
-                              OutlinedButton(
-                                onPressed: () => ref
-                                    .read(v7StateProvider.notifier)
-                                    .resolveModeration(
-                                      item.id,
-                                      V7ModerationStatus.resolved,
-                                    ),
-                                child: const Text('Đánh dấu đã xử lý'),
-                              ),
-                              if (item.kind == 'post_report')
-                                FilledButton(
-                                  style: FilledButton.styleFrom(
-                                      backgroundColor: c.danger),
-                                  onPressed: () => ref
-                                      .read(v7StateProvider.notifier)
-                                      .resolveModeration(
-                                        item.id,
-                                        V7ModerationStatus.takedownApplied,
-                                      ),
-                                  child: const Text('Gỡ bài (Takedown)'),
-                                ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  )),
+              for (final item in state.moderationItems)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _ModerationCard(item: item, place: state.placeById(item.targetId)),
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _ModerationCard extends ConsumerWidget {
+  const _ModerationCard({required this.item, required this.place});
+
+  final V7ModerationItem item;
+  final V7Place? place;
+
+  Future<void> _decide(BuildContext context, WidgetRef ref, V7ModerationStatus status) async {
+    if (status == V7ModerationStatus.approved) {
+      final appeal = item.kind == 'appeal';
+      final confirmed = await showV7ConfirmDialog(
+        context,
+        title: appeal ? 'Chấp nhận khiếu nại?' : 'Duyệt hiệu chỉnh?',
+        message: appeal
+            ? 'Khôi phục bài viết với quyền xem ban đầu.'
+            : 'Áp dụng các trường đề xuất vào thông tin địa điểm.',
+        confirmLabel: appeal ? 'Khôi phục bài viết' : 'Áp dụng hiệu chỉnh',
+        isDestructive: false,
+      );
+      if (!confirmed || !context.mounted) return;
+    }
+    if (!ref.read(v7StateProvider.notifier).resolveModeration(item.id, status)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Chưa thể lưu quyết định. Hãy thử lại.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = context.v7;
+    final appeal = item.kind == 'appeal';
+    final correction = item.correction;
+    final status = switch (item.status) {
+      V7ModerationStatus.open => 'Chờ xử lý',
+      V7ModerationStatus.takedownApplied => 'Đã gỡ nội dung',
+      V7ModerationStatus.appealPending => 'Chờ xét khiếu nại',
+      V7ModerationStatus.resolved => 'Đã xử lý',
+      V7ModerationStatus.approved => 'Đã chấp nhận',
+      V7ModerationStatus.rejected => 'Đã từ chối',
+    };
+    return V7SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              V7PillBadge(
+                label: switch (item.kind) {
+                  'appeal' => 'Khiếu nại',
+                  'catalog_correction' => 'Hiệu chỉnh địa điểm',
+                  'comment_report' => 'Báo cáo bình luận',
+                  _ => 'Báo cáo bài viết',
+                },
+                backgroundColor: c.accentSoft,
+                textColor: c.accentInk,
+              ),
+              V7PillBadge(label: status),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(item.targetTitle, style: Theme.of(context).textTheme.titleMedium),
+          Text('Lý do: ${item.reason} · @${item.reporterHandle}'),
+          if (correction != null) ...[
+            const SizedBox(height: 8),
+            if (correction.openingHours case final hours?)
+              Text('Giờ mở cửa đề xuất: $hours'),
+            if (correction.priceHint case final price?)
+              Text('Chi phí đề xuất: $price'),
+            if (item.isPending && place != null && correction.openingHours != null)
+              Text('Giờ mở cửa hiện tại: ${place!.openingHours.isEmpty ? 'Chưa có thông tin' : place!.openingHours}'),
+            if (item.isPending && place != null && correction.priceHint != null)
+              Text('Chi phí hiện tại: ${place!.priceHint}'),
+          ],
+          if (item.isPending) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                OutlinedButton(
+                  onPressed: () => _decide(context, ref, item.isContentReport
+                      ? V7ModerationStatus.resolved : V7ModerationStatus.rejected),
+                  child: Text(item.isContentReport ? 'Đánh dấu đã xử lý'
+                      : appeal ? 'Từ chối khiếu nại' : 'Từ chối hiệu chỉnh'),
+                ),
+                if (item.isContentReport)
+                  FilledButton(
+                    style: FilledButton.styleFrom(backgroundColor: c.danger),
+                    onPressed: () => _decide(context, ref, V7ModerationStatus.takedownApplied),
+                    child: Text(item.kind == 'comment_report' ? 'Gỡ bình luận' : 'Gỡ bài (Takedown)'),
+                  )
+                else
+                  FilledButton(
+                    onPressed: () => _decide(context, ref, V7ModerationStatus.approved),
+                    child: Text(appeal ? 'Chấp nhận khiếu nại' : 'Duyệt hiệu chỉnh'),
+                  ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }

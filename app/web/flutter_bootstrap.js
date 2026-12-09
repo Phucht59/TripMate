@@ -26,6 +26,15 @@ async function startTripMate() {
   window.firebase_core = core;
   window.firebase_auth = {
     ...auth,
+    initializeAuth(app, options) {
+      const client = auth.initializeAuth(app, options);
+      if (app.options.projectId === 'demo-tripmate-v71-accounts' &&
+          ['127.0.0.1', 'localhost'].includes(location.hostname)) {
+        // Connect before FlutterFire waits for restoration of a saved user.
+        auth.connectAuthEmulator(client, 'http://127.0.0.1:9099', { disableWarnings: true });
+      }
+      return client;
+    },
     connectAuthEmulator(client, url, options) {
       // The app marks the local environment without laying a banner over navigation.
       const local = new URL(url).origin === 'http://127.0.0.1:9099';

@@ -1,0 +1,39 @@
+:root {
+  color-scheme: light;
+  --canvas: #faf8f5;
+  --surface: #fff;
+  --ink: #241e1a;
+  --secondary: #574c45;
+  --accent: #963b28;
+  --border: #e6dfd8;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--canvas); color: var(--ink); line-height: 1.65; }
+a { color: var(--accent); text-underline-offset: .2em; }
+a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+header, main, footer { width: min(100% - 2rem, 46rem); margin-inline: auto; }
+header, footer { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+header { padding-block: 1.25rem; }
+nav { display: flex; gap: 1rem; flex-wrap: wrap; }
+.brand { color: var(--ink); font-size: 1.35rem; font-weight: 750; text-decoration: none; }
+article { padding: clamp(1.25rem, 5vw, 3rem); background: var(--surface); border: 1px solid var(--border); border-radius: 1.25rem; }
+article + article { margin-top: 1.25rem; }
+h1, h2, h3 { line-height: 1.25; margin-block: 0 .5rem; }
+h1, article > h2 { font-size: clamp(1.7rem, 5vw, 2.5rem); letter-spacing: -.035em; }
+h3 { margin-top: 1.5rem; font-size: 1.13rem; }
+p { margin: 0 0 .9rem; }
+li + li { margin-top: .45rem; }
+ol { padding-inline-start: 1.5rem; }
+.date, footer { color: var(--secondary); font-size: .9rem; }
+.action { display: inline-block; padding: .5rem .85rem; border: 1px solid var(--accent); border-radius: .65rem; font-weight: 650; }
+form { margin-top: 1.25rem; }
+label { display: block; margin-bottom: .75rem; font-weight: 600; }
+[hidden] { display: none; }
+input { display: block; width: 100%; margin-top: .3rem; border: 1px solid #a7988f; border-radius: .5rem; padding: .65rem; font: inherit; color: var(--ink); }
+button { margin: .25rem .5rem .25rem 0; padding: .55rem .75rem; border: 1px solid var(--accent); border-radius: .5rem; color: var(--accent); background: var(--surface); font: inherit; cursor: pointer; }
+button[type=submit] { background: var(--accent); color: var(--surface); }
+button:disabled { opacity: .55; cursor: default; }
+.status { margin-top: .6rem; color: var(--secondary); }
+footer { padding-block: 1.25rem 2rem; }

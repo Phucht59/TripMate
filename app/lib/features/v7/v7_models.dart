@@ -10,7 +10,7 @@ enum V7SavedKind { place, post, guide, publication }
 
 enum V7ConversationKind { direct, request, tripGroup }
 
-enum V7ModerationStatus { open, takedownApplied, appealPending, resolved }
+enum V7ModerationStatus { open, takedownApplied, appealPending, resolved, approved, rejected }
 
 @immutable
 class V7User {
@@ -21,6 +21,7 @@ class V7User {
     required this.bio,
     required this.location,
     required this.avatarAsset,
+    this.avatarBytes,
     this.isPrivate = false,
     this.isModerator = false,
     this.followersCount = 0,
@@ -35,6 +36,7 @@ class V7User {
   final String bio;
   final String location;
   final String avatarAsset;
+  final Uint8List? avatarBytes;
   final bool isPrivate;
   final bool isModerator;
   final int followersCount;
@@ -50,6 +52,7 @@ class V7User {
     String? website,
     int? followersCount,
     int? followingCount,
+    Uint8List? avatarBytes,
   }) {
     return V7User(
       id: id,
@@ -58,6 +61,7 @@ class V7User {
       bio: bio ?? this.bio,
       location: location ?? this.location,
       avatarAsset: avatarAsset,
+      avatarBytes: avatarBytes ?? this.avatarBytes,
       isPrivate: isPrivate ?? this.isPrivate,
       isModerator: isModerator,
       followersCount: followersCount ?? this.followersCount,
@@ -82,6 +86,7 @@ class V7Place {
     required this.bestSeason,
     required this.visitDuration,
     required this.priceHint,
+    this.openingHours = '',
     required this.suitableFor,
     required this.tags,
     required this.lat,
@@ -100,11 +105,35 @@ class V7Place {
   final String bestSeason;
   final String visitDuration;
   final String priceHint;
+  final String openingHours;
   final String suitableFor;
   final List<String> tags;
   final double lat;
   final double lng;
   final bool isMissingMedia;
+
+  bool get hasCoordinates => lat.isFinite && lng.isFinite &&
+      lat.abs() <= 90 && lng.abs() <= 180 && (lat != 0 || lng != 0);
+
+  V7Place withCatalogCorrection(V7CatalogCorrection correction) => V7Place(
+        id: id,
+        name: name,
+        region: region,
+        country: country,
+        category: category,
+        summary: summary,
+        coverAsset: coverAsset,
+        galleryAssets: galleryAssets,
+        bestSeason: bestSeason,
+        visitDuration: visitDuration,
+        priceHint: correction.priceHint ?? priceHint,
+        openingHours: correction.openingHours ?? openingHours,
+        suitableFor: suitableFor,
+        tags: tags,
+        lat: lat,
+        lng: lng,
+        isMissingMedia: isMissingMedia,
+      );
 }
 
 @immutable
@@ -115,6 +144,8 @@ class V7PostMedia {
     this.placeName,
     this.caption = '',
     this.isMissing = false,
+    this.localBytes,
+    this.contentType,
   });
 
   final String assetPath;
@@ -122,6 +153,16 @@ class V7PostMedia {
   final String? placeName;
   final String caption;
   final bool isMissing;
+  final Uint8List? localBytes;
+  final String? contentType;
+
+  bool get isVideo => contentType?.startsWith('video/') ?? false;
+
+  V7PostMedia withPlace(V7Place? place) => V7PostMedia(
+    assetPath: assetPath, caption: caption, isMissing: isMissing,
+    localBytes: localBytes, contentType: contentType,
+    placeId: place?.id, placeName: place?.name,
+  );
 }
 
 @immutable
@@ -137,8 +178,12 @@ class V7Post {
     this.primaryPlaceName,
     this.taggedUserHandles = const [],
     this.attachedPublicationId,
+    this.attachedGuideId,
+    this.repostOfId,
+    this.reviewId,
     this.audience = V7Audience.public,
     this.likedBy = const {},
+    this.totalLikes,
     this.sharesCount = 0,
     this.isPinned = false,
     this.isTakenDown = false,
@@ -154,8 +199,13 @@ class V7Post {
   final String? primaryPlaceName;
   final List<String> taggedUserHandles;
   final String? attachedPublicationId;
+  final String? attachedGuideId;
+  final String? repostOfId;
+  final String? reviewId;
   final V7Audience audience;
   final Set<String> likedBy;
+  final int? totalLikes;
+  int get likeCount => totalLikes ?? likedBy.length;
   final int sharesCount;
   final bool isPinned;
   final bool isTakenDown;
@@ -163,6 +213,7 @@ class V7Post {
   V7Post copyWith({
     String? caption,
     Set<String>? likedBy,
+    int? totalLikes,
     int? sharesCount,
     bool? isPinned,
     bool? isTakenDown,
@@ -179,8 +230,12 @@ class V7Post {
       primaryPlaceName: primaryPlaceName,
       taggedUserHandles: taggedUserHandles,
       attachedPublicationId: attachedPublicationId,
+      attachedGuideId: attachedGuideId,
+      repostOfId: repostOfId,
+      reviewId: reviewId,
       audience: audience ?? this.audience,
       likedBy: likedBy ?? this.likedBy,
+      totalLikes: totalLikes ?? this.totalLikes,
       sharesCount: sharesCount ?? this.sharesCount,
       isPinned: isPinned ?? this.isPinned,
       isTakenDown: isTakenDown ?? this.isTakenDown,
@@ -197,6 +252,7 @@ class V7Comment {
     required this.body,
     required this.createdAtLabel,
     this.parentCommentId,
+    this.replyToCommentId,
     this.likedBy = const {},
     this.isPending = false,
     this.isFailed = false,
@@ -208,11 +264,14 @@ class V7Comment {
   final String body;
   final String createdAtLabel;
   final String? parentCommentId;
+  final String? replyToCommentId;
   final Set<String> likedBy;
   final bool isPending;
   final bool isFailed;
 
   V7Comment copyWith({
+    String? body,
+    String? createdAtLabel,
     Set<String>? likedBy,
     bool? isPending,
     bool? isFailed,
@@ -221,9 +280,10 @@ class V7Comment {
       id: id,
       postId: postId,
       authorId: authorId,
-      body: body,
-      createdAtLabel: createdAtLabel,
+      body: body ?? this.body,
+      createdAtLabel: createdAtLabel ?? this.createdAtLabel,
       parentCommentId: parentCommentId,
+      replyToCommentId: replyToCommentId,
       likedBy: likedBy ?? this.likedBy,
       isPending: isPending ?? this.isPending,
       isFailed: isFailed ?? this.isFailed,
@@ -242,6 +302,11 @@ class V7Story {
     this.placeId,
     this.placeName,
     this.closeFriendsOnly = false,
+    this.audience = V7Audience.public,
+    this.closeFriendIds = const {},
+    this.expiresAt,
+    this.mentionHandles = const [],
+    this.localMedia,
     this.viewedBy = const {},
   });
 
@@ -253,7 +318,14 @@ class V7Story {
   final String? placeId;
   final String? placeName;
   final bool closeFriendsOnly;
+  final V7Audience audience;
+  final Set<String> closeFriendIds;
+  final DateTime? expiresAt;
+  final List<String> mentionHandles;
+  final V7PostMedia? localMedia;
   final Set<String> viewedBy;
+
+  bool hasExpired(DateTime now) => expiresAt?.isAfter(now) == false;
 
   V7Story copyWith({Set<String>? viewedBy}) => V7Story(
         id: id,
@@ -264,6 +336,11 @@ class V7Story {
         placeId: placeId,
         placeName: placeName,
         closeFriendsOnly: closeFriendsOnly,
+        audience: audience,
+        closeFriendIds: closeFriendIds,
+        expiresAt: expiresAt,
+        mentionHandles: mentionHandles,
+        localMedia: localMedia,
         viewedBy: viewedBy ?? this.viewedBy,
       );
 }
@@ -331,13 +408,14 @@ class V7TripDay {
   final String privateDayNote;
 
   V7TripDay copyWith({
+    String? dateLabel,
     String? title,
     List<V7TripActivity>? activities,
     String? privateDayNote,
   }) {
     return V7TripDay(
       dayNumber: dayNumber,
-      dateLabel: dateLabel,
+      dateLabel: dateLabel ?? this.dateLabel,
       title: title ?? this.title,
       activities: activities ?? this.activities,
       privateDayNote: privateDayNote ?? this.privateDayNote,
@@ -370,16 +448,20 @@ class V7TripMember {
     required this.userId,
     required this.role,
     this.revoked = false,
+    this.accepted = true,
   });
 
   final String userId;
   final V7MemberRole role;
   final bool revoked;
+  final bool accepted;
+  bool get isActive => accepted && !revoked;
 
-  V7TripMember copyWith({V7MemberRole? role, bool? revoked}) => V7TripMember(
+  V7TripMember copyWith({V7MemberRole? role, bool? revoked, bool? accepted}) => V7TripMember(
         userId: userId,
         role: role ?? this.role,
         revoked: revoked ?? this.revoked,
+        accepted: accepted ?? this.accepted,
       );
 }
 
@@ -399,6 +481,11 @@ class V7Trip {
     this.privateBudgetNote = '',
     this.privateDocuments = const [],
     this.copiedFromSourceTitle,
+    this.startDate,
+    this.copiedFromSourceId,
+    this.copiedFromSourceVersion,
+    this.companion,
+    this.travelStyles = const [],
   });
 
   final String id;
@@ -414,6 +501,11 @@ class V7Trip {
   final String privateBudgetNote;
   final List<String> privateDocuments;
   final String? copiedFromSourceTitle;
+  final DateTime? startDate;
+  final String? copiedFromSourceId;
+  final String? copiedFromSourceVersion;
+  final String? companion;
+  final List<String> travelStyles;
 
   int get totalActivities =>
       days.fold(0, (sum, day) => sum + day.activities.length);
@@ -428,12 +520,14 @@ class V7Trip {
   int get checkedChecklistCount => checklist.where((c) => c.done).length;
 
   List<V7TripMember> get activeMembers =>
-      members.where((m) => !m.revoked).toList(growable: false);
+      members.where((m) => m.isActive).toList(growable: false);
 
   V7Trip copyWith({
     String? title,
     String? destination,
     String? dateRangeLabel,
+    DateTime? startDate,
+    bool clearDates = false,
     V7TripLifecycle? lifecycle,
     List<V7TripDay>? days,
     List<V7ChecklistItem>? checklist,
@@ -455,6 +549,11 @@ class V7Trip {
       privateBudgetNote: privateBudgetNote ?? this.privateBudgetNote,
       privateDocuments: privateDocuments ?? this.privateDocuments,
       copiedFromSourceTitle: copiedFromSourceTitle,
+      startDate: clearDates ? null : startDate ?? this.startDate,
+      copiedFromSourceId: copiedFromSourceId,
+      copiedFromSourceVersion: copiedFromSourceVersion,
+      companion: companion,
+      travelStyles: travelStyles,
     );
   }
 }
@@ -563,6 +662,9 @@ class V7LivingGuide {
     this.proposals = const [],
     this.likesCount = 0,
     this.savesCount = 0,
+    this.audience = V7Audience.public,
+    this.revision = 1,
+    this.changes = const [],
   });
 
   final String id;
@@ -581,13 +683,19 @@ class V7LivingGuide {
   final List<V7GuideProposal> proposals;
   final int likesCount;
   final int savesCount;
+  final V7Audience audience;
+  final int revision;
+  final List<({int revision, String activityTitle, String note})> changes;
 
   V7LivingGuide copyWith({
     String? title,
     String? whyGo,
     List<String>? tips,
+    List<V7TripDay>? days,
     List<V7GuideProposal>? proposals,
     String? updatedAtLabel,
+    int? revision,
+    List<({int revision, String activityTitle, String note})>? changes,
   }) {
     return V7LivingGuide(
       id: id,
@@ -601,11 +709,14 @@ class V7LivingGuide {
       suitableFor: suitableFor,
       whyGo: whyGo ?? this.whyGo,
       tips: tips ?? this.tips,
-      days: days,
+      days: days ?? this.days,
       linkedPlaceIds: linkedPlaceIds,
       proposals: proposals ?? this.proposals,
       likesCount: likesCount,
       savesCount: savesCount,
+      audience: audience,
+      revision: revision ?? this.revision,
+      changes: changes ?? this.changes,
     );
   }
 }
@@ -697,6 +808,8 @@ class V7Message {
     required this.timeLabel,
     this.attachedTripId,
     this.attachedPublicationId,
+    this.storyId,
+    this.attachedPostId,
     this.isPending = false,
     this.isFailed = false,
   });
@@ -707,16 +820,20 @@ class V7Message {
   final String timeLabel;
   final String? attachedTripId;
   final String? attachedPublicationId;
+  final String? storyId;
+  final String? attachedPostId;
   final bool isPending;
   final bool isFailed;
 
-  V7Message copyWith({bool? isPending, bool? isFailed}) => V7Message(
+  V7Message copyWith({bool? isPending, bool? isFailed, String? timeLabel}) => V7Message(
         id: id,
         senderId: senderId,
         body: body,
-        timeLabel: timeLabel,
+        timeLabel: timeLabel ?? this.timeLabel,
         attachedTripId: attachedTripId,
         attachedPublicationId: attachedPublicationId,
+        storyId: storyId,
+        attachedPostId: attachedPostId,
         isPending: isPending ?? this.isPending,
         isFailed: isFailed ?? this.isFailed,
       );
@@ -747,6 +864,7 @@ class V7Conversation {
   final bool requestAccepted;
 
   V7Conversation copyWith({
+    List<String>? participantIds,
     List<V7Message>? messages,
     int? unreadCount,
     bool? requestAccepted,
@@ -755,7 +873,7 @@ class V7Conversation {
       id: id,
       title: title,
       kind: kind,
-      participantIds: participantIds,
+      participantIds: participantIds ?? this.participantIds,
       avatarAsset: avatarAsset,
       messages: messages ?? this.messages,
       tripId: tripId,
@@ -775,29 +893,37 @@ class V7Notification {
     required this.message,
     required this.timeLabel,
     required this.targetRoute,
+    this.actorId,
     this.isRead = false,
+    this.recipientId = 'u_phuc',
   });
 
   final String id;
   final String type;
+  final String? actorId;
   final String actorName;
   final String actorAvatar;
   final String message;
   final String timeLabel;
   final String targetRoute;
   final bool isRead;
+  final String recipientId;
 
   V7Notification copyWith({bool? isRead}) => V7Notification(
         id: id,
         type: type,
+        actorId: actorId,
         actorName: actorName,
         actorAvatar: actorAvatar,
         message: message,
         timeLabel: timeLabel,
         targetRoute: targetRoute,
         isRead: isRead ?? this.isRead,
+        recipientId: recipientId,
       );
 }
+
+typedef V7CatalogCorrection = ({String? openingHours, String? priceHint});
 
 @immutable
 class V7ModerationItem {
@@ -809,15 +935,22 @@ class V7ModerationItem {
     required this.reason,
     required this.reporterHandle,
     required this.status,
+    this.correction,
   });
 
   final String id;
-  final String kind; // post_report | appeal | catalog_correction
+  final String kind; // post_report | comment_report | appeal | catalog_correction
   final String targetId;
   final String targetTitle;
   final String reason;
   final String reporterHandle;
   final V7ModerationStatus status;
+  final V7CatalogCorrection? correction;
+
+  bool get isContentReport => kind == 'post_report' || kind == 'comment_report';
+
+  bool get isPending => status == V7ModerationStatus.open ||
+      status == V7ModerationStatus.appealPending;
 
   V7ModerationItem copyWith({V7ModerationStatus? status}) => V7ModerationItem(
         id: id,
@@ -827,6 +960,7 @@ class V7ModerationItem {
         reason: reason,
         reporterHandle: reporterHandle,
         status: status ?? this.status,
+        correction: correction,
       );
 }
 
@@ -838,6 +972,11 @@ class V7Draft {
     required this.caption,
     required this.placeId,
     required this.updatedAtLabel,
+    this.media = const [],
+    this.attachedPublicationId,
+    this.attachedGuideId,
+    this.taggedUserHandles = const [],
+    this.audience = V7Audience.public,
   });
 
   final String id;
@@ -845,4 +984,9 @@ class V7Draft {
   final String caption;
   final String? placeId;
   final String updatedAtLabel;
+  final List<V7PostMedia> media;
+  final String? attachedPublicationId;
+  final String? attachedGuideId;
+  final List<String> taggedUserHandles;
+  final V7Audience audience;
 }

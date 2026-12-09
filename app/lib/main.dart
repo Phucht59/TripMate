@@ -11,6 +11,8 @@ import 'app/session.dart';
 import 'app/shell.dart';
 import 'features/offline/platform.dart';
 import 'features/offline/service.dart';
+import 'features/v7/v7_app.dart';
+import 'main_production.dart' as production;
 
 const mode = String.fromEnvironment('TRIPMATE_MODE');
 const host = String.fromEnvironment('TRIPMATE_HOST', defaultValue: '127.0.0.1');
@@ -36,17 +38,42 @@ Future<RuntimeServices> _connect(RuntimeIdentity runtime, bool android) async {
     8080,
     automaticHostMapping: false,
   );
-  if (kIsWeb) await auth.setPersistence(Persistence.NONE);
-  await auth
-      .signOut(); // B03 online authority starts signed out in every process.
+  if (kIsWeb) {
+    await auth.setPersistence(
+      runtime.usesV7Accounts ? Persistence.LOCAL : Persistence.NONE,
+    );
+  }
+  if (runtime.fixture) await auth.signOut();
   return (auth: auth, db: db);
 }
 
 Future<void> main() async {
+  if (mode == 'PRODUCTION') {
+    await production.main();
+    return;
+  }
   WidgetsFlutterBinding.ensureInitialized();
+  if (mode.isEmpty) {
+    runApp(const ProviderScope(child: TripMateV7App()));
+    return;
+  }
   final origin = kIsWeb ? Uri.base : null;
   if (origin != null && !loopbackOrigin(origin)) {
     blocked('This foundation requires a loopback web origin.');
+    return;
+  }
+  if (mode == 'LOCAL_V7_ACCOUNTS') {
+    final RuntimeIdentity accounts;
+    try {
+      accounts = selectLocalV7Accounts(origin);
+    } on FormatException {
+      blocked('The V7 account preview requires a loopback web origin.');
+      return;
+    }
+    runApp(SessionGate(
+      runtime: accounts,
+      connect: () => _connect(accounts, false),
+    ));
     return;
   }
   if (mode == 'LOCAL_UI_PREVIEW') {

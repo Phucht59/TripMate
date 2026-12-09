@@ -244,21 +244,21 @@ class V7Motion {
   }
 }
 
-enum V7LayoutClass { mobile, tablet, desktop }
+const double v7DesktopBreakpoint = 1024;
+const double v7PhoneContentWidth = 620;
 
-V7LayoutClass v7LayoutForWidth(double width) {
-  if (width >= 1024) return V7LayoutClass.desktop;
-  if (width >= 680) return V7LayoutClass.tablet;
-  return V7LayoutClass.mobile;
-}
+bool v7UsesPhoneLayout(double width) => width < v7DesktopBreakpoint;
 
 class V7Theme {
+  static const _localFontFallback = ['Noto Emoji', 'Noto Sans Symbols 2'];
+
   static ThemeData build(V7Colors c) {
     final brightness = c.isDark ? Brightness.dark : Brightness.light;
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
       fontFamily: 'AfterglowSans',
+      fontFamilyFallback: _localFontFallback,
       scaffoldBackgroundColor: c.canvas,
       colorScheme: ColorScheme(
         brightness: brightness,
@@ -336,7 +336,7 @@ class V7Theme {
           fontWeight: FontWeight.w500,
           color: c.inkSecondary,
         ),
-      ),
+      ).apply(fontFamilyFallback: _localFontFallback),
       dividerTheme: DividerThemeData(color: c.border, thickness: 1, space: 1),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
@@ -366,6 +366,7 @@ class V7Theme {
           ),
           textStyle: const TextStyle(
             fontFamily: 'AfterglowSans',
+            fontFamilyFallback: _localFontFallback,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),
@@ -382,6 +383,7 @@ class V7Theme {
           ),
           textStyle: const TextStyle(
             fontFamily: 'AfterglowSans',
+            fontFamilyFallback: _localFontFallback,
             fontSize: 14,
             fontWeight: FontWeight.w600,
           ),

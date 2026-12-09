@@ -1,4 +1,4 @@
-﻿import 'v7_models.dart';
+import 'v7_models.dart';
 
 /// Deterministic synthetic fixtures for TripMate V7 Local Prototype.
 /// Uses exclusively bundled licensed local assets in app/assets/.
@@ -11,8 +11,11 @@ class V7Fixtures {
   static const String imgGardens = 'assets/coastal/gardens.webp';
   static const String imgGrove = 'assets/coastal/grove.webp';
   static const String imgKampong = 'assets/coastal/kampong.webp';
-  static const String imgHarbor = 'assets/coastal/gardens.webp';
-  static const String imgTerrace = 'assets/coastal/grove.webp';
+  static const String imgSonTra = 'assets/v71/son-tra.webp';
+  static const String imgHoiAn = 'assets/v71/hoi-an.webp';
+  static const String imgHoiAnEvening = 'assets/v71/hoi-an-evening.webp';
+  static const String imgDaLat = 'assets/v71/da-lat.webp';
+  static const String imgHaLong = 'assets/v71/ha-long.webp';
   static const String imgSingapore = 'assets/trips/singapore-cover.jpg';
 
   static List<V7User> users() => const [
@@ -22,7 +25,7 @@ class V7Fixtures {
           displayName: 'Phúc Nguyễn',
           bio: 'Lên kế hoạch hành trình chậm, nhiếp ảnh đường phố và ẩm thực địa phương.',
           location: 'TP. Hồ Chí Minh, Việt Nam',
-          avatarAsset: imgBay,
+          avatarAsset: '',
           followersCount: 1240,
           followingCount: 186,
           tripsCount: 14,
@@ -34,7 +37,7 @@ class V7Fixtures {
           displayName: 'Minh Đức',
           bio: 'Cộng tác viên lịch trình miền Trung & cung đường ven biển.',
           location: 'Đà Nẵng, Việt Nam',
-          avatarAsset: imgHarbor,
+          avatarAsset: '',
           followersCount: 842,
           followingCount: 210,
           tripsCount: 9,
@@ -45,7 +48,7 @@ class V7Fixtures {
           displayName: 'Thu Hà',
           bio: 'Tác giả cẩm nang Đà Lạt & Hội An. Chia sẻ kinh nghiệm tự túc rõ ràng.',
           location: 'Đà Lạt, Lâm Đồng',
-          avatarAsset: imgTerrace,
+          avatarAsset: '',
           followersCount: 2410,
           followingCount: 316,
           tripsCount: 24,
@@ -56,7 +59,7 @@ class V7Fixtures {
           displayName: 'Lan Anh',
           bio: 'Yêu cà phê sáng, kiến trúc cổ và các chuyến đi cuối tuần.',
           location: 'Hà Nội, Việt Nam',
-          avatarAsset: imgGardens,
+          avatarAsset: '',
           followersCount: 518,
           followingCount: 145,
           tripsCount: 7,
@@ -67,7 +70,7 @@ class V7Fixtures {
           displayName: 'Quang Huy',
           bio: 'Tài khoản riêng tư — chỉ chia sẻ nhật ký chuyến đi với bạn bè được duyệt.',
           location: 'Huế, Việt Nam',
-          avatarAsset: imgGrove,
+          avatarAsset: '',
           isPrivate: true,
           followersCount: 94,
           followingCount: 62,
@@ -79,7 +82,7 @@ class V7Fixtures {
           displayName: 'Điều phối cộng đồng',
           bio: 'Tài khoản kiểm duyệt nội dung, khiếu nại và hiệu chỉnh dữ liệu địa điểm.',
           location: 'TripMate Operations',
-          avatarAsset: imgGallery,
+          avatarAsset: '',
           isModerator: true,
           followersCount: 310,
           followingCount: 12,
@@ -96,8 +99,8 @@ class V7Fixtures {
           category: 'Văn hoá',
           summary:
               'Di sản văn hoá thế giới với kiến trúc nhà cổ, phố đèn lồng ven sông Hoài và ẩm thực miền Trung đặc sắc.',
-          coverAsset: imgChinatown,
-          galleryAssets: [imgChinatown, imgEvening, imgFood, imgKampong],
+          coverAsset: imgHoiAn,
+          galleryAssets: [imgHoiAn, imgHoiAnEvening],
           bestSeason: 'Tháng 2 – 5',
           visitDuration: '1 – 2 ngày',
           priceHint: '120.000đ vé tham quan phố cổ',
@@ -114,8 +117,8 @@ class V7Fixtures {
           category: 'Biển & nghỉ dưỡng',
           summary:
               'Cung đường ven biển tuyệt đẹp nối trung tâm Đà Nẵng, bãi biển Mỹ Khê và bán đảo Sơn Trà xanh mát.',
-          coverAsset: imgHarbor,
-          galleryAssets: [imgHarbor, imgBay, imgFood],
+          coverAsset: imgSonTra,
+          galleryAssets: [imgSonTra],
           bestSeason: 'Tháng 3 – 8',
           visitDuration: '4 – 6 giờ',
           priceHint: 'Miễn phí vào bán đảo',
@@ -126,21 +129,21 @@ class V7Fixtures {
         ),
         V7Place(
           id: 'pl_dalat',
-          name: 'Hồ Xuân Hương & Đồi Chè Đà Lạt',
+          name: 'Hồ Xuân Hương',
           region: 'Lâm Đồng',
           country: 'Việt Nam',
           category: 'Thiên nhiên',
           summary:
-              'Không khí se lạnh, rừng thông, đồi chè sáng sớm và nhịp sống chậm đặc trưng của cao nguyên Lâm Viên.',
-          coverAsset: imgTerrace,
-          galleryAssets: [imgTerrace, imgGrove, imgGardens],
+              'Hồ hình lưỡi liềm ở trung tâm Đà Lạt, gần Quảng trường Lâm Viên và Vườn hoa thành phố.',
+          coverAsset: imgDaLat,
+          galleryAssets: [imgDaLat],
           bestSeason: 'Tháng 11 – 3',
-          visitDuration: '2 – 3 ngày',
-          priceHint: 'Từ 50.000đ chi phí cà phê / tham quan',
+          visitDuration: 'Dạo hồ theo thời gian của bạn',
+          priceHint: 'Chi phí dịch vụ tuỳ điểm dừng',
           suitableFor: 'Cặp đôi, đi một mình, nhóm bạn',
-          tags: ['Cao nguyên', 'Săn mây', 'Cà phê'],
-          lat: 11.9404,
-          lng: 108.4583,
+          tags: ['Hồ', 'Đi bộ', 'Trung tâm'],
+          lat: 11.9450803,
+          lng: 108.4487222,
         ),
         V7Place(
           id: 'pl_halong',
@@ -150,8 +153,8 @@ class V7Fixtures {
           category: 'Thiên nhiên',
           summary:
               'Hàng nghìn đảo đá vôi giữa làn nước xanh ngọc, lý tưởng cho hành trình du thuyền trong ngày hoặc qua đêm.',
-          coverAsset: imgBay,
-          galleryAssets: [imgBay, imgHarbor, imgEvening],
+          coverAsset: imgHaLong,
+          galleryAssets: [imgHaLong],
           bestSeason: 'Tháng 10 – 4',
           visitDuration: '1 – 2 ngày',
           priceHint: 'Từ 650.000đ tour vịnh trong ngày',
@@ -186,8 +189,9 @@ class V7Fixtures {
           category: 'Trekking',
           summary:
               'Ruộng bậc thang, mây núi Hoàng Liên Sơn và văn hoá bản địa miền núi phía Bắc.',
-          coverAsset: imgGrove,
-          galleryAssets: [imgGrove, imgTerrace, imgKampong],
+          coverAsset: '',
+          galleryAssets: [],
+          isMissingMedia: true,
           bestSeason: 'Tháng 9 – 11',
           visitDuration: '3 ngày 2 đêm',
           priceHint: '150.000đ vé bản',
@@ -204,8 +208,9 @@ class V7Fixtures {
           category: 'Cảnh quan',
           summary:
               'Sự giao thoa tinh tế giữa đền cổ truyền thống, khu phố ẩm thực và nhịp sống đô thị hiện đại.',
-          coverAsset: imgGallery,
-          galleryAssets: [imgGallery, imgFood, imgEvening],
+          coverAsset: '',
+          galleryAssets: [],
+          isMissingMedia: true,
           bestSeason: 'Tháng 3 – 4, 10 – 11',
           visitDuration: '4 – 5 ngày',
           priceHint: 'Miễn phí tham quan phố & đền',
@@ -222,8 +227,9 @@ class V7Fixtures {
           category: 'Nghỉ dưỡng',
           summary:
               'Ngôi làng tường trắng mái vòm xanh trên vách đá nhìn ra biển Aegean, nổi tiếng vào lúc hoàng hôn.',
-          coverAsset: imgKampong,
-          galleryAssets: [imgKampong, imgBay, imgEvening],
+          coverAsset: '',
+          galleryAssets: [],
+          isMissingMedia: true,
           bestSeason: 'Tháng 5 – 9',
           visitDuration: '2 – 3 ngày',
           priceHint: 'Miễn phí dạo phố Oia',
@@ -251,6 +257,24 @@ class V7Fixtures {
           lng: 108.1306,
           isMissingMedia: true,
         ),
+        V7Place(
+          id: 'pl_caudat',
+          name: 'Đồi chè Cầu Đất',
+          region: 'Lâm Đồng',
+          country: 'Việt Nam',
+          category: 'Thiên nhiên',
+          summary: 'Vùng trồng chè ở phía đông Đà Lạt, có đồi chè và nhà máy chè cũ.',
+          coverAsset: '',
+          galleryAssets: [],
+          isMissingMedia: true,
+          bestSeason: 'Kiểm tra thời tiết trước chuyến đi',
+          visitDuration: '1 – 2 giờ',
+          priceHint: 'Xác nhận giá tại điểm đến',
+          suitableFor: 'Người thích cảnh quan thiên nhiên',
+          tags: ['Đồi chè', 'Săn mây', 'Cảnh quan'],
+          lat: 11.877753,
+          lng: 108.560337,
+        ),
       ];
 
   static List<V7Review> reviews() => const [
@@ -262,7 +286,7 @@ class V7Fixtures {
           body:
               'Nên đi từ 16:30 để chụp ánh nắng chiều trên tường vàng, sau đó ở lại ngắm đèn lồng lên sáng rất yên bình.',
           createdAtLabel: '2 ngày trước',
-          photoAssets: [imgChinatown, imgEvening],
+          photoAssets: [imgHoiAn, imgHoiAnEvening],
         ),
         V7Review(
           id: 'rev_2',
@@ -272,7 +296,7 @@ class V7Fixtures {
           body:
               'Cao lầu và bánh mì phố cổ rất đáng thử. Buổi sáng sớm cực kỳ vắng khách, đi bộ rất thích.',
           createdAtLabel: '5 ngày trước',
-          photoAssets: [imgFood],
+          photoAssets: [],
         ),
         V7Review(
           id: 'rev_3',
@@ -319,7 +343,7 @@ class V7Fixtures {
             title: 'Cà phê sáng & ăn sáng địa phương (Ngày $dayNum)',
             subtitle: 'Quán địa phương gần trung tâm',
             category: 'Ẩm thực',
-            thumbnailAsset: imgFood,
+            thumbnailAsset: '',
             estimatedCostVnd: 120000,
             privateNote: 'Mã đặt bàn riêng #XV$dayNum',
           ),
@@ -330,7 +354,7 @@ class V7Fixtures {
             subtitle: 'Di chuyển ~15 phút',
             category: 'Tham quan',
             placeId: dayNum.isEven ? 'pl_hoian' : 'pl_dalat',
-            thumbnailAsset: dayNum.isEven ? imgChinatown : imgTerrace,
+            thumbnailAsset: dayNum.isEven ? imgHoiAn : imgDaLat,
             estimatedCostVnd: 200000,
           ),
           V7TripActivity(
@@ -339,7 +363,7 @@ class V7Fixtures {
             title: 'Dạo bộ hoàng hôn & tổng kết ngày $dayNum',
             subtitle: 'Khu ven biển / quảng trường',
             category: 'Trải nghiệm',
-            thumbnailAsset: imgEvening,
+            thumbnailAsset: '',
             estimatedCostVnd: 180000,
           ),
         ],
@@ -353,7 +377,8 @@ class V7Fixtures {
         title: 'Đà Nẵng – Hội An',
         destination: 'Đà Nẵng & Quảng Nam',
         dateRangeLabel: '12 – 14 Thg 12, 2026',
-        coverAsset: imgChinatown,
+        startDate: DateTime(2026, 12, 12),
+        coverAsset: imgHoiAn,
         lifecycle: V7TripLifecycle.upcoming,
         privateBudgetNote: 'Ngân sách nội bộ nhóm: tối đa 9.000.000đ/người (không xuất bản công khai).',
         privateDocuments: const [
@@ -385,7 +410,7 @@ class V7Fixtures {
                 title: 'Đến sân bay Đà Nẵng & ăn sáng Mì Quảng',
                 subtitle: 'Sân bay DAD · ~15 phút di chuyển',
                 category: 'Di chuyển',
-                thumbnailAsset: imgFood,
+                thumbnailAsset: '',
                 estimatedCostVnd: 150000,
                 privateNote: 'Chuyến bay VN112 — chỉ nhóm thấy',
               ),
@@ -396,7 +421,7 @@ class V7Fixtures {
                 subtitle: 'Ngắm cảnh, chùa Linh Ứng · 2 giờ',
                 category: 'Tham quan',
                 placeId: 'pl_danang',
-                thumbnailAsset: imgHarbor,
+                thumbnailAsset: imgSonTra,
                 estimatedCostVnd: 100000,
               ),
               V7TripActivity(
@@ -405,7 +430,7 @@ class V7Fixtures {
                 title: 'Bãi biển Mỹ Khê',
                 subtitle: 'Tắm biển, dạo cát và ngắm hoàng hôn',
                 category: 'Nghỉ dưỡng',
-                thumbnailAsset: imgBay,
+                thumbnailAsset: '',
                 estimatedCostVnd: 80000,
               ),
             ],
@@ -422,7 +447,7 @@ class V7Fixtures {
                 title: 'Di chuyển đến Hội An',
                 subtitle: 'Đà Nẵng → Hội An · ~45 phút',
                 category: 'Di chuyển',
-                thumbnailAsset: imgKampong,
+                thumbnailAsset: '',
                 estimatedCostVnd: 120000,
               ),
               V7TripActivity(
@@ -432,7 +457,7 @@ class V7Fixtures {
                 subtitle: 'Tham quan nhà cổ, chụp ảnh, dạo phố',
                 category: 'Tham quan',
                 placeId: 'pl_hoian',
-                thumbnailAsset: imgChinatown,
+                thumbnailAsset: imgHoiAn,
                 estimatedCostVnd: 120000,
               ),
               V7TripActivity(
@@ -441,7 +466,7 @@ class V7Fixtures {
                 title: 'Ăn trưa đặc sản Hội An',
                 subtitle: 'Cao lầu, cơm gà phố cổ',
                 category: 'Ẩm thực',
-                thumbnailAsset: imgFood,
+                thumbnailAsset: '',
                 estimatedCostVnd: 200000,
               ),
               V7TripActivity(
@@ -450,7 +475,7 @@ class V7Fixtures {
                 title: 'Ngắm đèn lồng bên sông Hoài',
                 subtitle: 'Đi bộ dọc Bạch Đằng & thưởng thức ẩm thực đêm',
                 category: 'Trải nghiệm',
-                thumbnailAsset: imgEvening,
+                thumbnailAsset: '',
                 estimatedCostVnd: 250000,
               ),
             ],
@@ -466,34 +491,36 @@ class V7Fixtures {
                 title: 'Cà phê sân thượng ngắm mái ngói cổ',
                 subtitle: 'Trung tâm phố cổ Hội An',
                 category: 'Ẩm thực',
-                thumbnailAsset: imgGallery,
+                thumbnailAsset: '',
                 estimatedCostVnd: 95000,
               ),
             ],
           ),
         ],
       ),
-      const V7Trip(
+      V7Trip(
         id: 'trip_singapore',
         ownerId: 'u_phuc',
         title: 'Singapore City Trip',
         destination: 'Singapore',
         dateRangeLabel: '07 – 09 Thg 12, 2026',
+        startDate: DateTime(2026, 12, 7),
         coverAsset: imgSingapore,
         lifecycle: V7TripLifecycle.ongoing,
-        checklist: [
+        checklist: const [
           V7ChecklistItem(id: 'sg_1', label: 'Khai báo SG Arrival Card', done: true),
           V7ChecklistItem(id: 'sg_2', label: 'Thẻ thanh toán MRT', done: true),
           V7ChecklistItem(id: 'sg_3', label: 'Lưu vé Gardens by the Bay', done: true),
         ],
-        members: [
+        members: const [
           V7TripMember(userId: 'u_phuc', role: V7MemberRole.owner),
           V7TripMember(userId: 'u_lananh', role: V7MemberRole.editor),
         ],
-        days: [
+        days: const [
+          V7TripDay(dayNumber: 1, dateLabel: '07/12/2026', title: 'Đến Singapore', activities: []),
           V7TripDay(
-            dayNumber: 1,
-            dateLabel: 'Hôm nay · Ngày 2/3',
+            dayNumber: 2,
+            dateLabel: '08/12/2026',
             title: 'Vịnh Marina & Khu vườn xanh',
             activities: [
               V7TripActivity(
@@ -527,6 +554,7 @@ class V7Fixtures {
               ),
             ],
           ),
+          V7TripDay(dayNumber: 3, dateLabel: '09/12/2026', title: 'Rời Singapore', activities: []),
         ],
       ),
       V7Trip(
@@ -535,7 +563,7 @@ class V7Fixtures {
         title: 'Xuyên Việt 14 ngày (Kiểm thử lịch dày)',
         destination: 'Hà Nội → TP.HCM',
         dateRangeLabel: '10 – 23 Thg 01, 2027',
-        coverAsset: imgTerrace,
+        coverAsset: '',
         lifecycle: V7TripLifecycle.draft,
         checklist: const [
           V7ChecklistItem(id: 'xv_ck1', label: 'Chốt tuyến tàu hoả Bắc – Nam', done: false),
@@ -553,7 +581,7 @@ class V7Fixtures {
         title: 'Vịnh Hạ Long cuối tuần',
         destination: 'Quảng Ninh',
         dateRangeLabel: '20 – 22 Thg 11, 2026',
-        coverAsset: imgBay,
+        coverAsset: imgHaLong,
         lifecycle: V7TripLifecycle.completed,
         checklist: [
           V7ChecklistItem(id: 'hl_1', label: 'Đặt du thuyền', done: true),
@@ -575,7 +603,7 @@ class V7Fixtures {
                 subtitle: 'Cảng Tuần Châu',
                 category: 'Tham quan',
                 placeId: 'pl_halong',
-                thumbnailAsset: imgBay,
+                thumbnailAsset: imgHaLong,
                 estimatedCostVnd: 1500000,
               ),
             ],
@@ -595,7 +623,7 @@ class V7Fixtures {
           summary:
               'Bản snapshot công khai đã lọc toàn bộ ghi chú riêng tư, chi phí nội bộ và thông tin đặt chỗ cá nhân.',
           durationLabel: '3 ngày 2 đêm · 8 điểm dừng',
-          coverAsset: imgChinatown,
+          coverAsset: imgHoiAn,
           audience: V7Audience.public,
           publishedAtLabel: 'Xuất bản 2 ngày trước',
           copiesCount: 48,
@@ -612,7 +640,7 @@ class V7Fixtures {
                   subtitle: 'Ngắm cảnh vịnh Đà Nẵng',
                   category: 'Tham quan',
                   placeId: 'pl_danang',
-                  thumbnailAsset: imgHarbor,
+                  thumbnailAsset: imgSonTra,
                 ),
                 V7TripActivity(
                   id: 'p_1_2',
@@ -620,7 +648,7 @@ class V7Fixtures {
                   title: 'Bãi biển Mỹ Khê',
                   subtitle: 'Tắm biển & ngắm hoàng hôn',
                   category: 'Nghỉ dưỡng',
-                  thumbnailAsset: imgBay,
+                  thumbnailAsset: '',
                 ),
               ],
             ),
@@ -636,7 +664,7 @@ class V7Fixtures {
                   subtitle: 'Dạo phố nhà cổ & chụp ảnh',
                   category: 'Văn hoá',
                   placeId: 'pl_hoian',
-                  thumbnailAsset: imgChinatown,
+                  thumbnailAsset: imgHoiAn,
                 ),
                 V7TripActivity(
                   id: 'p_2_2',
@@ -644,7 +672,7 @@ class V7Fixtures {
                   title: 'Đèn lồng sông Hoài',
                   subtitle: 'Ẩm thực đêm phố cổ',
                   category: 'Trải nghiệm',
-                  thumbnailAsset: imgEvening,
+                  thumbnailAsset: imgHoiAnEvening,
                 ),
               ],
             ),
@@ -668,22 +696,22 @@ class V7Fixtures {
           sharesCount: 42,
           media: [
             V7PostMedia(
-              assetPath: imgChinatown,
+              assetPath: imgHoiAn,
               placeId: 'pl_hoian',
               placeName: 'Phố cổ Hội An',
-              caption: 'Góc tường vàng và giàn hoa giấy lúc 16:45',
+              caption: 'Đèn lồng trên phố cổ Hội An',
             ),
             V7PostMedia(
-              assetPath: imgEvening,
+              assetPath: imgHoiAnEvening,
               placeId: 'pl_hoian',
-              placeName: 'Bờ sông Hoài, Hội An',
+              placeName: 'Đèn lồng phố cổ Hội An',
               caption: 'Đèn lồng lên sáng khi trời vừa sẩm tối',
             ),
             V7PostMedia(
-              assetPath: imgFood,
+              assetPath: imgSonTra,
               placeId: 'pl_danang',
-              placeName: 'Ẩm thực miền Trung, Đà Nẵng',
-              caption: 'Bữa tối địa phương ngay gần phố cổ',
+              placeName: 'Bán đảo Sơn Trà, Đà Nẵng',
+              caption: 'Toàn cảnh Đà Nẵng và bán đảo Sơn Trà',
             ),
           ],
         ),
@@ -724,16 +752,27 @@ class V7Fixtures {
           sharesCount: 15,
           media: [
             V7PostMedia(
-              assetPath: imgTerrace,
+              assetPath: imgDaLat,
               placeId: 'pl_dalat',
-              placeName: 'Hồ Xuân Hương & Đồi Chè Đà Lạt',
+              placeName: 'Hồ Xuân Hương',
             ),
             V7PostMedia(
-              assetPath: imgGrove,
-              placeId: 'pl_sapa',
-              placeName: 'Rừng thông & Bản vùng cao',
+              assetPath: '',
+              placeId: 'pl_dalat',
+              placeName: 'Đà Lạt',
             ),
           ],
+        ),
+        V7Post(
+          id: 'post_appeal_dalat',
+          authorId: 'u_minhduc',
+          createdAtLabel: '3 ngày trước',
+          caption: 'Nhật ký Đà Lạt: một buổi sáng đi bộ quanh hồ Xuân Hương.',
+          primaryPlaceId: 'pl_dalat',
+          primaryPlaceName: 'Hồ Xuân Hương',
+          hashtags: ['#DaLat'],
+          isTakenDown: true,
+          media: [V7PostMedia(assetPath: imgDaLat, placeId: 'pl_dalat')],
         ),
         V7Post(
           id: 'post_missing_media',
@@ -814,31 +853,34 @@ class V7Fixtures {
     return base;
   }
 
-  static List<V7Story> stories() => const [
+  static List<V7Story> stories() => [
         V7Story(
           id: 'st_1',
           authorId: 'u_thuha',
-          mediaAsset: imgTerrace,
-          overlayText: 'Đà Lạt sáng nay · 16°C sương mỏng',
+          mediaAsset: imgDaLat,
+          overlayText: 'Một buổi sáng bên hồ Xuân Hương',
           createdAtLabel: '2 giờ trước',
+          expiresAt: DateTime.now().add(const Duration(hours: 22)),
           placeId: 'pl_dalat',
           placeName: 'Đà Lạt, Lâm Đồng',
         ),
         V7Story(
           id: 'st_2',
           authorId: 'u_minhduc',
-          mediaAsset: imgHarbor,
+          mediaAsset: imgSonTra,
           overlayText: 'Nắng sớm trên bán đảo Sơn Trà',
           createdAtLabel: '4 giờ trước',
+          expiresAt: DateTime.now().add(const Duration(hours: 20)),
           placeId: 'pl_danang',
           placeName: 'Đà Nẵng',
         ),
         V7Story(
           id: 'st_3',
           authorId: 'u_lananh',
-          mediaAsset: imgEvening,
+          mediaAsset: imgHoiAnEvening,
           overlayText: 'Phố đèn lồng Hội An buổi tối',
           createdAtLabel: '6 giờ trước',
+          expiresAt: DateTime.now().add(const Duration(hours: 18)),
           placeId: 'pl_hoian',
           placeName: 'Phố cổ Hội An',
         ),
@@ -848,8 +890,19 @@ class V7Fixtures {
           mediaAsset: imgSingapore,
           overlayText: 'Dạo bộ quanh Marina Bay',
           createdAtLabel: '8 giờ trước',
+          expiresAt: DateTime.now().add(const Duration(hours: 16)),
           placeId: 'pl_marinabay',
           placeName: 'Marina Bay, Singapore',
+        ),
+        V7Story(
+          id: 'st_archive_phuc',
+          authorId: 'u_phuc',
+          mediaAsset: imgHaLong,
+          overlayText: 'Một buổi chiều trên vịnh Hạ Long',
+          createdAtLabel: '2 ngày trước',
+          expiresAt: DateTime.now().subtract(const Duration(days: 1)),
+          placeId: 'pl_halong',
+          placeName: 'Vịnh Hạ Long',
         ),
       ];
 
@@ -857,12 +910,12 @@ class V7Fixtures {
         V7LivingGuide(
           id: 'gd_dalat_3n2d',
           authorId: 'u_thuha',
-          title: 'Đà Lạt 3N2Đ — Lịch trình trọn vẹn cho người đi lần đầu',
+          title: 'Đà Lạt 2 ngày cho người đi lần đầu',
           destination: 'Đà Lạt, Lâm Đồng',
           subtitle: 'Lịch trình chậm rãi, điểm ăn uống địa phương và mẹo tránh đông vào cuối tuần.',
-          coverAsset: imgTerrace,
+          coverAsset: imgDaLat,
           updatedAtLabel: 'Cập nhật 2 ngày trước',
-          durationLabel: '3 ngày · 12 điểm dừng',
+          durationLabel: '2 ngày · 4 hoạt động',
           suitableFor: 'Nhóm bạn & cặp đôi',
           whyGo:
               'Đà Lạt lý tưởng cho những ai muốn tạm rời nhịp sống hối hả. Khí hậu mát lành, nhiều quán cà phê nhìn ra thung lũng thông và lịch trình rất dễ tùy chỉnh theo sức đi của từng nhóm.',
@@ -871,7 +924,7 @@ class V7Fixtures {
             'Thuê xe máy nên chọn xe số nếu đi các tuyến dốc ngoại ô.',
             'Buổi tối nhiệt độ xuống nhanh, luôn mang theo áo khoác gió.',
           ],
-          linkedPlaceIds: ['pl_dalat', 'pl_sapa'],
+          linkedPlaceIds: ['pl_dalat', 'pl_caudat'],
           likesCount: 2410,
           savesCount: 890,
           proposals: [
@@ -896,7 +949,7 @@ class V7Fixtures {
                   subtitle: 'Trung tâm thành phố',
                   category: 'Tham quan',
                   placeId: 'pl_dalat',
-                  thumbnailAsset: imgTerrace,
+                  thumbnailAsset: imgDaLat,
                 ),
                 V7TripActivity(
                   id: 'gd_d1_2',
@@ -904,7 +957,7 @@ class V7Fixtures {
                   title: 'Cà phê thung lũng rừng thông',
                   subtitle: 'Khu vực đèo Prenn',
                   category: 'Trải nghiệm',
-                  thumbnailAsset: imgGrove,
+                  thumbnailAsset: '',
                 ),
               ],
             ),
@@ -917,10 +970,9 @@ class V7Fixtures {
                   id: 'gd_d2_1',
                   timeRange: '05:30 – 08:00',
                   title: 'Đồi chè Cầu Đất đón bình minh',
-                  subtitle: 'Cách trung tâm ~25km',
+                  subtitle: 'Vùng chè phía đông Đà Lạt',
                   category: 'Thiên nhiên',
-                  placeId: 'pl_dalat',
-                  thumbnailAsset: imgTerrace,
+                  placeId: 'pl_caudat',
                 ),
                 V7TripActivity(
                   id: 'gd_d2_2',
@@ -928,7 +980,7 @@ class V7Fixtures {
                   title: 'Lẩu gà lá é & dạo chợ đêm',
                   subtitle: 'Trung tâm Đà Lạt',
                   category: 'Ẩm thực',
-                  thumbnailAsset: imgFood,
+                  thumbnailAsset: '',
                 ),
               ],
             ),
@@ -937,12 +989,12 @@ class V7Fixtures {
         V7LivingGuide(
           id: 'gd_hoian_3n2d',
           authorId: 'u_minhduc',
-          title: 'Đà Nẵng – Hội An 3N2Đ: Biển xanh, phố cổ & ẩm thực miền Trung',
+          title: 'Đà Nẵng – Hội An 2 ngày · Biển xanh và phố cổ',
           destination: 'Đà Nẵng – Hội An',
-          subtitle: 'Kết hợp cung đường biển Sơn Trà và hai buổi tối thư thả trong lòng phố cổ.',
-          coverAsset: imgChinatown,
+          subtitle: 'Kết hợp cung đường biển Sơn Trà với buổi tối thư thả trong lòng phố cổ.',
+          coverAsset: imgHoiAn,
           updatedAtLabel: 'Cập nhật 4 ngày trước',
-          durationLabel: '3 ngày · 9 điểm dừng',
+          durationLabel: '2 ngày · 2 hoạt động',
           suitableFor: 'Gia đình & nhóm bạn',
           whyGo:
               'Khoảng cách di chuyển ngắn (~30km giữa Đà Nẵng và Hội An) giúp lịch trình nhẹ nhàng, phù hợp cả người lớn tuổi lẫn trẻ nhỏ.',
@@ -966,7 +1018,7 @@ class V7Fixtures {
                   subtitle: 'Đà Nẵng',
                   category: 'Tham quan',
                   placeId: 'pl_danang',
-                  thumbnailAsset: imgHarbor,
+                  thumbnailAsset: imgSonTra,
                 ),
               ],
             ),
@@ -982,7 +1034,7 @@ class V7Fixtures {
                   subtitle: 'Quảng Nam',
                   category: 'Văn hoá',
                   placeId: 'pl_hoian',
-                  thumbnailAsset: imgChinatown,
+                  thumbnailAsset: imgHoiAn,
                 ),
               ],
             ),
@@ -1001,19 +1053,19 @@ class V7Fixtures {
           id: 'col_beach',
           ownerId: 'u_phuc',
           name: 'Biển và đảo',
-          coverAsset: imgBay,
+          coverAsset: imgHaLong,
         ),
         V7Collection(
           id: 'col_heritage',
           ownerId: 'u_phuc',
           name: 'Di sản & Phố cổ',
-          coverAsset: imgChinatown,
+          coverAsset: imgHoiAn,
         ),
         V7Collection(
           id: 'col_food',
           ownerId: 'u_phuc',
           name: 'Quán ngon & Cẩm nang',
-          coverAsset: imgFood,
+          coverAsset: '',
           isPrivate: false,
         ),
       ];
@@ -1027,7 +1079,7 @@ class V7Fixtures {
         targetId: 'pl_hoian',
         title: 'Phố cổ Hội An',
         subtitle: 'Quảng Nam · Văn hoá',
-        thumbnailAsset: imgChinatown,
+        thumbnailAsset: imgHoiAn,
         collectionId: 'col_heritage',
       ),
       const V7SavedItem(
@@ -1036,16 +1088,16 @@ class V7Fixtures {
         targetId: 'pl_danang',
         title: 'Bán đảo Sơn Trà & Đà Nẵng',
         subtitle: 'Đà Nẵng · Biển & nghỉ dưỡng',
-        thumbnailAsset: imgHarbor,
+        thumbnailAsset: imgSonTra,
         collectionId: 'col_beach',
       ),
       const V7SavedItem(
         id: 'sv_3',
         kind: V7SavedKind.place,
         targetId: 'pl_dalat',
-        title: 'Hồ Xuân Hương & Đồi Chè Đà Lạt',
+        title: 'Hồ Xuân Hương',
         subtitle: 'Lâm Đồng · Thiên nhiên',
-        thumbnailAsset: imgTerrace,
+        thumbnailAsset: imgDaLat,
         collectionId: 'col_asia',
       ),
       const V7SavedItem(
@@ -1054,7 +1106,7 @@ class V7Fixtures {
         targetId: 'gd_dalat_3n2d',
         title: 'Đà Lạt 3N2Đ — Lịch trình cho người đi lần đầu',
         subtitle: 'Cẩm nang bởi Thu Hà',
-        thumbnailAsset: imgTerrace,
+        thumbnailAsset: imgDaLat,
         collectionId: 'col_food',
       ),
       const V7SavedItem(
@@ -1063,7 +1115,7 @@ class V7Fixtures {
         targetId: 'post_hoian',
         title: 'Hội An lúc hoàng hôn thật sự rất bình yên',
         subtitle: 'Bài viết bởi @thu.ha',
-        thumbnailAsset: imgEvening,
+        thumbnailAsset: imgHoiAnEvening,
         collectionId: 'col_heritage',
       ),
       const V7SavedItem(
@@ -1072,7 +1124,7 @@ class V7Fixtures {
         targetId: 'pub_hoian_3n2d',
         title: 'Đà Nẵng – Hội An 3 ngày 2 đêm (Snapshot)',
         subtitle: 'Lịch trình có thể sao chép độc lập',
-        thumbnailAsset: imgChinatown,
+        thumbnailAsset: imgHoiAn,
         collectionId: 'col_heritage',
       ),
       const V7SavedItem(
@@ -1088,11 +1140,11 @@ class V7Fixtures {
     ];
 
     final cyclePlaces = [
-      ('pl_halong', 'Vịnh Hạ Long', 'Quảng Ninh', imgBay, 'col_beach'),
+      ('pl_halong', 'Vịnh Hạ Long', 'Quảng Ninh', imgHaLong, 'col_beach'),
       ('pl_marinabay', 'Marina Bay & Gardens', 'Singapore', imgSingapore, 'col_asia'),
-      ('pl_sapa', 'Sapa & Bản Cát Cát', 'Lào Cai', imgGrove, 'col_heritage'),
-      ('pl_tokyo', 'Tokyo — Asakusa', 'Nhật Bản', imgGallery, 'col_asia'),
-      ('pl_santorini', 'Santorini — Oia', 'Hy Lạp', imgKampong, 'col_beach'),
+      ('pl_sapa', 'Sapa & Bản Cát Cát', 'Lào Cai', '', 'col_heritage'),
+      ('pl_tokyo', 'Tokyo — Asakusa', 'Nhật Bản', '', 'col_asia'),
+      ('pl_santorini', 'Santorini — Oia', 'Hy Lạp', '', 'col_beach'),
     ];
     for (var i = items.length + 1; i <= 50; i++) {
       final p = cyclePlaces[i % cyclePlaces.length];
@@ -1117,7 +1169,7 @@ class V7Fixtures {
           title: 'Chuyến Đà Nẵng – Hội An',
           kind: V7ConversationKind.tripGroup,
           participantIds: ['u_phuc', 'u_minhduc', 'u_thuha'],
-          avatarAsset: imgChinatown,
+          avatarAsset: '',
           tripId: 'trip_danang',
           unreadCount: 2,
           messages: [
@@ -1141,7 +1193,7 @@ class V7Fixtures {
           title: 'Thu Hà',
           kind: V7ConversationKind.direct,
           participantIds: ['u_phuc', 'u_thuha'],
-          avatarAsset: imgTerrace,
+          avatarAsset: '',
           unreadCount: 0,
           messages: [
             V7Message(
@@ -1158,7 +1210,7 @@ class V7Fixtures {
           title: 'Quang Huy (Tin nhắn chờ)',
           kind: V7ConversationKind.request,
           participantIds: ['u_phuc', 'u_quanghuy'],
-          avatarAsset: imgGrove,
+          avatarAsset: '',
           unreadCount: 1,
           requestAccepted: false,
           messages: [
@@ -1176,8 +1228,9 @@ class V7Fixtures {
         V7Notification(
           id: 'n_1',
           type: 'trip_invite',
+          actorId: 'u_minhduc',
           actorName: 'Minh Đức',
-          actorAvatar: imgHarbor,
+          actorAvatar: '',
           message: 'đã cập nhật Ngày 2 trong chuyến đi "Đà Nẵng – Hội An".',
           timeLabel: '10 phút trước',
           targetRoute: '/trips/trip_danang/planner',
@@ -1185,17 +1238,19 @@ class V7Fixtures {
         V7Notification(
           id: 'n_2',
           type: 'comment',
+          actorId: 'u_lananh',
           actorName: 'Lan Anh',
-          actorAvatar: imgGardens,
+          actorAvatar: '',
           message: 'đã bình luận về bài viết Hội An: "Cho mình xin lịch trình nhé!"',
           timeLabel: '1 giờ trước',
-          targetRoute: '/post/post_hoian',
+          targetRoute: '/post/post_hoian?comment=cm_3',
         ),
         V7Notification(
           id: 'n_3',
           type: 'guide_edit',
+          actorId: 'u_minhduc',
           actorName: 'Minh Đức',
-          actorAvatar: imgHarbor,
+          actorAvatar: '',
           message: 'đã gửi đề xuất chỉnh sửa cho cẩm nang "Đà Lạt 3N2Đ".',
           timeLabel: '3 giờ trước',
           targetRoute: '/guide/gd_dalat_3n2d',
@@ -1203,8 +1258,9 @@ class V7Fixtures {
         V7Notification(
           id: 'n_4',
           type: 'follow',
+          actorId: 'u_thuha',
           actorName: 'Thu Hà',
-          actorAvatar: imgTerrace,
+          actorAvatar: '',
           message: 'đã lưu cẩm nang của bạn vào bộ sưu tập.',
           timeLabel: 'Hôm qua',
           targetRoute: '/profile/thu.ha',
@@ -1225,7 +1281,7 @@ class V7Fixtures {
         V7ModerationItem(
           id: 'mod_2',
           kind: 'appeal',
-          targetId: 'post_dalat',
+          targetId: 'post_appeal_dalat',
           targetTitle: 'Khiếu nại mở lại bài viết Đà Lạt',
           reason: 'Tác giả xác nhận ảnh gốc tự chụp',
           reporterHandle: 'minhduc',
@@ -1236,9 +1292,13 @@ class V7Fixtures {
           kind: 'catalog_correction',
           targetId: 'pl_hoian',
           targetTitle: 'Hiệu chỉnh giờ mở cửa Phố cổ Hội An',
-          reason: 'Cập nhật giá vé tham quan và khung giờ đi bộ mới nhất',
+          reason: 'Giờ tham quan phụ thuộc từng điểm trong khu phố cổ.',
           reporterHandle: 'thu.ha',
           status: V7ModerationStatus.open,
+          correction: (
+            openingHours: 'Tuỳ điểm tham quan. Kiểm tra giờ mở cửa tại điểm đến.',
+            priceHint: null,
+          ),
         ),
       ];
 }

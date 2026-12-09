@@ -24,8 +24,14 @@ const measurementId = String.fromEnvironment(
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  if (!kIsWeb) {
-    blocked('The production release currently supports desktop web only.');
+  final supportedMobile =
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+  if (!kIsWeb && !supportedMobile) {
+    blocked(
+      'Production release currently supports Web, Android, and iOS.',
+    );
     return;
   }
 
@@ -34,7 +40,9 @@ Future<void> main() async {
     appId: appId,
     messagingSenderId: messagingSenderId,
     projectId: project,
-    authDomain: authDomain.isEmpty ? '$project.firebaseapp.com' : authDomain,
+    authDomain: kIsWeb && Uri.base.host == 'heytripmate.me'
+        ? 'heytripmate.me'
+        : (authDomain.isEmpty ? '$project.firebaseapp.com' : authDomain),
     storageBucket: storageBucket.isEmpty ? null : storageBucket,
     measurementId: measurementId.isEmpty ? null : measurementId,
   );
@@ -43,8 +51,9 @@ Future<void> main() async {
     runtime = selectProduction(
       mode: mode,
       project: project,
-      webOrigin: Uri.tryParse(Uri.base.origin),
+      webOrigin: kIsWeb ? Uri.tryParse(Uri.base.origin) : null,
       options: options,
+      isWeb: kIsWeb,
     );
   } on FormatException {
     blocked('Production configuration or HTTPS origin is invalid.');
@@ -62,7 +71,9 @@ Future<void> main() async {
         final auth = FirebaseAuth.instanceFor(app: app);
         final db = FirebaseFirestore.instanceFor(app: app);
         db.settings = const Settings(persistenceEnabled: false);
-        await auth.setPersistence(Persistence.LOCAL);
+        if (kIsWeb) {
+          await auth.setPersistence(Persistence.LOCAL);
+        }
         return (auth: auth, db: db);
       },
     ),
