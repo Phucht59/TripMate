@@ -3,11 +3,13 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { cpus, totalmem, release } from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.TRIPMATE_PLAYWRIGHT_MODULE || 'playwright-core');
-const [origin = 'http://127.0.0.1:4177', phase = 'after', output = 'docs/v7.1/evidence'] =
+const [origin = 'http://127.0.0.1:4177', phase = 'after', output = '.local/v71-browser'] =
   process.argv.slice(2);
+const fixtures = fileURLToPath(new URL('../firebase/tests/browser/fixtures/', import.meta.url));
 const entryAsset = process.env.TRIPMATE_WEB_RUNTIME === 'wasm' ? '/main.dart.wasm' : '/main.dart.js';
 const forceFallback = process.env.TRIPMATE_FORCE_WEB_FALLBACK === '1';
 const dest = path.resolve(output, phase);
@@ -1810,7 +1812,7 @@ try {
       await click('Chỉnh sửa hồ sơ');
       const chooser = page.waitForEvent('filechooser');
       await click('Chọn ảnh đại diện');
-      await (await chooser).setFiles('docs/v7.1/evidence/profile-avatar-audit-baseline/avatar-audit-fixture.png');
+      await (await chooser).setFiles(path.join(fixtures, 'avatar-audit-fixture.png'));
       await page.getByRole('button', { name: 'Chọn ảnh đại diện', disabled: false }).waitFor();
       await click('Lưu hồ sơ');
       await waitForText(/Đã lưu cập nhật hồ sơ/);
@@ -2350,7 +2352,7 @@ try {
       await click('Đăng bài');
       const chooser = page.waitForEvent('filechooser');
       await click('Chọn ảnh hoặc video từ thiết bị');
-      await (await chooser).setFiles('docs/v7.1/evidence/fixtures/local-composer-video.mp4');
+      await (await chooser).setFiles(path.join(fixtures, 'local-composer-video.mp4'));
       await waitForText(/Tệp 1/);
       const caption = page.getByRole('textbox', { name: 'Nội dung bài viết' }).first();
       await caption.click();

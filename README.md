@@ -6,6 +6,8 @@
 
 TripMate V7.1 là bản chính, lấy giao diện 4311 làm mốc. Để thử đăng ký, xác minh và đặt lại mật khẩu trên máy dự án, dùng bản chạy với Firebase Emulator. [Cách chạy V7.1](docs/v7.1/README.md#chạy-bản-cục-bộ).
 
+Thư mục `TripMate` chứa mã nguồn, cấu hình, tài liệu kỹ thuật và tệp dùng cho kiểm thử. Trên máy dự án, hồ sơ bàn giao và ảnh giao diện nằm trong thư mục `TripMate-Reports` bên cạnh.
+
 Mã nguồn có luồng production riêng: đăng ký email/mật khẩu, xác minh email, chọn tên và handle duy nhất, đăng nhập và đặt lại mật khẩu. Bản production không nạp tài khoản hay hồ sơ mẫu. Để tạo bản web cá nhân, đặt Firebase Web config của project thật vào `.local/firebase-production.json`, rồi chạy `scripts/build-production.ps1`. Lệnh chỉ build, không deploy; cấu hình Firebase Auth, rules, indexes, HTTPS và các backend còn lại vẫn cần được thiết lập riêng. [Chi tiết đăng ký và các điều kiện còn thiếu](docs/decisions/B18-real-account-enrollment.md)
 
 ## TripMate Travel Workspace

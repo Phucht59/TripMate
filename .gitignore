@@ -33,8 +33,7 @@ docs/evidence/*
 !docs/evidence/README.md
 # Exclude large review archives, local temporary QA scripts, and unpacked design dumps.
 /*.zip
-!/TripMate-V7.1-4311-Bao-cao-va-Anh-UI.zip
-docs/v7.1/evidence/review-integrated-4311/*.webm
+docs/v7.1/evidence/
 docs/design/*.zip
 docs/design/TripMate-Coastal-Club-*/
 firebase/tests/browser/*-temporary.mjs

@@ -17,7 +17,7 @@ Trong terminal khác, chạy `pwsh -File scripts/run-v7.ps1 -Port 4312` và mở
 
 Khi bản tài khoản chạy trên cổng 4312, dùng `node firebase/tests/browser/v71-accounts.mjs` để kiểm đăng ký, xác minh, hoàn tất hồ sơ, khôi phục phiên và đặt lại mật khẩu trên Chrome. Ca này tạo một tài khoản giả lập riêng trong Emulator.
 
-Bản dùng để xem lại giao diện ở [cổng 4311](http://127.0.0.1:4311/#/community). Gói báo cáo hiện hành có bốn báo cáo và 305 ảnh UI ở 10 kích thước. [ZIP báo cáo và ảnh](../../TripMate-V7.1-4311-Bao-cao-va-Anh-UI.zip) · [Manifest bản dựng](evidence/build-manifest.json) · [Fingerprint nguồn](evidence/source.sha256).
+Bản dùng để xem lại giao diện chạy ở [cổng 4311](http://127.0.0.1:4311/#/community). Trên máy bàn giao, thư mục `TripMate-Reports` nằm cạnh thư mục mã nguồn và chứa báo cáo, ảnh, video và bằng chứng kiểm thử.
 
 Để tái dựng bundle dùng trong hồ sơ, chạy từ `app` với Flutter 3.50.1.
 
@@ -31,11 +31,4 @@ flutter build web --wasm --no-pub --no-tree-shake-icons --no-web-resources-cdn -
 
 Benchmark Chrome có giao diện dùng `node scripts/benchmark-v71-web.mjs http://127.0.0.1:4177 .local/v71-benchmark full`. Ba lượt lặp mặc định, mỗi lượt có một lần mở context mới và một lần quay lại trong cùng context. Đặt `TRIPMATE_SERVE_CACHE=benchmark` trước khi mở server đo để kiểm đường đọc từ HTTP cache.
 
-## Hồ sơ hiện hành
-
-- [Báo cáo chốt 4311](review-report.md)
-- [ZIP báo cáo và ảnh UI](../../TripMate-V7.1-4311-Bao-cao-va-Anh-UI.zip)
-- [Hồi quy Chrome WebAssembly](evidence/review-integrated-4311/receipt.json) · [CanvasKit](evidence/review-js-fallback-4311/receipt.json)
-- [Ma trận ảnh giao diện](evidence/review-visual-matrix-4311/receipt.json)
-- [So sánh hiệu năng giữa 4311 và 4306](evidence/post-modal-guide-reveal-60hz/summary.txt)
-- [Quyền sử dụng ảnh](../../app/assets/v71/CREDITS.txt)
+[Quyền sử dụng ảnh trong ứng dụng](../../app/assets/v71/CREDITS.txt).
