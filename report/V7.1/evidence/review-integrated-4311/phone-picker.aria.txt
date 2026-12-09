@@ -1,0 +1,12 @@
+- dialog "Thêm vào chuyến đi":
+  - group:
+    - text: Thêm vào chuyến đi
+    - button "Đóng"
+    - img
+    - text: Phố cổ Hội An Quảng Nam · Văn hoá Chọn chuyến đi
+    - button "Đà Nẵng – Hội An (3 ngày)"
+    - text: Ngày trong lịch trình Khung giờ
+    - button "Ngày 1 · Thứ 7, 12/12"
+    - button "Chưa hẹn giờ"
+    - button "Huỷ"
+    - button "Thêm & mở Planner"

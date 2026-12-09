@@ -1,11 +1,11 @@
 # These integrity manifests compare the exact bytes on every checkout.
-docs/baseline/** -text
-data/fixtures/foundation.json -text
-app/pubspec.yaml -text
-app/pubspec.lock -text
-app/android/gradle/wrapper/gradle-wrapper.properties -text
-firebase/package.json -text
-firebase/package-lock.json -text
-data_pipeline/requirements.lock.txt -text
-toolchain.lock.json -text
-data/fixtures/b04/catalog.json -text
+report/docs/baseline/** -text
+src/data/fixtures/foundation.json -text
+src/app/pubspec.yaml -text
+src/app/pubspec.lock -text
+src/app/android/gradle/wrapper/gradle-wrapper.properties -text
+src/firebase/package.json -text
+src/firebase/package-lock.json -text
+src/data_pipeline/requirements.lock.txt -text
+src/toolchain.lock.json -text
+src/data/fixtures/b04/catalog.json -text

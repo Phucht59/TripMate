@@ -24,19 +24,22 @@
 **/firestore-debug*.log
 **/ui-debug*.log
 .local/
-app/web/firebase-sdk/
-data/raw/
-data/staged/
-data/private/
-data/backups/
-docs/evidence/*
-!docs/evidence/README.md
+src/app/web/firebase-sdk/
+src/data/raw/
+src/data/staged/
+src/data/private/
+src/data/backups/
+report/docs/evidence/*
+!report/docs/evidence/README.md
 # Exclude large review archives, local temporary QA scripts, and unpacked design dumps.
 /*.zip
-docs/v7.1/evidence/
-docs/design/*.zip
-docs/design/TripMate-Coastal-Club-*/
-firebase/tests/browser/*-temporary.mjs
+report/docs/v7.1/evidence/
+report/docs/design/*.zip
+report/docs/design/TripMate-Coastal-Club-*/
+report/V7.1/evidence/**/*.webm
+report/V7.1/evidence/**/*.mp4
+report/V7.1/runs/
+src/firebase/tests/browser/*-temporary.mjs
 web_demo_design/
 # Lockfiles are intentionally NOT ignored.
-firebase/hosting-public/
+src/firebase/hosting-public/

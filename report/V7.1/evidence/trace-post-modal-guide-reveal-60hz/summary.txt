@@ -1,0 +1,30 @@
+1-cold-context.trace.json.gz
+  rapid-navigation: 2085.3 ms, {'DrawFrame': 126, 'FramePresented': 32, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 126}, peak main frame 16.1 ms
+  feed-open: 364.3 ms, {'DrawFrame': 20, 'FramePresented': 2, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 22}, peak main frame 44.1 ms
+  feed-scroll: 673.0 ms, {'DrawFrame': 28, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 42}, peak main frame 12.3 ms
+  post-detail-open: 357.4 ms, {'DrawFrame': 20, 'FramePresented': 3, 'DroppedFrame': 3, 'AnimationFrame::Presentation': 20}, peak main frame 39.1 ms
+  comments-scroll-and-input: 1435.0 ms, {'DrawFrame': 64, 'FramePresented': 0, 'DroppedFrame': 15, 'AnimationFrame::Presentation': 87}, peak main frame 25.2 ms
+  post-detail-close: 331.1 ms, {'DrawFrame': 17, 'FramePresented': 2, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 19}, peak main frame 21.8 ms
+  story-playback: 773.7 ms, {'DrawFrame': 43, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 47}, peak main frame 15.2 ms
+  story-input-and-close: 969.7 ms, {'DrawFrame': 47, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 60}, peak main frame 13.6 ms
+  search-type-and-results: 385.7 ms, {'DrawFrame': 19, 'FramePresented': 2, 'DroppedFrame': 2, 'AnimationFrame::Presentation': 25}, peak main frame 22.7 ms
+  planner-open: 355.8 ms, {'DrawFrame': 17, 'FramePresented': 3, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 23}, peak main frame 31.1 ms
+  planner-drag: 572.8 ms, {'DrawFrame': 17, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 35}, peak main frame 7.0 ms
+  planner-overlay: 341.2 ms, {'DrawFrame': 18, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 20}, peak main frame 10.8 ms
+  dense-planner: 463.4 ms, {'DrawFrame': 28, 'FramePresented': 3, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 29}, peak main frame 23.8 ms
+  saved-dense: 471.6 ms, {'DrawFrame': 28, 'FramePresented': 2, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 28}, peak main frame 29.2 ms
+1-warm-context.trace.json.gz
+  rapid-navigation: 2056.6 ms, {'DrawFrame': 124, 'FramePresented': 33, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 124}, peak main frame 13.1 ms
+  feed-open: 363.4 ms, {'DrawFrame': 20, 'FramePresented': 2, 'DroppedFrame': 2, 'AnimationFrame::Presentation': 22}, peak main frame 45.6 ms
+  feed-scroll: 657.4 ms, {'DrawFrame': 28, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 41}, peak main frame 11.9 ms
+  post-detail-open: 341.3 ms, {'DrawFrame': 19, 'FramePresented': 3, 'DroppedFrame': 3, 'AnimationFrame::Presentation': 18}, peak main frame 33.3 ms
+  comments-scroll-and-input: 1468.5 ms, {'DrawFrame': 69, 'FramePresented': 0, 'DroppedFrame': 9, 'AnimationFrame::Presentation': 91}, peak main frame 21.2 ms
+  post-detail-close: 332.2 ms, {'DrawFrame': 17, 'FramePresented': 2, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 19}, peak main frame 21.1 ms
+  story-playback: 773.6 ms, {'DrawFrame': 43, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 47}, peak main frame 14.8 ms
+  story-input-and-close: 986.8 ms, {'DrawFrame': 46, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 61}, peak main frame 11.9 ms
+  search-type-and-results: 387.3 ms, {'DrawFrame': 20, 'FramePresented': 2, 'DroppedFrame': 2, 'AnimationFrame::Presentation': 25}, peak main frame 19.3 ms
+  planner-open: 336.7 ms, {'DrawFrame': 18, 'FramePresented': 3, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 22}, peak main frame 20.3 ms
+  planner-drag: 575.3 ms, {'DrawFrame': 17, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 35}, peak main frame 7.3 ms
+  planner-overlay: 324.6 ms, {'DrawFrame': 18, 'FramePresented': 0, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 19}, peak main frame 10.7 ms
+  dense-planner: 468.7 ms, {'DrawFrame': 28, 'FramePresented': 3, 'DroppedFrame': 0, 'AnimationFrame::Presentation': 29}, peak main frame 23.6 ms
+  saved-dense: 469.2 ms, {'DrawFrame': 28, 'FramePresented': 2, 'DroppedFrame': 1, 'AnimationFrame::Presentation': 27}, peak main frame 27.3 ms

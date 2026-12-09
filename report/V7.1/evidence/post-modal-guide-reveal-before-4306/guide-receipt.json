@@ -1,0 +1,88 @@
+{
+  "phase": "after",
+  "origin": "http://127.0.0.1:4306",
+  "viewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "browser": "158.0.8127.108",
+  "os": "10.0.26300",
+  "entryAsset": "/main.dart.wasm",
+  "forceFallback": false,
+  "cpu": "AMD Ryzen 5 5500U with Radeon Graphics         ",
+  "logicalCores": 12,
+  "memoryGiB": 15.34,
+  "checks": [
+    {
+      "name": "F-guide-editor-publishes-notes-and-preserves-existing-copies",
+      "outcome": "fail",
+      "url": "http://127.0.0.1:4306/#/guide/gd_dalat_3n2d",
+      "error": "TimeoutError: page.waitForFunction: Timeout 8000ms exceeded."
+    }
+  ],
+  "pageErrors": [],
+  "consoleErrors": [],
+  "headed": false,
+  "videoRecorded": false,
+  "consoleWarnings": [],
+  "externalRequests": [],
+  "bundleSha256": "c7fa8a23eed733e0b97b13b20221f3a8b3ab8712d6e37e96c468845789219b3a",
+  "runtime": {
+    "resources": [
+      "/canvaskit/skwasm.wasm",
+      "/main.dart.mjs",
+      "/canvaskit/skwasm.js",
+      "/main.dart.wasm"
+    ],
+    "crossOriginIsolated": true
+  },
+  "gpu": {
+    "devices": [
+      {
+        "vendorId": 4098,
+        "deviceId": 5708,
+        "subSysId": 354684965,
+        "revision": 194,
+        "vendorString": "",
+        "deviceString": "AMD Radeon(TM) Graphics",
+        "driverVendor": "AMD",
+        "driverVersion": "31.0.21925.1001"
+      },
+      {
+        "vendorId": 4318,
+        "deviceId": 8093,
+        "subSysId": 354684965,
+        "revision": 161,
+        "vendorString": "",
+        "deviceString": "NVIDIA GeForce GTX 1650",
+        "driverVendor": "",
+        "driverVersion": "32.0.16.1714"
+      },
+      {
+        "vendorId": 5140,
+        "deviceId": 140,
+        "subSysId": 0,
+        "revision": 0,
+        "vendorString": "",
+        "deviceString": "Microsoft Basic Render Driver",
+        "driverVendor": "",
+        "driverVersion": "10.0.26100.10068"
+      }
+    ],
+    "featureStatus": {
+      "2d_canvas": "enabled",
+      "direct_rendering_display_compositor": "disabled_off_ok",
+      "gpu_compositing": "enabled",
+      "multiple_raster_threads": "enabled_on",
+      "opengl": "enabled_on",
+      "rasterization": "enabled",
+      "skia_graphite": "enabled_on",
+      "trees_in_viz": "disabled_off",
+      "video_decode": "enabled",
+      "video_encode": "enabled",
+      "webgl": "enabled",
+      "webgpu": "enabled",
+      "webnn": "disabled_off"
+    }
+  }
+}

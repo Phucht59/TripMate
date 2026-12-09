@@ -1,0 +1,9 @@
+- dialog "Chia sẻ bài viết":
+  - group:
+    - text: Chia sẻ bài viết
+    - button "Đóng chia sẻ"
+    - textbox "Tìm cuộc trò chuyện"
+    - checkbox "Chuyến Đà Nẵng – Hội An"
+    - checkbox "Thu Hà"
+    - button "Sao chép liên kết bài viết"
+    - button "Đăng lại kèm nguồn"

@@ -1,0 +1,251 @@
+00:00 +0: loading C:/project/TripMate/app/test/account_enrollment_test.dart
+00:00 +0: C:/project/TripMate/app/test/account_preferences_test.dart: AccountPreferences uses account defaults when no record exists
+00:00 +1: C:/project/TripMate/app/test/account_preferences_test.dart: AccountPreferences uses account defaults when no record exists
+00:00 +2: C:/project/TripMate/app/test/account_enrollment_test.dart: handles are lowercased, unique-key ready and strictly shaped
+00:00 +3: C:/project/TripMate/app/test/account_preferences_test.dart: AccountPreferences parses only a validated server record
+00:00 +4: C:/project/TripMate/app/test/account_preferences_test.dart: AccountPreferences rejects unsupported, missing, and extra fields
+00:00 +5: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:00 +6: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:00 +7: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:00 +8: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:00 +9: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:01 +10: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:01 +11: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +12: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +13: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +14: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +15: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +16: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +17: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +18: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +19: C:/project/TripMate/app/test/afterglow_creation_recovery_test.dart: recovery is on demand and delayed results cannot cross accounts
+00:02 +20: C:/project/TripMate/app/test/afterglow_follow_account_test.dart: late follow status from an old account is ignored
+00:02 +21: C:/project/TripMate/app/test/afterglow_follow_account_test.dart: late follow status from an old account is ignored
+00:02 +22: C:/project/TripMate/app/test/afterglow_follow_account_test.dart: late follow status from an old account is ignored
+00:02 +23: C:/project/TripMate/app/test/afterglow_follow_account_test.dart: late follow status from an old account is ignored
+00:02 +24: C:/project/TripMate/app/test/afterglow_follow_account_test.dart: late follow status from an old account is ignored
+00:03 +25: C:/project/TripMate/app/test/afterglow_follow_account_test.dart: late follow status from an old account is ignored
+00:03 +26: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:03 +27: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +28: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +29: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +30: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +31: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +32: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +33: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:04 +34: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:05 +35: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:05 +36: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:05 +37: C:/project/TripMate/app/test/afterglow_place_chooser_test.dart: closed chooser ignores a delayed previous page when reopened
+00:05 +38: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:05 +39: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:05 +40: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:06 +41: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:06 +42: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:06 +43: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:06 +44: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:06 +45: C:/project/TripMate/app/test/auth_module_test.dart: Auth UI widgets OtpCodeInput supports pasting a full 6-digit OTP
+00:07 +46: C:/project/TripMate/app/test/b04_discovery_test.dart: Community feed follows live server pages while visible
+00:08 +47: C:/project/TripMate/app/test/b04_discovery_test.dart: Community feed follows live server pages while visible
+00:08 +48: C:/project/TripMate/app/test/b05_trips_test.dart: a changed loaded older page is invalidated without losing the first page
+00:08 +49: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:08 +50: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:09 +51: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:09 +52: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:09 +53: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:09 +54: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:09 +55: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:10 +56: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:10 +57: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:10 +58: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:10 +59: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:10 +60: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:10 +61: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:11 +62: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:11 +63: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +64: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +65: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +66: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +67: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +68: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +69: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +70: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +71: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +72: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:12 +73: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +74: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +75: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +76: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +77: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +78: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +79: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +80: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +81: C:/project/TripMate/app/test/b06_editing_test.dart: B06-W01 mobile item sheet and cancel keep confirmed itinerary
+00:13 +82: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:13 +83: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:14 +84: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:14 +85: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:14 +86: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:14 +87: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:15 +88: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:15 +89: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:15 +90: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:15 +91: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:15 +92: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:15 +93: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:16 +94: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:16 +95: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:16 +96: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:16 +97: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:16 +98: C:/project/TripMate/app/test/b09_social_test.dart: guide close protects edits and recognizes a confirmed saved draft
+00:16 +99: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:16 +100: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:16 +101: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +102: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +103: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +104: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +105: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +106: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +107: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +108: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +109: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:17 +110: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:18 +111: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:18 +112: C:/project/TripMate/app/test/b08_offline_test.dart: B08-W01 prepared Today, day details and Trips share the local snapshot
+00:18 +113: C:/project/TripMate/app/test/b05_trips_test.dart: B05-W02 uncertain creation retains one operation when leaving and resuming
+00:18 +114: C:/project/TripMate/app/test/b05_trips_test.dart: B05-W02 uncertain creation retains one operation when leaving and resuming
+00:18 +115: C:/project/TripMate/app/test/b05_trips_test.dart: B05-W02 uncertain creation retains one operation when leaving and resuming
+00:19 +116: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +117: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +118: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +119: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +120: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +121: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +122: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +123: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:19 +124: C:/project/TripMate/app/test/b07_today_test.dart: B07-W01 empty, upcoming, undated, elapsed and closed
+00:20 +125: C:/project/TripMate/app/test/b09_social_test.dart: session change hides the old draft and ignores a late confirmation
+00:20 +126: C:/project/TripMate/app/test/b09_social_test.dart: session change hides the old draft and ignores a late confirmation
+00:20 +127: C:/project/TripMate/app/test/b10_sharing_test.dart: Shared list retains navigation past an empty authorized page
+00:21 +128: C:/project/TripMate/app/test/b10_sharing_test.dart: Shared list retains navigation past an empty authorized page
+00:21 +129: C:/project/TripMate/app/test/b10_sharing_test.dart: Shared list retains navigation past an empty authorized page
+00:22 +130: C:/project/TripMate/app/test/b10_sharing_test.dart: Shared list retains navigation past an empty authorized page
+00:22 +131: C:/project/TripMate/app/test/b10_sharing_test.dart: Shared list retains navigation past an empty authorized page
+00:22 +132: C:/project/TripMate/app/test/b10_sharing_test.dart: Shared list retains navigation past an empty authorized page
+00:23 +133: C:/project/TripMate/app/test/b11_catalog_test.dart: B11-W01 text-first catalog, aliases and historical place details
+00:23 +134: C:/project/TripMate/app/test/b11_catalog_test.dart: B11-W01 text-first catalog, aliases and historical place details
+00:24 +135: C:/project/TripMate/app/test/b11_catalog_test.dart: B11-W01 text-first catalog, aliases and historical place details
+00:24 +136: C:/project/TripMate/app/test/b11_catalog_test.dart: B11-W01 text-first catalog, aliases and historical place details
+00:25 +137: C:/project/TripMate/app/test/b11_catalog_test.dart: B11-W01 text-first catalog, aliases and historical place details
+00:25 +138: C:/project/TripMate/app/test/b11_catalog_test.dart: B11-W01 text-first catalog, aliases and historical place details
+00:25 +139: C:/project/TripMate/app/test/b07_today_test.dart: B07-W03 editor drafts and uncertain submissions stay separate
+00:25 +140: C:/project/TripMate/app/test/b07_today_test.dart: B07-W03 editor drafts and uncertain submissions stay separate
+00:26 +141: C:/project/TripMate/app/test/b07_today_test.dart: B07-W03 editor drafts and uncertain submissions stay separate
+00:26 +142: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +143: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +144: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +145: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +146: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +147: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +148: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +149: C:/project/TripMate/app/test/b09_social_test.dart: source picker returns to previous trip page
+00:27 +150: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:27 +151: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:28 +152: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:28 +153: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:28 +154: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:28 +155: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:29 +156: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:29 +157: C:/project/TripMate/app/test/b12_privacy_test.dart: B12-W01 privacy is a session action alongside the four destinations
+00:29 +158: C:/project/TripMate/app/test/b13_sync_test.dart: B13-W01 sync refresh and subscription disposal
+00:29 +159: C:/project/TripMate/app/test/b13_sync_test.dart: B13-W01 sync refresh and subscription disposal
+00:29 +160: C:/project/TripMate/app/test/b15_editor_layout_test.dart: B15 mobile editor action stays above the keyboard
+00:29 +161: C:/project/TripMate/app/test/b15_editor_layout_test.dart: B15 mobile editor action stays above the keyboard
+00:29 +162: C:/project/TripMate/app/test/b15_editor_layout_test.dart: B15 mobile editor action stays above the keyboard
+00:29 +163: C:/project/TripMate/app/test/b15_editor_layout_test.dart: B15 mobile editor action stays above the keyboard
+00:30 +164: C:/project/TripMate/app/test/b15_editor_layout_test.dart: B15 mobile editor action stays above the keyboard
+00:30 +165: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:31 +166: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:31 +167: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:31 +168: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:32 +169: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:32 +170: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:32 +171: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +172: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +173: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +174: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +175: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +176: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +177: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +178: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +179: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:33 +180: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:34 +181: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:34 +182: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:35 +183: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +184: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +185: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +186: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +187: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +188: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +189: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +190: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +191: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:36 +192: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:37 +193: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:37 +194: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:37 +195: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:39 +196: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:39 +197: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:39 +198: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:39 +199: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:40 +200: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:40 +201: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:41 +202: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 1.0
+00:41 +203: C:/project/TripMate/app/test/v7_redesign_test.dart: Expanded comment threads mount only nearby replies
+00:42 +204: C:/project/TripMate/app/test/v7_redesign_test.dart: Expanded comment threads mount only nearby replies
+00:43 +205: C:/project/TripMate/app/test/v7_redesign_test.dart: Expanded comment threads mount only nearby replies
+00:44 +206: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:44 +207: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:44 +208: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:44 +209: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:44 +210: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:45 +211: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:45 +212: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:45 +213: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:46 +214: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(320.0, 568.0) with text scale 2.0
+00:46 +215: C:/project/TripMate/app/test/coastal_preview_test.dart: Community switches only the current feed and respects device motion
+00:46 +216: C:/project/TripMate/app/test/coastal_preview_test.dart: Community switches only the current feed and respects device motion
+00:46 +217: C:/project/TripMate/app/test/coastal_preview_test.dart: Community switches only the current feed and respects device motion
+00:47 +218: C:/project/TripMate/app/test/coastal_preview_test.dart: Community switches only the current feed and respects device motion
+00:47 +219: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:47 +220: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:47 +221: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:47 +222: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:47 +223: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:48 +224: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:48 +225: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:48 +226: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:48 +227: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:48 +228: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:49 +229: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(390.0, 844.0) with text scale 2.0
+00:50 +230: C:/project/TripMate/app/test/coastal_preview_test.dart: Vietnamese 12-hour preference applies to the itinerary and clock picker
+00:50 +231: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(720.0, 450.0) with text scale 2.0
+00:51 +232: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(720.0, 450.0) with text scale 2.0
+00:51 +233: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(720.0, 450.0) with text scale 2.0
+00:53 +234: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(720.0, 450.0) with text scale 2.0
+00:53 +235: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(720.0, 450.0) with text scale 2.0
+00:53 +236: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(720.0, 450.0) with text scale 2.0
+00:53 +237: C:/project/TripMate/app/test/coastal_preview_test.dart: The community feed builds posts as they scroll into view
+00:55 +238: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(1440.0, 900.0) with text scale 2.0
+00:56 +239: C:/project/TripMate/app/test/coastal_accessibility_test.dart: Coastal routes reflow at Size(1440.0, 900.0) with text scale 2.0
+00:58 +240: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 1280.0 × 800.0
+01:01 +241: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 1440.0 × 900.0
+01:04 +242: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 1536.0 × 864.0
+01:07 +243: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 1920.0 × 1080.0
+01:10 +244: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 1200.0 × 780.0
+01:13 +245: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 1040.0 × 780.0
+01:16 +246: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 860.0 × 780.0
+01:19 +247: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 390.0 × 844.0
+01:22 +248: C:/project/TripMate/app/test/coastal_preview_test.dart: Coastal routes lay out cleanly at 360.0 × 520.0
+01:24 +249: All tests passed!
