@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { exportGroups } from '@tripmate/api-contract/social';
-import { Message } from '@/components/tripmate/Controls';
+import { Message, Modal } from '@/components/tripmate/Controls';
 import { api, endpoint, operationKey, useMutation, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
@@ -20,10 +20,26 @@ function download(data: unknown) {
 }
 
 export function PrivacyPage() {
-  const ready = useSession(state => state.user !== null);
+  const user = useSession(state => state.user);
+  const ready = user !== null;
   const state = useResource<{ status: DeletionState }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState(false);
   const [operationId, setOperationId] = useState(operationKey);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [sent, setSent] = useState(false);
+  const [receiptId, setReceiptId] = useState('');
+  const [receiptInput, setReceiptInput] = useState('');
+  const sendCode = useMutation(async () => api('/v1/auth/otp/request-data-deletion', {
+    method: 'POST', auth: 'never', body: { email: user?.email, locale: 'vi' },
+  }));
+  const confirmCode = useMutation(async () => api<{ receiptId?: string }>('/v1/auth/otp/confirm-data-deletion', {
+    method: 'POST', auth: 'never', body: { email: user?.email, code, locale: 'vi' },
+  }));
+  const checkReceipt = useMutation(async () => api<{ status: DeletionState }>('/v1/account/deletion-status', {
+    method: 'POST', auth: 'never', body: { receiptId: receiptInput.trim() },
+  }));
+  const [receiptStatus, setReceiptStatus] = useState<DeletionState | null>(null);
   const report = useMutation(async (form: FormData) => api('/v1/account/reports', {
     method: 'POST', body: { operationId, type: form.get('type'), targetId: form.get('targetId'), reason: form.get('reason') },
   }));
@@ -60,7 +76,21 @@ export function PrivacyPage() {
           {(['requested', 'processing', 'completed'] as const).map(status => <li key={status}
             aria-current={state.data?.status === status ? 'step' : undefined}>{deletionLabels[status]}</li>)}
         </ol>
-        <a className="tm-button" href="/data-deletion.html">Yêu cầu xóa tài khoản bằng OTP</a>
+        {user ? <button className="tm-button" type="button" disabled={state.data?.status === 'processing' || state.data?.status === 'completed'}
+          onClick={() => setDeleteOpen(true)}>Yêu cầu xóa tài khoản bằng OTP</button>
+          : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập để yêu cầu xóa tài khoản</Link>}
+        {receiptId && <p role="status">Lưu mã để theo dõi sau khi đăng xuất <code>{receiptId}</code></p>}
+        <form className="tm-form" onSubmit={async event => {
+          event.preventDefault();
+          const result = await checkReceipt.run(undefined);
+          setReceiptStatus(result?.status ?? null);
+        }}>
+          <label>Mã theo dõi<input value={receiptInput} onChange={event => { setReceiptInput(event.target.value); setReceiptStatus(null); }}
+            maxLength={36} required /></label>
+          <button className="tm-button" disabled={checkReceipt.pending}>Kiểm tra yêu cầu</button>
+          <Message error={checkReceipt.error} />
+          {receiptStatus && <p role="status">{deletionLabels[receiptStatus]}</p>}
+        </form>
       </section>
       {ready && <section className="tm-card">
         <h2>Báo cáo vi phạm</h2>
@@ -79,5 +109,26 @@ export function PrivacyPage() {
         </form>
       </section>}
     </div>
+    {deleteOpen && <Modal title="Yêu cầu xóa tài khoản" close={() => setDeleteOpen(false)}>
+      <form className="tm-form" onSubmit={async event => {
+        event.preventDefault();
+        if (!sent) {
+          if (await sendCode.run(undefined)) setSent(true);
+        } else {
+          const result = await confirmCode.run(undefined);
+          if (result) {
+            setReceiptId(result.receiptId ?? ''); setDeleteOpen(false); setCode(''); setSent(false); state.refresh();
+          }
+        }
+      }}>
+        <p>Mã xác minh được gửi tới {user?.email}. TripMate sẽ hiển thị tiến độ xử lý sau khi bạn xác nhận.</p>
+        {sent && <label>Mã xác minh<input value={code} maxLength={6} inputMode="numeric" autoComplete="one-time-code"
+          onChange={event => setCode(event.target.value.replace(/\D/g, ''))} required /></label>}
+        <Message error={sendCode.error ?? confirmCode.error} />
+        <button className="tm-button tm-primary" disabled={sendCode.pending || confirmCode.pending || (sent && code.length !== 6)}>
+          {sent ? 'Xác nhận yêu cầu xóa' : 'Gửi mã'}
+        </button>
+      </form>
+    </Modal>}
   </section>;
 }

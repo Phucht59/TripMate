@@ -25,3 +25,5 @@ npm run build
 ```
 
 Nhánh `Tripmate_beta1` lưu mã Flutter và lịch sử phát triển của Beta 1. [Hồ sơ bàn giao V7.1](report/README.md).
+
+[Hướng dẫn chạy cục bộ và vận hành Beta 2](docs/beta2-operations.md) · [Bằng chứng kiểm chứng](docs/beta2-verification.md)

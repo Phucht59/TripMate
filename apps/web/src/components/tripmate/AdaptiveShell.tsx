@@ -20,8 +20,10 @@ export const navigation = [
 type Entry = typeof navigation[number];
 
 function NavItem({ item, tooltip }: { item: Entry; tooltip?: boolean }) {
+  const location = useLocation();
   return (
-    <NavLink className="tm-nav-link" to={item.href} aria-label={item.label}>
+    <NavLink className="tm-nav-link" to={item.href} aria-label={item.label} state={item.href === '/notifications' && location.pathname !== '/notifications'
+      ? { from: location.pathname + location.search } : undefined}>
       {({ isActive }) => <>
         {tooltip && isActive && <LiquidGlassSurface className="tm-desktop-active" preset="nav-pill" aria-hidden="true" />}
         {'icon' in item ? <BrandIcon name={item.icon} selected={isActive} />

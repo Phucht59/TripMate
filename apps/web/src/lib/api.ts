@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { errorEnvelope } from '@tripmate/api-contract';
 import { useSession } from './session';
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL ?? '').replace(/\/$/, '');
+const productionHosts = new Set(['heytripmate.me', 'www.heytripmate.me', 'tripmate-518b6.web.app', 'tripmate-518b6.firebaseapp.com']);
+const deployed = typeof window !== 'undefined' && productionHosts.has(window.location.hostname);
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || (deployed ? 'https://api.heytripmate.me' : '')).replace(/\/$/, '');
 const deliberatelyEmpty = {
   'sign-in-required': 'Đăng nhập để tiếp tục.',
   'account-unavailable': 'Tài khoản chưa có quyền truy cập.',
@@ -19,6 +21,12 @@ const deliberatelyEmpty = {
   'otp-rate-limited': 'Đã đến giới hạn gửi mã. Hãy thử lại sau.',
   'handle-already-taken': 'Tên người dùng này đã có người sử dụng.',
   'changed-intent': 'Nội dung đã thay đổi. Hãy lưu lại bằng một thao tác mới.',
+  'role-denied': 'Vai trò của bạn không có quyền thực hiện thao tác này.',
+  'invite-expired': 'Lời mời đã hết hạn.',
+  'message-request-pending': 'Người nhận chưa chấp nhận tin nhắn chờ.',
+  'story-expired': 'Story đã hết hạn.',
+  'conflict': 'Lịch trình đã thay đổi trên máy chủ.',
+  'otp-mail-quota': 'Đã đến giới hạn gửi email. Hãy thử lại sau.',
 } as const;
 
 export class TripMateError extends Error {
@@ -97,7 +105,8 @@ export function useResource<T>(path: string | null) {
     return () => controller.abort();
   }, [key, path]);
   const current = resource?.key === key ? resource : null;
-  return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refresh: () => setRevision(value => value + 1) };
+  const refresh = useCallback(() => setRevision(value => value + 1), []);
+  return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refresh };
 }
 
 export function useMutation<Input, Output>(action: (input: Input) => Promise<Output>) {

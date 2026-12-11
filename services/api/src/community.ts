@@ -1,9 +1,9 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
-import { comment, commentBody, created, handle, pageOf, post, postBody,
+import { comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
   savedCollection, savedCollectionInput, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
-import { acknowledgement, digest, writeKey } from './accounts.ts';
+import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { blocked } from './trip-access.ts';
@@ -13,12 +13,12 @@ import { readGuideCard } from './guides.ts';
 const browseSecurity = [...bearer, {}];
 const postParams = z.object({ postId: entityId });
 
-export async function readPage(query: Query, cursor?: string) {
-  const sorted = query.orderBy(FieldPath.documentId()).limit(pageSize);
+export async function readPage(query: Query, cursor?: string, limit = pageSize) {
+  const sorted = query.orderBy(FieldPath.documentId()).limit(limit);
   const snapshot = await (cursor ? sorted.startAfter(cursor) : sorted).get();
   return {
     rows: snapshot.docs,
-    nextCursor: snapshot.size === pageSize ? snapshot.docs.at(-1)!.id : null,
+    nextCursor: snapshot.size === limit ? snapshot.docs.at(-1)!.id : null,
   };
 }
 
@@ -65,6 +65,36 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const place = catalog.get(c.req.valid('param').placeId);
     if (!place) throw new ApiError(404, 'unavailable');
     return c.json(place, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/places/{placeId}/reviews', middleware: [browse] as const, security: browseSecurity,
+    request: { params: z.object({ placeId: entityId }), query: pageQuery },
+    responses: responses(pageOf(placeReview), 'Visible reviews for the canonical place'),
+  }), async c => {
+    const { placeId } = c.req.valid('param');
+    if (!catalog.has(placeId)) throw new ApiError(404, 'unavailable');
+    const store = db();
+    const uid = c.get('actor')?.uid;
+    const page = await readPage(store.collection(`beta2PlaceReviews/${placeId}/entries`), c.req.valid('query').cursor);
+    const results = await Promise.all(page.rows.map(async row => {
+      const author = await enabledAuthor(store, row.id, uid);
+      return author ? placeReview.parse({ ...row.data(), author, id: writeKey(row.id, placeId) }) : null;
+    }));
+    return c.json({ items: results.filter(row => row !== null), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/places/{placeId}/review', middleware: [member] as const, security: bearer,
+    request: { params: z.object({ placeId: entityId }), body: jsonBody(placeReviewInput) },
+    responses: responses(acknowledgement, 'Actor review created or updated for this place'),
+  }), async c => {
+    const { placeId } = c.req.valid('param');
+    if (!catalog.has(placeId)) throw new ApiError(404, 'unavailable');
+    const uid = c.get('actor').uid;
+    const store = db();
+    const ref = store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`);
+    await store.batch().set(ref, { ...c.req.valid('json'), updatedAt: Date.now() })
+      .set(exportEntry(store, uid, 'reviews', ref), { kind: 'reviews', path: ref.path }).commit();
+    return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/community', middleware: [browse] as const, security: browseSecurity,
@@ -118,6 +148,12 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
       if (existing) {
         if (existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
         return String(existing.id);
+      }
+      if (assets.length) {
+        const current = await tx.getAll(...assets.map(asset => asset.ref));
+        if (current.some(asset => !asset.exists || asset.data()?.postId || asset.data()?.storyId)) {
+          throw new ApiError(409, 'media-slot-in-use');
+        }
       }
       tx.create(store.doc(`beta2Posts/${id}`), {
         uid, createdAt: now, body: input.body, kind: input.kind, visibility: input.visibility, placeIds: input.placeIds,
@@ -180,7 +216,9 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
         return String(existing.id);
       }
       const id = orderedId(uid, input.operationId, now);
-      tx.create(base.collection('comments').doc(id), { uid, body: input.body, placeIds: input.placeIds, createdAt: now });
+      const ref = base.collection('comments').doc(id);
+      tx.create(ref, { uid, body: input.body, placeIds: input.placeIds, createdAt: now });
+      tx.set(exportEntry(store, uid, 'comments', ref), { kind: 'comments', path: ref.path });
       tx.create(receipt, { id, digest: digest(input) });
       return id;
     });

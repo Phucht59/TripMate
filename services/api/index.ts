@@ -19,6 +19,11 @@ import {receiptRef, registerTrips} from './src/trips.ts';
 import {resolveTripAccess} from './src/trip-access.ts';
 import {registerExpenses} from './src/expenses.ts';
 import {registerTripSharing} from './src/trip-sharing.ts';
+import {registerInvites} from './src/invites.ts';
+import {registerInbox} from './src/inbox.ts';
+import {registerNotifications} from './src/notifications.ts';
+import {registerStories} from './src/stories.ts';
+import {capabilities} from '@tripmate/api-contract/connection';
 
 type Dependencies = {
   admin?: typeof getFirebaseAdmin;
@@ -26,6 +31,7 @@ type Dependencies = {
   edit?: typeof processEdit;
   origins?: Iterable<string>;
   publicBrowsing?: boolean;
+  storiesEnabled?: boolean;
 };
 
 const providers = new Set(['password', 'google.com', 'facebook.com']);
@@ -49,6 +55,7 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' |
         : problem(c, 503, 'authority-unavailable');
     }
     if (!actorId.test(claims.uid) || claims.email_verified !== true ||
+        (claims.tripmateSystemRole ?? 'member') !== 'member' ||
         !providers.has(claims.firebase?.sign_in_provider)) {
       return problem(c, 403, 'account-unavailable');
     }
@@ -65,8 +72,11 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' |
 const locale = z.string().optional();
 const email = z.string().max(256);
 const otpCode = z.string().regex(/^\d{6}$/);
-const otpResult = z.object({status: z.string()}).passthrough();
-const otpError = errorEnvelope.passthrough();
+const otpResult = z.object({
+  status: z.string(), emailVerified: z.boolean().optional(), cooldownSeconds: z.number().int().optional(),
+  expiresInSeconds: z.number().int().optional(), maskedEmail: z.string().optional(), receiptId: z.uuid().optional(),
+}).passthrough();
+const otpError = errorEnvelope.extend({remainingAttempts: z.number().int().nonnegative().optional()}).passthrough();
 const otpStatuses = [400, 401, 403, 404, 405, 409, 410, 422, 429, 503] as const;
 const otpBodies = {
   'request-verification': z.object({locale}),
@@ -87,6 +97,7 @@ export function createAuthority({
   edit = processEdit,
   origins = (process.env.TRIPMATE_AUTH_ORIGINS ?? '').split(',').map(value => value.trim()),
   publicBrowsing = process.env.TRIPMATE_PUBLIC_BROWSING === 'true',
+  storiesEnabled = process.env.TRIPMATE_STORIES_ENABLED === 'true',
 }: Dependencies = {}) {
   const allowedOrigins = new Set(origins);
   const app = new OpenAPIHono<Env>({defaultHook: (result, c) => {
@@ -187,6 +198,18 @@ export function createAuthority({
   registerTrips(scope);
   registerExpenses(scope);
   registerTripSharing(scope);
+  registerInvites(scope);
+  registerInbox(scope);
+  registerNotifications(scope);
+  registerStories(scope, storiesEnabled);
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/capabilities',
+    responses: { 200: statusResponse(capabilities, 'Enabled platform features') },
+  }), c => c.json({
+    stories: storiesEnabled,
+    media: Boolean(process.env.TRIPMATE_MEDIA_SUPABASE_URL && process.env.TRIPMATE_MEDIA_SUPABASE_KEY),
+    publicBrowsing,
+  }, 200));
   const operationRef = (c: Context<Env>, id: string) =>
     admin().db.doc('users/' + c.get('actor').uid + '/editIntents/' + id);
 
@@ -242,7 +265,7 @@ export function createAuthority({
     const store: Firestore = admin().db;
     const beta2 = await store.runTransaction(async tx => {
       const row = (await tx.get(receiptRef(store, uid, id))).data();
-      if (row && !await resolveTripAccess(store, tx, uid, row.tripId)) throw new ApiError(404, 'unavailable');
+      if (row && row.kind !== 'remove-trip' && !await resolveTripAccess(store, tx, uid, row.tripId)) throw new ApiError(404, 'unavailable');
       return row ? receipt.parse(row) : null;
     }, { readOnly: true });
     if (beta2) return c.json(beta2, 200);

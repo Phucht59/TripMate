@@ -224,6 +224,33 @@ async function enforceRateLimit(db, rateKey, now, {
   });
 }
 
+async function reserveResendAllowance(db, now) {
+  const date = new Date(now);
+  const iso = date.toISOString();
+  const tomorrow = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + 1);
+  const nextMonth = Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + 1, 1);
+  const scopes = [
+    { key: iso.slice(0, 10), period: 'day', ceiling: 100, resetAt: tomorrow },
+    { key: iso.slice(0, 7), period: 'month', ceiling: 3000, resetAt: nextMonth },
+  ];
+  const milestones = await db.runTransaction(async tx => {
+    const refs = scopes.map(scope => db.doc('beta2ProviderQuotas/resend-' + scope.key));
+    const usage = await tx.getAll(...refs);
+    const results = scopes.map((scope, index) => {
+      const count = usage[index].data()?.attemptedSends ?? 0;
+      if (count >= scope.ceiling) {
+        throw new AuthOtpHttpError(429, 'otp-mail-quota', {
+          retryAfterSeconds: Math.max(1, Math.ceil((scope.resetAt - now) / 1000)),
+        });
+      }
+      return count + 1;
+    });
+    refs.forEach((ref, index) => tx.set(ref, {attemptedSends: results[index], period: scopes[index].period}));
+    return scopes.filter((scope, index) => results[index] === Math.ceil(scope.ceiling * 0.7));
+  });
+  for (const scope of milestones) console.warn('TripMate Resend quota reached 70%', {period: scope.period});
+}
+
 async function issueChallenge({db, secret, challengeId, purpose, uid, emailHash, now}) {
   const code = generateOtpCode();
   const salt = randomBytes(16).toString('hex');
@@ -406,6 +433,12 @@ export function createAuthOtpHandler({
 } = {}) {
   const origins = resolveAllowedOrigins(allowedOrigins);
   const mailer = sendMail ?? createOtpMailer({emulatorMode});
+  const deliver = async (message, clock) => {
+    if (!emulatorMode && !sendMail && process.env.TRIPMATE_OTP_MAIL_PROVIDER?.trim().toLowerCase() === 'resend') {
+      await reserveResendAllowance(db, clock);
+    }
+    await mailer(message);
+  };
 
   return async (request, response) => {
     if (!applyOriginPolicy(request, response, origins)) {
@@ -453,7 +486,7 @@ export function createAuthOtpHandler({
           emailHash,
           now: clock,
         });
-        await mailer({to: email, code, purpose: 'email_verify', locale, expiresMinutes: OTP_TTL_MS / 60000});
+        await deliver({to: email, code, purpose: 'email_verify', locale, expiresMinutes: OTP_TTL_MS / 60000}, clock);
         sendJson(response, 200, {
           status: 'sent',
           expiresInSeconds: Math.floor(OTP_TTL_MS / 1000),
@@ -523,7 +556,7 @@ export function createAuthOtpHandler({
             emailHash,
             now: clock,
           });
-          await mailer({to: email, code, purpose: 'password_reset', locale, expiresMinutes: OTP_TTL_MS / 60000});
+          await deliver({to: email, code, purpose: 'password_reset', locale, expiresMinutes: OTP_TTL_MS / 60000}, clock);
         }
 
         sendJson(response, 200, {
@@ -594,7 +627,7 @@ export function createAuthOtpHandler({
                 db, secret: otpSecret, challengeId, purpose: 'data_deletion',
                 uid: userRecord.uid, emailHash, now: clock,
               });
-              await mailer({to: email, code, purpose: 'data_deletion', locale, expiresMinutes: OTP_TTL_MS / 60000});
+              await deliver({to: email, code, purpose: 'data_deletion', locale, expiresMinutes: OTP_TTL_MS / 60000}, clock);
             } catch (_) {
               console.warn('Data deletion verification email could not be issued');
             }
@@ -606,15 +639,21 @@ export function createAuthOtpHandler({
           throw new AuthOtpHttpError(400, 'otp-invalid');
         }
         const deletion = db.doc(`accountDeletionRequests/${userRecord.uid}`);
+        const candidate = randomUUID();
+        let receiptId = candidate;
         await verifyChallenge({
           db, secret: otpSecret, challengeId, expectedPurpose: 'data_deletion',
           expectedUid: userRecord.uid, expectedEmailHash: emailHash, code: body.code, now: clock,
           onVerified: async transaction => {
-            if ((await transaction.get(deletion)).exists) return;
-            transaction.set(deletion, {status: 'requested', requestedAt: FieldValue.serverTimestamp()});
+            const previous = (await transaction.get(deletion)).data();
+            receiptId = previous?.receiptId ?? candidate;
+            const status = previous?.status ?? 'requested';
+            if (!previous) transaction.set(deletion, {status, receiptId, requestedAt: FieldValue.serverTimestamp()});
+            else if (!previous.receiptId) transaction.update(deletion, {receiptId});
+            transaction.set(db.doc('beta2DeletionStatus/' + receiptId), {status});
           },
         });
-        sendJson(response, 200, {status: 'requested'});
+        sendJson(response, 200, {status: 'requested', receiptId});
         return;
       }
 

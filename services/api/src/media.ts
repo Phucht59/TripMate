@@ -77,7 +77,7 @@ export async function mediaForPost(db: Firestore, uid: string, intent: string, i
   const candidates = await db.getAll(...ids.map(id => db.doc(`beta2Media/${id}`)));
   return Promise.all(candidates.map(async asset => {
     const row = asset.data();
-    if (!row || row.uid !== uid || row.scope !== 'post' || row.targetId !== intent || row.postId != null) {
+    if (!row || row.uid !== uid || row.scope !== 'post' || row.targetId !== intent || row.postId != null || row.storyId != null) {
       throw new ApiError(422, 'media-unavailable');
     }
     const result = await readObject(asset.id);

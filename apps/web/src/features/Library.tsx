@@ -11,7 +11,7 @@ import { GuideTile, PlaceTile } from './Explore';
 import { More, PostCard, type CatalogPlace, type Post } from './Community';
 import { MemoryAlbum } from './TripMemories';
 
-type Profile = z.infer<typeof profile>;
+type Profile = z.infer<typeof profile> & { following?: boolean };
 type Account = z.infer<typeof account>;
 type Guide = z.infer<typeof guideDetail>;
 type SavedPlace = z.infer<typeof savedPlace>;
@@ -108,7 +108,7 @@ export function ProfilePage() {
   const current = handle ? other.data : self.data?.profile;
   const isSelf = Boolean(current && self.data?.profile?.handle === current.handle);
   const [selected, setSelected] = useState('Bài viết');
-  const [following, setFollowing] = useState(false);
+  const following = other.data?.following ?? false;
   const tabs = ['Bài viết', 'Living Guides', 'Kỷ niệm', 'Bản đồ dấu chân', ...(isSelf ? ['Riêng tư', 'Đã lưu'] : [])];
   const tab = tabs.includes(selected) ? selected : tabs[0];
   const posts = usePaged<Post>(current && tab === 'Bài viết' ? endpoint('/v1/community', { handle: current.handle }) : null);
@@ -125,8 +125,9 @@ export function ProfilePage() {
           <span className="tm-avatar" aria-hidden="true">{current.displayName.slice(0, 1).toLocaleUpperCase('vi')}</span>
           <div><h2>{current.displayName}</h2><p className="tm-muted">@{current.handle}</p></div>
           {user && !isSelf && <div className="tm-actions">
+            <Link className="tm-button" to={endpoint('/inbox', { to: current.handle })}>Nhắn tin</Link>
             <button className="tm-button tm-primary" type="button" disabled={follow.pending} onClick={async () => {
-              if (await follow.run(undefined)) setFollowing(value => !value);
+              if (await follow.run(undefined)) other.refresh();
             }}>{following ? 'Bỏ theo dõi' : 'Theo dõi'}</button>
             <button className="tm-button" type="button" disabled={block.pending} onClick={async () => {
               if (await block.run(undefined)) other.refresh();

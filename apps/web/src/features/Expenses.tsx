@@ -34,7 +34,7 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
       payerUid: form.get('payer') || undefined, splitWith: visibility === 'shared' ? splitWith : [],
     },
   }));
-  return <Modal title={existing ? 'Sửa khoản chi' : 'Ghi nhanh chi phí'} close={() => { if (!action.pending) close(); }}>
+  return <Modal title={existing ? 'Sửa khoản chi' : 'Ghi nhanh chi phí'} sheet close={() => { if (!action.pending) close(); }}>
     <form className="tm-form" onSubmit={async event => {
       event.preventDefault();
       const result = await action.run(new FormData(event.currentTarget));
@@ -89,6 +89,7 @@ export function ExpensesPage() {
   const [visibility, setVisibility] = useState('shared');
   const [sheet, setSheet] = useState<Expense | true | null>(null);
   const [budgetOpen, setBudgetOpen] = useState(false);
+  const [remove, setRemove] = useState<Expense | null>(null);
   const [operationId, setOperationId] = useState(operationKey);
   const uid = useSession(state => state.user?.uid);
   const entries = usePaged<Expense>(data.role === 'VIEWER' ? null : endpoint(`/v1/trips/${data.trip.id}/expenses`, { visibility }));
@@ -98,6 +99,9 @@ export function ExpensesPage() {
   const plan = useMutation(async (form: FormData) => api(`/v1/trips/${data.trip.id}/budget`, { method: 'PUT', body: {
     operationId, baseRevision: data.trip.revision, amount: Number(form.get('amount')), currency: form.get('currency'),
   } }));
+  const deleteExpense = useMutation(async (item: Expense) => api(`/v1/trips/${data.trip.id}/expenses/${item.id}`, {
+    method: 'DELETE', body: { operationId, baseRevision: data.trip.revision, visibility: item.visibility },
+  }));
   if (data.role === 'VIEWER') return <Empty>Chi phí không khả dụng trong chế độ Chỉ xem.</Empty>;
   const memberNames = new Map(overview.data?.members.map(member => [member.uid, member.name]));
   const group = (overview.data?.members.length ?? 0) > 1;
@@ -131,7 +135,10 @@ export function ExpensesPage() {
         {entries.items.map(item => <div className="tm-activity tm-expense-row" key={item.id}>
           <div><strong>{item.category}</strong>{item.note && <p className="tm-muted">{item.note}</p>}</div>
           <strong className="tm-amount">{money(item.originalAmount, item.currency)}</strong>
-          {open && (item.ownerUid === uid || overview.data?.canManage) && <button className="tm-button" type="button" onClick={() => setSheet(item)}>Sửa</button>}
+          {open && (item.ownerUid === uid || overview.data?.canManage) && <div className="tm-actions">
+            <button className="tm-button" type="button" onClick={() => setSheet(item)}>Sửa</button>
+            <button className="tm-button" type="button" onClick={() => setRemove(item)}>Xóa</button>
+          </div>}
         </div>)}
         {!entries.loading && entries.data && !entries.items.length && <Empty>Chưa có khoản chi trong mục này.</Empty>}
         <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
@@ -151,6 +158,14 @@ export function ExpensesPage() {
       </section>}
     </div>
     {sheet && <ExpenseSheet data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet === true ? undefined : sheet} />}
+    {remove && <Modal title="Xóa khoản chi" close={() => setRemove(null)} sheet>
+      <div className="tm-stack"><p>Xóa khoản {remove.category} · {money(remove.originalAmount, remove.currency)}?</p>
+        <Message error={deleteExpense.error} />
+        <button className="tm-button tm-primary" type="button" disabled={deleteExpense.pending} onClick={async () => {
+          if (await deleteExpense.run(remove)) { setRemove(null); setOperationId(operationKey()); reload(); }
+        }}>Xác nhận xóa khoản chi</button>
+      </div>
+    </Modal>}
     {budgetOpen && <Modal title="Ngân sách dự kiến" close={() => setBudgetOpen(false)}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();

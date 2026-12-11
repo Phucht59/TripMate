@@ -1000,6 +1000,7 @@ service cloud.firestore {
     // to actor-owned records, shared plans or the current viewer projection.
     function beta2Member() {
       return signedIn() && request.auth.token.email_verified == true &&
+        request.auth.token.get('tripmateSystemRole', 'member') == 'member' &&
         request.auth.token.firebase.sign_in_provider in ['password', 'google.com', 'facebook.com'] &&
         membership().enabled == true && membership().get('status', 'active') != 'disabling' &&
         membership().get('sandboxSynthetic', false) == false;
@@ -1052,6 +1053,8 @@ service cloud.firestore {
       }
     }
     match /authOtpReceipts/{id} { allow read, write: if false; }
+    match /beta2ProviderQuotas/{id} { allow read, write: if false; }
+    match /beta2DeletionStatus/{id} { allow read, write: if false; }
     match /authOtpChallenges/{id} { allow read, write: if false; }
     match /authOtpRateLimits/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }

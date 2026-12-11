@@ -32,6 +32,14 @@ export function phase(trip: TripSummary, now = new Date()) {
 
 export const phaseLabels = { undated: 'Chưa chốt ngày', upcoming: 'Sắp đi', active: 'Đang đi', past: 'Đã qua' } as const;
 
+export function mapEmbed([lat, lon]: [number, number]) {
+  const query = new URLSearchParams({
+    bbox: [lon - 0.014, lat - 0.01, lon + 0.014, lat + 0.01].join(','),
+    marker: `${lat},${lon}`, layer: 'mapnik',
+  });
+  return `https://www.openstreetmap.org/export/embed.html?${query}`;
+}
+
 export async function applyTrip(tripId: string, input: TripMutation, retry = false) {
   if (retry) {
     try {

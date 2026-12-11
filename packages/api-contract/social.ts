@@ -11,17 +11,23 @@ export const profile = z.object({
   displayName: z.string().trim().min(1).max(80),
   tastes: z.array(taste).max(5),
 });
+export const profileView = profile.extend({ following: z.boolean() });
 export const onboarding = profile.strict().refine(({ tastes }) => (
   (tastes.length === 0 || tastes.length >= 3) && new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose 3–5 distinct interests or skip.' });
 export const account = z.object({ profile: profile.nullable(), email: z.string().nullable() });
+export const placeReviewInput = z.object({ stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
 export const reportInput = z.object({
   operationId, type: z.enum(['post', 'profile', 'guide']), targetId: entityId,
   reason: z.string().trim().min(10).max(1000),
 }).strict();
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
-export const exportGroups = ['profile', 'posts', 'saved', 'collections', 'guides', 'trips'] as const;
+export const exportGroups = [
+  'profile', 'posts', 'comments', 'reviews', 'saved', 'collections', 'guides', 'trips',
+  'expenses', 'memories', 'following', 'blocks', 'messages',
+] as const;
 export const author = profile.pick({ handle: true, displayName: true });
+export const placeReview = placeReviewInput.extend({ author, id: entityId, updatedAt: z.number().int() });
 export const audience = z.enum(['public', 'members']);
 export const postBody = z.object({
   operationId,

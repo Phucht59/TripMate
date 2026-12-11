@@ -1,5 +1,8 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth';
@@ -173,6 +176,9 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(discussion.status, await discussion.clone().text()).toBe(200);
     const comments = await discussion.json();
     expect(comments.items[0].placeIds).toEqual(['son-tra']);
+    const exported = await call(reader, '/v1/account/export?group=comments');
+    expect(exported.status, await exported.clone().text()).toBe(200);
+    expect((await exported.json()).items).toHaveLength(1);
     const share = await call(owner, '/v1/community', { ...post, operationId: key(), kind: 'trip', guideId });
     expect(share.status).toBe(200);
     const shareId = (await share.json()).id;
@@ -266,7 +272,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       visibility: 'private', note: 'Private expense', splitWith: [] };
     await checked(await call(reader, path + '/expenses', privateExpense));
     expect((await checked(await call(owner, path + '/expenses/overview'))).actual).toEqual({});
-    await checked(await call(owner, path + '/expenses', { ...privateExpense, operationId: key(), baseRevision: 3, visibility: 'shared', note: 'Group expense' }));
+    const shared = await checked(await call(owner, path + '/expenses', { ...privateExpense, operationId: key(), baseRevision: 3, visibility: 'shared', note: 'Group expense' }));
     const overview = await checked(await call(owner, path + '/expenses/overview'));
     expect(overview.actual.VND).toBe(100000);
     expect(overview.split[0]).toMatchObject({ from: reader.uid, to: owner.uid, minorAmount: 50000 });
@@ -279,5 +285,112 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       operationId: key(), baseRevision: preview.revision, summary: 'Đi bộ quanh phố', tips: 'Dành thời gian ngắm phố', visibility: 'members',
     }));
     expect((await checked(await call(reader, `/v1/guides/${published.id}`))).tier).toBe('personal');
+    const remove = { operationId: key(), baseRevision: 4, visibility: 'shared' };
+    await checked(await call(owner, path + `/expenses/${shared.id}`, remove, 'DELETE'));
+    expect((await checked(await call(owner, path + '/expenses/overview'))).actual).toEqual({});
+    expect((await checked(await call(owner, path + `/expenses/${shared.id}`, remove, 'DELETE'))).revision).toBe(5);
   }, 45_000);
+
+  it('binds invites to the recipient, keeps chat separate from grants, and redacts revoked links', async () => {
+    const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
+    const call = (client: Client, path: string, body?: object, method = body ? 'POST' : 'GET') => app.request(path, {
+      method, headers: { 'content-type': 'application/json', authorization: `Bearer ${client.token}` },
+      body: body && JSON.stringify(body),
+    });
+    const checked = async (result: Response) => {
+      expect(result.status, await result.clone().text()).toBe(200);
+      return result.json();
+    };
+    const store = getFirebaseAdmin().db;
+    const ownerHandle = (await store.doc(`beta2Accounts/${owner.uid}`).get()).data()!.handle;
+    const readerHandle = (await store.doc(`beta2Accounts/${reader.uid}`).get()).data()!.handle;
+    const { id: threadId } = await checked(await call(owner, '/v1/inbox', { handle: readerHandle }));
+    const thread = `/v1/inbox/${threadId}`;
+    const waiting = await checked(await call(reader, '/v1/inbox?box=waiting'));
+    expect(waiting.items[0]).toMatchObject({ id: threadId, canAccept: true });
+    const message = { operationId: key(), messageId: key(), text: 'Tin nhắn kiểm thử', attachment: { type: 'trip', id: tripId } };
+    const sent = await checked(await call(owner, thread + '/messages', message));
+    expect(await checked(await call(owner, thread + '/messages', message))).toEqual(sent);
+    const before = await checked(await call(reader, thread + '/messages'));
+    expect(before.items).toHaveLength(1);
+    expect(before.items[0].attachment).toEqual({ available: false });
+    expect((await checked(await call(owner, '/v1/account/export?group=messages'))).items).toHaveLength(1);
+    expect((await checked(await call(reader, '/v1/account/export?group=messages'))).items).toHaveLength(0);
+    expect((await call(outsider, thread + '/messages')).status).toBe(404);
+    await checked(await call(reader, thread + '/accept', {}));
+    expect((await checked(await call(reader, '/v1/inbox?box=main'))).items).toContainEqual(expect.objectContaining({ id: threadId, pending: false }));
+
+    const invitation = await checked(await call(owner, `/v1/trips/${tripId}/invites`, { operationId: key(), handle: readerHandle, role: 'VIEWER' }));
+    const link = `/v1/invites/${invitation.id}`;
+    const wrongIdentity = await call(outsider, link);
+    expect(wrongIdentity.status).toBe(404);
+    expect(await wrongIdentity.json()).toEqual({ code: 'unavailable', requestId: expect.any(String) });
+    expect((await checked(await call(reader, link))).role).toBe('VIEWER');
+    await checked(await call(reader, link + '/accept', {}));
+    const after = await checked(await call(reader, thread + '/messages'));
+    expect(after.items[0].attachment).toMatchObject({ available: true, title: 'Hội An' });
+    const denied = await call(reader, `/v1/trips/${tripId}/apply`, {
+      action: 'remove-stop', operationId: key(), baseRevision: 1, stopId: 'stop',
+    });
+    expect(denied.status).toBe(403);
+    await checked(await call(owner, `/v1/trips/${tripId}/members/${reader.uid}`, { role: null }, 'PUT'));
+    expect((await checked(await call(reader, thread + '/messages'))).items[0].attachment).toEqual({ available: false });
+    const notice = (await checked(await call(reader, '/v1/notifications?mode=all'))).items.find((row: { id: string }) => row.id === invitation.id);
+    expect(notice).toMatchObject({ label: 'Nội dung này hiện không khả dụng.', href: null });
+    expect((await call(reader, link)).status).toBe(404);
+
+    const storyId = 'emulated-story-' + key();
+    const storyRef = store.doc(`beta2Stories/${storyId}`);
+    await storyRef.set({ uid: owner.uid, caption: 'Story kiểm thử', photoId: 'unused-photo', expiresAt: Date.now() + 60_000 });
+    expect((await call(reader, '/v1/stories')).status).toBe(404);
+    const enabled = createAuthority({ storiesEnabled: true });
+    const storyReply = { text: 'Chào bạn', operationId: key(), messageId: key() };
+    const reply = () => enabled.request(`/v1/stories/${storyId}/reply`, {
+      method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${reader.token}` }, body: JSON.stringify(storyReply),
+    });
+    expect(await checked(await reply())).toEqual({ id: threadId });
+    await storyRef.update({ expiresAt: Date.now() - 1 });
+    expect((await reply()).status).toBe(404);
+    await checked(await call(reader, `/v1/profiles/${ownerHandle}/block`, { enabled: true }, 'PUT'));
+    expect((await call(owner, thread + '/messages')).status).toBe(404);
+    expect((await call(reader, thread + '/messages')).status).toBe(404);
+    await store.doc(`beta2Trips/${tripId}/grants/${outsider.uid}`).set({ role: 'EDITOR', state: 'ACTIVE', expiresAt: null });
+    const transfer = { uid: outsider.uid, baseRevision: 1, operationId: key() };
+    expect((await checked(await call(owner, `/v1/trips/${tripId}/transfer`, transfer))).revision).toBe(2);
+    expect((await checked(await call(outsider, `/v1/trips/${tripId}`))).role).toBe('OWNER');
+    expect((await checked(await call(owner, `/v1/trips/${tripId}`))).role).toBe('EDITOR');
+  }, 45_000);
+
+  it('reports deletion progress using the opaque receipt after the test account is removed', async () => {
+    const admin = getFirebaseAdmin();
+    const subject = await actor('erase');
+    const email = (await admin.auth.getUser(subject.uid)).email!;
+    let code = '';
+    const authority = createAuthority({ otp: createAuthOtpHandler({
+      ...admin, emulatorMode: true,
+      sendMail: async (message: { code: string }) => { code = message.code; },
+    }) });
+    const post = (path: string, body: object) => authority.request(path, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    });
+    expect((await post('/v1/auth/otp/request-data-deletion', { email })).status).toBe(200);
+    const requested = await post('/v1/auth/otp/confirm-data-deletion', { email, code });
+    expect(requested.status).toBe(200);
+    const { receiptId } = await requested.json();
+    const check = async (status: string) => {
+      const result = await post('/v1/account/deletion-status', { receiptId });
+      expect(result.status).toBe(200);
+      expect(await result.json()).toEqual({ status });
+    };
+    await check('requested');
+    const cli = fileURLToPath(new URL('../privacy-operator.ts', import.meta.url));
+    const run = (action: string, ...args: string[]) => promisify(execFile)(process.execPath, ['--experimental-strip-types', cli, action, subject.uid, ...args]);
+    await run('begin');
+    await check('processing');
+    await expect(run('complete', 'local-erasure-proof')).rejects.toHaveProperty('code', 1);
+    await admin.auth.deleteUser(subject.uid);
+    await admin.db.doc(`members/${subject.uid}`).delete();
+    await run('complete', 'local-erasure-proof');
+    await check('completed');
+  }, 30_000);
 });

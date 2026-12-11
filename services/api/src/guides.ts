@@ -1,8 +1,8 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { type Firestore, type Query } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
 import { created, guideCard, guideCopy, guideDescription, guideDetail, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
-import { digest, writeKey } from './accounts.ts';
+import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
@@ -115,6 +115,21 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     return c.json({ id }, 200);
   });
   app.openapi(createRoute({
+    method: 'delete', path: '/v1/guides/{guideId}', middleware: [member] as const, security: bearer,
+    request: { params },
+    responses: responses(acknowledgement, 'Guide withdrawn from every entry point'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const store = db();
+    const ref = store.doc(`beta2Guides/${c.req.valid('param').guideId}`);
+    await store.runTransaction(async tx => {
+      const guide = (await tx.get(ref)).data();
+      if (!guide || guide.ownerUid !== uid) throw new ApiError(404, 'unavailable');
+      if (!guide.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+    });
+    return c.json({ ok: true as const }, 200);
+  });
+  app.openapi(createRoute({
     method: 'post', path: '/v1/trips/copy', middleware: [member] as const, security: bearer,
     request: { body: jsonBody(guideCopy) },
     responses: responses(created, 'Confirmed independent trip copy'),
@@ -149,6 +164,11 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         }))),
       });
       tx.create(intent, { id, digest: digest(input) });
+      if (guide.ownerUid !== uid) {
+        tx.set(store.doc(`beta2Accounts/${guide.ownerUid}/notifications/${writeKey(guide.data.id, 'guide-copy')}`), {
+          type: 'guide', targetId: guide.data.id, count: FieldValue.increment(1), read: false, createdAt: Date.now(),
+        }, { merge: true });
+      }
     });
     return c.json({ id }, 200);
   });

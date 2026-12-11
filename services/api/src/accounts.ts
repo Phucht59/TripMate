@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, pageQuery } from '@tripmate/api-contract';
-import { account, deletionState, exportGroups, handle, onboarding, pageOf, profile, reportInput, toggle } from '@tripmate/api-contract/social';
+import { account, deletionState, exportGroups, handle, onboarding, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { blocked } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readPage } from './community.ts';
@@ -15,6 +15,11 @@ export function writeKey(actor: string, operation: string) {
 
 export function digest(value: unknown) {
   return createHash('sha256').update(JSON.stringify(value)).digest('hex');
+}
+
+export function exportEntry(store: FirebaseFirestore.Firestore, uid: string, kind: 'comments' | 'reviews' | 'expenses' | 'messages',
+  record: FirebaseFirestore.DocumentReference) {
+  return store.doc(`beta2Accounts/${uid}/exportEntries/${writeKey(kind, record.path)}`);
 }
 
 export function registerAccounts({ app, db, member, verified, activeIdentity, browse }: ApiScope) {
@@ -57,7 +62,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   app.openapi(createRoute({
     method: 'get', path: '/v1/profiles/{handle}', middleware: [browse] as const, security: [...bearer, {}],
     request: { params: profileParams },
-    responses: responses(profile, 'Public travel profile'),
+    responses: responses(profileView, 'Public travel profile'),
   }), async c => {
     const store = db();
     const row = (await store.doc(`beta2Profiles/${c.req.valid('param').handle}`).get()).data();
@@ -65,7 +70,8 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     if (!row || (uid && await blocked(store, store, uid, row.uid))) throw new ApiError(404, 'unavailable');
     const owner = (await store.doc(`members/${row.uid}`).get()).data();
     if (owner?.enabled !== true || owner.status === 'disabling') throw new ApiError(404, 'unavailable');
-    return c.json(profile.parse(row), 200);
+    const following = Boolean(uid && (await store.doc(`beta2Accounts/${uid}/following/${row.uid}`).get()).exists);
+    return c.json(profileView.parse({ ...row, following }), 200);
   });
 
   for (const action of ['follow', 'block'] as const) {
@@ -127,12 +133,38 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       })));
       return c.json({ items, nextCursor: page.nextCursor }, 200);
     }
+    if (group === 'comments' || group === 'reviews' || group === 'expenses' || group === 'messages') {
+      const page = await readPage(account.collection('exportEntries').where('kind', '==', group), cursor);
+      const refs = page.rows.map(row => store.doc(row.data().path));
+      const documents = refs.length ? await store.getAll(...refs) : [];
+      const items = documents.flatMap<Record<string, unknown>>(row => {
+        const record = row.data();
+        if (!record) return [];
+        if (group === 'reviews') return row.id === uid ? [{ ...record, placeId: row.ref.parent.parent?.id }] : [];
+        if (group === 'expenses') return record.ownerUid === uid ? [{
+          id: row.id, originalAmount: record.originalAmount, currency: record.currency,
+          category: record.category, note: record.note, visibility: record.visibility, createdAt: record.createdAt,
+        }] : [];
+        return record.uid === uid ? [{ text: record.text ?? record.body, createdAt: record.createdAt, id: row.id }] : [];
+      });
+      return c.json({ items, nextCursor: page.nextCursor }, 200);
+    }
     const query = group === 'posts' ? store.collection('beta2Posts').where('uid', '==', uid)
       : group === 'guides' ? store.collection('beta2Guides').where('ownerUid', '==', uid) : account.collection(group);
     const page = await readPage(query, cursor);
     return c.json({ items: page.rows.map(row => ({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
   });
 
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/account/deletion-status',
+    request: { body: jsonBody(z.object({ receiptId: z.uuid() }).strict()) },
+    responses: responses(deletionState, 'Deletion status for the opaque receipt issued after OTP verification'),
+  }), async c => {
+    const { receiptId } = c.req.valid('json');
+    const record = (await db().doc(`beta2DeletionStatus/${receiptId}`).get()).data();
+    if (!record) throw new ApiError(404, 'unavailable');
+    return c.json(deletionState.parse({ status: record.status }), 200);
+  });
   app.openapi(createRoute({
     method: 'get', path: '/v1/account/deletion', middleware: [activeIdentity] as const, security: bearer,
     responses: responses(deletionState, 'Current account deletion request state'),

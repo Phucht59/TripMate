@@ -13,7 +13,7 @@ const localMode = import.meta.env.DEV && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(
 export const firebaseAuth = projectId && (apiKey || localMode) && (appId || localMode)
   ? getAuth(initializeApp({ projectId, apiKey: apiKey || 'local-emulator', authDomain, appId })) : null;
 
-if (firebaseAuth && localMode) connectAuthEmulator(firebaseAuth, emulator);
+if (firebaseAuth && localMode) connectAuthEmulator(firebaseAuth, emulator, { disableWarnings: true });
 
 export const useSession = create<{ user: User | null; verified: boolean; ready: boolean; generation: number }>(() => ({
   user: null, verified: false, ready: !firebaseAuth, generation: 0,

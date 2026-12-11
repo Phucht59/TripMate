@@ -7,7 +7,7 @@ import { Message } from '@/components/tripmate/Controls';
 import { api, TripMateError, useMutation } from '@/lib/api';
 import { firebaseAuth, useSession } from '@/lib/session';
 
-type OtpResponse = { status: string; resendAfterSeconds?: number; emailVerified?: boolean; maskedEmail?: string };
+type OtpResponse = { status: string; cooldownSeconds?: number; emailVerified?: boolean; maskedEmail?: string };
 
 function returnPath(state: unknown) {
   const value = (state as { returnTo?: unknown } | null)?.returnTo;
@@ -129,7 +129,7 @@ export function OTPPage() {
     try {
       const result = await api<OtpResponse>('/v1/auth/otp/request-verification', { method: 'POST', body: { locale: 'vi' }, auth: 'always' });
       if (result.emailVerified) await syncVerified();
-      else { setSent(true); cooldown.start(result.resendAfterSeconds ?? 60); }
+      else { setSent(true); cooldown.start(result.cooldownSeconds ?? 60); }
       return result;
     } catch (error) {
       if (error instanceof TripMateError && error.retryAfterSeconds) { setSent(true); cooldown.start(error.retryAfterSeconds); }
@@ -168,7 +168,7 @@ export function ResetPage() {
     try {
       const response = await api<OtpResponse>('/v1/auth/otp/request-password-reset', { method: 'POST', body: { email, locale: 'vi' }, auth: 'never' });
       setSent(true);
-      cooldown.start(response.resendAfterSeconds ?? 60);
+      cooldown.start(response.cooldownSeconds ?? 60);
     } catch (error) {
       if (error instanceof TripMateError && error.retryAfterSeconds) cooldown.start(error.retryAfterSeconds);
       throw error;

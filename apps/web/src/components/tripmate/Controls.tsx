@@ -19,8 +19,9 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="tm-empty">{children}</p>;
 }
 
-export function Modal({ title, children, close, preset = 'modal-surface', wide = false }: {
+export function Modal({ title, children, close, preset = 'modal-surface', wide = false, sheet = false, drawer = false }: {
   title: string; children: ReactNode; close: () => void; preset?: 'modal-surface' | 'inspector-panel'; wide?: boolean;
+  sheet?: boolean; drawer?: boolean;
 }) {
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
@@ -31,7 +32,7 @@ export function Modal({ title, children, close, preset = 'modal-surface', wide =
     dialog.showModal();
     return () => { dialog.close(); previous?.focus(); };
   }, []);
-  return <dialog ref={ref} className={`tm-dialog ${wide ? 'tm-dialog-wide' : ''}`} aria-labelledby={id}
+  return <dialog ref={ref} className={`tm-dialog ${wide ? 'tm-dialog-wide' : ''} ${sheet ? 'tm-dialog-sheet' : ''} ${drawer ? 'tm-dialog-drawer' : ''}`} aria-labelledby={id}
     onCancel={event => { event.preventDefault(); close(); }}>
     <LiquidGlassSurface preset={preset}>
       <header className="tm-dialog-header">

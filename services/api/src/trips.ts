@@ -169,6 +169,35 @@ export function registerTrips({ app, db, member }: ApiScope) {
     return c.json({ id }, 200);
   });
   app.openapi(createRoute({
+    method: 'delete', path: '/v1/trips/{tripId}', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, body: jsonBody(z.object({ operationId, baseRevision: z.number().int().positive() }).strict()) },
+    responses: responses(operationReceipt, 'Trip removed from all authorization entry points'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const store = db();
+    const result = await store.runTransaction(async tx => {
+      const ref = store.doc(`beta2Trips/${tripId}`);
+      const row = (await tx.get(ref)).data();
+      if (!row || row.ownerUid !== uid) throw new ApiError(404, 'unavailable');
+      const fingerprint = { action: 'remove-trip', tripId, ...input };
+      const receipt = receiptRef(store, uid, input.operationId);
+      const previous = checkReceipt((await tx.get(receipt)).data(), fingerprint);
+      if (previous) return operationReceipt.parse(previous);
+      if (row.state === 'DELETED') throw new ApiError(404, 'unavailable');
+      if (row.revision !== input.baseRevision) throw new ApiError(409, 'conflict', { currentRevision: row.revision });
+      const revision = input.baseRevision + 1;
+      tx.set(ref, { ownerUid: uid, state: 'DELETED', revision, deletedAt: Date.now() });
+      tx.delete(ref.collection('plans').doc('current'));
+      tx.delete(ref.collection('projections').doc('current'));
+      const data = operationReceipt.parse({ operationId: input.operationId, revision, status: 'confirmed' });
+      tx.create(receipt, { ...data, tripId, kind: 'remove-trip', digest: digest(fingerprint) });
+      return data;
+    });
+    return c.json(result, 200);
+  });
+  app.openapi(createRoute({
     method: 'post', path: '/v1/trips/{tripId}/copy', middleware: [member] as const, security: bearer,
     request: { params: tripParams, body: jsonBody(z.object({ operationId }).strict()) },
     responses: responses(created, 'Independent trip created from a projection'),

@@ -3,7 +3,7 @@ import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
 import { budget, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
-import { acknowledgement, digest, writeKey } from './accounts.ts';
+import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { resolveTripAccess, tripPermissions } from './trip-access.ts';
@@ -166,11 +166,51 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       if (previous) applyExpense(balances, totals, expense.parse({ ...previous, id }), -1);
       applyExpense(balances, totals, next, 1);
       tx.set(ref, next);
+      tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });
       advance();
       tx.set(totalRef, { actual: totals, ...(isPrivate ? {} : { balances }) }, { mergeFields: isPrivate ? ['actual'] : ['actual', 'balances'] });
       tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(fingerprint) });
     });
     return c.json({ id, operationId: input.operationId }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'delete', path: '/v1/trips/{tripId}/expenses/{expenseId}', middleware: [member] as const, security: bearer,
+    request: { params: tripParams.extend({ expenseId: entityId }), body: jsonBody(z.object({
+      operationId, baseRevision: z.number().int().positive(), visibility: z.enum(['shared', 'private']),
+    }).strict()) },
+    responses: responses(operationReceipt, 'Removed an expense and reconciled the ledger'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId, expenseId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const store = db();
+    const result = await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(403, 'role-denied');
+      const receipt = receiptRef(store, uid, input.operationId);
+      const key = { type: 'delete-expense', tripId, expenseId, ...input };
+      const before = checkReceipt((await tx.get(receipt)).data(), key);
+      if (before) return operationReceipt.parse(before);
+      if (access.trip.state === 'CLOSED') throw new ApiError(403, 'trip-closed');
+      const privateEntry = input.visibility === 'private';
+      const ref = expenseCollection(store, tripId, uid, privateEntry).doc(expenseId);
+      const totalRef = store.doc(privateEntry ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
+      const [existing, ledger] = await tx.getAll(ref, totalRef);
+      const row = existing.data();
+      if (!row || (row.ownerUid !== uid && !tripPermissions.editPlan(access.role))) throw new ApiError(404, 'unavailable');
+      const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
+      const totals = actualTotals.parse(ledger.data()?.actual);
+      const balances: Balances = ledger.data()?.balances ?? {};
+      applyExpense(balances, totals, expense.parse({ ...row, id: expenseId }), -1);
+      tx.delete(ref);
+      tx.delete(exportEntry(store, row.ownerUid, 'expenses', ref));
+      tx.update(totalRef, { actual: totals, ...(privateEntry ? {} : { balances }) });
+      advance();
+      const result = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: input.baseRevision + 1 });
+      tx.create(receipt, { ...result, tripId, digest: digest(key) });
+      return result;
+    });
+    return c.json(result, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/trips/{tripId}/budget', middleware: [member] as const, security: bearer,

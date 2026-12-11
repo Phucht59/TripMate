@@ -1,6 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { AdaptiveShell, navigation } from '@/components/tripmate/AdaptiveShell';
+import { AdaptiveShell } from '@/components/tripmate/AdaptiveShell';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { usePreferences } from '@/state/workspace';
 import { Message } from '@/components/tripmate/Controls';
@@ -15,6 +15,7 @@ import { TodayPage, TripCreatePage, TripsPage, TripWorkspace } from '@/features/
 import { PlannerPage } from '@/features/Planner';
 import { ExpensesPage } from '@/features/Expenses';
 import { MemoriesPage } from '@/features/TripMemories';
+import { InboxPage, InvitePage, MembersPage, NotificationsPage } from '@/features/Connections';
 
 const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Theo hệ thống']] as const;
 
@@ -106,7 +107,7 @@ export function WorkspaceRoutes() {
             <Route path="planner" element={<PlannerPage />} />
             <Route path="expenses" element={<ExpensesPage />} />
             <Route path="memories" element={<MemoriesPage />} />
-            <Route path="members" element={<Screen title="Thành viên" />} />
+            <Route path="members" element={<MembersPage />} />
           </Route>
           <Route path="/guides/new" element={<GuideEditorPage />} />
           <Route path="/create" element={<Screen title="Tạo">
@@ -116,8 +117,9 @@ export function WorkspaceRoutes() {
               <Link to="/guides/new">Tạo Living Guide</Link>
             </div>
           </Screen>} />
-          {navigation.filter(item => ['/inbox', '/notifications'].includes(item.href)).map(({ href, label }) =>
-            <Route key={href} path={`${href}/*`} element={<Screen title={label} />} />)}
+          <Route path="/inbox/:threadId?" element={<InboxPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
+          <Route path="/invites/:token" element={<InvitePage />} />
         </Route>
         <Route path="*" element={<Screen title="Không tìm thấy trang"><Link to="/community">Về Cộng đồng</Link></Screen>} />
       </Route>

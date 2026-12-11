@@ -7,7 +7,7 @@ import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useWorkspace } from '@/state/workspace';
 import { More, type CatalogPlace } from './Community';
-import { applyTrip, type PersonalTrip, type Stop, type TripMutation, type TripResult } from './journey';
+import { applyTrip, mapEmbed, type PersonalTrip, type Stop, type TripMutation, type TripResult } from './journey';
 import { useTrip } from './Trips';
 
 type Suggestion = z.infer<typeof suggestion>;
@@ -22,7 +22,6 @@ function period(time: string | null) {
   if (hour < 18) return 'Chiều';
   return 'Tối';
 }
-
 function StopRow({ stop, open }: { stop: Stop; open?: () => void }) {
   return <div className="tm-activity">
     <span className="tm-muted tm-tabular-nums">{stop.time ?? 'Chưa xếp giờ'}</span>
@@ -124,6 +123,7 @@ export function PlannerPage() {
   const [focusPin, setFocusPin] = useState('');
   const [suggest, setSuggest] = useState('');
   const [showDates, setShowDates] = useState(false);
+  const [removeTrip, setRemoveTrip] = useState(false);
   const [operationId, setOperationId] = useState(operationKey);
   const canEdit = (role === 'OWNER' || role === 'EDITOR') && trip.state === 'OPEN';
   const plan = new Map<string, Stop[]>();
@@ -138,6 +138,9 @@ export function PlannerPage() {
   const navigate = useNavigate();
   const copy = useMutation(async () => api<{ id: string }>(`/v1/trips/${trip.id}/copy`, {
     method: 'POST', body: { operationId },
+  }));
+  const remove = useMutation(async () => api(`/v1/trips/${trip.id}`, {
+    method: 'DELETE', body: { operationId, baseRevision: trip.revision },
   }));
   const marker = pins.find(place => place.id === focusPin) ?? pins[0];
   const write = async (value: TripMutation) => {
@@ -158,6 +161,7 @@ export function PlannerPage() {
         onClick={() => void write({ action: 'state', state: trip.state === 'OPEN' ? 'CLOSED' : 'OPEN', operationId, baseRevision: trip.revision })}>
         {trip.state === 'OPEN' ? 'Đóng chuyến đi' : 'Mở lại chuyến đi'}
       </button>}
+      {role === 'OWNER' && <button className="tm-button" type="button" onClick={() => setRemoveTrip(true)}>Xóa chuyến đi</button>}
       <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
       {role === 'VIEWER' && <button className="tm-button tm-primary" type="button" disabled={copy.pending} onClick={async () => {
         const created = await copy.run(undefined);
@@ -171,9 +175,9 @@ export function PlannerPage() {
         {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
       </select></label>
       <iframe className="tm-map" title={`Bản đồ ${marker.name}`} referrerPolicy="no-referrer" loading="lazy"
-        src={mapUrl(marker.coordinates)} />
+        src={mapEmbed(marker.coordinates)} />
     </div>}
-    <section className="tm-card tm-stack">
+    <div className="tm-planner-columns"><section className="tm-card tm-stack">
       <div className="tm-actions tm-page-with-actions"><h2>Ý tưởng chưa xếp lịch</h2>
         {canEdit && <button type="button" className="tm-button" onClick={() => edit()}><Plus size={17} /> Thêm hoạt động</button>}
       </div>
@@ -207,7 +211,7 @@ export function PlannerPage() {
             {items.map(stop => <StopRow key={stop.id} stop={stop} open={canEdit ? () => edit(stop) : undefined} />)}</div>;
         })}
       </section>)}
-    </section>
+    </section></div>
     {inspector?.tripId === trip.id && canEdit && <Inspector data={data} places={places.data?.items ?? []} finished={refresh} />}
     {showDates && <Modal title="Ngày chuyến đi" close={() => setShowDates(false)}>
       <form className="tm-form" onSubmit={async event => {
@@ -222,13 +226,13 @@ export function PlannerPage() {
         <button className="tm-button tm-primary" disabled={send.pending}>Áp dụng</button>
       </form>
     </Modal>}
+    {removeTrip && <Modal title="Xóa chuyến đi" close={() => setRemoveTrip(false)}>
+      <div className="tm-stack"><p>Mọi thành viên sẽ mất quyền truy cập chuyến đi này.</p>
+        <Message error={remove.error} />
+        <button type="button" className="tm-button tm-primary" disabled={remove.pending} onClick={async () => {
+          if (await remove.run(undefined)) navigate('/trips');
+        }}>Xác nhận xóa</button>
+      </div>
+    </Modal>}
   </div>;
-}
-
-function mapUrl([lat, lon]: [number, number]) {
-  const query = new URLSearchParams({
-    bbox: [lon - 0.014, lat - 0.01, lon + 0.014, lat + 0.01].join(','),
-    marker: `${lat},${lon}`, layer: 'mapnik',
-  });
-  return `https://www.openstreetmap.org/export/embed.html?${query}`;
 }

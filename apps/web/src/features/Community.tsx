@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Camera, MapPin, MessageCircle, Route as RouteIcon } from 'lucide-react';
 import type { z } from 'zod';
@@ -12,6 +12,7 @@ import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
 import { useWorkspace, type PostKind } from '@/state/workspace';
 import { GuideCopyDialog } from './Explore';
+import { StoryStrip } from './Stories';
 
 export type Post = z.infer<typeof post>;
 type Comment = z.infer<typeof comment>;
@@ -87,6 +88,7 @@ export function PostCard({ item, places, detail = false }: { item: Post; places:
         </div>
       </div>
     </div>}
+    {item.kind === 'trip' && !item.trip && <Empty>Lịch trình này hiện không khả dụng.</Empty>}
     <PlaceTags ids={item.placeIds} places={places} postId={item.id} />
     {!detail && <Link className="tm-inline-action" to={`/posts/${item.id}`} state={{ from: location.pathname + location.search }}>
       <MessageCircle size={19} /> Thảo luận
@@ -141,7 +143,8 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
           {postKinds.map(([kind, label]) => <button key={kind} type="button" aria-pressed={draft.kind === kind}
             onClick={() => edit({ kind })}>{label}</button>)}
         </LiquidGlassSurface>
-        <label>Nội dung<textarea value={draft.body} onChange={event => edit({ body: event.target.value })} rows={5}
+        <label><span id="tm-post-composer-body">Nội dung</span><textarea aria-labelledby="tm-post-composer-body"
+          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={5}
           placeholder="Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…" maxLength={4000} required /></label>
         {draft.kind === 'photo' && <label>Ảnh (tối đa 5)
           <input type="file" accept="image/*" multiple onChange={event => edit({ files: Array.from(event.target.files ?? []).slice(0, 5) })} />
@@ -179,13 +182,20 @@ export function CommunityPage() {
   const update = useWorkspace(state => state.update);
   const composer = useWorkspace(state => state.composer);
   const navigate = useNavigate();
+  const guideId = params.get('guide');
 
   function open(kind: PostKind) {
     if (!user) return navigate('/auth', { state: { returnTo: '/community?create=post' } });
     update('composer', { ...composer, kind });
     setParams(current => { current.set('create', 'post'); return current; });
   }
-  const close = () => setParams(current => { current.delete('create'); return current; }, { replace: true });
+  const close = () => setParams(current => { current.delete('create'); current.delete('guide'); return current; }, { replace: true });
+  useEffect(() => {
+    if (params.get('create') === 'post' && guideId) {
+      const state = useWorkspace.getState();
+      state.update('composer', { ...state.composer, kind: 'trip', tripId: guideId });
+    }
+  }, [guideId, params]);
 
   return <section className="tm-screen">
     <header className="tm-page-header">
@@ -197,6 +207,7 @@ export function CommunityPage() {
     </header>
     <div className="tm-community">
       <div className="tm-feed tm-stack">
+        <StoryStrip />
         <div className="tm-composer-trigger tm-card">
           <button type="button" onClick={() => open('status')}>Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…</button>
           <button type="button" className="tm-icon-button" aria-label="Chia sẻ ảnh" onClick={() => open('photo')}><Camera size={21} /></button>

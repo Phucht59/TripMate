@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+const origin = 'http://127.0.0.1:5000';
+const response = await fetch(origin + '/trips/hosting-test/planner');
+assert.equal(response.status, 200);
+const html = await response.text();
+assert.match(html, /<title>TripMate<\/title>/);
+const script = /<script[^>]+src="([^"]+\.js)"/.exec(html)?.[1];
+assert.ok(script);
+const asset = await fetch(new URL(script, origin));
+assert.equal(asset.status, 200);
+assert.match(asset.headers.get('content-type'), /javascript/);
+console.log('Firebase Hosting serves the built Web bundle and nested SPA routes.');

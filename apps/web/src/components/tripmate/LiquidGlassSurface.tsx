@@ -1,9 +1,9 @@
-import { useEffect, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react';
-import { GlassLayer } from '@/components/liquid-glass/glass-layer';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/utils';
 
 type Preset = 'nav-pill' | 'segmented-bar' | 'floating-dock' | 'modal-surface' | 'inspector-panel';
 type SurfaceProps = ComponentPropsWithoutRef<'div'> & { preset: Preset };
+const GlassLayer = lazy(() => import('@/components/liquid-glass/glass-layer'));
 
 const mediaQuery = '(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (pointer: coarse)';
 const glassLimit = 3;
@@ -63,8 +63,8 @@ export function LiquidGlassSurface({ children, className, preset, ...props }: Su
 
   return (
     <div {...props} ref={setHost} className={cn('tm-glass tm-glass-fallback', `tm-glass--${preset}`, className)}>
-      {shader && <GlassLayer swell={false} pull={false} tint={strong ? 0.88 : 0.72} blur={14}
-        optics={{ cursorLight: false, saturation: 1.6 }} />}
+      {shader && <Suspense fallback={null}><GlassLayer swell={false} pull={false} tint={strong ? 0.88 : 0.72} blur={14}
+        optics={{ cursorLight: false, saturation: 1.6 }} /></Suspense>}
       {children}
     </div>
   );

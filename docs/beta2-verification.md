@@ -44,3 +44,19 @@
 - Firestore Emulator kiểm tra ghi chú và thực chi cá nhân không xuất hiện với Owner, check-in tạo album của đúng tài khoản, cân đối theo tiền tệ gốc và ghi nhận tất toán.
 - Preview lấy trường cho phép từ lịch trình trên server. Ca kiểm thử xác nhận dữ liệu cá nhân, ghi chú chung và sổ chi phí không đi vào preview. Nguồn tọa độ Hội An là [báo cáo UNESCO](https://whc.unesco.org/document/217504).
 - TypeScript, lint, build, Vitest và kiểm tra OpenAPI đạt. Shell vẫn qua bảy chiều rộng với fallback Edge/WebKit.
+
+## Goal 5.4 — Lời mời, tin nhắn, thông báo và Story
+
+- Lời mời ràng buộc tài khoản nhận và có thời hạn 48 giờ. API emulator đối chiếu người nhận đúng, người ngoài, Viewer, cập nhật chủ chuyến và quyền sau khi thu hồi.
+- Chat phân tách Chính và Tin nhắn chờ. Gửi lại cùng message ID và operation ID trả cùng receipt. Quyền chat không cấp quyền chuyến. Thẻ đính kèm và thông báo đã thu hồi chỉ còn nội dung trung tính.
+- Story mặc định tắt. Khi bật trong test, trả lời đi vào hội thoại riêng đúng tác giả. Truy cập Story quá 24 giờ bị server chặn.
+- Xóa tài khoản có mã theo dõi sau OTP. Ca emulator đi qua cả ba trạng thái và xem được trạng thái đã hoàn tất sau khi xóa tài khoản thử nghiệm.
+
+## Goal 6 — Kiểm tra phát hành cục bộ
+
+- Cài lại được từ lockfile. TypeScript, ESLint, Vitest, kiểm tra OTP kế thừa, rules emulator và Redocly kiểm tra OpenAPI 3.1 đều đạt.
+- Hosting Emulator phục vụ bundle Web và rewrite đường dẫn Planner trực tiếp về SPA. Bản triển khai production cần chủ dự án duyệt.
+- Ảnh bằng chứng [Planner 409 ở 320 px](beta2-qa/planner-conflict-320.png). WebKit mô phỏng iPhone đã kiểm tra CSS fallback và safe area. Kiểm thử thiết bị thật và đợt pilot dùng Resend/Supabase thật vẫn là các bước nghiệm thu phát hành.
+- Edge giữ nội dung và địa điểm đang chọn trong Composer qua bảy chiều rộng, giữ bộ lọc khi Back từ Địa điểm và giữ lựa chọn Đã lưu khi đổi giữa desktop và mobile. Bản đối chiếu 409 ở 320 px vẫn thao tác được khi phóng chữ 200%.
+- Bốn điều kiện Tầng 2 trong bản này gồm điểm đến kèm tóm tắt, lịch theo ngày, ít nhất ba địa điểm catalog và ghi chú kinh nghiệm công khai.
+- Ngưỡng 70% cho quota đạt thử nghiệm biên với dữ liệu mô phỏng. Firebase Hosting và API Vercel hiện tại có DNS hoạt động. [Hướng dẫn vận hành](beta2-operations.md).

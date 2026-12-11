@@ -11,7 +11,7 @@ import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
 import { More, type CatalogPlace } from './Community';
 import { useTrip } from './Trips';
-import type { TripResult } from './journey';
+import { mapEmbed, type TripResult } from './journey';
 
 type Memory = z.infer<typeof memory>;
 type Preview = z.infer<typeof guidePreview>;
@@ -48,10 +48,22 @@ export function MemoryAlbum({ tripId, footprint = false }: { tripId?: string; fo
   const entries = usePaged<Memory>(endpoint('/v1/memories', { tripId }));
   const places = useResource<Page<Pin>>('/v1/places');
   const [editing, setEditing] = useState<Memory | null>(null);
+  const [selectedPin, setSelectedPin] = useState('');
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
+  const visited = new Set(entries.items.map(item => item.placeId));
+  const pins = [...catalog.values()].filter((place): place is Pin & { coordinates: [number, number] } => (
+    visited.has(place.id) && Boolean(place.coordinates?.some(value => value !== 0))
+  ));
+  const pin = pins.find(place => place.id === selectedPin) ?? pins[0];
   return <div className="tm-stack">
     <Message error={entries.error ?? entries.more.error} loading={entries.loading} retry={entries.refresh} />
     {entries.data && !entries.items.length && <Empty>Chưa có kỷ niệm. Đánh dấu Đã ghé trong Hôm nay để tạo album.</Empty>}
+    {footprint && pin && <div className="tm-card tm-stack">
+      <label>Điểm đã ghé <select value={pin.id} onChange={event => setSelectedPin(event.target.value)}>
+        {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
+      </select></label>
+      <iframe className="tm-map" title={`Bản đồ dấu chân tại ${pin.name}`} referrerPolicy="no-referrer" loading="lazy" src={mapEmbed(pin.coordinates)} />
+    </div>}
     {entries.items.map(item => {
       const place = item.placeId ? catalog.get(item.placeId) : undefined;
       return <article className="tm-card tm-stack" key={item.id}>

@@ -6,6 +6,7 @@
     ".": "./schemas.ts",
     "./social": "./social.ts",
     "./journey": "./journey.ts",
+    "./connection": "./connection.ts",
     "./openapi.json": "./openapi.json"
   },
   "dependencies": {

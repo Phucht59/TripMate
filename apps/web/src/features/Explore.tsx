@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, MapPin, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
-import type { guideDetail } from '@tripmate/api-contract/social';
+import type { guideDetail, placeReview } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
@@ -11,11 +11,13 @@ import { useWorkspace } from '@/state/workspace';
 import { More, PlacePicker, PostCard, type CatalogPlace, type Post } from './Community';
 
 type Guide = z.infer<typeof guideDetail>;
+type Review = z.infer<typeof placeReview>;
 type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
   hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null; coordinatesSource?: string;
 };
 const filters = ['Tất cả', 'Địa điểm', 'Living Guide', 'Bài viết', 'Thiên nhiên', 'Văn hóa'];
+const regions = ['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Quốc tế'];
 
 export function PlaceTile({ place }: { place: CatalogPlace }) {
   return <Link className="tm-place-card" to={`/places/${place.id}`}>
@@ -24,8 +26,8 @@ export function PlaceTile({ place }: { place: CatalogPlace }) {
   </Link>;
 }
 
-export function GuideTile({ guide }: { guide: Guide }) {
-  return <Link className="tm-guide-card tm-card" to={`/guides/${guide.id}`}>
+export function GuideTile({ guide, featured = false }: { guide: Guide; featured?: boolean }) {
+  return <Link className={`tm-guide-card tm-card ${featured && guide.cover ? 'tm-guide-featured' : ''}`} to={`/guides/${guide.id}`}>
     {guide.cover && <img src={guide.cover} alt="" loading="lazy" />}
     <div>
       <p className="tm-muted">{guide.destination} · {guide.itinerary.length} ngày</p>
@@ -45,6 +47,10 @@ export function ExplorePage() {
   const guides = usePaged<Guide>(endpoint('/v1/guides', { query: draft.query, destination: draft.destination }));
   const posts = usePaged<Post>(draft.filter === 'Bài viết' ? '/v1/community' : null);
   const filter = draft.filter || filters[0];
+  const destinationPresent = regions.includes(draft.destination) ||
+    places.data?.items.some(place => place.destination === draft.destination);
+  const changeFilter = (value: Partial<typeof draft>) =>
+    set('explore', { ...useWorkspace.getState().explore, ...value });
   const matches = result.items.filter(place => !['Thiên nhiên', 'Văn hóa'].includes(filter) || place.category === filter);
   const matchingPosts = posts.items.filter(item => (
     (!draft.query || item.body.toLocaleLowerCase('vi').includes(draft.query.toLocaleLowerCase('vi'))) &&
@@ -72,11 +78,12 @@ export function ExplorePage() {
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
           <input type="search" aria-label="Tìm kiếm trên TripMate" placeholder="Tìm địa điểm, bài viết, cẩm nang…"
-            value={draft.query} onChange={event => set('explore', { ...draft, query: event.target.value })} />
+            value={draft.query} onChange={event => changeFilter({ query: event.target.value })} />
         </label>
-        <select aria-label="Điểm đến" value={draft.destination} onChange={event => set('explore', { ...draft, destination: event.target.value })}>
+        <select aria-label="Điểm đến" value={draft.destination} onChange={event => changeFilter({ destination: event.target.value })}>
           <option value="">Mọi điểm đến</option>
-          {['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Quốc tế'].map(region => <optgroup key={region} label={region}>
+          {draft.destination && !destinationPresent && <option value={draft.destination}>{draft.destination}</option>}
+          {regions.map(region => <optgroup key={region} label={region}>
             <option value={region}>{region}</option>
             {(places.data?.items ?? []).filter(place => place.region === region).map(place =>
               <option key={place.id} value={place.destination}>{place.destination}</option>)}
@@ -85,13 +92,13 @@ export function ExplorePage() {
       </div>
       <div className="tm-actions" role="group" aria-label="Loại nội dung và gu du lịch">
         {filters.map(name => <button type="button" key={name} className="tm-chip" aria-pressed={filter === name}
-          onClick={() => set('explore', { ...draft, filter: name })}>{name}</button>)}
+          onClick={() => changeFilter({ filter: name })}>{name}</button>)}
       </div>
       {(filter === 'Tất cả' || filter === 'Living Guide') && <section className="tm-stack">
         <h2>Living Guide</h2>
         <Message loading={guides.loading} error={guides.error ?? guides.more.error} retry={guides.refresh} />
         {guides.data && !guides.items.length && <Empty>Chưa có cẩm nang phù hợp.</Empty>}
-        {guides.items.map(guide => <GuideTile key={guide.id} guide={guide} />)}
+        {guides.items.map((guide, index) => <GuideTile key={guide.id} guide={guide} featured={index === 0} />)}
         <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
       </section>}
       {filter !== 'Living Guide' && filter !== 'Bài viết' && <section className="tm-stack">
@@ -120,6 +127,12 @@ export function PlacePage() {
   const user = useSession(state => state.user);
   const posts = usePaged<Post>(endpoint('/v1/community', { placeId }));
   const guides = usePaged<Guide>(endpoint('/v1/guides', { placeId }));
+  const reviews = usePaged<Review>(`/v1/places/${placeId}/reviews`);
+  const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
+  const own = reviews.items.find(review => review.author.handle === account.data?.profile?.handle);
+  const review = useMutation(async (data: FormData) => api(`/v1/places/${placeId}/review`, {
+    method: 'PUT', body: { stars: Number(data.get('stars')), text: data.get('text') },
+  }));
   const saved = useResource<{ id: string } | null>(user ? `/v1/saved/${placeId}` : null);
   const save = useMutation(async () => api(`/v1/saved/${placeId}`, { method: 'PUT', body: { enabled: !saved.data } }));
   return <section className="tm-screen">
@@ -166,6 +179,25 @@ export function PlacePage() {
           {guides.items.map(guide => <GuideTile key={guide.id} guide={guide} />)}
           <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
         </section>
+        <section className="tm-stack"><h2>Đánh giá địa điểm</h2>
+          <Message loading={reviews.loading} error={reviews.error ?? review.error} retry={reviews.refresh} />
+          {reviews.items.map(item => <article className="tm-card tm-stack" key={item.id}>
+            <Link to={`/u/${item.author.handle}`}>@{item.author.handle}</Link>
+            <span aria-label={`${item.stars} trên 5 sao`}>{item.stars}/5 sao</span><p>{item.text}</p>
+          </article>)}
+          <More cursor={reviews.cursor} pending={reviews.more.pending} onMore={() => void reviews.more.run(undefined)} />
+          {user && !reviews.loading && !account.loading && <form className="tm-card tm-form" key={own?.updatedAt ?? 'new'}
+            onSubmit={async event => {
+              event.preventDefault();
+              if (await review.run(new FormData(event.currentTarget))) reviews.refresh();
+            }}>
+            <label>Điểm đánh giá<select name="stars" defaultValue={own?.stars ?? 5}>
+              {[5, 4, 3, 2, 1].map(score => <option key={score} value={score}>{score} sao</option>)}
+            </select></label>
+            <label>Nhận xét<textarea name="text" rows={3} maxLength={1500} defaultValue={own?.text ?? ''} required /></label>
+            <button className="tm-button" disabled={review.pending}>{own ? 'Cập nhật đánh giá' : 'Gửi đánh giá'}</button>
+          </form>}
+        </section>
       </>}
     </div>
   </section>;
@@ -201,7 +233,10 @@ export function GuidePage() {
   const places = useResource<Page<CatalogPlace>>('/v1/places');
   const names = new Map(places.data?.items.map(item => [item.id, item.name]));
   const [copy, setCopy] = useState(false);
+  const [withdraw, setWithdraw] = useState(false);
   const user = useSession(state => state.user);
+  const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
+  const deletion = useMutation(async () => api(`/v1/guides/${guideId}`, { method: 'DELETE' }));
   return <section className="tm-screen">
     <header className="tm-page-header"><h1>{guide.data?.title ?? 'Living Guide'}</h1></header>
     <div className="tm-screen-body tm-explore tm-stack">
@@ -221,8 +256,20 @@ export function GuidePage() {
         {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
           : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>Dùng làm chuyến đi</Link>}
         {copy && <GuideCopyDialog guide={guide.data} close={() => setCopy(false)} />}
+        {guide.data.author.handle === account.data?.profile?.handle && <div className="tm-actions">
+          <Link className="tm-button" to={endpoint('/community', { create: 'post', guide: guide.data.id })}>Chia sẻ lên Cộng đồng</Link>
+          <button className="tm-button" type="button" onClick={() => setWithdraw(true)}>Thu hồi Living Guide</button>
+        </div>}
       </>}
     </div>
+    {withdraw && <Modal title="Thu hồi Living Guide" close={() => setWithdraw(false)}>
+      <div className="tm-stack"><p>Người khác sẽ không thể mở liên kết cẩm nang này. Các chuyến đi đã tạo từ cẩm nang vẫn tồn tại.</p>
+        <Message error={deletion.error} />
+        <button className="tm-button tm-primary" type="button" disabled={deletion.pending} onClick={async () => {
+          if (await deletion.run(undefined)) { setWithdraw(false); guide.refresh(); }
+        }}>Xác nhận thu hồi</button>
+      </div>
+    </Modal>}
   </section>;
 }
 
