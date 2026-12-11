@@ -55,15 +55,31 @@ try {
 
   await open('/community', '.tm-post');
   const community = { header: await rect('.tm-community-header'), feed: await rect('.tm-feed'), context: await rect('.tm-community-rail'), composer: await rect('.tm-composer-trigger') };
-  assert(community.header.height >= 149 && community.header.height <= 172);
+  assert.equal(community.header.height, 156);
   assert(community.feed.width / community.header.width >= .64 && community.feed.width / community.header.width <= .7);
-  assert(community.composer.width >= 900 && community.composer.width <= 1010);
+  assert(Math.abs(community.composer.width - 955.5) <= 1);
   receipts.push({ screen: '01', scenario: '1920 social geometry checked against raster proportions', measured: community });
+
+  await size(390, 844);
+  const overflow = page.locator('summary[aria-label="Xem thêm"]');
+  await overflow.focus();
+  assert(await overflow.evaluate(node => node.matches(':focus-visible')));
+  await overflow.press('Enter');
+  assert(await page.locator('.tm-mobile-overflow').getByRole('link', { name: 'Hồ sơ' }).isVisible());
+  await overflow.press('Escape');
+  const end = await page.locator('.tm-feed').evaluate(node => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+    const lastItem = [...node.children].filter(child => child.getBoundingClientRect().height > 0).at(-1);
+    return { end: lastItem.getBoundingClientRect().bottom, nav: document.querySelector('.tm-mobile-bottom').getBoundingClientRect().top };
+  });
+  assert(end.end <= end.nav + 2, 'Mobile navigation covers the last feed item: ' + JSON.stringify(end));
+  receipts.push({ screen: '20', scenario: 'Mobile overflow works by keyboard; bottom navigation clears the end of the feed', measured: end });
+  await size(1920, 1080);
 
   await open('/explore', '.tm-guide-featured');
   const discovery = { hero: await rect('.tm-guide-featured'), rail: await rect('.tm-sidebar') };
-  assert(discovery.hero.width >= 1430);
-  assert(discovery.hero.x - discovery.rail.width >= 24 && discovery.hero.x - discovery.rail.width <= 50);
+  assert(Math.abs(discovery.hero.width - 1465) <= 1 && Math.abs(discovery.hero.height - 396) <= 1);
+  assert(Math.abs(discovery.hero.x - discovery.rail.width - 39) <= 1);
   await open('/today', '.tm-today-hero');
   const today = await rect('.tm-today-hero');
   assert(today.width >= 885 && today.height >= 490);
@@ -81,7 +97,8 @@ try {
   for (const box of workspace) for (const key of ['rail', 'header']) {
     for (const metric of ['width', 'height', 'x', 'y']) assert(Math.abs(box[key][metric] - workspace[0][key][metric]) <= 1, key + ' moves between trip tabs');
   }
-  assert(workspace[0].rail.width >= 120);
+  assert.equal(workspace[0].rail.width, 126);
+  assert.equal(workspace[0].header.height, 126);
   await open(trip + '/expenses', '.tm-expense-progress');
   const progress = await rect('.tm-expense-progress');
   const percentage = await page.locator('.tm-expense-progress span').evaluate(node => {
@@ -94,7 +111,7 @@ try {
 
   await open('/community?create=post&guide=' + fixture.guideId, '.tm-composer-form textarea');
   const modal = await rect('.tm-dialog-composer');
-  assert(modal.width >= 885 && modal.width <= 965);
+  assert.equal(modal.width, 920);
   const draft = 'Đà Lạt mùa sương · một buổi sáng đi bộ quanh hồ.';
   await page.getByLabel('Nội dung', { exact: true }).fill(draft);
   const modes = page.locator('.tm-composer-form .tm-theme-options button');
@@ -110,6 +127,11 @@ try {
   const comments = '**/v1/posts/' + fixture.photoPostId + '/comments';
   const media = '**/v1/posts/' + fixture.photoPostId + '/media/*';
   const detail = '/posts/' + fixture.photoPostId;
+  await open(detail, '.tm-detail-discussion');
+  await page.locator('.tm-detail-photo img').first().waitFor();
+  await page.locator('.tm-shell[data-compact=false]').waitFor({ state: 'attached' });
+  const detailModal = await rect('.tm-dialog-post-detail');
+  assert(Math.abs(detailModal.width - 1422) <= 1 && Math.abs(detailModal.height - 961) <= 2, JSON.stringify(detailModal));
   for (const count of [0, 1, 40]) {
     await page.route(comments, async route => {
       const response = await route.fetch();
@@ -148,8 +170,8 @@ try {
   await open('/community', '.tm-post');
   await page.locator('.tm-desktop-nav').getByRole('link', { name: 'Thông báo', exact: true }).click();
   const drawer = await rect('.tm-dialog-drawer');
-  assert(drawer.width >= 480 && drawer.width <= 550);
-  receipts.push({ screens: ['14', '15'], scenario: 'Discussion input with 0, 1 and 40 comments, square photo and wide notifications drawer', measured: { drawer },
+  assert(Math.abs(drawer.width - 518) <= 1);
+  receipts.push({ screens: ['14', '15'], scenario: 'Discussion input with 0, 1 and 40 comments, square photo and wide notifications drawer', measured: { detailModal, drawer },
     screenshots: ['post-detail-comments-0.png', 'post-detail-comments-1.png', 'post-detail-comments-40.png', 'post-detail-square.png'] });
 
   await open(trip + '/planner', '.tm-plan-day-list');
@@ -183,7 +205,12 @@ try {
   await open(trip + '/expenses', '.tm-expense-layout');
   await page.getByRole('button', { name: 'Ghi nhanh chi phí', exact: true }).click();
   await page.getByLabel('Số tiền', { exact: true }).fill('480000');
-  assert.match(await page.locator('.tm-expense-formatted').innerText(), /480\.000/);
+  const amount = page.getByLabel('Số tiền', { exact: true });
+  assert.equal(await amount.inputValue(), '480.000');
+  assert.equal(await amount.evaluate(input => new FormData(input.form).get('amount')), '480000');
+  await amount.fill('12,5');
+  assert.equal(await amount.evaluate(input => input.checkValidity()), false);
+  await amount.fill('480000');
   await reachable('Lưu khoản chi');
   await shot('expense-sheet-short');
   receipts.push({ screens: ['05', '20', '21', '22', '23'], scenario: '24 actual breakpoint crossings, same selected trip, compact Planner and short expense sheet', screenshots: ['expense-sheet-short.png'] });

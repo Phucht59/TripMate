@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright-core';
+import { measureComponents } from './ui-component-measurements.mjs';
 
 const args = process.argv.slice(2);
 const captureOnly = args.includes('--capture-only');
 const fullMatrix = args.includes('--matrix');
+const portraitFixture = args.includes('--portrait-fixture');
 const selectedVariants = process.env.TRIPMATE_AUDIT_VARIANT?.split(',');
 const output = resolve(args.find(arg => !arg.startsWith('--')) ?? 'docs/beta2-qa/audit-screenshots');
 const base = process.env.TRIPMATE_TEST_WEB_URL ?? 'http://127.0.0.1:4173';
@@ -163,45 +165,7 @@ async function capture(page, variant, name) {
   const filename = variant.name + '/' + name + '.png';
   await page.screenshot({ path: resolve(output, filename), animations: 'disabled' });
   const issues = await inspect(page, name, variant);
-  const geometry = await page.evaluate(() => {
-    const landmarks = {
-      sidebar: '.tm-sidebar', header: '.tm-page-header, .tm-settings-content header', content: '#main-content',
-      timeline: '.tm-plan-timeline', inspector: '.tm-planner-inspector', card: '.tm-card',
-      image: '.tm-guide-featured img, .tm-today-hero img, .tm-detail-photo img, .tm-place-hero img, .tm-saved-image-card img',
-      modal: 'dialog[open]', footer: '.tm-dialog-footer, .tm-composer-footer, .tm-selection-bar, .tm-chat-composer',
-      title: 'h1, dialog[open] h2', section: 'h2', body: 'article p, form label',
-      brand: '.tm-sidebar .tm-brand-mark, .tm-mobile-utility .tm-brand-mark',
-      navItem: '.tm-desktop-nav .tm-nav-link, .tm-mobile-bottom .tm-nav-link',
-      navActive: '.tm-desktop-nav [aria-current=page], .tm-mobile-bottom [aria-current=page]',
-      avatar: '.tm-profile-avatar, .tm-post-heading .tm-avatar, .tm-avatar',
-      navIcon: '.tm-desktop-nav .tm-nav-link svg, .tm-mobile-bottom .tm-nav-link svg',
-      workspace: '.tm-trip-content, .tm-discovery-content, .tm-saved-body, .tm-profile-content, .tm-today-content, .tm-place-content',
-      context: '.tm-community-rail, .tm-today-rail, .tm-inbox-person',
-      feed: '.tm-feed', post: '.tm-post', attachment: '.tm-post-guide img, .tm-chat-attachment img',
-      postActions: '.tm-post-actions', composer: '.tm-dialog-composer .tm-composer-form, .tm-composer-trigger',
-      tabs: '.tm-trip-tabs, .tm-profile-tabs, .tm-community-header .tm-page-tabs',
-      preview: '.tm-publish-guide', allowlist: '.tm-publish-allowlist',
-      hero: '.tm-today-hero, .tm-guide-featured, .tm-place-hero',
-      row: '.tm-plan-row, .tm-expense-row, .tm-notice-row, .tm-thread-link, .tm-privacy-defaults > div',
-      amount: '.tm-expense-metrics .tm-amount, .tm-expense-sheet input[name=amount]',
-      budgetProgress: '.tm-expense-progress', settlement: '.tm-expense-layout > section:nth-child(2)',
-      form: '.tm-dialog-body, .tm-auth-form', cta: '.tm-dialog-footer button.tm-primary, .tm-plan-save button.tm-primary, .tm-primary',
-      thread: '.tm-detail-thread-list, .tm-chat-list', chatComposer: '.tm-discussion-compose, .tm-chat-composer',
-      album: '.tm-trip-album', otpCell: '.tm-otp input', overlayItem: '.tm-conflict-version, .tm-dialog-body .tm-notice-row',
-    };
-    return Object.fromEntries(Object.entries(landmarks).flatMap(([key, selector]) => {
-      const element = selector.split(', ').flatMap(part => [...document.querySelectorAll(part)]).find(node => {
-        const rect = node.getBoundingClientRect();
-        return rect.width > 0 && rect.height > 0 && getComputedStyle(node).visibility !== 'hidden';
-      });
-      if (!element) return [];
-      const { x, y, width, height } = element.getBoundingClientRect();
-      const css = getComputedStyle(element);
-      return [[key, { x, y, width, height, padding: css.padding, gap: css.gap, radius: css.borderRadius,
-        align: css.textAlign, font: css.fontFamily, size: css.fontSize, weight: css.fontWeight, line: css.lineHeight,
-        letterSpacing: css.letterSpacing, border: css.borderWidth, objectFit: css.objectFit }]];
-    }));
-  });
+  const geometry = await measureComponents(page, name, variant);
   const route = new URL(page.url());
   const dpr = await page.evaluate(() => devicePixelRatio);
   evidence.push({ image: filename, viewport: [variant.width, variant.height], route: route.pathname + route.search,
@@ -231,6 +195,24 @@ try {
     await page.locator('.tm-post-detail').waitFor();
     if (fixture.photoPostId) await page.locator('.tm-detail-photo img').first().waitFor();
     await capture(page, variant, 'post-detail');
+    if (portraitFixture && variant.name === 'dark-1920' && fixture.photoPostId) {
+      const original = page.locator('.tm-detail-photo img').first();
+      const portrait = await original.evaluate(async img => {
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = 600;
+        canvas.height = 660;
+        const width = img.naturalHeight * canvas.width / canvas.height;
+        canvas.getContext('2d').drawImage(img, (img.naturalWidth - width) / 2, 0, width, img.naturalHeight, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL('image/png').split(',')[1];
+      });
+      const media = '**/v1/posts/' + fixture.photoPostId + '/media/*';
+      await page.route(media, route => route.fulfill({ contentType: 'image/png', body: Buffer.from(portrait, 'base64') }));
+      await open(page, '/posts/' + fixture.photoPostId, '.tm-detail-photo img');
+      assert(await original.evaluate(async img => { await img.decode(); return img.naturalHeight > img.naturalWidth && getComputedStyle(img).objectFit === 'contain'; }));
+      await capture(page, variant, 'post-detail-portrait');
+      await page.unroute(media);
+    }
     await open(page, '/community?create=post&guide=' + fixture.guideId, 'dialog[open] textarea');
     await page.getByLabel('Nội dung', { exact: true }).fill('Ba ngày đi từ cao nguyên tới vịnh biển. Mình để lịch trình tham khảo ở đây nhé.');
     const place = page.getByRole('button', { name: 'Phố cổ Hội An', exact: true });

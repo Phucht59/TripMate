@@ -318,7 +318,7 @@ function ChatAttachment({ item }: { item: Extract<NonNullable<ChatMessage['attac
   const place = useResource<CatalogPlace>(item.type === 'place' ? '/v1/places/' + item.id : null);
   const guide = useResource<Guide>(item.type === 'guide' ? '/v1/guides/' + item.id : null);
   const cover = place.data?.photo ?? guide.data?.cover;
-  return <Link className="tm-chat-attachment" to={item.href}>
+  return <Link className="tm-chat-attachment" to={item.href} data-component="chat-attachment" data-kind={item.type}>
     {cover ? <img src={cover} alt="" /> : <span className="tm-attachment-icon"><Route size={20} /></span>}
     <span><strong>{item.title}</strong><small>{item.type === 'place' ? 'Địa điểm' : item.type === 'guide' ? 'Living Guide' : 'Chuyến đi'}</small></span>
   </Link>;

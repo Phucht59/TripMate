@@ -5,6 +5,7 @@ import type { z } from 'zod';
 import type { chatThread } from '@tripmate/api-contract/connection';
 import { Brand, BrandIcon } from './Brand';
 import { Avatar } from './Avatar';
+import { ActionMenu } from './ActionMenu';
 import { LiquidGlassSurface } from './LiquidGlassSurface';
 import { useSession } from '@/lib/session';
 import { useResource, type Page } from '@/lib/api';
@@ -111,7 +112,11 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       <header className="tm-mobile-utility">
         <Link to="/community" aria-label="TripMate"><Brand /></Link>
         <nav aria-label="Truy cập nhanh">
-          {([7, 5, 6, 8, 9] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+          {([7, 5, 6] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+          <ActionMenu label="Xem thêm" trigger={<Ellipsis size={20} />} className="tm-mobile-overflow">
+            <Link to="/profile"><UserRound size={17} />Hồ sơ</Link>
+            <Link to="/settings">Cài đặt</Link>
+          </ActionMenu>
         </nav>
       </header>
       <main className="tm-main" id="main-content" tabIndex={-1}><Outlet /></main>

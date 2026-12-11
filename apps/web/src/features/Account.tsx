@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { ShieldCheck } from 'lucide-react';
 import { travelTastes } from '@tripmate/api-contract/social';
 import { Brand } from '@/components/tripmate/Brand';
 import { Message } from '@/components/tripmate/Controls';
@@ -19,14 +20,15 @@ export function signOutAccount() {
   return signOut(firebaseAuth);
 }
 
-function AuthFrame({ title, children }: { title: string; children: React.ReactNode }) {
+function AuthFrame({ title, children, verification }: { title: string; children: React.ReactNode; verification?: boolean }) {
   return <main className="tm-auth">
     <div className="tm-auth-image">
       <Link to="/community" aria-label="Về Cộng đồng"><Brand /></Link>
       <div className="tm-auth-caption">Khám phá thế giới qua trải nghiệm của mọi người.</div>
     </div>
-    <section className="tm-auth-form">
+    <section className={`tm-auth-form${verification ? ' tm-auth-verification' : ''}`}>
       <Link to="/community" className="tm-auth-mobile-brand"><Brand /></Link>
+      {verification && <span className="tm-otp-emblem" aria-hidden="true"><ShieldCheck size={30} /></span>}
       <h1>{title}</h1>
       {children}
     </section>
@@ -150,7 +152,7 @@ export function OTPPage() {
   if (!user) return <Navigate to="/auth" state={state} replace />;
   if (verified) return <Navigate to={returnPath(state)} state={state} replace />;
 
-  return <AuthFrame title="Xác minh email">
+  return <AuthFrame title="Xác minh email" verification>
     <p className="tm-muted">Nhập mã 6 số được gửi từ <strong>auth@heytripmate.me</strong> đến {user.email}. Mã có hiệu lực trong 10 phút.</p>
     <form className="tm-form" onSubmit={event => { event.preventDefault(); void confirm.run(undefined); }}>
       <OTPDigits code={code} setCode={setCode} pending={confirm.pending} invalid={Boolean(confirm.error)} />

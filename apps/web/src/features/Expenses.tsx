@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import { BedDouble, Bus, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import { expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
@@ -19,6 +19,49 @@ export function money(amount: number, currency: string, fromMinor = false) {
   return format.format(fromMinor ? amount / factor : amount);
 }
 const categoryIcons = [Bus, BedDouble, Coffee, Ticket, ShoppingBag, Ellipsis];
+const vndDigits = new Intl.NumberFormat('vi-VN');
+
+function ExpenseAmount({ amount, currency, onChange }: { amount: string; currency: string; onChange: (value: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+  const vnd = currency === 'VND';
+  useLayoutEffect(() => {
+    const field = input.current;
+    if (!vnd || !field || caret.current === null) return;
+    let remaining = caret.current;
+    let position = 0;
+    while (position < field.value.length && remaining > 0) {
+      if (field.value[position] !== '.') remaining--;
+      position++;
+    }
+    field.setSelectionRange(position, position);
+    caret.current = null;
+  });
+  function edit(event: ChangeEvent<HTMLInputElement>) {
+    const field = event.currentTarget;
+    if (!vnd) { onChange(field.value); return; }
+    // A decimal comma must not silently turn 12,5 into 125 đồng.
+    caret.current = field.value.slice(0, field.selectionStart ?? field.value.length).replace(/\D/g, '').length;
+    const cleaned = field.value.replace(/[.\s]/g, '');
+    const inputEvent = event.nativeEvent as InputEvent;
+    const pasted = inputEvent.inputType === 'insertFromPaste' || /[.\s]/.test(inputEvent.data ?? '');
+    const malformed = /[^0-9]/.test(cleaned) || (pasted && !/^(?:\d+|\d{1,3}(?:[.\s]\d{3})+)$/.test(field.value));
+    onChange(malformed ? field.value : cleaned.replace(/^0+(?=\d)/, ''));
+  }
+  const validVnd = /^\d+$/.test(amount) && Number(amount) >= 1 && Number(amount) <= 1_000_000_000;
+  const displayed = vnd && /^\d+$/.test(amount) && Number(amount) <= 1_000_000_000 ? vndDigits.format(Number(amount)) : amount;
+  return <label className="tm-expense-amount-field">Số tiền
+    <span className="tm-expense-amount-entry">
+      {vnd ? <input ref={input} name="vnd-display" type="text" aria-label="Số tiền" inputMode="numeric" value={displayed}
+        onChange={edit} pattern={validVnd ? '[0-9.]+' : '(?!)'} title="Nhập số nguyên từ 1 đến 1.000.000.000 đồng"
+        aria-invalid={amount.length > 0 && !validVnd || undefined} autoFocus required /> :
+        <input name="amount" type="number" aria-label="Số tiền" inputMode="decimal" min="0.01" max={1000000000}
+          step="any" value={amount} onChange={edit} autoFocus required />}
+      <span aria-hidden="true" className="tm-expense-currency">{vnd ? '₫' : currency}</span>
+      {vnd && <input type="hidden" name="amount" value={validVnd ? amount : ''} />}
+    </span>
+  </label>;
+}
 
 export function ExpenseSheet({ data, close, afterSave, existing }: {
   data: TripResult; close: () => void; afterSave: () => void; existing?: Expense;
@@ -51,9 +94,7 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
       const result = await action.run(new FormData(event.currentTarget));
       if (result) { afterSave(); close(); }
     }}>
-      <label>Số tiền<input type="number" name="amount" inputMode="decimal" min="0.01" max={1000000000}
-        step="any" autoFocus value={amount} onChange={event => setAmount(event.target.value)} required /></label>
-      {amount && currency === 'VND' && <output className="tm-expense-formatted">{money(Number(amount), 'VND')}</output>}
+      <ExpenseAmount amount={amount} currency={currency} onChange={setAmount} />
       <fieldset><legend>Hạng mục</legend><div className="tm-expense-categories">
         {expenseCategories.map((item, index) => {
           const Icon = categoryIcons[index];

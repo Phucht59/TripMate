@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronDown, Globe2, LockKeyhole, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, Share2, Users, X } from 'lucide-react';
+import { Camera, ChevronDown, Ellipsis, Globe2, LockKeyhole, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, Share2, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { account as accountSchema, comment, guideDetail, post, profileView } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
@@ -71,6 +71,18 @@ export function PlacePicker({ choices, selected, change, max = 8 }: {
   </fieldset>;
 }
 
+function GuideAttachment({ title, cover, facts, children, className = '' }: {
+  title: string; cover?: string | null; facts: ReactNode; children: ReactNode; className?: string;
+}) {
+  return <aside className={`tm-trip-card tm-post-guide ${className}`} aria-label="Living Guide đính kèm" data-component="guide-attachment">
+    {cover && <img src={cover} alt="" loading="lazy" />}
+    <div className="tm-post-guide-copy">
+      <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> Living Guide</span>
+      <h3>{title}</h3>{facts}{children}
+    </div>
+  </aside>;
+}
+
 export function PostCard({ item, places, detail = false, hideMedia = false }: { item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean }) {
   const [copy, setCopy] = useState(false);
   const [expanded, setExpanded] = useState(detail);
@@ -85,15 +97,22 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
   const follow = useMutation(async () => api('/v1/profiles/' + item.author.handle + '/follow',
     { method: 'PUT', body: { enabled: !person.data?.following } }));
 
-  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'}>
+  const postUrl = `/posts/${item.id}`;
+  const navigation = { from: location.pathname + location.search, background: location };
+  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post">
     <div className="tm-post-heading">
       <Avatar handle={item.author.handle} name={item.author.displayName} />
-      <div><Link to={`/u/${item.author.handle}`}><strong>@{item.author.handle}</strong></Link>
+      <div className="tm-post-identity"><Link to={`/u/${item.author.handle}`}><strong>{item.author.displayName || `@${item.author.handle}`}</strong></Link>
         <div className="tm-post-meta"><time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
+          {item.author.displayName && <span>@{item.author.handle}</span>}
           {firstPlace && <span>· {firstPlace.destination}</span>}
           <span title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><AudienceIcon size={13} /></span></div></div>
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
+      {!detail && <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
+        <Link to={postUrl} state={navigation}>Mở bài viết</Link>
+        <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
+      </ActionMenu>}
     </div>
     <Message error={follow.error} />
     <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
@@ -101,25 +120,20 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
     {!hideMedia && item.mediaIds.length > 0 && <div className="tm-media-grid">
       {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/posts/${item.id}/media/${id}`} alt="Ảnh chuyến đi" />)}
     </div>}
-    {item.trip && <aside className="tm-trip-card tm-post-guide" aria-label="Living Guide đính kèm">
-      {item.trip.cover && <img src={item.trip.cover} alt="" loading="lazy" />}
-      <div>
-        <h3>{item.trip.title}</h3>
+    {item.trip && <GuideAttachment title={item.trip.title} cover={item.trip.cover} facts={<>
         <p className="tm-muted">{item.trip.days} ngày · {item.trip.placeCount} địa điểm</p>
         <GuideFacts costRange={item.trip.costRange} compact />
-        <p className="tm-guide-days">{Array.from({ length: item.trip.days }, (_, index) => 'Ngày ' + (index + 1)).join(' · ')}</p>
+      </>}>
         <div className="tm-actions">
           <Link className="tm-button" to={`/guides/${item.trip.id}?version=${item.trip.version}`}>Xem lịch trình</Link>
           {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
             : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>Dùng làm chuyến đi</Link>}
         </div>
-      </div>
-    </aside>}
+    </GuideAttachment>}
     {item.kind === 'trip' && !item.trip && <Empty>Lịch trình này hiện không khả dụng.</Empty>}
     {!hideMedia && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
     <div className="tm-actions tm-post-actions">
-      {!detail && <Link className="tm-icon-button tm-post-action-icon" to={`/posts/${item.id}`} aria-label="Thảo luận" title="Thảo luận"
-        state={{ from: location.pathname + location.search, background: location }}>
+      {!detail && <Link className="tm-icon-button tm-post-action-icon" to={postUrl} aria-label="Thảo luận" title="Thảo luận" state={navigation}>
         <MessageCircle size={20} />
       </Link>}
       <SaveButton kind="post" id={item.id} compact />
@@ -152,7 +166,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
   const composeForm = useId();
   const draft = useWorkspace(state => state.composer);
   const update = useWorkspace(state => state.update);
-  const user = useResource<{ profile: { handle: string } | null }>('/v1/account');
+  const user = useResource<z.infer<typeof accountSchema>>('/v1/account');
   const guides = useResource<Page<Guide>>(user.data?.profile ? endpoint('/v1/guides', { handle: user.data.profile.handle }) : null);
   const guide = guides.data?.items.find(item => item.id === draft.tripId);
   const AudienceIcon = audienceIcons[draft.visibility];
@@ -204,8 +218,8 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
             onClick={() => edit({ kind })}>{label}</button>)}
         </LiquidGlassSurface>
         {user.data?.profile && <div className="tm-composer-author">
-          <Avatar handle={user.data.profile.handle} />
-          <div><strong>@{user.data.profile.handle}</strong>
+          <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName} />
+          <div><strong>{user.data.profile.displayName}</strong>
             <ActionMenu label="Ai có thể xem" trigger={<><AudienceIcon size={14} />{audiences[draft.visibility]}<ChevronDown size={14} /></>}>
               {Object.entries(audiences).map(([value, label]) => <button type="button" key={value}
                 aria-pressed={draft.visibility === value} onClick={() => edit({ visibility: value as Post['visibility'] })}>{label}</button>)}
@@ -223,11 +237,12 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
           <ActionMenu label="Lịch trình Living Guide của bạn" trigger={<><RouteIcon size={16} />{guide?.title ?? 'Chọn lịch trình'}<ChevronDown size={14} /></>}>
             {guides.data?.items.map(item => <button type="button" key={item.id} onClick={() => edit({ tripId: item.id })}>{item.title}</button>)}
           </ActionMenu>
-          {guide && <div className="tm-trip-card tm-composer-attachment">{guide.cover && <img src={guide.cover} alt="" />}
-            <div><strong>{guide.title}</strong><p className="tm-muted">{guide.itinerary.length} ngày · {guide.destination}</p>
-              <GuideFacts travelMonth={guide.travelMonth} costRange={guide.costRange} /></div>
+          {guide && <GuideAttachment className="tm-composer-attachment" title={guide.title} cover={guide.cover} facts={<>
+            <p className="tm-muted">{guide.itinerary.length} ngày · {guide.destination}</p>
+            <GuideFacts travelMonth={guide.travelMonth} costRange={guide.costRange} />
+          </>}>
             <button type="button" aria-label="Bỏ đính kèm Living Guide" className="tm-icon-button" onClick={() => edit({ tripId: '' })}><X size={16} /></button>
-          </div>}
+          </GuideAttachment>}
           {!guides.loading && !guides.data?.items.length && <Link to="/guides/new">Tạo Living Guide</Link>}
         </div>}
         <div className="tm-actions">
@@ -356,11 +371,14 @@ export function PostDetailPage() {
         <h3>Thảo luận</h3>
         <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
         {replies.data && !replies.items.length && <Empty>Chưa có bình luận.</Empty>}
-        {replies.items.map(reply => <div className="tm-reply" key={reply.id}>
-          <Link className="tm-reply-author" to={`/u/${reply.author.handle}`}><Avatar handle={reply.author.handle} name={reply.author.displayName} /><strong>@{reply.author.handle}</strong></Link>
-          <time className="tm-muted" dateTime={new Date(reply.createdAt).toISOString()}>{elapsed(reply.createdAt)}</time><p>{reply.body}</p>
-          <PlaceTags ids={reply.placeIds} places={places.data?.items ?? []} postId={postId} />
-        </div>)}
+        {replies.items.map(reply => <article className="tm-reply" key={reply.id}>
+          <Avatar handle={reply.author.handle} name={reply.author.displayName} />
+          <div className="tm-reply-copy">
+            <header><Link to={`/u/${reply.author.handle}`}><strong>{reply.author.displayName || `@${reply.author.handle}`}</strong></Link>
+              <time dateTime={new Date(reply.createdAt).toISOString()}>{elapsed(reply.createdAt)}</time></header>
+            <p>{reply.body}</p><PlaceTags ids={reply.placeIds} places={places.data?.items ?? []} postId={postId} />
+          </div>
+        </article>)}
         <More cursor={replies.cursor} pending={replies.more.pending} onMore={() => void replies.more.run(undefined)} />
         </div>
         {user ? <form className="tm-form tm-discussion-compose" onSubmit={submit}>

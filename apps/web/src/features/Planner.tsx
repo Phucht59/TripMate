@@ -132,17 +132,25 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
     <form className="tm-form" id={editorForm} onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
       {cover && <figure className="tm-plan-cover"><img src={cover.photo} alt="" /><figcaption>{cover.name}</figcaption></figure>}
       <label>Tên hoạt động<input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
-      <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
-        <option value="">Không gắn địa điểm</option>{places.map(place => <option value={place.id} key={place.id}>{place.name}</option>)}
-      </select></label>
-      <div className="tm-form-grid">
-        {data.trip.startDate ? <label>Ngày<input type="date" value={draft.date} min={data.trip.startDate} max={data.trip.endDate ?? undefined}
-          onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
-          <label>Ngày thứ mấy<input type="number" min={1} max={365} value={draft.dayIndex} onChange={event => change({ dayIndex: event.target.value })} /></label>}
-        <label>Giờ<input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} /></label>
+      <details className="tm-plan-schedule" open={Boolean(!draft.date && !draft.dayIndex)}>
+        <summary>Lịch và địa điểm <small>{draft.time || 'Chưa xếp giờ'}{cover && ` · ${cover.name}`}</small></summary>
+        <div className="tm-form">
+          <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
+            <option value="">Không gắn địa điểm</option>{places.map(place => <option value={place.id} key={place.id}>{place.name}</option>)}
+          </select></label>
+          <div className="tm-form-grid">
+            {data.trip.startDate ? <label>Ngày<input type="date" value={draft.date} min={data.trip.startDate} max={data.trip.endDate ?? undefined}
+              onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
+              <label>Ngày thứ mấy<input type="number" min={1} max={365} value={draft.dayIndex} onChange={event => change({ dayIndex: event.target.value })} /></label>}
+            <label>Giờ<input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} /></label>
+          </div>
+        </div>
+      </details>
+      <div className="tm-plan-notes tm-form">
+        <label>Ghi chú chung<textarea value={draft.sharedNote} onChange={event => change({ sharedNote: event.target.value })} maxLength={2000} rows={2} /></label>
+        <label><span><LockKeyhole size={14} aria-hidden="true" /> Chỉ mình tôi</span><textarea value={draft.privateNote}
+          onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={2} /></label>
       </div>
-      <label>Ghi chú chung<textarea value={draft.sharedNote} onChange={event => change({ sharedNote: event.target.value })} maxLength={2000} rows={2} /></label>
-      <label>Chỉ mình tôi<textarea value={draft.privateNote} onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={2} /></label>
       <Message error={apply.error} />
       {removing && <div role="alert" className="tm-message"><p>Xóa hoạt động này khỏi lịch trình?</p>
         <div className="tm-actions">

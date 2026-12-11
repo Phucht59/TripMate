@@ -1,0 +1,25 @@
+{
+  "method": "Estimated visible edges in the original Target raster, stored as normalized x, y, width, height. Target CSS font, DPR and material tokens cannot be recovered from the PNG.",
+  "components": [
+    ["Sidebar item", "01", "community", "navItem", [0.014,0.143,0.172,0.057], "Selected surface, icon-label rhythm", "Official TripMate brand and icons retained."],
+    ["Navigation rail", "05", "planner", "navRail", [0,0,0.066,1], "Compact vertical sequence", "The rail exposes the Web navigation order and current route."],
+    ["Segmented control", "13", "composer", "tabs", [0.268,0.215,0.464,0.056], "Selected segment with reflective border", "Labels wrap in narrow layouts if required at large text sizes."],
+    ["Primary CTA", "13", "composer", "cta", [0.664,0.807,0.07,0.052], "Coral CTA and compact verb", "Validation changes the disabled material."],
+    ["Social Post Card", "01", "community", "post", [0.216,0.274,0.5,0.262], "Identity, body, place tags, actions", "Reaction and engagement totals need an API contract."],
+    ["Living Guide Attachment", "01", "community", "attachment", [0.229,0.696,0.474,0.18], "Travel thumbnail, itinerary facts and actions", "Metadata reflects the linked guide only."],
+    ["Destination Card", "03", "explore", "destination", [0.217,0.679,0.182,0.226], "Photo and protected caption area", "The catalog image and destination counts differ."],
+    ["Timeline Activity", "05", "planner", "secondaryActivity", [0.345,0.458,0.369,0.077], "Time, title and divider", "Activity-level projected expense is unavailable."],
+    ["Selected Activity", "05", "planner", "selectedActivity", [0.345,0.369,0.369,0.074], "Tinted active row and node", "Time and location belong to the seeded itinerary."],
+    ["Activity Inspector", "05", "planner", "inspector", [0.735,0.249,0.245,0.715], "Photo-led editor, note scope, persistent save", "Scheduling fields stay in a disclosure; shared and private drafts are separate."],
+    ["Profile Identity", "09", "profile-memories", "identity", [0.216,0.145,0.62,0.217], "Avatar, display name, metrics and travel tastes", "Biography and provinces are unavailable."],
+    ["Trip Album", "09", "profile-memories", "album", [0.216,0.592,0.246,0.343], "Photo, top title group, privacy and album controls", "The seeded profile has a single eligible album."],
+    ["Chat Bubble", "08", "inbox", "bubble", [0.334,0.145,0.292,0.075], "Sender identity, message and time", "The Web conversation uses its own content and participants."],
+    ["Chat Attachment", "08", "inbox", "attachment", [0.366,0.229,0.245,0.136], "Thumbnail, title, type and navigation", "Shows an attachment resolved through the authenticated route."],
+    ["Notification Row", "15", "notifications", "row", [0.079,0.231,0.245,0.126], "Unread dot, event icon, time and actions", "Only per-notification read is supported."],
+    ["Composer", "13", "composer", "modal", [0.249,0.114,0.501,0.776], "Sheet header, author, draft, attachment and footer", "Uses the user's draft and a real linked guide."],
+    ["Post Detail Discussion", "14", "post-detail", "discussion", [0.646,0.147,0.31,0.774], "Identity, independent thread and composer", "Replies and their totals differ from the mockup."],
+    ["OTP Card", "10", "auth-otp", "content", [0.594,0.164,0.315,0.673], "Verification symbol, instructions and cells", "The image does not establish a real OTP countdown or address."],
+    ["Currency Input", "23", "expense-sheet", "amount", [0.052,0.473,0.53,0.11], "One formatted editable amount", "Canonical numeric value is submitted using existing validation."],
+    ["Mobile Bottom Navigation", "20", "community", "bottomNav", [0.045,0.883,0.91,0.082], "Capsule and clear selected affordance", "The Web crop includes only its own safe-area padding."]
+  ]
+}

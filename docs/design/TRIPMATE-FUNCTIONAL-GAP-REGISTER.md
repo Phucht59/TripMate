@@ -1,0 +1,14 @@
+# TripMate Beta 2 · Functional Gap Register
+
+Các mục dưới đây theo hợp đồng đang dùng trong `packages/api-contract/` và các route Hono. Dữ liệu thử chụp ảnh nằm trong Firebase Emulator. Các biến thể số bình luận và tỉ lệ ảnh do trình duyệt kiểm thử cung cấp, chỉ tồn tại trong phiên test.
+
+| Yêu cầu Target | Hiện trạng và khả năng còn thiếu | Tác động | Đề xuất cho giai đoạn tiếp theo |
+| --- | --- | --- | --- |
+| Reaction và tổng tương tác | `social.ts` cấp nội dung bài, tác giả, địa điểm, ảnh và Guide. Endpoint bình luận phân trang riêng. Chưa có aggregate tổng và mutation reaction. | Action mở bình luận, lưu và chia sẻ vẫn dùng được. Không thể hiện reaction hoặc tổng tương tác chính xác. | Thiết kế reaction và counters theo quyền xem bài. Cung cấp tổng có khả năng cập nhật, kể cả khi có phân trang. |
+| Tiểu sử | Account/Profile công bố display name, handle, sở thích. Chưa có trường bio và API chỉnh sửa bio. | Profile chỉ dùng tên, handle, gu đi và nội dung đã tải. | Thêm bio có giới hạn, quy tắc riêng tư, xác thực và mô hình kiểm duyệt. |
+| Số tỉnh đã đi | Memory và footprint cho các địa điểm ghi nhận. Chưa có phép gom nhóm theo tỉnh, quy tắc cho vùng địa giới hoặc tổng chuẩn toàn bộ. | Footprint có số địa điểm đã ghé. Không thể suy ra số tỉnh từ ảnh hoặc các trang dữ liệu đã tải. | Chuẩn hoá mã tỉnh của địa điểm, xác định chính sách gom và quyền công bố aggregate. |
+| Chi phí dự kiến theo hoạt động | `journey.ts` hỗ trợ ngân sách chuyến và sổ chi, stop có thời điểm, nơi chốn và ghi chú. Chưa có cost plan theo stop. | Timeline giữ metadata lịch trình và hiển thị số chi ở vùng phù hợp. | Bổ sung khoản dự kiến cùng tiền tệ trong hợp đồng hoạt động. Giữ tách biệt khoản thực chi. |
+| Vai trò thành viên chat | Conversation cung cấp thành viên, người gửi và quy tắc chat. Chưa có vai trò của mỗi người trong hội thoại. | Panel hiển thị danh sách thật và các quyền thực có. | Xác định role áp dụng cho chat trước khi thêm role tag hoặc quyền quản trị. |
+| Lịch sử tất toán | `expensesOverview` trả số dư và phân bổ còn mở, mutation tất toán tính lại balance. Chưa có API đọc lịch sử chuyển khoản theo từng chuyến. | Có thể thao tác tất toán các khoản được cấp quyền, chưa thể xem mốc lịch sử tách riêng. | Bổ sung lịch sử phân trang, phạm vi xem theo vai trò và biên bản mutation. |
+| Mark All Notifications as Read | Màn Thông báo dùng danh sách phân trang và endpoint đọc từng mục. Chưa có mutation bulk nguyên tử theo tài khoản. | Mỗi thông báo có nút đánh dấu đã đọc. | Xây endpoint bulk theo time cursor và xác định cách thông báo mới xuất hiện trong cùng thời điểm. |
+| Privacy Preferences thay đổi được | Các mục mặc định hiện là quy tắc nền tảng. App có quyền hiển thị ở nơi được hỗ trợ và theme control. Chưa có mutation cho các toggle mặc định trong Target. | Hiển thị trạng thái chỉ đọc và các thao tác thật về dữ liệu, tài khoản. | Thống nhất cấu hình nào có thể đổi, quyền, giá trị mặc định và migration. |

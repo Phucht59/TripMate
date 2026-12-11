@@ -157,6 +157,7 @@ try {
   steps.push('Saved selection, Profile tab, mobile Settings back navigation and system theme verified.');
 
   await open(page, trip + '/expenses', '.tm-expense-layout');
+  await page.locator('.tm-expense-row').nth(2).waitFor();
   assert((await page.locator('.tm-expense-row').count()) >= 3);
   await page.getByRole('button', { name: 'Chỉ mình tôi', exact: true }).click();
   await page.getByText('Chưa có khoản chi trong mục này.').waitFor();
@@ -177,7 +178,7 @@ try {
   await page.route('**/v1/posts/*/media/*', route => route.fulfill({ status: 404, contentType: 'application/json',
     body: JSON.stringify({ code: 'unavailable', requestId: 'fixture' }) }));
   await open(page, '/posts/' + fixture.photoPostId, '.tm-detail-discussion');
-  await page.getByText('Ảnh không còn khả dụng.', { exact: true }).waitFor();
+  await page.locator('dialog.tm-dialog-post-detail[open]').getByText('Ảnh không còn khả dụng.', { exact: true }).waitFor();
   await footer(page, 'Gửi bình luận');
   await page.unroute('**/v1/posts/*/media/*');
   await page.route('**/v1/account', async route => {

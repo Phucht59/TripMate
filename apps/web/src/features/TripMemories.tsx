@@ -88,13 +88,14 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
       const cover = [...placesVisited].map(placeId => catalog.get(placeId)?.photo).find(Boolean);
       return <article key={id} className="tm-trip-album">
         {cover && <img src={cover} alt="" />}
-        <div>
+        <div className="tm-trip-album-caption">
           <strong>{title}</strong>
-          <small>{date.toLocaleDateString('vi', { month: 'long', year: 'numeric' })} · {placesVisited.size}{entries.cursor ? '+' : ''} điểm · {photos}{entries.cursor ? '+' : ''} ảnh · Riêng tư</small>
-          <div className="tm-actions">
+          <small>{date.toLocaleDateString('vi', { month: 'long', year: 'numeric' })} · {placesVisited.size}{entries.cursor ? '+' : ''} điểm · {photos}{entries.cursor ? '+' : ''} ảnh</small>
+          <small className="tm-album-private"><LockKeyhole size={13} aria-hidden="true" /> Riêng tư</small>
+        </div>
+        <div className="tm-trip-album-actions tm-actions">
             <button className="tm-button" type="button" onClick={() => setOpenAlbum({ id, title })}>Mở album</button>
             {trip?.available && trip.role === 'OWNER' && <Link className="tm-button" to={'/trips/' + id + '/memories'}>Biến thành Living Guide</Link>}
-          </div>
         </div>
       </article>;
     }) : entries.items.map(item => {
