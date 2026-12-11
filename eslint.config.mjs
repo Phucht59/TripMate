@@ -1,0 +1,22 @@
+import eslint from '@eslint/js';
+import reactHooks from 'eslint-plugin-react-hooks';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+export default tseslint.config(
+  { ignores: ['**/dist/**', 'apps/web/src/components/liquid-glass/**'] },
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
+  },
+  {
+    files: ['apps/web/src/**/*.{ts,tsx}'],
+    languageOptions: { globals: globals.browser },
+    plugins: { 'react-hooks': reactHooks },
+    rules: reactHooks.configs.recommended.rules,
+  },
+  {
+    files: ['services/api/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+);

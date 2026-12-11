@@ -1,0 +1,8 @@
+{
+  "name": "@tripmate/design-tokens",
+  "private": true,
+  "exports": {
+    "./tokens.json": "./tokens.json",
+    "./tokens.web.css": "./tokens.web.css"
+  }
+}

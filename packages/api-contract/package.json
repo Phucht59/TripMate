@@ -1,0 +1,5 @@
+{
+  "name": "@tripmate/api-contract",
+  "type": "module",
+  "private": true
+}
