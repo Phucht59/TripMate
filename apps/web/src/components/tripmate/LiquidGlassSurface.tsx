@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react';
 import { cn } from '@/lib/utils';
 
-type Preset = 'nav-pill' | 'segmented-bar' | 'floating-dock' | 'modal-surface' | 'inspector-panel';
+type Preset = 'nav-pill' | 'segmented-bar' | 'floating-dock' | 'photo-dock' | 'modal-surface' | 'inspector-panel';
 type SurfaceProps = ComponentPropsWithoutRef<'div'> & { preset: Preset };
 const GlassLayer = lazy(() => import('@/components/liquid-glass/glass-layer'));
 
@@ -47,23 +47,23 @@ function updateSurface(node: HTMLDivElement, visible: boolean) {
 
 export function LiquidGlassSurface({ children, className, preset, ...props }: SurfaceProps) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
+  const optical = ['segmented-bar', 'floating-dock', 'photo-dock'].includes(preset);
   useEffect(() => {
-    if (!host || typeof IntersectionObserver === 'undefined') return;
+    if (!host || !optical || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => updateSurface(host, entry.isIntersecting));
     observer.observe(host);
     return () => {
       observer.disconnect();
       updateSurface(host, false);
     };
-  }, [host]);
+  }, [host, optical]);
   const shader = useSyncExternalStore(subscribe, () => (
-    host !== null && [...surfaces].slice(0, glassLimit).includes(host) && detectGlassSupport()
+    optical && host !== null && [...surfaces].slice(0, glassLimit).includes(host) && detectGlassSupport()
   ), () => false);
-  const strong = preset === 'modal-surface' || preset === 'inspector-panel';
 
   return (
     <div {...props} ref={setHost} className={cn('tm-glass tm-glass-fallback', `tm-glass--${preset}`, className)}>
-      {shader && <Suspense fallback={null}><GlassLayer swell={false} pull={false} tint={strong ? 0.88 : 0.72} blur={14}
+      {shader && <Suspense fallback={null}><GlassLayer swell={false} pull={false} tint={0.7} blur={14}
         optics={{ cursorLight: false, saturation: 1.6 }} /></Suspense>}
       {children}
     </div>

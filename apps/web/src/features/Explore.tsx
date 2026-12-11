@@ -1,15 +1,16 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
-import { ArrowLeft, MapPin, Search } from 'lucide-react';
+import { ArrowLeft, Clock3, MapPin, Plus, Search, Ticket } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail, placeReview } from '@tripmate/api-contract/social';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { SaveButton } from '@/components/tripmate/SaveButton';
-import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { More, PlacePicker, PostCard, type CatalogPlace, type Post } from './Community';
+import { applyTrip, type TripEntry, type TripResult } from './journey';
 
 type Guide = z.infer<typeof guideDetail>;
 type Review = z.infer<typeof placeReview>;
@@ -17,17 +18,38 @@ type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
   hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null; coordinatesSource?: string;
 };
-const filters = ['Tất cả', 'Địa điểm', 'Living Guide', 'Bài viết', 'Thiên nhiên', 'Văn hóa'];
+const filters = ['Tất cả', 'Living Guide', 'Địa điểm', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa', 'Bài viết'];
+const interests: Record<string, RegExp> = {
+  'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,
+  'Đi tự túc': /tự túc|đi bộ/iu, 'Tiết kiệm': /tiết kiệm|miễn phí/iu, 'Thiên nhiên': /thiên nhiên/iu, 'Văn hóa': /văn hóa/iu,
+};
 const regions = ['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Quốc tế'];
 
 export function PlaceTile({ place }: { place: CatalogPlace }) {
   return <Link className="tm-place-card" to={`/places/${place.id}`}>
     <img src={place.photo} alt="" loading="lazy" />
-    <div><strong>{place.name}</strong><span>{place.destination} · {place.category}</span></div>
+    <div data-photo-caption><strong>{place.name}</strong><span>{place.destination} · {place.category}</span></div>
   </Link>;
 }
 
 export function GuideTile({ guide, featured = false }: { guide: Guide; featured?: boolean }) {
+  const [copy, setCopy] = useState(false);
+  const user = useSession(state => state.user);
+  if (featured && guide.cover) return <article className="tm-guide-card tm-card tm-guide-featured">
+    <img src={guide.cover} alt="" />
+    <div data-photo-caption>
+      <p className="tm-photo-eyebrow">Living Guide nổi bật{guide.travelMonth && ' · Đi tháng ' + guide.travelMonth.slice(5) + '/' + guide.travelMonth.slice(0, 4)}</p>
+      <h3>{guide.title}</h3>
+      <GuideFacts costRange={guide.costRange} />
+      <p className="tm-guide-byline">{guide.itinerary.length} ngày · bởi @{guide.author.handle}</p>
+      <div className="tm-actions">
+        {user ? <button type="button" className="tm-button tm-primary" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
+          : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: '/guides/' + guide.id }}>Dùng làm chuyến đi</Link>}
+        <Link className="tm-button tm-photo-action" to={'/guides/' + guide.id}>Xem cẩm nang</Link>
+      </div>
+    </div>
+    {copy && <GuideCopyDialog guide={guide} close={() => setCopy(false)} />}
+  </article>;
   return <Link className={`tm-guide-card tm-card ${featured && guide.cover ? 'tm-guide-featured' : ''}`} to={`/guides/${guide.id}`}>
     {guide.cover && <img src={guide.cover} alt="" loading="lazy" />}
     <div>
@@ -49,11 +71,17 @@ export function ExplorePage() {
   const guides = usePaged<Guide>(endpoint('/v1/guides', { query: draft.query, destination: draft.destination }));
   const posts = usePaged<Post>(draft.filter === 'Bài viết' ? '/v1/community' : null);
   const filter = draft.filter || filters[0];
+  const interest = interests[filter];
+  const matchingGuides = interest ? guides.items.filter(guide =>
+    interest.test([guide.title, guide.summary, guide.tips].join(' ')) ||
+    filter === 'Tiết kiệm' && (guide.costRange?.max ?? Infinity) <= 2_000_000) : guides.items;
+  const showGuides = filter === 'Tất cả' || filter === 'Living Guide' || Boolean(interest && matchingGuides.length);
+  const featured = matchingGuides.find(guide => guide.costRange && guide.travelMonth) ?? matchingGuides[0];
   const destinationPresent = regions.includes(draft.destination) ||
     places.data?.items.some(place => place.destination === draft.destination);
   const changeFilter = (value: Partial<typeof draft>) =>
     set('explore', { ...useWorkspace.getState().explore, ...value });
-  const matches = result.items.filter(place => !['Thiên nhiên', 'Văn hóa'].includes(filter) || place.category === filter);
+  const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category));
   const matchingPosts = posts.items.filter(item => (
     (!draft.query || item.body.toLocaleLowerCase('vi').includes(draft.query.toLocaleLowerCase('vi'))) &&
     (!draft.destination || (places.data?.items ?? []).some(place =>
@@ -75,8 +103,7 @@ export function ExplorePage() {
   }, []);
 
   return <section className="tm-screen">
-    <header className="tm-page-header"><h1>Khám phá</h1></header>
-    <div className="tm-screen-body tm-explore tm-stack">
+    <header className="tm-page-header tm-explore-header"><h1>Khám phá</h1>
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
           <input type="search" aria-label="Tìm kiếm trên TripMate" placeholder="Tìm địa điểm, bài viết, cẩm nang…"
@@ -92,23 +119,28 @@ export function ExplorePage() {
           </optgroup>)}
         </select>
       </div>
-      <div className="tm-actions" role="group" aria-label="Loại nội dung và gu du lịch">
+    </header>
+    <div className="tm-screen-body tm-discovery-content tm-stack">
+      <div className="tm-actions tm-explore-filters" role="group" aria-label="Loại nội dung và gu du lịch">
         {filters.map(name => <button type="button" key={name} className="tm-chip" aria-pressed={filter === name}
           onClick={() => changeFilter({ filter: name })}>{name}</button>)}
       </div>
-      {(filter === 'Tất cả' || filter === 'Living Guide') && <section className="tm-stack">
-        <h2>Living Guide</h2>
+      {showGuides && <section className="tm-stack">
         <Message loading={guides.loading} error={guides.error ?? guides.more.error} retry={guides.refresh} />
         {guides.data && !guides.items.length && <Empty>Chưa có cẩm nang phù hợp.</Empty>}
-        {guides.items.map((guide, index) => <GuideTile key={guide.id} guide={guide} featured={index === 0} />)}
-        <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
+        {featured && <GuideTile guide={featured} featured />}
       </section>}
       {filter !== 'Living Guide' && filter !== 'Bài viết' && <section className="tm-stack">
-        <h2>Điểm đến</h2>
+        <h2>Điểm đến đang xu hướng</h2>
         <Message loading={result.loading} error={result.error} retry={result.refresh} />
         {result.data && !matches.length && <Empty>Chưa tìm thấy địa điểm phù hợp.</Empty>}
-        <div className="tm-place-grid">{matches.map(place => <PlaceTile key={place.id} place={place} />)}</div>
+        <div className="tm-place-grid tm-discovery-grid">{matches.map(place => <PlaceTile key={place.id} place={place} />)}</div>
         <More cursor={result.cursor} pending={result.more.pending} onMore={() => void result.more.run(undefined)} />
+      </section>}
+      {showGuides && matchingGuides.length > 1 && <section className="tm-stack">
+        <h2>Cẩm nang cộng đồng mới nhất</h2>
+        <div className="tm-guide-grid">{matchingGuides.filter(guide => guide.id !== featured?.id).map(guide => <GuideTile key={guide.id} guide={guide} />)}</div>
+        <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
       </section>}
       {filter === 'Bài viết' && <section className="tm-stack">
         <h2>Bài viết</h2>
@@ -132,6 +164,8 @@ export function PlacePage() {
   const reviews = usePaged<Review>(`/v1/places/${placeId}/reviews`);
   const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
   const own = reviews.items.find(review => review.author.handle === account.data?.profile?.handle);
+  const [tab, setTab] = useState('Bài viết');
+  const [adding, setAdding] = useState(false);
   const review = useMutation(async (data: FormData) => api(`/v1/places/${placeId}/review`, {
     method: 'PUT', body: { stars: Number(data.get('stars')), text: data.get('text') },
   }));
@@ -140,43 +174,56 @@ export function PlacePage() {
       <Link className="tm-inline-action" to={comesFromPost ? `/posts/${comesFromPost}` : '/explore'}>
         <ArrowLeft size={18} /> {comesFromPost ? 'Quay lại bài viết' : 'Quay lại Khám phá'}
       </Link>
-      <h1>{place.data?.name ?? 'Địa điểm'}</h1>
+      {!place.data && <h1>Địa điểm</h1>}
     </header>
-    <div className="tm-screen-body tm-explore tm-stack">
+    <div className="tm-screen-body tm-place-content tm-stack">
       <Message error={place.error} loading={place.loading} retry={place.refresh} />
       {place.data && <>
-        <figure className="tm-place-hero">
-          <img src={place.data.photo} alt={place.data.name} />
-          <figcaption><a href={place.data.photoCredit.url}>{place.data.photoCredit.author} · {place.data.photoCredit.license}</a></figcaption>
-        </figure>
-        <section className="tm-card tm-stack">
-          <h2>{place.data.destination} · {place.data.category}</h2>
-          <dl className="tm-facts">
-            <dt>Giờ mở cửa</dt><dd>{place.data.hours ?? 'Chưa có thông tin'}</dd>
-            <dt>Giá tham quan</dt><dd>{place.data.admission ?? 'Chưa có thông tin'}</dd>
-            <dt>Cập nhật dữ liệu</dt><dd>{place.data.checkedAt ?? 'Chưa có thông tin'}</dd>
-            <dt>Nguồn ảnh</dt><dd><a href={place.data.photoCredit.url}>{place.data.photoCredit.title}</a></dd>
-            {place.data.coordinatesSource && <><dt>Nguồn tọa độ</dt><dd><a href={place.data.coordinatesSource}>UNESCO</a></dd></>}
+        <div className="tm-place-intro">
+          <figure className="tm-place-hero">
+            <img src={place.data.photo} alt={place.data.name} />
+            <figcaption><a href={place.data.photoCredit.url}>{place.data.photoCredit.author} · {place.data.photoCredit.license}</a></figcaption>
+          </figure>
+          <div className="tm-stack">
+            <h1>{place.data.name}</h1>
+            <p className="tm-inline-meta"><MapPin size={18} />{place.data.destination} · {place.data.category}</p>
+            <p className="tm-muted">Nguồn catalog TripMate{place.data.checkedAt && ' · ' + place.data.checkedAt}</p>
+            {reviews.items.length > 0 && <p>{(reviews.items.reduce((sum, item) => sum + item.stars, 0) / reviews.items.length).toLocaleString('vi', { maximumFractionDigits: 1 })} / 5 · {reviews.items.length}{reviews.cursor ? '+' : ''} đánh giá</p>}
+            <div className="tm-actions">
+              {user ? <><button className="tm-button tm-primary" type="button" onClick={() => setAdding(true)}>
+                <Plus size={17} /> Thêm vào chuyến đi</button><SaveButton kind="place" id={place.data.id} /></>
+                : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: pathname }}>Đăng nhập để lưu</Link>}
+            </div>
+          </div>
+        </div>
+        <section className="tm-place-information tm-card">
+          <h2>Thông tin thực tế</h2>
+          <dl>
+            <div><dt><Clock3 size={17} />Giờ mở cửa</dt><dd>{place.data.hours ?? 'Chưa có thông tin'}</dd></div>
+            <div><dt><Ticket size={17} />Giá tham quan</dt><dd>{place.data.admission ?? 'Chưa có thông tin'}</dd></div>
+            <div><dt><MapPin size={17} />Vị trí bản đồ</dt><dd>{place.data.coordinates?.some(value => value !== 0)
+              ? <a href={`https://www.openstreetmap.org/?mlat=${place.data.coordinates[0]}&mlon=${place.data.coordinates[1]}`}>
+                Mở bản đồ
+              </a> : 'Chưa có tọa độ'}{place.data.coordinatesSource && <> · <a href={place.data.coordinatesSource}>Nguồn tọa độ</a></>}</dd></div>
           </dl>
-          {place.data.coordinates?.some(value => value !== 0) && <a className="tm-button" href={`https://www.openstreetmap.org/?mlat=${place.data.coordinates[0]}&mlon=${place.data.coordinates[1]}`}>
-            <MapPin size={17} /> Mở bản đồ
-          </a>}
-          {user ? <SaveButton kind="place" id={place.data.id} />
-            : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: pathname }}>Đăng nhập để lưu</Link>}
         </section>
-        <section className="tm-stack"><h2>Bài viết về địa điểm</h2>
+        <div className="tm-page-tabs" role="group" aria-label="Nội dung địa điểm">
+          {['Bài viết', 'Living Guide', 'Đánh giá'].map(label => <button key={label} type="button" aria-pressed={tab === label}
+            onClick={() => setTab(label)}>{label}</button>)}
+        </div>
+        {tab === 'Bài viết' && <section className="tm-stack"><h2>Bài viết về địa điểm</h2>
           <Message error={posts.error} loading={posts.loading} retry={posts.refresh} />
           {posts.data && !posts.items.length && <Empty>Chưa có bài viết về địa điểm này.</Empty>}
-          {posts.items.map(post => <PostCard key={post.id} item={post} places={[place.data!]} />)}
+          <div className="tm-place-post-grid">{posts.items.map(post => <PostCard key={post.id} item={post} places={[place.data!]} />)}</div>
           <More cursor={posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
-        </section>
-        <section className="tm-stack"><h2>Living Guide có địa điểm này</h2>
+        </section>}
+        {tab === 'Living Guide' && <section className="tm-stack"><h2>Living Guide có địa điểm này</h2>
           <Message error={guides.error} loading={guides.loading} retry={guides.refresh} />
           {guides.data && !guides.items.length && <Empty>Chưa có Living Guide về địa điểm này.</Empty>}
           {guides.items.map(guide => <GuideTile key={guide.id} guide={guide} />)}
           <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
-        </section>
-        <section className="tm-stack"><h2>Đánh giá địa điểm</h2>
+        </section>}
+        {tab === 'Đánh giá' && <section className="tm-stack"><h2>Đánh giá địa điểm</h2>
           <Message loading={reviews.loading} error={reviews.error ?? review.error} retry={reviews.refresh} />
           {reviews.items.map(item => <article className="tm-card tm-stack" key={item.id}>
             <Link to={`/u/${item.author.handle}`}>@{item.author.handle}</Link>
@@ -194,10 +241,48 @@ export function PlacePage() {
             <label>Nhận xét<textarea name="text" rows={3} maxLength={1500} defaultValue={own?.text ?? ''} required /></label>
             <button className="tm-button" disabled={review.pending}>{own ? 'Cập nhật đánh giá' : 'Gửi đánh giá'}</button>
           </form>}
-        </section>
+        </section>}
+        {adding && <AddPlaceToTrip place={place.data} close={() => setAdding(false)} />}
       </>}
     </div>
   </section>;
+}
+
+function AddPlaceToTrip({ place, close }: { place: Place; close: () => void }) {
+  const trips = usePaged<TripEntry>('/v1/trips');
+  const [tripId, select] = useState('');
+  const attempt = useRef<{ tripId: string; baseRevision: number; operationId: string } | null>(null);
+  const [stopId] = useState(() => crypto.randomUUID());
+  const navigate = useNavigate();
+  const add = useMutation(async () => {
+    if (!attempt.current || attempt.current.tripId !== tripId) {
+      const { trip } = await api<TripResult>('/v1/trips/' + tripId);
+      attempt.current = { tripId, baseRevision: trip.revision, operationId: operationKey() };
+    }
+    const { operationId, baseRevision } = attempt.current;
+    try {
+      return await applyTrip(tripId, { action: 'save-stop', operationId, baseRevision, stopId,
+        fields: { title: place.name, placeId: place.id, time: null, date: null, dayIndex: null, sharedNote: '' }, privateNote: '' }, true);
+    } catch (error) {
+      if (error instanceof TripMateError && error.status === 409) attempt.current = null;
+      throw error;
+    }
+  });
+  const editable = trips.items.filter(item => item.available && item.trip.state === 'OPEN' && ['OWNER', 'EDITOR'].includes(item.role));
+  return <Modal title="Thêm vào chuyến đi" close={close}>
+    <form className="tm-form" onSubmit={async event => {
+      event.preventDefault();
+      if (await add.run(undefined)) navigate('/trips/' + tripId + '/planner');
+    }}>
+      <label>Chuyến đi<select value={tripId} onChange={event => select(event.target.value)} disabled={add.pending} required>
+        <option value="">Chọn chuyến đi</option>
+        {editable.map(item => item.available && <option key={item.id} value={item.id}>{item.trip.title}</option>)}
+      </select></label>
+      <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
+      <Message error={trips.error ?? add.error} loading={trips.loading} />
+      <button type="submit" className="tm-button tm-primary" disabled={!tripId || add.pending}>Thêm địa điểm</button>
+    </form>
+  </Modal>;
 }
 
 export function GuideCopyDialog({ guide, close }: { guide: { id: string; title: string; version: number }; close: () => void }) {

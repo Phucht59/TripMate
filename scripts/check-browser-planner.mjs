@@ -53,7 +53,7 @@ try {
   await page.getByLabel('Mật khẩu').fill(password);
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('heading', { name: trip.title }).waitFor({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Chi tiết', exact: true }).click();
+  await page.getByRole('button', { name: /^Chi tiết/ }).click();
   await page.getByLabel('Tên hoạt động').fill('Bản nháp giữ nguyên');
   for (const width of [1440, 1280, 1024, 1023, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -77,6 +77,8 @@ try {
   simulateLostResponse = true;
   await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
   await page.getByRole('button', { name: 'Kiểm tra & thử lại', exact: true }).click();
+  const ideasToggle = page.getByRole('button', { name: /^Ý tưởng chưa xếp lịch/ });
+  if (await ideasToggle.isVisible() && await ideasToggle.getAttribute('aria-expanded') === 'false') await ideasToggle.click();
   await page.getByText('Bản nháp giữ nguyên', { exact: true }).waitFor();
   const stored = (await admin.db.doc(`beta2Trips/${tripId}/plans/current`).get()).data();
   assert.equal(stored.revision, 3);
@@ -88,11 +90,14 @@ try {
   await page.goto(port + '/community');
   await page.getByRole('button', { name: 'Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…' }).click();
   await page.getByLabel('Nội dung', { exact: true }).fill('Một bản nháp dùng để kiểm tra bố cục');
-  await page.getByRole('button', { name: 'Phố cổ Hội An', exact: true }).click();
+  const placeTag = page.getByRole('button', { name: 'Phố cổ Hội An', exact: true });
+  if (!await placeTag.isVisible()) await page.locator('summary[aria-label="Gắn địa điểm"]').click();
+  await placeTag.click();
   for (const width of [1440, 1280, 1024, 1023, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.getByLabel('Nội dung', { exact: true }).inputValue(), 'Một bản nháp dùng để kiểm tra bố cục');
-    assert.equal(await page.getByRole('button', { name: 'Phố cổ Hội An', exact: true }).getAttribute('aria-pressed'), 'true');
+    if (await placeTag.isVisible()) assert.equal(await placeTag.getAttribute('aria-pressed'), 'true');
+    else assert(await page.getByRole('button', { name: 'Bỏ địa điểm Phố cổ Hội An' }).isVisible());
   }
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();

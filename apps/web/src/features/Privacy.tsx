@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { exportGroups } from '@tripmate/api-contract/social';
 import { Message, Modal } from '@/components/tripmate/Controls';
+import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
 import { api, endpoint, operationKey, useMutation, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
@@ -58,28 +60,39 @@ export function PrivacyPage() {
     }
     if (useSession.getState().generation === generation) download(result);
   });
-  return <section className="tm-screen">
-    <header className="tm-page-header"><h1>Quyền riêng tư</h1></header>
-    <div className="tm-screen-body tm-explore tm-stack">
-      <section className="tm-card tm-stack">
-        <h2>Dữ liệu của bạn</h2>
-        {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
-          {exportData.pending ? 'Đang xuất dữ liệu…' : 'Xuất dữ liệu'}
-        </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập</Link>}
-        <Message error={exportData.error} />
+  return <SettingsLayout title="Quyền riêng tư & Dữ liệu">
+    <div className="tm-stack">
+      <section className="tm-stack">
+        <h2>Hiển thị mặc định</h2>
+        <div className="tm-card tm-privacy-defaults">
+          <div><LockKeyhole size={19} /><p><strong>Kỷ niệm chuyến đi</strong><small>Kỷ niệm cá nhân nằm trong album riêng tư của bạn.</small></p></div>
+          <div><MessageCircle size={19} /><p><strong>Tin nhắn chờ</strong><small>Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.</small></p></div>
+          <div><Globe2 size={19} /><p><strong>Gu du lịch</strong><small>Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.</small></p></div>
+        </div>
       </section>
       <section className="tm-card tm-stack">
-        <h2>Xóa tài khoản</h2>
+        <h2>Giao diện nhanh</h2><ThemePicker />
+      </section>
+      <section className="tm-card tm-stack">
+        <h2>Dữ liệu cá nhân &amp; Xóa tài khoản</h2>
+        <div className="tm-actions">
+        {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
+          <Download size={16} />{exportData.pending ? 'Đang xuất dữ liệu…' : 'Xuất dữ liệu'}
+        </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập</Link>}
+        {user ? <button className="tm-button tm-danger-outline" type="button" disabled={state.data?.status === 'processing' || state.data?.status === 'completed'}
+          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />Yêu cầu xóa tài khoản bằng OTP</button>
+          : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập để yêu cầu xóa tài khoản</Link>}
+        </div>
+        <Message error={exportData.error} />
         <Message loading={state.loading} error={state.error} retry={state.refresh} />
         {state.data && <p role="status">{deletionLabels[state.data.status]}</p>}
         <ol className="tm-deletion-steps" aria-label="Các bước xóa tài khoản">
-          {(['requested', 'processing', 'completed'] as const).map(status => <li key={status}
-            aria-current={state.data?.status === status ? 'step' : undefined}>{deletionLabels[status]}</li>)}
+          {(['requested', 'processing', 'completed'] as const).map((status, index, steps) => <li key={status}
+            data-complete={index < steps.indexOf(state.data?.status as typeof status)}
+            aria-current={state.data?.status === status ? 'step' : undefined}><span aria-hidden="true" />{deletionLabels[status]}</li>)}
         </ol>
-        {user ? <button className="tm-button" type="button" disabled={state.data?.status === 'processing' || state.data?.status === 'completed'}
-          onClick={() => setDeleteOpen(true)}>Yêu cầu xóa tài khoản bằng OTP</button>
-          : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập để yêu cầu xóa tài khoản</Link>}
         {receiptId && <p role="status">Lưu mã để theo dõi sau khi đăng xuất <code>{receiptId}</code></p>}
+        <details className="tm-privacy-receipt"><summary>Tra cứu theo mã</summary>
         <form className="tm-form" onSubmit={async event => {
           event.preventDefault();
           const result = await checkReceipt.run(undefined);
@@ -91,6 +104,7 @@ export function PrivacyPage() {
           <Message error={checkReceipt.error} />
           {receiptStatus && <p role="status">{deletionLabels[receiptStatus]}</p>}
         </form>
+        </details>
       </section>
       {ready && <section className="tm-card">
         <h2>Báo cáo vi phạm</h2>
@@ -130,5 +144,5 @@ export function PrivacyPage() {
         </button>
       </form>
     </Modal>}
-  </section>;
+  </SettingsLayout>;
 }

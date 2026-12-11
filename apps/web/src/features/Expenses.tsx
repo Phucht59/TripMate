@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { BedDouble, Bus, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import { expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { More } from './Community';
@@ -11,11 +13,12 @@ import { useTrip } from './Trips';
 type Overview = z.infer<typeof expensesOverview>;
 type Expense = z.infer<typeof expense>;
 
-function money(amount: number, currency: string, fromMinor = false) {
+export function money(amount: number, currency: string, fromMinor = false) {
   const format = new Intl.NumberFormat('vi', { style: 'currency', currency });
   const factor = 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2);
   return format.format(fromMinor ? amount / factor : amount);
 }
+const categoryIcons = [Bus, BedDouble, Coffee, Ticket, ShoppingBag, Ellipsis];
 
 export function ExpenseSheet({ data, close, afterSave, existing }: {
   data: TripResult; close: () => void; afterSave: () => void; existing?: Expense;
@@ -25,6 +28,10 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
   const [operationId, setOperationId] = useState(operationKey);
   const [revision, setRevision] = useState(data.trip.revision);
   const [splitWith, setSplitWith] = useState(existing?.splitWith ?? []);
+  const [payer, setPayer] = useState(existing?.payerUid ?? '');
+  const [currency, setCurrency] = useState(existing?.currency ?? 'VND');
+  const [amount, setAmount] = useState(String(existing?.originalAmount ?? ''));
+  const formId = useId();
   const summary = useResource<Overview>(`/v1/trips/${data.trip.id}/expenses/overview`);
   const group = (summary.data?.members.length ?? 0) > 1;
   const action = useMutation(async (form: FormData) => api(`/v1/trips/${data.trip.id}/expenses`, {
@@ -34,28 +41,37 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
       payerUid: form.get('payer') || undefined, splitWith: visibility === 'shared' ? splitWith : [],
     },
   }));
-  return <Modal title={existing ? 'Sửa khoản chi' : 'Ghi nhanh chi phí'} sheet close={() => { if (!action.pending) close(); }}>
-    <form className="tm-form" onSubmit={async event => {
+  const payerName = summary.data?.canManage && payer ? summary.data.members.find(member => member.uid === payer)?.name ?? 'Thành viên' : 'Tôi';
+  return <Modal title={existing ? 'Sửa khoản chi' : 'Ghi nhanh chi phí'} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
+    footer={<button form={formId} className="tm-button tm-primary" disabled={action.pending}>
+      {action.error instanceof TripMateError && action.error.status === 503 ? 'Kiểm tra & thử lại' : 'Lưu khoản chi'}
+    </button>}>
+    <form id={formId} className="tm-form tm-expense-sheet" onSubmit={async event => {
       event.preventDefault();
       const result = await action.run(new FormData(event.currentTarget));
       if (result) { afterSave(); close(); }
     }}>
       <label>Số tiền<input type="number" name="amount" inputMode="decimal" min="0.01" max={1000000000}
-        step="any" autoFocus defaultValue={existing?.originalAmount} required /></label>
-      <fieldset><legend>Hạng mục</legend><div className="tm-actions">
-        {expenseCategories.map(item => <button type="button" className="tm-chip" aria-pressed={category === item}
-          onClick={() => setCategory(item)} key={item}>{item}</button>)}
+        step="any" autoFocus value={amount} onChange={event => setAmount(event.target.value)} required /></label>
+      {amount && currency === 'VND' && <output className="tm-expense-formatted">{money(Number(amount), 'VND')}</output>}
+      <fieldset><legend>Hạng mục</legend><div className="tm-expense-categories">
+        {expenseCategories.map((item, index) => {
+          const Icon = categoryIcons[index];
+          return <button type="button" className="tm-chip" aria-pressed={category === item}
+            onClick={() => setCategory(item)} key={item}><Icon size={18} />{item}</button>;
+        })}
       </div></fieldset>
       <details>
-        <summary>Tùy chọn khoản chi</summary>
+        <summary>Tùy chọn khoản chi <small className="tm-muted">{visibility === 'private' ? 'Chỉ mình tôi' :
+          `${payerName} trả · ${group ? splitWith.length ? `Chia ${splitWith.length} người` : 'Cả nhóm' : 'Chi phí chung'}`}</small></summary>
         <div className="tm-form">
-          <label>Tiền tệ gốc<input name="currency" defaultValue={existing?.currency ?? 'VND'} minLength={3} maxLength={3}
+          <label>Tiền tệ gốc<input name="currency" value={currency} onChange={event => setCurrency(event.target.value)} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
           <label>Ghi chú<input name="note" maxLength={200} defaultValue={existing?.note ?? ''} /></label>
           <label className="tm-check"><input type="checkbox" checked={visibility === 'private'} disabled={Boolean(existing)}
             onChange={event => setVisibility(event.target.checked ? 'private' : 'shared')} /> Chỉ mình tôi</label>
           {group && visibility === 'shared' && <>
-            {summary.data?.canManage && <label>Người trả<select name="payer" defaultValue={existing?.payerUid ?? ''}>
+            {summary.data?.canManage && <label>Người trả<select name="payer" value={payer} onChange={event => setPayer(event.target.value)}>
               <option value="">Tôi</option>{summary.data.members.map(member => <option value={member.uid} key={member.uid}>{member.name}</option>)}
             </select></label>}
             <fieldset><legend>Chia cho (mặc định cả nhóm)</legend>
@@ -76,9 +92,6 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
           }
         }}>Dùng phiên bản mới</button>
       )}
-      <button className="tm-button tm-primary" disabled={action.pending}>
-        {action.error instanceof TripMateError && action.error.status === 503 ? 'Kiểm tra & thử lại' : 'Lưu khoản chi'}
-      </button>
     </form>
   </Modal>;
 }
@@ -87,6 +100,7 @@ export function ExpensesPage() {
   const { data, refresh } = useTrip();
   const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`);
   const [visibility, setVisibility] = useState('shared');
+  const [expenseKind, setExpenseKind] = useState<Expense['category'] | ''>('');
   const [sheet, setSheet] = useState<Expense | true | null>(null);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [remove, setRemove] = useState<Expense | null>(null);
@@ -106,16 +120,20 @@ export function ExpensesPage() {
   const memberNames = new Map(overview.data?.members.map(member => [member.uid, member.name]));
   const group = (overview.data?.members.length ?? 0) > 1;
   const open = data.trip.state === 'OPEN';
+  const budget = overview.data?.budget;
+  const format = budget && new Intl.NumberFormat('vi', { style: 'currency', currency: budget.currency });
+  const spent = budget && format ? (overview.data?.actual[budget.currency] ?? 0) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2) : 0;
+  const percentage = budget?.amount ? Math.round(spent / budget.amount * 100) : 0;
   const reload = () => { refresh(); entries.refresh(); overview.refresh(); };
   return <div className="tm-stack">
     <div className="tm-actions tm-page-with-actions">
       <h2>Chi phí</h2>
-      {open && <button className="tm-button tm-primary" type="button" onClick={() => setSheet(true)}>Ghi nhanh chi phí</button>}
+      {open && <button className="tm-button tm-primary" type="button" onClick={() => setSheet(true)}><Plus size={17} />Ghi nhanh chi phí</button>}
     </div>
     <Message error={overview.error ?? entries.error ?? settle.error} loading={overview.loading} retry={reload} />
-    <div className="tm-settings-grid">
+    <div className="tm-expense-metrics">
       <section className="tm-card tm-stack">
-        <h3>Dự kiến</h3>
+        <h3>Ngân sách dự kiến</h3>
         <strong className="tm-amount">{overview.data?.budget ? money(overview.data.budget.amount, overview.data.budget.currency) : 'Chưa đặt ngân sách'}</strong>
         {open && overview.data?.canManage && <button className="tm-button" type="button" onClick={() => setBudgetOpen(true)}>Đặt ngân sách</button>}
       </section>
@@ -123,24 +141,44 @@ export function ExpensesPage() {
         <h3>Thực chi</h3>
         {Object.entries(overview.data?.actual ?? {}).map(([currency, amount]) => <strong className="tm-amount" key={currency}>{money(amount, currency, true)}</strong>)}
         {overview.data && !Object.keys(overview.data.actual).length && <p className="tm-muted">Chưa có khoản chi.</p>}
+        {budget && budget.amount > 0 && <div className="tm-expense-progress">
+          <progress aria-label="Tỷ lệ đã chi" value={Math.min(percentage, 100)} max={100} /><span>{percentage}%</span>
+        </div>}
+      </section>
+      <section className="tm-card tm-stack"><h3>Còn lại</h3>
+        <strong className="tm-amount">{budget ? money(budget.amount - spent, budget.currency) : '—'}</strong>
+        {budget && <p className="tm-muted">{spent > budget.amount ? 'Vượt ngân sách' : 'Trong ngân sách dự kiến'}</p>}
       </section>
     </div>
     <div className="tm-expense-layout">
       <section className="tm-card tm-stack">
-        <h3>Sổ chi phí</h3>
-        <div className="tm-page-tabs" role="group" aria-label="Loại khoản chi">
-          <button type="button" aria-pressed={visibility === 'shared'} onClick={() => setVisibility('shared')}>Chi phí chung</button>
-          <button type="button" aria-pressed={visibility === 'private'} onClick={() => setVisibility('private')}>Chỉ mình tôi</button>
+        <h3>Danh sách chi tiêu</h3>
+        <div className="tm-actions tm-expense-filters" role="group" aria-label="Loại khoản chi">
+          <button type="button" className="tm-chip" aria-pressed={visibility === 'shared' && !expenseKind}
+            onClick={() => { setVisibility('shared'); setExpenseKind(''); }}>Chi phí chung</button>
+          {expenseCategories.slice(0, 4).map(kind => <button type="button" className="tm-chip" key={kind}
+            aria-pressed={visibility === 'shared' && expenseKind === kind}
+            onClick={() => { setVisibility('shared'); setExpenseKind(kind); }}>{kind}</button>)}
+          <button type="button" className="tm-chip" aria-pressed={visibility === 'private'}
+            onClick={() => { setVisibility('private'); setExpenseKind(''); }}>Chỉ mình tôi</button>
         </div>
-        {entries.items.map(item => <div className="tm-activity tm-expense-row" key={item.id}>
-          <div><strong>{item.category}</strong>{item.note && <p className="tm-muted">{item.note}</p>}</div>
+        {entries.items.filter(item => !expenseKind || item.category === expenseKind).map(item => {
+          const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
+          return <div className="tm-activity tm-expense-row" key={item.id}>
+          <div className="tm-expense-entry"><span className="tm-notice-icon"><Icon size={18} /></span>
+            <div><strong>{item.note || item.category}</strong><p className="tm-muted">
+              {item.category}{item.payerUid && ' · ' + (memberNames.get(item.payerUid) ?? 'Thành viên')}
+              {item.splitWith.length > 1 && ' · Chia ' + item.splitWith.length + ' người'}</p></div>
+          </div>
           <strong className="tm-amount">{money(item.originalAmount, item.currency)}</strong>
-          {open && (item.ownerUid === uid || overview.data?.canManage) && <div className="tm-actions">
-            <button className="tm-button" type="button" onClick={() => setSheet(item)}>Sửa</button>
-            <button className="tm-button" type="button" onClick={() => setRemove(item)}>Xóa</button>
-          </div>}
-        </div>)}
-        {!entries.loading && entries.data && !entries.items.length && <Empty>Chưa có khoản chi trong mục này.</Empty>}
+          {open && (item.ownerUid === uid || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
+            label={`Thao tác khoản chi ${item.note || item.category}`} trigger={<Ellipsis size={18} />}>
+            <button type="button" onClick={() => setSheet(item)}>Sửa</button>
+            <button type="button" onClick={() => setRemove(item)}>Xóa</button>
+          </ActionMenu>}
+        </div>; })}
+        {!entries.loading && entries.data && !entries.items.some(item => !expenseKind || item.category === expenseKind) &&
+          <Empty>Chưa có khoản chi trong mục này.</Empty>}
         <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
       </section>
       {group && <section className="tm-card tm-stack">
@@ -151,7 +189,7 @@ export function ExpensesPage() {
           {(data.role !== 'COMPANION' || transfer.from === uid || transfer.to === uid) && (
             <button className="tm-button" type="button" disabled={settle.pending} onClick={async () => {
               if (await settle.run(transfer)) { setOperationId(operationKey()); overview.refresh(); }
-            }}>Đã tất toán</button>
+            }}>Đánh dấu đã tất toán</button>
           )}
         </div>)}
         {!overview.data?.split.length && <p className="tm-muted">Không còn khoản cần chuyển.</p>}

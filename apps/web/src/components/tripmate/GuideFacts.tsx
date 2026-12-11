@@ -2,13 +2,18 @@ import type { z } from 'zod';
 import type { guideCostRange } from '@tripmate/api-contract/social';
 
 const dong = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const abbreviated = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
 
-export function GuideFacts({ travelMonth, costRange }: { travelMonth?: string; costRange?: z.infer<typeof guideCostRange> }) {
+export function GuideFacts({ travelMonth, costRange, compact = false }: {
+  travelMonth?: string; costRange?: z.infer<typeof guideCostRange>; compact?: boolean;
+}) {
   if (!travelMonth && !costRange) return null;
   const [year, month] = travelMonth?.split('-') ?? [];
   return <p className="tm-muted">
     {travelMonth && <>Đi tháng <time dateTime={travelMonth}>{month}/{year}</time></>}
     {travelMonth && costRange && ' · '}
-    {costRange && <>Chi phí tham khảo {dong.format(costRange.min)} – {dong.format(costRange.max)} / chuyến</>}
+    {costRange && (compact ? <span title={'Chi phí tham khảo ' + dong.format(costRange.min) + ' – ' + dong.format(costRange.max) + ' / chuyến'}>
+      {abbreviated.format(costRange.min)} – {abbreviated.format(costRange.max)} ₫/chuyến
+    </span> : <>Chi phí tham khảo {dong.format(costRange.min)} – {dong.format(costRange.max)} / chuyến</>)}
   </p>;
 }

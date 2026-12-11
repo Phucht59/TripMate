@@ -22,10 +22,13 @@ firebase/node_modules/.bin/firebase.cmd emulators:exec --config firebase/firebas
 Sau khi khởi động hai emulator, chạy lệnh sau trong terminal đã đặt ba biến kết nối ở hàng API. Script tạo tài khoản Owner, Companion và Viewer đã xác minh, in mật khẩu cục bộ và mã các mục demo. Chạy lại script sẽ tạo mật khẩu demo mới.
 
 ```powershell
-node --experimental-strip-types scripts/seed-beta2-demo.mjs
+New-Item -ItemType Directory -Force .local/beta2-demo | Out-Null
+node --experimental-strip-types scripts/seed-beta2-demo.mjs > .local/beta2-demo/showcase.json
 ```
 
 Đặt `TRIPMATE_AUTH_ORIGINS=http://127.0.0.1:4173` và `TRIPMATE_PUBLIC_BROWSING=true` ở API để duyệt bằng Vite tại `http://127.0.0.1:4173`. Chạy Web với `npm run dev --workspace @tripmate/web -- --host 127.0.0.1 --port 4173 --strictPort`.
+
+Để xem bài ảnh Hội An trong bản audit, chạy `node --experimental-strip-types scripts/serve-beta2-demo-api.mjs` thay cho lệnh API dev. Trình chạy này chỉ hoạt động với hai emulator trên loopback của project demo và cung cấp ảnh mẫu từ catalog cho luồng đọc media. Mở [báo cáo kiểm định](beta2-qa/visual-audit-report.md) để xem cách chụp lại.
 
 - Owner có chuyến đi, lịch trình có ngày và hoạt động chưa xếp, ba loại mục trong bộ sưu tập **Đi cùng bạn bè**, cùng Living Guide có tháng trải nghiệm và khoảng chi phí.
 - Companion có chi phí chung và một khoản **Chỉ mình tôi**. Viewer chỉ xem lịch trình được cấp quyền. Trong nhóm chat Hội An, Viewer thấy thẻ chuyến đi ở trạng thái không khả dụng vì quyền mở chuyến đi được cấp riêng.

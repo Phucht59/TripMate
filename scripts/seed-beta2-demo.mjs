@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes } from 'node:crypto';
 import { getFirebaseAdmin, usesFirebaseEmulators } from '../services/api/lib/firebase-admin.mjs';
+import { seedVisualFixtures } from './seed-beta2-visual-fixtures.mjs';
 
 assert(usesFirebaseEmulators() && process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation', 'Use the local TripMate Auth and Firestore emulators.');
 await import('../services/api/stage-vercel-workers.mjs');
 const { createAuthority } = await import('../services/api/index.ts');
 const { auth, db } = getFirebaseAdmin();
 const app = createAuthority();
-const password = randomBytes(15).toString('base64url');
+const password = process.env.TRIPMATE_AUDIT_EXISTING_PASSWORD ?? randomBytes(15).toString('base64url');
 const marker = db.doc('beta2Demo/seed');
 const operation = tag => createHash('sha256').update(`beta2-demo:${tag}`).digest('hex').slice(0, 20);
 
@@ -18,7 +19,7 @@ async function demoActor(role, displayName) {
   try {
     const existing = await auth.getUser(uid);
     assert.equal(existing.email, email);
-    await auth.updateUser(uid, { password, emailVerified: true });
+    if (!process.env.TRIPMATE_AUDIT_EXISTING_PASSWORD) await auth.updateUser(uid, { password, emailVerified: true });
   } catch (error) {
     if (error.code !== 'auth/user-not-found') throw error;
     await auth.createUser({ uid, email, password, emailVerified: true });
@@ -45,6 +46,13 @@ async function demoActor(role, displayName) {
 const [owner, companion, viewer] = await Promise.all([
   demoActor('owner', 'Linh Nguyễn'), demoActor('companion', 'Minh Trần'), demoActor('viewer', 'An Phạm'),
 ]);
+const unverifiedEmail = 'unverified@tripmate.example.test';
+const priorUnverified = await auth.getUserByEmail(unverifiedEmail).catch(error => {
+  if (error.code !== 'auth/user-not-found') throw error;
+  return null;
+});
+if (!priorUnverified) await auth.createUser({ email: unverifiedEmail, password, emailVerified: false });
+else if (!process.env.TRIPMATE_AUDIT_EXISTING_PASSWORD) await auth.updateUser(priorUnverified.uid, { password, emailVerified: false });
 
 const offset = days => new Date(Date.now() + (7 + days * 24) * 3600_000).toISOString().slice(0, 10);
 const experienceMonth = offset(-20).slice(0, 7);
@@ -126,4 +134,7 @@ async function seed() {
 }
 
 const links = (await marker.get()).data()?.links ?? await seed();
-console.log(JSON.stringify({ password, accounts: [owner.email, companion.email, viewer.email], ...links }, null, 2));
+const visual = await seedVisualFixtures({ db, marker, owner, companion, viewer, links });
+const group = await owner.call('/v1/inbox/' + links.threadId);
+console.log(JSON.stringify({ password, accounts: [owner.email, companion.email, viewer.email], unverifiedEmail,
+  privateTripId: group.tripId, ...visual }, null, 2));

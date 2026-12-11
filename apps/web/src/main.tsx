@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import '@fontsource-variable/inter';
 import './styles.css';
+import './design-system.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');

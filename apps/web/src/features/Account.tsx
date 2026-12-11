@@ -21,7 +21,10 @@ export function signOutAccount() {
 
 function AuthFrame({ title, children }: { title: string; children: React.ReactNode }) {
   return <main className="tm-auth">
-    <div className="tm-auth-image"><Link to="/community" aria-label="Về Cộng đồng"><Brand /></Link></div>
+    <div className="tm-auth-image">
+      <Link to="/community" aria-label="Về Cộng đồng"><Brand /></Link>
+      <div className="tm-auth-caption">Khám phá thế giới qua trải nghiệm của mọi người.</div>
+    </div>
     <section className="tm-auth-form">
       <Link to="/community" className="tm-auth-mobile-brand"><Brand /></Link>
       <h1>{title}</h1>
@@ -70,10 +73,13 @@ export function AuthPage() {
   </AuthFrame>;
 }
 
-function OTPDigits({ code, setCode }: { code: string; setCode: (value: string) => void }) {
+function OTPDigits({ code, setCode, pending = false, invalid = false }: {
+  code: string; setCode: (value: string) => void; pending?: boolean; invalid?: boolean;
+}) {
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const apply = (index: number, raw: string) => {
-    const digits = raw.replace(/\D/g, '').slice(0, 6 - index);
+    const cleaned = raw.replace(/\D/g, '');
+    const digits = cleaned.length === 6 ? cleaned : cleaned.slice(0, 6 - index);
     if (raw && !digits) return;
     if (digits.length === 6) setCode(digits);
     else if (!digits) setCode(code.slice(0, index) + code.slice(index + 1));
@@ -83,11 +89,11 @@ function OTPDigits({ code, setCode }: { code: string; setCode: (value: string) =
     }
     if (digits.length) refs.current[Math.min(index + digits.length, 5)]?.focus();
   };
-  return <fieldset className="tm-otp">
+  return <fieldset className="tm-otp" disabled={pending}>
     <legend>Mã xác minh</legend>
     <div>{Array.from({ length: 6 }, (_, index) => <input key={index} aria-label={`Chữ số ${index + 1}`}
       ref={element => { refs.current[index] = element; }}
-      inputMode="numeric" value={code[index] ?? ''} autoComplete={index === 0 ? 'one-time-code' : 'off'}
+      inputMode="numeric" value={code[index] ?? ''} autoComplete={index === 0 ? 'one-time-code' : 'off'} aria-invalid={invalid || undefined}
       onFocus={event => event.currentTarget.select()} onChange={event => apply(index, event.currentTarget.value)}
       onPaste={event => { event.preventDefault(); apply(index, event.clipboardData.getData('text')); }}
       onKeyDown={event => {
@@ -147,7 +153,7 @@ export function OTPPage() {
   return <AuthFrame title="Xác minh email">
     <p className="tm-muted">Nhập mã 6 số được gửi từ <strong>auth@heytripmate.me</strong> đến {user.email}. Mã có hiệu lực trong 10 phút.</p>
     <form className="tm-form" onSubmit={event => { event.preventDefault(); void confirm.run(undefined); }}>
-      <OTPDigits code={code} setCode={setCode} />
+      <OTPDigits code={code} setCode={setCode} pending={confirm.pending} invalid={Boolean(confirm.error)} />
       <Message error={confirm.error ?? send.error} />
       <button className="tm-button tm-primary" disabled={code.length !== 6 || confirm.pending}>Xác minh</button>
       <button className="tm-button" type="button" disabled={send.pending || cooldown.seconds > 0} onClick={() => void send.run(undefined)}>

@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
-import type { account, guideDetail, profile, savedCollection, savedItem } from '@tripmate/api-contract/social';
+import { travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ActionMenu } from '@/components/tripmate/ActionMenu';
+import { Avatar } from '@/components/tripmate/Avatar';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
-import { GuideTile, PlaceTile } from './Explore';
+import { GuideTile } from './Explore';
 import { More, PostCard, type CatalogPlace, type Post } from './Community';
 import { MemoryAlbum } from './TripMemories';
 
@@ -18,6 +21,27 @@ type SavedItem = z.infer<typeof savedItem>;
 type SavedCollection = z.infer<typeof savedCollection>;
 const savedLabels = { place: 'Địa điểm', guide: 'Living Guide', post: 'Bài viết' };
 const savedRoutes = { place: '/places', guide: '/guides', post: '/posts' };
+const libraryPhoto = '/assets/catalog/hoi-an-evening.webp';
+
+function SavedPreview({ row, places, selecting, checked, change }: {
+  row: Extract<SavedItem, { available: true }>; places: CatalogPlace[]; selecting: boolean; checked: boolean; change: (value: boolean) => void;
+}) {
+  const guide = useResource<Guide>(row.kind === 'guide' ? '/v1/guides/' + row.id : null);
+  const post = useResource<Post>(row.kind === 'post' ? '/v1/posts/' + row.id : null);
+  const place = places.find(item => item.id === (row.kind === 'place' ? row.id : post.data?.placeIds[0]));
+  const cover = guide.data?.cover ?? post.data?.trip?.cover ?? place?.photo ?? libraryPhoto;
+  const source = guide.data ? 'Guide V' + guide.data.version + ' · @' + guide.data.author.handle
+    : post.data ? 'Từ bài @' + post.data.author.handle : place?.destination ?? savedLabels[row.kind];
+  const preview = <><img src={cover} alt="" /><div data-photo-caption>
+    <strong>{row.title}</strong><small>{savedLabels[row.kind]} · {source}</small>
+  </div></>;
+  if (selecting && row.kind === 'place') return <label className="tm-saved-image-card tm-saved-check">
+    <input type="checkbox" aria-label={row.title} checked={checked} onChange={event => change(event.target.checked)} />
+    <span className="tm-saved-tick" aria-hidden="true">{checked && <Check size={16} />}</span>
+    {preview}
+  </label>;
+  return <Link className="tm-saved-image-card" to={savedRoutes[row.kind] + '/' + row.id}>{preview}</Link>;
+}
 
 export function SavedPage() {
   const { collectionId } = useParams();
@@ -29,14 +53,20 @@ export function SavedPage() {
   const [selecting, setSelecting] = useState(false);
   const [collection, setCollection] = useState(false);
   const [title, setTitle] = useState('');
+  const [query, search] = useState('');
+  const [kind, setKind] = useState<SavedItem['kind'] | ''>('');
   const navigate = useNavigate();
   const [operationId, setOperationId] = useState(operationKey);
   const create = useMutation(async () => api<SavedCollection>('/v1/saved-collections', { method: 'POST', body: { title, operationId } }));
   const change = useMutation(async ({ row, destination }: { row: SavedItem; destination?: string }) =>
     api(`/v1/saved/${row.kind}/${row.id}`, { method: 'PUT', body: { enabled: Boolean(destination), collectionId: destination } }));
   const byId = new Map(places.data?.items.map(place => [place.id, place]));
-  const displayed = entries.items.map(row => ({ row, place: row.kind === 'place' && row.available ? byId.get(row.id) : undefined }));
+  const displayed = entries.items.filter(row => (!kind || row.kind === kind) && (!query ||
+    row.available && row.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))));
+  const groups = [{ id: 'default', title: 'Chưa phân loại' }, ...collections.items];
+  const photos = places.data?.items ?? [];
   const choose = () => {
+    setKind(selecting ? '' : 'place');
     if (selecting) update('savedSelection', []);
     setSelecting(!selecting);
   };
@@ -44,40 +74,57 @@ export function SavedPage() {
     <header className="tm-page-header tm-actions tm-page-with-actions">
       <h1>Đã lưu</h1>
       <div className="tm-actions">
-        <button className="tm-button" type="button" onClick={() => setCollection(true)}>Tạo bộ sưu tập</button>
+        <button className="tm-button" type="button" onClick={() => setCollection(true)}><FolderPlus size={17} /> Tạo bộ sưu tập</button>
         <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? 'Xong' : 'Chọn nhiều'}</button>
       </div>
     </header>
-    <div className="tm-screen-body tm-explore tm-stack tm-saved-body">
-      <nav aria-label="Bộ sưu tập" className="tm-actions">
-        <Link className="tm-chip" aria-current={!collectionId ? 'page' : undefined} to="/saved">Tất cả</Link>
-        <Link className="tm-chip" aria-current={collectionId === 'default' ? 'page' : undefined} to="/saved/default">Chưa phân loại</Link>
-        {collections.items.map(group => <Link className="tm-chip" aria-current={collectionId === group.id ? 'page' : undefined}
-          to={`/saved/${group.id}`} key={group.id}>{group.title}</Link>)}
+    <div className="tm-screen-body tm-stack tm-saved-body">
+      <div className="tm-library-tools">
+        <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
+          aria-label="Tìm trong Đã lưu" placeholder="Tìm địa điểm, cẩm nang đã lưu…" /></label>
+        <div className="tm-actions" role="group" aria-label="Loại nội dung đã lưu">
+          {([['', 'Tất cả'], ...Object.entries(savedLabels)] as [typeof kind, string][]).map(([value, label]) =>
+            <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
+        </div>
+      </div>
+      <section className="tm-stack">
+        <div className="tm-actions tm-page-with-actions"><h2>Bộ sưu tập của tôi</h2>
+          <Link className="tm-inline-action" to={collectionId ? '/saved' : '/saved/default'}>
+            {collectionId ? 'Tất cả bộ sưu tập' : 'Chưa phân loại'}
+          </Link></div>
+        <nav aria-label="Bộ sưu tập" className="tm-place-grid tm-saved-grid">
+          {collections.items.map((group, index) => {
+            const member = entries.items.find(row => row.collectionId === group.id && row.kind === 'place' && row.available);
+            const photo = (member && byId.get(member.id)?.photo) ?? photos[index % Math.max(1, photos.length)]?.photo ?? libraryPhoto;
+            const size = entries.items.filter(row => row.collectionId === group.id).length;
+            return <Link className="tm-saved-collection-card" aria-current={collectionId === group.id ? 'page' : undefined}
+              key={group.id} to={'/saved/' + group.id}>
+              <img src={photo} alt="" /><div data-photo-caption><strong>{group.title}</strong>
+                {(!collectionId || collectionId === group.id) && <small>{size}{entries.cursor ? '+' : ''} mục</small>}</div>
+            </Link>;
+          })}
+        </nav>
         <More cursor={collections.cursor} pending={collections.more.pending} onMore={() => void collections.more.run(undefined)} />
-      </nav>
+      </section>
+      <h2>Mục đã lưu</h2>
       <Message loading={entries.loading || places.loading} error={entries.error ?? places.error ?? change.error} retry={entries.refresh} />
       {entries.data && !entries.items.length && <Empty>Chưa có nội dung đã lưu. <Link to="/explore">Khám phá</Link></Empty>}
-      <div className="tm-place-grid">
-        {displayed.map(({ row, place }) => <article className="tm-stack" key={`${row.kind}/${row.id}`}>
-          {row.available && row.kind === 'place' && selecting ? <label className="tm-saved-check">
-            <input type="checkbox" checked={selected.includes(row.id)} onChange={event => update('savedSelection',
-              event.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
-            {place && <img src={place.photo} alt="" />}<span>{row.title}</span>
-          </label> : place ? <PlaceTile place={place} /> : row.available ?
-            <Link className="tm-card tm-stack" to={`${savedRoutes[row.kind]}/${row.id}`}>
-              <span className="tm-muted">{savedLabels[row.kind]}</span><strong>{row.title}</strong>
-            </Link> : <Empty>Nội dung không còn khả dụng.</Empty>}
-          {!selecting && <div className="tm-actions">
-            <select aria-label={`Bộ sưu tập của ${row.available ? row.title : savedLabels[row.kind]}`} value={row.collectionId}
-              onChange={async event => { if (await change.run({ row, destination: event.target.value })) entries.refresh(); }} disabled={change.pending || !row.available}>
-              <option value="default">Chưa phân loại</option>
-              {collections.items.map(group => <option key={group.id} value={group.id}>{group.title}</option>)}
-            </select>
-            <button className="tm-text-button" type="button" disabled={change.pending} onClick={async () => {
+      {entries.data && entries.items.length > 0 && displayed.length === 0 && <Empty>Không có mục phù hợp.</Empty>}
+      <div className="tm-place-grid tm-saved-grid">
+        {displayed.map(row => <article className="tm-library-item" key={row.kind + '/' + row.id}>
+          {row.available ? <SavedPreview row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)}
+            change={checked => update('savedSelection', checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
+            : <div className="tm-card tm-saved-tombstone"><LockKeyhole size={23} /><p>Nội dung không còn khả dụng.</p></div>}
+          {!selecting && <ActionMenu className="tm-saved-item-menu" label={'Thao tác với ' + (row.available ? row.title : savedLabels[row.kind])}
+            trigger={<Ellipsis size={19} />}>
+            {row.available && groups.map(group => <button key={group.id} type="button"
+              disabled={change.pending || row.collectionId === group.id} onClick={async () => {
+                if (await change.run({ row, destination: group.id })) entries.refresh();
+              }}>Chuyển vào {group.title}</button>)}
+            <button type="button" disabled={change.pending} onClick={async () => {
               if (await change.run({ row })) entries.refresh();
-            }}>Bỏ lưu</button>
-          </div>}
+            }}><Bookmark size={16} /> Bỏ lưu</button>
+          </ActionMenu>}
         </article>)}
       </div>
       <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
@@ -86,7 +133,7 @@ export function SavedPage() {
       <span role="status">Đã chọn {selected.length}</span>
       <button type="button" className="tm-button tm-primary" disabled={!selected.length}
         onClick={() => navigate('/trips/new?from=saved', { state: { selected } })}>Thêm vào chuyến đi</button>
-      <button type="button" className="tm-button" onClick={choose}>Hủy</button>
+      <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>Bỏ chọn</button>
     </LiquidGlassSurface>}
     {collection && <Modal title="Tạo bộ sưu tập" close={() => setCollection(false)}>
       <form className="tm-form" onSubmit={async event => {
@@ -112,23 +159,36 @@ export function ProfilePage() {
   const other = useResource<Profile>(handle ? `/v1/profiles/${handle}` : null);
   const current = handle ? other.data : self.data?.profile;
   const isSelf = Boolean(current && self.data?.profile?.handle === current.handle);
+  const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState('Bài viết');
   const following = other.data?.following ?? false;
   const tabs = ['Bài viết', 'Living Guides', 'Kỷ niệm', 'Bản đồ dấu chân', ...(isSelf ? ['Riêng tư', 'Đã lưu'] : [])];
   const tab = tabs.includes(selected) ? selected : tabs[0];
-  const posts = usePaged<Post>(current && tab === 'Bài viết' ? endpoint('/v1/community', { handle: current.handle }) : null);
-  const guides = usePaged<Guide>(current && tab === 'Living Guides' ? endpoint('/v1/guides', { handle: current.handle }) : null);
+  const posts = usePaged<Post>(current ? endpoint('/v1/community', { handle: current.handle }) : null);
+  const guides = usePaged<Guide>(current ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useResource<Page<CatalogPlace>>('/v1/places');
   const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));
   return <section className="tm-screen">
     <header className="tm-page-header"><h1>Hồ sơ du lịch</h1></header>
-    <div className="tm-screen-body tm-explore tm-stack">
+    <div className="tm-screen-body tm-profile-content tm-stack">
       <Message error={other.error ?? self.error} loading={handle ? other.loading : self.loading} retry={handle ? other.refresh : self.refresh} />
       {current && <>
-        <header className="tm-card tm-profile-heading">
-          <span className="tm-avatar" aria-hidden="true">{current.displayName.slice(0, 1).toLocaleUpperCase('vi')}</span>
-          <div><h2>{current.displayName}</h2><p className="tm-muted">@{current.handle}</p></div>
+        <header className="tm-profile-heading">
+          <Avatar handle={current.handle} name={current.displayName} className="tm-profile-avatar" />
+          <div className="tm-profile-identity">
+            <div className="tm-actions"><h2>{current.displayName}</h2>
+              {isSelf && <button type="button" className="tm-button" onClick={() => setEditing(true)}><Pencil size={16} />Chỉnh sửa hồ sơ</button>}
+            </div>
+            <p className="tm-muted">@{current.handle}</p>
+            <div className="tm-profile-counts">
+              {posts.data && <span><strong>{posts.items.length}{posts.cursor ? '+' : ''}</strong> bài viết</span>}
+              {guides.data && <span><strong>{guides.items.length}{guides.cursor ? '+' : ''}</strong> cẩm nang</span>}
+            </div>
+            {current.tastes.length > 0 && <div className="tm-actions" aria-label="Gu du lịch">
+              {current.tastes.map(taste => <span className="tm-chip" key={taste}>{taste}</span>)}
+            </div>}
+          </div>
           {user && !isSelf && <div className="tm-actions">
             <Link className="tm-button" to={endpoint('/inbox', { to: current.handle })}>Nhắn tin</Link>
             <button className="tm-button tm-primary" type="button" disabled={follow.pending} onClick={async () => {
@@ -140,11 +200,7 @@ export function ProfilePage() {
           </div>}
         </header>
         <Message error={follow.error ?? block.error} />
-        {current.tastes.length > 0 && <section className="tm-stack">
-          <h2>Gu du lịch</h2>
-          <div className="tm-actions">{current.tastes.map(taste => <span className="tm-chip" key={taste}>{taste}</span>)}</div>
-        </section>}
-        <div className="tm-page-tabs" role="group" aria-label="Nội dung hồ sơ">
+        <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label="Nội dung hồ sơ">
           {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setSelected(name)}>{name}</button>)}
         </div>
         {tab === 'Bài viết' && <>
@@ -160,10 +216,36 @@ export function ProfilePage() {
           <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
         </>}
         {(tab === 'Kỷ niệm' || tab === 'Bản đồ dấu chân') &&
-          (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} /> : <Empty>Chưa có {tab.toLocaleLowerCase('vi')} công khai.</Empty>)}
+          (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} showMap={() => setSelected('Bản đồ dấu chân')} /> : <Empty>Chưa có {tab.toLocaleLowerCase('vi')} công khai.</Empty>)}
         {tab === 'Riêng tư' && <Link className="tm-button" to="/settings/privacy">Quyền riêng tư</Link>}
         {tab === 'Đã lưu' && <Link className="tm-button" to="/saved">Mở bộ sưu tập</Link>}
+        {editing && isSelf && <EditTravelProfile profile={current} close={() => setEditing(false)} saved={() => {
+          setEditing(false); self.refresh(); if (handle) other.refresh();
+        }} />}
       </>}
     </div>
   </section>;
+}
+
+function EditTravelProfile({ profile, close, saved }: { profile: Profile; close: () => void; saved: () => void }) {
+  const [tastes, setTastes] = useState(profile.tastes);
+  const write = useMutation(async (form: FormData) => api('/v1/account/onboarding', {
+    method: 'POST', body: { handle: profile.handle, displayName: form.get('displayName'), tastes },
+  }));
+  return <Modal title="Chỉnh sửa hồ sơ du lịch" close={close} sheet>
+    <form className="tm-form" onSubmit={async event => { event.preventDefault(); if (await write.run(new FormData(event.currentTarget))) saved(); }}>
+      <label>Tên hiển thị<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
+      <fieldset className="tm-stack">
+        <legend>Gu du lịch</legend>
+        <p className="tm-muted">Chọn 3–5 gu du lịch hoặc để trống.</p>
+        <div className="tm-actions">{travelTastes.map(taste => <button type="button" className="tm-chip" key={taste}
+          aria-pressed={tastes.includes(taste)} disabled={tastes.length === 5 && !tastes.includes(taste)}
+          onClick={() => setTastes(tastes.includes(taste) ? tastes.filter(item => item !== taste) : [...tastes, taste])}>
+          {taste}
+        </button>)}</div>
+      </fieldset>
+      <Message error={write.error} />
+      <button className="tm-button tm-primary" disabled={write.pending || tastes.length > 0 && tastes.length < 3}>Lưu hồ sơ</button>
+    </form>
+  </Modal>;
 }

@@ -1,11 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AdaptiveShell } from '@/components/tripmate/AdaptiveShell';
-import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
+import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
 import { usePreferences } from '@/state/workspace';
 import { Message } from '@/components/tripmate/Controls';
 import { useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
+import { useDesktop } from '@/lib/useDesktop';
 import { AuthPage, OnboardingPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
 import { CommunityPage, PostDetailPage } from '@/features/Community';
 import { ExplorePage, GuideEditorPage, GuidePage, PlacePage } from '@/features/Explore';
@@ -16,8 +17,6 @@ import { PlannerPage } from '@/features/Planner';
 import { ExpensesPage } from '@/features/Expenses';
 import { MemoriesPage } from '@/features/TripMemories';
 import { InboxPage, InvitePage, MembersPage, NotificationsPage } from '@/features/Connections';
-
-const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Theo hệ thống']] as const;
 
 function ThemeSync() {
   const theme = usePreferences(state => state.theme);
@@ -39,17 +38,12 @@ export function Screen({ title, children }: { title: string; children?: ReactNod
 }
 
 function Settings() {
-  const theme = usePreferences(state => state.theme);
-  const setTheme = usePreferences(state => state.setTheme);
   const user = useSession(state => state.user);
-  return <Screen title="Cài đặt">
+  return <SettingsLayout title="Cài đặt">
     <div className="tm-settings-grid">
       <section className="tm-card">
         <h2>Giao diện</h2>
-        <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Chế độ giao diện">
-          {themes.map(([choice, label]) =>
-            <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>{label}</button>)}
-        </LiquidGlassSurface>
+        <ThemePicker />
       </section>
       <section className="tm-card tm-stack">
         <h2>Tài khoản và quyền riêng tư</h2>
@@ -58,7 +52,7 @@ function Settings() {
           : <Link to="/auth" className="tm-button">Đăng nhập</Link>}
       </section>
     </div>
-  </Screen>;
+  </SettingsLayout>;
 }
 
 function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
@@ -79,13 +73,23 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
 }
 
 export function WorkspaceRoutes() {
-  return <Routes>
+  const location = useLocation();
+  const desktop = useDesktop();
+  const user = useSession(state => state.user);
+  const verified = useSession(state => state.verified);
+  const notices = desktop && location.pathname === '/notifications' && user && verified;
+  const detail = /^\/posts\/[^/]+$/.test(location.pathname);
+  const background = notices || detail ? location.state?.background : undefined;
+  const underlay = (notices || detail) && (background?.pathname?.startsWith('/') && !/^\/(notifications|posts)(\/|$)/.test(background.pathname)
+    ? background : '/community');
+  return <>
+  <Routes location={underlay || location}>
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/auth/otp" element={<OTPPage />} />
     <Route path="/auth/reset" element={<ResetPage />} />
     <Route path="/onboarding" element={<OnboardingPage />} />
     <Route element={<SessionGate />}>
-      <Route element={<AdaptiveShell />}>
+      <Route element={<AdaptiveShell overlay={notices ? 'notifications' : undefined} />}>
         <Route index element={<Navigate to="/community" replace />} />
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/explore" element={<ExplorePage />} />
@@ -124,7 +128,12 @@ export function WorkspaceRoutes() {
         <Route path="*" element={<Screen title="Không tìm thấy trang"><Link to="/community">Về Cộng đồng</Link></Screen>} />
       </Route>
     </Route>
-  </Routes>;
+  </Routes>
+  {(notices || detail) && <Routes>
+    <Route path="/notifications" element={<NotificationsPage />} />
+    <Route path="/posts/:postId" element={<PostDetailPage />} />
+  </Routes>}
+  </>;
 }
 
 export function App() {
