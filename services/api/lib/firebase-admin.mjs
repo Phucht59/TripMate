@@ -20,25 +20,39 @@ function loadServiceAccount() {
 
 let cached;
 
+function emulatorProject() {
+  const projectId = process.env.GCLOUD_PROJECT ?? '';
+  const local = value => /^127\.0\.0\.1:\d{1,5}$/.test(value ?? '');
+  return /^demo-[a-z0-9-]+$/.test(projectId) &&
+    local(process.env.FIREBASE_AUTH_EMULATOR_HOST) && local(process.env.FIRESTORE_EMULATOR_HOST)
+    ? projectId : null;
+}
+
+export function usesFirebaseEmulators() {
+  return emulatorProject() !== null;
+}
+
 export function getFirebaseAdmin() {
   if (cached) return cached;
-  const serviceAccount = loadServiceAccount();
+  const demo = emulatorProject();
+  const serviceAccount = demo ? null : loadServiceAccount();
+  const projectId = demo ?? serviceAccount.project_id;
   const app = getApps()[0] ?? initializeApp({
-    credential: cert(serviceAccount),
-    projectId: serviceAccount.project_id,
+    ...(serviceAccount ? {credential: cert(serviceAccount)} : {}),
+    projectId,
   });
   cached = {
     app,
     auth: getAuth(app),
     db: getFirestore(app),
-    projectId: serviceAccount.project_id,
+    projectId,
   };
   return cached;
 }
 
 export function isFirebaseAdminConfigured() {
   return Boolean(
-    (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 ?? '').trim() ||
+    usesFirebaseEmulators() || (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 ?? '').trim() ||
     (process.env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '').trim(),
   );
 }

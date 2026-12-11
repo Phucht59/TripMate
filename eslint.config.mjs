@@ -4,7 +4,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', 'apps/web/src/components/liquid-glass/**'] },
+  { ignores: ['**/dist/**', 'services/api/workers/**', 'apps/web/src/components/liquid-glass/**'] },
   {
     files: ['**/*.{ts,tsx}'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],

@@ -996,6 +996,62 @@ service cloud.firestore {
         request.resource.data.requestedAt == request.time;
       allow list, update, delete: if false;
     }
+    // Beta 2 writes pass through the Hono authority. Direct reads are limited
+    // to actor-owned records, shared plans or the current viewer projection.
+    function beta2Member() {
+      return signedIn() && request.auth.token.email_verified == true &&
+        request.auth.token.firebase.sign_in_provider in ['password', 'google.com', 'facebook.com'] &&
+        membership().enabled == true && membership().get('status', 'active') != 'disabling' &&
+        membership().get('sandboxSynthetic', false) == false;
+    }
+    function beta2TripPath(trip) {
+      return /databases/$(database)/documents/beta2Trips/$(trip);
+    }
+    function beta2GrantPath(trip) {
+      return /databases/$(database)/documents/beta2Trips/$(trip)/grants/$(request.auth.uid);
+    }
+    function beta2Unblocked(first, second) {
+      return first == second ||
+        (!exists(/databases/$(database)/documents/beta2Accounts/$(first)/blocks/$(second)) &&
+         !exists(/databases/$(database)/documents/beta2Accounts/$(second)/blocks/$(first)));
+    }
+    function beta2TripRole(trip) {
+      let header = get(beta2TripPath(trip)).data;
+      let grantPath = beta2GrantPath(trip);
+      return header.state in ['OPEN', 'CLOSED'] && beta2Unblocked(request.auth.uid, header.ownerUid)
+        ? (header.ownerUid == request.auth.uid ? 'OWNER' :
+           (exists(grantPath) && hasActiveTripRoleGrant(get(grantPath).data) &&
+             get(grantPath).data.role in ['EDITOR', 'COMPANION', 'VIEWER'] ? get(grantPath).data.role : 'NONE'))
+        : 'NONE';
+    }
+    match /beta2Trips/{trip} {
+      allow get: if beta2Member() && beta2TripRole(trip) in ['OWNER', 'EDITOR', 'COMPANION'];
+      match /plans/{version} {
+        allow get: if version == 'current' && beta2Member() &&
+          beta2TripRole(trip) in ['OWNER', 'EDITOR', 'COMPANION'] &&
+          resource.data.revision == get(beta2TripPath(trip)).data.revision;
+      }
+      match /projections/{version} {
+        allow get: if version == 'current' && beta2Member() && beta2TripRole(trip) == 'VIEWER' &&
+          resource.data.revision == get(beta2TripPath(trip)).data.revision;
+      }
+      match /private/{uid} {
+        allow get: if beta2Member() && request.auth.uid == uid && resource.data.ownerUid == uid &&
+          beta2TripRole(trip) in ['OWNER', 'EDITOR', 'COMPANION'];
+      }
+      match /grants/{uid} {
+        allow get: if beta2Member() && request.auth.uid == uid &&
+          beta2TripRole(trip) in ['EDITOR', 'COMPANION', 'VIEWER'];
+      }
+    }
+    match /beta2Accounts/{uid} {
+      allow get: if beta2Member() && request.auth.uid == uid;
+      match /saved/{entry} {
+        allow get: if beta2Member() && request.auth.uid == uid;
+        allow list: if beta2Member() && request.auth.uid == uid && bounded();
+      }
+    }
+    match /authOtpReceipts/{id} { allow read, write: if false; }
     match /authOtpChallenges/{id} { allow read, write: if false; }
     match /authOtpRateLimits/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }

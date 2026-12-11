@@ -4,10 +4,12 @@ import type {Context, MiddlewareHandler} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
 import {FieldValue, Timestamp} from 'firebase-admin/firestore';
 import type {DecodedIdToken} from 'firebase-admin/auth';
-import {getFirebaseAdmin, isFirebaseAdminConfigured} from './lib/firebase-admin.mjs';
+import { bearer as bearerSecurity, entityId, errorEnvelope, openApiConfig, operationId, operationReceipt as receipt, tripReadResult } from '@tripmate/api-contract';
+import {getFirebaseAdmin, isFirebaseAdminConfigured, usesFirebaseEmulators} from './lib/firebase-admin.mjs';
 import {createAuthOtpHandler} from './lib/service.mjs';
 import {processEdit} from './workers/editor-b06.mjs';
 import {registerAdminFirestore} from './workers/firestore-port.mjs';
+import {readTrip} from './src/trip-access.ts';
 
 type Env = {Variables: {requestId: string; actor: DecodedIdToken}};
 type Dependencies = {
@@ -18,14 +20,11 @@ type Dependencies = {
 };
 
 const providers = new Set(['password', 'google.com', 'facebook.com']);
+const invalidAuthCodes = new Set([
+  'auth/argument-error', 'auth/invalid-argument', 'auth/invalid-id-token', 'auth/id-token-expired',
+  'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found',
+]);
 const actorId = /^[A-Za-z0-9_-]{1,128}$/;
-const operationId = z.string().regex(/^[A-Za-z0-9]{20}$/);
-const errorEnvelope = z.object({
-  code: z.string(),
-  requestId: z.uuid(),
-  retryAfterSeconds: z.number().int().positive().optional(),
-  currentRevision: z.number().int().positive().optional(),
-});
 const statusResponse = <S extends z.ZodType>(schema: S, description: string) => ({
   content: {'application/json': {schema}},
   description,
@@ -37,15 +36,7 @@ const jsonBody = (schema: z.ZodType) => ({
   required: true as const,
   content: {'application/json': {schema}},
 });
-const receipt = z.object({
-  operationId,
-  status: z.enum(['pending', 'confirmed', 'rejected']),
-  revision: z.number().int().positive().optional(),
-  code: z.string().nullable().optional(),
-  currentRevision: z.number().int().positive().optional(),
-});
-
-function verifyIdToken(admin: typeof getFirebaseAdmin): MiddlewareHandler<Env> {
+export function verifyIdToken(admin: typeof getFirebaseAdmin): MiddlewareHandler<Env> {
   return async (c, next) => {
     const bearer = /^Bearer ([A-Za-z0-9_.-]{80,4096})$/.exec(c.req.header('authorization') ?? '');
     if (!bearer) return problem(c, 401, 'sign-in-required');
@@ -53,8 +44,11 @@ function verifyIdToken(admin: typeof getFirebaseAdmin): MiddlewareHandler<Env> {
     let claims: DecodedIdToken;
     try {
       claims = await auth.verifyIdToken(bearer[1], true);
-    } catch {
-      return problem(c, 401, 'sign-in-required');
+    } catch (error) {
+      const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
+      return invalidAuthCodes.has(code)
+        ? problem(c, 401, 'sign-in-required')
+        : problem(c, 503, 'authority-unavailable');
     }
     if (!actorId.test(claims.uid) || claims.email_verified !== true ||
         !providers.has(claims.firebase?.sign_in_provider)) {
@@ -72,7 +66,7 @@ function verifyIdToken(admin: typeof getFirebaseAdmin): MiddlewareHandler<Env> {
 
 const locale = z.string().optional();
 const email = z.string().max(256);
-const otpCode = z.string().max(32);
+const otpCode = z.string().regex(/^\d{6}$/);
 const otpResult = z.object({status: z.string()}).passthrough();
 const otpError = errorEnvelope.passthrough();
 const otpStatuses = [400, 401, 403, 404, 405, 409, 410, 422, 429, 503] as const;
@@ -80,7 +74,7 @@ const otpBodies = {
   'request-verification': z.object({locale}),
   'verify-email': z.object({locale, code: otpCode}),
   'request-password-reset': z.object({locale, email}),
-  'confirm-password-reset': z.object({locale, email, code: otpCode, newPassword: z.string().max(128)}),
+  'confirm-password-reset': z.object({locale, email, code: otpCode, newPassword: z.string().min(12).max(128)}),
   'request-data-deletion': z.object({locale, email}),
   'confirm-data-deletion': z.object({locale, email, code: otpCode}),
 };
@@ -99,6 +93,9 @@ export function createAuthority({
   const app = new OpenAPIHono<Env>({defaultHook: (result, c) => {
     if (!result.success) return problem(c, 422, 'invalid-request');
   }});
+  app.openAPIRegistry.registerComponent('securitySchemes', 'firebaseBearer', {
+    type: 'http', scheme: 'bearer', bearerFormat: 'Firebase ID token',
+  });
 
   app.use('*', async (c, next) => {
     const origin = c.req.header('origin');
@@ -128,7 +125,7 @@ export function createAuthority({
       : problem(c, 503, 'authority-unavailable'));
 
   async function handleOtp(c: Context<Env>, action: OtpAction, body: unknown) {
-    otp ??= createAuthOtpHandler({...admin(), allowedOrigins: [...allowedOrigins], emulatorMode: false});
+    otp ??= createAuthOtpHandler({...admin(), allowedOrigins: [...allowedOrigins], emulatorMode: usesFirebaseEmulators()});
     let status = 503;
     const headers = new Headers();
     let result: string | undefined;
@@ -167,6 +164,7 @@ export function createAuthority({
   for (const [action, schema] of Object.entries(otpBodies)) {
     app.openapi(createRoute({
       method: 'post', path: '/v1/auth/otp/' + action,
+      ...(action === 'request-verification' || action === 'verify-email' ? { security: bearerSecurity } : {}),
       request: {body: jsonBody(schema)},
       responses: {
         200: statusResponse(otpResult, 'OTP result'),
@@ -189,6 +187,7 @@ export function createAuthority({
 
   app.openapi(createRoute({
     method: 'post', path: '/v1/trips/edits', middleware: [memberOnly] as const,
+    security: bearerSecurity,
     request: {body: jsonBody(z.object({operationId, baseRevision: z.number().int().positive()}).strict())},
     responses: {
       200: statusResponse(receipt, 'Confirmed or pending operation'),
@@ -218,6 +217,7 @@ export function createAuthority({
 
   app.openapi(createRoute({
     method: 'get', path: '/v1/operations/{id}', middleware: [memberOnly] as const,
+    security: bearerSecurity,
     request: {params: z.object({id: operationId})},
     responses: {
       200: statusResponse(receipt, 'Actor-scoped operation receipt'),
@@ -228,6 +228,20 @@ export function createAuthority({
     const row = (await operationRef(c, id).get()).data();
     if (!row || row.code === 'unavailable') return problem(c, 404, 'unavailable');
     return c.json(receipt.parse({...row, operationId: id}), 200);
+  });
+
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/trips/{tripId}', middleware: [memberOnly] as const,
+    security: bearerSecurity,
+    request: { params: z.object({ tripId: entityId }) },
+    responses: {
+      200: statusResponse(tripReadResult, 'Current plan or viewer projection'),
+      default: statusResponse(errorEnvelope, 'Trip unavailable'),
+    },
+  }), async c => {
+    const result = await readTrip(admin().db, c.get('actor').uid, c.req.valid('param').tripId);
+    if (!result) return problem(c, 404, 'unavailable');
+    return c.json(result, 200);
   });
 
   app.get('/api/health', c => {
@@ -243,7 +257,7 @@ export function createAuthority({
     return c.json({ok, service: 'tripmate-auth-otp', provider, checks,
       ...(ok ? {} : {code: 'authority-unavailable', requestId: c.get('requestId')})}, ok ? 200 : 503);
   });
-  app.doc('/v1/openapi.json', {openapi: '3.0.0', info: {title: 'TripMate Authority', version: '1.0.0'}});
+  app.doc31('/v1/openapi.json', openApiConfig);
   return app;
 }
 

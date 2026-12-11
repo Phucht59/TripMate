@@ -39,6 +39,7 @@ function setup(t, provider = 'facebook.com') {
       },
     },
     secret: 'local-facebook-otp-test-key-only!!',
+    emulatorMode: false,
     sendMail: async message => mails.push(message),
   });
   t.mock.method(globalThis, 'fetch', async (url, options) => {

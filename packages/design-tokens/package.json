@@ -1,6 +1,11 @@
 {
   "name": "@tripmate/design-tokens",
   "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "node sync.mjs",
+    "test": "node sync.mjs --check"
+  },
   "exports": {
     "./tokens.json": "./tokens.json",
     "./tokens.web.css": "./tokens.web.css"

@@ -162,7 +162,13 @@ function verificationEmail(claims, user) {
   return email;
 }
 
-async function verifyFirebaseEmail(auth, uid, email) {
+async function verifyFirebaseEmail(auth, uid, email, correlationId, emulatorMode) {
+  if (emulatorMode) {
+    const current = await auth.getUserByEmail(email);
+    if (current.uid !== uid || current.disabled) throw new AuthOtpHttpError(401, 'sign-in-required');
+    await auth.updateUser(uid, {emailVerified: true});
+    return;
+  }
   // Use the Firebase action code for this address so verification applies only
   // to the email the user proved they can receive, even during account changes.
   const link = new URL(await auth.generateEmailVerificationLink(email));
@@ -179,7 +185,7 @@ async function verifyFirebaseEmail(auth, uid, email) {
   endpoint.searchParams.set('key', apiKey);
   const response = await fetch(endpoint, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
+    headers: {'Content-Type': 'application/json', 'X-Correlation-Id': correlationId},
     body: JSON.stringify({oobCode}),
     signal: AbortSignal.timeout(5000),
   });
@@ -310,7 +316,7 @@ async function verifyChallenge({
         claimUntil: now + claimLeaseMs,
         updatedAt: FieldValue.serverTimestamp(),
       });
-      return {ref, uid: row.uid, operationId, claimToken, applied: row.status === 'applied'};
+      return {ref, uid: row.uid, operationId, claimToken, purpose: row.purpose, applied: row.status === 'applied'};
     }
 
     await onVerified?.(transaction);
@@ -338,6 +344,12 @@ async function markExternalStep(db, operation, status, now) {
         ? {appliedAt: now, claimUntil: now + claimLeaseMs}
         : {confirmedAt: now, consumedAt: now, claimToken: null, claimUntil: null}),
     });
+    if (status === 'confirmed') {
+      tx.set(db.doc('authOtpReceipts/' + operation.operationId), {
+        status, correlationId: operation.operationId, purpose: operation.purpose,
+        confirmedAt: now,
+      });
+    }
   });
 }
 
@@ -474,7 +486,7 @@ export function createAuthOtpHandler({
         });
         if (!operation.confirmed) {
           if (!operation.applied) {
-            if (!userRecord.emailVerified) await verifyFirebaseEmail(auth, claims.uid, email);
+            if (!userRecord.emailVerified) await verifyFirebaseEmail(auth, claims.uid, email, operation.operationId, emulatorMode);
             await markExternalStep(db, operation, 'applied', now());
           }
           await markExternalStep(db, operation, 'confirmed', now());

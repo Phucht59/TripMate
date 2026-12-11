@@ -7,13 +7,16 @@
     "node": ">=22.0.0"
   },
   "scripts": {
+    "dev": "node stage-vercel-workers.mjs && node --env-file-if-exists=.env.development.local server.ts",
     "build": "node stage-vercel-workers.mjs && tsc",
+    "openapi": "node stage-vercel-workers.mjs && node export-openapi.ts",
     "typecheck": "node stage-vercel-workers.mjs && tsc --noEmit",
-    "test": "node stage-vercel-workers.mjs && node --test test/*.test.mjs"
+    "test": "node stage-vercel-workers.mjs && node --test test/*.test.mjs && vitest run"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.11",
     "@hono/zod-openapi": "^1.6.4",
+    "@tripmate/api-contract": "*",
     "firebase": "13.3.0",
     "firebase-admin": "^13.4.0",
     "hono": "^5.0.1",
@@ -21,6 +24,7 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2"
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }

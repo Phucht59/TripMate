@@ -1,5 +1,12 @@
 {
   "name": "@tripmate/api-contract",
   "type": "module",
-  "private": true
+  "private": true,
+  "exports": {
+    ".": "./schemas.ts",
+    "./openapi.json": "./openapi.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
 }

@@ -9,7 +9,7 @@
     "dev": "npm run dev --workspace @tripmate/web",
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "lint": "eslint apps/web/src services/api/index.ts",
+    "lint": "eslint apps/web/src services/api packages/api-contract",
     "test": "npm run test --workspaces --if-present"
   },
   "devDependencies": {
