@@ -95,10 +95,11 @@ class V7BrandMark extends StatelessWidget {
           'assets/afterglow/brand/mark.svg',
           width: 28,
           height: 28,
-          semanticsLabel: 'TripMate logo',
+          excludeFromSemantics: true,
+          colorMapper: c.isDark ? const _DarkBrandMapper() : null,
         ),
         if (!compact) ...[
-          const SizedBox(width: 8),
+          const SizedBox(width: 10),
           Flexible(
             child: Text(
               'TripMate',
@@ -107,8 +108,8 @@ class V7BrandMark extends StatelessWidget {
               style: TextStyle(
                 fontFamily: 'AfterglowSans',
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -0.4,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
                 color: c.inkPrimary,
               ),
             ),
@@ -117,6 +118,19 @@ class V7BrandMark extends StatelessWidget {
       ],
     );
   }
+}
+
+class _DarkBrandMapper extends ColorMapper {
+  const _DarkBrandMapper();
+
+  @override
+  Color substitute(
+    String? id,
+    String elementName,
+    String attributeName,
+    Color color,
+  ) =>
+      color == const Color(0xFF1F2430) ? const Color(0xFFF5F6F8) : color;
 }
 
 /// Safe local asset image with honest missing-media placeholder (BR-13).
@@ -284,7 +298,7 @@ class V7Avatar extends StatelessWidget {
     );
   }
 
-  Widget _initialBox(V7Colors c) {
+  Widget _initialBox(TripMateTokens c) {
     return Container(
       width: size,
       height: size,

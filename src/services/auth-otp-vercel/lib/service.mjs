@@ -1,4 +1,4 @@
-import {createHmac, randomBytes, randomInt, timingSafeEqual} from 'node:crypto';
+import {createHmac, randomBytes, randomInt, randomUUID, timingSafeEqual} from 'node:crypto';
 import {isIP} from 'node:net';
 import {FieldValue} from 'firebase-admin/firestore';
 import {createOtpMailer} from './mail.mjs';
@@ -12,6 +12,7 @@ export const MIN_PASSWORD_LENGTH = 12;
 export const MAX_PASSWORD_LENGTH = 128;
 
 const uidPattern = /^[A-Za-z0-9_-]{1,128}$/;
+const claimLeaseMs = 30_000;
 const otpPattern = /^\d{6}$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
@@ -222,29 +223,45 @@ async function issueChallenge({db, secret, challengeId, purpose, uid, emailHash,
   const salt = randomBytes(16).toString('hex');
   const codeHash = hashOtp(secret, challengeId, salt, code);
   const expiresAt = now + OTP_TTL_MS;
-  await db.doc(`authOtpChallenges/${challengeId}`).set({
-    schema: 1,
-    purpose,
-    uid,
-    emailHash,
-    salt,
-    codeHash,
-    attempts: 0,
-    maxAttempts: OTP_MAX_ATTEMPTS,
-    status: 'pending',
-    createdAt: now,
-    expiresAt,
-    updatedAt: FieldValue.serverTimestamp(),
+  const ref = db.doc(`authOtpChallenges/${challengeId}`);
+  await db.runTransaction(async tx => {
+    const current = (await tx.get(ref)).data();
+    if (current?.claimUntil > now) throw processing(current.claimUntil, now);
+    tx.set(ref, {
+      schema: 2,
+      operationId: randomUUID(),
+      purpose,
+      uid,
+      emailHash,
+      salt,
+      codeHash,
+      attempts: 0,
+      maxAttempts: OTP_MAX_ATTEMPTS,
+      status: 'pending',
+      createdAt: now,
+      expiresAt,
+      updatedAt: FieldValue.serverTimestamp(),
+    });
   });
   return {code, expiresAt};
 }
 
-async function verifyChallenge({db, secret, challengeId, expectedPurpose, expectedUid, expectedEmailHash, code, now, onVerified}) {
+function processing(until, now) {
+  return new AuthOtpHttpError(503, 'otp-processing', {
+    retryAfterSeconds: Math.max(1, Math.ceil((until - now) / 1000)),
+  });
+}
+
+async function verifyChallenge({
+  db, secret, challengeId, expectedPurpose, expectedUid, expectedEmailHash,
+  code, now, onVerified, external = false, payload = null,
+}) {
   if (typeof code !== 'string' || !otpPattern.test(code.trim())) {
     throw new AuthOtpHttpError(400, 'otp-invalid');
   }
   const normalizedCode = code.trim();
   const ref = db.doc(`authOtpChallenges/${challengeId}`);
+  const claimToken = external ? randomUUID() : null;
   const result = await db.runTransaction(async transaction => {
     const snap = await transaction.get(ref);
     const row = snap.data();
@@ -258,12 +275,13 @@ async function verifyChallenge({db, secret, challengeId, expectedPurpose, expect
       throw new AuthOtpHttpError(429, 'otp-too-many-attempts');
     }
     if (!Number.isSafeInteger(row.expiresAt) || row.expiresAt <= now) {
-      transaction.update(ref, {status: 'expired', updatedAt: FieldValue.serverTimestamp()});
       return {error: new AuthOtpHttpError(410, 'otp-expired')};
     }
 
     const candidateHash = hashOtp(secret, challengeId, row.salt, normalizedCode);
     if (!codesEqual(row.codeHash, candidateHash)) {
+      // After a successful claim, a different request cannot reopen the challenge.
+      if (row.status !== 'pending') throw new AuthOtpHttpError(400, 'otp-invalid');
       const maxAttempts = Number.isSafeInteger(row.maxAttempts) ? row.maxAttempts : OTP_MAX_ATTEMPTS;
       const nextAttempts = (Number.isSafeInteger(row.attempts) ? row.attempts : 0) + 1;
       const locked = nextAttempts >= maxAttempts;
@@ -278,6 +296,23 @@ async function verifyChallenge({db, secret, challengeId, expectedPurpose, expect
       return {error: new AuthOtpHttpError(400, 'otp-invalid', {remainingAttempts: maxAttempts - nextAttempts})};
     }
 
+    if (external) {
+      const operationId = row.operationId ?? claimToken;
+      const digest = payload === null ? null : hashValue(secret, JSON.stringify([operationId, payload]));
+      if (row.payloadDigest != null && !codesEqual(row.payloadDigest, digest ?? '')) {
+        throw new AuthOtpHttpError(409, 'otp-payload-changed');
+      }
+      if (row.status === 'confirmed') return {uid: row.uid, confirmed: true, operationId};
+      if (row.claimUntil > now) throw processing(row.claimUntil, now);
+      transaction.update(ref, {
+        operationId, claimToken, payloadDigest: digest,
+        status: row.status === 'applied' ? 'applied' : 'processing',
+        claimUntil: now + claimLeaseMs,
+        updatedAt: FieldValue.serverTimestamp(),
+      });
+      return {ref, uid: row.uid, operationId, claimToken, applied: row.status === 'applied'};
+    }
+
     await onVerified?.(transaction);
     transaction.update(ref, {
       status: 'verified',
@@ -288,6 +323,22 @@ async function verifyChallenge({db, secret, challengeId, expectedPurpose, expect
   });
   if (result.error) throw result.error;
   return result;
+}
+
+async function markExternalStep(db, operation, status, now) {
+  await db.runTransaction(async tx => {
+    const row = (await tx.get(operation.ref)).data();
+    if (row?.operationId !== operation.operationId || row.claimToken !== operation.claimToken) {
+      throw processing(row?.claimUntil ?? now, now);
+    }
+    tx.update(operation.ref, {
+      status,
+      updatedAt: FieldValue.serverTimestamp(),
+      ...(status === 'applied'
+        ? {appliedAt: now, claimUntil: now + claimLeaseMs}
+        : {confirmedAt: now, consumedAt: now, claimToken: null, claimUntil: null}),
+    });
+  });
 }
 
 export async function cleanExpiredOtpRecords(db, {now = Date.now(), limit = 50} = {}) {
@@ -404,21 +455,30 @@ export function createAuthOtpHandler({
         const claims = await verifyBearerToken(request, auth);
         const userRecord = await auth.getUser(claims.uid);
         const email = verificationEmail(claims, userRecord);
+        const challengeId = 'verify_' + claims.uid;
+        const emailHash = hashValue(otpSecret, email);
+        // Keep the legacy already-verified response when verification happened
+        // independently. A pending TripMate operation must finish its receipt.
         if (userRecord.emailVerified) {
-          sendJson(response, 200, {status: 'verified', emailVerified: true});
-          return;
+          const row = (await db.runTransaction(tx =>
+            tx.get(db.doc('authOtpChallenges/' + challengeId)))).data();
+          if (row?.emailHash !== emailHash || !['processing', 'applied'].includes(row.status)) {
+            sendJson(response, 200, {status: 'verified', emailVerified: true});
+            return;
+          }
         }
-        await verifyChallenge({
-          db,
-          secret: otpSecret,
-          challengeId: `verify_${claims.uid}`,
-          expectedPurpose: 'email_verify',
-          expectedUid: claims.uid,
-          expectedEmailHash: hashValue(otpSecret, email),
-          code: body.code,
-          now: clock,
+        const operation = await verifyChallenge({
+          db, secret: otpSecret, challengeId, expectedPurpose: 'email_verify',
+          expectedUid: claims.uid, expectedEmailHash: emailHash,
+          code: body.code, now: clock, external: true,
         });
-        await verifyFirebaseEmail(auth, claims.uid, email);
+        if (!operation.confirmed) {
+          if (!operation.applied) {
+            if (!userRecord.emailVerified) await verifyFirebaseEmail(auth, claims.uid, email);
+            await markExternalStep(db, operation, 'applied', now());
+          }
+          await markExternalStep(db, operation, 'confirmed', now());
+        }
         sendJson(response, 200, {status: 'verified', emailVerified: true});
         return;
       }
@@ -471,26 +531,25 @@ export function createAuthOtpHandler({
           throw new AuthOtpHttpError(400, 'weak-password');
         }
         const emailHash = hashValue(otpSecret, email);
-        const verified = await verifyChallenge({
-          db,
-          secret: otpSecret,
-          challengeId: `reset_${emailHash}`,
-          expectedPurpose: 'password_reset',
-          expectedEmailHash: emailHash,
-          code: body.code,
-          now: clock,
+        const operation = await verifyChallenge({
+          db, secret: otpSecret, challengeId: 'reset_' + emailHash,
+          expectedPurpose: 'password_reset', expectedEmailHash: emailHash,
+          code: body.code, now: clock, external: true, payload: newPassword,
         });
-        const userRecord = await auth.getUser(verified.uid);
-        if (userRecord.disabled) throw new AuthOtpHttpError(403, 'account-disabled');
-        if (normalizeEmail(userRecord.email) !== email ||
-            !userRecord.providerData?.some(identity => identity.providerId === 'password')) {
-          throw new AuthOtpHttpError(400, 'otp-invalid');
+        if (!operation.confirmed) {
+          const userRecord = await auth.getUser(operation.uid);
+          if (userRecord.disabled) throw new AuthOtpHttpError(403, 'account-disabled');
+          if (normalizeEmail(userRecord.email) !== email ||
+              !userRecord.providerData?.some(identity => identity.providerId === 'password')) {
+            throw new AuthOtpHttpError(400, 'otp-invalid');
+          }
+          if (!operation.applied) {
+            await auth.updateUser(operation.uid, {password: newPassword, emailVerified: true});
+            await markExternalStep(db, operation, 'applied', now());
+          }
+          await auth.revokeRefreshTokens(operation.uid);
+          await markExternalStep(db, operation, 'confirmed', now());
         }
-        await auth.updateUser(verified.uid, {
-          password: newPassword,
-          emailVerified: true,
-        });
-        await auth.revokeRefreshTokens(verified.uid);
         sendJson(response, 200, {status: 'password-updated'});
         return;
       }

@@ -1794,7 +1794,7 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
             )),
             v7SignOutProvider.overrideWithValue(signOut),
           ],
-          child: TripMateV7App(initialLocation: _accountEntryLocation ?? '/today'),
+          child: TripMateV7App(initialLocation: _accountEntryLocation ?? '/community'),
         );
       }
       return ProviderScope(
@@ -2025,10 +2025,10 @@ class _GateState extends State<SessionGate> with WidgetsBindingObserver {
           supportedLocales: const [Locale('en'), Locale('vi')],
           localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: usesV7Accounts
-              ? V7Theme.build(V7Colors.light)
+              ? V7Theme.build(TripMateTokens.light)
               : (useAfterglowChrome ? Afterglow.theme() : Editorial.theme()),
           darkTheme: usesV7Accounts
-              ? V7Theme.build(V7Colors.dark)
+              ? V7Theme.build(TripMateTokens.dark)
               : (useAfterglowChrome ? Afterglow.theme(dark: true) : null),
           themeMode: mode,
           home: fixtureWeb || (usesV7Accounts && kIsWeb) ? null : login,

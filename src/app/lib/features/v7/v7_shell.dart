@@ -1,8 +1,10 @@
 ﻿import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 
 import 'v7_components.dart';
 import 'v7_models.dart' show V7Place;
@@ -27,100 +29,41 @@ class V7Shell extends ConsumerStatefulWidget {
 
 class _V7ShellState extends ConsumerState<V7Shell> {
   final TextEditingController _searchCtrl = TextEditingController();
-  final _createAnchor = GlobalKey();
-  final _notificationsAnchor = GlobalKey();
-  final _accountAnchor = GlobalKey();
   PageStorageBucket _pageStorage = PageStorageBucket();
-  late final _desktopTab = ValueNotifier(_desktopTabIndex(widget.location));
-  late final _desktopTopNav = ValueListenableBuilder<int>(
-    valueListenable: _desktopTab,
-    builder: (_, activeIndex, _) => Consumer(
-      builder: (context, ref, _) {
-        ref.watch(v7StateProvider.select((state) => (
-          state.currentUser,
-          state.isVietnamese,
-          state.unreadInboxCount,
-          state.unreadNotificationsCount,
-        )));
-        return _buildDesktopTopNav(
-          context,
-          ref.read(v7StateProvider),
-          MediaQuery.sizeOf(context).width,
-          activeIndex,
-        );
-      },
-    ),
-  );
-
-  @override
-  void didUpdateWidget(V7Shell oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    _desktopTab.value = _desktopTabIndex(widget.location);
-  }
+  bool _sidebarCollapsed = false;
+  bool _notificationsOpen = false;
 
   @override
   void dispose() {
-    _desktopTab.dispose();
     _searchCtrl.dispose();
     super.dispose();
   }
 
-  int _desktopTabIndex(String loc) {
-    if (loc.startsWith('/explore') ||
-        loc.startsWith('/search') ||
-        loc.startsWith('/place') ||
-        loc.startsWith('/guide')) {
-      return 1;
+  int _activeTab(Uri uri) {
+    final path = uri.path;
+    if (path.startsWith('/community') ||
+        path.startsWith('/post') ||
+        path == '/compose') {
+      return 0;
     }
-    if (loc.startsWith('/trips') || loc.startsWith('/publication')) return 2;
-    if (loc.startsWith('/community') ||
-        loc.startsWith('/post') ||
-        loc.startsWith('/compose')) {
-      return 3;
-    }
-    if (loc.startsWith('/saved')) return 4;
-    return loc.startsWith('/today') ? 0 : -1;
-  }
-
-  int _mobileTabIndex(String loc) {
-    if (loc.startsWith('/explore') ||
-        loc.startsWith('/search') ||
-        loc.startsWith('/place') ||
-        loc.startsWith('/guide')) {
-      return 1;
-    }
-    if (loc.startsWith('/trips') ||
-        loc.startsWith('/publication') ||
-        loc.startsWith('/today')) {
+    if (path.startsWith('/today')) return 1;
+    if (path.startsWith('/explore') ||
+        path.startsWith('/search') ||
+        path.startsWith('/place') ||
+        path.startsWith('/guide')) {
       return 2;
     }
-    if (loc.startsWith('/saved')) return 3;
-    if (loc.startsWith('/profile') ||
-        loc.startsWith('/settings') ||
-        loc.startsWith('/ops')) {
-      return 4;
-    }
-    return 0; // Community
-  }
-
-  EdgeInsets? _utilityInsets(BuildContext context, GlobalKey anchor) {
-    final size = MediaQuery.sizeOf(context);
-    final box = anchor.currentContext?.findRenderObject();
-    if (v7UsesPhoneLayout(size.width) || box is! RenderBox || !box.hasSize) return null;
-    final bottomRight = box.localToGlobal(box.size.bottomRight(Offset.zero));
-    return EdgeInsets.fromLTRB(
-      12, bottomRight.dy + 8, (size.width - bottomRight.dx).clamp(12, size.width - 12), 12,
-    );
+    if (path.startsWith('/trips') || path.startsWith('/publication')) return 3;
+    if (path.startsWith('/saved')) return 4;
+    if (path.startsWith('/inbox')) return 5;
+    if (path.startsWith('/profile')) return 8;
+    return path.startsWith('/settings') ? 9 : -1;
   }
 
   void _openCreateMenu(BuildContext context) {
-    final insets = _utilityInsets(context, _createAnchor);
     showDialog<void>(
       context: context,
-      barrierColor: insets == null ? null : Colors.transparent,
       builder: (ctx) => Dialog(
-        alignment: insets == null ? Alignment.center : Alignment.topRight,
-        insetPadding: insets,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(V7Radius.xl),
         ),
@@ -197,17 +140,19 @@ class _V7ShellState extends ConsumerState<V7Shell> {
     );
   }
 
-  void _openNotificationsDialog(BuildContext context) {
-    final insets = _utilityInsets(context, _notificationsAnchor);
-    showDialog<void>(
+  Future<void> _openNotificationsDialog(BuildContext context) async {
+    if (_notificationsOpen) return;
+    setState(() => _notificationsOpen = true);
+    try {
+      await showDialog<void>(
       context: context,
-      barrierColor: insets == null ? null : Colors.transparent,
       builder: (ctx) => Consumer(
         builder: (ctx, ref, _) {
           final state = ref.watch(v7StateProvider);
+          final compact = v7UsesPhoneLayout(MediaQuery.sizeOf(ctx).width);
           return Dialog(
-            alignment: insets == null ? Alignment.center : Alignment.topRight,
-            insetPadding: insets,
+            alignment: compact ? Alignment.center : Alignment.centerRight,
+            insetPadding: const EdgeInsets.all(16),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(V7Radius.xl),
             ),
@@ -298,18 +243,17 @@ class _V7ShellState extends ConsumerState<V7Shell> {
           );
         },
       ),
-    );
+      );
+    } finally {
+      if (mounted) setState(() => _notificationsOpen = false);
+    }
   }
 
   void _openAccountMenu(BuildContext context) {
     final state = ref.read(v7StateProvider);
-    final insets = _utilityInsets(context, _accountAnchor);
     showDialog<void>(
       context: context,
-      barrierColor: insets == null ? null : Colors.transparent,
       builder: (ctx) => Dialog(
-        alignment: insets == null ? Alignment.center : Alignment.topRight,
-        insetPadding: insets,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(V7Radius.xl),
         ),
@@ -355,6 +299,14 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                     ],
                   ),
                   const Divider(height: 20),
+                  ListTile(
+                    leading: const _NavigationIcon(asset: 'search'),
+                    title: const Text('Tìm kiếm'),
+                    onTap: () {
+                      Navigator.of(ctx).pop();
+                      _openQuickSearchPopover(context);
+                    },
+                  ),
                   if (!state.isGuest)
                     ListTile(
                       dense: true,
@@ -632,7 +584,7 @@ class _V7ShellState extends ConsumerState<V7Shell> {
           );
         },
       ),
-    );
+    ).whenComplete(ctrl.dispose);
   }
 
   @override
@@ -706,15 +658,34 @@ class _V7ShellState extends ConsumerState<V7Shell> {
       ],
     );
 
+    final uri = Uri.parse(widget.location);
+    final activeTab = _activeTab(uri);
+    final focusLayout = activeTab == 5 ||
+        uri.path.endsWith('/planner') ||
+        uri.path.endsWith('/expenses') ||
+        uri.queryParameters['tab'] == 'expenses';
+    final collapsed = _sidebarCollapsed ||
+        _notificationsOpen ||
+        focusLayout ||
+        width < TripMateTokens.sidebarExpandedBreakpoint;
+    final mobileNav = phone && !immersive;
+    final safeBottom = MediaQuery.paddingOf(context).bottom;
+
     return Scaffold(
       backgroundColor: c.canvas,
-      body: Column(
+      body: Row(
         children: [
-          if (!immersive)
-            if (phone)
-              _buildMobileTopBar(context, state)
-            else
-              behindPost(_desktopTopNav),
+          if (!phone)
+            SizedBox(
+              key: const ValueKey('tripmate-desktop-navigation'),
+              height: double.infinity,
+              child: behindPost(_buildSidebar(context, state, collapsed, activeTab)),
+            ),
+          Expanded(
+            key: const ValueKey('tripmate-route-content'),
+            child: Column(
+              children: [
+                if (mobileNav) _buildMobileTopBar(context, state),
           if (state.simulateOffline || state.simulateMutationError)
             behindPost(Container(
               width: double.infinity,
@@ -758,257 +729,200 @@ class _V7ShellState extends ConsumerState<V7Shell> {
                 ],
               ),
             )),
-          Expanded(
-            key: const ValueKey('tripmate-route-content'),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: BoxConstraints(
-                  maxWidth: phone ? v7PhoneContentWidth : double.infinity,
-                ),
-                child: SizedBox.expand(
-                  child: ClipRect(
-                    child: PageStorage(bucket: _pageStorage, child: widget.child),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      bottomNavigationBar: phone && !immersive
-          ? _buildMobileBottomNav(context, state)
-          : null,
-    );
-  }
 
-  /// Desktop Top Navigation strictly matching 00-today-approved-direction.png:
-  /// Logo | Today | Explore | Trips | Community | Saved | Search | + | Inbox | Bell | Avatar
-  Widget _buildDesktopTopNav(
-      BuildContext context, V7AppState state, double width, int activeIdx) {
-    final c = context.v7;
-    final compactSearch = width < 1180;
-    final isVi = state.isVietnamese;
-
-    final tabs = [
-      (Icons.home_outlined, Icons.home_rounded, v7T(isVi, 'Today', 'Today'), '/today'),
-      (Icons.explore_outlined, Icons.explore_rounded, v7T(isVi, 'Explore', 'Explore'), '/explore'),
-      (Icons.luggage_outlined, Icons.luggage_rounded, v7T(isVi, 'Trips', 'Trips'), '/trips'),
-      (Icons.people_outline_rounded, Icons.people_rounded, v7T(isVi, 'Community', 'Community'), '/community'),
-      (Icons.bookmark_border_rounded, Icons.bookmark_rounded, v7T(isVi, 'Saved', 'Saved'), '/saved'),
-    ];
-
-    return Container(
-      height: 66,
-      decoration: BoxDecoration(
-        color: c.surface,
-        border: Border(bottom: BorderSide(color: c.border)),
-      ),
-      alignment: Alignment.center,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: V7Space.maxContentWidth),
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: width < 1180 ? 14 : 24),
-          child: Row(
-            children: [
-              InkWell(
-                onTap: () => context.go('/today'),
-                borderRadius: BorderRadius.circular(10),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-                  child: V7BrandMark(compact: width < 1120),
-                ),
-              ),
-              SizedBox(width: width < 1180 ? 10 : 20),
-              // Primary horizontal navigation tabs
-              Flexible(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
+                Expanded(
+                  key: const ValueKey('tripmate-route-stack'),
+                  child: Stack(
                     children: [
-                      for (var i = 0; i < tabs.length; i++)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 4),
-                          child: _TopNavPill(
-                            icon: activeIdx == i ? tabs[i].$2 : tabs[i].$1,
-                            label: tabs[i].$3,
-                            active: activeIdx == i,
-                            onTap: () => context.go(tabs[i].$4),
+                      Positioned.fill(
+                        bottom: mobileNav ? 96 + safeBottom : 0,
+                        child: Center(
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxWidth: phone ? v7PhoneContentWidth : double.infinity,
+                            ),
+                            child: SizedBox.expand(
+                              child: ClipRect(
+                                child: PageStorage(
+                                  bucket: _pageStorage,
+                                  child: widget.child,
+                                ),
+                              ),
+                            ),
                           ),
+                        ),
+                      ),
+                      if (mobileNav)
+                        Positioned(
+                          left: 8,
+                          right: 8,
+                          bottom: 12 + safeBottom,
+                          child: _buildMobileBottomNav(context, activeTab),
                         ),
                     ],
                   ),
                 ),
-              ),
-              const SizedBox(width: 12),
-              // Reserve search space so the tab row can use all remaining width.
-              SizedBox(
-                width: compactSearch ? 180 : 250,
-                height: 40,
-                child: InkWell(
-                  onTap: () => _openQuickSearchPopover(context),
-                  borderRadius: BorderRadius.circular(V7Radius.pill),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    decoration: BoxDecoration(
-                      color: c.surfaceSubtle,
-                      borderRadius: BorderRadius.circular(V7Radius.pill),
-                      border: Border.all(color: c.border),
-                    ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static const _tabs = [
+    ('Cộng đồng', 'community', '/community'),
+    ('Hôm nay', 'home', '/today'),
+    ('Khám phá', 'explore', '/explore'),
+    ('Chuyến đi', 'journey', '/trips'),
+    ('Đã lưu', 'bookmark', '/saved'),
+  ];
+
+  Widget _buildSidebar(
+    BuildContext context,
+    V7AppState state,
+    bool collapsed,
+    int activeTab,
+  ) {
+    final c = context.v7;
+    final compactContext = activeTab == 5 ||
+        Uri.parse(widget.location).path.endsWith('/planner') ||
+        Uri.parse(widget.location).path.endsWith('/expenses') ||
+        Uri.parse(widget.location).queryParameters['tab'] == 'expenses' ||
+        _notificationsOpen ||
+        MediaQuery.sizeOf(context).width < TripMateTokens.sidebarExpandedBreakpoint;
+    return AnimatedContainer(
+      key: const ValueKey('tripmate-sidebar'),
+      duration: V7Motion.overlay(context),
+      curve: V7Motion.standard,
+      width: collapsed
+          ? TripMateTokens.sidebarCollapsedWidth
+          : TripMateTokens.sidebarExpandedWidth,
+      decoration: BoxDecoration(
+        color: c.sidebar,
+        border: Border(right: BorderSide(color: c.border)),
+      ),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final compact = constraints.maxWidth < 208;
+          Widget item(int index, String label, Widget icon, VoidCallback onTap, {int badge = 0}) {
+            return _SidebarItem(
+              label: label,
+              icon: icon,
+              compact: compact,
+              selected: index == activeTab,
+              badge: badge,
+              onTap: onTap,
+            );
+          }
+
+          return SafeArea(
+            right: false,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+              children: [
+                if (!compact)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
                     child: Row(
                       children: [
-                        Icon(Icons.search_rounded,
-                            size: 18, color: c.inkSecondary),
-                        const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
-                            v7T(isVi, 'Tìm địa điểm, chuyến đi, cẩm nang...',
-                                'Search places, trips, guides...'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style:
-                                TextStyle(fontSize: 13, color: c.inkMuted),
+                          child: TextButton(
+                            onPressed: () => context.go('/community'),
+                            child: const V7BrandMark(),
                           ),
+                        ),
+                        IconButton(
+                          tooltip: 'Thu gọn điều hướng',
+                          onPressed: () => setState(() => _sidebarCollapsed = true),
+                          icon: const Icon(Icons.menu_open_rounded),
                         ),
                       ],
                     ),
+                  )
+                else ...[
+                  IconButton(
+                    tooltip: 'TripMate',
+                    onPressed: () => context.go('/community'),
+                    icon: const V7BrandMark(compact: true),
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              // Create (+) button
-              Tooltip(
-                key: _createAnchor,
-                message: 'Tạo mới',
-                child: InkWell(
-                  onTap: () => _openCreateMenu(context),
-                  borderRadius: BorderRadius.circular(999),
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: c.accent,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.add_rounded,
-                        color: Colors.white, size: 22),
+                  IconButton(
+                    tooltip: 'Mở rộng điều hướng',
+                    onPressed: compactContext
+                        ? null
+                        : () => setState(() => _sidebarCollapsed = false),
+                    icon: const Icon(Icons.menu_rounded),
                   ),
-                ),
-              ),
-              const SizedBox(width: 4),
-              // Inbox utility icon
-              _BadgeIconButton(
-                tooltip: 'Tin nhắn (Inbox)',
-                icon: Icons.chat_bubble_outline_rounded,
-                badgeCount: state.unreadInboxCount,
-                onTap: () => context.go('/inbox'),
-              ),
-              // Notifications bell
-              _BadgeIconButton(
-                key: _notificationsAnchor,
-                tooltip: 'Thông báo',
-                icon: Icons.notifications_none_rounded,
-                badgeCount: state.unreadNotificationsCount,
-                onTap: () => _openNotificationsDialog(context),
-              ),
-              const SizedBox(width: 6),
-              // Account Avatar
-              Tooltip(
-                key: _accountAnchor,
-                message: state.currentUser != null
-                    ? '${state.currentUser!.displayName} (@${state.currentUser!.handle})'
-                    : 'Khách (Guest)',
-                child: InkWell(
-                  onTap: () => _openAccountMenu(context),
-                  borderRadius: BorderRadius.circular(999),
-                  child: Semantics(
-                    label: 'Tài khoản @${state.currentUser?.handle ?? 'guest'}',
-                    button: true,
-                    excludeSemantics: true,
-                    child: V7Avatar.user(
-                      state.currentUser,
-                      fallbackInitial: 'G',
-                      size: 36,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
+                  const SizedBox(height: 8),
+                ],
+                for (final (index, (label, asset, route)) in _tabs.indexed)
+                  item(index, label, _NavigationIcon(asset: asset, selected: index == activeTab),
+                      () => context.go(route)),
+                item(5, 'Tin nhắn', const _NavigationIcon(asset: 'message'),
+                    () => context.go('/inbox'), badge: state.unreadInboxCount),
+                item(6, 'Thông báo', const Icon(Icons.notifications_none_rounded, size: 22),
+                    () => _openNotificationsDialog(context), badge: state.unreadNotificationsCount),
+                item(7, 'Tạo', const _NavigationIcon(asset: 'compose'),
+                    () => _openCreateMenu(context)),
+                item(8, 'Hồ sơ', const Icon(Icons.account_circle_outlined, size: 22),
+                    () => context.go('/profile/me')),
+                item(9, 'Xem thêm', const Icon(Icons.more_horiz_rounded, size: 22),
+                    () => _openAccountMenu(context)),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
 
   Widget _buildMobileTopBar(BuildContext context, V7AppState state) {
     final c = context.v7;
-    final isFeed = widget.location.startsWith('/community');
-    final compactBrand = MediaQuery.textScalerOf(context).scale(19) > 28;
-    return SafeArea(
-      bottom: false,
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: c.surface,
-          border: Border(bottom: BorderSide(color: c.border)),
-        ),
+    return ColoredBox(
+      color: c.sidebar,
+      child: SafeArea(
+        bottom: false,
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: v7PhoneContentWidth),
-            child: SizedBox(
-              height: 56,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: 'Tài khoản @${state.currentUser?.handle ?? 'guest'}',
-                      onPressed: () => _openAccountMenu(context),
-                      icon: V7Avatar.user(state.currentUser, fallbackInitial: 'G', size: 30),
-                    ),
-                    Expanded(
-                      child: Align(
-                        alignment: Alignment.centerLeft,
-                        child: isFeed && !compactBrand
-                            ? Text('TripMate',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                  color: c.accentInk,
-                                  fontWeight: FontWeight.w800,
-                                ))
-                            : IconButton(
-                                tooltip: 'Today',
-                                onPressed: () => context.go('/today'),
-                                icon: const V7BrandMark(compact: true),
-                              ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => context.go('/community'),
+                        child: V7BrandMark(
+                          compact: MediaQuery.textScalerOf(context).scale(19) > 28,
+                        ),
                       ),
                     ),
-                    if (!isFeed)
-                      IconButton(
-                        tooltip: 'Tìm kiếm',
-                        visualDensity: VisualDensity.compact,
-                        icon: const Icon(Icons.search_rounded),
-                        onPressed: () => _openQuickSearchPopover(context),
-                      ),
-                    IconButton(
-                      tooltip: 'Tạo mới',
-                      icon: Icon(Icons.add_box_rounded, color: c.accent),
-                      onPressed: () => _openCreateMenu(context),
-                    ),
-                    _BadgeIconButton(
-                      tooltip: 'Thông báo',
-                      icon: Icons.notifications_none_rounded,
-                      badgeCount: state.unreadNotificationsCount,
-                      onTap: () => _openNotificationsDialog(context),
-                    ),
-                    _BadgeIconButton(
-                      tooltip: 'Tin nhắn',
-                      icon: Icons.send_outlined,
-                      badgeCount: state.unreadInboxCount,
-                      onTap: () => context.go('/inbox'),
-                    ),
-                  ],
-                ),
+                  ),
+                  IconButton(
+                    tooltip: 'Tạo mới',
+                    icon: const _NavigationIcon(asset: 'compose'),
+                    onPressed: () => _openCreateMenu(context),
+                  ),
+                  _BadgeIconButton(
+                    tooltip: 'Tin nhắn',
+                    icon: const _NavigationIcon(asset: 'message'),
+                    badgeCount: state.unreadInboxCount,
+                    onTap: () => context.go('/inbox'),
+                  ),
+                  _BadgeIconButton(
+                    tooltip: 'Thông báo',
+                    icon: const Icon(Icons.notifications_none_rounded, size: 22),
+                    badgeCount: state.unreadNotificationsCount,
+                    onTap: () => _openNotificationsDialog(context),
+                  ),
+                  IconButton(
+                    tooltip: 'Tài khoản @${state.currentUser?.handle ?? 'guest'}',
+                    onPressed: () => _openAccountMenu(context),
+                    icon: V7Avatar.user(state.currentUser, fallbackInitial: 'G', size: 28),
+                  ),
+                ],
               ),
             ),
           ),
@@ -1017,69 +931,56 @@ class _V7ShellState extends ConsumerState<V7Shell> {
     );
   }
 
-  /// Mobile Bottom Navigation in exact V7 spec order:
-  /// Community · Explore · Trips · Saved · Profile (Saved is NEVER replaced by +)
-  Widget _buildMobileBottomNav(BuildContext context, V7AppState state) {
+  Widget _buildMobileBottomNav(BuildContext context, int activeTab) {
     final c = context.v7;
-    final idx = _mobileTabIndex(widget.location);
-    return ColoredBox(
-      color: c.surface,
-      child: Align(
-        heightFactor: 1,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: v7PhoneContentWidth),
-          child: NavigationBar(
-      selectedIndex: idx,
-      backgroundColor: c.surface,
-      indicatorColor: c.accentSoft,
-      height: 64 + (MediaQuery.textScalerOf(context).scale(16) - 16).clamp(0, 36) * 2,
-      onDestinationSelected: (i) {
-        switch (i) {
-          case 0:
-            context.go('/community');
-            break;
-          case 1:
-            context.go('/explore');
-            break;
-          case 2:
-            context.go('/trips');
-            break;
-          case 3:
-            context.go('/saved');
-            break;
-          case 4:
-            final handle = state.currentUser?.handle ?? 'phuc';
-            context.go('/profile/$handle');
-            break;
-        }
-      },
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.home_outlined),
-          selectedIcon: Icon(Icons.home_rounded),
-          label: 'Cộng đồng',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.explore_outlined),
-          selectedIcon: Icon(Icons.explore_rounded),
-          label: 'Khám phá',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.luggage_outlined),
-          selectedIcon: Icon(Icons.luggage_rounded),
-          label: 'Chuyến đi',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.bookmark_border_rounded),
-          selectedIcon: Icon(Icons.bookmark_rounded),
-          label: 'Đã lưu',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded),
-          selectedIcon: Icon(Icons.person_rounded),
-          label: 'Hồ sơ',
-        ),
-      ],
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: _NavigationGlass(
+          blur: true,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                for (final (index, (label, asset, route)) in _tabs.indexed)
+                  Expanded(
+                    child: Semantics(
+                      selected: index == activeTab,
+                      button: true,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(30),
+                          onTap: () => context.go(route),
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(minHeight: 44),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  _NavigationIcon(asset: asset, selected: index == activeTab),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    label,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      height: 1.05,
+                                      fontWeight: index == activeTab ? FontWeight.w700 : FontWeight.w500,
+                                      color: index == activeTab ? c.accentInk : c.inkPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),
@@ -1087,50 +988,129 @@ class _V7ShellState extends ConsumerState<V7Shell> {
   }
 }
 
-class _TopNavPill extends StatelessWidget {
-  const _TopNavPill({
-    required this.icon,
+class _NavigationGlass extends StatelessWidget {
+  const _NavigationGlass({required this.child, this.blur = false});
+
+  final Widget child;
+  final bool blur;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.v7;
+    final effects = !MediaQuery.disableAnimationsOf(context) &&
+        !MediaQuery.highContrastOf(context);
+    final radius = BorderRadius.circular(V7Radius.pill);
+    final surface = DecoratedBox(
+      decoration: BoxDecoration(
+        color: effects ? c.glassFill : c.glassFillStrong,
+        borderRadius: radius,
+        border: Border.all(color: c.glassSpecularRim),
+      ),
+      child: child,
+    );
+    if (!blur || !effects) return surface;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        border: Border.all(color: c.border),
+        boxShadow: c.cardShadow,
+      ),
+      child: ClipRRect(
+        borderRadius: radius,
+        child: BackdropFilter(
+          filter: ui.ImageFilter.blur(
+            sigmaX: TripMateTokens.glassBlurSigma,
+            sigmaY: TripMateTokens.glassBlurSigma,
+          ),
+          child: surface,
+        ),
+      ),
+    );
+  }
+}
+
+class _NavigationIcon extends StatelessWidget {
+  const _NavigationIcon({required this.asset, this.selected = false});
+
+  final String asset;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final path = selected ? 'selected/$asset' : asset;
+    final c = context.v7;
+    return SvgPicture.asset(
+      'assets/afterglow/icons/$path.svg',
+      width: 22,
+      height: 22,
+      excludeFromSemantics: true,
+      colorFilter: ColorFilter.mode(
+        selected ? c.accentInk : c.inkSecondary,
+        BlendMode.srcIn,
+      ),
+    );
+  }
+}
+
+class _SidebarItem extends StatelessWidget {
+  const _SidebarItem({
     required this.label,
-    required this.active,
+    required this.icon,
+    required this.compact,
+    required this.selected,
+    required this.badge,
     required this.onTap,
   });
 
-  final IconData icon;
   final String label;
-  final bool active;
+  final Widget icon;
+  final bool compact;
+  final bool selected;
+  final int badge;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final c = context.v7;
-    return Material(
-      color: active ? c.accentSoft : Colors.transparent,
+    final foreground = selected ? c.accentInk : c.inkPrimary;
+    final tile = Material(
+      color: selected ? c.accentSoft : Colors.transparent,
       borderRadius: BorderRadius.circular(V7Radius.pill),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(V7Radius.pill),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                icon,
-                size: 18,
-                color: active ? c.accentInk : c.inkSecondary,
-              ),
-              const SizedBox(width: 6),
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: active ? c.accentInk : c.inkPrimary,
-                ),
-              ),
-            ],
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            child: Row(
+              mainAxisAlignment: compact ? MainAxisAlignment.center : MainAxisAlignment.start,
+              children: [
+                if (badge > 0)
+                  Badge(backgroundColor: c.accent, child: icon)
+                else
+                  icon,
+                if (!compact) ...[
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(label, style: TextStyle(color: foreground, fontWeight:
+                        selected ? FontWeight.w700 : FontWeight.w500)),
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
+      ),
+    );
+    return Tooltip(
+      message: badge > 0 ? '$label ($badge)' : label,
+      waitDuration: const Duration(milliseconds: 200),
+      excludeFromSemantics: true,
+      child: Semantics(
+        label: badge > 0 ? '$label ($badge)' : label,
+        selected: selected,
+        child: selected ? _NavigationGlass(child: tile) : tile,
       ),
     );
   }
@@ -1138,7 +1118,6 @@ class _TopNavPill extends StatelessWidget {
 
 class _BadgeIconButton extends StatelessWidget {
   const _BadgeIconButton({
-    super.key,
     required this.tooltip,
     required this.icon,
     required this.badgeCount,
@@ -1146,7 +1125,7 @@ class _BadgeIconButton extends StatelessWidget {
   });
 
   final String tooltip;
-  final IconData icon;
+  final Widget icon;
   final int badgeCount;
   final VoidCallback onTap;
 
@@ -1158,9 +1137,8 @@ class _BadgeIconButton extends StatelessWidget {
         children: [
           IconButton(
             tooltip: tooltip,
-            visualDensity: VisualDensity.compact,
             onPressed: onTap,
-            icon: Icon(icon, color: c.inkPrimary, size: 22),
+            icon: icon,
           ),
           if (badgeCount > 0)
             Positioned(
@@ -1174,8 +1152,8 @@ class _BadgeIconButton extends StatelessWidget {
                 ),
                 child: Text(
                   badgeCount > 9 ? '9+' : '$badgeCount',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: c.onAccent,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
                   ),

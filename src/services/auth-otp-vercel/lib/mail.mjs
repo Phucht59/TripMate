@@ -7,7 +7,7 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-const defaultSender = 'TripMate Security <security@heytripmate.me>';
+const defaultSender = 'tripmate <auth@heytripmate.me>';
 
 export function buildOtpEmail({code, purpose, locale = 'vi', expiresMinutes = 10}) {
   const isVi = locale !== 'en';

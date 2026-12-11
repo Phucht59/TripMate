@@ -96,7 +96,7 @@ class _V7AuthScreenState extends ConsumerState<V7AuthScreen> {
                         ref
                             .read(v7StateProvider.notifier)
                             .switchAccount('u_phuc');
-                        context.go('/today');
+                        context.go('/community');
                       },
                       child: Text(
                           _mode == 'signin' ? 'Đăng nhập (@phuc)' : 'Đăng ký'),
@@ -151,7 +151,7 @@ class _V7AuthScreenState extends ConsumerState<V7AuthScreen> {
                   ),
                   const SizedBox(height: 16),
                   FilledButton(
-                    onPressed: () => context.go('/today'),
+                    onPressed: () => context.go('/community'),
                     child: const Text('Hoàn tất & vào TripMate'),
                   ),
                 ],
@@ -161,7 +161,7 @@ class _V7AuthScreenState extends ConsumerState<V7AuthScreen> {
                   child: OutlinedButton(
                     onPressed: () {
                       ref.read(v7StateProvider.notifier).switchAccount(null);
-                      context.go('/today');
+                      context.go('/community');
                     },
                     child: Text('Tiếp tục với chế độ Khách (Guest)',
                         style: TextStyle(color: c.inkSecondary)),

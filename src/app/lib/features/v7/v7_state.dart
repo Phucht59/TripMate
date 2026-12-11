@@ -117,7 +117,7 @@ class V7AppState {
     required this.drafts,
     this.pendingAccountDeletionIds = const {},
     this.blockedByUserIds = const {},
-    this.themeMode = ThemeMode.light,
+    this.themeMode = ThemeMode.dark,
     this.isVietnamese = true,
     this.reducedMotion = false,
     this.simulateOffline = false,

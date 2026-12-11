@@ -1,11 +1,14 @@
 ﻿import 'package:material_ui/material_ui.dart';
 
 /// TripMate V7 Design System Tokens
-/// 70% Apple Travel aesthetic + 30% Social First interaction ergonomics.
-/// Verified against WCAG 2.2 AA contrast thresholds in Light and Dark modes.
+/// Obsidian Dark and Porcelain Light surface, text and navigation colors.
 @immutable
-class V7Colors extends ThemeExtension<V7Colors> {
-  const V7Colors({
+class TripMateTokens extends ThemeExtension<TripMateTokens> {
+  const TripMateTokens({
+    required this.sidebar,
+    required this.glassFill,
+    required this.glassFillStrong,
+    required this.glassSpecularRim,
     required this.canvas,
     required this.surface,
     required this.surfaceSubtle,
@@ -29,6 +32,15 @@ class V7Colors extends ThemeExtension<V7Colors> {
     required this.isDark,
   });
 
+  static const double sidebarExpandedWidth = 240;
+  static const double sidebarCollapsedWidth = 72;
+  static const double sidebarExpandedBreakpoint = 1280;
+  static const double glassBlurSigma = 14;
+
+  final Color sidebar;
+  final Color glassFill;
+  final Color glassFillStrong;
+  final Color glassSpecularRim;
   final Color canvas;
   final Color surface;
   final Color surfaceSubtle;
@@ -51,19 +63,26 @@ class V7Colors extends ThemeExtension<V7Colors> {
   final Color heroScrimEnd;
   final bool isDark;
 
-  static const V7Colors light = V7Colors(
-    canvas: Color(0xFFFAF8F6),
+  // Keep the coral accent on controls while giving their labels AA contrast.
+  Color get onAccent => const Color(0xFF0B0C10);
+
+  static const TripMateTokens light = TripMateTokens(
+    sidebar: Color(0xCCFFFFFF),
+    glassFill: Color(0xC7FFFFFF),
+    glassFillStrong: Color(0xF0FFFFFF),
+    glassSpecularRim: Color(0xD9FFFFFF),
+    canvas: Color(0xFFF5F6F8),
     surface: Color(0xFFFFFFFF),
-    surfaceSubtle: Color(0xFFF4F0EC),
-    surfaceElevated: Color(0xFFFFFFFF),
-    border: Color(0xFFEAE4DD),
-    accent: Color(0xFFC4452B),
-    accentHover: Color(0xFFA83720),
-    accentSoft: Color(0xFFFBEAE5),
-    accentInk: Color(0xFFA3341E),
-    inkPrimary: Color(0xFF181615),
-    inkSecondary: Color(0xFF635B54),
-    inkMuted: Color(0xFF877F78),
+    surfaceSubtle: Color(0xFFEEF0F4),
+    surfaceElevated: Color(0xFFEEF0F4),
+    border: Color(0xFFE3E5E8),
+    accent: Color(0xFFE0563E),
+    accentHover: Color(0xFFBD412F),
+    accentSoft: Color(0xFFFBE8E5),
+    accentInk: Color(0xFF9D3423),
+    inkPrimary: Color(0xFF111318),
+    inkSecondary: Color(0xFF5E6573),
+    inkMuted: Color(0xFF646C79),
     success: Color(0xFF1F7A4D),
     successSoft: Color(0xFFE7F5EE),
     warning: Color(0xFFB25E09),
@@ -75,24 +94,28 @@ class V7Colors extends ThemeExtension<V7Colors> {
     isDark: false,
   );
 
-  static const V7Colors dark = V7Colors(
-    canvas: Color(0xFF121214),
-    surface: Color(0xFF1B1B1F),
-    surfaceSubtle: Color(0xFF25252B),
-    surfaceElevated: Color(0xFF222228),
-    border: Color(0xFF2E2E36),
-    accent: Color(0xFFE06348),
-    accentHover: Color(0xFFEB755C),
-    accentSoft: Color(0xFF3A211C),
-    accentInk: Color(0xFFFF967E),
-    inkPrimary: Color(0xFFF5F3F0),
-    inkSecondary: Color(0xFFA9A29B),
-    inkMuted: Color(0xFF7E7872),
-    success: Color(0xFF4CC38A),
+  static const TripMateTokens dark = TripMateTokens(
+    sidebar: Color(0xFF101218),
+    glassFill: Color(0xB81A1E29),
+    glassFillStrong: Color(0xE0161922),
+    glassSpecularRim: Color(0x24FFFFFF),
+    canvas: Color(0xFF0B0C10),
+    surface: Color(0xFF141720),
+    surfaceSubtle: Color(0xFF1B1F2A),
+    surfaceElevated: Color(0xFF1B1F2A),
+    border: Color(0xFF272A32),
+    accent: Color(0xFFF47763),
+    accentHover: Color(0xFFFF8773),
+    accentSoft: Color(0xFF392628),
+    accentInk: Color(0xFFF47763),
+    inkPrimary: Color(0xFFF5F6F8),
+    inkSecondary: Color(0xFFA2AAB8),
+    inkMuted: Color(0xFF969FAE),
+    success: Color(0xFF34C77B),
     successSoft: Color(0xFF193528),
-    warning: Color(0xFFF0A04B),
+    warning: Color(0xFFF5A623),
     warningSoft: Color(0xFF3A2916),
-    danger: Color(0xFFF06464),
+    danger: Color(0xFFF05A5A),
     dangerSoft: Color(0xFF3B1B1B),
     heroScrimStart: Color(0xDD0E0D0C),
     heroScrimEnd: Color(0x330E0D0C),
@@ -126,7 +149,11 @@ class V7Colors extends ThemeExtension<V7Colors> {
         ];
 
   @override
-  V7Colors copyWith({
+  TripMateTokens copyWith({
+    Color? sidebar,
+    Color? glassFill,
+    Color? glassFillStrong,
+    Color? glassSpecularRim,
     Color? canvas,
     Color? surface,
     Color? surfaceSubtle,
@@ -149,7 +176,11 @@ class V7Colors extends ThemeExtension<V7Colors> {
     Color? heroScrimEnd,
     bool? isDark,
   }) {
-    return V7Colors(
+    return TripMateTokens(
+      sidebar: sidebar ?? this.sidebar,
+      glassFill: glassFill ?? this.glassFill,
+      glassFillStrong: glassFillStrong ?? this.glassFillStrong,
+      glassSpecularRim: glassSpecularRim ?? this.glassSpecularRim,
       canvas: canvas ?? this.canvas,
       surface: surface ?? this.surface,
       surfaceSubtle: surfaceSubtle ?? this.surfaceSubtle,
@@ -175,9 +206,13 @@ class V7Colors extends ThemeExtension<V7Colors> {
   }
 
   @override
-  V7Colors lerp(ThemeExtension<V7Colors>? other, double t) {
-    if (other is! V7Colors) return this;
-    return V7Colors(
+  TripMateTokens lerp(ThemeExtension<TripMateTokens>? other, double t) {
+    if (other is! TripMateTokens) return this;
+    return TripMateTokens(
+      sidebar: Color.lerp(sidebar, other.sidebar, t)!,
+      glassFill: Color.lerp(glassFill, other.glassFill, t)!,
+      glassFillStrong: Color.lerp(glassFillStrong, other.glassFillStrong, t)!,
+      glassSpecularRim: Color.lerp(glassSpecularRim, other.glassSpecularRim, t)!,
       canvas: Color.lerp(canvas, other.canvas, t)!,
       surface: Color.lerp(surface, other.surface, t)!,
       surfaceSubtle: Color.lerp(surfaceSubtle, other.surfaceSubtle, t)!,
@@ -204,7 +239,7 @@ class V7Colors extends ThemeExtension<V7Colors> {
 }
 
 extension V7ThemeContext on BuildContext {
-  V7Colors get v7 => Theme.of(this).extension<V7Colors>() ?? V7Colors.light;
+  TripMateTokens get v7 => Theme.of(this).extension<TripMateTokens>() ?? TripMateTokens.light;
 }
 
 class V7Space {
@@ -228,7 +263,7 @@ class V7Radius {
 }
 
 class V7Motion {
-  static const Curve standard = Curves.easeOutCubic;
+  static const Curve standard = Cubic(0.22, 1, 0.36, 1);
   static Duration micro(BuildContext context, {bool reduced = false}) {
     if (reduced || MediaQuery.disableAnimationsOf(context)) {
       return Duration.zero;
@@ -252,18 +287,18 @@ bool v7UsesPhoneLayout(double width) => width < v7DesktopBreakpoint;
 class V7Theme {
   static const _localFontFallback = ['Noto Emoji', 'Noto Sans Symbols 2'];
 
-  static ThemeData build(V7Colors c) {
+  static ThemeData build(TripMateTokens c) {
     final brightness = c.isDark ? Brightness.dark : Brightness.light;
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
-      fontFamily: 'AfterglowSans',
+      fontFamily: 'CoastalInter',
       fontFamilyFallback: _localFontFallback,
       scaffoldBackgroundColor: c.canvas,
       colorScheme: ColorScheme(
         brightness: brightness,
         primary: c.accent,
-        onPrimary: Colors.white,
+        onPrimary: c.onAccent,
         secondary: c.accentSoft,
         onSecondary: c.accentInk,
         error: c.danger,
@@ -278,7 +313,7 @@ class V7Theme {
     return base.copyWith(
       textTheme: base.textTheme.copyWith(
         displaySmall: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 34,
           height: 1.18,
           fontWeight: FontWeight.w700,
@@ -286,7 +321,7 @@ class V7Theme {
           color: c.inkPrimary,
         ),
         headlineMedium: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 26,
           height: 1.24,
           fontWeight: FontWeight.w700,
@@ -294,7 +329,7 @@ class V7Theme {
           color: c.inkPrimary,
         ),
         titleLarge: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 20,
           height: 1.3,
           fontWeight: FontWeight.w700,
@@ -302,35 +337,35 @@ class V7Theme {
           color: c.inkPrimary,
         ),
         titleMedium: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 16,
           height: 1.35,
           fontWeight: FontWeight.w600,
           color: c.inkPrimary,
         ),
         bodyLarge: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 15,
           height: 1.5,
           fontWeight: FontWeight.w400,
           color: c.inkPrimary,
         ),
         bodyMedium: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 14,
           height: 1.45,
           fontWeight: FontWeight.w400,
           color: c.inkSecondary,
         ),
         labelLarge: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 13.5,
           height: 1.3,
           fontWeight: FontWeight.w600,
           color: c.inkPrimary,
         ),
         labelSmall: TextStyle(
-          fontFamily: 'AfterglowSans',
+          fontFamily: 'CoastalInter',
           fontSize: 12,
           height: 1.3,
           fontWeight: FontWeight.w500,
@@ -358,14 +393,14 @@ class V7Theme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: c.accent,
-          foregroundColor: Colors.white,
+          foregroundColor: c.onAccent,
           minimumSize: const Size(44, 42),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(V7Radius.pill),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'AfterglowSans',
+            fontFamily: 'CoastalInter',
             fontFamilyFallback: _localFontFallback,
             fontSize: 14,
             fontWeight: FontWeight.w600,
@@ -382,7 +417,7 @@ class V7Theme {
             borderRadius: BorderRadius.circular(V7Radius.pill),
           ),
           textStyle: const TextStyle(
-            fontFamily: 'AfterglowSans',
+            fontFamily: 'CoastalInter',
             fontFamilyFallback: _localFontFallback,
             fontSize: 14,
             fontWeight: FontWeight.w600,

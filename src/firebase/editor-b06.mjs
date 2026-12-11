@@ -12,6 +12,10 @@ const projectId = 'demo-tripmate-foundation';
 const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
 const idPattern = /^[A-Za-z0-9]{20}$/;
 const placePattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
+const editorCommands = new Set([
+  'add-day', 'remove-day', 'schedule-range', 'schedule', 'add-item',
+  'edit-item', 'remove-item', 'move-item', 'set-progress',
+]);
 const demoProject = value => typeof value === 'string' && /^demo-[a-z0-9-]+$/.test(value);
 const loopbackEmulator = value => {
   const match = /^127\.0\.0\.1:(\d+)$/.exec(value ?? '');
@@ -63,13 +67,22 @@ export async function processEdit(db, editRef) {
       tripId: body.tripId, base: body.base, digest: body.digest, issuedAt: body.issuedAt,
       status, code,
     });
+    let currentRevision;
     try {
       checkEnvelope(body, now);
       const member = await tx.get(doc(db, 'members', uid));
       const metaRef = doc(db, 'tripMeta', body.tripId);
       const meta = (await tx.get(metaRef)).data();
       requireEdit(member.data()?.enabled === true && member.data()?.status !== 'disabling' &&
-        meta?.ownerId === uid && meta.state === 'OPEN', 'unavailable');
+        meta?.state === 'OPEN', 'unavailable');
+      if (meta.ownerId !== uid) {
+        const grant = (await tx.get(doc(db, 'tripRoleGrants', body.tripId, 'members', uid))).data();
+        requireEdit(grant?.role === 'EDITOR' && grant.state === 'ACTIVE' &&
+          grant.plannerWrite === true && (grant.expiresAt === null ||
+            (typeof grant.expiresAt?.toMillis === 'function' && now < grant.expiresAt.toMillis())) &&
+          body.changes.every(command => editorCommands.has(command?.type)), 'unavailable');
+      }
+      currentRevision = meta.revision;
       const receipt = doc(db, 'users', uid, 'tripOperations', operationId);
       requireEdit(!(await tx.get(receipt)).exists(), 'changed-intent');
       requireEdit(meta.revision === body.base, 'conflict');
@@ -148,7 +161,10 @@ export async function processEdit(db, editRef) {
       return 'confirmed';
     } catch (error) {
       if (!(error instanceof EditRejected)) throw error;
-      tx.set(editRef, terminal('rejected', error.code));
+      tx.set(editRef, {
+        ...terminal('rejected', error.code),
+        ...(error.code === 'conflict' ? {currentRevision} : {}),
+      });
       return error.code;
     }
   }, {maxAttempts: 5});

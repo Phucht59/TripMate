@@ -516,6 +516,24 @@ service cloud.firestore {
     function visibleTrip(meta) {
       return meta.state in ['OPEN', 'CLOSED'] && isTripOwner(meta);
     }
+    function hasActiveTripRoleGrant(grant) {
+      return grant.state == 'ACTIVE' &&
+        (grant.expiresAt == null ||
+         (grant.expiresAt is timestamp && request.time < grant.expiresAt));
+    }
+    function tripRoleGrant(id) {
+      return get(/databases/$(database)/documents/tripRoleGrants/$(id)/members/$(request.auth.uid)).data;
+    }
+    function canReadSharedPlan(id, meta) {
+      let grant = tripRoleGrant(id);
+      return meta.state in ['OPEN', 'CLOSED'] && hasActiveTripRoleGrant(grant) &&
+        grant.role in ['EDITOR', 'COMPANION'];
+    }
+    function canSubmitPlanEdit(id, meta) {
+      let grant = tripRoleGrant(id);
+      return meta.state == 'OPEN' && (isTripOwner(meta) ||
+        (hasActiveTripRoleGrant(grant) && grant.role == 'EDITOR' && grant.plannerWrite == true));
+    }
     function operationIsFresh(issuedAt) {
       return issuedAt is timestamp && issuedAt >= request.time - duration.value(24, 'h') &&
         issuedAt <= request.time + duration.value(2, 'm');
@@ -615,7 +633,8 @@ service cloud.firestore {
          (appAuthority() && validRemoval(request.resource.data, id)));
     }
     match /tripPlans/{id} {
-      allow get: if member() && visibleTrip(get(metaPath(id)).data);
+      allow get: if member() && (visibleTrip(get(metaPath(id)).data) ||
+        (appAuthority() && canReadSharedPlan(id, get(metaPath(id)).data)));
       allow create: if member() && !exists(metaPath(id)) &&
         isTripOwner(getAfter(metaPath(id)).data) && getAfter(metaPath(id)).data.createdAt == request.time &&
         request.resource.data.keys().hasOnly(['schema', 'tripId', 'days']) &&
@@ -627,6 +646,17 @@ service cloud.firestore {
     // Private notes are an owner-only side of the fixture aggregate.
     match /tripPrivate/{id} {
       allow get: if appAuthority() && member() && visibleTrip(get(metaPath(id)).data);
+    }
+    // Only the authority writes grants and actor-owned private data.
+    match /tripRoleGrants/{id}/members/{uid} {
+      allow get: if appAuthority() && member() && request.auth.uid == uid &&
+        hasActiveTripRoleGrant(resource.data) &&
+        get(metaPath(id)).data.state in ['OPEN', 'CLOSED'];
+    }
+    match /tripMemberPrivate/{id}/members/{uid} {
+      allow get: if appAuthority() && member() && request.auth.uid == uid &&
+        resource.data.ownerUid == uid && (visibleTrip(get(metaPath(id)).data) ||
+          canReadSharedPlan(id, get(metaPath(id)).data));
     }
     // Compare in order, including legacy stops with identical maps.
     function unchangedOutside(before, after, index) {
@@ -763,8 +793,7 @@ service cloud.firestore {
       allow create: if appAuthority() && member() && request.auth.uid == uid && tripIdValid(op) && freshOperationId(uid,op) &&
         request.resource.data.keys().hasOnly(['status', 'tripId', 'base', 'issuedAt', 'digest', 'changes']) &&
         request.resource.data.status == 'pending' && tripIdValid(request.resource.data.tripId) &&
-        visibleTrip(get(metaPath(request.resource.data.tripId)).data) &&
-        get(metaPath(request.resource.data.tripId)).data.state == 'OPEN' &&
+        canSubmitPlanEdit(request.resource.data.tripId, get(metaPath(request.resource.data.tripId)).data) &&
         request.resource.data.base is int && request.resource.data.base > 0 &&
         request.resource.data.issuedAt is int &&
         request.resource.data.digest is string && request.resource.data.digest.matches('^[a-f0-9]{64}$') &&
@@ -914,7 +943,7 @@ service cloud.firestore {
     match /tripShareViews/{view} {
       allow get: if member() && tripIdValid(view) && effectiveViewer(view) &&
         currentShareProjection(view, resource.data);
-      allow update: if signedIn() && ownerRenameAdvancesView(view);
+      allow update: if member() && ownerRenameAdvancesView(view);
     }
     // A recipient may inspect only their own effective grant, including its
     // expiry. This is needed to bound a future offline authorization; it does

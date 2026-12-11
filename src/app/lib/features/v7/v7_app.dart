@@ -32,20 +32,20 @@ GoRoute _screen(
   );
 }
 
-GoRouter createV7Router({String initialLocation = '/today', bool live = false}) {
+GoRouter createV7Router({String initialLocation = '/community', bool live = false}) {
   return GoRouter(
     initialLocation: initialLocation,
-    overridePlatformDefaultLocation: live && initialLocation != '/today',
+    overridePlatformDefaultLocation: live && initialLocation != '/community',
     redirect: (_, state) {
       if (!live) return null;
       return switch (state.uri.path) {
-        '/auth' || '/ops' || '/gallery' || '/compose' => '/today',
+        '/auth' || '/ops' || '/gallery' || '/compose' => '/community',
         _ => null,
       };
     },
     routes: [
       // Legacy V6 route compatibility redirects
-      GoRoute(path: '/', redirect: (_, _) => '/today'),
+      GoRoute(path: '/', redirect: (_, _) => '/community'),
       GoRoute(path: '/home', redirect: (_, _) => '/today'),
       GoRoute(path: '/discover', redirect: (_, _) => '/explore'),
       GoRoute(path: '/feed', redirect: (_, _) => '/community'),
@@ -176,7 +176,7 @@ GoRouter createV7Router({String initialLocation = '/today', bool live = false}) 
 }
 
 class TripMateV7App extends ConsumerStatefulWidget {
-  const TripMateV7App({super.key, this.initialLocation = '/today'});
+  const TripMateV7App({super.key, this.initialLocation = '/community'});
 
   final String initialLocation;
 
@@ -229,8 +229,8 @@ class _TripMateV7AppState extends ConsumerState<TripMateV7App> {
       title: 'TripMate',
       debugShowCheckedModeBanner: false,
       themeMode: themeMode,
-      theme: V7Theme.build(V7Colors.light),
-      darkTheme: V7Theme.build(V7Colors.dark),
+      theme: V7Theme.build(TripMateTokens.light),
+      darkTheme: V7Theme.build(TripMateTokens.dark),
       routerConfig: _router,
       builder: (context, child) {
         final media = MediaQuery.of(context);
