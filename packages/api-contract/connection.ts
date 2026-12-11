@@ -9,7 +9,8 @@ export const invite = z.object({
   expiresAt: z.number().int(), state: z.enum(['pending', 'accepted']),
 });
 export const tripMember = z.object({ uid: entityId, name: z.string(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
-export const chatInput = z.object({ handle }).strict();
+export const chatInput = z.union([z.object({ handle }).strict(), z.object({ tripId: entityId }).strict()]);
+export const chatMemberChange = z.object({ enabled: z.boolean() }).strict();
 export const attachment = z.object({ type: z.enum(['place', 'guide', 'trip']), id: entityId }).strict();
 export const attachmentResolution = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false) }),
@@ -20,8 +21,13 @@ export const messageInput = z.object({
 }).strict().refine(item => Boolean(item.text || item.attachment));
 export const chatMessage = z.object({
   id: entityId, mine: z.boolean(), text: z.string(), createdAt: z.number().int(), attachment: attachmentResolution.nullable(),
+  sender: author.optional(),
 });
-export const chatThread = z.object({ id: entityId, participant: author, pending: z.boolean(), canAccept: z.boolean() });
+const chatState = z.object({ id: entityId, pending: z.boolean(), canAccept: z.boolean() });
+export const chatThread = z.discriminatedUnion('kind', [
+  chatState.extend({ kind: z.literal('direct'), participant: author }),
+  chatState.extend({ kind: z.literal('trip'), title: z.string(), members: z.array(author), canManage: z.boolean(), tripId: entityId.optional() }),
+]);
 export const notification = z.object({
   id: entityId, type: z.enum(['invite', 'guide', 'message']), read: z.boolean(), createdAt: z.number().int(),
   label: z.string(), href: z.string().nullable(),

@@ -165,11 +165,17 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(owner, '/v1/guides', { ...guide, operationId: key(), guideId, title: 'Bản V2' })).status).toBe(200);
     const snapshot = await (await call(reader, `/v1/trips/${copyId}`)).json();
     expect(snapshot.trip).toMatchObject({ title: 'Ngày quanh phố cổ', source: { version: 1, author: handle } });
-    const post = { operationId: key(), body: 'Bạn gợi ý gì ở Hội An?', kind: 'status', visibility: 'members', placeIds: ['hoi-an'], mediaIds: [], guideId: null };
+    const post = { operationId: key(), body: 'Bạn gợi ý gì ở Hội An?', kind: 'status', visibility: 'followers', placeIds: ['hoi-an'], mediaIds: [], guideId: null };
     const publishedPost = await call(owner, '/v1/community', post);
     expect(publishedPost.status, await publishedPost.clone().text()).toBe(200);
     const { id: postId } = await publishedPost.json();
     expect(await (await call(owner, '/v1/community', post)).json()).toEqual({ id: postId });
+    expect((await call(reader, `/v1/posts/${postId}`)).status).toBe(404);
+    expect((await call(reader, `/v1/posts/${postId}/comments`)).status).toBe(404);
+    expect((await call(reader, `/v1/posts/${postId}/comments`, { operationId: key(), body: 'Thử đến Sơn Trà.', placeIds: [] })).status).toBe(404);
+    expect((await call(owner, `/v1/profiles/${readerProfile.handle}/follow`, { enabled: true }, 'PUT')).status).toBe(200);
+    expect((await call(reader, `/v1/posts/${postId}`)).status).toBe(404);
+    expect((await call(reader, `/v1/profiles/${handle}/follow`, { enabled: true }, 'PUT')).status).toBe(200);
     const reply = await call(reader, `/v1/posts/${postId}/comments`, { operationId: key(), body: 'Thử đến Sơn Trà.', placeIds: ['son-tra'] });
     expect(reply.status, await reply.clone().text()).toBe(200);
     const discussion = await call(reader, `/v1/posts/${postId}/comments`);
@@ -183,9 +189,38 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(share.status).toBe(200);
     const shareId = (await share.json()).id;
     expect((await (await call(reader, `/v1/posts/${shareId}`)).json()).trip).toMatchObject({ id: guideId, version: 2 });
+    const privatePost = await call(owner, '/v1/community', { ...post, operationId: key(), visibility: 'private' });
+    expect(privatePost.status).toBe(200);
+    const privatePath = `/v1/posts/${(await privatePost.json()).id}`;
+    expect((await call(owner, privatePath)).status).toBe(200);
+    expect((await call(reader, privatePath)).status).toBe(404);
+    expect((await call(reader, privatePath + '/comments', { operationId: key(), body: 'Bình luận', placeIds: [] })).status).toBe(404);
+    const publicPost = await call(owner, '/v1/community', { ...post, operationId: key(), visibility: 'public' });
+    expect(publicPost.status).toBe(200);
+    expect((await call(outsider, `/v1/posts/${(await publicPost.json()).id}`)).status).toBe(200);
+    const collection = await call(reader, '/v1/saved-collections', { operationId: key(), title: 'Hội An cuối tuần' });
+    const collectionId = (await collection.json()).id;
+    const saved = { enabled: true, collectionId };
+    const guidePath = `/v1/saved/guide/${guideId}`;
+    const postPath = `/v1/saved/post/${postId}`;
     expect((await call(reader, '/v1/saved/son-tra', { enabled: true }, 'PUT')).status).toBe(200);
+    expect((await call(reader, '/v1/saved/place/son-tra', saved, 'PUT')).status).toBe(200);
+    expect((await call(reader, guidePath, saved, 'PUT')).status).toBe(200);
+    expect((await call(reader, postPath, saved, 'PUT')).status).toBe(200);
+    const list = async () => (await (await call(reader, `/v1/saved?collectionId=${collectionId}`)).json()).items;
+    expect(await list()).toEqual(expect.arrayContaining(['place', 'guide', 'post'].map(kind => expect.objectContaining({ kind, available: true }))));
+    expect((await call(reader, `/v1/profiles/${handle}/follow`, { enabled: false }, 'PUT')).status).toBe(200);
+    expect((await call(owner, `/v1/guides/${guideId}`, undefined, 'DELETE')).status).toBe(200);
+    expect(await list()).toEqual(expect.arrayContaining([
+      { kind: 'guide', id: guideId, collectionId, available: false },
+      { kind: 'post', id: postId, collectionId, available: false },
+    ]));
+    expect((await call(reader, guidePath, { enabled: false }, 'PUT')).status).toBe(200);
+    expect((await call(reader, postPath, { enabled: false }, 'PUT')).status).toBe(200);
     expect((await call(reader, '/v1/saved/son-tra', { enabled: false }, 'PUT')).status).toBe(200);
+    expect(await list()).toEqual([]);
     expect((await (await call(reader, `/v1/trips/${copyId}`)).json()).activities).toHaveLength(3);
+    await call(reader, `/v1/profiles/${handle}/follow`, { enabled: true }, 'PUT');
   }, 30_000);
 
   it('admits five post photo slots and reads an attached private WebP through the authorized post', async () => {
@@ -213,7 +248,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       expect(asset.uploadUrl).toContain('storage.example.test/storage/v1/object/upload/sign/');
       const published = await app.request('/v1/community', {
         method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ operationId, kind: 'photo', body: 'Ảnh Hội An', visibility: 'members',
+        body: JSON.stringify({ operationId, kind: 'photo', body: 'Ảnh Hội An', visibility: 'followers',
           placeIds: ['hoi-an'], mediaIds: [asset.id], guideId: null }),
       });
       expect(published.status, await published.clone().text()).toBe(200);
@@ -222,9 +257,11 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       expect(photo.status).toBe(200);
       expect((await photo.arrayBuffer()).byteLength).toBe(bytes.length);
       expect((await app.request(`/v1/posts/${id}/media/${asset.id}`)).status).toBe(401);
+      expect((await app.request(`/v1/posts/${id}/media/${asset.id}`, { headers: { authorization: `Bearer ${outsider.token}` } })).status).toBe(404);
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();
+      await getFirebaseAdmin().db.doc(`beta2Accounts/${reader.uid}/following/${owner.uid}`).delete();
     }
   }, 30_000);
 
@@ -268,11 +305,11 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await checked(await call(reader, path + '/apply', { action: 'check-in', operationId: key(), baseRevision: 2, stopId: 'stop-one' }));
     expect((await checked(await call(reader, `/v1/memories?tripId=${created.id}`))).items).toHaveLength(1);
     expect((await checked(await call(owner, `/v1/memories?tripId=${created.id}`))).items).toHaveLength(0);
-    const privateExpense = { operationId: key(), baseRevision: 2, originalAmount: 100000, currency: 'VND', category: 'Ăn uống',
+    const privateExpense = { operationId: key(), baseRevision: 2, originalAmount: 900000, currency: 'VND', category: 'Ăn uống',
       visibility: 'private', note: 'Private expense', splitWith: [] };
     await checked(await call(reader, path + '/expenses', privateExpense));
     expect((await checked(await call(owner, path + '/expenses/overview'))).actual).toEqual({});
-    const shared = await checked(await call(owner, path + '/expenses', { ...privateExpense, operationId: key(), baseRevision: 3, visibility: 'shared', note: 'Group expense' }));
+    const shared = await checked(await call(owner, path + '/expenses', { ...privateExpense, originalAmount: 100000, operationId: key(), baseRevision: 3, visibility: 'shared', note: 'Group expense' }));
     const overview = await checked(await call(owner, path + '/expenses/overview'));
     expect(overview.actual.VND).toBe(100000);
     expect(overview.split[0]).toMatchObject({ from: reader.uid, to: owner.uid, minorAmount: 50000 });
@@ -280,11 +317,15 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await checked(await call(owner, path + '/expenses/overview'))).split).toEqual([]);
     const preview = await checked(await call(owner, path + '/share/preview'));
     expect(preview.itinerary[0].placeIds).toEqual(['hoi-an']);
+    expect(preview.costRange).toEqual({ currency: 'VND', min: 0, max: 500000 });
     expect(JSON.stringify(preview)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group/);
+    const publishInput = { operationId: key(), baseRevision: preview.revision, summary: 'Đi bộ quanh phố', tips: 'Dành thời gian ngắm phố', visibility: 'members' };
+    expect((await call(owner, path + '/share/guide', { ...publishInput, travelMonth: '2026-13' })).status).toBe(422);
+    expect((await call(owner, path + '/share/guide', { ...publishInput, costRange: { currency: 'VND', min: 1, max: 2 } })).status).toBe(422);
     const published = await checked(await call(owner, path + '/share/guide', {
-      operationId: key(), baseRevision: preview.revision, summary: 'Đi bộ quanh phố', tips: 'Dành thời gian ngắm phố', visibility: 'members',
+      ...publishInput, travelMonth: '2026-11',
     }));
-    expect((await checked(await call(reader, `/v1/guides/${published.id}`))).tier).toBe('personal');
+    expect(await checked(await call(reader, `/v1/guides/${published.id}`))).toMatchObject({ tier: 'personal', travelMonth: '2026-11', costRange: preview.costRange });
     const remove = { operationId: key(), baseRevision: 4, visibility: 'shared' };
     await checked(await call(owner, path + `/expenses/${shared.id}`, remove, 'DELETE'));
     expect((await checked(await call(owner, path + '/expenses/overview'))).actual).toEqual({});
@@ -320,6 +361,29 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await checked(await call(reader, thread + '/accept', {}));
     expect((await checked(await call(reader, '/v1/inbox?box=main'))).items).toContainEqual(expect.objectContaining({ id: threadId, pending: false }));
 
+    const outsiderHandle = 'guest-' + key();
+    await checked(await call(outsider, '/v1/account/onboarding', { handle: outsiderHandle, displayName: 'Bạn trong nhóm chat', tastes: [] }));
+    expect((await call(outsider, '/v1/inbox', { tripId })).status).toBe(404);
+    const { id: groupId } = await checked(await call(owner, '/v1/inbox', { tripId }));
+    expect(groupId).not.toBe(threadId);
+    expect(await checked(await call(owner, '/v1/inbox', { tripId }))).toEqual({ id: groupId });
+    const group = `/v1/inbox/${groupId}`;
+    expect((await call(outsider, group + '/messages')).status).toBe(404);
+    await checked(await call(owner, `${group}/members/${outsiderHandle}`, { enabled: true }, 'PUT'));
+    await checked(await call(owner, `${group}/members/${readerHandle}`, { enabled: true }, 'PUT'));
+    const outsiderView = await checked(await call(outsider, group));
+    expect(outsiderView).toMatchObject({ kind: 'trip', canManage: false });
+    expect(outsiderView).not.toHaveProperty('tripId');
+    expect((await call(outsider, `/v1/trips/${tripId}`)).status).toBe(404);
+    await checked(await call(owner, group + '/messages', message));
+    const groupMessages = async (client: Client) => (await checked(await call(client, group + '/messages'))).items;
+    expect((await groupMessages(outsider))[0]).toMatchObject({ attachment: { available: false }, sender: { handle: ownerHandle } });
+    expect((await groupMessages(outsider))[0].attachment).toEqual({ available: false });
+    expect((await groupMessages(owner))[0].attachment).toMatchObject({ available: true, title: 'Hội An' });
+    expect((await call(outsider, `${group}/members/${readerHandle}`, { enabled: false }, 'PUT')).status).toBe(404);
+    await expect(getDocFromServer(doc(outsider.store, `beta2Threads/${groupId}`))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(getDocFromServer(doc(outsider.store, `${path}/plans/current`))).rejects.toMatchObject({ code: 'permission-denied' });
+
     const invitation = await checked(await call(owner, `/v1/trips/${tripId}/invites`, { operationId: key(), handle: readerHandle, role: 'VIEWER' }));
     const link = `/v1/invites/${invitation.id}`;
     const wrongIdentity = await call(outsider, link);
@@ -329,12 +393,16 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await checked(await call(reader, link + '/accept', {}));
     const after = await checked(await call(reader, thread + '/messages'));
     expect(after.items[0].attachment).toMatchObject({ available: true, title: 'Hội An' });
+    expect((await groupMessages(reader))[0].attachment).toMatchObject({ available: true, title: 'Hội An' });
     const denied = await call(reader, `/v1/trips/${tripId}/apply`, {
       action: 'remove-stop', operationId: key(), baseRevision: 1, stopId: 'stop',
     });
     expect(denied.status).toBe(403);
     await checked(await call(owner, `/v1/trips/${tripId}/members/${reader.uid}`, { role: null }, 'PUT'));
     expect((await checked(await call(reader, thread + '/messages'))).items[0].attachment).toEqual({ available: false });
+    expect((await groupMessages(reader))[0].attachment).toEqual({ available: false });
+    await checked(await call(owner, `${group}/members/${outsiderHandle}`, { enabled: false }, 'PUT'));
+    expect((await call(outsider, group + '/messages')).status).toBe(404);
     const notice = (await checked(await call(reader, '/v1/notifications?mode=all'))).items.find((row: { id: string }) => row.id === invitation.id);
     expect(notice).toMatchObject({ label: 'Nội dung này hiện không khả dụng.', href: null });
     expect((await call(reader, link)).status).toBe(404);

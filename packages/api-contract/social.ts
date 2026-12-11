@@ -29,11 +29,14 @@ export const exportGroups = [
 export const author = profile.pick({ handle: true, displayName: true });
 export const placeReview = placeReviewInput.extend({ author, id: entityId, updatedAt: z.number().int() });
 export const audience = z.enum(['public', 'members']);
+export const postVisibility = z.enum(['public', 'followers', 'private']);
+export const travelMonth = z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/);
+export const guideCostRange = z.object({ currency: z.literal('VND'), min: z.number().int().nonnegative(), max: z.number().int().positive() });
 export const postBody = z.object({
   operationId,
   kind: z.enum(['status', 'photo', 'trip']),
   body: z.string().trim().min(1).max(4000),
-  visibility: audience,
+  visibility: postVisibility,
   placeIds: z.array(entityId).max(8),
   mediaIds: z.array(entityId).max(5),
   guideId: entityId.nullable(),
@@ -47,10 +50,11 @@ export const guideCard = z.object({
   id: entityId, title: z.string(), destination: z.string(), version: z.number().int().positive(),
   days: z.number().int().nonnegative(), placeCount: z.number().int().nonnegative(),
   cover: z.string().nullable(),
+  travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
 export const post = z.object({
   id: entityId, author, kind: z.enum(['status', 'photo', 'trip']),
-  body: z.string(), createdAt: z.number().int(),
+  body: z.string(), createdAt: z.number().int(), visibility: postVisibility,
   placeIds: z.array(entityId), mediaIds: z.array(entityId),
   trip: guideCard.nullable(),
 });
@@ -62,6 +66,12 @@ export const comment = z.object({
 });
 export const collectionId = entityId;
 export const savedPlace = z.object({ kind: z.literal('place'), id: entityId, collectionId });
+export const savedKind = z.enum(['place', 'guide', 'post']);
+const savedEntry = z.object({ kind: savedKind, id: entityId, collectionId });
+export const savedItem = z.discriminatedUnion('available', [
+  savedEntry.extend({ available: z.literal(false) }),
+  savedEntry.extend({ available: z.literal(true), title: z.string() }),
+]);
 export const savedCollection = z.object({ id: collectionId, title: z.string().trim().min(1).max(80) });
 export const savedCollectionInput = z.object({ operationId, title: savedCollection.shape.title }).strict();
 export const created = z.object({ id: entityId });
@@ -81,12 +91,14 @@ export const guideDescription = z.object({
   tips: z.string().trim().max(1200),
   itinerary: z.array(guideDay).min(1).max(14),
   visibility: audience,
+  travelMonth: travelMonth.optional(),
 });
 export const guideInput = guideDescription.extend({ operationId, guideId: entityId.optional() }).strict();
 export const guideDetail = guideDescription.extend({
   id: entityId, version: z.number().int().positive(), author, cover: z.string().nullable(),
   criteria: z.array(z.object({ name: z.string(), met: z.boolean() })).length(4),
   tier: z.enum(['personal', 'explore']),
+  costRange: guideCostRange.optional(),
 });
 export const guideCopy = z.object({
   operationId, guideId: entityId, version: z.number().int().positive(), startDate: z.iso.date().nullable(),

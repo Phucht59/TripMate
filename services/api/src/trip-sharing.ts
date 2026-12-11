@@ -26,9 +26,14 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
   }
   const itinerary = [...days.entries()].sort(([first], [second]) => first.localeCompare(second))
     .map(([, placeIds], index) => ({ label: `Ngày ${index + 1}`, placeIds }));
+  const total = (await tx.get(store.doc(`beta2Trips/${tripId}/financial/current`))).data()?.actual?.VND;
+  const bands = [0, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000, 50_000_000, 100_000_000, 500_000_000, 1_000_000_000];
+  const upper = Number.isSafeInteger(total) && total > 0 ? bands.findIndex(max => max >= total) : -1;
+  const costRange = upper > 0 ? { currency: 'VND', min: bands[upper - 1], max: bands[upper] } : undefined;
   return guidePreview.parse({
     title: trip.title, destination: trip.destination, revision: trip.revision, itinerary,
     cover: itinerary.length ? catalog.get(itinerary[0].placeIds[0])?.photo ?? null : null,
+    ...(costRange && { costRange }),
   });
 }
 
@@ -41,9 +46,13 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     responses: responses(guidePreview, 'Allowlisted server preview of a trip'),
   }), async c => {
     const store = db();
-    const preview = await store.runTransaction(
-      tx => allowlist(store, tx, c.get('actor').uid, c.req.valid('param').tripId), { readOnly: true },
-    );
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const preview = await store.runTransaction(async tx => {
+      const allowed = await allowlist(store, tx, uid, tripId);
+      const published = (await tx.get(store.doc(`beta2Guides/${writeKey(uid, tripId)}`))).data();
+      return guidePreview.parse({ ...allowed, travelMonth: published?.withdrawn ? undefined : published?.travelMonth });
+    }, { readOnly: true });
     return c.json(preview, 200);
   });
   app.openapi(createRoute({
@@ -64,7 +73,7 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       if (input.baseRevision !== preview.revision) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
       const description = guideDescription.safeParse({
         title: preview.title, destination: preview.destination, itinerary: preview.itinerary,
-        summary: input.summary, tips: input.tips, visibility: input.visibility,
+        summary: input.summary, tips: input.tips, visibility: input.visibility, ...(input.travelMonth && { travelMonth: input.travelMonth }),
       });
       if (!description.success) throw new ApiError(422, 'guide-itinerary-required');
       const data = description.data;
@@ -76,6 +85,7 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
         ...data, version, ownerUid: uid, cover: preview.cover, criteria,
         withdrawn: false, placeIds: [...new Set(data.itinerary.flatMap(day => day.placeIds))],
         tier: criteria.every(item => item.met) ? 'explore' : 'personal',
+        ...(preview.costRange && { costRange: preview.costRange }),
       };
       tx.set(root, release);
       tx.create(root.collection('versions').doc(String(version)), release);

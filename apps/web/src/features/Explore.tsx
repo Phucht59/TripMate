@@ -3,8 +3,9 @@ import { ArrowLeft, MapPin, Search } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail, placeReview } from '@tripmate/api-contract/social';
-import { BrandIcon } from '@/components/tripmate/Brand';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { GuideFacts } from '@/components/tripmate/GuideFacts';
+import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
@@ -32,6 +33,7 @@ export function GuideTile({ guide, featured = false }: { guide: Guide; featured?
     <div>
       <p className="tm-muted">{guide.destination} · {guide.itinerary.length} ngày</p>
       <h3>{guide.title}</h3>
+      <GuideFacts travelMonth={guide.travelMonth} costRange={guide.costRange} />
       <p className="tm-clamped">{guide.summary}</p>
       <span className="tm-muted">@{guide.author.handle}</span>
     </div>
@@ -133,8 +135,6 @@ export function PlacePage() {
   const review = useMutation(async (data: FormData) => api(`/v1/places/${placeId}/review`, {
     method: 'PUT', body: { stars: Number(data.get('stars')), text: data.get('text') },
   }));
-  const saved = useResource<{ id: string } | null>(user ? `/v1/saved/${placeId}` : null);
-  const save = useMutation(async () => api(`/v1/saved/${placeId}`, { method: 'PUT', body: { enabled: !saved.data } }));
   return <section className="tm-screen">
     <header className="tm-page-header">
       <Link className="tm-inline-action" to={comesFromPost ? `/posts/${comesFromPost}` : '/explore'}>
@@ -161,10 +161,7 @@ export function PlacePage() {
           {place.data.coordinates?.some(value => value !== 0) && <a className="tm-button" href={`https://www.openstreetmap.org/?mlat=${place.data.coordinates[0]}&mlon=${place.data.coordinates[1]}`}>
             <MapPin size={17} /> Mở bản đồ
           </a>}
-          <Message error={save.error} />
-          {user ? <button className="tm-button tm-primary" type="button" disabled={save.pending || saved.loading} onClick={async () => {
-            if (await save.run(undefined)) saved.refresh();
-          }}><BrandIcon name="bookmark" /> {saved.data ? 'Bỏ lưu' : 'Lưu địa điểm'}</button>
+          {user ? <SaveButton kind="place" id={place.data.id} />
             : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: pathname }}>Đăng nhập để lưu</Link>}
         </section>
         <section className="tm-stack"><h2>Bài viết về địa điểm</h2>
@@ -244,6 +241,7 @@ export function GuidePage() {
       {guide.data && <>
         {guide.data.cover && <figure className="tm-place-hero"><img src={guide.data.cover} alt="" /></figure>}
         <p className="tm-muted">{guide.data.destination} · V{guide.data.version} · <Link to={`/u/${guide.data.author.handle}`}>@{guide.data.author.handle}</Link></p>
+        <GuideFacts travelMonth={guide.data.travelMonth} costRange={guide.data.costRange} />
         <p>{guide.data.summary}</p>
         <p className="tm-muted">{guide.data.tier === 'explore' ? 'Living Guide trên Khám phá' : 'Living Guide cá nhân'}</p>
         {guide.data.itinerary.map((day, index) => <section className="tm-card tm-stack" key={index}>
@@ -253,7 +251,8 @@ export function GuidePage() {
           </li>)}</ol>
         </section>)}
         {guide.data.tips && <section className="tm-card"><h2>Kinh nghiệm</h2><p>{guide.data.tips}</p></section>}
-        {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
+        {user ? <div className="tm-actions"><button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
+          <SaveButton kind="guide" id={guide.data.id} /></div>
           : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>Dùng làm chuyến đi</Link>}
         {copy && <GuideCopyDialog guide={guide.data} close={() => setCopy(false)} />}
         {guide.data.author.handle === account.data?.profile?.handle && <div className="tm-actions">
@@ -282,6 +281,7 @@ export function GuideEditorPage() {
     method: 'POST', body: {
       operationId, title: form.get('title'), destination: form.get('destination'), summary: form.get('summary'), tips: form.get('tips'),
       itinerary: days.map((placeIds, index) => ({ label: `Ngày ${index + 1}`, placeIds })), visibility: form.get('visibility'),
+      travelMonth: form.get('travelMonth') || undefined,
     },
   }));
   return <section className="tm-screen">
@@ -293,6 +293,7 @@ export function GuideEditorPage() {
     }}>
       <label>Tên cẩm nang<input name="title" maxLength={120} required /></label>
       <label>Điểm đến<input name="destination" maxLength={100} required /></label>
+      <label>Tháng trải nghiệm (tùy chọn)<input type="month" name="travelMonth" min="1000-01" max="9999-12" /></label>
       <label>Tóm tắt<textarea name="summary" maxLength={1200} rows={3} /></label>
       <label>Kinh nghiệm công khai<textarea name="tips" maxLength={1200} rows={3} /></label>
       {days.map((selected, index) => <div className="tm-card" key={index}>

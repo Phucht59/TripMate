@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import type { z } from 'zod';
-import type { account, guideDetail, profile, savedCollection, savedPlace } from '@tripmate/api-contract/social';
+import type { account, guideDetail, profile, savedCollection, savedItem } from '@tripmate/api-contract/social';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
@@ -14,13 +14,15 @@ import { MemoryAlbum } from './TripMemories';
 type Profile = z.infer<typeof profile> & { following?: boolean };
 type Account = z.infer<typeof account>;
 type Guide = z.infer<typeof guideDetail>;
-type SavedPlace = z.infer<typeof savedPlace>;
+type SavedItem = z.infer<typeof savedItem>;
 type SavedCollection = z.infer<typeof savedCollection>;
+const savedLabels = { place: 'Địa điểm', guide: 'Living Guide', post: 'Bài viết' };
+const savedRoutes = { place: '/places', guide: '/guides', post: '/posts' };
 
 export function SavedPage() {
   const { collectionId } = useParams();
   const places = useResource<Page<CatalogPlace>>('/v1/places');
-  const entries = usePaged<SavedPlace>(endpoint('/v1/saved', { collectionId }));
+  const entries = usePaged<SavedItem>(endpoint('/v1/saved', { collectionId }));
   const collections = usePaged<SavedCollection>('/v1/saved-collections');
   const selected = useWorkspace(state => state.savedSelection);
   const update = useWorkspace(state => state.update);
@@ -30,10 +32,10 @@ export function SavedPage() {
   const navigate = useNavigate();
   const [operationId, setOperationId] = useState(operationKey);
   const create = useMutation(async () => api<SavedCollection>('/v1/saved-collections', { method: 'POST', body: { title, operationId } }));
-  const change = useMutation(async ({ id, destination }: { id: string; destination?: string }) =>
-    api(`/v1/saved/${id}`, { method: 'PUT', body: { enabled: Boolean(destination), collectionId: destination } }));
+  const change = useMutation(async ({ row, destination }: { row: SavedItem; destination?: string }) =>
+    api(`/v1/saved/${row.kind}/${row.id}`, { method: 'PUT', body: { enabled: Boolean(destination), collectionId: destination } }));
   const byId = new Map(places.data?.items.map(place => [place.id, place]));
-  const displayed = entries.items.map(row => ({ row, place: byId.get(row.id) }));
+  const displayed = entries.items.map(row => ({ row, place: row.kind === 'place' && row.available ? byId.get(row.id) : undefined }));
   const choose = () => {
     if (selecting) update('savedSelection', []);
     setSelecting(!selecting);
@@ -55,22 +57,25 @@ export function SavedPage() {
         <More cursor={collections.cursor} pending={collections.more.pending} onMore={() => void collections.more.run(undefined)} />
       </nav>
       <Message loading={entries.loading || places.loading} error={entries.error ?? places.error ?? change.error} retry={entries.refresh} />
-      {entries.data && !entries.items.length && <Empty>Chưa có địa điểm đã lưu. <Link to="/explore">Khám phá</Link></Empty>}
+      {entries.data && !entries.items.length && <Empty>Chưa có nội dung đã lưu. <Link to="/explore">Khám phá</Link></Empty>}
       <div className="tm-place-grid">
-        {displayed.map(({ row, place }) => <article className="tm-stack" key={row.id}>
-          {place ? selecting ? <label className="tm-saved-check">
+        {displayed.map(({ row, place }) => <article className="tm-stack" key={`${row.kind}/${row.id}`}>
+          {row.available && row.kind === 'place' && selecting ? <label className="tm-saved-check">
             <input type="checkbox" checked={selected.includes(row.id)} onChange={event => update('savedSelection',
               event.target.checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
-            <img src={place.photo} alt="" /><span>{place.name}</span>
-          </label> : <PlaceTile place={place} /> : !places.loading && <Empty>Nội dung không còn khả dụng.</Empty>}
+            {place && <img src={place.photo} alt="" />}<span>{row.title}</span>
+          </label> : place ? <PlaceTile place={place} /> : row.available ?
+            <Link className="tm-card tm-stack" to={`${savedRoutes[row.kind]}/${row.id}`}>
+              <span className="tm-muted">{savedLabels[row.kind]}</span><strong>{row.title}</strong>
+            </Link> : <Empty>Nội dung không còn khả dụng.</Empty>}
           {!selecting && <div className="tm-actions">
-            <select aria-label={`Bộ sưu tập của ${place?.name ?? 'địa điểm'}`} value={row.collectionId}
-              onChange={async event => { if (await change.run({ id: row.id, destination: event.target.value })) entries.refresh(); }} disabled={change.pending}>
+            <select aria-label={`Bộ sưu tập của ${row.available ? row.title : savedLabels[row.kind]}`} value={row.collectionId}
+              onChange={async event => { if (await change.run({ row, destination: event.target.value })) entries.refresh(); }} disabled={change.pending || !row.available}>
               <option value="default">Chưa phân loại</option>
               {collections.items.map(group => <option key={group.id} value={group.id}>{group.title}</option>)}
             </select>
             <button className="tm-text-button" type="button" disabled={change.pending} onClick={async () => {
-              if (await change.run({ id: row.id })) entries.refresh();
+              if (await change.run({ row })) entries.refresh();
             }}>Bỏ lưu</button>
           </div>}
         </article>)}

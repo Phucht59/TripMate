@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { entityId, operationId, tripStop, tripSummary } from './schemas.ts';
+import { audience, guideCostRange, travelMonth } from './social.ts';
 
 export const timezone = z.string().refine(value => {
   try { new Intl.DateTimeFormat('vi', { timeZone: value }); return true; } catch { return false; }
@@ -44,11 +45,12 @@ export const memory = z.object({
 export const memoryEdit = z.object({ note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
 export const guidePublish = z.object({
   operationId, baseRevision: revision, summary: z.string().trim().max(1200), tips: z.string().trim().max(1200),
-  visibility: z.enum(['public', 'members']),
+  visibility: audience, travelMonth: travelMonth.optional(),
 }).strict();
 export const guidePreview = z.object({
   title: z.string(), destination: z.string(), revision, cover: z.string().nullable(),
   itinerary: z.array(z.object({ label: z.string(), placeIds: z.array(entityId) })),
+  travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
 
 export const expenseCategories = ['Di chuyển', 'Lưu trú', 'Ăn uống', 'Vé tham quan', 'Mua sắm', 'Khác'] as const;

@@ -7,6 +7,7 @@ import { BrandIcon } from '@/components/tripmate/Brand';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
+import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
@@ -23,6 +24,7 @@ const dateTime = new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeStyle:
 const postKinds = [
   ['status', 'Trạng thái'], ['photo', 'Ảnh & Trải nghiệm'], ['trip', 'Chia sẻ chuyến đi'],
 ] as const;
+const audiences = { public: 'Công khai', followers: 'Người theo dõi', private: 'Chỉ mình tôi' };
 
 function authorName(name: string) { return name.trim().slice(0, 1).toLocaleUpperCase('vi'); }
 
@@ -69,7 +71,8 @@ export function PostCard({ item, places, detail = false }: { item: Post; places:
     <div className="tm-post-heading">
       <span className="tm-avatar" aria-hidden="true">{authorName(item.author.displayName)}</span>
       <div><Link to={`/u/${item.author.handle}`}><strong>@{item.author.handle}</strong></Link>
-        <time dateTime={new Date(item.createdAt).toISOString()}>{dateTime.format(item.createdAt)}</time></div>
+        <time dateTime={new Date(item.createdAt).toISOString()}>{dateTime.format(item.createdAt)}</time>
+        <span className="tm-muted">{audiences[item.visibility]}</span></div>
     </div>
     <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
     {!expanded && item.body.length > 250 && <button className="tm-text-button" type="button" onClick={() => setExpanded(true)}>Xem thêm</button>}
@@ -90,9 +93,12 @@ export function PostCard({ item, places, detail = false }: { item: Post; places:
     </div>}
     {item.kind === 'trip' && !item.trip && <Empty>Lịch trình này hiện không khả dụng.</Empty>}
     <PlaceTags ids={item.placeIds} places={places} postId={item.id} />
-    {!detail && <Link className="tm-inline-action" to={`/posts/${item.id}`} state={{ from: location.pathname + location.search }}>
-      <MessageCircle size={19} /> Thảo luận
-    </Link>}
+    <div className="tm-actions">
+      {!detail && <Link className="tm-inline-action" to={`/posts/${item.id}`} state={{ from: location.pathname + location.search }}>
+        <MessageCircle size={19} /> Thảo luận
+      </Link>}
+      <SaveButton kind="post" id={item.id} />
+    </div>
     {copy && item.trip && <GuideCopyDialog guide={item.trip} close={() => setCopy(false)} />}
   </article>;
 }
@@ -117,7 +123,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await write.run(undefined)) {
-      update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'members', operationId: '' });
+      update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'followers', operationId: '' });
       posted();
     }
   }
@@ -132,7 +138,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
       <div className="tm-actions">
         <button type="button" className="tm-button tm-primary" onClick={close}>Lưu nháp</button>
         <button type="button" className="tm-button" onClick={() => {
-          update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'members', operationId: '' });
+          update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'followers', operationId: '' });
           close();
         }}>Hủy bỏ</button>
         <button type="button" className="tm-text-button" onClick={() => setConfirmClose(false)}>Viết tiếp</button>
@@ -159,8 +165,8 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
         </label>}
         <PlacePicker choices={places} selected={draft.placeIds} change={placeIds => edit({ placeIds })} />
         <label>Ai có thể xem
-          <select value={draft.visibility} onChange={event => edit({ visibility: event.target.value as 'public' | 'members' })}>
-            <option value="members">Thành viên</option><option value="public">Công khai</option>
+          <select value={draft.visibility} onChange={event => edit({ visibility: event.target.value as Post['visibility'] })}>
+            {Object.entries(audiences).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </label>
       </fieldset>

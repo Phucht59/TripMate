@@ -169,11 +169,12 @@ export function InboxPage() {
   const accept = useMutation(async () => api(`/v1/inbox/${threadId}/accept`, { method: 'POST' }));
   const trip = query.get('trip') ?? '';
   const revalidateThread = current.refresh;
+  const revalidateMessages = messages.refresh;
   useEffect(() => {
-    const refresh = () => { if (!document.hidden) revalidateThread(); };
+    const refresh = () => { if (!document.hidden) { revalidateThread(); revalidateMessages(); } };
     document.addEventListener('visibilitychange', refresh);
     return () => document.removeEventListener('visibilitychange', refresh);
-  }, [revalidateThread]);
+  }, [revalidateThread, revalidateMessages]);
   return <section className="tm-screen">
     <header className="tm-page-header"><h1>Tin nhắn</h1></header>
     <div className="tm-inbox" data-conversation={Boolean(threadId)} data-info={info}>
@@ -192,7 +193,7 @@ export function InboxPage() {
         </form>
         <Message error={create.error ?? threads.error} loading={threads.loading} retry={threads.refresh} />
         {threads.items.map(thread => <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
-          to={endpoint(`/inbox/${thread.id}`, { trip })}><MessageCircle size={19} />{thread.participant.displayName}</Link>)}
+          to={endpoint(`/inbox/${thread.id}`, { trip })}><MessageCircle size={19} />{thread.kind === 'trip' ? thread.title : thread.participant.displayName}</Link>)}
         {!threads.loading && threads.data && !threads.items.length && <Empty>Chưa có cuộc trò chuyện.</Empty>}
         <More cursor={threads.cursor} pending={threads.more.pending} onMore={() => void threads.more.run(undefined)} />
       </section>
@@ -202,13 +203,17 @@ export function InboxPage() {
         {!threadId && <Empty>Chọn cuộc trò chuyện để xem tin nhắn.</Empty>}
         {current.data && <>
           <div className="tm-actions tm-page-with-actions">
-            <h2>{current.data.participant.displayName}</h2>
+            <div>
+              <h2>{current.data.kind === 'trip' ? current.data.title : current.data.participant.displayName}</h2>
+              {current.data.kind === 'trip' && <p className="tm-muted">{current.data.members.length} thành viên</p>}
+            </div>
             <button className="tm-icon-button tm-inbox-info-toggle" type="button" aria-label={info ? 'Ẩn thông tin' : 'Mở thông tin'}
               aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
           </div>
           <div className="tm-chat-list" aria-label="Tin nhắn">
             <More cursor={messages.cursor} pending={messages.more.pending} onMore={() => void messages.more.run(undefined)} />
             {[...messages.items].reverse().map(message => <article className="tm-chat-bubble" data-mine={message.mine} key={message.id}>
+              {message.sender && <strong>{message.sender.displayName}</strong>}
               {message.text && <p>{message.text}</p>}
               {message.attachment && (message.attachment.available ? <Link className="tm-button" to={message.attachment.href}>{message.attachment.title}</Link>
                 : <span className="tm-muted"><LockKeyhole size={15} /> Nội dung này hiện không khả dụng.</span>)}
@@ -222,15 +227,43 @@ export function InboxPage() {
               if (await accept.run(undefined)) { setBox('main'); current.refresh(); threads.refresh(); }
             }}>Chấp nhận</button>
           </div> : current.data.pending && messages.items.length ? <p className="tm-muted">Đang chờ người nhận chấp nhận.</p>
-            : <ChatComposer key={threadId} threadId={threadId!} trip={trip} afterSend={() => { messages.refresh(); current.refresh(); }} />}
+            : <ChatComposer key={threadId} threadId={threadId!} trip={trip || (current.data.kind === 'trip' ? current.data.tripId ?? '' : '')}
+              afterSend={messages.refresh} />}
         </>}
       </section>
       {info && current.data && <aside className="tm-inbox-person tm-stack">
         <h2>Thông tin</h2>
-        <Link to={`/u/${current.data.participant.handle}`}>@{current.data.participant.handle}</Link>
+        {current.data.kind === 'trip' ? <GroupMembers key={current.data.id} thread={current.data} refresh={() => { current.refresh(); threads.refresh(); messages.refresh(); }} />
+          : <Link to={`/u/${current.data.participant.handle}`}>@{current.data.participant.handle}</Link>}
       </aside>}
     </div>
   </section>;
+}
+
+function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'trip' }>; refresh: () => void }) {
+  const [handle, setHandle] = useState('');
+  const write = useMutation(async ({ target, enabled }: { target: string; enabled: boolean }) => api(
+    `/v1/inbox/${thread.id}/members/${encodeURIComponent(target.trim())}`, { method: 'PUT', body: { enabled } },
+  ));
+  return <>
+    <h3>Thành viên chat</h3>
+    {thread.members.map((person, index) => <div className="tm-actions" key={person.handle}>
+      <Link to={`/u/${person.handle}`}>@{person.handle}</Link>
+      {thread.canManage && index > 0 && <button type="button" className="tm-text-button" disabled={write.pending}
+        aria-label={`Xóa ${person.handle} khỏi nhóm chat`} onClick={async () => {
+          if (await write.run({ target: person.handle, enabled: false })) refresh();
+        }}>Xóa</button>}
+    </div>)}
+    {thread.canManage && <form className="tm-form" onSubmit={async event => {
+      event.preventDefault();
+      if (await write.run({ target: handle, enabled: true })) { setHandle(''); refresh(); }
+    }}>
+      <label>Tên người dùng<input value={handle} onChange={event => setHandle(event.target.value)} autoCapitalize="off" maxLength={30} required /></label>
+      <p className="tm-muted">Quyền vào nhóm chat và quyền mở chuyến đi được cấp riêng.</p>
+      <button className="tm-button" disabled={write.pending || !handle.trim()}>Thêm vào nhóm chat</button>
+      <Message error={write.error} />
+    </form>}
+  </>;
 }
 
 const desktopQuery = '(min-width: 1024px)';

@@ -4,6 +4,7 @@ import { LockKeyhole, MapPin } from 'lucide-react';
 import type { z } from 'zod';
 import type { guidePreview, memory } from '@tripmate/api-contract/journey';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
@@ -108,13 +109,17 @@ export function ShareTrip({ data, close }: { data: TripResult; close: () => void
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [tab, setTab] = useState(data.role === 'OWNER' ? 'guide' : 'dm');
+  const [monthOverride, setTravelMonth] = useState<string | null>(null);
   const [operationId, setOperationId] = useState(operationKey);
   const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview` : null);
+  const travelMonth = monthOverride ?? preview.data?.travelMonth ?? '';
   const places = useResource<Page<CatalogPlace>>('/v1/places');
   const names = new Map(places.data?.items.map(place => [place.id, place.name]));
+  const group = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { tripId: data.trip.id } }));
   const publish = useMutation(async (form: FormData) => api<{ id: string }>(`/v1/trips/${data.trip.id}/share/guide`, {
     method: 'POST', body: {
       operationId, baseRevision: preview.data?.revision, summary: form.get('summary'), tips: form.get('tips'), visibility: form.get('visibility'),
+      travelMonth: travelMonth || undefined,
     },
   }));
   return <Modal title="Chia sẻ chuyến đi" close={close} wide>
@@ -125,6 +130,11 @@ export function ShareTrip({ data, close }: { data: TripResult; close: () => void
     </LiquidGlassSurface>
     {tab === 'dm' && <div className="tm-stack"><p>Người nhận chỉ mở được chuyến đi khi có quyền truy cập.</p>
       <Link className="tm-button tm-primary" to={`/inbox?trip=${data.trip.id}`}>Chọn cuộc trò chuyện</Link>
+      {data.role === 'OWNER' && <button type="button" className="tm-button" disabled={group.pending} onClick={async () => {
+        const result = await group.run(undefined);
+        if (result) { close(); navigate(`/inbox/${result.id}?trip=${data.trip.id}`); }
+      }}>Mở nhóm chuyến đi</button>}
+      <Message error={group.error} />
     </div>}
     {tab === 'invite' && <div className="tm-stack"><p>Chọn người nhận và vai trò dành cho chuyến đi này.</p>
       <Link className="tm-button tm-primary" to={`/trips/${data.trip.id}/members?${params}`} onClick={close}>Mời thành viên</Link>
@@ -142,6 +152,7 @@ export function ShareTrip({ data, close }: { data: TripResult; close: () => void
             {preview.data.cover && <img className="tm-preview-cover" src={preview.data.cover} alt="" />}
             <h4>{preview.data.title}</h4>
             <p className="tm-muted">{preview.data.destination}</p>
+            <GuideFacts travelMonth={travelMonth || undefined} costRange={preview.data.costRange} />
             {preview.data.itinerary.map(day => <p key={day.label}><strong>{day.label}</strong> · {day.placeIds.map(id => names.get(id) ?? id).join(' · ')}</p>)}
             {!preview.data.itinerary.length && <Empty>Hãy xếp ít nhất một địa điểm vào lịch trình.</Empty>}
           </section>
@@ -152,6 +163,8 @@ export function ShareTrip({ data, close }: { data: TripResult; close: () => void
             <p><LockKeyhole size={15} /> Liên hệ cá nhân và mã đặt chỗ</p>
           </section>
         </div>
+        <label>Tháng trải nghiệm (tùy chọn)<input type="month" value={travelMonth} min="1000-01" max="9999-12"
+          onChange={event => setTravelMonth(event.target.value)} /></label>
         <label>Tóm tắt công khai<textarea rows={2} name="summary" maxLength={1200} /></label>
         <label>Kinh nghiệm công khai<textarea rows={2} name="tips" maxLength={1200} /></label>
         <label>Ai có thể xem<select name="visibility"><option value="members">Thành viên</option><option value="public">Công khai</option></select></label>

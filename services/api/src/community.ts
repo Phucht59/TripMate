@@ -1,21 +1,22 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { FieldPath, type Firestore, type Query } from 'firebase-admin/firestore';
+import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
 import { comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
-  savedCollection, savedCollectionInput, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
+  savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { blocked } from './trip-access.ts';
 import { mediaForPost, readAttachedMedia } from './media.ts';
-import { readGuideCard } from './guides.ts';
+import { readGuide, readGuideCard } from './guides.ts';
 
 const browseSecurity = [...bearer, {}];
 const postParams = z.object({ postId: entityId });
 
-export async function readPage(query: Query, cursor?: string, limit = pageSize) {
+export async function readPage(query: Query, cursor?: string, limit = pageSize, tx?: Transaction) {
   const sorted = query.orderBy(FieldPath.documentId()).limit(limit);
-  const snapshot = await (cursor ? sorted.startAfter(cursor) : sorted).get();
+  const page = cursor ? sorted.startAfter(cursor) : sorted;
+  const snapshot = await (tx ? tx.get(page) : page.get());
   return {
     rows: snapshot.docs,
     nextCursor: snapshot.size === limit ? snapshot.docs.at(-1)!.id : null,
@@ -32,11 +33,62 @@ export async function enabledAuthor(store: Firestore, uid: string, visitor?: str
 }
 
 export async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string) {
-  if (!row || row.withdrawn === true || (!visitor && row.visibility !== 'public')) return null;
+  if (!row || !await postVisible(store, store, row, visitor)) return null;
   const author = await enabledAuthor(store, row.uid, visitor);
   if (!author) return null;
   const trip = row.guideId ? await readGuideCard(store, row.guideId, visitor, undefined, row.guideVersion) : null;
-  return post.parse({ ...row, id, author, trip });
+  return post.parse({ ...row, id, author, trip, visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+}
+
+async function postVisible(store: Firestore, reader: Transaction | Firestore, row: FirebaseFirestore.DocumentData, visitor?: string) {
+  if (row.withdrawn === true) return false;
+  if (row.visibility === 'public' || visitor === row.uid) return true;
+  if (!visitor || !['followers', 'members'].includes(row.visibility)) return false;
+  const [follow] = await reader.getAll(store.doc(`beta2Accounts/${visitor}/following/${row.uid}`));
+  return follow.exists;
+}
+
+type SaveKind = z.infer<typeof savedKind>;
+const saveParams = z.object({ kind: savedKind, id: entityId });
+const saveChange = toggle.extend({ collectionId: entityId.optional() });
+
+function saveRef(store: Firestore, uid: string, kind: SaveKind, id: string) {
+  return store.doc(`beta2Accounts/${uid}/saved/${kind === 'place' ? id : writeKey(kind, id)}`);
+}
+
+async function resolveSave(store: Firestore, uid: string, kind: SaveKind, id: string, collectionId: string) {
+  let title: string | undefined;
+  switch (kind) {
+    case 'place': title = catalog.get(id)?.name; break;
+    case 'guide': title = (await readGuide(store, id, uid))?.data.title; break;
+    case 'post': {
+      const row = (await store.doc(`beta2Posts/${id}`).get()).data();
+      title = (await readPost(store, id, row, uid))?.body.slice(0, 120);
+      break;
+    }
+  }
+  return title === undefined ? { kind, id, collectionId, available: false as const }
+    : { kind, id, collectionId, available: true as const, title };
+}
+
+async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: string, input: z.infer<typeof saveChange>) {
+  const ref = saveRef(store, uid, kind, id);
+  if (!input.enabled) {
+    await store.runTransaction(async tx => {
+      if ((await tx.get(ref)).data()?.kind === kind) tx.delete(ref);
+    });
+    return;
+  }
+  const resolved = await resolveSave(store, uid, kind, id, input.collectionId ?? 'default');
+  if (!resolved.available) throw new ApiError(404, 'unavailable');
+  await store.runTransaction(async tx => {
+    const existing = (await tx.get(ref)).data();
+    const collectionId = input.collectionId ?? existing?.collectionId ?? 'default';
+    if (collectionId !== 'default' && !(await tx.get(store.doc(`beta2Accounts/${uid}/collections/${collectionId}`))).exists) {
+      throw new ApiError(404, 'unavailable');
+    }
+    tx.set(ref, { kind, id, collectionId });
+  });
 }
 
 function orderedId(uid: string, operationId: string, now = Date.now()) {
@@ -208,7 +260,9 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const now = Date.now();
     const id = await store.runTransaction(async tx => {
       const row = (await tx.get(base)).data();
-      if (!row || row.withdrawn === true || await blocked(store, tx, uid, row.uid)) throw new ApiError(404, 'unavailable');
+      if (!row || !await postVisible(store, tx, row, uid) || await blocked(store, tx, uid, row.uid)) throw new ApiError(404, 'unavailable');
+      const author = (await tx.get(store.doc(`members/${row.uid}`))).data();
+      if (author?.enabled !== true || author.status === 'disabling') throw new ApiError(404, 'unavailable');
       const receipt = base.collection('commentReceipts').doc(writeKey(uid, input.operationId));
       const existing = (await tx.get(receipt)).data();
       if (existing) {
@@ -239,13 +293,39 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
 
   app.openapi(createRoute({
     method: 'get', path: '/v1/saved', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ collectionId: entityId.optional() }) },
-    responses: responses(pageOf(savedPlace), 'Actor-owned saved places'),
+    request: { query: pageQuery.extend({ collectionId: entityId.optional(), kind: savedKind.optional() }) },
+    responses: responses(pageOf(savedItem), 'Actor-owned saved places, Living Guides and posts'),
   }), async c => {
-    const { cursor, collectionId } = c.req.valid('query');
-    const base = db().collection(`beta2Accounts/${c.get('actor').uid}/saved`);
-    const page = await readPage(collectionId ? base.where('collectionId', '==', collectionId) : base, cursor);
-    return c.json({ items: page.rows.map(row => savedPlace.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
+    const { cursor, collectionId, kind } = c.req.valid('query');
+    const uid = c.get('actor').uid;
+    const store = db();
+    let query: Query = store.collection(`beta2Accounts/${uid}/saved`);
+    if (collectionId) query = query.where('collectionId', '==', collectionId);
+    if (kind) query = query.where('kind', '==', kind);
+    const page = await readPage(query, cursor);
+    const items = await Promise.all(page.rows.map(doc => {
+      const row = doc.data();
+      return resolveSave(store, uid, row.kind, row.id ?? doc.id, row.collectionId);
+    }));
+    return c.json({ items, nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/saved/{kind}/{id}', middleware: [member] as const, security: bearer,
+    request: { params: saveParams }, responses: responses(savedItem.nullable(), 'Actor-owned save state with current access'),
+  }), async c => {
+    const { kind, id } = c.req.valid('param');
+    const uid = c.get('actor').uid;
+    const store = db();
+    const row = (await saveRef(store, uid, kind, id).get()).data();
+    return c.json(row?.kind === kind ? await resolveSave(store, uid, kind, id, row.collectionId) : null, 200);
+  });
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/saved/{kind}/{id}', middleware: [member] as const, security: bearer,
+    request: { params: saveParams, body: jsonBody(saveChange) }, responses: responses(acknowledgement, 'Save, move or remove an entity'),
+  }), async c => {
+    const { kind, id } = c.req.valid('param');
+    await writeSave(db(), c.get('actor').uid, kind, id, c.req.valid('json'));
+    return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/saved/{placeId}', middleware: [member] as const, security: bearer,
@@ -253,24 +333,17 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     responses: responses(savedPlace.nullable(), 'Actor-owned save state'),
   }), async c => {
     const id = c.req.valid('param').placeId;
-    const doc = (await db().doc(`beta2Accounts/${c.get('actor').uid}/saved/${id}`).get()).data();
-    return c.json(doc ? savedPlace.parse({ ...doc, id }) : null, 200);
+    const doc = (await saveRef(db(), c.get('actor').uid, 'place', id).get()).data();
+    return c.json(doc?.kind === 'place' ? savedPlace.parse({ ...doc, id }) : null, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/saved/{placeId}', middleware: [member] as const, security: bearer,
-    request: { params: z.object({ placeId: entityId }), body: jsonBody(toggle.extend({ collectionId: entityId.optional() })) },
+    request: { params: z.object({ placeId: entityId }), body: jsonBody(saveChange) },
     responses: responses(acknowledgement, 'Save state updated'),
   }), async c => {
-    const placeId = c.req.valid('param').placeId;
-    const { enabled, collectionId = 'default' } = c.req.valid('json');
-    verifyPlaces([placeId]);
-    const account = db().doc(`beta2Accounts/${c.get('actor').uid}`);
-    if (enabled && collectionId !== 'default' && !(await account.collection('collections').doc(collectionId).get()).exists) {
-      throw new ApiError(404, 'unavailable');
-    }
-    const ref = account.collection('saved').doc(placeId);
-    if (enabled) await ref.set({ kind: 'place', collectionId });
-    else await ref.delete();
+    const id = c.req.valid('param').placeId;
+    verifyPlaces([id]);
+    await writeSave(db(), c.get('actor').uid, 'place', id, c.req.valid('json'));
     return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({

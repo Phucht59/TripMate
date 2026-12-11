@@ -1,11 +1,13 @@
 import { create } from 'zustand';
+import type { z } from 'zod';
+import type { postVisibility } from '@tripmate/api-contract/social';
 
 export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
 const drafts = () => ({
   composer: { kind: 'status' as PostKind, body: '', placeIds: [] as string[], tripId: '', files: [] as File[],
-    visibility: 'members' as 'members' | 'public', operationId: '' },
+    visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' },
   savedSelection: [] as string[],
   explore: { query: '', destination: '', filter: '', scrollTop: 0 },
   inspector: null as {

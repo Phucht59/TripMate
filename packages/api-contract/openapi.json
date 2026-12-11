@@ -2198,6 +2198,14 @@
                           "createdAt": {
                             "type": "integer"
                           },
+                          "visibility": {
+                            "type": "string",
+                            "enum": [
+                              "public",
+                              "followers",
+                              "private"
+                            ]
+                          },
                           "placeIds": {
                             "type": "array",
                             "items": {
@@ -2245,6 +2253,34 @@
                                   "string",
                                   "null"
                                 ]
+                              },
+                              "travelMonth": {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                              },
+                              "costRange": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "enum": [
+                                      "VND"
+                                    ]
+                                  },
+                                  "min": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "max": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "currency",
+                                  "min",
+                                  "max"
+                                ]
                               }
                             },
                             "required": [
@@ -2264,6 +2300,7 @@
                           "kind",
                           "body",
                           "createdAt",
+                          "visibility",
                           "placeIds",
                           "mediaIds",
                           "trip"
@@ -2353,7 +2390,8 @@
                     "type": "string",
                     "enum": [
                       "public",
-                      "members"
+                      "followers",
+                      "private"
                     ]
                   },
                   "placeIds": {
@@ -2511,6 +2549,14 @@
                     "createdAt": {
                       "type": "integer"
                     },
+                    "visibility": {
+                      "type": "string",
+                      "enum": [
+                        "public",
+                        "followers",
+                        "private"
+                      ]
+                    },
                     "placeIds": {
                       "type": "array",
                       "items": {
@@ -2558,6 +2604,34 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "travelMonth": {
+                          "type": "string",
+                          "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                        },
+                        "costRange": {
+                          "type": "object",
+                          "properties": {
+                            "currency": {
+                              "type": "string",
+                              "enum": [
+                                "VND"
+                              ]
+                            },
+                            "min": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "max": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "currency",
+                            "min",
+                            "max"
+                          ]
                         }
                       },
                       "required": [
@@ -2577,6 +2651,7 @@
                     "kind",
                     "body",
                     "createdAt",
+                    "visibility",
                     "placeIds",
                     "mediaIds",
                     "trip"
@@ -2928,11 +3003,24 @@
             "required": false,
             "name": "collectionId",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "place",
+                "guide",
+                "post"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Actor-owned saved places",
+            "description": "Actor-owned saved places, Living Guides and posts",
             "content": {
               "application/json": {
                 "schema": {
@@ -2941,27 +3029,77 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "kind": {
-                            "type": "string",
-                            "enum": [
-                              "place"
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place",
+                                  "guide",
+                                  "post"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "collectionId": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "available": {
+                                "type": "boolean",
+                                "enum": [
+                                  false
+                                ]
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "collectionId",
+                              "available"
                             ]
                           },
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
-                          },
-                          "collectionId": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place",
+                                  "guide",
+                                  "post"
+                                ]
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "collectionId": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "available": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "id",
+                              "collectionId",
+                              "available",
+                              "title"
+                            ]
                           }
-                        },
-                        "required": [
-                          "kind",
-                          "id",
-                          "collectionId"
                         ]
                       }
                     },
@@ -2976,6 +3114,264 @@
                   "required": [
                     "items",
                     "nextCursor"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/saved/{kind}/{id}": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "place",
+                "guide",
+                "post"
+              ]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Actor-owned save state with current access",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "place",
+                            "guide",
+                            "post"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "collectionId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "available": {
+                          "type": "boolean",
+                          "enum": [
+                            false
+                          ]
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "collectionId",
+                        "available"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "place",
+                            "guide",
+                            "post"
+                          ]
+                        },
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "collectionId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "available": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "id",
+                        "collectionId",
+                        "available",
+                        "title"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "place",
+                "guide",
+                "post"
+              ]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "collectionId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Save, move or remove an entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }
@@ -3507,6 +3903,10 @@
                               "members"
                             ]
                           },
+                          "travelMonth": {
+                            "type": "string",
+                            "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -3562,6 +3962,30 @@
                             "enum": [
                               "personal",
                               "explore"
+                            ]
+                          },
+                          "costRange": {
+                            "type": "object",
+                            "properties": {
+                              "currency": {
+                                "type": "string",
+                                "enum": [
+                                  "VND"
+                                ]
+                              },
+                              "min": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "max": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              }
+                            },
+                            "required": [
+                              "currency",
+                              "min",
+                              "max"
                             ]
                           }
                         },
@@ -3696,6 +4120,10 @@
                       "public",
                       "members"
                     ]
+                  },
+                  "travelMonth": {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
                   },
                   "operationId": {
                     "type": "string",
@@ -3864,6 +4292,10 @@
                         "members"
                       ]
                     },
+                    "travelMonth": {
+                      "type": "string",
+                      "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                    },
                     "id": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -3919,6 +4351,30 @@
                       "enum": [
                         "personal",
                         "explore"
+                      ]
+                    },
+                    "costRange": {
+                      "type": "object",
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "VND"
+                          ]
+                        },
+                        "min": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "max": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "currency",
+                        "min",
+                        "max"
                       ]
                     }
                   },
@@ -6878,6 +7334,34 @@
                           "placeIds"
                         ]
                       }
+                    },
+                    "travelMonth": {
+                      "type": "string",
+                      "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                    },
+                    "costRange": {
+                      "type": "object",
+                      "properties": {
+                        "currency": {
+                          "type": "string",
+                          "enum": [
+                            "VND"
+                          ]
+                        },
+                        "min": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "max": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        }
+                      },
+                      "required": [
+                        "currency",
+                        "min",
+                        "max"
+                      ]
                     }
                   },
                   "required": [
@@ -6972,6 +7456,10 @@
                       "public",
                       "members"
                     ]
+                  },
+                  "travelMonth": {
+                    "type": "string",
+                    "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
                   }
                 },
                 "required": [
@@ -7898,42 +8386,114 @@
                     "items": {
                       "type": "array",
                       "items": {
-                        "type": "object",
-                        "properties": {
-                          "id": {
-                            "type": "string",
-                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
-                          },
-                          "participant": {
+                        "oneOf": [
+                          {
                             "type": "object",
                             "properties": {
-                              "handle": {
+                              "id": {
                                 "type": "string",
-                                "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
-                              "displayName": {
+                              "pending": {
+                                "type": "boolean"
+                              },
+                              "canAccept": {
+                                "type": "boolean"
+                              },
+                              "kind": {
                                 "type": "string",
-                                "minLength": 1,
-                                "maxLength": 80
+                                "enum": [
+                                  "direct"
+                                ]
+                              },
+                              "participant": {
+                                "type": "object",
+                                "properties": {
+                                  "handle": {
+                                    "type": "string",
+                                    "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                                  },
+                                  "displayName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 80
+                                  }
+                                },
+                                "required": [
+                                  "handle",
+                                  "displayName"
+                                ]
                               }
                             },
                             "required": [
-                              "handle",
-                              "displayName"
+                              "id",
+                              "pending",
+                              "canAccept",
+                              "kind",
+                              "participant"
                             ]
                           },
-                          "pending": {
-                            "type": "boolean"
-                          },
-                          "canAccept": {
-                            "type": "boolean"
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "pending": {
+                                "type": "boolean"
+                              },
+                              "canAccept": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "trip"
+                                ]
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "members": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "handle": {
+                                      "type": "string",
+                                      "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                                    },
+                                    "displayName": {
+                                      "type": "string",
+                                      "minLength": 1,
+                                      "maxLength": 80
+                                    }
+                                  },
+                                  "required": [
+                                    "handle",
+                                    "displayName"
+                                  ]
+                                }
+                              },
+                              "canManage": {
+                                "type": "boolean"
+                              },
+                              "tripId": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "pending",
+                              "canAccept",
+                              "kind",
+                              "title",
+                              "members",
+                              "canManage"
+                            ]
                           }
-                        },
-                        "required": [
-                          "id",
-                          "participant",
-                          "pending",
-                          "canAccept"
                         ]
                       }
                     },
@@ -7997,24 +8557,41 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "handle": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "handle": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                      }
+                    },
+                    "required": [
+                      "handle"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "tripId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "tripId"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "handle"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
         },
         "responses": {
           "200": {
-            "description": "Direct conversation for the chosen profile",
+            "description": "Direct conversation or owner-created trip group",
             "content": {
               "application/json": {
                 "schema": {
@@ -8027,6 +8604,108 @@
                   },
                   "required": [
                     "id"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/{threadId}/members/{handle}": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+            },
+            "required": true,
+            "name": "handle",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "enabled"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Update group chat membership independently of trip grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }
@@ -8086,46 +8765,118 @@
         ],
         "responses": {
           "200": {
-            "description": "Current direct conversation",
+            "description": "Current direct conversation or trip group",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
-                    },
-                    "participant": {
+                  "oneOf": [
+                    {
                       "type": "object",
                       "properties": {
-                        "handle": {
+                        "id": {
                           "type": "string",
-                          "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
                         },
-                        "displayName": {
+                        "pending": {
+                          "type": "boolean"
+                        },
+                        "canAccept": {
+                          "type": "boolean"
+                        },
+                        "kind": {
                           "type": "string",
-                          "minLength": 1,
-                          "maxLength": 80
+                          "enum": [
+                            "direct"
+                          ]
+                        },
+                        "participant": {
+                          "type": "object",
+                          "properties": {
+                            "handle": {
+                              "type": "string",
+                              "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                            },
+                            "displayName": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 80
+                            }
+                          },
+                          "required": [
+                            "handle",
+                            "displayName"
+                          ]
                         }
                       },
                       "required": [
-                        "handle",
-                        "displayName"
+                        "id",
+                        "pending",
+                        "canAccept",
+                        "kind",
+                        "participant"
                       ]
                     },
-                    "pending": {
-                      "type": "boolean"
-                    },
-                    "canAccept": {
-                      "type": "boolean"
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "pending": {
+                          "type": "boolean"
+                        },
+                        "canAccept": {
+                          "type": "boolean"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "trip"
+                          ]
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "members": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "handle": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              }
+                            },
+                            "required": [
+                              "handle",
+                              "displayName"
+                            ]
+                          }
+                        },
+                        "canManage": {
+                          "type": "boolean"
+                        },
+                        "tripId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "pending",
+                        "canAccept",
+                        "kind",
+                        "title",
+                        "members",
+                        "canManage"
+                      ]
                     }
-                  },
-                  "required": [
-                    "id",
-                    "participant",
-                    "pending",
-                    "canAccept"
                   ]
                 }
               }
@@ -8348,6 +9099,24 @@
                               {
                                 "type": "null"
                               }
+                            ]
+                          },
+                          "sender": {
+                            "type": "object",
+                            "properties": {
+                              "handle": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                              },
+                              "displayName": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              }
+                            },
+                            "required": [
+                              "handle",
+                              "displayName"
                             ]
                           }
                         },

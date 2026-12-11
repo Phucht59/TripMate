@@ -38,11 +38,11 @@ export function TripCreatePage() {
   const [target, setTarget] = useState('');
   const [operationId] = useState(operationKey);
   const [undated, setUndated] = useState(true);
-  const saved = useResource<Page<{ id: string }>>(mode === 'saved' ? '/v1/saved' : null);
+  const saved = useResource<Page<{ id: string; available: boolean }>>(mode === 'saved' ? '/v1/saved?kind=place' : null);
   const places = useResource<Page<CatalogPlace>>(mode === 'saved' ? '/v1/places' : null);
   const existing = useResource<Page<TripEntry>>(mode === 'saved' ? '/v1/trips' : null);
   const update = useWorkspace(state => state.update);
-  const available = places.data?.items.filter(place => saved.data?.items.some(entry => entry.id === place.id)) ?? [];
+  const available = places.data?.items.filter(place => saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [];
   const write = useMutation(async (form: FormData) => {
     if (target && mode === 'saved') {
       const trip = existing.data?.items.find(entry => entry.available && entry.id === target);

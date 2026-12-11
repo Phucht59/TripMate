@@ -17,6 +17,22 @@ firebase/node_modules/.bin/firebase.cmd emulators:exec --config firebase/firebas
 | API | `GCLOUD_PROJECT=demo-tripmate-foundation`, `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` |
 | Web | `VITE_FIREBASE_PROJECT_ID=demo-tripmate-foundation`, `VITE_FIREBASE_AUTH_EMULATOR_URL=http://127.0.0.1:9099` |
 
+### Bản demo để duyệt giao diện
+
+Sau khi khởi động hai emulator, chạy lệnh sau trong terminal đã đặt ba biến kết nối ở hàng API. Script tạo tài khoản Owner, Companion và Viewer đã xác minh, in mật khẩu cục bộ và mã các mục demo. Chạy lại script sẽ tạo mật khẩu demo mới.
+
+```powershell
+node --experimental-strip-types scripts/seed-beta2-demo.mjs
+```
+
+Đặt `TRIPMATE_AUTH_ORIGINS=http://127.0.0.1:4173` và `TRIPMATE_PUBLIC_BROWSING=true` ở API để duyệt bằng Vite tại `http://127.0.0.1:4173`. Chạy Web với `npm run dev --workspace @tripmate/web -- --host 127.0.0.1 --port 4173 --strictPort`.
+
+- Owner có chuyến đi, lịch trình có ngày và hoạt động chưa xếp, ba loại mục trong bộ sưu tập **Đi cùng bạn bè**, cùng Living Guide có tháng trải nghiệm và khoảng chi phí.
+- Companion có chi phí chung và một khoản **Chỉ mình tôi**. Viewer chỉ xem lịch trình được cấp quyền. Trong nhóm chat Hội An, Viewer thấy thẻ chuyến đi ở trạng thái không khả dụng vì quyền mở chuyến đi được cấp riêng.
+- Để thấy lỗi 409, mở cùng một hoạt động bằng hai tab Owner và mở trình chỉnh sửa ở cả hai. Lưu một thay đổi ở tab đầu rồi áp dụng bản nháp ở tab còn lại. Bản nháp còn lại xuất hiện bên cạnh bản trên máy chủ.
+
+Các bài cũ lưu quyền `members` áp dụng phạm vi **Người theo dõi**. Khoảng chi phí Guide dùng các mốc làm tròn trên tổng thực chi chung bằng VND của chuyến đi. Máy chủ bỏ qua chi phí riêng và các loại tiền khác.
+
 Các ca OTP lấy mã từ mailer kiểm thử trong bộ nhớ. Quy trình này chạy trên emulator và không gửi email thật.
 
 Chạy `npm run test:browser:planner` bên trong `emulators:exec` sau khi chạy build API. Kiểm tra shell bằng `npm run test:browser:shell` khi Web dev đang nghe ở cổng 4173. Các ca Playwright dùng Edge và WebKit. Cài WebKit bằng `npx playwright-core install webkit` nếu máy chưa có.
