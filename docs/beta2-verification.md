@@ -29,3 +29,10 @@
 - Auth Emulator xác nhận cập nhật trạng thái xác minh email và một receipt duy nhất sau khi gửi lại cùng mã. Mã OTP chỉ được giữ trong mailer kiểm thử.
 - Hono và Firestore Rules Emulator xác nhận quyền Owner, Editor, Companion và Viewer. Người chưa xác minh bị chặn. Viewer đọc projection, không đọc plan. Chủ chuyến không đọc ghi chú cá nhân của thành viên khác. Chặn hai chiều hoặc thu hồi trả lỗi chung, không kèm tên hay nội dung chuyến đi.
 - Bộ rules kế thừa tiếp tục đạt chín ca. Luồng ghi Planner, retry 503 sau cập nhật và hộp thoại giữ nháp thuộc Slice V2.
+
+## Goal 5.2 — Cộng đồng và Living Guide
+
+- Web đã có luồng đăng nhập, OTP, onboarding, Cộng đồng, Khám phá hai trục, chi tiết Địa điểm, Living Guide, Hồ sơ, Đã lưu và cài đặt riêng tư.
+- Auth và Firestore Emulator kiểm thử giữ handle duy nhất, bài chỉ chữ, gắn địa điểm trong bình luận, bài chia sẻ Guide, sao chép Guide V1 trước khi tác giả xuất bản V2 và bỏ lưu địa điểm mà không xóa hoạt động đã sao chép.
+- Cổng ảnh kiểm thử bằng adapter HTTP mô phỏng. Ca kiểm thử xác nhận giới hạn slot, WebP dưới 1 MB và quyền đọc ảnh theo bài viết. Bucket Supabase thật và gửi thư Resend thật còn chờ đợt nghiệm thu triển khai.
+- TypeScript, lint, Vitest, build Web, Redocly và kiểm tra shell Edge/WebKit đều đạt. Để giới hạn dữ liệu trên gói miễn phí, danh sách API trả tối đa 20 mục mỗi trang.

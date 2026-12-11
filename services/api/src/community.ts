@@ -1,0 +1,263 @@
+import { createRoute, z } from '@hono/zod-openapi';
+import { FieldPath, type Firestore, type Query } from 'firebase-admin/firestore';
+import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
+import { comment, commentBody, created, handle, pageOf, post, postBody,
+  savedCollection, savedCollectionInput, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
+import { acknowledgement, digest, writeKey } from './accounts.ts';
+import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
+import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
+import { blocked } from './trip-access.ts';
+import { mediaForPost, readAttachedMedia } from './media.ts';
+import { readGuideCard } from './guides.ts';
+
+const browseSecurity = [...bearer, {}];
+const postParams = z.object({ postId: entityId });
+
+export async function readPage(query: Query, cursor?: string) {
+  const sorted = query.orderBy(FieldPath.documentId()).limit(pageSize);
+  const snapshot = await (cursor ? sorted.startAfter(cursor) : sorted).get();
+  return {
+    rows: snapshot.docs,
+    nextCursor: snapshot.size === pageSize ? snapshot.docs.at(-1)!.id : null,
+  };
+}
+
+export async function enabledAuthor(store: Firestore, uid: string, visitor?: string) {
+  if (visitor && await blocked(store, store, uid, visitor)) return null;
+  const [account, member] = await store.getAll(store.doc(`beta2Accounts/${uid}`), store.doc(`members/${uid}`));
+  const row = member.data();
+  const author = postAuthor.safeParse(account.data());
+  if (!author.success || row?.enabled !== true || row.status === 'disabling') return null;
+  return author.data;
+}
+
+export async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string) {
+  if (!row || row.withdrawn === true || (!visitor && row.visibility !== 'public')) return null;
+  const author = await enabledAuthor(store, row.uid, visitor);
+  if (!author) return null;
+  const trip = row.guideId ? await readGuideCard(store, row.guideId, visitor, undefined, row.guideVersion) : null;
+  return post.parse({ ...row, id, author, trip });
+}
+
+function orderedId(uid: string, operationId: string, now = Date.now()) {
+  return String(9_999_999_999_999 - now).padStart(13, '0') + '-' + writeKey(uid, operationId);
+}
+
+export function registerCommunity({ app, db, member, browse }: ApiScope) {
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/places',
+    request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional() }) },
+    responses: responses(pageOf(placeSchema), 'Destination catalog'),
+  }), c => {
+    const { query, destination, cursor } = c.req.valid('query');
+    const items = [...catalog.values()].filter(place => (
+      (!destination || place.destination === destination || place.region === destination) &&
+      (!query || `${place.name} ${place.destination}`.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))
+    )).sort((first, second) => first.id.localeCompare(second.id));
+    const remaining = cursor ? items.filter(item => item.id.localeCompare(cursor) > 0) : items;
+    return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/places/{placeId}',
+    request: { params: z.object({ placeId: entityId }) },
+    responses: responses(placeSchema, 'Place facts and image source'),
+  }), c => {
+    const place = catalog.get(c.req.valid('param').placeId);
+    if (!place) throw new ApiError(404, 'unavailable');
+    return c.json(place, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/community', middleware: [browse] as const, security: browseSecurity,
+    request: { query: pageQuery.extend({ mode: z.enum(['for-you', 'following']).optional(), placeId: entityId.optional(), handle: handle.optional() }) },
+    responses: responses(pageOf(post), 'Visible community posts'),
+  }), async c => {
+    const store = db();
+    const uid = c.get('actor')?.uid;
+    const { mode, placeId, handle: profileHandle, cursor } = c.req.valid('query');
+    if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
+    let query: Query = store.collection('beta2Posts');
+    if (!uid) query = query.where('visibility', '==', 'public');
+    if (placeId) query = query.where('placeIds', 'array-contains', placeId);
+    if (profileHandle) {
+      const target = (await store.doc(`beta2Profiles/${profileHandle}`).get()).data();
+      if (!target) return c.json({ items: [], nextCursor: null }, 200);
+      query = query.where('uid', '==', target.uid);
+    }
+    const page = await readPage(query, cursor);
+    const posts = await Promise.all(page.rows.map(async doc => {
+      const row = doc.data();
+      if (uid && mode === 'following' && !((await store.doc(`beta2Accounts/${uid}/following/${row.uid}`).get()).exists)) return null;
+      return readPost(store, doc.id, row, uid);
+    }));
+    return c.json({ items: posts.filter(post => post !== null), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/community', middleware: [member] as const, security: bearer,
+    request: { body: jsonBody(postBody) },
+    responses: responses(created, 'Published post'),
+  }), async c => {
+    const store = db();
+    const uid = c.get('actor').uid;
+    const input = c.req.valid('json');
+    verifyPlaces(input.placeIds);
+    const intent = store.doc(`beta2Accounts/${uid}/receipts/post-${input.operationId}`);
+    const current = (await intent.get()).data();
+    if (current) {
+      if (current.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
+      return c.json({ id: String(current.id) }, 200);
+    }
+    const owner = await enabledAuthor(store, uid);
+    if (!owner) throw new ApiError(403, 'onboarding-required');
+    const card = input.guideId ? await readGuideCard(store, input.guideId, uid, uid) : null;
+    if (input.guideId && !card) throw new ApiError(422, 'guide-unavailable');
+    const assets = await mediaForPost(store, uid, input.operationId, input.mediaIds);
+    const now = Date.now();
+    const id = orderedId(uid, input.operationId, now);
+    const result = await store.runTransaction(async tx => {
+      const existing = (await tx.get(intent)).data();
+      if (existing) {
+        if (existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
+        return String(existing.id);
+      }
+      tx.create(store.doc(`beta2Posts/${id}`), {
+        uid, createdAt: now, body: input.body, kind: input.kind, visibility: input.visibility, placeIds: input.placeIds,
+        mediaIds: input.mediaIds, guideId: card?.id ?? null, guideVersion: card?.version ?? null, withdrawn: false,
+      });
+      for (const asset of assets) tx.update(asset.ref, { postId: id });
+      tx.create(intent, { id, digest: digest(input), createdAt: now });
+      return id;
+    });
+    return c.json({ id: result }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/posts/{postId}', middleware: [browse] as const, security: browseSecurity,
+    request: { params: postParams },
+    responses: responses(post, 'Visible post'),
+  }), async c => {
+    const store = db();
+    const id = c.req.valid('param').postId;
+    const result = await readPost(store, id, (await store.doc(`beta2Posts/${id}`).get()).data(), c.get('actor')?.uid);
+    if (!result) throw new ApiError(404, 'unavailable');
+    return c.json(result, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/posts/{postId}/comments', middleware: [browse] as const, security: browseSecurity,
+    request: { params: postParams, query: pageQuery },
+    responses: responses(pageOf(comment), 'Visible discussion'),
+  }), async c => {
+    const store = db();
+    const id = c.req.valid('param').postId;
+    const uid = c.get('actor')?.uid;
+    const base = store.doc(`beta2Posts/${id}`);
+    if (!await readPost(store, id, (await base.get()).data(), uid)) throw new ApiError(404, 'unavailable');
+    const page = await readPage(base.collection('comments'), c.req.valid('query').cursor);
+    const rows = await Promise.all(page.rows.map(async doc => {
+      const row = doc.data();
+      const author = await enabledAuthor(store, row.uid, uid);
+      return author ? comment.parse({ ...row, id: doc.id, author }) : null;
+    }));
+    return c.json({ items: rows.filter(row => row !== null), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/posts/{postId}/comments', middleware: [member] as const, security: bearer,
+    request: { params: postParams, body: jsonBody(commentBody) },
+    responses: responses(created, 'Published comment'),
+  }), async c => {
+    const store = db();
+    const postId = c.req.valid('param').postId;
+    const uid = c.get('actor').uid;
+    const input = c.req.valid('json');
+    verifyPlaces(input.placeIds);
+    const base = store.doc(`beta2Posts/${postId}`);
+    const now = Date.now();
+    const id = await store.runTransaction(async tx => {
+      const row = (await tx.get(base)).data();
+      if (!row || row.withdrawn === true || await blocked(store, tx, uid, row.uid)) throw new ApiError(404, 'unavailable');
+      const receipt = base.collection('commentReceipts').doc(writeKey(uid, input.operationId));
+      const existing = (await tx.get(receipt)).data();
+      if (existing) {
+        if (existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
+        return String(existing.id);
+      }
+      const id = orderedId(uid, input.operationId, now);
+      tx.create(base.collection('comments').doc(id), { uid, body: input.body, placeIds: input.placeIds, createdAt: now });
+      tx.create(receipt, { id, digest: digest(input) });
+      return id;
+    });
+    return c.json({ id }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/posts/{postId}/media/{mediaId}', middleware: [browse] as const, security: browseSecurity,
+    request: { params: postParams.extend({ mediaId: entityId }) },
+    responses: { 200: { description: 'WebP photo', content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) } } } },
+  }), async c => {
+    const store = db();
+    const { postId, mediaId } = c.req.valid('param');
+    const uid = c.get('actor')?.uid;
+    const result = await readPost(store, postId, (await store.doc(`beta2Posts/${postId}`).get()).data(), uid);
+    if (!result?.mediaIds.includes(mediaId)) throw new ApiError(404, 'unavailable');
+    return c.body(await readAttachedMedia(store, mediaId, postId), 200, { 'content-type': 'image/webp' });
+  });
+
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/saved', middleware: [member] as const, security: bearer,
+    request: { query: pageQuery.extend({ collectionId: entityId.optional() }) },
+    responses: responses(pageOf(savedPlace), 'Actor-owned saved places'),
+  }), async c => {
+    const { cursor, collectionId } = c.req.valid('query');
+    const base = db().collection(`beta2Accounts/${c.get('actor').uid}/saved`);
+    const page = await readPage(collectionId ? base.where('collectionId', '==', collectionId) : base, cursor);
+    return c.json({ items: page.rows.map(row => savedPlace.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/saved/{placeId}', middleware: [member] as const, security: bearer,
+    request: { params: z.object({ placeId: entityId }) },
+    responses: responses(savedPlace.nullable(), 'Actor-owned save state'),
+  }), async c => {
+    const id = c.req.valid('param').placeId;
+    const doc = (await db().doc(`beta2Accounts/${c.get('actor').uid}/saved/${id}`).get()).data();
+    return c.json(doc ? savedPlace.parse({ ...doc, id }) : null, 200);
+  });
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/saved/{placeId}', middleware: [member] as const, security: bearer,
+    request: { params: z.object({ placeId: entityId }), body: jsonBody(toggle.extend({ collectionId: entityId.optional() })) },
+    responses: responses(acknowledgement, 'Save state updated'),
+  }), async c => {
+    const placeId = c.req.valid('param').placeId;
+    const { enabled, collectionId = 'default' } = c.req.valid('json');
+    verifyPlaces([placeId]);
+    const account = db().doc(`beta2Accounts/${c.get('actor').uid}`);
+    if (enabled && collectionId !== 'default' && !(await account.collection('collections').doc(collectionId).get()).exists) {
+      throw new ApiError(404, 'unavailable');
+    }
+    const ref = account.collection('saved').doc(placeId);
+    if (enabled) await ref.set({ kind: 'place', collectionId });
+    else await ref.delete();
+    return c.json({ ok: true as const }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/saved-collections', middleware: [member] as const, security: bearer,
+    request: { query: pageQuery },
+    responses: responses(pageOf(savedCollection), 'Actor-owned saved collections'),
+  }), async c => {
+    const page = await readPage(db().collection(`beta2Accounts/${c.get('actor').uid}/collections`), c.req.valid('query').cursor);
+    return c.json({ items: page.rows.map(row => savedCollection.parse({ id: row.id, title: row.data().title })), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/saved-collections', middleware: [member] as const, security: bearer,
+    request: { body: jsonBody(savedCollectionInput) },
+    responses: responses(savedCollection, 'Created collection'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { operationId, title } = c.req.valid('json');
+    const id = writeKey(uid, operationId);
+    const store = db();
+    const ref = store.doc(`beta2Accounts/${uid}/collections/${id}`);
+    await store.runTransaction(async tx => {
+      const prior = (await tx.get(ref)).data();
+      if (prior && prior.title !== title) throw new ApiError(409, 'changed-intent');
+      if (!prior) tx.create(ref, { title });
+    });
+    return c.json({ id, title }, 200);
+  });
+}

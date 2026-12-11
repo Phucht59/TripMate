@@ -20,6 +20,7 @@ export const tripSummary = z.object({
   state: z.enum(['OPEN', 'CLOSED']),
   startDate: z.iso.date().nullable(),
   endDate: z.iso.date().nullable(),
+  source: z.object({ guideId: entityId, version: z.number().int().positive(), title: z.string(), author: z.string() }).nullable().optional(),
 });
 
 export const tripStop = z.object({
@@ -28,6 +29,8 @@ export const tripStop = z.object({
   placeId: entityId.nullable(),
   date: z.iso.date().nullable(),
   time: z.iso.time({ precision: -1 }).nullable(),
+  dayIndex: z.number().int().positive().nullable().optional(),
+  visited: z.boolean().optional(),
 });
 
 export const tripReadResult = z.discriminatedUnion('role', [

@@ -15,9 +15,9 @@ export const tripPermissions = {
   contribute: (role: TripRole) => canContribute.has(role),
 };
 
-export async function blocked(db: Firestore, tx: Transaction, first: string, second: string) {
+export async function blocked(db: Firestore, reader: Pick<Transaction, 'getAll'> | Pick<Firestore, 'getAll'>, first: string, second: string) {
   if (first === second) return false;
-  const both = await tx.getAll(
+  const both = await reader.getAll(
     db.doc(`beta2Accounts/${first}/blocks/${second}`),
     db.doc(`beta2Accounts/${second}/blocks/${first}`),
   );
@@ -44,7 +44,8 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
     const path = access.role === 'VIEWER' ? 'projections' : 'plans';
     const plan = (await tx.get(db.doc(`beta2Trips/${id}/${path}/current`))).data();
     if (!plan || plan.revision !== access.trip.revision) return null;
-    const result = tripReadResult.safeParse({ role: access.role, trip: { ...access.trip, id }, activities: plan.activities });
+    const trip = access.role === 'VIEWER' ? plan.trip : access.trip;
+    const result = tripReadResult.safeParse({ role: access.role, trip: { ...trip, id }, activities: plan.activities });
     return result.success ? result.data : null;
   }, { readOnly: true });
 }

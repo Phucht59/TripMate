@@ -10,13 +10,18 @@ import {createAuthOtpHandler} from './lib/service.mjs';
 import {processEdit} from './workers/editor-b06.mjs';
 import {registerAdminFirestore} from './workers/firestore-port.mjs';
 import {readTrip} from './src/trip-access.ts';
+import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
+import {registerAccounts} from './src/accounts.ts';
+import {registerCommunity} from './src/community.ts';
+import {registerGuides} from './src/guides.ts';
+import {registerMedia} from './src/media.ts';
 
-type Env = {Variables: {requestId: string; actor: DecodedIdToken}};
 type Dependencies = {
   admin?: typeof getFirebaseAdmin;
   otp?: ReturnType<typeof createAuthOtpHandler>;
   edit?: typeof processEdit;
   origins?: Iterable<string>;
+  publicBrowsing?: boolean;
 };
 
 const providers = new Set(['password', 'google.com', 'facebook.com']);
@@ -25,18 +30,7 @@ const invalidAuthCodes = new Set([
   'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found',
 ]);
 const actorId = /^[A-Za-z0-9_-]{1,128}$/;
-const statusResponse = <S extends z.ZodType>(schema: S, description: string) => ({
-  content: {'application/json': {schema}},
-  description,
-});
-const problem = (c: Context<Env>, status: 400 | 401 | 403 | 404 | 405 | 409 | 410 | 413 | 422 | 503,
-  code: string, extra: {currentRevision?: number} = {}) =>
-  c.json({code, requestId: c.get('requestId'), ...extra}, status);
-const jsonBody = (schema: z.ZodType) => ({
-  required: true as const,
-  content: {'application/json': {schema}},
-});
-export function verifyIdToken(admin: typeof getFirebaseAdmin): MiddlewareHandler<Env> {
+export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' | 'enroll' | 'identity' = 'member'): MiddlewareHandler<Env> {
   return async (c, next) => {
     const bearer = /^Bearer ([A-Za-z0-9_.-]{80,4096})$/.exec(c.req.header('authorization') ?? '');
     if (!bearer) return problem(c, 401, 'sign-in-required');
@@ -54,10 +48,10 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin): MiddlewareHandler
         !providers.has(claims.firebase?.sign_in_provider)) {
       return problem(c, 403, 'account-unavailable');
     }
-    const member = (await db.doc('members/' + claims.uid).get()).data();
-    if (member?.enabled !== true || member.status === 'disabling' ||
-        member.sandboxSynthetic === true) {
-      return problem(c, 403, 'account-unavailable');
+    if (access !== 'identity') {
+      const member = (await db.doc('members/' + claims.uid).get()).data();
+      const allowed = member?.enabled === true && member.status !== 'disabling' && member.sandboxSynthetic !== true;
+      if (!allowed && (access === 'member' || member !== undefined)) return problem(c, 403, 'account-unavailable');
     }
     c.set('actor', claims);
     await next();
@@ -88,6 +82,7 @@ export function createAuthority({
   otp,
   edit = processEdit,
   origins = (process.env.TRIPMATE_AUTH_ORIGINS ?? '').split(',').map(value => value.trim()),
+  publicBrowsing = process.env.TRIPMATE_PUBLIC_BROWSING === 'true',
 }: Dependencies = {}) {
   const allowedOrigins = new Set(origins);
   const app = new OpenAPIHono<Env>({defaultHook: (result, c) => {
@@ -111,7 +106,7 @@ export function createAuthority({
       c.header('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After');
     }
     if (c.req.method === 'OPTIONS') {
-      c.header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
       c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type');
       return c.body(null, 204);
     }
@@ -119,10 +114,11 @@ export function createAuthority({
   });
   app.use('*', bodyLimit({maxSize: 8192, onError: c => problem(c, 413, 'body-too-large')}));
   app.notFound(c => problem(c, 404, 'route-not-found'));
-  app.onError((error, c) =>
-    'status' in error && error.status === 400
-      ? problem(c, 400, 'invalid-json')
-      : problem(c, 503, 'authority-unavailable'));
+  app.onError((error, c) => {
+    if (error instanceof ApiError) return problem(c, error.status, error.code, error.details);
+    if ('status' in error && error.status === 400) return problem(c, 400, 'invalid-json');
+    return problem(c, 503, 'authority-unavailable');
+  });
 
   async function handleOtp(c: Context<Env>, action: OtpAction, body: unknown) {
     otp ??= createAuthOtpHandler({...admin(), allowedOrigins: [...allowedOrigins], emulatorMode: usesFirebaseEmulators()});
@@ -174,6 +170,16 @@ export function createAuthority({
   }
 
   const memberOnly = verifyIdToken(admin);
+  const browse: MiddlewareHandler<Env> = (c, next) =>
+    publicBrowsing && !c.req.header('authorization') ? next() : memberOnly(c, next);
+  const scope = {
+    app, db: () => admin().db, member: memberOnly, browse,
+    verified: verifyIdToken(admin, 'enroll'), activeIdentity: verifyIdToken(admin, 'identity'),
+  };
+  registerAccounts(scope);
+  registerCommunity(scope);
+  registerGuides(scope);
+  registerMedia(scope);
   const operationRef = (c: Context<Env>, id: string) =>
     admin().db.doc('users/' + c.get('actor').uid + '/editIntents/' + id);
 

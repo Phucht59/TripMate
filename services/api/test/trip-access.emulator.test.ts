@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readFile } from 'node:fs/promises';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app';
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import { connectFirestoreEmulator, doc, getDocFromServer, getFirestore, setDoc } from 'firebase/firestore';
@@ -50,7 +51,11 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await Promise.all([
       admin.db.doc(path).set(trip),
       admin.db.doc(`${path}/plans/current`).set({ revision: 1, activities: [{ ...activity, sharedNote: 'Meet at the entrance' }] }),
-      admin.db.doc(`${path}/projections/current`).set({ revision: 1, activities: [activity] }),
+      admin.db.doc(`${path}/projections/current`).set({
+        revision: 1, activities: [activity],
+        trip: { title: 'Hội An', destination: 'Hội An', timezone: 'Asia/Ho_Chi_Minh',
+          revision: 1, state: 'OPEN', startDate: null, endDate: null },
+      }),
       admin.db.doc(`${path}/private/${reader.uid}`).set({ ownerUid: reader.uid, note: 'personal marker' }),
       admin.db.doc(`${path}/grants/${unverified.uid}`).set({ role: 'EDITOR', state: 'ACTIVE', expiresAt: null }),
     ]);
@@ -125,5 +130,94 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(receipt).toEqual({
       status: 'confirmed', correlationId: challenge.operationId, purpose: 'email_verify', confirmedAt: expect.any(Number),
     });
+  }, 30_000);
+
+  it('publishes text and guide shares, links places, and forks an immutable guide version', async () => {
+    const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
+    const call = (client: Client, path: string, body?: object, method = body ? 'POST' : 'GET') => app.request(path, {
+      method, headers: { 'content-type': 'application/json', authorization: `Bearer ${client.token}` },
+      body: body && JSON.stringify(body),
+    });
+    const handle = 'owner-' + key();
+    const enrollment = { handle, displayName: 'Người đi Hội An', tastes: ['Văn hóa', 'Cà phê', 'Đi tự túc'] };
+    expect((await call(owner, '/v1/account/onboarding', enrollment)).status).toBe(200);
+    expect((await call(reader, '/v1/account/onboarding', enrollment)).status).toBe(409);
+    const readerProfile = { ...enrollment, handle: 'reader-' + key(), tastes: [] };
+    expect((await call(reader, '/v1/account/onboarding', readerProfile)).status).toBe(200);
+    const guide = {
+      operationId: key(), title: 'Ngày quanh phố cổ', destination: 'Hội An', summary: 'Gợi ý chuyến đi',
+      tips: 'Dành thời gian cho từng điểm đến.', visibility: 'members',
+      itinerary: [{ label: 'Ngày 1', placeIds: ['hoi-an', 'son-tra', 'ha-long'] }],
+    };
+    const createdGuide = await call(owner, '/v1/guides', guide);
+    expect(createdGuide.status, await createdGuide.clone().text()).toBe(200);
+    const { id: guideId } = await createdGuide.json();
+    const published = await call(reader, `/v1/guides/${guideId}`);
+    expect((await published.json()).tier).toBe('explore');
+    const copy = { operationId: key(), startDate: null, guideId, version: 1 };
+    const first = await call(reader, '/v1/trips/copy', copy);
+    expect(first.status, await first.clone().text()).toBe(200);
+    const { id: copyId } = await first.json();
+    expect(await (await call(reader, '/v1/trips/copy', copy)).json()).toEqual({ id: copyId });
+    expect((await call(owner, '/v1/guides', { ...guide, operationId: key(), guideId, title: 'Bản V2' })).status).toBe(200);
+    const snapshot = await (await call(reader, `/v1/trips/${copyId}`)).json();
+    expect(snapshot.trip).toMatchObject({ title: 'Ngày quanh phố cổ', source: { version: 1, author: handle } });
+    const post = { operationId: key(), body: 'Bạn gợi ý gì ở Hội An?', kind: 'status', visibility: 'members', placeIds: ['hoi-an'], mediaIds: [], guideId: null };
+    const publishedPost = await call(owner, '/v1/community', post);
+    expect(publishedPost.status, await publishedPost.clone().text()).toBe(200);
+    const { id: postId } = await publishedPost.json();
+    expect(await (await call(owner, '/v1/community', post)).json()).toEqual({ id: postId });
+    const reply = await call(reader, `/v1/posts/${postId}/comments`, { operationId: key(), body: 'Thử đến Sơn Trà.', placeIds: ['son-tra'] });
+    expect(reply.status, await reply.clone().text()).toBe(200);
+    const discussion = await call(reader, `/v1/posts/${postId}/comments`);
+    expect(discussion.status, await discussion.clone().text()).toBe(200);
+    const comments = await discussion.json();
+    expect(comments.items[0].placeIds).toEqual(['son-tra']);
+    const share = await call(owner, '/v1/community', { ...post, operationId: key(), kind: 'trip', guideId });
+    expect(share.status).toBe(200);
+    const shareId = (await share.json()).id;
+    expect((await (await call(reader, `/v1/posts/${shareId}`)).json()).trip).toMatchObject({ id: guideId, version: 2 });
+    expect((await call(reader, '/v1/saved/son-tra', { enabled: true }, 'PUT')).status).toBe(200);
+    expect((await call(reader, '/v1/saved/son-tra', { enabled: false }, 'PUT')).status).toBe(200);
+    expect((await (await call(reader, `/v1/trips/${copyId}`)).json()).activities).toHaveLength(3);
+  }, 30_000);
+
+  it('admits five post photo slots and reads an attached private WebP through the authorized post', async () => {
+    const bytes = await readFile(new URL('../../../apps/web/public/assets/catalog/hoi-an-thumb.webp', import.meta.url));
+    const originalFetch = globalThis.fetch;
+    vi.stubEnv('TRIPMATE_MEDIA_SUPABASE_URL', 'https://storage.example.test');
+    vi.stubEnv('TRIPMATE_MEDIA_SUPABASE_KEY', 'synthetic-storage-test-key');
+    vi.stubGlobal('fetch', async (input: URL | string, options?: RequestInit) => {
+      const value = new URL(String(input));
+      if (value.hostname !== 'storage.example.test') return originalFetch(input, options);
+      if (options?.method === 'POST') return Response.json({ url: '/object/upload/sign/test?token=synthetic' });
+      return new Response(bytes, { headers: { 'content-type': 'image/webp', 'content-length': String(bytes.length) } });
+    });
+    try {
+      const operationId = randomUUID().replaceAll('-', '').slice(0, 20);
+      const signed = (index: number) => app.request('/v1/media/upload-intent', {
+        method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ scope: 'post', targetId: operationId, index, mime: 'image/webp', bytes: bytes.length }),
+      });
+      expect((await signed(5)).status).toBe(422);
+      const ticket = await signed(0);
+      expect(ticket.status).toBe(200);
+      const asset = await ticket.json();
+      expect(asset.uploadUrl).toContain('storage.example.test/storage/v1/object/upload/sign/');
+      const published = await app.request('/v1/community', {
+        method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ operationId, kind: 'photo', body: 'Ảnh Hội An', visibility: 'members',
+          placeIds: ['hoi-an'], mediaIds: [asset.id], guideId: null }),
+      });
+      expect(published.status, await published.clone().text()).toBe(200);
+      const { id } = await published.json();
+      const photo = await app.request(`/v1/posts/${id}/media/${asset.id}`, { headers: { authorization: `Bearer ${reader.token}` } });
+      expect(photo.status).toBe(200);
+      expect((await photo.arrayBuffer()).byteLength).toBe(bytes.length);
+      expect((await app.request(`/v1/posts/${id}/media/${asset.id}`)).status).toBe(401);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+    }
   }, 30_000);
 });

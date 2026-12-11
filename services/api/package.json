@@ -7,9 +7,9 @@
     "node": ">=22.0.0"
   },
   "scripts": {
-    "dev": "node stage-vercel-workers.mjs && node --env-file-if-exists=.env.development.local server.ts",
+    "dev": "node stage-vercel-workers.mjs && node --experimental-strip-types --env-file-if-exists=.env.development.local server.ts",
     "build": "node stage-vercel-workers.mjs && tsc",
-    "openapi": "node stage-vercel-workers.mjs && node export-openapi.ts",
+    "openapi": "node stage-vercel-workers.mjs && node --experimental-strip-types export-openapi.ts",
     "typecheck": "node stage-vercel-workers.mjs && tsc --noEmit",
     "test": "node stage-vercel-workers.mjs && node --test test/*.test.mjs && vitest run"
   },

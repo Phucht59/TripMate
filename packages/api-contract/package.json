@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     ".": "./schemas.ts",
+    "./social": "./social.ts",
     "./openapi.json": "./openapi.json"
   },
   "dependencies": {

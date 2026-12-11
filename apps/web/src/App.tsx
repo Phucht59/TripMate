@@ -1,8 +1,16 @@
 import { useEffect, type ReactNode } from 'react';
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AdaptiveShell, navigation } from '@/components/tripmate/AdaptiveShell';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { usePreferences } from '@/state/workspace';
+import { Message } from '@/components/tripmate/Controls';
+import { useResource } from '@/lib/api';
+import { useSession } from '@/lib/session';
+import { AuthPage, OnboardingPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
+import { CommunityPage, PostDetailPage } from '@/features/Community';
+import { ExplorePage, GuideEditorPage, GuidePage, PlacePage } from '@/features/Explore';
+import { ProfilePage, SavedPage } from '@/features/Library';
+import { PrivacyPage } from '@/features/Privacy';
 
 const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Theo hệ thống']] as const;
 
@@ -28,32 +36,77 @@ export function Screen({ title, children }: { title: string; children?: ReactNod
 function Settings() {
   const theme = usePreferences(state => state.theme);
   const setTheme = usePreferences(state => state.setTheme);
+  const user = useSession(state => state.user);
   return <Screen title="Cài đặt">
-    <section className="tm-card">
-      <h2>Giao diện</h2>
-      <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Chế độ giao diện">
-        {themes.map(([choice, label]) =>
-          <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>{label}</button>)}
-      </LiquidGlassSurface>
-    </section>
+    <div className="tm-settings-grid">
+      <section className="tm-card">
+        <h2>Giao diện</h2>
+        <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Chế độ giao diện">
+          {themes.map(([choice, label]) =>
+            <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>{label}</button>)}
+        </LiquidGlassSurface>
+      </section>
+      <section className="tm-card tm-stack">
+        <h2>Tài khoản và quyền riêng tư</h2>
+        <Link to="/settings/privacy" className="tm-button">Quyền riêng tư</Link>
+        {user ? <button className="tm-button" type="button" onClick={() => void signOutAccount()}>Đăng xuất</button>
+          : <Link to="/auth" className="tm-button">Đăng nhập</Link>}
+      </section>
+    </div>
   </Screen>;
+}
+
+function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
+  const { user, ready, verified, generation } = useSession();
+  const { pathname, search } = useLocation();
+  const account = useResource<{ profile: unknown }>(ready && user && verified && !requireUser ? '/v1/account' : null);
+  const state = { returnTo: pathname + search };
+  if (!ready) return <Screen title="TripMate"><Message loading /></Screen>;
+  if (user && !verified) return <Navigate to="/auth/otp" state={state} replace />;
+  if (requireUser && !user) return <Navigate to="/auth" state={state} replace />;
+  if (account.loading) return <Screen title="TripMate"><Message loading /></Screen>;
+  if (account.data?.profile === null) return <Navigate to="/onboarding" state={state} replace />;
+  if (account.error && pathname !== '/settings/privacy') return <Screen title="TripMate">
+    <Message error={account.error} retry={account.refresh} />
+    <button type="button" className="tm-button" onClick={() => void signOutAccount()}>Đổi tài khoản</button>
+  </Screen>;
+  return <Outlet key={generation} />;
 }
 
 export function WorkspaceRoutes() {
   return <Routes>
-    <Route element={<AdaptiveShell />}>
-      <Route index element={<Navigate to="/community" replace />} />
-      <Route path="/settings" element={<Settings />} />
-      <Route path="/create" element={<Screen title="Tạo">
-        <div className="tm-card tm-create-links">
-          <Link to="/community?create=post">Viết bài</Link>
-          <Link to="/trips/new">Tạo chuyến đi</Link>
-          <Link to="/guides/new">Tạo Living Guide</Link>
-        </div>
-      </Screen>} />
-      {navigation.filter(item => item.href !== '/settings' && item.href !== '/create').map(({ href, label }) =>
-        <Route key={href} path={`${href}/*`} element={<Screen title={label} />} />)}
-      <Route path="*" element={<Screen title="Không tìm thấy trang"><Link to="/community">Về Cộng đồng</Link></Screen>} />
+    <Route path="/auth" element={<AuthPage />} />
+    <Route path="/auth/otp" element={<OTPPage />} />
+    <Route path="/auth/reset" element={<ResetPage />} />
+    <Route path="/onboarding" element={<OnboardingPage />} />
+    <Route element={<SessionGate />}>
+      <Route element={<AdaptiveShell />}>
+        <Route index element={<Navigate to="/community" replace />} />
+        <Route path="/community" element={<CommunityPage />} />
+        <Route path="/explore" element={<ExplorePage />} />
+        <Route path="/search" element={<ExplorePage />} />
+        <Route path="/places/:placeId" element={<PlacePage />} />
+        <Route path="/guides/:guideId" element={<GuidePage />} />
+        <Route path="/posts/:postId" element={<PostDetailPage />} />
+        <Route path="/u/:handle" element={<ProfilePage />} />
+        <Route path="/settings" element={<Settings />} />
+        <Route path="/settings/privacy" element={<PrivacyPage />} />
+        <Route element={<SessionGate requireUser />}>
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/saved/:collectionId?" element={<SavedPage />} />
+          <Route path="/guides/new" element={<GuideEditorPage />} />
+          <Route path="/create" element={<Screen title="Tạo">
+            <div className="tm-card tm-create-links">
+              <Link to="/community?create=post">Viết bài</Link>
+              <Link to="/trips/new">Tạo chuyến đi</Link>
+              <Link to="/guides/new">Tạo Living Guide</Link>
+            </div>
+          </Screen>} />
+          {navigation.filter(item => ['/trips', '/today', '/inbox', '/notifications'].includes(item.href)).map(({ href, label }) =>
+            <Route key={href} path={`${href}/*`} element={<Screen title={label} />} />)}
+        </Route>
+        <Route path="*" element={<Screen title="Không tìm thấy trang"><Link to="/community">Về Cộng đồng</Link></Screen>} />
+      </Route>
     </Route>
   </Routes>;
 }

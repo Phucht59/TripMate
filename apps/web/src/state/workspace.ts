@@ -4,7 +4,8 @@ export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
 const drafts = () => ({
-  composer: { kind: 'status' as PostKind, body: '', placeIds: [] as string[], tripId: '', files: [] as File[] },
+  composer: { kind: 'status' as PostKind, body: '', placeIds: [] as string[], tripId: '', files: [] as File[],
+    visibility: 'members' as 'members' | 'public', operationId: '' },
   savedSelection: [] as string[],
   explore: { query: '', destination: '', filter: '', scrollTop: 0 },
   inspector: null as { tripId: string; activityId: string; title: string; time: string; operationId: string; baseRevision: number } | null,
