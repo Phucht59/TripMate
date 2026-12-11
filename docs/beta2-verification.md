@@ -36,3 +36,11 @@
 - Auth và Firestore Emulator kiểm thử giữ handle duy nhất, bài chỉ chữ, gắn địa điểm trong bình luận, bài chia sẻ Guide, sao chép Guide V1 trước khi tác giả xuất bản V2 và bỏ lưu địa điểm mà không xóa hoạt động đã sao chép.
 - Cổng ảnh kiểm thử bằng adapter HTTP mô phỏng. Ca kiểm thử xác nhận giới hạn slot, WebP dưới 1 MB và quyền đọc ảnh theo bài viết. Bucket Supabase thật và gửi thư Resend thật còn chờ đợt nghiệm thu triển khai.
 - TypeScript, lint, Vitest, build Web, Redocly và kiểm tra shell Edge/WebKit đều đạt. Để giới hạn dữ liệu trên gói miễn phí, danh sách API trả tối đa 20 mục mỗi trang.
+
+## Goal 5.3 — Hành trình, chi phí, kỷ niệm và chia sẻ
+
+- Planner kiểm tra revision trong transaction và ghi receipt cùng commit. API tách `00:00` khỏi trạng thái Chưa xếp giờ.
+- Trình duyệt đăng nhập qua Auth Emulator, giữ nháp đang nhập qua bảy chiều rộng, hiển thị bản máy chủ và bản nháp khi nhận 409. Sau khi mô phỏng phản hồi 503 lúc bản ghi đã commit, giao diện xác nhận receipt cùng operation ID và không gửi thêm lần ghi.
+- Firestore Emulator kiểm tra ghi chú và thực chi cá nhân không xuất hiện với Owner, check-in tạo album của đúng tài khoản, cân đối theo tiền tệ gốc và ghi nhận tất toán.
+- Preview lấy trường cho phép từ lịch trình trên server. Ca kiểm thử xác nhận dữ liệu cá nhân, ghi chú chung và sổ chi phí không đi vào preview. Nguồn tọa độ Hội An là [báo cáo UNESCO](https://whc.unesco.org/document/217504).
+- TypeScript, lint, build, Vitest và kiểm tra OpenAPI đạt. Shell vẫn qua bảy chiều rộng với fallback Edge/WebKit.

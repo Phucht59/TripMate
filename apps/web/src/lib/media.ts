@@ -1,4 +1,5 @@
-import { api } from './api';
+import { api, TripMateError } from './api';
+import { useSession } from './session';
 
 async function webp(file: File) {
   const bitmap = await createImageBitmap(file);
@@ -18,11 +19,25 @@ async function webp(file: File) {
   } finally { bitmap.close(); }
 }
 
-export async function uploadPhoto(file: File, scope: 'post' | 'trip', targetId: string, index: number) {
+export async function uploadPhoto(file: File, scope: 'post' | 'trip', targetId: string, index: number,
+  generation = useSession.getState().generation) {
   const blob = await webp(file);
-  const { id, uploadUrl } = await api<{ id: string; uploadUrl: string | null }>('/v1/media/upload-intent', {
-    method: 'POST', body: { scope, targetId, index, bytes: blob.size, mime: 'image/webp' },
-  });
+  const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  const sha256 = [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, '0')).join('');
+  let ticket: { id: string; uploadUrl: string | null } | undefined;
+  for (let slot = index; slot < (scope === 'trip' ? 20 : index + 1); slot++) {
+    try {
+      ticket = await api('/v1/media/upload-intent', {
+        method: 'POST', generation, body: { scope, targetId, index: slot, bytes: blob.size, mime: 'image/webp', sha256 },
+      });
+      break;
+    } catch (error) {
+      if (scope !== 'trip' || !(error instanceof TripMateError) || error.status !== 409) throw error;
+    }
+  }
+  if (!ticket) throw new Error('Chuyến đi đã đạt giới hạn 20 ảnh.');
+  if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
+  const { id, uploadUrl } = ticket;
   if (uploadUrl) {
     const result = await fetch(uploadUrl, { method: 'PUT', headers: { 'Content-Type': 'image/webp' }, body: blob, signal: AbortSignal.timeout(20_000) });
     if (!result.ok) throw new Error('Ảnh tải lên chưa hoàn tất. Hãy thử lại với cùng ảnh.');

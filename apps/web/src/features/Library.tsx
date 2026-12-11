@@ -9,6 +9,7 @@ import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { GuideTile, PlaceTile } from './Explore';
 import { More, PostCard, type CatalogPlace, type Post } from './Community';
+import { MemoryAlbum } from './TripMemories';
 
 type Profile = z.infer<typeof profile>;
 type Account = z.infer<typeof account>;
@@ -152,7 +153,8 @@ export function ProfilePage() {
           {guides.items.map(guide => <GuideTile key={guide.id} guide={guide} />)}
           <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
         </>}
-        {(tab === 'Kỷ niệm' || tab === 'Bản đồ dấu chân') && <Empty>Chưa có {tab.toLocaleLowerCase('vi')} công khai.</Empty>}
+        {(tab === 'Kỷ niệm' || tab === 'Bản đồ dấu chân') &&
+          (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} /> : <Empty>Chưa có {tab.toLocaleLowerCase('vi')} công khai.</Empty>)}
         {tab === 'Riêng tư' && <Link className="tm-button" to="/settings/privacy">Quyền riêng tư</Link>}
         {tab === 'Đã lưu' && <Link className="tm-button" to="/saved">Mở bộ sưu tập</Link>}
       </>}

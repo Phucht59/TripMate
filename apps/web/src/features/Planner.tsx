@@ -1,0 +1,234 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Map as MapIcon, Plus } from 'lucide-react';
+import type { z } from 'zod';
+import type { suggestion } from '@tripmate/api-contract/journey';
+import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useWorkspace } from '@/state/workspace';
+import { More, type CatalogPlace } from './Community';
+import { applyTrip, type PersonalTrip, type Stop, type TripMutation, type TripResult } from './journey';
+import { useTrip } from './Trips';
+
+type Suggestion = z.infer<typeof suggestion>;
+type MapPlace = CatalogPlace & { coordinates?: [number, number] | null };
+const periods = ['Sáng', 'Trưa', 'Chiều', 'Tối', 'Chưa xếp giờ'];
+
+function period(time: string | null) {
+  if (time === null) return 'Chưa xếp giờ';
+  const hour = Number(time.slice(0, 2));
+  if (hour < 11) return 'Sáng';
+  if (hour < 14) return 'Trưa';
+  if (hour < 18) return 'Chiều';
+  return 'Tối';
+}
+
+function StopRow({ stop, open }: { stop: Stop; open?: () => void }) {
+  return <div className="tm-activity">
+    <span className="tm-muted tm-tabular-nums">{stop.time ?? 'Chưa xếp giờ'}</span>
+    <div><strong>{stop.title}</strong>{stop.sharedNote && <p className="tm-muted">{stop.sharedNote}</p>}</div>
+    {open ? <button className="tm-button" type="button" onClick={open}>Chi tiết</button>
+      : stop.placeId && <Link className="tm-button" to={`/places/${stop.placeId}`}>Xem địa điểm</Link>}
+  </div>;
+}
+
+function Inspector({ data, places, finished }: { data: TripResult; places: MapPlace[]; finished: () => void }) {
+  const draft = useWorkspace(state => state.inspector)!;
+  const update = useWorkspace(state => state.update);
+  const [conflict, setConflict] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const remote = useResource<TripResult>(conflict ? `/v1/trips/${draft.tripId}` : null);
+  const newer: Stop | undefined = remote.data?.activities.find(stop => stop.id === draft.activityId);
+  const change = (fields: Partial<typeof draft>) => update('inspector', { ...draft, ...fields });
+  const apply = useMutation(async (action: 'save-stop' | 'remove-stop') => {
+    const base = { stopId: draft.activityId, operationId: draft.operationId, baseRevision: draft.baseRevision };
+    const input: TripMutation = action === 'remove-stop' ? { action, ...base } : {
+      action, ...base, privateNote: draft.privateNote,
+      fields: {
+        title: draft.title, time: draft.time || null, date: draft.date || null, placeId: draft.placeId || null,
+        dayIndex: Number(draft.dayIndex) || null, sharedNote: draft.sharedNote,
+      },
+    };
+    try { return await applyTrip(draft.tripId, input, true); }
+    catch (error) {
+      if (error instanceof TripMateError && error.status === 409) setConflict(true);
+      throw error;
+    }
+  });
+  const close = () => update('inspector', null);
+  async function submit(action: 'save-stop' | 'remove-stop') {
+    if (await apply.run(action)) { close(); finished(); }
+  }
+  if (conflict) return <Modal title="Lịch trình đã thay đổi" wide close={() => setConflict(false)}>
+    <p className="tm-muted">Đối chiếu bản trên máy chủ với bản nháp của bạn trước khi áp dụng lại.</p>
+    <Message error={remote.error} loading={remote.loading} retry={remote.refresh} />
+    <div className="tm-conflict-columns">
+      <div className="tm-card tm-stack"><h3>Máy chủ {remote.data ? `· #${remote.data.trip.revision}` : ''}</h3>
+        {newer ? <><strong>{newer.title}</strong><span>{newer.date ?? 'Chưa chốt ngày'} · {newer.time ?? 'Chưa xếp giờ'}</span>
+          <p>{newer.sharedNote}</p></> : <span>Không có hoạt động này trong bản hiện tại.</span>}
+      </div>
+      <div className="tm-card tm-stack"><h3>Bản nháp · #{draft.baseRevision}</h3>
+        <strong>{draft.title}</strong><span>{draft.date || 'Chưa chốt ngày'} · {draft.time || 'Chưa xếp giờ'}</span>
+        <p>{draft.sharedNote}</p><p>{draft.privateNote}</p>
+      </div>
+    </div>
+    <div className="tm-actions">
+      <button type="button" className="tm-button" onClick={() => setConflict(false)}>Giữ bản nháp</button>
+      <button type="button" className="tm-button tm-primary" disabled={!remote.data} onClick={() => {
+        if (remote.data) change({ baseRevision: remote.data.trip.revision, operationId: operationKey() });
+        setConflict(false);
+      }}>Dùng bản mới làm mốc</button>
+    </div>
+  </Modal>;
+  return <Modal title="Chi tiết hoạt động" close={() => { if (!apply.pending) close(); }} preset="inspector-panel">
+    <form className="tm-form" onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
+      <label>Tên hoạt động<input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
+      <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
+        <option value="">Không gắn địa điểm</option>{places.map(place => <option value={place.id} key={place.id}>{place.name}</option>)}
+      </select></label>
+      <div className="tm-form-grid">
+        {data.trip.startDate ? <label>Ngày<input type="date" value={draft.date} min={data.trip.startDate} max={data.trip.endDate ?? undefined}
+          onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
+          <label>Ngày thứ mấy<input type="number" min={1} max={365} value={draft.dayIndex} onChange={event => change({ dayIndex: event.target.value })} /></label>}
+        <label>Giờ<input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} /></label>
+      </div>
+      <label>Ghi chú chung<textarea value={draft.sharedNote} onChange={event => change({ sharedNote: event.target.value })} maxLength={2000} rows={3} /></label>
+      <label>Chỉ mình tôi<textarea value={draft.privateNote} onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={3} /></label>
+      <Message error={apply.error} />
+      <div className="tm-actions">
+        <button className="tm-button tm-primary" disabled={apply.pending || !draft.title.trim()}>
+          {apply.error instanceof TripMateError && apply.error.status === 503 ? 'Kiểm tra & thử lại' : 'Áp dụng'}
+        </button>
+        {data.activities.some(stop => stop.id === draft.activityId) && <button className="tm-button" type="button"
+          disabled={apply.pending} onClick={() => setRemoving(true)}>Xóa hoạt động</button>}
+      </div>
+      {removing && <div role="alert" className="tm-message"><p>Xóa hoạt động này khỏi lịch trình?</p>
+        <div className="tm-actions">
+          <button type="button" className="tm-button" onClick={() => setRemoving(false)}>Giữ lại</button>
+          <button type="button" className="tm-button tm-primary" disabled={apply.pending} onClick={() => void submit('remove-stop')}>Xác nhận xóa</button>
+        </div>
+      </div>}
+    </form>
+  </Modal>;
+}
+
+export function PlannerPage() {
+  const { data, refresh } = useTrip();
+  const { trip, role, activities } = data;
+  const places = useResource<Page<MapPlace>>('/v1/places');
+  const own = useResource<PersonalTrip>(role === 'VIEWER' ? null : `/v1/trips/${trip.id}/private`);
+  const suggestions = usePaged<Suggestion>(role === 'VIEWER' ? null : `/v1/trips/${trip.id}/suggestions`);
+  const update = useWorkspace(state => state.update);
+  const inspector = useWorkspace(state => state.inspector);
+  const [map, setMap] = useState(false);
+  const [focusPin, setFocusPin] = useState('');
+  const [suggest, setSuggest] = useState('');
+  const [showDates, setShowDates] = useState(false);
+  const [operationId, setOperationId] = useState(operationKey);
+  const canEdit = (role === 'OWNER' || role === 'EDITOR') && trip.state === 'OPEN';
+  const plan = new Map<string, Stop[]>();
+  const idea = activities.filter(stop => !stop.date && !stop.dayIndex);
+  for (const stop of activities) {
+    const day = stop.date ?? (stop.dayIndex ? `Ngày ${stop.dayIndex}` : '');
+    if (day) plan.set(day, [...(plan.get(day) ?? []), stop]);
+  }
+  const pins = places.data?.items.filter((place): place is MapPlace & { coordinates: [number, number] } =>
+    Boolean(place.coordinates?.some(value => value !== 0) && activities.some(stop => stop.placeId === place.id))) ?? [];
+  const send = useMutation(async (value: TripMutation) => applyTrip(trip.id, value, true));
+  const navigate = useNavigate();
+  const copy = useMutation(async () => api<{ id: string }>(`/v1/trips/${trip.id}/copy`, {
+    method: 'POST', body: { operationId },
+  }));
+  const marker = pins.find(place => place.id === focusPin) ?? pins[0];
+  const write = async (value: TripMutation) => {
+    if (await send.run(value)) { setOperationId(operationKey()); refresh(); }
+  };
+  const edit = (stop?: Stop) => {
+    update('inspector', {
+      tripId: trip.id, activityId: stop?.id ?? crypto.randomUUID(), operationId: operationKey(), baseRevision: trip.revision,
+      title: stop?.title ?? '', time: stop?.time ?? '', date: stop?.date ?? '', dayIndex: stop?.dayIndex?.toString() ?? '',
+      placeId: stop?.placeId ?? '', privateNote: stop ? own.data?.stopNotes[stop.id] ?? '' : '', sharedNote: stop?.sharedNote ?? '',
+    });
+  };
+  return <div className="tm-stack">
+    {trip.source && <p className="tm-muted">Từ Living Guide <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} · V{trip.source.version}</p>}
+    <div className="tm-actions">
+      {canEdit && <button className="tm-button" type="button" onClick={() => setShowDates(true)}>Sửa ngày đi</button>}
+      {role === 'OWNER' && <button className="tm-button" type="button" disabled={send.pending}
+        onClick={() => void write({ action: 'state', state: trip.state === 'OPEN' ? 'CLOSED' : 'OPEN', operationId, baseRevision: trip.revision })}>
+        {trip.state === 'OPEN' ? 'Đóng chuyến đi' : 'Mở lại chuyến đi'}
+      </button>}
+      <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
+      {role === 'VIEWER' && <button className="tm-button tm-primary" type="button" disabled={copy.pending} onClick={async () => {
+        const created = await copy.run(undefined);
+        if (created) navigate(`/trips/${created.id}/planner`);
+      }}>Sao chép thành chuyến của tôi</button>}
+      {!pins.length && <span className="tm-muted">Chưa có tọa độ để hiển thị.</span>}
+    </div>
+    <Message error={send.error ?? own.error ?? copy.error} retry={refresh} />
+    {map && marker && <div className="tm-card tm-stack">
+      <label>Điểm trên bản đồ <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
+        {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
+      </select></label>
+      <iframe className="tm-map" title={`Bản đồ ${marker.name}`} referrerPolicy="no-referrer" loading="lazy"
+        src={mapUrl(marker.coordinates)} />
+    </div>}
+    <section className="tm-card tm-stack">
+      <div className="tm-actions tm-page-with-actions"><h2>Ý tưởng chưa xếp lịch</h2>
+        {canEdit && <button type="button" className="tm-button" onClick={() => edit()}><Plus size={17} /> Thêm hoạt động</button>}
+      </div>
+      {idea.map(stop => <StopRow key={stop.id} stop={stop} open={canEdit ? () => edit(stop) : undefined} />)}
+      {!idea.length && <Empty>Chưa có ý tưởng.</Empty>}
+      {role !== 'VIEWER' && trip.state === 'OPEN' && <form className="tm-actions" onSubmit={event => {
+        event.preventDefault();
+        if (suggest) void write({ action: 'suggest', operationId, baseRevision: trip.revision, placeId: suggest });
+      }}>
+        <select aria-label="Địa điểm đề xuất" value={suggest} onChange={event => setSuggest(event.target.value)}>
+          <option value="">Chọn địa điểm đề xuất</option>
+          {places.data?.items.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
+        </select>
+        <button className="tm-button" disabled={!suggest || send.pending}>Gửi đề xuất</button>
+      </form>}
+      {suggestions.items.filter(row => row.status === 'pending').map(row => <div className="tm-actions" key={row.id}>
+        <span>{row.title} · Đề xuất</span>
+        {canEdit && <button className="tm-button" type="button" disabled={send.pending}
+          onClick={() => void write({ action: 'accept-suggestion', suggestionId: row.id, operationId, baseRevision: trip.revision })}>Đưa vào lịch trình</button>}
+      </div>)}
+      <More cursor={suggestions.cursor} pending={suggestions.more.pending} onMore={() => void suggestions.more.run(undefined)} />
+    </section>
+    <section className="tm-stack">
+      <h2>Lịch trình</h2>
+      {!plan.size && <Empty>Chưa có hoạt động được xếp lịch.</Empty>}
+      {[...plan].sort(([a], [b]) => a.localeCompare(b, 'vi', { numeric: true })).map(([day, stops]) => <section className="tm-card tm-stack" key={day}>
+        <h3>{day}</h3>
+        {periods.map(label => {
+          const items = stops.filter(stop => period(stop.time) === label).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
+          return items.length > 0 && <div className="tm-stack" key={label}><h4 className="tm-muted">{label}</h4>
+            {items.map(stop => <StopRow key={stop.id} stop={stop} open={canEdit ? () => edit(stop) : undefined} />)}</div>;
+        })}
+      </section>)}
+    </section>
+    {inspector?.tripId === trip.id && canEdit && <Inspector data={data} places={places.data?.items ?? []} finished={refresh} />}
+    {showDates && <Modal title="Ngày chuyến đi" close={() => setShowDates(false)}>
+      <form className="tm-form" onSubmit={async event => {
+        event.preventDefault();
+        const form = new FormData(event.currentTarget);
+        await write({ action: 'dates', startDate: String(form.get('start')) || null, endDate: String(form.get('end')) || null,
+          operationId, baseRevision: trip.revision });
+      }}>
+        <label>Ngày bắt đầu<input name="start" type="date" defaultValue={trip.startDate ?? ''} /></label>
+        <label>Ngày kết thúc<input name="end" type="date" defaultValue={trip.endDate ?? ''} /></label>
+        <Message error={send.error} />
+        <button className="tm-button tm-primary" disabled={send.pending}>Áp dụng</button>
+      </form>
+    </Modal>}
+  </div>;
+}
+
+function mapUrl([lat, lon]: [number, number]) {
+  const query = new URLSearchParams({
+    bbox: [lon - 0.014, lat - 0.01, lon + 0.014, lat + 0.01].join(','),
+    marker: `${lat},${lon}`, layer: 'mapnik',
+  });
+  return `https://www.openstreetmap.org/export/embed.html?${query}`;
+}

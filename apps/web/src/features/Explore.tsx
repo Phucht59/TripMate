@@ -13,7 +13,7 @@ import { More, PlacePicker, PostCard, type CatalogPlace, type Post } from './Com
 type Guide = z.infer<typeof guideDetail>;
 type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
-  hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null;
+  hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null; coordinatesSource?: string;
 };
 const filters = ['Tất cả', 'Địa điểm', 'Living Guide', 'Bài viết', 'Thiên nhiên', 'Văn hóa'];
 
@@ -143,6 +143,7 @@ export function PlacePage() {
             <dt>Giá tham quan</dt><dd>{place.data.admission ?? 'Chưa có thông tin'}</dd>
             <dt>Cập nhật dữ liệu</dt><dd>{place.data.checkedAt ?? 'Chưa có thông tin'}</dd>
             <dt>Nguồn ảnh</dt><dd><a href={place.data.photoCredit.url}>{place.data.photoCredit.title}</a></dd>
+            {place.data.coordinatesSource && <><dt>Nguồn tọa độ</dt><dd><a href={place.data.coordinatesSource}>UNESCO</a></dd></>}
           </dl>
           {place.data.coordinates?.some(value => value !== 0) && <a className="tm-button" href={`https://www.openstreetmap.org/?mlat=${place.data.coordinates[0]}&mlon=${place.data.coordinates[1]}`}>
             <MapPin size={17} /> Mở bản đồ

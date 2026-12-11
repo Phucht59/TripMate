@@ -91,5 +91,6 @@ export const mediaIntent = z.object({
   index: z.number().int().min(0).max(19),
   mime: z.literal('image/webp'),
   bytes: z.number().int().min(12).max(1024 * 1024),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
 export const mediaTicket = z.object({ id: entityId, uploadUrl: z.url().nullable(), expiresInSeconds: z.number().int() });

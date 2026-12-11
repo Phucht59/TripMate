@@ -8,7 +8,10 @@ const drafts = () => ({
     visibility: 'members' as 'members' | 'public', operationId: '' },
   savedSelection: [] as string[],
   explore: { query: '', destination: '', filter: '', scrollTop: 0 },
-  inspector: null as { tripId: string; activityId: string; title: string; time: string; operationId: string; baseRevision: number } | null,
+  inspector: null as {
+    tripId: string; activityId: string; title: string; time: string; date: string; dayIndex: string; placeId: string;
+    privateNote: string; sharedNote: string; operationId: string; baseRevision: number;
+  } | null,
 });
 
 type Drafts = ReturnType<typeof drafts>;

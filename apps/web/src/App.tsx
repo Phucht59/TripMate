@@ -11,6 +11,10 @@ import { CommunityPage, PostDetailPage } from '@/features/Community';
 import { ExplorePage, GuideEditorPage, GuidePage, PlacePage } from '@/features/Explore';
 import { ProfilePage, SavedPage } from '@/features/Library';
 import { PrivacyPage } from '@/features/Privacy';
+import { TodayPage, TripCreatePage, TripsPage, TripWorkspace } from '@/features/Trips';
+import { PlannerPage } from '@/features/Planner';
+import { ExpensesPage } from '@/features/Expenses';
+import { MemoriesPage } from '@/features/TripMemories';
 
 const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Theo hệ thống']] as const;
 
@@ -94,6 +98,16 @@ export function WorkspaceRoutes() {
         <Route element={<SessionGate requireUser />}>
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/saved/:collectionId?" element={<SavedPage />} />
+          <Route path="/today" element={<TodayPage />} />
+          <Route path="/trips" element={<TripsPage />} />
+          <Route path="/trips/new" element={<TripCreatePage />} />
+          <Route path="/trips/:tripId" element={<TripWorkspace />}>
+            <Route index element={<Navigate to="planner" replace />} />
+            <Route path="planner" element={<PlannerPage />} />
+            <Route path="expenses" element={<ExpensesPage />} />
+            <Route path="memories" element={<MemoriesPage />} />
+            <Route path="members" element={<Screen title="Thành viên" />} />
+          </Route>
           <Route path="/guides/new" element={<GuideEditorPage />} />
           <Route path="/create" element={<Screen title="Tạo">
             <div className="tm-card tm-create-links">
@@ -102,7 +116,7 @@ export function WorkspaceRoutes() {
               <Link to="/guides/new">Tạo Living Guide</Link>
             </div>
           </Screen>} />
-          {navigation.filter(item => ['/trips', '/today', '/inbox', '/notifications'].includes(item.href)).map(({ href, label }) =>
+          {navigation.filter(item => ['/inbox', '/notifications'].includes(item.href)).map(({ href, label }) =>
             <Route key={href} path={`${href}/*`} element={<Screen title={label} />} />)}
         </Route>
         <Route path="*" element={<Screen title="Không tìm thấy trang"><Link to="/community">Về Cộng đồng</Link></Screen>} />

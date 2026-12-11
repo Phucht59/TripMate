@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowUpRight, Camera, MapPin, MessageCircle, Route as RouteIcon } from 'lucide-react';
 import type { z } from 'zod';
@@ -6,6 +6,7 @@ import type { comment, guideDetail, post } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
+import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
@@ -57,23 +58,6 @@ export function PlacePicker({ choices, selected, change, max = 8 }: {
   </fieldset>;
 }
 
-function PostPhoto({ postId, mediaId }: { postId: string; mediaId: string }) {
-  const generation = useSession(state => state.generation);
-  const [image, setImage] = useState<{ source: string; generation: number } | null>(null);
-  useEffect(() => {
-    const controller = new AbortController();
-    let source = '';
-    api<Blob>(`/v1/posts/${postId}/media/${mediaId}`, { binary: true, signal: controller.signal }).then(blob => {
-      if (!controller.signal.aborted) {
-        source = URL.createObjectURL(blob);
-        setImage({ source, generation });
-      }
-    }, () => {});
-    return () => { controller.abort(); if (source) URL.revokeObjectURL(source); };
-  }, [postId, mediaId, generation]);
-  return image?.generation === generation ? <img src={image.source} alt="Ảnh chuyến đi" loading="lazy" /> : null;
-}
-
 export function PostCard({ item, places, detail = false }: { item: Post; places: CatalogPlace[]; detail?: boolean }) {
   const [copy, setCopy] = useState(false);
   const [expanded, setExpanded] = useState(detail);
@@ -89,7 +73,7 @@ export function PostCard({ item, places, detail = false }: { item: Post; places:
     <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
     {!expanded && item.body.length > 250 && <button className="tm-text-button" type="button" onClick={() => setExpanded(true)}>Xem thêm</button>}
     {item.mediaIds.length > 0 && <div className="tm-media-grid">
-      {item.mediaIds.map(id => <PostPhoto key={id} postId={item.id} mediaId={id} />)}
+      {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/posts/${item.id}/media/${id}`} alt="Ảnh chuyến đi" />)}
     </div>}
     {item.trip && <div className="tm-trip-card">
       {item.trip.cover && <img src={item.trip.cover} alt="" loading="lazy" />}
@@ -119,10 +103,11 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
   const [confirmClose, setConfirmClose] = useState(false);
   const edit = (value: Partial<typeof draft>) => update('composer', { ...draft, ...value });
   const write = useMutation(async () => {
+    const generation = useSession.getState().generation;
     const operationId = draft.operationId || operationKey();
     edit({ operationId });
-    const mediaIds = draft.kind === 'photo' ? await Promise.all(draft.files.map((file, index) => uploadPhoto(file, 'post', operationId, index))) : [];
-    return api<{ id: string }>('/v1/community', { method: 'POST', body: {
+    const mediaIds = draft.kind === 'photo' ? await Promise.all(draft.files.map((file, index) => uploadPhoto(file, 'post', operationId, index, generation))) : [];
+    return api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
       operationId, kind: draft.kind, body: draft.body, visibility: draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds,
     } });

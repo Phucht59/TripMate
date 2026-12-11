@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createRoute } from '@hono/zod-openapi';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { bearer } from '@tripmate/api-contract';
@@ -20,7 +21,7 @@ function provider() {
   return { base, bucket, headers };
 }
 
-async function readObject(id: string) {
+export async function readObject(id: string) {
   const { base, bucket, headers } = provider();
   const response = await fetch(new URL(`/storage/v1/object/authenticated/${bucket}/${id}.webp`, base), {
     headers, signal: AbortSignal.timeout(5000), redirect: 'error', cache: 'no-store',
@@ -67,6 +68,10 @@ export function cleanWebp(bytes: Buffer) {
   return image && offset === bytes.length;
 }
 
+export function matchesAsset(bytes: Buffer, record: { bytes: number; sha256: string }) {
+  return bytes.length === record.bytes && createHash('sha256').update(bytes).digest('hex') === record.sha256;
+}
+
 export async function mediaForPost(db: Firestore, uid: string, intent: string, ids: string[]) {
   if (ids.length === 0) return [];
   const candidates = await db.getAll(...ids.map(id => db.doc(`beta2Media/${id}`)));
@@ -76,7 +81,7 @@ export async function mediaForPost(db: Firestore, uid: string, intent: string, i
       throw new ApiError(422, 'media-unavailable');
     }
     const result = await readObject(asset.id);
-    if (result.length !== row.bytes) throw new ApiError(422, 'media-format');
+    if (!matchesAsset(result, { bytes: row.bytes, sha256: row.sha256 })) throw new ApiError(422, 'media-format');
     return asset;
   }));
 }
@@ -111,7 +116,8 @@ export function registerMedia({ app, db, member }: ApiScope) {
       }
       const slot = (await tx.get(mediaRef)).data();
       if (slot) {
-        if (slot.uid !== uid || slot.bytes !== input.bytes) throw new ApiError(409, 'media-slot-in-use');
+        if (slot.uid !== uid || slot.bytes !== input.bytes || slot.sha256 !== input.sha256 ||
+          (input.scope === 'trip' && slot.memoryId)) throw new ApiError(409, 'media-slot-in-use');
         return;
       }
       const count = (await tx.get(quotaRef)).data()?.count ?? 0;
@@ -128,7 +134,7 @@ export function registerMedia({ app, db, member }: ApiScope) {
     });
     if (!response.ok) {
       const existing = await readObject(id);
-      if (existing.length !== input.bytes) throw new ApiError(409, 'media-slot-in-use');
+      if (!matchesAsset(existing, input)) throw new ApiError(409, 'media-slot-in-use');
       return c.json({ id, uploadUrl: null, expiresInSeconds: 0 }, 200);
     }
     const { url } = await response.json() as { url?: string };

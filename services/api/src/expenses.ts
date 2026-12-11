@@ -1,0 +1,233 @@
+import { createRoute, z } from '@hono/zod-openapi';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
+import { budget, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { pageOf } from '@tripmate/api-contract/social';
+import { acknowledgement, digest, writeKey } from './accounts.ts';
+import { readPage } from './community.ts';
+import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
+import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { checkReceipt, receiptRef } from './trips.ts';
+import { prepareRevision } from './trip-write.ts';
+
+type Settlement = z.infer<typeof settlement>;
+type Expense = z.infer<typeof expense>;
+type Balances = Record<string, Record<string, number>>;
+
+export function currencyFactor(currency: string) {
+  const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
+  return 10 ** digits;
+}
+
+function minor(amount: number, currency: string) {
+  const exact = amount * currencyFactor(currency);
+  const rounded = Math.round(exact);
+  if (Math.abs(exact - rounded) > 0.0001 || !Number.isSafeInteger(rounded)) throw new ApiError(422, 'invalid-currency-amount');
+  return rounded;
+}
+
+export function suggestTransfers(balances: Balances): Settlement[] {
+  return Object.entries(balances).flatMap(([currency, table]) => {
+    const debts = Object.entries(table).filter(([, amount]) => amount < 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
+    const credits = Object.entries(table).filter(([, amount]) => amount > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+    const result: Settlement[] = [];
+    let debtor = 0;
+    let creditor = 0;
+    while (debtor < debts.length && creditor < credits.length) {
+      const amount = Math.min(-debts[debtor][1], credits[creditor][1]);
+      result.push({ from: debts[debtor][0], to: credits[creditor][0], currency, minorAmount: amount });
+      debts[debtor][1] += amount;
+      credits[creditor][1] -= amount;
+      if (!debts[debtor][1]) debtor++;
+      if (!credits[creditor][1]) creditor++;
+    }
+    return result;
+  });
+}
+
+function adjust(table: Record<string, number>, uid: string, delta: number) {
+  const next = (table[uid] ?? 0) + delta;
+  if (!Number.isSafeInteger(next)) throw new ApiError(422, 'expense-limit');
+  if (next === 0) delete table[uid];
+  else table[uid] = next;
+}
+
+function applyExpense(balances: Balances, total: Record<string, number>, value: Expense, direction: 1 | -1) {
+  const amount = minor(value.originalAmount, value.currency);
+  adjust(total, value.currency, amount * direction);
+  if (value.visibility === 'private') return;
+  const table = balances[value.currency] ??= {};
+  adjust(table, value.payerUid!, amount * direction);
+  const people = [...value.splitWith].sort();
+  let remainder = amount % people.length;
+  const divided = Math.floor(amount / people.length);
+  for (const uid of people) {
+    const cents = divided + (remainder-- > 0 ? 1 : 0);
+    adjust(table, uid, -cents * direction);
+  }
+}
+
+export async function participants(store: Firestore, tx: Transaction, tripId: string, ownerUid: string) {
+  const grants = await tx.get(store.collection(`beta2Trips/${tripId}/grants`).limit(20));
+  return [ownerUid, ...grants.docs.filter(item => {
+    const grant = item.data();
+    return grant.state === 'ACTIVE' && (grant.role === 'EDITOR' || grant.role === 'COMPANION') &&
+      (grant.expiresAt == null || (typeof grant.expiresAt.toMillis === 'function' && grant.expiresAt.toMillis() > Date.now()));
+  }).map(item => item.id)];
+}
+
+function expenseCollection(store: Firestore, tripId: string, uid: string, privateEntry: boolean) {
+  return store.collection(privateEntry ? `beta2Trips/${tripId}/expensePrivate/${uid}/items` : `beta2Trips/${tripId}/expenses`);
+}
+
+const actualTotals = z.record(z.string(), z.number().int()).catch(() => ({}));
+const expenseReceipt = z.object({ id: entityId, operationId });
+
+export function registerExpenses({ app, db, member }: ApiScope) {
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/trips/{tripId}/expenses/overview', middleware: [member] as const, security: bearer,
+    request: { params: tripParams },
+    responses: responses(expensesOverview, 'Planned budget, actual totals and group transfers'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const store = db();
+    const result = await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
+      const team = await participants(store, tx, tripId, access.ownerUid);
+      const [ledger, own, ...profiles] = await tx.getAll(
+        store.doc(`beta2Trips/${tripId}/financial/current`),
+        store.doc(`beta2Trips/${tripId}/expensePrivate/${uid}`),
+        ...team.map(memberUid => store.doc(`beta2Accounts/${memberUid}`)),
+      );
+      const row = ledger.data();
+      const actual = actualTotals.parse(row?.actual);
+      for (const [currency, value] of Object.entries(actualTotals.parse(own.data()?.actual))) adjust(actual, currency, value);
+      return {
+        budget: row?.budget ?? null,
+        actual,
+        split: team.length > 1 ? suggestTransfers(row?.balances ?? {}) : [],
+        members: team.map((memberUid, index) => ({ uid: memberUid, name: profiles[index].data()?.displayName ?? 'Thành viên' })),
+        canManage: tripPermissions.editPlan(access.role),
+      };
+    }, { readOnly: true });
+    return c.json(expensesOverview.parse(result), 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/trips/{tripId}/expenses', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, query: pageQuery.extend({ visibility: z.enum(['shared', 'private']).optional() }) },
+    responses: responses(pageOf(expense), 'Common ledger or personal expenses'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const { cursor, visibility } = c.req.valid('query');
+    const store = db();
+    const access = await store.runTransaction(tx => resolveTripAccess(store, tx, uid, tripId), { readOnly: true });
+    if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
+    const page = await readPage(expenseCollection(store, tripId, uid, visibility === 'private'), cursor);
+    return c.json({ items: page.rows.map(row => expense.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/trips/{tripId}/expenses', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, body: jsonBody(expenseInput) },
+    responses: responses(expenseReceipt, 'Confirmed expense, preserving amount and currency'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const store = db();
+    const id = input.expenseId ?? writeKey(uid, input.operationId);
+    const fingerprint = { type: 'expense', tripId, ...input };
+    await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || access.role === 'VIEWER') throw new ApiError(403, 'role-denied');
+      const receipt = receiptRef(store, uid, input.operationId);
+      if (checkReceipt((await tx.get(receipt)).data(), fingerprint)) return;
+      if (access.trip.state === 'CLOSED') throw new ApiError(403, 'trip-closed');
+      const isPrivate = input.visibility === 'private';
+      const ref = expenseCollection(store, tripId, uid, isPrivate).doc(id);
+      const totalRef = store.doc(isPrivate ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
+      const [expenseDoc, accounting] = await tx.getAll(ref, totalRef);
+      const previous = expenseDoc.data();
+      if (input.expenseId && (!previous || (previous.ownerUid !== uid && !tripPermissions.editPlan(access.role)))) {
+        throw new ApiError(404, 'unavailable');
+      }
+      const team = isPrivate ? [uid] : await participants(store, tx, tripId, access.ownerUid);
+      const payer = isPrivate ? uid : input.payerUid ?? previous?.payerUid ?? uid;
+      const people = isPrivate ? [uid] : input.splitWith.length ? input.splitWith : team;
+      if ((payer !== uid && !tripPermissions.editPlan(access.role)) ||
+        ![payer, ...people].every(memberUid => team.includes(memberUid))) throw new ApiError(422, 'invalid-expense-members');
+      const next = expense.parse({ ...input, id, ownerUid: previous?.ownerUid ?? uid,
+        payerUid: payer, splitWith: people, createdAt: previous?.createdAt ?? Date.now() });
+      const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
+      const totals = actualTotals.parse(accounting.data()?.actual);
+      const balances: Balances = accounting.data()?.balances ?? {};
+      if (previous) applyExpense(balances, totals, expense.parse({ ...previous, id }), -1);
+      applyExpense(balances, totals, next, 1);
+      tx.set(ref, next);
+      advance();
+      tx.set(totalRef, { actual: totals, ...(isPrivate ? {} : { balances }) }, { mergeFields: isPrivate ? ['actual'] : ['actual', 'balances'] });
+      tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(fingerprint) });
+    });
+    return c.json({ id, operationId: input.operationId }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/trips/{tripId}/budget', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, body: jsonBody(budget.extend({ baseRevision: z.number().int().positive(), operationId })) },
+    responses: responses(acknowledgement, 'Saved planned budget'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const store = db();
+    await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.editPlan(access.role)) throw new ApiError(403, 'role-denied');
+      const receipt = receiptRef(store, uid, input.operationId);
+      const key = { type: 'budget', tripId, ...input };
+      if (checkReceipt((await tx.get(receipt)).data(), key)) return;
+      if (access.trip.state === 'CLOSED') throw new ApiError(403, 'trip-closed');
+      const value = budget.parse({ amount: input.amount, currency: input.currency });
+      minor(value.amount, value.currency);
+      const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
+      advance();
+      tx.set(store.doc(`beta2Trips/${tripId}/financial/current`), { budget: value }, { merge: true });
+      tx.create(receipt, { operationId: input.operationId, tripId, status: 'confirmed', digest: digest(key) });
+    });
+    return c.json({ ok: true as const }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/trips/{tripId}/settlements', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, body: jsonBody(settlement.extend({ operationId }).strict()) },
+    responses: responses(operationReceipt, 'Settlement recorded in the ledger'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const store = db();
+    const result = await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.contribute(access.role) ||
+        (access.role === 'COMPANION' && uid !== input.from && uid !== input.to)) throw new ApiError(403, 'role-denied');
+      const receipt = receiptRef(store, uid, input.operationId);
+      const key = { type: 'settlement', tripId, ...input };
+      const previous = checkReceipt((await tx.get(receipt)).data(), key);
+      if (previous) return operationReceipt.parse(previous);
+      const ledger = store.doc(`beta2Trips/${tripId}/financial/current`);
+      const data = (await tx.get(ledger)).data();
+      const balances: Balances = data?.balances ?? {};
+      if (!suggestTransfers(balances).some(value => value.from === input.from && value.to === input.to &&
+        value.currency === input.currency && value.minorAmount === input.minorAmount)) throw new ApiError(409, 'balance-changed');
+      const table = balances[input.currency];
+      adjust(table, input.from, input.minorAmount);
+      adjust(table, input.to, -input.minorAmount);
+      tx.update(ledger, { balances });
+      tx.create(store.doc(`beta2Trips/${tripId}/settlements/${writeKey(uid, input.operationId)}`), { ...input, uid, createdAt: Date.now() });
+      const confirmed = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed' });
+      tx.create(receipt, { ...confirmed, tripId, digest: digest(key) });
+      return confirmed;
+    });
+    return c.json(result, 200);
+  });
+}

@@ -5,6 +5,7 @@
   "exports": {
     ".": "./schemas.ts",
     "./social": "./social.ts",
+    "./journey": "./journey.ts",
     "./openapi.json": "./openapi.json"
   },
   "dependencies": {

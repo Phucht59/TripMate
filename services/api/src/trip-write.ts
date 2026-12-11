@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { tripStop, tripSummary } from '@tripmate/api-contract';
 import type { z } from 'zod';
+import { ApiError } from './http.ts';
 
 export type TripSummary = z.infer<typeof tripSummary>;
 export type PlanStop = z.infer<typeof tripStop> & { sharedNote?: string };
@@ -33,4 +34,16 @@ export function initializeTrip(db: Firestore, tx: Transaction, ownerUid: string,
   writePlan(ref, tx, summary, activities.map(activity => ({ ...activity, id: randomUUID() })));
   tx.set(db.doc(`beta2Accounts/${ownerUid}/trips/${input.id}`), { id: input.id });
   return summary;
+}
+
+export async function prepareRevision(db: Firestore, tx: Transaction, tripId: string, current: FirebaseFirestore.DocumentData, baseRevision: number) {
+  if (current.revision !== baseRevision) throw new ApiError(409, 'conflict', { currentRevision: current.revision });
+  const ref = db.doc(`beta2Trips/${tripId}`);
+  const plan = (await tx.get(ref.collection('plans').doc('current'))).data();
+  if (plan?.revision !== baseRevision) throw new ApiError(503, 'authority-unavailable');
+  const summary = tripSummary.parse({ ...current, id: tripId, revision: baseRevision + 1 });
+  return () => {
+    tx.update(ref, { revision: summary.revision });
+    writePlan(ref, tx, summary, plan.activities);
+  };
 }

@@ -1,0 +1,45 @@
+import type { z } from 'zod';
+import type { operationReceipt, tripReadResult } from '@tripmate/api-contract';
+import type { mutation, privateTrip, tripListEntry } from '@tripmate/api-contract/journey';
+import { api, TripMateError } from '@/lib/api';
+
+export type TripResult = z.infer<typeof tripReadResult>;
+export type TripSummary = TripResult['trip'];
+export type Stop = TripResult['activities'][number] & { sharedNote?: string };
+export type TripEntry = z.infer<typeof tripListEntry>;
+export type TripMutation = z.infer<typeof mutation>;
+export type PersonalTrip = z.infer<typeof privateTrip>;
+export type Receipt = z.infer<typeof operationReceipt>;
+
+const dateFormatters = new Map<string, Intl.DateTimeFormat>();
+export function localDate(timezone: string, now = new Date()) {
+  let formatter = dateFormatters.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: timezone });
+    dateFormatters.set(timezone, formatter);
+  }
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(part => [part.type, part.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function phase(trip: TripSummary, now = new Date()) {
+  if (!trip.startDate) return 'undated';
+  const day = localDate(trip.timezone, now);
+  if (day < trip.startDate) return 'upcoming';
+  if (day > (trip.endDate ?? trip.startDate)) return 'past';
+  return 'active';
+}
+
+export const phaseLabels = { undated: 'Chưa chốt ngày', upcoming: 'Sắp đi', active: 'Đang đi', past: 'Đã qua' } as const;
+
+export async function applyTrip(tripId: string, input: TripMutation, retry = false) {
+  if (retry) {
+    try {
+      const receipt = await api<Receipt>(`/v1/operations/${input.operationId}`);
+      if (receipt.status === 'confirmed') return receipt;
+    } catch (error) {
+      if (!(error instanceof TripMateError) || error.status !== 404) throw error;
+    }
+  }
+  return api<Receipt>(`/v1/trips/${tripId}/apply`, { method: 'POST', body: input });
+}

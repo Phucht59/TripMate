@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {OpenAPIHono, createRoute, z} from '@hono/zod-openapi';
 import type {Context, MiddlewareHandler} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
-import {FieldValue, Timestamp} from 'firebase-admin/firestore';
+import {FieldValue, Timestamp, type Firestore} from 'firebase-admin/firestore';
 import type {DecodedIdToken} from 'firebase-admin/auth';
 import { bearer as bearerSecurity, entityId, errorEnvelope, openApiConfig, operationId, operationReceipt as receipt, tripReadResult } from '@tripmate/api-contract';
 import {getFirebaseAdmin, isFirebaseAdminConfigured, usesFirebaseEmulators} from './lib/firebase-admin.mjs';
@@ -15,6 +15,10 @@ import {registerAccounts} from './src/accounts.ts';
 import {registerCommunity} from './src/community.ts';
 import {registerGuides} from './src/guides.ts';
 import {registerMedia} from './src/media.ts';
+import {receiptRef, registerTrips} from './src/trips.ts';
+import {resolveTripAccess} from './src/trip-access.ts';
+import {registerExpenses} from './src/expenses.ts';
+import {registerTripSharing} from './src/trip-sharing.ts';
 
 type Dependencies = {
   admin?: typeof getFirebaseAdmin;
@@ -112,7 +116,7 @@ export function createAuthority({
     }
     await next();
   });
-  app.use('*', bodyLimit({maxSize: 8192, onError: c => problem(c, 413, 'body-too-large')}));
+  app.use('*', bodyLimit({maxSize: 24 * 1024, onError: c => problem(c, 413, 'body-too-large')}));
   app.notFound(c => problem(c, 404, 'route-not-found'));
   app.onError((error, c) => {
     if (error instanceof ApiError) return problem(c, error.status, error.code, error.details);
@@ -180,6 +184,9 @@ export function createAuthority({
   registerCommunity(scope);
   registerGuides(scope);
   registerMedia(scope);
+  registerTrips(scope);
+  registerExpenses(scope);
+  registerTripSharing(scope);
   const operationRef = (c: Context<Env>, id: string) =>
     admin().db.doc('users/' + c.get('actor').uid + '/editIntents/' + id);
 
@@ -231,6 +238,14 @@ export function createAuthority({
     },
   }), async c => {
     const {id} = c.req.valid('param');
+    const uid = c.get('actor').uid;
+    const store: Firestore = admin().db;
+    const beta2 = await store.runTransaction(async tx => {
+      const row = (await tx.get(receiptRef(store, uid, id))).data();
+      if (row && !await resolveTripAccess(store, tx, uid, row.tripId)) throw new ApiError(404, 'unavailable');
+      return row ? receipt.parse(row) : null;
+    }, { readOnly: true });
+    if (beta2) return c.json(beta2, 200);
     const row = (await operationRef(c, id).get()).data();
     if (!row || row.code === 'unavailable') return problem(c, 404, 'unavailable');
     return c.json(receipt.parse({...row, operationId: id}), 200);

@@ -29,10 +29,11 @@ export class TripMateError extends Error {
   }
 }
 
-type ApiOptions = { method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean };
+type ApiOptions = { method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
 
 export async function api<T>(path: string, options: ApiOptions = {}): Promise<T> {
   const { user, verified, generation } = useSession.getState();
+  if (options.generation !== undefined && options.generation !== generation) throw new DOMException('Account changed', 'AbortError');
   const actor = options.auth === 'never' || (!verified && options.auth !== 'always') ? null : user;
   const timeout = AbortSignal.timeout(12_000);
   const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;

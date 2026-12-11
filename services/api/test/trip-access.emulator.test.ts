@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app';
@@ -197,7 +197,8 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       const operationId = randomUUID().replaceAll('-', '').slice(0, 20);
       const signed = (index: number) => app.request('/v1/media/upload-intent', {
         method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
-        body: JSON.stringify({ scope: 'post', targetId: operationId, index, mime: 'image/webp', bytes: bytes.length }),
+        body: JSON.stringify({ scope: 'post', targetId: operationId, index, mime: 'image/webp', bytes: bytes.length,
+          sha256: createHash('sha256').update(bytes).digest('hex') }),
       });
       expect((await signed(5)).status).toBe(422);
       const ticket = await signed(0);
@@ -220,4 +221,63 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       vi.unstubAllEnvs();
     }
   }, 30_000);
+
+  it('applies planner revisions once, isolates expenses and memories, and publishes an allowlist', async () => {
+    const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
+    const call = (client: Client, path: string, body?: object, method = body ? 'POST' : 'GET') => app.request(path, {
+      method, headers: { 'content-type': 'application/json', authorization: `Bearer ${client.token}` },
+      body: body && JSON.stringify(body),
+    });
+    const checked = async (result: Response) => {
+      expect(result.status, await result.clone().text()).toBe(200);
+      return result.json();
+    };
+    const created = await checked(await call(owner, '/v1/trips', {
+      operationId: key(), title: 'Chuyến đi Hội An', destination: 'Hội An', timezone: 'Asia/Ho_Chi_Minh',
+      startDate: '2026-12-11', endDate: '2026-12-13', savedPlaceIds: [],
+    }));
+    const path = `/v1/trips/${created.id}`;
+    const admin = getFirebaseAdmin();
+    await admin.db.doc(`beta2Trips/${created.id}/grants/${reader.uid}`).set({ role: 'EDITOR', state: 'ACTIVE', expiresAt: null });
+    const input = {
+      action: 'save-stop', operationId: key(), baseRevision: 1, stopId: 'stop-one',
+      fields: { title: 'Dạo phố', placeId: 'hoi-an', date: '2026-12-11', time: '00:00', dayIndex: null, sharedNote: 'Public to the group' },
+      privateNote: 'Only actor B',
+    };
+    // Simulate a response lost after the write reached the authority.
+    const lostResponse = await call(reader, path + '/apply', input);
+    expect(lostResponse.status).toBe(200);
+    const retry = await checked(await call(reader, path + '/apply', input));
+    expect(retry.revision).toBe(2);
+    expect(await checked(await call(reader, `/v1/operations/${input.operationId}`))).toEqual(retry);
+    const stale = await call(owner, path + '/apply', { ...input, operationId: key() });
+    expect(stale.status).toBe(409);
+    expect(await stale.json()).toMatchObject({ code: 'conflict', currentRevision: 2 });
+    const plan = await checked(await call(owner, path));
+    expect(plan.activities).toHaveLength(1);
+    expect(plan.activities[0].time).toBe('00:00');
+    expect(JSON.stringify(plan)).not.toContain(input.privateNote);
+    expect((await checked(await call(reader, path + '/private'))).stopNotes['stop-one']).toBe(input.privateNote);
+    expect((await checked(await call(owner, path + '/private'))).stopNotes).toEqual({});
+    await checked(await call(reader, path + '/apply', { action: 'check-in', operationId: key(), baseRevision: 2, stopId: 'stop-one' }));
+    expect((await checked(await call(reader, `/v1/memories?tripId=${created.id}`))).items).toHaveLength(1);
+    expect((await checked(await call(owner, `/v1/memories?tripId=${created.id}`))).items).toHaveLength(0);
+    const privateExpense = { operationId: key(), baseRevision: 2, originalAmount: 100000, currency: 'VND', category: 'Ăn uống',
+      visibility: 'private', note: 'Private expense', splitWith: [] };
+    await checked(await call(reader, path + '/expenses', privateExpense));
+    expect((await checked(await call(owner, path + '/expenses/overview'))).actual).toEqual({});
+    await checked(await call(owner, path + '/expenses', { ...privateExpense, operationId: key(), baseRevision: 3, visibility: 'shared', note: 'Group expense' }));
+    const overview = await checked(await call(owner, path + '/expenses/overview'));
+    expect(overview.actual.VND).toBe(100000);
+    expect(overview.split[0]).toMatchObject({ from: reader.uid, to: owner.uid, minorAmount: 50000 });
+    await checked(await call(reader, path + '/settlements', { ...overview.split[0], operationId: key() }));
+    expect((await checked(await call(owner, path + '/expenses/overview'))).split).toEqual([]);
+    const preview = await checked(await call(owner, path + '/share/preview'));
+    expect(preview.itinerary[0].placeIds).toEqual(['hoi-an']);
+    expect(JSON.stringify(preview)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group/);
+    const published = await checked(await call(owner, path + '/share/guide', {
+      operationId: key(), baseRevision: preview.revision, summary: 'Đi bộ quanh phố', tips: 'Dành thời gian ngắm phố', visibility: 'members',
+    }));
+    expect((await checked(await call(reader, `/v1/guides/${published.id}`))).tier).toBe('personal');
+  }, 45_000);
 });

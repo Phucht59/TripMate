@@ -1,0 +1,138 @@
+import { createRoute, z } from '@hono/zod-openapi';
+import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { bearer, entityId } from '@tripmate/api-contract';
+import { guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
+import { created, guideDescription } from '@tripmate/api-contract/social';
+import { digest, writeKey } from './accounts.ts';
+import { catalog } from './catalog.ts';
+import { guideCriteria } from './guides.ts';
+import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
+import { matchesAsset, readObject } from './media.ts';
+import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { type PlanStop } from './trip-write.ts';
+import { checkReceipt, receiptRef } from './trips.ts';
+
+async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId: string) {
+  const access = await resolveTripAccess(store, tx, uid, tripId);
+  if (!access || access.role !== 'OWNER') throw new ApiError(404, 'unavailable');
+  const { trip } = access;
+  const plan = (await tx.get(store.doc(`beta2Trips/${tripId}/plans/current`))).data();
+  if (!plan || plan.revision !== trip.revision) throw new ApiError(503, 'authority-unavailable');
+  const days = new Map<string, string[]>();
+  for (const item of plan.activities as PlanStop[]) {
+    if (!item.placeId || !catalog.has(item.placeId) || (!item.date && !item.dayIndex)) continue;
+    const day = item.date ?? String(item.dayIndex).padStart(4, '0');
+    days.set(day, [...new Set([...(days.get(day) ?? []), item.placeId])]);
+  }
+  const itinerary = [...days.entries()].sort(([first], [second]) => first.localeCompare(second))
+    .map(([, placeIds], index) => ({ label: `Ngày ${index + 1}`, placeIds }));
+  return guidePreview.parse({
+    title: trip.title, destination: trip.destination, revision: trip.revision, itinerary,
+    cover: itinerary.length ? catalog.get(itinerary[0].placeIds[0])?.photo ?? null : null,
+  });
+}
+
+const memoryParams = z.object({ memoryId: entityId });
+
+export function registerTripSharing({ app, db, member }: ApiScope) {
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/trips/{tripId}/share/preview', middleware: [member] as const, security: bearer,
+    request: { params: tripParams },
+    responses: responses(guidePreview, 'Allowlisted server preview of a trip'),
+  }), async c => {
+    const store = db();
+    const preview = await store.runTransaction(
+      tx => allowlist(store, tx, c.get('actor').uid, c.req.valid('param').tripId), { readOnly: true },
+    );
+    return c.json(preview, 200);
+  });
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/trips/{tripId}/share/guide', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, body: jsonBody(guidePublish) },
+    responses: responses(created, 'Published allowlisted guide'),
+  }), async c => {
+    const { tripId } = c.req.valid('param');
+    const uid = c.get('actor').uid;
+    const input = c.req.valid('json');
+    const id = writeKey(uid, tripId);
+    const store = db();
+    await store.runTransaction(async tx => {
+      const preview = await allowlist(store, tx, uid, tripId);
+      const receipt = receiptRef(store, uid, input.operationId);
+      const key = { type: 'trip-guide', tripId, ...input };
+      if (checkReceipt((await tx.get(receipt)).data(), key)) return;
+      if (input.baseRevision !== preview.revision) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
+      const description = guideDescription.safeParse({
+        title: preview.title, destination: preview.destination, itinerary: preview.itinerary,
+        summary: input.summary, tips: input.tips, visibility: input.visibility,
+      });
+      if (!description.success) throw new ApiError(422, 'guide-itinerary-required');
+      const data = description.data;
+      const criteria = guideCriteria(data);
+      const root = store.doc(`beta2Guides/${id}`);
+      const prior = (await tx.get(root)).data();
+      const version = (prior?.version ?? 0) + 1;
+      const release = {
+        ...data, version, ownerUid: uid, cover: preview.cover, criteria,
+        withdrawn: false, placeIds: [...new Set(data.itinerary.flatMap(day => day.placeIds))],
+        tier: criteria.every(item => item.met) ? 'explore' : 'personal',
+      };
+      tx.set(root, release);
+      tx.create(root.collection('versions').doc(String(version)), release);
+      tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(key) });
+    });
+    return c.json({ id }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/memories/{memoryId}', middleware: [member] as const, security: bearer,
+    request: { params: memoryParams, body: jsonBody(memoryEdit) },
+    responses: responses(memory, 'Saved private album entry'),
+  }), async c => {
+    const { memoryId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const uid = c.get('actor').uid;
+    const store = db();
+    const ref = store.doc(`beta2Accounts/${uid}/memories/${memoryId}`);
+    const initial = (await ref.get()).data();
+    if (!initial) throw new ApiError(404, 'unavailable');
+    if (input.mediaIds.length) {
+      const ids = [...new Set(input.mediaIds)];
+      if (ids.length !== input.mediaIds.length) throw new ApiError(422, 'media-format');
+      const photos = await store.getAll(...ids.map(id => store.doc(`beta2Media/${id}`)));
+      await Promise.all(photos.map(async photo => {
+        const row = photo.data();
+        if (!row || row.uid !== uid || row.scope !== 'trip' || row.targetId !== initial.tripId ||
+          (row.memoryId && row.memoryId !== memoryId)) throw new ApiError(422, 'media-unavailable');
+        if (!matchesAsset(await readObject(photo.id), { bytes: row.bytes, sha256: row.sha256 })) throw new ApiError(422, 'media-format');
+      }));
+    }
+    const result = await store.runTransaction(async tx => {
+      const row = (await tx.get(ref)).data();
+      const role = row && await resolveTripAccess(store, tx, uid, row.tripId);
+      if (!row || !role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
+      const photos = await Promise.all(input.mediaIds.map(id => tx.get(store.doc(`beta2Media/${id}`))));
+      if (photos.some(photo => photo.data()?.memoryId && photo.data()?.memoryId !== memoryId)) throw new ApiError(409, 'media-slot-in-use');
+      for (const photo of photos) tx.update(photo.ref, { memoryId });
+      tx.update(ref, input);
+      return memory.parse({ ...row, ...input, id: memoryId });
+    });
+    return c.json(result, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/memories/{memoryId}/media/{mediaId}', middleware: [member] as const, security: bearer,
+    request: { params: memoryParams.extend({ mediaId: entityId }) },
+    responses: { 200: { description: 'Private memory WebP', content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) } } } },
+  }), async c => {
+    const { memoryId, mediaId } = c.req.valid('param');
+    const uid = c.get('actor').uid;
+    const store = db();
+    await store.runTransaction(async tx => {
+      const [record, asset] = await tx.getAll(store.doc(`beta2Accounts/${uid}/memories/${memoryId}`), store.doc(`beta2Media/${mediaId}`));
+      const row = record.data();
+      if (!row?.mediaIds.includes(mediaId) || asset.data()?.memoryId !== memoryId) throw new ApiError(404, 'unavailable');
+      const access = await resolveTripAccess(store, tx, uid, row.tripId);
+      if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
+    }, { readOnly: true });
+    return c.body(await readObject(mediaId), 200, { 'content-type': 'image/webp' });
+  });
+}
