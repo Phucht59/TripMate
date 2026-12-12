@@ -47,7 +47,7 @@ assert(!cloud.nextPageToken);
 function signature(i){
   return JSON.stringify([i.queryScope,i.fields.filter(f=>f.fieldPath!=='__name__').map(f=>[f.fieldPath,f.order??f.arrayConfig])]);
 }
-const signatures=new Map((cloud.indexes??[]).map(i=>[signature(i),i.state]));
+const signatures=new Map((cloud.indexes??[]).filter(i=>i.name.includes('/collectionGroups/beta2Posts/indexes/')).map(i=>[signature(i),i.state]));
 const missing=indexes.filter(i=>!signatures.has(signature(i)));
 const ready=indexes.filter(i=>signatures.get(signature(i))==='READY').length;
 console.log(JSON.stringify({version,project,mode,catalogRecords:places.length,catalogSha256:sha(JSON.stringify({places,hashes})),importedUsers:0,importedFixtures:0,indexes:indexes.length,ready,missing:missing.length}));

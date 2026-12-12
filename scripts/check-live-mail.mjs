@@ -1,6 +1,6 @@
 // Human-in-the-loop test. Never read the OTP input, save browser state or log any request bodies.
 import { chromium } from 'playwright-core';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -125,7 +125,23 @@ async function run(){
 }
 async function production(actor){
   const input={operationId:key(),kind:'status',body:'QA',visibility:'private',placeIds:['hoi-an'],mediaIds:[],guideId:null};
-  track('beta2Posts',(await call(actor,'/v1/community',input)).id,actor,'uid');
+  const picture=await readFile('apps/web/public/assets/catalog/hoi-an-thumb.webp');
+  const digest=createHash('sha256').update(picture).digest('hex');
+  const ticket=await call(actor,'/v1/media/upload-intent',{scope:'post',targetId:input.operationId,index:0,mime:'image/webp',bytes:picture.length,sha256:digest});
+  const media=track('beta2Media',ticket.id,actor,'uid');
+  assert(ticket.uploadUrl.startsWith('https://cezywdffsmomxqnwzapq.supabase.co/storage/v1/object/upload/sign/tripmate-private/'+media+'.webp?'));
+  actor.pendingMedia=media;
+  const uploaded=await fetch(ticket.uploadUrl,{method:'PUT',redirect:'error',headers:{origin,'content-type':'image/webp'},body:picture});
+  assert(uploaded.ok);
+  const post=track('beta2Posts',(await call(actor,'/v1/community',{...input,kind:'photo',mediaIds:[media]})).id,actor,'uid');
+  actor.pendingPost=post;
+  const photo=await fetch(api+'/v1/posts/'+post+'/media/'+media,{headers:{origin,authorization:'Bearer '+actor.token}});
+  assert(photo.ok && createHash('sha256').update(new Uint8Array(await photo.arrayBuffer())).digest('hex')===digest);
+  console.log('PASS signed private media',picture.length,'bytes and matching checksum');
+  await call(actor,'/v1/posts/'+post,undefined,200,'DELETE');
+  actor.pendingPost=null;
+  await call(actor,'/v1/media/'+media,undefined,200,'DELETE');
+  actor.pendingMedia=null;
   await call(actor,'/v1/saved/place/hoi-an',{enabled:true},200,'PUT');
   assert.equal((await call(actor,'/v1/saved')).items.length,1);
   const guide=track('beta2Guides',(await call(actor,'/v1/guides',{operationId:key(),title:'QA',destination:'Hội An',summary:'Kiểm tra kỹ thuật',tips:'Đi bộ',itinerary:[{label:'Ngày 1',placeIds:['hoi-an']}],visibility:'members'})).id,actor);
@@ -134,7 +150,13 @@ async function production(actor){
   const path='/v1/trips/'+trip;
   const stop=(await call(actor,path)).activities[0].id;
   const command={action:'save-stop',operationId:key(),baseRevision:1,stopId:stop,fields:{title:'Hội An',placeId:'hoi-an',date:'2026-12-12',time:'10:00',dayIndex:null,sharedNote:''},privateNote:'private control'};
-  const receipt=await call(actor,path+'/apply',command);
+  // Simulate a lost response after successful server commit. Recover using only the operation ID.
+  const request=await fetch(api+path+'/apply',{method:'POST',redirect:'error',headers:{origin,'content-type':'application/json',authorization:'Bearer '+actor.token},body:JSON.stringify(command)});
+  assert(request.ok);
+  await request.body.cancel();
+  const receipt=await call(actor,'/v1/operations/'+command.operationId);
+  assert(receipt.status==='confirmed' && receipt.revision===2);
+  console.log('PASS recovery after dropped response');
   assert.deepEqual(await call(actor,'/v1/operations/'+command.operationId),receipt);
   assert.deepEqual(await call(actor,path+'/apply',command),receipt);
   await call(actor,path+'/apply',{...command,operationId:key()},409);
@@ -161,6 +183,8 @@ finally{
       const {uid,email,tag}=actor;
       const record=(await auth('lookup',{localId:[uid]})).users[0];
       assert(record.email===email && record.localId===uid && email.includes('+tm'+tier+tag+'@'));
+      if(actor.pendingPost)await call(actor,'/v1/posts/'+actor.pendingPost,undefined,200,'DELETE');
+      if(actor.pendingMedia)await call(actor,'/v1/media/'+actor.pendingMedia,undefined,200,'DELETE');
       for(const doc of docs.filter(d=>d.actor===actor).reverse()){
         assert((await db(doc.path))?.fields[doc.field]?.stringValue===uid);
         await remove(doc.path);

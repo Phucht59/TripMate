@@ -1,12 +1,12 @@
 # Phạm vi và bằng chứng Beta 2
 
-Mốc kiểm chứng cloud 977760e. Staging dùng Firebase Auth, Firestore, Vercel và Hosting riêng. Xem scripts/check-cloud-staging.mjs. Đây là kiểm thử tích hợp trực tiếp với API, xác minh qua Firebase action link nội bộ. Các thao tác bằng trình duyệt trên dữ liệu giả lập được ghi riêng. Không có kết quả OTP qua email, lưu ảnh thật hay smoke production tại mốc này.
+Bản 0db2c37 phát hành ngày 12/12/2026. C chạy trên staging riêng bằng Firebase action link. L là scripts/check-live-mail.mjs dùng email và hai tài khoản trên production. M là kiểm tra media thật của staging. Xem 06-release và evidence để tách kiểm thử trình duyệt, API cloud và emulator.
 
 Đường dẫn UI tính từ apps/web/src/features. API bỏ tiền tố /v1. Các collection nghiệp vụ Firestore bắt đầu bằng beta2 trừ khi ghi đầy đủ chữ thường. E là services/api/test/trip-access.emulator.test.ts, R là bộ Rules trong firebase, J là scripts/check-travel-journeys.mjs, C là scripts/check-cloud-staging.mjs, H là scripts/check-hosted-web.mjs. Trạng thái Implemented mô tả mã ứng dụng và phạm vi nêu trong dòng.
 
 | Module và trạng thái | Nghiệp vụ | UI | API | Database | Security | Tích hợp thật | Tests |
 |---|---|---|---|---|---|---|---|
-| M01 Blocked | Đăng ký, xác minh, khôi phục | Account, lib/session | Firebase Auth, auth/otp/* | Auth, authOtpChallenges, authOtpRateLimits, authOtpReceipts | HMAC, giới hạn, kiểm tra thu hồi | Tạo, đăng nhập, chặn chưa xác minh và disabled đạt. Chờ thư | C, H, OTP unit |
+| M01 Implemented | Đăng ký, xác minh, khôi phục | Account, lib/session | Firebase Auth, auth/otp/* | Auth, authOtpChallenges, authOtpRateLimits, authOtpReceipts | HMAC, giới hạn, kiểm tra thu hồi | Tạo, đăng nhập, chặn chưa xác minh và disabled đạt. OTP đăng ký qua Resend và đăng nhập lại đạt. Chưa thử đặt lại mật khẩu qua thư thật | L, C, H, OTP unit |
 | M02 Implemented | Hồ sơ và quan hệ | Account, Library | account/onboarding, profiles | Accounts, Profiles, members, following, blocks | Handle duy nhất theo transaction, chặn hai chiều | Tạo hai hồ sơ, theo dõi và chặn đạt | C, E |
 | M03 Implemented | Khám phá, tìm kiếm | Explore | places, guides | Catalog có phiên bản, Guides | Đọc danh mục, quyền theo guide, cursor | Đối chiếu 4 mục và 8 file ảnh | H, J, migrate-beta2 |
 | M04 Partially implemented | Chi tiết, đánh giá chuẩn | Explore | places/{id}, review, reviews | PlaceReviews/{placeId}/entries/{uid} | UID lấy từ token | Hai lần ghi, xuất đúng một đánh giá. Tạo địa điểm mới chưa có trong UI | C, J |
@@ -16,14 +16,14 @@ Mốc kiểm chứng cloud 977760e. Staging dùng Firebase Auth, Firestore, Verc
 | M08 Implemented | Lịch trình, đề xuất | Planner | trips/{id}/apply, suggestions, private | plans, projections, private, suggestions | baseRevision và vai trò, 409 | Ghi, đọc lại, gửi lặp, dữ liệu cũ đạt | C, E, J |
 | M09 Implemented | Hôm nay và check-in | Trips, Planner | trips, apply, memories | private, memories | Trạng thái actor, múi giờ chuyến | Check-in tạo kỷ niệm đúng múi giờ | C, J |
 | M10 Implemented | Mời, đổi quyền, thu hồi | Connections | invites, members, transfer | Invites, grants | Đúng người nhận, thời hạn, kiểm tra lại khi đọc | Companion tham gia và mất quyền ngay | C, E |
-| M11 Partially implemented | Bài, bình luận, xóa | Community, PostCard | community, posts | Posts, comments, Media | public, followers, private và kiểm tra tác giả | Bài riêng tư và xóa đạt, ảnh chờ Storage | C, E, J |
+| M11 Implemented | Bài, bình luận, xóa | Community, PostCard | community, posts | Posts, comments, Media | public, followers, private và kiểm tra tác giả | Ảnh WebP ký riêng, kiểm tra SHA, đọc và xóa đạt | L, M, C, E, J |
 | M12 Not in current release scope | Story 24 giờ | Stories | stories | Stories, Media | Capability mặc định tắt | Tắt cả hai môi trường phát hành theo thiết kế | E |
 | M13 Implemented | Chat trực tiếp và nhóm | Connections | inbox/{id}/messages, members | Threads, messages, threads | Chat không cấp quyền chuyến | Tin nhắn gửi lại, attachment trước và sau thu hồi đạt. Nhóm thử cục bộ | C, E |
 | M14 Implemented | Thông báo | Notifications | notifications, read | Accounts/{uid}/notifications | Chỉ người nhận, che liên kết đã thu hồi | Đọc được lời mời đúng tài khoản | C, E, check-first-open |
 | M15 Implemented | Xem trước và chia sẻ | Trips, Privacy | share/preview, share/guide | projections, Guides | Owner, chỉ xuất trường cho phép | Không có tiền hoặc ghi chú riêng | C, E, J |
 | M16 Partially implemented | Quyền riêng tư, xuất, yêu cầu xóa | Privacy, data-deletion.html | account/export, deletion, deletion-status | exportEntries, accountDeletionRequests, DeletionStatus | Chủ dữ liệu hoặc biên nhận sau OTP | Xuất review và tin nhắn đạt. Chưa hoàn thành xóa cuối chu kỳ | C, OTP unit |
-| M17 Partially implemented | Kỷ niệm | TripMemories | memories, media | Accounts/{uid}/memories, Media | Chủ và quyền với chuyến | Đọc kỷ niệm thật, ảnh còn chờ | C, J |
-| M18 Partially implemented | Phân quyền, kiểm toán | Các màn hình theo vai trò | operations, trips, members | receipts, grants, audit | Xác minh ID token phía server và Rules | 401, 403, 404 và thu hồi đạt. Nhật ký thay đổi quyền bổ sung sau mốc đo | C, E, R |
+| M17 Partially implemented | Kỷ niệm | TripMemories | memories, media | Accounts/{uid}/memories, Media | Chủ và quyền với chuyến | Tạo từ check-in và đọc đạt. Chưa thử ảnh riêng cho Memory trên cloud | L, C, J |
+| M18 Partially implemented | Phân quyền, kiểm toán | Các màn hình theo vai trò | operations, trips, members | receipts, grants, audit | Xác minh ID token phía server và Rules | 401, 403, 404 và thu hồi đạt. Có audit thay đổi quyền. Chưa có console quản trị | L, C, E, R |
 | M19 Implemented | Ngân sách, chi phí, đối soát | Expenses | expenses, overview, budget, settlements | financial, expenses, expensePrivate, settlements | Chỉ chủ đọc riêng, Companion giới hạn | Phân tách chi riêng bằng hai người. Đối soát thử cục bộ | C, E, check-first-open |
 
 ## Mô hình và ranh giới
