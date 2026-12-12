@@ -7,6 +7,7 @@ import type { z } from 'zod';
 import type { attachment, chatMessage, chatThread, invite, notification, tripMember } from '@tripmate/api-contract/connection';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { SaveButton } from '@/components/tripmate/SaveButton';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
@@ -146,10 +147,14 @@ function ChatComposer({ threadId, trip, afterSend }: { threadId: string; trip: s
       <button type="button" className="tm-icon-button" aria-label="Bỏ đính kèm" disabled={write.pending} onClick={() => change({ attachment: null })}><X size={16} /></button>
     </p>}
     <div className="tm-chat-input">
+      <div className="tm-chat-tools">
+      <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" disabled={write.pending} onClick={() => setPicker('place')}><MapPin size={22} /></button>
+      <button type="button" className="tm-icon-button" aria-label="Gắn chuyến đi" disabled={write.pending} onClick={() => setPicker('trip')}><Route size={22} /></button>
       <ActionMenu label="Đính kèm vào tin nhắn" trigger={<Paperclip size={19} />} className="tm-chat-picker">
         {Object.entries(attachmentOptions).map(([type, { label, Icon }]) => <button key={type} type="button"
           disabled={write.pending} onClick={() => setPicker(type as Attachment['type'])}><Icon size={17} />{label}</button>)}
       </ActionMenu>
+      </div>
       <label><span className="sr-only">Tin nhắn</span><textarea rows={1} placeholder="Nhắn tin hoặc gắn địa điểm…" value={draft.text}
         onChange={event => change({ text: event.target.value })} maxLength={4000} disabled={write.pending} /></label>
       <button className="tm-button tm-primary tm-attachment-trigger" aria-label={write.error ? 'Gửi lại' : 'Gửi'}
@@ -246,9 +251,15 @@ export function InboxPage() {
           const latest = thread.id === threadId ? messages.items[0] : undefined;
           return <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
           data-unread={unread.has('/inbox/' + thread.id)} to={endpoint(`/inbox/${thread.id}`, { trip })}>
-          {thread.kind === 'trip' ? <span className="tm-avatar" aria-hidden="true"><Users size={19} /></span>
+          {thread.kind === 'trip' ? <span className="tm-group-portrait" aria-hidden="true">
+            {thread.members.slice(0,3).map(member => <Avatar key={member.handle} handle={member.handle} name={member.displayName} />)}
+            {!thread.members.length && <Users size={20} />}
+          </span>
             : <Avatar handle={thread.participant.handle} name={thread.participant.displayName} />}
-          <div className="tm-inbox-name"><strong>{thread.kind === 'trip' ? thread.title : thread.participant.displayName}</strong>
+          <div className="tm-inbox-name"><div className="tm-thread-title">
+            <strong>{thread.kind === 'trip' ? thread.title : '@' + thread.participant.handle}</strong>
+            {thread.kind === 'trip' && <span>{thread.members.length} thành viên</span>}
+          </div>
             <small>{latest?.text || (thread.kind === 'trip' ? thread.members.length + ' thành viên' : '@' + thread.participant.handle)}</small>
           </div>
           {latest && <time dateTime={new Date(latest.createdAt).toISOString()}>{new Date(latest.createdAt).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}</time>}
@@ -273,13 +284,13 @@ export function InboxPage() {
           </div>
           <div className="tm-chat-list" aria-label="Tin nhắn" data-scroll-region>
             <More cursor={messages.cursor} pending={messages.more.pending} onMore={() => void messages.more.run(undefined)} />
-            {[...messages.items].reverse().map(message => <article className="tm-chat-bubble" data-mine={message.mine} key={message.id}>
-              {message.sender && <div className="tm-chat-author"><Avatar handle={message.sender.handle} name={message.sender.displayName} /><strong>{message.sender.displayName}</strong></div>}
-              {message.text && <p>{message.text}</p>}
-              {message.attachment && (message.attachment.available ? <ChatAttachment item={message.attachment} />
-                : <span className="tm-muted"><LockKeyhole size={15} /> Nội dung này hiện không khả dụng.</span>)}
-              <time className="tm-muted" dateTime={new Date(message.createdAt).toISOString()}>{new Date(message.createdAt).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}</time>
-            </article>)}
+            {[...messages.items].reverse().map((message, i, ordered) => {
+              const previous = ordered[i - 1];
+              const grouped = previous && message.mine === previous.mine &&
+                (message.mine || Boolean(message.sender && message.sender.handle === previous.sender?.handle)) &&
+                Math.abs(message.createdAt - previous.createdAt) < 300000;
+              return <ChatEntry key={message.id} message={message} grouped={Boolean(grouped)} />;
+            })}
           </div>
           {current.data.canAccept ? <div className="tm-card tm-stack">
             <p>Chấp nhận để trả lời tin nhắn chờ.</p>
@@ -314,13 +325,40 @@ export function InboxPage() {
   </section>;
 }
 
-function ChatAttachment({ item }: { item: Extract<NonNullable<ChatMessage['attachment']>, { available: true }> }) {
+function ChatEntry({ message, grouped }: { message: ChatMessage; grouped: boolean }) {
+  const { sender, mine, createdAt, attachment: item } = message;
+  const date = new Date(createdAt);
+  return <article className="tm-chat-bubble" data-mine={mine} data-grouped={grouped}>
+    <header className={grouped ? 'sr-only' : 'tm-chat-author'}>
+      <strong>{sender ? '@' + sender.handle : mine ? 'Bạn' : 'Thành viên'}</strong>
+      <time title={date.toLocaleString('vi')} dateTime={date.toISOString()}>{date.toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}</time>
+    </header>
+    <div className="tm-chat-content">
+      {!grouped && sender && <Avatar handle={sender.handle} name={sender.displayName} />}
+      {message.text && <p>{message.text}</p>}
+      {item && (item.available ? <ChatAttachment item={item} rich /> :
+        <span className="tm-muted"><LockKeyhole size={15} /> Nội dung này hiện không khả dụng.</span>)}
+    </div>
+  </article>;
+}
+
+function ChatAttachment({ item, rich = false }: { item: Extract<NonNullable<ChatMessage['attachment']>, { available: true }>; rich?: boolean }) {
   const place = useResource<CatalogPlace>(item.type === 'place' ? '/v1/places/' + item.id : null);
   const guide = useResource<Guide>(item.type === 'guide' ? '/v1/guides/' + item.id : null);
   const cover = place.data?.photo ?? guide.data?.cover;
-  return <Link className="tm-chat-attachment" to={item.href} data-component="chat-attachment" data-kind={item.type}>
-    {cover ? <img src={cover} alt="" /> : <span className="tm-attachment-icon"><Route size={20} /></span>}
-    <span><strong>{item.title}</strong><small>{item.type === 'place' ? 'Địa điểm' : item.type === 'guide' ? 'Living Guide' : 'Chuyến đi'}</small></span>
+  const media = cover ? <img src={cover} alt="" /> : <span className="tm-attachment-icon"><Route size={20} /></span>;
+  const label = attachmentOptions[item.type].label;
+  const summary = <><strong>{item.title}</strong><small>{place.data?.destination || label}</small></>;
+  return rich ? <div className="tm-chat-attachment tm-chat-preview" data-component="chat-attachment" data-kind={item.type}>
+    {media}
+    <div>{summary}
+      <div className="tm-actions">
+        <Link className="tm-button" to={item.href}>Xem {item.type === 'guide' ? label : label.toLowerCase()}</Link>
+        {item.type !== 'trip' && <SaveButton kind={item.type} id={item.id} compact />}
+      </div>
+    </div>
+  </div> : <Link className="tm-chat-attachment" to={item.href} data-component="chat-attachment" data-kind={item.type}>
+    {media}<span>{summary}</span>
   </Link>;
 }
 
