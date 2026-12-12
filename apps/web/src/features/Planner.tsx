@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { Clock3, Lightbulb, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
@@ -33,13 +33,17 @@ function period(time: string | null) {
   return 'Tối';
 }
 function StopRow({ stop, open, active, photo, idea }: { stop: Stop; open?: () => void; active?: boolean; photo?: string; idea?: boolean }) {
-  const content = <>
-    {idea ? photo && <img className="tm-plan-thumb" src={photo} alt="" /> :
-      <time className="tm-tabular-nums">{stop.time ?? 'Chưa xếp giờ'}</time>}
-    {!idea && photo && <img className="tm-plan-thumb" src={photo} alt="" />}
-    <span><strong>{stop.title}</strong>{stop.sharedNote && <small>{stop.sharedNote}</small>}</span>
+  const content = idea ? <>
+    {photo ? <img className="tm-plan-thumb" src={photo} alt="" /> :
+      <span className="tm-idea-icon"><Lightbulb aria-hidden="true" /></span>}
+    <span><strong>{stop.title}</strong><small>{stop.sharedNote || 'Chưa chọn ngày'}</small></span>
+  </> : <>
+    <time className="tm-tabular-nums">{stop.time ?? 'Chưa xếp giờ'}</time>
+    {photo && <img className="tm-plan-thumb" src={photo} alt="" />}
+    <strong>{stop.title}</strong>
+    {stop.sharedNote && (open ? <span className="sr-only">{stop.sharedNote}</span> : <small>{stop.sharedNote}</small>)}
   </>;
-  const props = { className: 'tm-plan-row', 'data-current': active, 'data-idea': idea };
+  const props = { className: 'tm-plan-row', 'data-current': active, 'data-idea': idea, 'data-untimed': !idea && !stop.time };
   return open ? <button {...props} type="button" aria-label={'Chi tiết: ' + stop.title} aria-pressed={Boolean(active)}
     onClick={open}>{content}</button> : stop.placeId ? <Link {...props} to={`/places/${stop.placeId}`}>{content}</Link> : <div {...props}>{content}</div>;
 }
@@ -61,6 +65,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
   const draft = useWorkspace(state => state.inspector)!;
   const update = useWorkspace(state => state.update);
   const [conflict, setConflict] = useState(false);
+  const [personal, setPersonal] = useState(false);
   const [removing, setRemoving] = useState(false);
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -132,27 +137,38 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
   const editor =
     <form className="tm-form" id={editorForm} onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
       {cover && <figure className="tm-plan-cover"><img src={cover.photo} alt="" /><figcaption>{cover.name}</figcaption></figure>}
-      <label>Tên hoạt động<input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
+      <label><span className="sr-only">Tên hoạt động</span><input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
+      <label className="tm-activity-time"><Clock3 size={21} aria-hidden="true" />
+        <span className="sr-only">Giờ</span>
+        <input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} />
+      </label>
       <details className="tm-plan-schedule" open={Boolean(!draft.date && !draft.dayIndex)}>
-        <summary>Lịch và địa điểm <small>{draft.time || 'Chưa xếp giờ'}{cover && ` · ${cover.name}`}</small></summary>
+        <summary>Ngày và địa điểm <small>{draft.date || (draft.dayIndex && 'Ngày ' + draft.dayIndex)}{cover && ` · ${cover.name}`}</small></summary>
         <div className="tm-form">
           <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
             <option value="">Không gắn địa điểm</option>{places.map(place => <option value={place.id} key={place.id}>{place.name}</option>)}
           </select></label>
-          <div className="tm-form-grid">
+
             {data.trip.startDate ? <label>Ngày<input type="date" value={draft.date} min={data.trip.startDate} max={data.trip.endDate ?? undefined}
               onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
               <label>Ngày thứ mấy<input type="number" min={1} max={365} value={draft.dayIndex} onChange={event => change({ dayIndex: event.target.value })} /></label>}
-            <label>Giờ<input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} /></label>
-          </div>
         </div>
       </details>
-      <div className="tm-plan-notes tm-form">
-        <label>Ghi chú chung<textarea value={draft.sharedNote} onChange={event => change({ sharedNote: event.target.value })} maxLength={2000} rows={2} /></label>
-        <label><span><LockKeyhole size={14} aria-hidden="true" /> Chỉ mình tôi</span><textarea value={draft.privateNote}
-          onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={2} /></label>
+      <div className="tm-plan-notes">
+        <div className="tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
+          <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>Chung</button>
+          <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}><LockKeyhole size={14} aria-hidden="true" /> Chỉ mình tôi</button>
+        </div>
+        {personal ? <textarea key="private" aria-label="Chỉ mình tôi" placeholder="Ghi chú riêng tư" value={draft.privateNote}
+          onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={3} /> :
+          <textarea key="shared" aria-label="Ghi chú chung" placeholder="Ghi chú cho cả chuyến đi" value={draft.sharedNote}
+            onChange={event => change({ sharedNote: event.target.value })} maxLength={2000} rows={3} />}
       </div>
       <Message error={apply.error} />
+      {data.activities.some(stop => stop.id === draft.activityId) && !removing &&
+        <button className="tm-text-button tm-remove-stop" type="button" disabled={apply.pending} onClick={() => setRemoving(true)}>
+          <Trash2 size={16} aria-hidden="true" /> Xóa hoạt động
+        </button>}
       {removing && <div role="alert" className="tm-message"><p>Xóa hoạt động này khỏi lịch trình?</p>
         <div className="tm-actions">
           <button type="button" className="tm-button" onClick={() => setRemoving(false)}>Giữ lại</button>
@@ -161,8 +177,6 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
       </div>}
     </form>;
   const footer = <div className="tm-actions tm-plan-save">
-    {data.activities.some(stop => stop.id === draft.activityId) && <button className="tm-text-button" type="button"
-      disabled={apply.pending} onClick={() => setRemoving(true)}>Xóa hoạt động</button>}
     <button className="tm-button tm-primary" type="submit" form={editorForm} disabled={apply.pending || !draft.title.trim()}>
       {apply.error instanceof TripMateError && apply.error.status === 503 ? 'Kiểm tra & thử lại' : 'Áp dụng'}
     </button>
@@ -272,8 +286,8 @@ export function PlannerPage() {
         Ý tưởng chưa xếp lịch{idea.length > 0 && ` (${idea.length})`}
       </button>
       <div id={ideasId} className="tm-stack tm-plan-ideas" data-open={ideasOpen}>
-      <div className="tm-actions tm-page-with-actions"><h2>Ý tưởng chưa xếp lịch</h2>
-        {canEdit && <button type="button" className="tm-button" onClick={() => edit()}><Plus size={17} /> Thêm hoạt động</button>}
+      <div className="tm-actions tm-page-with-actions"><h2>Ý tưởng chưa xếp lịch ({idea.length})</h2>
+        {canEdit && <button type="button" className="tm-icon-button" title="Thêm hoạt động" aria-label="Thêm hoạt động" onClick={() => edit()}><Plus size={23} /></button>}
       </div>
       {idea.map(stop => <StopRow key={stop.id} stop={stop} idea photo={stop.placeId ? photos.get(stop.placeId) : undefined}
         active={inspector?.activityId === stop.id} open={canEdit ? () => edit(stop) : undefined} />)}
@@ -297,7 +311,7 @@ export function PlannerPage() {
       </div>
     </section>
     <section className="tm-stack tm-plan-timeline">
-      <h2>{focused ? dayLabel(focused) : 'Lịch trình'}</h2>
+      <h2>{focused && !focused.startsWith('Ngày') && `Ngày ${days.findIndex(([day]) => day === focused) + 1} — `}{focused ? dayLabel(focused) : 'Lịch trình'}</h2>
       {!plan.size && <Empty>Chưa có hoạt động được xếp lịch.</Empty>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack" key={day}>
         {periods.map(label => {
@@ -310,7 +324,7 @@ export function PlannerPage() {
         })}
       </section>)}
     </section>
-    {inspectorOpen && <Inspector data={data} places={places.data?.items ?? []} finished={refresh} />}
+    {inspectorOpen && <Inspector key={inspector?.activityId} data={data} places={places.data?.items ?? []} finished={refresh} />}
     </div>
     {showDates && <Modal title="Ngày chuyến đi" close={() => setShowDates(false)}>
       <form className="tm-form" onSubmit={async event => {

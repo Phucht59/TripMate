@@ -53,6 +53,7 @@ try {
   await day.click();
   await page.locator('.tm-plan-timeline').getByRole('button', { name: /^Chi tiết/ }).first().click();
   const note = 'Ghi chú riêng: chụp ảnh phố cổ Hội An khi trời bật đèn.';
+  await page.getByRole('button', { name: 'Chỉ mình tôi', exact: true }).click();
   await page.getByLabel('Chỉ mình tôi').fill(note);
   for (const [width, height] of [...sweep, ...sweep.slice().reverse()]) {
     await viewport(page, width, height);

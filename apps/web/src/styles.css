@@ -938,7 +938,7 @@ input::placeholder, textarea::placeholder { color: var(--tm-ink-muted); opacity:
 .tm-planner-inspector .tm-form > .tm-actions .tm-primary { width: 100%; }
 .tm-plan-cover { width: 100%; position: relative; overflow: hidden; border-radius: var(--tm-radius-md); aspect-ratio: 16 / 9; }
 .tm-plan-cover img { width: 100%; height: 100%; object-fit: cover; }
-.tm-plan-cover figcaption { position: absolute; inset: auto 0 0; padding: .5rem .7rem; color: #f5f6f8; background: rgb(11 12 16 / 82%); }
+.tm-plan-cover figcaption { position: absolute; inset: auto 0 0; padding: 2rem 1rem .8rem; color: #fff; background: linear-gradient(transparent, rgb(0 0 0 / 85%) 70%); }
 @media (width >= 1024px) {
   .tm-planner-columns { grid-template-columns: minmax(12rem, .85fr) minmax(0, 2.25fr); }
   .tm-planner-columns[data-inspector=true] { grid-template-columns: minmax(11rem, .85fr) minmax(0, 2.2fr) minmax(17rem, 1.08fr); }
