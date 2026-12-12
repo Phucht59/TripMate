@@ -24,7 +24,7 @@ function AuthFrame({ title, children, verification }: { title: string; children:
   return <main className="tm-auth">
     <div className="tm-auth-image">
       <Link to="/community" aria-label="Về Cộng đồng"><Brand /></Link>
-      <div className="tm-auth-caption">Khám phá thế giới qua trải nghiệm của mọi người.</div>
+      <div className="tm-auth-caption">Khám phá thế giới qua trải nghiệm của mọi người.<small>Theo hành trình của riêng bạn.</small></div>
     </div>
     <section className={`tm-auth-form${verification ? ' tm-auth-verification' : ''}`}>
       <Link to="/community" className="tm-auth-mobile-brand"><Brand /></Link>

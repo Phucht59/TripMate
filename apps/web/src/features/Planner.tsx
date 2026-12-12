@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lightbulb, Pencil, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
@@ -198,7 +199,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
 }
 
 export function PlannerPage() {
-  const { data, refresh } = useTrip();
+  const { data, refresh, readerTools } = useTrip();
   const { trip, role, activities } = data;
   const places = useResource<Page<MapPlace>>('/v1/places');
   const finance = useResource<z.infer<typeof expensesOverview>>(role !== 'VIEWER' ? `/v1/trips/${trip.id}/expenses/overview` : null);
@@ -251,6 +252,11 @@ export function PlannerPage() {
     const sections: [string, Stop[]][] = [...days];
     if (idea.length) sections.push(['Ý tưởng chưa xếp lịch', idea]);
     return <section className="tm-stack tm-reader">
+      {readerTools && createPortal(
+        <button className="tm-button tm-primary" type="button" disabled={copy.pending} onClick={async () => {
+            const created = await copy.run(undefined);
+            if (created) navigate(`/trips/${created.id}/planner`);
+      }}>Sao chép thành chuyến của tôi</button>, readerTools)}
       <div className="tm-viewer-notice tm-card tm-inline-meta"><LockKeyhole size={21} />
         Bạn chỉ có quyền xem lịch trình. Ghi chú riêng và sổ chi phí nhóm được ẩn.
       </div>
@@ -281,10 +287,6 @@ export function PlannerPage() {
           <h2>Bản chia sẻ chỉ xem</h2>
           <p className="tm-muted">Bạn có thể lưu từng địa điểm hoặc tạo bản sao để chỉnh sửa lịch trình của mình.</p>
           {trip.source && <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title} · @{trip.source.author}</Link>}
-          <button className="tm-button tm-primary" type="button" disabled={copy.pending} onClick={async () => {
-        const created = await copy.run(undefined);
-        if (created) navigate(`/trips/${created.id}/planner`);
-      }}>Sao chép thành chuyến của tôi</button>
           <Message error={copy.error ?? places.error} />
           <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
           {map && marker && <>

@@ -154,11 +154,13 @@ export function TripCreatePage() {
   </section>;
 }
 
-type TripContext = { data: TripResult; refresh: () => void; share: () => void };
+type TripContext = { readerTools: HTMLDivElement | null; data: TripResult; refresh: () => void; share: () => void };
 export const useTrip = () => useOutletContext<TripContext>();
 
 export function TripWorkspace() {
   const { tripId } = useParams();
+  const [readerTools, setReaderTools] = useState<HTMLDivElement | null>(null);
+  const readerRoute = useLocation().pathname.endsWith('/planner');
   const current = useResource<TripResult>(`/v1/trips/${tripId}`);
   const [share, setShare] = useState<'dm' | 'guide' | null>(null);
   // Deliberately drop an old result when a fresh response denies access.
@@ -175,12 +177,13 @@ export function TripWorkspace() {
         </div>
       </div>
       {data && <>
+        {data.role === 'VIEWER' && readerRoute ? <div className="tm-reader-tools tm-actions" ref={setReaderTools} /> :
         <LiquidGlassSurface preset="segmented-bar" className="tm-trip-tabs">
           <nav aria-label="Các mục của chuyến đi" className="tm-page-tabs">
             <NavLink to="planner">Lịch trình</NavLink>
             {data.role !== 'VIEWER' && <><NavLink to="expenses">Chi phí</NavLink><NavLink to="memories">Kỷ niệm</NavLink><NavLink to="members">Thành viên</NavLink></>}
           </nav>
-        </LiquidGlassSurface>
+        </LiquidGlassSurface>}
         {data.role !== 'VIEWER' && <div className="tm-actions tm-trip-share">
           <button className="tm-button" type="button" onClick={() => setShare('dm')}><Share2 size={17} /> Chia sẻ</button>
           {data.role === 'OWNER' && <button className="tm-button tm-primary tm-trip-publish" type="button" onClick={() => setShare('guide')}>
@@ -197,7 +200,7 @@ export function TripWorkspace() {
     </section></div>
       : <div className="tm-screen-body tm-trip-content">
         <Message error={current.error} loading={current.loading} retry={current.refresh} />
-        {data && <Outlet context={{ data, refresh: current.refresh, share: () => setShare('guide') } satisfies TripContext} />}
+        {data && <Outlet context={{ data, readerTools, refresh: current.refresh, share: () => setShare('guide') } satisfies TripContext} />}
       </div>}
     {share && data && <ShareTrip data={data} initialTab={share} close={() => setShare(null)} />}
   </section>;
