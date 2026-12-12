@@ -5,7 +5,6 @@ import type { z } from 'zod';
 import type { guidePreview, memory } from '@tripmate/api-contract/journey';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
-import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
@@ -86,11 +85,11 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
   return <div className="tm-stack">
     <Message error={entries.error ?? entries.more.error} loading={entries.loading} retry={entries.refresh} />
     {entries.data && !entries.items.length && <Empty>Chưa có kỷ niệm. Đánh dấu Đã ghé trong Hôm nay để tạo album.</Empty>}
-    {showMap && !footprint && entries.items.length > 0 && <LiquidGlassSurface preset="floating-dock" className="tm-footprint-summary">
+    {showMap && !footprint && entries.items.length > 0 && <div className="tm-footprint-summary tm-static-panel">
       <strong><MapPin size={17} /> Dấu chân hành trình</strong>
       <span className="tm-muted">{visited.size - Number(visited.has(null))}{entries.cursor ? '+' : ''} địa điểm đã ghé</span>
       <button type="button" className="tm-button" onClick={showMap}>Mở bản đồ dấu chân</button>
-    </LiquidGlassSurface>}
+    </div>}
     {footprint && pin && <div className="tm-card tm-stack">
       <label>Điểm đã ghé <select value={pin.id} onChange={event => setSelectedPin(event.target.value)}>
         {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
@@ -178,13 +177,13 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
     <button className="tm-button tm-primary" form={publishForm} type="submit"
       disabled={publish.pending || !preview.data.itinerary.length}>Xác nhận xuất bản</button>
   </>}>
-    <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Cách chia sẻ">
+    <div className="tm-segments tm-theme-options" role="group" aria-label="Cách chia sẻ">
       {([['dm', 'Gửi tin nhắn', 'Gửi tin'], ['invite', 'Mời thành viên', 'Mời nhóm'], ['guide', 'Xuất bản Living Guide', 'Xuất bản']] as const)
         .map(([id, label, short]) => <button type="button" key={id} aria-label={label} aria-pressed={tab === id}
           disabled={id !== 'dm' && data.role !== 'OWNER'} onClick={() => setTab(id)}>
           <span className="tm-share-label">{label}</span><span className="tm-share-label-short">{short}</span>
         </button>)}
-    </LiquidGlassSurface>
+    </div>
     {tab === 'dm' && <div className="tm-stack"><p>Người nhận chỉ mở được chuyến đi khi có quyền truy cập.</p>
       <Link className="tm-button tm-primary" to={`/inbox?trip=${data.trip.id}`}>Chọn cuộc trò chuyện</Link>
       {data.role === 'OWNER' && <button type="button" className="tm-button" disabled={group.pending} onClick={async () => {

@@ -2184,6 +2184,9 @@
                               "displayName"
                             ]
                           },
+                          "canDelete": {
+                            "type": "boolean"
+                          },
                           "kind": {
                             "type": "string",
                             "enum": [
@@ -2297,6 +2300,7 @@
                         "required": [
                           "id",
                           "author",
+                          "canDelete",
                           "kind",
                           "body",
                           "createdAt",
@@ -2535,6 +2539,9 @@
                         "displayName"
                       ]
                     },
+                    "canDelete": {
+                      "type": "boolean"
+                    },
                     "kind": {
                       "type": "string",
                       "enum": [
@@ -2648,6 +2655,7 @@
                   "required": [
                     "id",
                     "author",
+                    "canDelete",
                     "kind",
                     "body",
                     "createdAt",
@@ -2655,6 +2663,78 @@
                     "placeIds",
                     "mediaIds",
                     "trip"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Owner withdrew the post, its discussion and attached media from view",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }

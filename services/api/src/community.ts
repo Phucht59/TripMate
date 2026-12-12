@@ -37,7 +37,7 @@ export async function readPost(store: Firestore, id: string, row: FirebaseFirest
   const author = await enabledAuthor(store, row.uid, visitor);
   if (!author) return null;
   const trip = row.guideId ? await readGuideCard(store, row.guideId, visitor, undefined, row.guideVersion) : null;
-  return post.parse({ ...row, id, author, trip, visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  return post.parse({ ...row, id, author, trip, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
 }
 
 async function postVisible(store: Firestore, reader: Transaction | Firestore, row: FirebaseFirestore.DocumentData, visitor?: string) {
@@ -227,6 +227,22 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const result = await readPost(store, id, (await store.doc(`beta2Posts/${id}`).get()).data(), c.get('actor')?.uid);
     if (!result) throw new ApiError(404, 'unavailable');
     return c.json(result, 200);
+  });
+  app.openapi(createRoute({
+    method: 'delete', path: '/v1/posts/{postId}', middleware: [member] as const, security: bearer,
+    request: { params: postParams },
+    responses: responses(acknowledgement, 'Owner withdrew the post, its discussion and attached media from view'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const store = db();
+    const ref = store.doc(`beta2Posts/${c.req.valid('param').postId}`);
+    await store.runTransaction(async tx => {
+      const row = (await tx.get(ref)).data();
+      if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
+      // Repeating after a lost receipt must not change the original withdrawal time.
+      if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+    });
+    return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/posts/{postId}/comments', middleware: [browse] as const, security: browseSecurity,

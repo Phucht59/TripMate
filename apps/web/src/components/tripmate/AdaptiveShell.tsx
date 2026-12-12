@@ -4,9 +4,9 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread } from '@tripmate/api-contract/connection';
 import { Brand, BrandIcon } from './Brand';
+import { Modal } from './Controls';
 import { Avatar } from './Avatar';
 import { ActionMenu } from './ActionMenu';
-import { LiquidGlassSurface } from './LiquidGlassSurface';
 import { useSession } from '@/lib/session';
 import { useResource, type Page } from '@/lib/api';
 
@@ -34,11 +34,11 @@ function NavItem({ item, tooltip, onClick, expanded }: {
       state={item.href === '/notifications' && location.pathname !== '/notifications'
         ? { from: location.pathname + location.search, background: location } : undefined}>
       {({ isActive }) => <>
-        {tooltip && isActive && <LiquidGlassSurface className="tm-desktop-active" preset="nav-pill" aria-hidden="true" />}
+        {tooltip && isActive && <div className="tm-desktop-active" aria-hidden="true" />}
         {'icon' in item ? <BrandIcon name={item.icon} selected={isActive} />
           : <item.Icon size={21} strokeWidth={1.75} aria-hidden="true" />}
         <span className="tm-nav-label">{item.label}</span>
-        {tooltip && <span className="tm-nav-tooltip tm-glass-fallback" aria-hidden="true">{item.label}</span>}
+        {tooltip && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{item.label}</span>}
       </>}
     </NavLink>
   );
@@ -60,6 +60,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const autoCompact = Boolean(overlay) || tripWorkspace || /^\/(inbox|notifications)(\/|$)/.test(pathname);
   const [userCompact, setUserCompact] = useState(false);
   const [expandedOnRoute, setExpandedOnRoute] = useState('');
+  const [mobileCreate, setMobileCreate] = useState(false);
   const [createAt, setCreateAt] = useState<{ left: number; top: number } | null>(null);
   const createRegion = useRef<HTMLDivElement>(null);
   const createOpen = createAt !== null;
@@ -68,7 +69,22 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const toggle = () => autoCompact ? setExpandedOnRoute(compact ? pathname : '') : setUserCompact(!userCompact);
   useEffect(() => {
     if (!createOpen) return;
-    const dismiss = (event: PointerEvent) => {
+    const region = createRegion.current;
+    const trigger = region?.querySelector('a');
+    const panel = region?.querySelector<HTMLElement>('.tm-create-popover');
+    function align() {
+      if (!panel || !trigger || !trigger.offsetWidth) return setCreateAt(null);
+      const anchor = trigger.getBoundingClientRect();
+      const top = Math.max(10, Math.min(anchor.top - 8, innerHeight - panel.offsetHeight - 10));
+      panel.style.top = top + 'px';
+      panel.style.left = Math.min(innerWidth - panel.offsetWidth - 10, anchor.right + 12) + 'px';
+      panel.style.transformOrigin = 'left ' + (anchor.top + anchor.height / 2 - top) + 'px';
+    }
+    align();
+    panel?.querySelector('a')?.focus({ preventScroll: true });
+    window.addEventListener('resize', align);
+    region?.parentElement?.addEventListener('scroll', align);
+    const dismiss = (event: PointerEvent | FocusEvent) => {
       if (!createRegion.current?.contains(event.target as Node)) setCreateAt(null);
     };
     const escape = (event: KeyboardEvent) => {
@@ -78,13 +94,21 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       }
     };
     document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('focusin', dismiss);
     document.addEventListener('keydown', escape);
     return () => {
+      window.removeEventListener('resize', align);
+      region?.parentElement?.removeEventListener('scroll', align);
+      document.removeEventListener('focusin', dismiss);
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
     };
   }, [createOpen]);
 
+  const choices = createActions.map(({ label, description, href, Icon }) => <Link to={href} key={href} aria-label={label}
+    onClick={() => { setCreateAt(null); setMobileCreate(false); }}>
+    <Icon size={19} aria-hidden="true" /><span><strong>{label}</strong><small>{description}</small></span>
+  </Link>);
   return (
     <div className="tm-shell" data-compact={compact} data-overlay={overlay} data-trip-workspace={tripWorkspace}>
       <a className="tm-skip-link" href="#main-content">Đến nội dung chính</a>
@@ -101,35 +125,40 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
               const anchor = event.currentTarget.getBoundingClientRect();
               setCreateAt(createOpen ? null : { left: anchor.right + 15, top: Math.max(12, Math.min(anchor.top, innerHeight - 250)) });
             }} />
-            {createAt && <LiquidGlassSurface preset="modal-surface" className="tm-create-popover" role="region" aria-label="Tạo nội dung" style={createAt}>
-              {createActions.map(({ label, description, href, Icon }) => <Link to={href} key={href} aria-label={label} onClick={() => setCreateAt(null)}>
-                <Icon size={19} aria-hidden="true" /><span><strong>{label}</strong><small>{description}</small></span>
-              </Link>)}
-            </LiquidGlassSurface>}
+            {createAt && <div className="tm-create-popover tm-static-panel" role="region" aria-label="Tạo nội dung" style={createAt}>
+              {choices}
+            </div>}
           </div> : <NavItem key={item.href} item={item} tooltip />)}
         </nav>
       </aside>
       <header className="tm-mobile-utility">
         <Link to="/community" aria-label="TripMate"><Brand /></Link>
         <nav aria-label="Truy cập nhanh">
-          {([7, 5, 6] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
+          <NavItem item={navigation[7]} expanded={mobileCreate} onClick={user ? event => {
+            event.preventDefault();
+            setMobileCreate(true);
+          } : undefined} />
+          {([5, 6] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
           <ActionMenu label="Xem thêm" trigger={<Ellipsis size={20} />} className="tm-mobile-overflow">
             <Link to="/profile"><UserRound size={17} />Hồ sơ</Link>
             <Link to="/settings">Cài đặt</Link>
           </ActionMenu>
         </nav>
       </header>
+      {mobileCreate && <Modal title="Tạo nội dung" sheet className="tm-create-sheet" close={() => setMobileCreate(false)}>
+        <div className="tm-create-options">{choices}</div>
+      </Modal>}
       <main className="tm-main" id="main-content" tabIndex={-1}><Outlet /></main>
-      {user && !pathname.startsWith('/inbox') && !overlay && <LiquidGlassSurface preset="floating-dock" className="tm-floating-inbox">
+      {user && !pathname.startsWith('/inbox') && !overlay && <div className="tm-floating-inbox tm-static-panel">
         <Link to="/inbox"><MessageCircle size={19} /> Tin nhắn
           {people.length > 0 && <span className="tm-inbox-avatars">{people.map(person => <Avatar key={person.handle} handle={person.handle} name={person.displayName} />)}</span>}
         </Link>
-      </LiquidGlassSurface>}
-      <LiquidGlassSurface className="tm-mobile-bottom" preset="nav-pill">
+      </div>}
+      <div className="tm-mobile-bottom tm-glass tm-glass-fallback tm-glass--nav-pill">
         <nav aria-label="Điều hướng chính">
           {navigation.slice(0, 5).map(item => <NavItem key={item.href} item={item} />)}
         </nav>
-      </LiquidGlassSurface>
+      </div>
     </div>
   );
 }

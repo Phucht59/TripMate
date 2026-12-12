@@ -3,7 +3,7 @@ import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'reac
 import { BedDouble, Bus, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import { expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
@@ -230,7 +230,7 @@ export function ExpensesPage() {
           {open && (item.ownerUid === uid || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
             label={`Thao tác khoản chi ${item.note || item.category}`} trigger={<Ellipsis size={18} />}>
             <button type="button" onClick={() => setSheet(item)}>Sửa</button>
-            <button type="button" onClick={() => setRemove(item)}>Xóa</button>
+            <button type="button" className="tm-danger-action" onClick={() => setRemove(item)}>Xóa</button>
           </ActionMenu>}
         </div>; })}
         {!entries.loading && entries.data && !entries.items.some(item => !expenseKind || item.category === expenseKind) &&
@@ -253,14 +253,10 @@ export function ExpensesPage() {
       </section>}
     </div>
     {sheet && <ExpenseSheet data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet === true ? undefined : sheet} />}
-    {remove && <Modal title="Xóa khoản chi" close={() => setRemove(null)} sheet>
-      <div className="tm-stack"><p>Xóa khoản {remove.category} · {money(remove.originalAmount, remove.currency)}?</p>
-        <Message error={deleteExpense.error} />
-        <button className="tm-button tm-primary" type="button" disabled={deleteExpense.pending} onClick={async () => {
-          if (await deleteExpense.run(remove)) { setRemove(null); setOperationId(operationKey()); reload(); }
-        }}>Xác nhận xóa khoản chi</button>
-      </div>
-    </Modal>}
+    {remove && <ConfirmRemoval title="Xóa khoản chi" pending={deleteExpense.pending} error={deleteExpense.error}
+      label="Xác nhận xóa khoản chi" keep="Hủy" progress="Đang xử lý…" cancel={() => setRemove(null)} confirm={async () => {
+        if (await deleteExpense.run(remove)) { setRemove(null); setOperationId(operationKey()); reload(); }
+      }}>Xóa khoản {remove.category} · {money(remove.originalAmount, remove.currency)}?</ConfirmRemoval>}
     {budgetOpen && <Modal title="Ngân sách dự kiến" close={() => setBudgetOpen(false)}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();

@@ -5,9 +5,8 @@ import { Lightbulb, Pencil, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockK
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { SaveButton } from '@/components/tripmate/SaveButton';
-import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useWorkspace } from '@/state/workspace';
 import { More, type CatalogPlace } from './Community';
@@ -100,7 +99,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
     };
     try { return await applyTrip(draft.tripId, input, true); }
     catch (error) {
-      if (error instanceof TripMateError && error.status === 409) setConflict(true);
+      if (error instanceof TripMateError && error.status === 409) { setRemoving(false); setConflict(true); }
       throw error;
     }
   });
@@ -160,22 +159,20 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
               onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
               <label>Ngày thứ mấy<input type="number" min={1} max={365} value={draft.dayIndex} onChange={event => change({ dayIndex: event.target.value })} /></label>}
         </div>
-        {data.activities.some(stop => stop.id === draft.activityId) && !removing &&
-          <button className="tm-text-button tm-remove-stop" type="button" disabled={apply.pending} onClick={() => setRemoving(true)}>
+        {data.activities.some(stop => stop.id === draft.activityId) &&
+          <button className="tm-text-button tm-remove-stop tm-danger-action" type="button" disabled={apply.pending} onClick={() => setRemoving(true)}>
             <Trash2 size={16} aria-hidden="true" /> Xóa hoạt động
           </button>}
-        {removing && <div role="alert" className="tm-message"><p>Xóa hoạt động này khỏi lịch trình?</p>
-          <div className="tm-actions">
-            <button type="button" className="tm-button" onClick={() => setRemoving(false)}>Giữ lại</button>
-            <button type="button" className="tm-button tm-primary" disabled={apply.pending} onClick={() => void submit('remove-stop')}>Xác nhận xóa</button>
-          </div>
-        </div>}
+        {removing && <ConfirmRemoval title="Xóa hoạt động?" pending={apply.pending} error={apply.error}
+          cancel={() => setRemoving(false)} confirm={() => void submit('remove-stop')}>
+          Hoạt động “{draft.title}” sẽ bị xóa khỏi lịch trình chung. Nếu giữ lại, bạn có thể tiếp tục sửa bản nháp.
+        </ConfirmRemoval>}
       </details>
       <div className="tm-plan-notes">
-        <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
+        <div className="tm-segments tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
           <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>Chung</button>
           <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}><LockKeyhole size={14} aria-hidden="true" /> Chỉ mình tôi</button>
-        </LiquidGlassSurface>
+        </div>
         {personal ? <textarea key="private" aria-label="Chỉ mình tôi" placeholder="Ghi chú riêng tư" value={draft.privateNote}
           onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={3} /> :
           <textarea key="shared" aria-label="Ghi chú chung" placeholder="Ghi chú cho cả chuyến đi" value={draft.sharedNote}
@@ -318,7 +315,7 @@ export function PlannerPage() {
             onClick={() => void write({ action: 'state', state: trip.state === 'OPEN' ? 'CLOSED' : 'OPEN', operationId, baseRevision: trip.revision })}>
             {trip.state === 'OPEN' ? 'Đóng chuyến đi' : 'Mở lại chuyến đi'}
           </button>
-          <button type="button" onClick={() => setRemoveTrip(true)}>Xóa chuyến đi</button>
+          <button type="button" className="tm-danger-action" onClick={() => setRemoveTrip(true)}>Xóa chuyến đi</button>
         </>}
       </ActionMenu>}
     </div>
@@ -396,13 +393,9 @@ export function PlannerPage() {
         <button className="tm-button tm-primary" disabled={send.pending}>Áp dụng</button>
       </form>
     </Modal>}
-    {removeTrip && <Modal title="Xóa chuyến đi" close={() => setRemoveTrip(false)}>
-      <div className="tm-stack"><p>Mọi thành viên sẽ mất quyền truy cập chuyến đi này.</p>
-        <Message error={remove.error} />
-        <button type="button" className="tm-button tm-primary" disabled={remove.pending} onClick={async () => {
-          if (await remove.run(undefined)) navigate('/trips');
-        }}>Xác nhận xóa</button>
-      </div>
-    </Modal>}
+    {removeTrip && <ConfirmRemoval title="Xóa chuyến đi" pending={remove.pending} error={remove.error}
+      label="Xác nhận xóa" keep="Hủy" progress="Đang xử lý…" cancel={() => setRemoveTrip(false)} confirm={async () => {
+        if (await remove.run(undefined)) navigate('/trips');
+      }}>Mọi thành viên sẽ mất quyền truy cập chuyến đi này.</ConfirmRemoval>}
   </div>;
 }

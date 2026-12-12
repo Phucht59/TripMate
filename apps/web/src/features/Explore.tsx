@@ -3,7 +3,7 @@ import { ArrowLeft, Clock3, MapPin, Plus, Search, Ticket } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail, placeReview } from '@tripmate/api-contract/social';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
@@ -348,14 +348,10 @@ export function GuidePage() {
         </div>}
       </>}
     </div>
-    {withdraw && <Modal title="Thu hồi Living Guide" close={() => setWithdraw(false)}>
-      <div className="tm-stack"><p>Người khác sẽ không thể mở liên kết cẩm nang này. Các chuyến đi đã tạo từ cẩm nang vẫn tồn tại.</p>
-        <Message error={deletion.error} />
-        <button className="tm-button tm-primary" type="button" disabled={deletion.pending} onClick={async () => {
-          if (await deletion.run(undefined)) { setWithdraw(false); guide.refresh(); }
-        }}>Xác nhận thu hồi</button>
-      </div>
-    </Modal>}
+    {withdraw && <ConfirmRemoval title="Thu hồi Living Guide" pending={deletion.pending} error={deletion.error}
+      label="Xác nhận thu hồi" keep="Hủy" progress="Đang xử lý…" cancel={() => setWithdraw(false)} confirm={async () => {
+        if (await deletion.run(undefined)) { setWithdraw(false); guide.refresh(); }
+      }}>Người khác sẽ không thể mở liên kết cẩm nang này. Các chuyến đi đã tạo từ cẩm nang vẫn tồn tại.</ConfirmRemoval>}
   </section>;
 }
 

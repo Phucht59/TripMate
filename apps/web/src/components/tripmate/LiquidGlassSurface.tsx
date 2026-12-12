@@ -1,7 +1,8 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ComponentPropsWithoutRef } from 'react';
+import { glassMaterials } from './glassMaterial';
 import { cn } from '@/lib/utils';
 
-type Preset = 'nav-pill' | 'segmented-bar' | 'floating-dock' | 'photo-dock' | 'modal-surface' | 'inspector-panel';
+type Preset = 'floating-dock' | 'photo-dock';
 type SurfaceProps = ComponentPropsWithoutRef<'div'> & { preset: Preset };
 const GlassLayer = lazy(async () => {
   const { prepareGlassEngine } = await import('@/components/liquid-glass/engine');
@@ -10,7 +11,7 @@ const GlassLayer = lazy(async () => {
 });
 
 const mediaQuery = '(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (pointer: coarse)';
-const glassLimit = 3;
+const glassLimit = 1;
 const surfaces = new Set<HTMLDivElement>();
 const subscriptions = new Set<() => void>();
 
@@ -41,24 +42,23 @@ function updateSurface(node: HTMLDivElement, visible: boolean) {
 
 export function LiquidGlassSurface({ children, className, preset, ...props }: SurfaceProps) {
   const [host, setHost] = useState<HTMLDivElement | null>(null);
-  const optical = ['segmented-bar', 'floating-dock', 'photo-dock'].includes(preset);
+  const material = preset === 'photo-dock' ? glassMaterials.photo : glassMaterials.dock;
   useEffect(() => {
-    if (!host || !optical || host.closest('dialog') || typeof IntersectionObserver === 'undefined') return;
+    if (!host || host.closest('dialog') || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => updateSurface(host, entry.isIntersecting));
     observer.observe(host);
     return () => {
       observer.disconnect();
       updateSurface(host, false);
     };
-  }, [host, optical]);
+  }, [host]);
   const shader = useSyncExternalStore(subscribe, () => (
-    optical && host !== null && [...surfaces].slice(0, glassLimit).includes(host) && detectGlassSupport()
+    host !== null && [...surfaces].slice(0, glassLimit).includes(host) && detectGlassSupport()
   ), () => false);
 
   return (
-    <div {...props} ref={setHost} className={cn('tm-glass tm-glass-fallback', `tm-glass--${preset}`, className)}>
-      {shader && <Suspense fallback={null}><GlassLayer swell={false} pull={false} tint={0.7} blur={14}
-        optics={{ cursorLight: false, saturation: 1.6 }} /></Suspense>}
+    <div {...props} ref={setHost} data-glass-host="" className={cn('tm-glass tm-glass-fallback', `tm-glass--${preset}`, className)}>
+      {shader && <Suspense fallback={null}><GlassLayer {...material} /></Suspense>}
       {children}
     </div>
   );

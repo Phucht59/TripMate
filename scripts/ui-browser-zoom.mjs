@@ -30,6 +30,7 @@ try {
     }, { start: base, factor });
     assert.equal(result, factor);
     await page.waitForFunction(value => devicePixelRatio === value, factor);
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     const dimensions = await view();
     assert.equal(dimensions.scrollWidth, dimensions.width);
     return dimensions;
@@ -43,10 +44,13 @@ try {
   const draft = page.getByLabel('Nội dung', { exact: true });
   const written = 'Bản nháp Hội An khi đổi mức zoom của trình duyệt.';
   await draft.fill(written);
-  const notes = { before: await view(), enlarged: await zoom(1.25) };
+  const notes = { before: await view(), enlarged: await zoom(1.25), double: await zoom(2) };
   assert(notes.enlarged.width < notes.before.width);
   assert.equal(await draft.inputValue(), written);
   const submit = page.getByRole('button', { name: 'Đăng bài', exact: true });
+  await page.evaluate(() => Promise.all(document.querySelector('dialog').getAnimations().map(a => a.finished.catch(() => {}))));
+  console.log(notes,await submit.boundingBox());
+  if (process.argv[2]) await page.screenshot({ path: process.argv[2], fullPage: true });
   assert(await submit.evaluate(node => {
     const box = node.getBoundingClientRect();
     return box.bottom <= innerHeight && node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
@@ -58,6 +62,6 @@ try {
   const existing = await activity.inputValue();
   notes.restored = await zoom(1);
   assert.equal(await activity.inputValue(), existing);
-  console.log('Native Edge zoom 125% and reset verified. Post draft and Planner inspector remained available.');
+  console.log('Native Edge zoom 125%, 200% and reset verified. Post draft and Planner inspector remained available.');
   console.log(JSON.stringify(notes, null, 2));
 } finally { await context.close(); }

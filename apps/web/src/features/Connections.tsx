@@ -6,11 +6,10 @@ import { Bell, Check, ChevronRight, Ellipsis, LockKeyhole, MapPin, MessageCircle
 import type { z } from 'zod';
 import type { attachment, chatMessage, chatThread, invite, notification, tripMember } from '@tripmate/api-contract/connection';
 import type { account, guideDetail } from '@tripmate/api-contract/social';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
-import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
@@ -78,22 +77,14 @@ export function MembersPage() {
         {created && <p role="status">Đã gửi lời mời vào Thông báo của người nhận.</p>}
       </form>
     </section>}
-    {confirm && <Modal title="Thu hồi quyền truy cập" close={() => setConfirm(null)}>
-      <div className="tm-stack"><p>{confirm.name} sẽ mất quyền truy cập chuyến đi.</p>
-        <Message error={change.error} />
-        <button className="tm-button tm-primary" type="button" disabled={change.pending} onClick={async () => {
-          if (await change.run({ uid: confirm.uid, role: null })) { setConfirm(null); members.refresh(); }
-        }}>Xác nhận thu hồi</button>
-      </div>
-    </Modal>}
-    {transfer && <Modal title="Chuyển quyền chủ chuyến" close={() => setTransfer(null)}>
-      <div className="tm-stack"><p>{transfer.name} sẽ trở thành chủ chuyến đi. Vai trò của bạn chuyển thành người chỉnh sửa.</p>
-        <Message error={assignOwner.error} />
-        <button className="tm-button tm-primary" type="button" disabled={assignOwner.pending} onClick={async () => {
-          if (await assignOwner.run(transfer.uid)) { setTransfer(null); setOperationId(operationKey()); refresh(); }
-        }}>Xác nhận chuyển quyền</button>
-      </div>
-    </Modal>}
+    {confirm && <ConfirmRemoval title="Thu hồi quyền truy cập" pending={change.pending} error={change.error}
+      label="Xác nhận thu hồi" keep="Hủy" progress="Đang xử lý…" cancel={() => setConfirm(null)} confirm={async () => {
+        if (await change.run({ uid: confirm.uid, role: null })) { setConfirm(null); members.refresh(); }
+      }}>{confirm.name} sẽ mất quyền truy cập chuyến đi.</ConfirmRemoval>}
+    {transfer && <ConfirmRemoval title="Chuyển quyền chủ chuyến" pending={assignOwner.pending} error={assignOwner.error}
+      label="Xác nhận chuyển quyền" keep="Hủy" progress="Đang xử lý…" cancel={() => setTransfer(null)} confirm={async () => {
+        if (await assignOwner.run(transfer.uid)) { setTransfer(null); setOperationId(operationKey()); refresh(); }
+      }}>{transfer.name} sẽ trở thành chủ chuyến đi. Vai trò của bạn chuyển thành người chỉnh sửa.</ConfirmRemoval>}
   </div>;
 }
 
@@ -243,10 +234,10 @@ export function InboxPage() {
         </div>
         <label className="tm-search-field"><Search size={18} /><input type="search" placeholder="Tìm hội thoại…" aria-label="Tìm hội thoại"
           value={search} onChange={event => setSearch(event.target.value)} /></label>
-        <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Hộp thư">
+        <div className="tm-segments tm-theme-options" role="group" aria-label="Hộp thư">
           <button type="button" aria-pressed={box === 'main'} onClick={() => setBox('main')}>Chính</button>
           <button type="button" aria-pressed={box === 'waiting'} onClick={() => setBox('waiting')}>Tin nhắn chờ</button>
-        </LiquidGlassSurface>
+        </div>
         <Message error={threads.error} loading={threads.loading} retry={threads.refresh} />
         {matching.map(thread => {
           const latest = thread.id === threadId ? messages.items[0] : undefined;
@@ -381,6 +372,7 @@ function MuteConversation({ threadId }: { threadId: string }) {
 function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'trip' }>; refresh: () => void }) {
   const [handle, setHandle] = useState('');
   const [adding, setAdding] = useState(false);
+  const [removeMember, setRemoveMember] = useState('');
   const write = useMutation(async ({ target, enabled }: { target: string; enabled: boolean }) => api(
     `/v1/inbox/${thread.id}/members/${encodeURIComponent(target.trim())}`, { method: 'PUT', body: { enabled } },
   ));
@@ -391,10 +383,14 @@ function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'tr
         <span><strong>{person.displayName}</strong><small>@{person.handle}</small></span>
       </Link>
       {thread.canManage && index > 0 && <ActionMenu label={'Quản lý ' + person.handle} trigger={<Ellipsis size={17} />}>
-        <button type="button" disabled={write.pending} onClick={async () => {
-          if (await write.run({ target: person.handle, enabled: false })) refresh();
-        }}>Xóa khỏi nhóm chat</button></ActionMenu>}
+        <button type="button" className="tm-danger-action" disabled={write.pending}
+          onClick={() => setRemoveMember(person.handle)}>Xóa khỏi nhóm chat</button></ActionMenu>}
     </div>)}
+    {thread.canManage && removeMember && thread.members.slice(1).some(person => person.handle === removeMember) &&
+      <ConfirmRemoval title="Xóa khỏi nhóm chat?" pending={write.pending} error={write.error}
+        cancel={() => setRemoveMember('')} confirm={async () => {
+          if (await write.run({ target: removeMember, enabled: false })) { setRemoveMember(''); refresh(); }
+        }}>@{removeMember} sẽ mất quyền vào nhóm chat. Quyền truy cập chuyến đi không thay đổi.</ConfirmRemoval>}
     {thread.canManage && <button type="button" className="tm-button" onClick={() => setAdding(true)}><Plus size={17} />Thêm thành viên</button>}
     {adding && <Modal title="Thêm thành viên vào nhóm chat" close={() => setAdding(false)} sheet>
       <form className="tm-form" onSubmit={async event => {
@@ -427,12 +423,12 @@ export function NotificationsPage() {
   });
   const content = <div className="tm-notice-list tm-stack">
     <div className="tm-actions tm-page-with-actions">
-      <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options tm-notice-mode" role="group" aria-label="Trạng thái thông báo">
+      <div className="tm-segments tm-theme-options tm-notice-mode" role="group" aria-label="Trạng thái thông báo">
         <button type="button" aria-pressed={mode === 'unread'} onClick={() => setMode('unread')}>Chưa đọc
           {mode === 'unread' && notices.data && notices.items.length > 0 && <span> ({notices.items.length}{notices.cursor ? '+' : ''})</span>}
         </button>
         <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Tất cả</button>
-      </LiquidGlassSurface>
+      </div>
     </div>
     <div className="tm-actions tm-notice-filters" role="group" aria-label="Nhóm thông báo">
       {([['all', 'Tất cả'], ['trip', 'Chuyến đi'], ['invite', 'Lời mời'], ['guide', 'Cộng đồng'], ['message', 'Tin nhắn']] as const).map(([value, label]) =>

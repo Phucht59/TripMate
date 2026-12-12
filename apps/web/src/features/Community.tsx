@@ -1,14 +1,13 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, ChevronDown, Ellipsis, Globe2, LockKeyhole, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, Share2, Users, X } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, ChevronDown, Ellipsis, Globe2, LockKeyhole, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, Share2, Trash2, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { account as accountSchema, comment, guideDetail, post, profileView } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
-import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
@@ -139,6 +138,14 @@ function GuideItinerary({ trip }: { trip: NonNullable<Post['trip']> }) {
 export function PostCard({ item, places, detail = false, hideMedia = false }: { item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean }) {
   const [copy, setCopy] = useState(false);
   const [expanded, setExpanded] = useState(detail);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const removed = useWorkspace(state => state.withdrawnPosts.includes(item.id));
+  const navigate = useNavigate();
+  const deletion = useMutation(async () => {
+    const receipt = await api<{ ok: boolean }>('/v1/posts/' + item.id, { method: 'DELETE' });
+    if (receipt?.ok !== true) throw new Error('Không thể xác minh kết quả xóa bài.');
+    return receipt;
+  });
   const user = useSession(state => state.user);
   const location = useLocation();
   const account = useResource<z.infer<typeof accountSchema>>(detail && user ? '/v1/account' : null);
@@ -149,6 +156,12 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
 
   const postUrl = `/posts/${item.id}`;
   const navigation = { from: location.pathname + location.search, background: location };
+  if (removed) return <p role="status" className="tm-muted">Đã xóa bài viết.</p>;
+  async function remove() {
+    if (!item.canDelete || !user || !(await deletion.run(undefined))) return;
+    useWorkspace.setState(state => ({ withdrawnPosts: [...state.withdrawnPosts, item.id] }));
+    if (detail) navigate(location.state?.from ?? '/community', { replace: true });
+  }
   return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post">
     <header className="tm-post-heading">
       <PostByline item={item} destination={detail ? places.find(place => item.placeIds.includes(place.id))?.destination : undefined} />
@@ -157,7 +170,14 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
       <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
         {!detail && <Link to={postUrl} state={navigation}>Mở bài viết</Link>}
         <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
+        {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
+          <Trash2 size={17} aria-hidden="true" />Xóa bài viết
+        </button>}
       </ActionMenu>
+      {confirmDelete && item.canDelete && user && <ConfirmRemoval title="Xóa bài viết?" keep="Hủy" label="Xóa bài viết"
+        pending={deletion.pending} error={deletion.error} cancel={() => setConfirmDelete(false)} confirm={remove}>
+        Mọi người sẽ không còn thấy bài viết, ảnh và bình luận. Không thể hoàn tác.
+      </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
     <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
@@ -194,8 +214,19 @@ function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] 
   </div>;
 }
 
-function Composer({ places, close, posted }: { places: CatalogPlace[]; close: () => void; posted: () => void }) {
+function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; places: CatalogPlace[]; close: () => void; posted: () => void }) {
   const composeForm = useId();
+  useEffect(() => {
+    if (!pickPlace) return;
+    const frame = requestAnimationFrame(() => {
+      const menu = document.getElementById(composeForm)?.querySelector<HTMLDetailsElement>('.tm-compose-places');
+      if (menu) {
+        menu.open = true;
+        menu.querySelector<HTMLElement>('button:enabled, summary')?.focus();
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [composeForm, pickPlace]);
   const draft = useWorkspace(state => state.composer);
   const update = useWorkspace(state => state.update);
   const user = useResource<z.infer<typeof accountSchema>>('/v1/account');
@@ -203,7 +234,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
   const guide = guides.data?.items.find(item => item.id === draft.tripId);
   const AudienceIcon = audienceIcons[draft.visibility];
   const [confirmClose, setConfirmClose] = useState(false);
-  const edit = (value: Partial<typeof draft>) => update('composer', { ...draft, ...value });
+  const edit = (value: Partial<typeof draft>) => update('composer', { ...draft, operationId: '', ...value });
   const write = useMutation(async () => {
     const generation = useSession.getState().generation;
     const operationId = draft.operationId || operationKey();
@@ -223,10 +254,10 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
   }
   function requestClose() {
     if (write.pending) return;
-    if (draft.body || draft.files.length || draft.placeIds.length) setConfirmClose(true);
+    if (draft.body || draft.files.length || draft.placeIds.length || draft.tripId) setConfirmClose(true);
     else close();
   }
-  return <Modal title="Tạo bài viết mới" close={requestClose} className="tm-dialog-composer" sheet footer={!confirmClose && <>
+  return <Modal title="Tạo bài viết mới" busy={write.pending} close={requestClose} className="tm-dialog-composer" sheet footer={!confirmClose && <>
     <button type="button" className="tm-button" disabled={write.pending} onClick={close}>Lưu nháp</button>
     <button className="tm-button tm-primary" type="submit" form={composeForm} disabled={write.pending || !draft.body.trim() ||
       (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId)}>
@@ -237,7 +268,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
       <p>Giữ bản nháp bài viết này?</p>
       <div className="tm-actions">
         <button type="button" className="tm-button tm-primary" onClick={close}>Lưu nháp</button>
-        <button type="button" className="tm-button" onClick={() => {
+        <button type="button" className="tm-button tm-danger-action" onClick={() => {
           update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'followers', operationId: '' });
           close();
         }}>Hủy bỏ</button>
@@ -245,10 +276,10 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
       </div>
     </div> : <form className="tm-form tm-composer-form" id={composeForm} onSubmit={submit}>
       <fieldset disabled={write.pending} className="tm-form">
-        <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Loại bài viết">
+        <div className="tm-segments tm-theme-options" role="group" aria-label="Loại bài viết">
           {postKinds.map(([kind, label]) => <button key={kind} type="button" aria-pressed={draft.kind === kind}
             onClick={() => edit({ kind })}>{label}</button>)}
-        </LiquidGlassSurface>
+        </div>
         {user.data?.profile && <div className="tm-composer-author">
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName} />
           <div><strong>{user.data.profile.displayName}</strong>
@@ -282,7 +313,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
             aria-label={'Bỏ địa điểm ' + place.name} onClick={() => edit({ placeIds: draft.placeIds.filter(id => id !== place.id) })}>
             <MapPin size={15} />{place.name}<X size={13} />
           </button>)}
-          <ActionMenu label="Gắn địa điểm" trigger={<><Plus size={16} />Gắn địa điểm</>}>
+          <ActionMenu className="tm-compose-places" label="Gắn địa điểm" trigger={<><Plus size={16} />Gắn địa điểm</>}>
             {places.map(place => <button key={place.id} type="button" aria-pressed={draft.placeIds.includes(place.id)}
               disabled={draft.placeIds.length >= 8 && !draft.placeIds.includes(place.id)}
               onClick={() => edit({ placeIds: draft.placeIds.includes(place.id) ? draft.placeIds.filter(id => id !== place.id) : [...draft.placeIds, place.id] })}>
@@ -311,12 +342,12 @@ export function CommunityPage() {
   const own = account.data?.profile;
   const people = [...new Set(feed.items.map(item => item.author.handle))].filter(handle => handle !== own?.handle).slice(0, 3);
 
-  function open(kind: PostKind) {
+  function open(kind: PostKind, pickPlace = false) {
     if (!user) return navigate('/auth', { state: { returnTo: '/community?create=post' } });
     update('composer', { ...composer, kind });
-    setParams(current => { current.set('create', 'post'); return current; });
+    setParams(current => { current.set('create', 'post'); if (pickPlace) current.set('pick', 'place'); return current; });
   }
-  const close = () => setParams(current => { current.delete('create'); current.delete('guide'); return current; }, { replace: true });
+  const close = () => setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); return current; }, { replace: true });
   useEffect(() => {
     if (params.get('create') === 'post' && guideId) {
       const state = useWorkspace.getState();
@@ -339,7 +370,7 @@ export function CommunityPage() {
           <button type="button" onClick={() => open('status')}>Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…</button>
           <button type="button" className="tm-icon-button" aria-label="Chia sẻ ảnh" onClick={() => open('photo')}><Camera size={21} /></button>
           <button type="button" className="tm-icon-button" aria-label="Chia sẻ chuyến đi" onClick={() => open('trip')}><RouteIcon size={21} /></button>
-          <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" onClick={() => open('status')}><MapPin size={21} /></button>
+          <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" onClick={() => open('status', true)}><MapPin size={21} /></button>
         </div>
         <Message loading={feed.loading} error={feed.error ?? feed.more.error} retry={feed.refresh} />
         {feed.data && feed.items.length === 0 && <Empty>{mode === 'following' ? 'Chưa có bài viết từ người bạn theo dõi.' : 'Chưa có bài viết để hiển thị.'}</Empty>}
@@ -362,7 +393,7 @@ export function CommunityPage() {
         </section> : null}
       </aside>
     </div>
-    {user && params.get('create') === 'post' && <Composer places={places.data?.items ?? []} close={close} posted={() => { close(); feed.refresh(); }} />}
+    {user && params.get('create') === 'post' && <Composer pickPlace={params.get('pick') === 'place'} places={places.data?.items ?? []} close={close} posted={() => { close(); feed.refresh(); }} />}
   </section>;
 }
 

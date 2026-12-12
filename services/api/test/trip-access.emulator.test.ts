@@ -258,6 +258,20 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       expect((await photo.arrayBuffer()).byteLength).toBe(bytes.length);
       expect((await app.request(`/v1/posts/${id}/media/${asset.id}`)).status).toBe(401);
       expect((await app.request(`/v1/posts/${id}/media/${asset.id}`, { headers: { authorization: `Bearer ${outsider.token}` } })).status).toBe(404);
+      const postPath = `/v1/posts/${id}`;
+      const requestPost = (token: string, method = 'GET', path = postPath) =>
+        app.request(path, { method, headers: { authorization: `Bearer ${token}` } });
+      expect((await app.request(postPath, { method: 'DELETE' })).status).toBe(401);
+      expect((await (await requestPost(reader.token)).json()).canDelete).toBe(false);
+      expect((await requestPost(reader.token, 'DELETE')).status).toBe(404);
+      expect((await (await requestPost(owner.token)).json()).canDelete).toBe(true);
+      for (let attempt = 0; attempt < 2; attempt++) {
+        expect(await (await requestPost(owner.token, 'DELETE')).json()).toEqual({ ok: true });
+      }
+      for (const path of [postPath, postPath + '/comments', postPath + '/media/' + asset.id]) {
+        expect((await requestPost(reader.token, 'GET', path)).status).toBe(404);
+      }
+      expect((await requestPost(owner.token)).status).toBe(404);
     } finally {
       vi.unstubAllGlobals();
       vi.unstubAllEnvs();

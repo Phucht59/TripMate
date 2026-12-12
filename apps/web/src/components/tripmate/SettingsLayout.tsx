@@ -3,16 +3,15 @@ import { ArrowLeft, Bell, Flag, Palette, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import { useSession } from '@/lib/session';
 import { usePreferences } from '@/state/workspace';
-import { LiquidGlassSurface } from './LiquidGlassSurface';
 
 const themes = [['dark', 'Tối'], ['light', 'Sáng'], ['system', 'Theo hệ thống']] as const;
 
 export function ThemePicker() {
   const theme = usePreferences(state => state.theme);
   const setTheme = usePreferences(state => state.setTheme);
-  return <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Chế độ giao diện">
+  return <div className="tm-segments tm-theme-options" role="group" aria-label="Chế độ giao diện">
     {themes.map(([choice, label]) => <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>{label}</button>)}
-  </LiquidGlassSurface>;
+  </div>;
 }
 
 export function SettingsLayout({ title, children }: { title: string; children: ReactNode }) {

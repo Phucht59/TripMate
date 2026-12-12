@@ -20,7 +20,7 @@ const variants = [
 ];
 if (fullMatrix) variants.push(...[
   [1920, 1080], [1366, 768], [1280, 720], [1024, 768], [820, 1180],
-  [768, 1024], [430, 932], [375, 812], [360, 800],
+  [768, 1024], [430, 932], [375, 812], [360, 800], [320, 740],
 ].map(([width, height]) => ({ name: 'dark-' + width, width, height, theme: 'dark' })));
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const evidence = [];
@@ -60,7 +60,7 @@ async function inspect(page, name, variant) {
     const assert = (value, message) => { if (!value) issues.push(message); };
     const identify = node => node.tagName.toLowerCase() + '.' + (node.getAttribute('class') ?? '').trim().split(/\s+/).join('.');
     assert(document.documentElement.scrollWidth <= innerWidth, 'Document has horizontal overflow');
-    for (const node of elements('dialog[open], .tm-dialog-body, .tm-glass, .tm-chip, .tm-button, .tm-create-popover, .tm-sidebar, .tm-nav-link, [data-scroll-region]')) {
+    for (const node of elements('dialog[open], .tm-dialog-body, .tm-dialog-panel, .tm-segments, .tm-glass, .tm-chip, .tm-button, .tm-create-popover, .tm-sidebar, .tm-nav-link, [data-scroll-region]')) {
       const css = getComputedStyle(node);
       assert(node.scrollWidth <= node.clientWidth, 'Horizontal overflow ' + identify(node) + ' (' + node.scrollWidth + '/' + node.clientWidth + ')');
       const scrolling = node.scrollHeight > node.clientHeight && ['scroll', 'auto'].includes(css.overflowY);

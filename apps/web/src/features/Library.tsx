@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
 import { travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
@@ -180,6 +180,7 @@ export function ProfilePage() {
   const guides = usePaged<Guide>(current ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useResource<Page<CatalogPlace>>('/v1/places');
   const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
+  const [blockTarget, setBlockTarget] = useState('');
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));
   return <section className="tm-screen">
     <header className="tm-page-header"><h1>Hồ sơ</h1></header>
@@ -204,9 +205,11 @@ export function ProfilePage() {
             <button className="tm-button tm-primary" type="button" disabled={follow.pending} onClick={async () => {
               if (await follow.run(undefined)) other.refresh();
             }}>{following ? 'Bỏ theo dõi' : 'Theo dõi'}</button>
-            <button className="tm-button" type="button" disabled={block.pending} onClick={async () => {
-              if (await block.run(undefined)) other.refresh();
-            }}>Chặn</button>
+            <button className="tm-button tm-danger-action" type="button" onClick={() => setBlockTarget(current.handle)}>Chặn</button>
+            {blockTarget === current.handle && <ConfirmRemoval title="Chặn người dùng?" label="Chặn" keep="Hủy" progress="Đang chặn…"
+              pending={block.pending} error={block.error} cancel={() => setBlockTarget('')} confirm={async () => {
+                if (await block.run(undefined)) { setBlockTarget(''); other.refresh(); }
+              }}>Bạn sẽ không còn thấy bài viết của @{current.handle}.</ConfirmRemoval>}
           </div>}
         </header>
         <Message error={follow.error ?? block.error} />

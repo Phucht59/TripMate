@@ -9,6 +9,7 @@ export type Theme = 'dark' | 'light' | 'system';
 const drafts = () => ({
   composer: { kind: 'status' as PostKind, body: '', placeIds: [] as string[], tripId: '', files: [] as File[],
     visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' },
+  withdrawnPosts: [] as string[],
   savedSelection: [] as string[],
   messages: {} as Record<string, { text: string; attachment: z.infer<typeof attachment> | null; operationId: string; messageId: string }>,
   explore: { query: '', destination: '', filter: '', scrollTop: 0 },

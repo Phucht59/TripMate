@@ -1,4 +1,5 @@
 const surfaces = {
+  create: ['UI-47', '.tm-create-popover, dialog.tm-create-sheet[open]', { choice: 'a[href="/community?create=post"]' }],
   community: ['01', '.tm-community', { feed: '.tm-feed', post: '.tm-post', attachment: '.tm-post-guide', context: '.tm-community-rail' }],
   today: ['02', '.tm-today-content', { hero: '.tm-today-hero', context: '.tm-today-rail', dock: '.tm-today-dock', row: '.tm-today-timeline li' }],
   explore: ['03', '.tm-discovery-content', { hero: '.tm-guide-featured', destination: '.tm-place-card', tabs: '.tm-explore-filters' }],

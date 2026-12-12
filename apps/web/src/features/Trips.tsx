@@ -182,12 +182,12 @@ export function TripWorkspace() {
       </div>
       {data && <>
         {data.role === 'VIEWER' && readerRoute ? <div className="tm-reader-tools tm-actions" ref={setReaderTools} /> :
-        <LiquidGlassSurface preset="segmented-bar" className="tm-trip-tabs">
+        <div className="tm-segments tm-trip-tabs">
           <nav aria-label="Các mục của chuyến đi" className="tm-page-tabs">
             <NavLink to="planner">Lịch trình</NavLink>
             {data.role !== 'VIEWER' && <><NavLink to="expenses">Chi phí</NavLink><NavLink to="memories">Kỷ niệm</NavLink><NavLink to="members">Thành viên</NavLink></>}
           </nav>
-        </LiquidGlassSurface>}
+        </div>}
         {data.role !== 'VIEWER' && <div className="tm-actions tm-trip-share">
           <button className="tm-button" type="button" onClick={() => setShare('dm')}><Share2 size={17} /><span>Chia sẻ</span></button>
           {expenseRoute ? <div ref={setExpenseTools} className="tm-expense-tools" /> :
@@ -265,7 +265,7 @@ export function TodayPage() {
         <Link to="/trips/new" className="tm-button tm-primary">Tạo chuyến đi</Link></div>}
       {plan && <div className="tm-today-layout">
         <div className="tm-stack">
-          <article className={place ? 'tm-today-hero' : 'tm-card tm-stack'}>
+          <article className={place ? 'tm-today-hero' : 'tm-card tm-stack'} data-today-backdrop>
             {place && <img src={place.photo} alt="" />}
             <LiquidGlassSurface preset="photo-dock" className="tm-today-dock" data-photo-caption>
               <p className="tm-photo-eyebrow">{next ? 'Hoạt động tiếp theo' + (next.time ? ' · ' + next.time : '') : stage}</p>

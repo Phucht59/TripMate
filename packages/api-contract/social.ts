@@ -53,7 +53,7 @@ export const guideCard = z.object({
   travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
 export const post = z.object({
-  id: entityId, author, kind: z.enum(['status', 'photo', 'trip']),
+  id: entityId, author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),
   body: z.string(), createdAt: z.number().int(), visibility: postVisibility,
   placeIds: z.array(entityId), mediaIds: z.array(entityId),
   trip: guideCard.nullable(),
