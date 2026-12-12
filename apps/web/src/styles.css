@@ -268,6 +268,18 @@ input::placeholder, textarea::placeholder { color: var(--tm-ink-muted); opacity:
   color: var(--tm-ink-muted);
   overflow-wrap: anywhere;
 }
+@media (hover: hover) {
+  .tm-composer-trigger > button:first-child:hover {
+    border-radius: var(--tm-control-radius);
+    background-color: var(--tm-hover-fill);
+    color: var(--tm-ink-primary);
+  }
+}
+.tm-composer-trigger > button:first-child:active {
+  border-radius: var(--tm-control-radius);
+  background-color: var(--tm-press-fill);
+  color: var(--tm-ink-primary);
+}
 .tm-composer-trigger .tm-icon-button, .tm-composer-trigger .tm-icon-button svg { flex-shrink: 0; color: var(--tm-ink-secondary); }
 .tm-post, .tm-post-content, .tm-reply { display: grid; gap: var(--tm-space-md); min-width: 0; overflow-wrap: anywhere; }
 .tm-post-heading, .tm-profile-heading { display: flex; align-items: center; flex-wrap: wrap; gap: var(--tm-space-sm); }
