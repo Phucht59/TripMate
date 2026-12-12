@@ -129,7 +129,7 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
     if (receipt?.ok !== true) throw new Error('Không thể xác minh kết quả xóa bài.');
     return receipt;
   });
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const location = useLocation();
   const account = useResource<z.infer<typeof accountSchema>>(detail && user ? '/v1/account' : null);
   const person = useResource<z.infer<typeof profileView>>(detail && account.data?.profile &&

@@ -5,10 +5,10 @@ import { AdaptiveShell } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
 import { usePreferences } from '@/state/workspace';
 import { Message } from '@/components/tripmate/Controls';
-import { useResource } from '@/lib/api';
+import { api, useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useDesktop } from '@/lib/useDesktop';
-import { AuthPage, OnboardingPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
+import { AuthPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
 
 const CommunityPage = routePage(() => import('@/features/Community').then(m => m.CommunityPage));
 const PostDetailPage = routePage(() => import('@/features/Community').then(m => m.PostDetailPage));
@@ -61,7 +61,7 @@ export function Screen({ title, children }: { title: string; children?: ReactNod
 }
 
 function Settings() {
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   return <SettingsLayout title="Cài đặt">
     <div className="tm-settings-grid">
       <section className="tm-card">
@@ -78,16 +78,22 @@ function Settings() {
   </SettingsLayout>;
 }
 
+async function loadAccount(path: string, signal: AbortSignal) {
+  const account = await api<{ profile: unknown }>(path, { signal });
+  if (account.profile !== null) return account;
+  const profile = await api('/v1/account/onboarding', { method: 'POST', body: { automatic: true }, signal });
+  return { profile };
+}
+
 function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
   const { user, ready, verified, generation } = useSession();
   const { pathname, search } = useLocation();
-  const account = useResource<{ profile: unknown }>(ready && user && verified && !requireUser ? '/v1/account' : null);
+  const account = useResource<{ profile: unknown }>(ready && user && verified && !requireUser ? '/v1/account' : null, loadAccount);
   const state = { returnTo: pathname + search };
   if (!ready) return <Screen title="TripMate"><Message loading /></Screen>;
-  if (user && !verified) return <Navigate to="/auth/otp" state={state} replace />;
+  if (requireUser && user && !verified) return <Navigate to="/auth/otp" state={state} replace />;
   if (requireUser && !user) return <Navigate to="/auth" state={state} replace />;
   if (account.loading) return <Screen title="TripMate"><Message loading /></Screen>;
-  if (account.data?.profile === null) return <Navigate to="/onboarding" state={state} replace />;
   if (account.error && pathname !== '/settings/privacy') return <Screen title="TripMate">
     <Message error={account.error} retry={account.refresh} />
     <button type="button" className="tm-button" onClick={() => void signOutAccount()}>Đổi tài khoản</button>
@@ -98,7 +104,7 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
 export function WorkspaceRoutes() {
   const location = useLocation();
   const desktop = useDesktop();
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const verified = useSession(state => state.verified);
   const notices = desktop && location.pathname === '/notifications' && user && verified;
   const detail = /^\/posts\/[^/]+$/.test(location.pathname);
@@ -110,10 +116,10 @@ export function WorkspaceRoutes() {
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/auth/otp" element={<OTPPage />} />
     <Route path="/auth/reset" element={<ResetPage />} />
-    <Route path="/onboarding" element={<OnboardingPage />} />
+    <Route path="/onboarding" element={<Navigate to="/" replace />} />
     <Route element={<SessionGate />}>
       <Route element={<AdaptiveShell overlay={notices ? 'notifications' : undefined} />}>
-        <Route index element={<Navigate to="/community" replace />} />
+        <Route index element={<Navigate to={user && verified ? "/community" : "/auth"} replace />} />
         <Route path="/community" element={<CommunityPage />} />
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/search" element={<ExplorePage />} />

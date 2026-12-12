@@ -145,6 +145,32 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     });
   }, 30_000);
 
+  it('starts verified sessions without a form and preserves the chosen identity', async () => {
+    const fresh = await actor('quickstart');
+    const store = getFirebaseAdmin().db;
+    await store.doc('members/' + fresh.uid).delete();
+    const post = (client: Client, body: object) => app.request('/v1/account/onboarding', {
+      method: 'POST', headers: { authorization: 'Bearer ' + client.token, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    });
+    const auto = { automatic: true };
+    expect((await post(unverified, auto)).status).toBe(403);
+    expect((await post(fresh, { ...auto, handle: 'forced' })).status).toBe(422);
+    const [one, two] = await Promise.all([post(fresh, auto), post(fresh, auto)]);
+    expect(one.status).toBe(200);
+    const first = await one.json();
+    expect(first.handle).toMatch(/^ban-[a-f0-9]{16}$/);
+    expect(first.tastes).toEqual([]);
+    expect(await two.json()).toEqual(first);
+    const rename = { ...first, handle: 'chosen-' + randomUUID().slice(0, 12), displayName: 'An' };
+    expect(await (await post(fresh, rename)).json()).toEqual(rename);
+    expect((await store.doc('beta2Profiles/' + first.handle).get()).exists).toBe(false);
+    expect((await store.doc('members/' + fresh.uid).get()).data()?.profileId).toBe(rename.handle);
+    expect((await post(fresh, { ...rename, handle: 'another' })).status).toBe(409);
+    expect((await post(reader, first)).status).toBe(409);
+    expect(await (await post(fresh, auto)).json()).toEqual(rename);
+  }, 30000);
+
   it('publishes text and guide shares, links places, and forks an immutable guide version', async () => {
     const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
     const call = (client: Client, path: string, body?: object, method = body ? 'POST' : 'GET') => app.request(path, {

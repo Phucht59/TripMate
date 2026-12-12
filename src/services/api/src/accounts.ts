@@ -1,7 +1,7 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, pageQuery } from '@tripmate/api-contract';
-import { account, deletionState, exportGroups, handle, onboarding, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
+import { account, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { blocked, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readPage } from './community.ts';
@@ -29,20 +29,29 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   }), async c => {
     const actor = c.get('actor');
     const data = (await db().doc(`beta2Accounts/${actor.uid}`).get()).data();
-    return c.json({ email: actor.email ?? null, profile: data ? profile.parse(data) : null }, 200);
+    return c.json({ email: actor.email ?? null, profile: data ? profile.parse(data) : null, ...(data?.automaticHandle === true && { canChooseHandle: true }) }, 200);
   });
 
   app.openapi(createRoute({
     method: 'post', path: '/v1/account/onboarding', middleware: [verified] as const, security: bearer,
-    request: { body: jsonBody(onboarding) },
+    request: { body: jsonBody(profileSetup) },
     responses: responses(profile, 'Profile with a reserved handle'),
   }), async c => {
     const uid = c.get('actor').uid;
-    const input = c.req.valid('json');
+    const request = c.req.valid('json');
     const store = db();
     const accountRef = store.doc(`beta2Accounts/${uid}`);
-    await store.runTransaction(async tx => {
+    const saved = await store.runTransaction(async tx => {
       const prior = (await tx.get(accountRef)).data();
+      const automatic = 'automatic' in request;
+      if (automatic && prior) return profile.parse(prior);
+      // Random public identity, independent of email, provider name and Firebase UID.
+      const input = automatic ? { handle: 'ban-' + randomBytes(8).toString('hex'), displayName: 'Bạn đồng hành', tastes: [] } : request;
+      const changing = prior && prior.handle !== input.handle;
+      if (changing && prior.automaticHandle !== true) throw new ApiError(409, 'handle-is-reserved');
+      if (!automatic && /^ban-[a-f0-9]{16}$/.test(input.handle) && prior?.handle !== input.handle) {
+        throw new ApiError(409, 'handle-is-reserved');
+      }
       const profileRef = store.doc(`beta2Profiles/${input.handle}`);
       const claim = (await tx.get(profileRef)).data();
       const memberRef = store.doc(`members/${uid}`);
@@ -50,13 +59,19 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       if (memberData && (memberData.enabled !== true || memberData.status === 'disabling' || memberData.sandboxSynthetic === true)) {
         throw new ApiError(403, 'account-unavailable');
       }
-      if (prior && prior.handle !== input.handle) throw new ApiError(409, 'handle-is-reserved');
       if (claim && claim.uid !== uid) throw new ApiError(409, 'handle-already-taken');
-      tx.set(accountRef, input, { merge: true });
+      if (changing) {
+        const old = store.doc(`beta2Profiles/${prior.handle}`);
+        if ((await tx.get(old)).data()?.uid !== uid) throw new ApiError(409, 'handle-is-reserved');
+        tx.delete(old);
+        if (memberData?.profileId === prior.handle) tx.update(memberRef, { profileId: input.handle });
+      }
+      tx.set(accountRef, { ...input, automaticHandle: automatic || (!changing && prior?.automaticHandle === true) }, { merge: true });
       tx.set(profileRef, { ...input, uid }, { merge: true });
       if (!memberData) tx.create(memberRef, { enabled: true, status: 'active', profileId: input.handle });
+      return input;
     });
-    return c.json(input, 200);
+    return c.json(saved, 200);
   });
 
   app.openapi(createRoute({

@@ -172,7 +172,7 @@ function TravelTastes({ tastes }: { tastes: (typeof travelTastes)[number][] }) {
 
 export function ProfilePage() {
   const { handle } = useParams();
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const self = useResource<Account>(user ? '/v1/account' : null);
   const other = useResource<Profile>(handle ? `/v1/profiles/${handle}` : null);
   const current = handle ? other.data : self.data?.profile;
@@ -244,22 +244,29 @@ export function ProfilePage() {
           (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} showMap={() => setSelected('Bản đồ dấu chân')} /> : <Empty>Chưa có {tab.toLocaleLowerCase('vi')} công khai.</Empty>)}
         {tab === 'Riêng tư' && <Link className="tm-button" to="/settings/privacy">Quyền riêng tư</Link>}
         {tab === 'Đã lưu' && <Link className="tm-button" to="/saved">Mở bộ sưu tập</Link>}
-        {editing && isSelf && <EditTravelProfile profile={current} close={() => setEditing(false)} saved={() => {
-          setEditing(false); self.refresh(); if (handle) other.refresh();
+        {editing && isSelf && <EditTravelProfile canChooseHandle={!!self.data?.canChooseHandle} profile={current} close={() => setEditing(false)} saved={next => {
+          setEditing(false); self.refresh();
+          if (handle && next !== handle) navigate('/profile', { replace: true });
+          else if (handle) other.refresh();
         }} />}
       </>}
     </div>
   </section>;
 }
 
-function EditTravelProfile({ profile, close, saved }: { profile: Profile; close: () => void; saved: () => void }) {
+function EditTravelProfile({ profile, canChooseHandle, close, saved }: { profile: Profile; canChooseHandle: boolean; close: () => void; saved: (handle: string) => void }) {
   const [tastes, setTastes] = useState(profile.tastes);
-  const write = useMutation(async (form: FormData) => api('/v1/account/onboarding', {
-    method: 'POST', body: { handle: profile.handle, displayName: form.get('displayName'), tastes },
+  const write = useMutation(async (form: FormData) => api<Profile>('/v1/account/onboarding', {
+    method: 'POST', body: { handle: form.get('handle') ?? profile.handle, displayName: form.get('displayName'), tastes },
   }));
   return <Modal title="Chỉnh sửa hồ sơ du lịch" close={close} sheet>
-    <form className="tm-form" onSubmit={async event => { event.preventDefault(); if (await write.run(new FormData(event.currentTarget))) saved(); }}>
+    <form className="tm-form" onSubmit={async event => { event.preventDefault(); const result = await write.run(new FormData(event.currentTarget)); if (result) saved(result.handle); }}>
       <label>Tên hiển thị<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
+      {canChooseHandle && <label>Tên người dùng
+        <input name="handle" defaultValue={profile.handle} autoCapitalize="off" required minLength={3} maxLength={30}
+          pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,28}[A-Za-z0-9]" />
+        <small className="tm-muted">Bạn có thể đổi tên tự động một lần. Dùng 3–30 chữ cái không dấu, chữ số, dấu gạch dưới hoặc gạch ngang.</small>
+      </label>}
       <fieldset className="tm-stack">
         <legend>Gu du lịch</legend>
         <p className="tm-muted">Chọn 3–5 gu du lịch hoặc để trống.</p>

@@ -18,6 +18,7 @@ const deliberatelyEmpty = {
   'otp-too-many-attempts': 'Đã hết số lượt thử. Hãy yêu cầu mã mới.',
   'otp-cooldown': 'Vui lòng chờ trước khi gửi lại mã.',
   'otp-rate-limited': 'Đã đến giới hạn gửi mã. Hãy thử lại sau.',
+  'handle-is-reserved': 'Tên người dùng đã được dành riêng. Hãy chọn tên khác.',
   'handle-already-taken': 'Tên người dùng này đã có người sử dụng.',
   'changed-intent': 'Nội dung đã thay đổi. Hãy lưu lại bằng một thao tác mới.',
   'role-denied': 'Vai trò của bạn không có quyền thực hiện thao tác này.',

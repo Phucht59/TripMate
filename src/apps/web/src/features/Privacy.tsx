@@ -22,7 +22,7 @@ function download(data: unknown) {
 }
 
 export function PrivacyPage() {
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const ready = user !== null;
   const { hash, key, search } = useLocation();
   const post = new URLSearchParams(search).get('post') ?? '';

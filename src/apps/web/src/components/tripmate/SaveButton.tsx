@@ -9,7 +9,7 @@ type Kind = z.infer<typeof savedKind>;
 const labels: Record<Kind, string> = { place: 'Lưu địa điểm', guide: 'Lưu Living Guide', post: 'Lưu bài viết' };
 
 export function SaveButton({ kind, id, compact = false, short = false }: { kind: Kind; id: string; compact?: boolean; short?: boolean }) {
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const path = `/v1/saved/${kind}/${id}`;
   const saved = useResource<z.infer<typeof savedItem> | null>(user ? path : null);
   const toggle = useMutation(async () => api(path, { method: 'PUT', body: { enabled: !saved.data } }));

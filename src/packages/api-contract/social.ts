@@ -15,7 +15,8 @@ export const profileView = profile.extend({ following: z.boolean(), groupId: ent
 export const onboarding = profile.strict().refine(({ tastes }) => (
   (tastes.length === 0 || tastes.length >= 3) && new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose 3–5 distinct interests or skip.' });
-export const account = z.object({ profile: profile.nullable(), email: z.string().nullable() });
+export const profileSetup = z.union([onboarding, z.object({ automatic: z.literal(true) }).strict()]);
+export const account = z.object({ profile: profile.nullable(), canChooseHandle: z.boolean().optional(), email: z.string().nullable() });
 
 export const placeReviewInput = z.object({ stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
 export const reportInput = z.object({

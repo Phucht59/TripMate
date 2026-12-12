@@ -47,7 +47,43 @@ const password = randomBytes(32).toString('hex');
   const login=()=>client('signInWithPassword',{email,password,returnSecureToken:true});
   bearer=(await login()).idToken;
   assert.equal((await call('/v1/account')).profile,null);
-  await call('/v1/account/onboarding',{displayName:'Staging QA',handle:tag,tastes:[]});
+  if (process.argv.includes('--entry')) {
+    const browser = await chromium.launch({channel:'msedge'});
+    try {
+      const page = await browser.newPage({baseURL:origin,locale:'vi-VN',viewport:{width:375,height:812}});
+      const errors = [];
+      page.on('pageerror',e=>errors.push(e.name));
+      await page.goto('/');
+      await page.waitForURL(origin+'/auth');
+      await page.getByLabel('Email',{exact:true}).fill(email);
+      await page.locator('input[name=password]').fill(password);
+      const [response] = await Promise.all([
+        page.waitForResponse(r=>r.url()===api+'/v1/account/onboarding' && r.request().method()==='POST'),
+        page.getByRole('button',{name:'Đăng nhập',exact:true}).click(),
+      ]);
+      assert.equal(response.status(),200);
+      assert.deepEqual(response.request().postDataJSON(),{automatic:true});
+      const profile = await response.json();
+      assert.match(profile.handle,/^ban-[a-f0-9]{16}$/);
+      assert.deepEqual(profile.tastes,[]);
+      await page.waitForURL(origin+'/community');
+      await page.locator('.tm-shell').waitFor();
+      await page.goto('/onboarding');
+      await page.waitForURL(origin+'/community');
+      await page.goto('/profile');
+      await page.getByRole('button',{name:'Chỉnh sửa hồ sơ',exact:true}).click();
+      assert.equal(await page.locator('input[name=handle]').inputValue(),profile.handle);
+      await page.locator('input[name=handle]').fill(tag);
+      await page.locator('input[name=displayName]').fill('Staging QA');
+      await page.getByRole('button',{name:'Lưu hồ sơ',exact:true}).click();
+      await page.getByText('@'+tag,{exact:true}).first().waitFor();
+      await page.goto('/');
+      await page.waitForURL(origin+'/community');
+      assert.equal((await call('/v1/account')).profile.handle,tag);
+      assert.deepEqual(errors,[]);
+      console.log('PASS first verified login, automatic handle, onboarding redirect, rename and returning session');
+    } finally { await browser.close(); }
+  } else await call('/v1/account/onboarding',{displayName:'Staging QA',handle:tag,tastes:[]});
   return Object.assign(identity,{login,bearer,async verifyWeb() {
     const browser=await chromium.launch({channel:'msedge'});
     try {
@@ -117,7 +153,9 @@ try {
   await call('/v1/account',undefined,401);
   const owner=await signup();
   const {uid,tag,login}=owner;
-  if (process.argv.includes('--media')) {
+  if (process.argv.includes('--entry')) {
+    assert.equal(users.length,1);
+  } else if (process.argv.includes('--media')) {
     const content=await readFile('apps/web/public/assets/catalog/hoi-an-thumb.webp');
     const hash=createHash('sha256').update(content).digest('hex');
     const operationId=key();
@@ -268,6 +306,10 @@ try {
   });
   for (const {uid,tag,review} of users) await clean(async()=>{
     if(review) await db('beta2PlaceReviews/hoi-an/entries/'+uid,'DELETE');
+    if (process.argv.includes('--entry')) {
+      const generated=(await db('beta2Accounts/'+uid).catch(()=>null))?.fields.handle?.stringValue;
+      if (/^ban-[a-f0-9]{16}$/.test(generated) && (await db('beta2Profiles/'+generated))?.fields.uid.stringValue===uid) await clearOne('beta2Profiles/'+generated);
+    }
     if ((await db('beta2Profiles/'+tag).catch(()=>null))?.fields.uid.stringValue===uid) await clearOne('beta2Profiles/'+tag);
     for (const c of ['beta2Accounts','members']) await clearOne(c+'/'+uid);
     await auth('delete',{localId:uid});

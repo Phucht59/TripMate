@@ -169,3 +169,4 @@
 .tm-inbox-conversation-heading.tm-actions { flex-wrap: nowrap; }
 .tm-inbox-conversation-heading > div:first-child { flex:1; min-width:0; }
 .tm-inbox-conversation-heading > button { flex-shrink:0; }
+.tm-auth-form .tm-guest-entry { width:100%; white-space:normal; text-align:center; line-height:1.4; min-height:44px; padding:.65rem; }

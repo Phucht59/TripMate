@@ -15,7 +15,7 @@ export function ThemePicker() {
 }
 
 export function SettingsLayout({ title, children }: { title: string; children: ReactNode }) {
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const detail = useLocation().pathname !== '/settings';
   return <section className="tm-screen tm-settings-shell" data-detail={detail}>
     <aside className="tm-settings-nav">

@@ -37,7 +37,7 @@ export function PlaceTile({ place }: { place: CatalogPlace }) {
 
 export function GuideTile({ guide, featured = false }: { guide: Guide; featured?: boolean }) {
   const [copy, setCopy] = useState(false);
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   if (featured && guide.cover) return <article className="tm-guide-card tm-card tm-guide-featured">
     <img src={guide.cover} alt="" fetchPriority="high" />
     <div data-photo-caption>
@@ -164,7 +164,7 @@ export function PlacePage() {
   const { state, pathname } = useLocation();
   const comesFromPost = state?.fromPostId as string | undefined;
   const place = useResource<Place>(`/v1/places/${placeId}`);
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const posts = usePaged<Post>(endpoint('/v1/community', { placeId }));
   const guides = usePaged<Guide>(endpoint('/v1/guides', { placeId }));
   const reviews = usePaged<Review>(`/v1/places/${placeId}/reviews`);
@@ -300,7 +300,7 @@ export function GuidePage() {
   const names = new Map(places.data?.items.map(item => [item.id, item.name]));
   const [copy, setCopy] = useState(false);
   const [withdraw, setWithdraw] = useState(false);
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
   const deletion = useMutation(async () => api(`/v1/guides/${guideId}`, { method: 'DELETE' }));
   return <section className="tm-screen">

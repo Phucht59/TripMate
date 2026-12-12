@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation } from 'react-router-dom';
 import { ShieldCheck } from 'lucide-react';
-import { travelTastes } from '@tripmate/api-contract/social';
 import { Brand } from '@/components/tripmate/Brand';
 import { Message } from '@/components/tripmate/Controls';
 import { api, TripMateError, useMutation } from '@/lib/api';
@@ -72,6 +71,7 @@ export function AuthPage() {
       <button className="tm-text-button" type="button" onClick={() => setCreating(!creating)}>{creating ? 'Đã có tài khoản' : 'Tạo tài khoản'}</button>
       <Link to="/auth/reset">Quên mật khẩu</Link>
     </div>
+    <Link className="tm-button tm-guest-entry" to="/community" replace>Xem Cộng đồng không cần đăng nhập</Link>
   </AuthFrame>;
 }
 
@@ -164,6 +164,7 @@ export function OTPPage() {
       </button>
     </form>
     <button className="tm-text-button" type="button" onClick={() => void signOutAccount()}>Đổi tài khoản</button>
+    <Link className="tm-button tm-guest-entry" to="/community" replace>Xem Cộng đồng không cần đăng nhập</Link>
   </AuthFrame>;
 }
 
@@ -212,47 +213,5 @@ export function ResetPage() {
       </button>
     </form>}
     <Link to="/auth">Quay lại đăng nhập</Link>
-  </AuthFrame>;
-}
-
-export function OnboardingPage() {
-  const user = useSession(state => state.user);
-  const verified = useSession(state => state.verified);
-  const [choices, setChoices] = useState<(typeof travelTastes)[number][]>([]);
-  const navigate = useNavigate();
-  const { state } = useLocation();
-  const save = useMutation(async ({ form, skip }: { form: FormData; skip: boolean }) => {
-    const profile = await api('/v1/account/onboarding', {
-      method: 'POST', body: {
-        handle: String(form.get('handle')).trim(), displayName: String(form.get('displayName')), tastes: skip ? [] : choices,
-      },
-    });
-    if (profile) navigate(returnPath(state), { replace: true });
-  });
-  if (!user) return <Navigate to="/auth" state={state} replace />;
-  if (!verified) return <Navigate to="/auth/otp" state={state} replace />;
-  return <AuthFrame title="Tạo hồ sơ du lịch">
-    <form className="tm-form" onSubmit={event => {
-      event.preventDefault();
-      const form = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
-      void save.run({ form, skip: form.has('skip') });
-    }}>
-      <label>Tên hiển thị<input name="displayName" defaultValue={user.displayName ?? ''} maxLength={80} required /></label>
-      <label>Tên người dùng<input name="handle" aria-describedby="tm-handle-tip" autoCapitalize="off" pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,28}[A-Za-z0-9]" required /></label>
-      <p className="tm-muted" id="tm-handle-tip">Dùng 3–30 ký tự chữ cái, chữ số, dấu gạch dưới hoặc gạch ngang.</p>
-      <fieldset>
-        <legend>Chọn 3–5 gu du lịch</legend>
-        <div className="tm-actions">
-          {travelTastes.map(taste => <button type="button" className="tm-chip" aria-pressed={choices.includes(taste)} key={taste}
-            disabled={choices.length === 5 && !choices.includes(taste)}
-            onClick={() => setChoices(choices.includes(taste) ? choices.filter(value => value !== taste) : [...choices, taste])}>{taste}</button>)}
-        </div>
-      </fieldset>
-      <Message error={save.error} />
-      <div className="tm-actions">
-        <button className="tm-button tm-primary" disabled={save.pending || choices.length < 3}>Hoàn tất</button>
-        <button className="tm-button" name="skip" value="1" disabled={save.pending}>Bỏ qua</button>
-      </div>
-    </form>
   </AuthFrame>;
 }

@@ -169,8 +169,8 @@ export function CommunityPage() {
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const groupId = params.get('groupId');
-  const mode = params.get('feed') === 'following' ? 'following' : 'for-you';
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
+  const mode = user && params.get('feed') === 'following' ? 'following' : 'for-you';
   const places = useCatalog<CatalogPlace>();
   const guides = useResource<Page<Guide>>('/v1/guides');
   const account = useResource<z.infer<typeof accountSchema>>(user ? '/v1/account' : null);
@@ -211,7 +211,7 @@ export function CommunityPage() {
       <h1>Cộng đồng</h1>{state?.blocked && <p role="status">Đã chặn người dùng.</p>}
       <div className="tm-page-tabs" role="group" aria-label="Nguồn bài viết">
         {([['for-you', 'Dành cho bạn'], ['following', 'Đang theo dõi']] as const).map(([id, label]) =>
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => setParams({ feed: id })}>{label}</button>)}
+          <button key={id} type="button" aria-pressed={mode === id} onClick={() => !user && id === 'following' ? navigate('/auth', { state: { returnTo: '/community?feed=following' } }) : setParams({ feed: id })}>{label}</button>)}
       </div>
     </header>
     <div className="tm-community">
@@ -282,7 +282,7 @@ export function PostDetailPage() {
   const post = useResource<Post>(`/v1/posts/${postId}`);
   const replies = usePaged<Comment>(`/v1/posts/${postId}/comments`);
   const places = useCatalog<CatalogPlace>();
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const [body, setBody] = useState('');
   const [placeIds, setPlaces] = useState<string[]>([]);
   const [operationId, setOperationId] = useState(operationKey);

@@ -59,7 +59,7 @@ const createActions = [
 
 export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const { pathname } = useLocation();
-  const user = useSession(state => state.user);
+  const user = useSession(state => state.verified ? state.user : null);
   const threads = useResource<Page<z.infer<typeof chatThread>>>(user ? '/v1/inbox' : null);
   const people = [...new Map(threads.data?.items.flatMap(thread =>
     (thread.kind === 'trip' ? thread.members.slice(1) : [thread.participant]).map(person => [person.handle, person] as const))).values()].slice(0, 3);

@@ -100,9 +100,12 @@ async function enroll(){
   page.on('response',r=>{if(r.url()===api+'/v1/auth/otp/verify-email' && r.request().method()==='POST')console.log('Verification response',r.status(),r.headers()['x-request-id']);});
   const verified=await wait('/v1/auth/otp/verify-email',610000);
   assert.equal((await verified.json()).emailVerified,true);
+  await page.locator('.tm-shell').waitFor();
+  await page.goto('/profile');
+  await button('Chỉnh sửa hồ sơ').click();
   await page.locator('input[name="displayName"]').fill('TripMate QA');
   await page.locator('input[name="handle"]').fill(tag);
-  await Promise.all([wait('/v1/account/onboarding'),button('Bỏ qua').click()]);
+  await Promise.all([wait('/v1/account/onboarding'),button('Lưu hồ sơ').click()]);
   await page.locator('.tm-shell').waitFor();
   console.log('PASS profile saved');
   await page.goto('/settings');
@@ -189,6 +192,8 @@ finally{
         assert((await db(doc.path))?.fields[doc.field]?.stringValue===uid);
         await remove(doc.path);
       }
+      const generated=(await db('beta2Accounts/'+uid))?.fields?.handle?.stringValue;
+      if(/^ban-[a-f0-9]{16}$/.test(generated) && (await db('beta2Profiles/'+generated))?.fields.uid.stringValue===uid) await remove('beta2Profiles/'+generated);
       if((await db('beta2Profiles/'+tag))?.fields.uid.stringValue===uid) await remove('beta2Profiles/'+tag);
       const challenge='authOtpChallenges/verify_'+uid;
       const row=(await db(challenge))?.fields;

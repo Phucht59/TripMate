@@ -688,6 +688,9 @@
                         "tastes"
                       ]
                     },
+                    "canChooseHandle": {
+                      "type": "boolean"
+                    },
                     "email": {
                       "type": [
                         "string",
@@ -749,41 +752,60 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "handle": {
-                    "type": "string",
-                    "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
-                  },
-                  "displayName": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 80
-                  },
-                  "tastes": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "enum": [
-                        "Ẩm thực",
-                        "Cà phê",
-                        "Đi tự túc",
-                        "Thiên nhiên",
-                        "Văn hóa",
-                        "Nghỉ dưỡng",
-                        "Nhiếp ảnh",
-                        "Đi bộ"
-                      ]
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "handle": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                      },
+                      "displayName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      },
+                      "tastes": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": [
+                            "Ẩm thực",
+                            "Cà phê",
+                            "Đi tự túc",
+                            "Thiên nhiên",
+                            "Văn hóa",
+                            "Nghỉ dưỡng",
+                            "Nhiếp ảnh",
+                            "Đi bộ"
+                          ]
+                        },
+                        "maxItems": 5
+                      }
                     },
-                    "maxItems": 5
+                    "required": [
+                      "handle",
+                      "displayName",
+                      "tastes"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "automatic": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      }
+                    },
+                    "required": [
+                      "automatic"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "handle",
-                  "displayName",
-                  "tastes"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
