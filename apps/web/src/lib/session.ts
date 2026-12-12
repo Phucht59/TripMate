@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { connectAuthEmulator, getAuth, onIdTokenChanged, type User } from 'firebase/auth';
+import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onIdTokenChanged, type User } from 'firebase/auth';
 import { create } from 'zustand';
 import { useWorkspace } from '@/state/workspace';
 
@@ -13,7 +13,9 @@ const emulator = review ? location.origin : import.meta.env.VITE_FIREBASE_AUTH_E
 const localMode = review || import.meta.env.DEV && /^http:\/\/127\.0\.0\.1:\d{1,5}$/.test(emulator ?? '') && /^demo-/.test(projectId ?? '');
 
 export const firebaseAuth = projectId && (apiKey || localMode) && (appId || localMode)
-  ? getAuth(initializeApp({ projectId, apiKey: apiKey || 'local-emulator', authDomain, appId })) : null;
+  ? initializeAuth(initializeApp({ projectId, apiKey: apiKey || 'local-emulator', authDomain, appId }), {
+    persistence: [indexedDBLocalPersistence, browserLocalPersistence],
+  }) : null;
 
 if (firebaseAuth && localMode) connectAuthEmulator(firebaseAuth, emulator, { disableWarnings: true });
 

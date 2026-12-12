@@ -30,11 +30,29 @@ export function federatedAdmin(projectId, number) {
     subject_token_supplier: { getSubjectToken: () => getVercelOidcToken() },
     scopes: ['https://www.googleapis.com/auth/cloud-platform'],
   });
+  let checked = false;
   const credential = {
     async getAccessToken() {
       const { token } = await client.getAccessToken();
       const expires = client.credentials.expiry_date;
       if (!token || !expires || expires <= Date.now()) throw new Error('Federated credential unavailable');
+      if (process.env.TRIPMATE_ENV === 'staging' && !checked) {
+        checked = true;
+        // Verify effective runtime access, without logging identities or documents.
+        const permissions = ['datastore.entities.get', 'datastore.entities.list', 'datastore.databases.get',
+          'datastore.databases.getMetadata', 'serviceusage.services.use', 'firebaseauth.users.get'];
+        const headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+        try {
+          const response = await fetch('https://cloudresourcemanager.googleapis.com/v1/projects/' + projectId + ':testIamPermissions',
+            { method: 'POST', headers, body: JSON.stringify({permissions}), signal: AbortSignal.timeout(3000) });
+          const effective = (await response.json()).permissions ?? [];
+          const read = await fetch('https://firestore.googleapis.com/v1/projects/' + projectId + '/databases/(default)/documents/members/staging-probe',
+            { headers, signal: AbortSignal.timeout(3000) });
+          const failure = (await read.json()).error;
+          console.info(JSON.stringify({event:'iam-check', status:response.status, read:read.status,
+            reason:failure?.details?.[0]?.reason, missing:permissions.filter(p=>!effective.includes(p))}));
+        } catch { console.warn('Runtime IAM check unavailable'); }
+      }
       return { access_token: token, expires_in: Math.floor((expires - Date.now()) / 1000) };
     },
   };

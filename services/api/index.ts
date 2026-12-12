@@ -153,7 +153,9 @@ export function createAuthority({
       const value = 'code' in error ? String(error.code) : '';
       const reason = ['PERMISSION_DENIED', 'UNAUTHENTICATED', 'ENOENT', 'Cannot find module', 'metadata',
         'Could not load the default credentials', 'requires an index', 'invalid_grant', 'quota', 'provider',
-        'access token', 'not a function', 'credential', 'serialize', 'Could not resolve', 'undefined']
+        'access token', 'not a function', 'credential', 'serialize', 'Could not resolve', 'undefined',
+        'Missing or insufficient permissions', 'permission to use project', 'serviceusage.services.use',
+        'insufficient authentication scopes', 'SERVICE_DISABLED', 'blocked', 'denied', 'not authorized']
         .find(category => error.message.includes(category)) ?? 'unknown';
       console.error(JSON.stringify({event: 'authority-error', requestId: c.get('requestId'), reason,
         code: /^(?:[0-9]{1,3}|ENOENT|ECONNRESET|ETIMEDOUT|ERR_MODULE_NOT_FOUND)$/.test(value) ? value : 'unknown'}));
