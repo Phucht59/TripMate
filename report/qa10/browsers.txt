@@ -1,0 +1,4 @@
+msedge auth + catalog, CSP, layout []
+chrome auth + catalog, CSP, layout []
+webkit auth + catalog, CSP, layout []
+firefox auth + catalog, CSP, layout []

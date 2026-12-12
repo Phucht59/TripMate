@@ -1,6 +1,6 @@
 import { chromium } from 'playwright-core';
 import { getFirebaseAdmin, usesFirebaseEmulators } from '../services/api/lib/firebase-admin.mjs';
-import { makeCircle } from './private-circle.mjs';
+import { makeCircle, stories } from './private-circle.mjs';
 import { readFile, mkdir } from 'node:fs/promises';
 import { createServer } from 'vite';
 import assert from 'node:assert/strict';
@@ -54,6 +54,18 @@ try{
    await p.locator('.tm-inbox-conversation-heading a').click();
    await p.locator('[data-component=social-post]').nth(9).waitFor();
    await shot('board');
+   for (const scenario of stories) {
+    await p.getByText(scenario[3],{exact:true}).first().waitFor();
+   }
+   if(width===390) {
+    const listing=p.locator('[data-component=social-post]').first();
+    await listing.getByText('Thảo luận',{exact:true}).first().click();
+    await p.getByText(stories[9][5],{exact:true}).first().waitFor();
+    await p.keyboard.press('Escape');
+    await p.waitForURL('**/community?groupId=*');
+    await p.locator('.tm-post-content').waitFor({state:'detached'});
+    await p.locator('[data-component=social-post]').nth(9).waitFor();
+   }
    assert.equal(await p.locator('[data-component=social-post]').count(),10);
    await p.goto('/u/'+sample.handle);
    await p.getByText('Mở nhóm kín',{exact:true}).waitFor();
@@ -68,6 +80,22 @@ try{
    await p.getByText('Dạo phố cổ',{exact:true}).first().waitFor();
    await shot('planner');
    assert.deepEqual(errors,[]);
+   if(width===1440){
+    const other=await browser.newPage({baseURL:'http://127.0.0.1:4173'});
+    await other.goto('/auth');
+    await other.locator('[name=email]').fill(fixture.accounts[1]);
+    await other.locator('[name=password]').fill(fixture.password);
+    await other.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+    await other.locator('.tm-shell').waitFor();
+    for(const [ui,url] of [['/community?groupId='+sample.thread,'community?groupId='+sample.thread],['/inbox/'+sample.thread,'inbox/'+sample.thread],['/u/'+sample.handle,'profiles/'+sample.handle],['/posts/'+sample.posts[0],'posts/'+sample.posts[0]]]){
+     const [r]=await Promise.all([other.waitForResponse(r=>r.url().endsWith('/v1/'+url)&&r.request().method()==='GET'),other.goto(ui)]);
+     assert.equal(r.status(),404);
+     const body=await other.locator('body').innerText();
+     assert(!body.includes(stories[0][3]) && !body.includes(stories[0][4]) && !body.includes(sample.handle));
+    }
+    await other.close();
+    console.log('PASS signed-in outsider denied for board, chat, profile and post');
+   }
    console.log('PASS',width,theme,'group, scroll, plain send, 10 posts, comments, explicit attachment, planner');
   }catch(e){await p.screenshot({path:folder+'/failure-'+width+'.png'});throw e}
   finally{await p.close()}

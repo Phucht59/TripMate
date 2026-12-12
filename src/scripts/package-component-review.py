@@ -12,7 +12,7 @@ import subprocess
 WORK = Path('.local/component-fidelity')
 SOURCE = Path('TripMate-Beta2-Visual-Restoration-Review.zip')
 OUTPUT = Path('TripMate-Beta2-Component-Fidelity-Final-Review.zip')
-DOCS = Path('docs/design')
+DOCS = Path('../report/beta2/design')
 
 
 def read(path):

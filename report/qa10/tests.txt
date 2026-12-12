@@ -1,0 +1,52 @@
+Tests  5 passed (5)
+✔ Facebook OTP reaches the provider email and verifies through Firebase once (64.4299ms)
+✔ a Facebook session cannot send a code to an email missing from its linked profile (0.7708ms)
+✔ a challenge cannot verify a different current email after an account change (14.0116ms)
+✔ Facebook-only accounts are not offered password reset OTPs (1.4029ms)
+✔ password account verification still works (2.105ms)
+✔ public data deletion queues one request only after verifying the account inbox (7.5018ms)
+✔ Firestore transport retains authentication after spreading request headers (38.0858ms)
+✔ cloud runtime rejects cross-environment credentials, buckets and emulator flags (1.4683ms)
+ℹ pass 8
+ℹ fail 0
+Tests  12 passed (12)
+✔ FND-R01 owner member and owned trip readable; anonymous, outsider, disabled and other member denied (3198.3026ms)
+✔ FND-R02 broad list, private sibling and role elevation denied (190.5579ms)
+✔ FND-R03 atomic rename plus receipt succeeds with matching revision and exact title (213.3115ms)
+✔ FND-R04 direct update without receipt and forged receipt alone fail with no half state (215.4769ms)
+✔ FND-R05 extra private field, owner change and mismatched receipt rejected atomically (468.739ms)
+✔ FND-R06 other member cannot edit or impersonate actor (183.1663ms)
+✔ FND-R07 stale revision, replay with changed intent, and receipt overwrite rejected (233.6124ms)
+✔ FND-R08 closed target denies edit and receipt read (closure seeded by test operator only) (185.6563ms)
+✔ FND-R09 two transactions expecting same revision: one commit and one explicit conflict (289.5326ms)
+ℹ pass 9
+ℹ fail 0
+bottom distance 320 0
+PASS 320 dark group, scroll, plain send, 10 posts, comments, explicit attachment, planner
+bottom distance 390 0
+PASS 390 light group, scroll, plain send, 10 posts, comments, explicit attachment, planner
+bottom distance 768 0
+PASS 768 dark group, scroll, plain send, 10 posts, comments, explicit attachment, planner
+bottom distance 1440 0
+PASS signed-in outsider denied for board, chat, profile and post
+PASS 1440 light group, scroll, plain send, 10 posts, comments, explicit attachment, planner
+1920 social geometry checked against raster proportions
+Mobile overflow works by keyboard; bottom navigation clears the end of the feed
+Wide hero and route-specific content inset
+Four trip tabs share geometry and percentage fits one line
+Wide composer, draft survives mode changes and short viewport
+Discussion input with 0, 1 and 40 comments, square photo and wide notifications drawer
+Privacy allowlist and open tab survive short viewport and return
+24 actual breakpoint crossings, same selected trip, compact Planner and short expense sheet
+Six OTP digits paste from a later input without requesting or submitting a code
+
+Planner day, inspector, private note and save action survive 22 resize transitions.
+Post mode, draft and place selection survive resize and a 390×420 viewport with input focused.
+Post Detail: 40 comments scroll independently, landscape and portrait images load, composer remains reachable.
+Message and attachment preserve state across the desktop/mobile layout.
+Saved selection, Profile tab, mobile Settings back navigation and system theme verified.
+Expenses verified for multiple, zero and one row, and Viewer has no edit/publish or denied-trip data.
+Read-only fixture variants exercised long Vietnamese names, a long trip title and a missing photo.
+125% document zoom and 200% root text scale without document overflow.
+
+PASS ABCDE

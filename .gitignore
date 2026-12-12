@@ -33,6 +33,11 @@ report/docs/evidence/*
 !report/docs/evidence/README.md
 # Exclude large review archives, local temporary QA scripts, and unpacked design dumps.
 /*.zip
+/report/releases/*.zip
+/report/beta2/beta2-qa/audit-final/
+/report/beta2/beta2-qa/audit-screenshots/
+/report/beta2/design/ui-restoration/
+/src/*.zip
 report/docs/v7.1/evidence/
 report/docs/design/*.zip
 report/docs/design/TripMate-Coastal-Club-*/
@@ -43,5 +48,4 @@ src/firebase/tests/browser/*-temporary.mjs
 web_demo_design/
 # Lockfiles are intentionally NOT ignored.
 src/firebase/hosting-public/
-firebase/hosting-public/
 **/dist/

@@ -9,7 +9,7 @@ const captureOnly = args.includes('--capture-only');
 const fullMatrix = args.includes('--matrix');
 const portraitFixture = args.includes('--portrait-fixture');
 const selectedVariants = process.env.TRIPMATE_AUDIT_VARIANT?.split(',');
-const output = resolve(args.find(arg => !arg.startsWith('--')) ?? 'docs/beta2-qa/audit-screenshots');
+const output = resolve(args.find(arg => !arg.startsWith('--')) ?? '../report/beta2/beta2-qa/audit-screenshots');
 const base = process.env.TRIPMATE_TEST_WEB_URL ?? 'http://127.0.0.1:4173';
 const fixture = JSON.parse(await readFile(process.env.TRIPMATE_AUDIT_FIXTURE ?? '.local/beta2-demo/showcase.json', 'utf8'));
 const trip = '/trips/' + fixture.tripId;

@@ -10,7 +10,7 @@ import json
 ROOT = Path.cwd()
 WORK = ROOT / '.local/final-visual-restoration'
 CAPTURES = WORK / 'review-captures'
-DOCS = ROOT / 'docs/design'
+DOCS = ROOT / '../report/beta2/design'
 SOURCE = ROOT / 'TripMate-Beta2-Complete-Visual-Audit.zip'
 OUTPUT = ROOT / 'TripMate-Beta2-Visual-Restoration-Review.zip'
 

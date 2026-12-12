@@ -1,0 +1,97 @@
+{
+  "at": "2026-12-12T15:04:40.155Z",
+  "tier": "prod",
+  "release": {
+    "web": "0db2c37b1ef532dc5a76d21735d3dc0fd97a3280",
+    "api": "0db2c37b1ef532dc5a76d21735d3dc0fd97a3280"
+  },
+  "checks": [
+    {
+      "name": "HTTPS SPA and CSP",
+      "ok": false,
+      "ms": 10680,
+      "code": "UND_ERR_CONNECT_TIMEOUT"
+    },
+    {
+      "name": "Hosting release",
+      "ok": true,
+      "ms": 240
+    },
+    {
+      "name": "API readiness",
+      "ok": true,
+      "ms": 440
+    },
+    {
+      "name": "Contract",
+      "ok": true,
+      "ms": 379
+    },
+    {
+      "name": "Capabilities",
+      "ok": true,
+      "ms": 303
+    },
+    {
+      "name": "Catalog",
+      "ok": true,
+      "ms": 2681
+    },
+    {
+      "name": "Identity required",
+      "ok": true,
+      "ms": 308
+    },
+    {
+      "name": "CORS preflight",
+      "ok": true,
+      "ms": 4031
+    },
+    {
+      "name": "Deny unrelated origin",
+      "ok": true,
+      "ms": 667
+    },
+    {
+      "name": "Legacy OTP method",
+      "ok": true,
+      "ms": 553
+    },
+    {
+      "name": "Privacy",
+      "ok": true,
+      "ms": 172
+    },
+    {
+      "name": "A",
+      "ok": true,
+      "ms": 39
+    },
+    {
+      "name": "CNAME",
+      "ok": true,
+      "ms": 46
+    },
+    {
+      "name": "DKIM",
+      "ok": true,
+      "ms": 38
+    },
+    {
+      "name": "SPF",
+      "ok": true,
+      "ms": 51
+    },
+    {
+      "name": "MX",
+      "ok": true,
+      "ms": 33
+    },
+    {
+      "name": "Matched release",
+      "ok": true,
+      "ms": 0
+    }
+  ],
+  "ok": false
+}

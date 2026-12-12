@@ -1,0 +1,317 @@
+{
+  "at": "2026-12-12T15:26:30.292Z",
+  "files": [
+    {
+      "path": "assets/AfterglowSans-DwTQJ0YR.ttf",
+      "sha": "7dbc5f51fc8836f45c054fca0e0cdbc4181efec94b1e4ef6547367c9d2070e0b",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/brand/approved-app-icon.png",
+      "sha": "1f7a82bb24be2eb386d6b09b3a12d476deb2dfe49c9fc4f6001b359d5d94d7c5",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/CREDITS.txt",
+      "sha": "86ec4c8f9a960421368f5ae8dd8d3eadd593a04a12af23b1466e5513d2403bea",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/da-lat-thumb.webp",
+      "sha": "1c2761e097f68975830ae6936a20adc629177f54af2ba36c48876b378fa7227a",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/da-lat.webp",
+      "sha": "483df7b3f67b02eba17c2f71daee6842300ccc458a815d3cf61fd6929e49f05c",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/fonts/NotoEmoji-OFL.txt",
+      "sha": "500bb1ccf43df7bbb522112f9133a52b16e1c35e809632f5d8609b179152de5b",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/fonts/NotoEmoji-Regular.ttf",
+      "sha": "4cd4b298fcd0b909d370132a93426f863be9c1e3507679cfb749a93590c6a459",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/fonts/NotoSansSymbols2-OFL.txt",
+      "sha": "b118dd41337806a5d4797052c77caf3bd096aed783e5eb21b4d11154351e1ac0",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/fonts/NotoSansSymbols2-Regular.ttf",
+      "sha": "0188ca6eea8f56572cdf9edc60478496250a902ea98e728367978cc4fa94e338",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/ha-long-thumb.webp",
+      "sha": "a41b460d212a0a0f82ee757a71840abd126a25f70fd00e4ffaa42153f3d29ee1",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/ha-long.webp",
+      "sha": "4d5648ef0e0ff17bf5ad56f31b8405de606a529fde4c1711c6170813948b8fb9",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/hoi-an-evening-thumb.webp",
+      "sha": "4c8c7b969bf7a24078a66be2fc28c175bfa620c147416cb0e0ecea2d72ec8a88",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/hoi-an-evening.webp",
+      "sha": "d3227996c20680e4d834a5932323a85d28ff75e52a19027ae5835c3fd537c3c3",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/hoi-an-thumb.webp",
+      "sha": "9747e0172bb261ab4ebf209fd2d553f6a4334a3c16b9150c521fe878a46f1a42",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/hoi-an.webp",
+      "sha": "310c81a57c8888e99293d4744a06ae5b73c6edc1170358e0df22fe44dba87f0d",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/son-tra-thumb.webp",
+      "sha": "b7555cd650527885c144a1b3059e96db175d93519170e09b23381f384dd1dcf9",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/catalog/son-tra.webp",
+      "sha": "e6434b4c163b90b699d51143716a586b0146f5f4b46c12c29dd7b3e866db4bda",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Community-D0IooVzG.js",
+      "sha": "d2b68e578b5a5864e0961cfbfe20351d74cd2833f760203050b66b9bea4e5326",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Connections-BKKQvAwU.js",
+      "sha": "6f5c1463673e2adc008efe6df5aaae451bddd9334ccf108c0fbeb94f98c354dc",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/engine-CfdJ1p3d.js",
+      "sha": "a2852d814e2b0b010ee4f34771346aad865a7333f21fdc2ea744135412e7e512",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Explore-C1dVbhhv.js",
+      "sha": "58796eb66fdba30456bf2e126e9f538daf8a0a4eb83fac4b81f18bcb3b0d1ffa",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/firebase-CyybNGHn.js",
+      "sha": "2ea0bfe34942fba91cdfdd38217c5ba77956592ca70ab92e264b2a4ba1ce4b82",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/fonts/Newsreader-OFL.txt",
+      "sha": "fdfad38143ec470553cae82a1e45320bdd1b9ec70415d37bd0171051d8a4ded8",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/fonts/Newsreader.ttf",
+      "sha": "8a08d13f8a6c0d51be379a60af84f945f65369a67e509ee3c3bdcc421254d7c1",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/glass-layer-DNt8dkyh.js",
+      "sha": "34b5727bc1985455081ed6b1c8927bb519f5bae421d7e94de808e0a420fc4f33",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/GuideFacts-DfcqzN7T.js",
+      "sha": "889d3d772e78b443b16b912e33aeb62e1dd1574f1e4fa09681926aad1c73d6b7",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/icons-D8sxHytd.js",
+      "sha": "dfc94a06f2760c843ef4b2124b88ea7e6774e5e236c027bda7ecc514bc29b8ff",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/index-BEkbUFLT.js",
+      "sha": "d791b7dac3caada476d1b2d4e271c08779d79370bdb0e55929a53161bffdc010",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/index-BnjIUfiW.css",
+      "sha": "352e51160c13d11e19a34a1f8c85806fa06311d335311dde7d062febc1c06a14",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-cyrillic-ext-wght-normal-BOeWTOD4.woff2",
+      "sha": "ca157063339ac4ad418f214f3abfed119b0798ab4d377386ce5c9e5a7a435ebd",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-cyrillic-wght-normal-DqGufNeO.woff2",
+      "sha": "71d5ee93cc1e9f1d520a3a8b66456de18c7879d8df09d57fcd2eaff75fef0075",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-greek-ext-wght-normal-DlzME5K_.woff2",
+      "sha": "6e9e020a25f9b56d418f2c085b1d3c09725a4da23fe693a5b463064606732190",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-greek-wght-normal-CkhJZR-_.woff2",
+      "sha": "1be3448e292fbf05ffe176fe1e43f135013d50b1e7d324ad1a558f623d3bb6f6",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-latin-ext-wght-normal-DO1Apj_S.woff2",
+      "sha": "34b9c504cab7a73e37b746343a449132e56cf7b5481af2cb81dc74dcff25c956",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-latin-wght-normal-Dx4kXJAl.woff2",
+      "sha": "3100e775e8616cd2611beecfa23a4263d7037586789b43f035236a2e6fbd4c62",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/inter-vietnamese-wght-normal-CBcvBZtf.woff2",
+      "sha": "5c66f9e07e90c6d4ac4922cc68d60de26c17b1858e677fb5e603fce3952b3ff2",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/journey-B4FFkb28.js",
+      "sha": "7412a4e05d4882eac25656fc05681652a1b5666b9b99ab9088093b2a74278c60",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/jsx-runtime-DsDUoChv.js",
+      "sha": "2c4aeb2f86fd087e352b0cd34d843157c6b42fc3224915c831ca784a21a3ad85",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Library-zTzDW14j.js",
+      "sha": "2c24c59c6a7715f3e8eeb057427735d6116622d22ad429eb8da715846873e35c",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/media-GMPbD3JK.js",
+      "sha": "71f2647a406b6e4d3a93f12933c2b690de26baf73dc41a1ea561c0a245e05b30",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Planner-xzlYpkoj.js",
+      "sha": "7a36ef05fd839119a32a742bcbf0683236ee0fdf93293ae646882f37c3728e3c",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/PostCard-ARCtGKdI.js",
+      "sha": "fa06c0f85472be1363c05448312c94cba679e0c79fe97f1998c440a5d1446a64",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Privacy-B8C4rTTJ.js",
+      "sha": "d0658b74d9c96abea93ac5449547f0c1a573f4cc7579d2e854d877540f5c1dde",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/rolldown-runtime-BLXQ4ufn.js",
+      "sha": "a48dc314a578fa826f7bf2a99d74dd7a1459021e1a723eaf44bf290ec0e676d6",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "assets/Trips-BgvtSuhI.js",
+      "sha": "9feec5b44ed0923e78d806d72e1f107ff42f351f7de7707bd03dca37f8770774",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "data-deletion.html",
+      "sha": "301f3950593e87069a08dae5e407a2b796fb42ec68752cc5a1b26d4cdb321e06",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "data-deletion.js",
+      "sha": "7d2e288264cd82f01e327544dcdbfe61e1e2d58892f3b9f20cf3fd06e30ad7fc",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "index.html",
+      "sha": "2b9d9f2433b820ade8565930fabfd6e750bfdeb0995f3233cb203953458c2d57",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "privacy.css",
+      "sha": "37f90cfa73c5d3f99febd067dfb2596d01de59c78825b794dc63e33f2ac9decf",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "privacy.html",
+      "sha": "dcd998aff13eb0d28ee86ed9f342e38eb7dcb18570d16c9b2758dae61c0b749f",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "release.json",
+      "sha": "094056f5d90764a206107c9bffc1ac823b034c5ded2d152d1b366871b41ff4c1",
+      "status": 200,
+      "match": true
+    },
+    {
+      "path": "robots.txt",
+      "sha": "cb853cc828a2f0cf7936cd9a930092b2f1fe3a2a4756ed218a533796adabe69b",
+      "status": 200,
+      "match": true
+    }
+  ]
+}

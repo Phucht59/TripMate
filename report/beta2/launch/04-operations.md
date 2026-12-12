@@ -2,7 +2,7 @@
 
 ## Windows
 
-Giải nén vào đường dẫn ngắn, mở PowerShell 7 tại thư mục source. Cần Git, Node.js 24, npm, JDK 21 và Edge. Máy QA bổ sung Chrome, Firefox và WebKit. Dùng CLI Firebase trong firebase/node_modules và Vercel CLI đã đăng nhập đúng nhóm. Đọc báo cáo ngoại tuyến không cần cài công cụ. Chạy lần đầu cần mạng.
+Giải nén vào đường dẫn ngắn, mở PowerShell 7 tại thư mục src của repo hoặc source trong ZIP phát hành cũ. Cần Git, Node.js 24, npm, JDK 21 và Edge. Máy QA bổ sung Chrome, Firefox và WebKit. Dùng CLI Firebase trong firebase/node_modules và Vercel CLI đã đăng nhập đúng nhóm. Đọc báo cáo ngoại tuyến không cần cài công cụ. Chạy lần đầu cần mạng.
 
 ```powershell
 npm.cmd ci
@@ -17,7 +17,7 @@ firebase/node_modules/.bin/firebase.cmd emulators:exec --only auth,firestore --c
 npm.cmd run build
 ```
 
-Local UI dùng scripts/travel-local.ps1 theo docs/field-notes.md. Đóng terminal này trước các thao tác cloud. Không trỏ seed, mock media hoặc OTP giả vào cloud. DEV chỉ dùng máy mình, emulator là dự án demo. Staging và production khác Firebase Auth, Firestore, Hosting, Vercel project, danh tính Google, khóa ký, bucket và khóa gửi thư. Hai bên cùng tổ chức Vercel, dự án Supabase và hạn mức Resend. Dùng khối môi trường Production trong từng project Vercel riêng. Không đồng bộ secret sang Preview hoặc Development.
+Local UI dùng scripts/travel-local.ps1 theo ../report/beta2/field-notes.md. Đóng terminal này trước các thao tác cloud. Không trỏ seed, mock media hoặc OTP giả vào cloud. DEV chỉ dùng máy mình, emulator là dự án demo. Staging và production khác Firebase Auth, Firestore, Hosting, Vercel project, danh tính Google, khóa ký, bucket và khóa gửi thư. Hai bên cùng tổ chức Vercel, dự án Supabase và hạn mức Resend. Dùng khối môi trường Production trong từng project Vercel riêng. Không đồng bộ secret sang Preview hoặc Development.
 
 | Cấu hình | Staging | Production |
 |---|---|---|
@@ -67,4 +67,4 @@ Chạy node scripts/monitor-cloud.mjs prod SHA trước và sau phát hành. Mã
 | Hỏng dữ liệu | Ngừng mutation có liên quan, lưu bản bị ảnh hưởng ở nơi mã hóa, đối chiếu receipt, phiên bản guide, audit và export. Khôi phục thử vào môi trường riêng rồi so từng bản ghi. Không phục hồi đè dữ liệu mới. |
 | Xóa tài khoản lỗi | Kiểm OTP receipt, trạng thái requested và xử lý có người giám sát với services/api/privacy-operator.ts. begin khóa tư cách thành viên. Kiểm quyền sở hữu chuyến, dữ liệu cần lưu theo thỏa thuận, Auth, file và subcollection. Chỉ complete khi đã kiểm xóa, có mã bằng chứng và không còn Auth, account hoặc member. Không chạy trên tài khoản thật để thử nghiệm. |
 
-Điểm quay lại trước lần phát hành này là Vercel dpl_GnwGZn94gnQfK28xW7rGmvSfbGSU, Firebase Hosting 9010b45f92f90a71 và ruleset 5b73bd75-e824-4356-ab12-ed396d9e871b. Xác minh chúng còn tồn tại trước khi dùng. Phục hồi giao diện cũ trước vì API Beta 2 giữ tương thích v5. Dùng [Firebase Hosting clone](https://firebase.google.com/docs/hosting/manage-hosting-resources) với nguồn tripmate-518b6:@9010b45f92f90a71, đích tripmate-518b6:live. Khi cần, [Vercel rollback](https://vercel.com/docs/cli/rollback) theo ID cũ từ project auth-otp-vercel. Đối chiếu thay đổi quyền trước khi khôi phục Rules. Không xóa các collection Beta 2. Kiểm tra lại trang Flutter, health OTP v5 và quyền người dùng. Rollback ứng dụng không phục hồi dữ liệu. Không có bản sao lưu tự động hay PITR đã kiểm chứng. Không cam kết RPO/RTO khi chưa diễn tập phục hồi dữ liệu.
+Điểm quay lại trước lần ra mắt Beta 2 đầu tiên (bản kế tiếp xem ../../qa10/operations.md) là Vercel dpl_GnwGZn94gnQfK28xW7rGmvSfbGSU, Firebase Hosting 9010b45f92f90a71 và ruleset 5b73bd75-e824-4356-ab12-ed396d9e871b. Xác minh chúng còn tồn tại trước khi dùng. Phục hồi giao diện cũ trước vì API Beta 2 giữ tương thích v5. Dùng [Firebase Hosting clone](https://firebase.google.com/docs/hosting/manage-hosting-resources) với nguồn tripmate-518b6:@9010b45f92f90a71, đích tripmate-518b6:live. Khi cần, [Vercel rollback](https://vercel.com/docs/cli/rollback) theo ID cũ từ project auth-otp-vercel. Đối chiếu thay đổi quyền trước khi khôi phục Rules. Không xóa các collection Beta 2. Kiểm tra lại trang Flutter, health OTP v5 và quyền người dùng. Rollback ứng dụng không phục hồi dữ liệu. Không có bản sao lưu tự động hay PITR đã kiểm chứng. Không cam kết RPO/RTO khi chưa diễn tập phục hồi dữ liệu.

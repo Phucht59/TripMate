@@ -1,0 +1,242 @@
+[
+  {
+    "path": "screens/chat-320.png",
+    "viewport": [
+      320,
+      740
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Hội thoại",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "1f10a46d86df7581432ca0eb88300b559800fede6966eb93fe3fcf6cb0571474"
+  },
+  {
+    "path": "screens/board-320.png",
+    "viewport": [
+      320,
+      740
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Bài viết nhóm",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "2773a267f0b76797cac876aebd086f4f94eacb37708acb44adae1dc1f1e462f6"
+  },
+  {
+    "path": "screens/post-320.png",
+    "viewport": [
+      320,
+      740
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Bình luận",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "49f4237173ad9bc84e3e57ba918bddc11420b27560632aa6949409cceb2db7a4"
+  },
+  {
+    "path": "screens/profile-320.png",
+    "viewport": [
+      320,
+      740
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Hồ sơ QA",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "12c6a21c5cc22cf789b6036072f77774fb255b80776f9fc84b0d3f99e33db19d"
+  },
+  {
+    "path": "screens/planner-320.png",
+    "viewport": [
+      320,
+      740
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Lịch trình",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "a1f66c35a03f3fa9ce511ae289578442e41a59df38bf7d9c8744d63544489e19"
+  },
+  {
+    "path": "screens/chat-390.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Hội thoại",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "01ac46fd304fda59c60f5f724c8b7afa58b9661876e75f298394088b55e7a53b"
+  },
+  {
+    "path": "screens/board-390.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Bài viết nhóm",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "41679fdfaa90e5529ef93c0088709a744413640e3dd0576c36ac250d518f72a0"
+  },
+  {
+    "path": "screens/post-390.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Bình luận",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "a0a49be0df37bba1f13be22d669cd3c0d35269e545d2d1a394c6ab28961f7ffb"
+  },
+  {
+    "path": "screens/profile-390.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Hồ sơ QA",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "c664f7131443ca2ef0103d00d9c14c77184f71008a81e2c0349c8662ffbb07a5"
+  },
+  {
+    "path": "screens/planner-390.png",
+    "viewport": [
+      390,
+      844
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Lịch trình",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "330a78ca9aaedbd41eecda3dc4354a98027f662894c97042241393452a46a53d"
+  },
+  {
+    "path": "screens/chat-768.png",
+    "viewport": [
+      768,
+      940
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Hội thoại",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "66768c358247294a3343c89aebab9e46f815570c672dac39be34c919575f8446"
+  },
+  {
+    "path": "screens/board-768.png",
+    "viewport": [
+      768,
+      940
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Bài viết nhóm",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "7fabbb9ce91156ad87facd242193f64e9c51d82053770ffb4ebee24c25245e21"
+  },
+  {
+    "path": "screens/post-768.png",
+    "viewport": [
+      768,
+      940
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Bình luận",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "076629a3c597e8d74b3806a6c4a4a17531ee3184d30560c18bcc3e1ea775a267"
+  },
+  {
+    "path": "screens/profile-768.png",
+    "viewport": [
+      768,
+      940
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Hồ sơ QA",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "7f60a36f21da4ce06b82ad0ae47e86218685241c49bd1e267ae19d337160dae1"
+  },
+  {
+    "path": "screens/planner-768.png",
+    "viewport": [
+      768,
+      940
+    ],
+    "theme": "dark",
+    "dpr": 1,
+    "label": "Lịch trình",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "10f273c555b61752cdac2d8672cc6ff5d797a15b4f83f694a6fc6dcd56b37f8e"
+  },
+  {
+    "path": "screens/chat-1440.png",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Hội thoại",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "75e1c9149d92d7af214b81966b8a702551003341ab1342b6da45bf91e0c9ff35"
+  },
+  {
+    "path": "screens/board-1440.png",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Bài viết nhóm",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "d14d8c0b08b40f7c289d5c7f96bbbad7ba78bd788232698138365ea45a6827e7"
+  },
+  {
+    "path": "screens/post-1440.png",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Bình luận",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "25fc28eb0f14ae2b4a111f23cb46bae547f79e573bd88e2cfb8be623e0dc6508"
+  },
+  {
+    "path": "screens/profile-1440.png",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Hồ sơ QA",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "6f12a5385fc006b0663f36dfc8045f74f90b1bcc5e09190ea0b5fb11394cc438"
+  },
+  {
+    "path": "screens/planner-1440.png",
+    "viewport": [
+      1440,
+      900
+    ],
+    "theme": "light",
+    "dpr": 1,
+    "label": "Lịch trình",
+    "scope": "local · Edge · Auth + Firestore Emulator",
+    "sha256": "f6ca3cb8a705ec5a7d8464360a6816b45bc34ff0ba82968f30d2ad6ceae1563d"
+  }
+]

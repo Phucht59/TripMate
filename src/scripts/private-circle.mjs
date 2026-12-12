@@ -27,7 +27,7 @@ export function makeCircle(owner,stamp=Date.now()){
  add('beta2Trips/'+trip+'/projections/current',{activities,revision:1,trip:summary});
  add('beta2Accounts/'+owner+'/trips/'+trip,{id:trip});
  const group='beta2Threads/'+thread;
- add(group,{people:[owner,...stories.map((_,i)=>uid(i))],tripId:trip,startedBy:owner,hasPosts:true});
+ add(group,{seedAt:stamp,people:[owner,...stories.map((_,i)=>uid(i))],tripId:trip,startedBy:owner,hasPosts:true});
  add('beta2Accounts/'+owner+'/threads/'+thread,{box:'main'});
  add('beta2Accounts/'+owner+'/notifications/'+hash(thread,'message'),{type:'message',targetId:thread,read:false,createdAt:stamp});
  const sorted=(time,...key)=>String(9999999999999-time).padStart(13,'0')+'-'+hash(batch,...key);

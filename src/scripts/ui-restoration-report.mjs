@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const folder = resolve('docs/design/ui-restoration');
-const targetDirectory = resolve('docs/design-handoff-v2/06-ui-screens-png');
+const folder = resolve('../report/beta2/design/ui-restoration');
+const targetDirectory = resolve('../report/beta2/design-handoff-v2/06-ui-screens-png');
 const targets = (await readdir(targetDirectory, { recursive: true })).map(path => path.replaceAll('\\', '/')).filter(path => path.endsWith('.png'))
   .sort((a, b) => a.split('/').at(-1).localeCompare(b.split('/').at(-1)));
 assert.equal(targets.length, 23);

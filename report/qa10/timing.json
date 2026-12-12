@@ -1,0 +1,102 @@
+[
+  {
+    "i": 0,
+    "name": "drawer",
+    "dialog": 88,
+    "content": 143.1,
+    "max": 20.8,
+    "p95": 7.1,
+    "slow": [],
+    "samples": 141
+  },
+  {
+    "i": 0,
+    "name": "sheet",
+    "dialog": 36.7,
+    "content": 36.8,
+    "max": 41.6,
+    "p95": 7.3,
+    "slow": [
+      [
+        41.6,
+        38.9
+      ]
+    ],
+    "samples": 111
+  },
+  {
+    "i": 0,
+    "name": "today",
+    "dialog": 14.7,
+    "content": 14.7,
+    "max": 14,
+    "p95": 7,
+    "slow": [],
+    "samples": 112
+  },
+  {
+    "i": 1,
+    "name": "drawer",
+    "dialog": 87,
+    "content": 173.9,
+    "max": 20.7,
+    "p95": 7.4,
+    "slow": [],
+    "samples": 140
+  },
+  {
+    "i": 1,
+    "name": "sheet",
+    "dialog": 31.5,
+    "content": 31.5,
+    "max": 34.6,
+    "p95": 7.2,
+    "slow": [
+      [
+        34.6,
+        34.4
+      ]
+    ],
+    "samples": 112
+  },
+  {
+    "i": 1,
+    "name": "today",
+    "dialog": 24.1,
+    "content": 24.2,
+    "max": 27.9,
+    "p95": 7,
+    "slow": [],
+    "samples": 113
+  },
+  {
+    "i": 2,
+    "name": "drawer",
+    "dialog": 83.4,
+    "content": 157.8,
+    "max": 14.2,
+    "p95": 7.2,
+    "slow": [],
+    "samples": 144
+  },
+  {
+    "i": 2,
+    "name": "sheet",
+    "dialog": 26,
+    "content": 26,
+    "max": 27.7,
+    "p95": 7.2,
+    "slow": [],
+    "samples": 110
+  },
+  {
+    "i": 2,
+    "name": "today",
+    "dialog": 15.7,
+    "content": 15.7,
+    "max": 13.8,
+    "p95": 7,
+    "slow": [],
+    "samples": 114
+  }
+]

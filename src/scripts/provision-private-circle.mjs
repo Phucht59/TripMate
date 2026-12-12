@@ -29,8 +29,24 @@ assert(identities?.length===1&&identities[0].email===email&&identities[0].emailV
 const owner=identities[0].localId;
 const m=(await get('members/'+owner))?.fields;
 assert(m?.enabled.booleanValue && m.status.stringValue==='active'&&!m.sandboxSynthetic?.booleanValue);
-const {batch,docs,thread,trip,posts,handle}=makeCircle(owner);
+const initial=makeCircle(owner);
+const {batch,thread,trip,handle}=initial;
 const group='beta2Threads/'+thread;
+const prior=await get(group);
+let stamp=prior?.fields?.seedAt?.integerValue;
+if(prior && !stamp){
+ // First rollout used the notification timestamp as the origin for ordered IDs.
+ const notice=await get([...initial.docs.keys()].find(path=>path.includes('/notifications/')));
+ if(notice?.fields?.qaBatch?.stringValue===batch)stamp=notice.fields.createdAt.integerValue;
+ if(!stamp){
+  const records=await request('firestore','/v1/'+root+':runQuery',{structuredQuery:{
+   from:[{collectionId:'beta2Posts'}],where:{fieldFilter:{field:{fieldPath:'groupId'},op:'EQUAL',value:{stringValue:thread}}},limit:40}});
+  const first=records.find(r=>r.document?.fields?.qaBatch?.stringValue===batch && r.document.fields.uid.stringValue===initial.docs.get(group).people[1]);
+  assert(first,'Missing first sample');
+  stamp=Number(first.document.fields.createdAt.integerValue)+20*90000;
+ }
+}
+const {docs,posts}=prior?makeCircle(owner,Number(stamp)):initial;
 const ordered=[...docs.keys()];
 const synthetic=docs.get(group).people.slice(1);
 assert(synthetic.length===10 && !(await lookup({localId:synthetic})).users?.length);
@@ -49,7 +65,6 @@ const load=async url=>{
 };
 const health=await load(api+'/api/health');
 assert(health.release===release&&health.provider==='resend'&&health.ok && (await load(web+'/release.json')).release===release);
-const prior=await get(group);
 if(!prior && action==='create'){
  const writes=ordered.map(path=>({update:{name:root+'/'+path,fields:fields(docs.get(path))},currentDocument:{exists:false}}));
  const committed=await request('firestore','/v1/'+root+':commit',{writes});
