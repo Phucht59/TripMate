@@ -79,20 +79,20 @@ export function PrivacyPage() {
         <div className="tm-card tm-stack tm-privacy-actions">
         <div className="tm-actions">
         {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
-          <Download size={16} />{exportData.pending ? 'Đang xuất dữ liệu…' : 'Xuất dữ liệu'}
+          <Download size={16} />{exportData.pending ? 'Đang xuất dữ liệu…' : 'Xuất dữ liệu cá nhân'}
         </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập</Link>}
         {user ? <button className="tm-button tm-danger-outline" type="button" disabled={state.data?.status === 'processing' || state.data?.status === 'completed'}
-          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />Yêu cầu xóa tài khoản bằng OTP</button>
+          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />Yêu cầu xóa tài khoản (OTP)</button>
           : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập để yêu cầu xóa tài khoản</Link>}
         </div>
         <Message error={exportData.error} />
         <Message loading={state.loading} error={state.error} retry={state.refresh} />
-        {state.data && <p role="status">{deletionLabels[state.data.status]}</p>}
         <ol className="tm-deletion-steps" aria-label="Các bước xóa tài khoản">
           {(['requested', 'processing', 'completed'] as const).map((status, index, steps) => <li key={status}
             data-complete={index < steps.indexOf(state.data?.status as typeof status)}
             aria-current={state.data?.status === status ? 'step' : undefined}><span aria-hidden="true" />{deletionLabels[status]}</li>)}
         </ol>
+        {state.data && <p className="tm-muted" role="status">{deletionLabels[state.data.status]} · Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.</p>}
         {receiptId && <p role="status">Lưu mã để theo dõi sau khi đăng xuất <code>{receiptId}</code></p>}
         <details className="tm-privacy-receipt"><summary>Tra cứu theo mã</summary>
         <form className="tm-form" onSubmit={async event => {

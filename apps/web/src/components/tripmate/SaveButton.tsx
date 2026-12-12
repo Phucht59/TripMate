@@ -8,7 +8,7 @@ import { Message } from './Controls';
 type Kind = z.infer<typeof savedKind>;
 const labels: Record<Kind, string> = { place: 'Lưu địa điểm', guide: 'Lưu Living Guide', post: 'Lưu bài viết' };
 
-export function SaveButton({ kind, id, compact = false }: { kind: Kind; id: string; compact?: boolean }) {
+export function SaveButton({ kind, id, compact = false, short = false }: { kind: Kind; id: string; compact?: boolean; short?: boolean }) {
   const user = useSession(state => state.user);
   const path = `/v1/saved/${kind}/${id}`;
   const saved = useResource<z.infer<typeof savedItem> | null>(user ? path : null);
@@ -19,7 +19,7 @@ export function SaveButton({ kind, id, compact = false }: { kind: Kind; id: stri
     <button type="button" className={compact ? 'tm-icon-button tm-post-action-icon' : 'tm-button'} aria-pressed={Boolean(saved.data)}
       aria-label={label} title={compact ? label : undefined} disabled={saved.loading || toggle.pending || Boolean(saved.error)} onClick={async () => {
       if (await toggle.run(undefined)) saved.refresh();
-    }}><BrandIcon name="bookmark" />{!compact && label}</button>
+    }}><BrandIcon name="bookmark" />{!compact && (short ? saved.data ? 'Bỏ lưu' : 'Lưu' : label)}</button>
     <Message error={saved.error ?? toggle.error} retry={saved.refresh} />
   </>;
 }

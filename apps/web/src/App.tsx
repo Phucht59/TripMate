@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { AdaptiveShell } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
@@ -10,13 +10,31 @@ import { useDesktop } from '@/lib/useDesktop';
 import { AuthPage, OnboardingPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
 import { CommunityPage, PostDetailPage } from '@/features/Community';
 import { ExplorePage, GuideEditorPage, GuidePage, PlacePage } from '@/features/Explore';
-import { ProfilePage, SavedPage } from '@/features/Library';
-import { PrivacyPage } from '@/features/Privacy';
-import { TodayPage, TripCreatePage, TripsPage, TripWorkspace } from '@/features/Trips';
-import { PlannerPage } from '@/features/Planner';
-import { ExpensesPage } from '@/features/Expenses';
-import { MemoriesPage } from '@/features/TripMemories';
-import { InboxPage, InvitePage, MembersPage, NotificationsPage } from '@/features/Connections';
+function routePage(load: () => Promise<ComponentType>) {
+  const Page = lazy<ComponentType>(() => load().then(component => ({ default: component }), () => ({
+    default: () => <div role="alert" className="tm-message">Không tải được trang.
+      <button type="button" className="tm-button" onClick={() => window.location.reload()}>Tải lại</button>
+    </div>,
+  })));
+  return function DeferredPage() {
+    return <Suspense fallback={<Message loading />}><Page /></Suspense>;
+  };
+}
+
+const ProfilePage = routePage(() => import('@/features/Library').then(m => m.ProfilePage));
+const SavedPage = routePage(() => import('@/features/Library').then(m => m.SavedPage));
+const PrivacyPage = routePage(() => import('@/features/Privacy').then(m => m.PrivacyPage));
+const TodayPage = routePage(() => import('@/features/Trips').then(m => m.TodayPage));
+const TripCreatePage = routePage(() => import('@/features/Trips').then(m => m.TripCreatePage));
+const TripsPage = routePage(() => import('@/features/Trips').then(m => m.TripsPage));
+const TripWorkspace = routePage(() => import('@/features/Trips').then(m => m.TripWorkspace));
+const PlannerPage = routePage(() => import('@/features/Planner').then(m => m.PlannerPage));
+const ExpensesPage = routePage(() => import('@/features/Expenses').then(m => m.ExpensesPage));
+const MemoriesPage = routePage(() => import('@/features/TripMemories').then(m => m.MemoriesPage));
+const InboxPage = routePage(() => import('@/features/Connections').then(m => m.InboxPage));
+const InvitePage = routePage(() => import('@/features/Connections').then(m => m.InvitePage));
+const MembersPage = routePage(() => import('@/features/Connections').then(m => m.MembersPage));
+const NotificationsPage = routePage(() => import('@/features/Connections').then(m => m.NotificationsPage));
 
 function ThemeSync() {
   const theme = usePreferences(state => state.theme);

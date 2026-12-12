@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Bell, Check, Ellipsis, LockKeyhole, MapPin, MessageCircle, NotebookPen, PanelRightClose, PanelRightOpen, Paperclip, Plus, Route, Search, Send, Users, X } from 'lucide-react';
+import { Bell, Check, ChevronRight, Ellipsis, LockKeyhole, MapPin, MessageCircle, NotebookPen, PanelRightClose, PanelRightOpen, Paperclip, Plus, Route, Search, Send, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { attachment, chatMessage, chatThread, invite, notification, tripMember } from '@tripmate/api-contract/connection';
 import type { account, guideDetail } from '@tripmate/api-contract/social';
@@ -155,7 +155,7 @@ function ChatComposer({ threadId, trip, afterSend }: { threadId: string; trip: s
           disabled={write.pending} onClick={() => setPicker(type as Attachment['type'])}><Icon size={17} />{label}</button>)}
       </ActionMenu>
       </div>
-      <label><span className="sr-only">Tin nhắn</span><textarea rows={1} placeholder="Nhắn tin hoặc gắn địa điểm…" value={draft.text}
+      <label><span className="sr-only">Tin nhắn</span><textarea rows={1} placeholder="Nhắn tin hoặc gắn địa điểm, lịch trình…" value={draft.text}
         onChange={event => change({ text: event.target.value })} maxLength={4000} disabled={write.pending} /></label>
       <button className="tm-button tm-primary tm-attachment-trigger" aria-label={write.error ? 'Gửi lại' : 'Gửi'}
         disabled={write.pending || (!draft.text.trim() && !draft.attachment)}><Send size={18} /></button>
@@ -350,13 +350,13 @@ function ChatAttachment({ item, rich = false }: { item: Extract<NonNullable<Chat
   const cover = place.data?.photo ?? guide.data?.cover;
   const media = cover ? <img src={cover} alt="" /> : <span className="tm-attachment-icon"><Route size={20} /></span>;
   const label = attachmentOptions[item.type].label;
-  const summary = <><strong>{item.title}</strong><small>{place.data?.destination || label}</small></>;
+  const summary = <><strong>{item.title}</strong><small>{place.data ? [place.data.destination, place.data.category].filter(Boolean).join(' · ') : label}</small></>;
   return rich ? <div className="tm-chat-attachment tm-chat-preview" data-component="chat-attachment" data-kind={item.type}>
     {media}
     <div>{summary}
       <div className="tm-actions">
-        <Link className="tm-button" to={item.href}>Xem {item.type === 'guide' ? label : label.toLowerCase()}</Link>
-        {item.type !== 'trip' && <SaveButton kind={item.type} id={item.id} compact />}
+        <Link className="tm-button" to={item.href}>Xem {item.type === 'guide' ? label : label.toLowerCase()}<ChevronRight size={17} aria-hidden="true" /></Link>
+        {item.type !== 'trip' && <SaveButton kind={item.type} id={item.id} short />}
       </div>
     </div>
   </div> : <Link className="tm-chat-attachment" to={item.href} data-component="chat-attachment" data-kind={item.type}>

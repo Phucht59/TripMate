@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Lightbulb, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { Lightbulb, Pencil, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -139,7 +139,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
   const editor =
     <form className="tm-form" id={editorForm} onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
       {cover && <figure className="tm-plan-cover"><img src={cover.photo} alt="" /><figcaption>{cover.name}</figcaption></figure>}
-      <label><span className="sr-only">Tên hoạt động</span><input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
+      <label className="tm-stop-field"><Pencil size={21} aria-hidden="true" /><span className="sr-only">Tên hoạt động</span><input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
       <label className="tm-activity-time">
         <span className="sr-only">Giờ</span>
         <input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} />
@@ -155,6 +155,16 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
               onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
               <label>Ngày thứ mấy<input type="number" min={1} max={365} value={draft.dayIndex} onChange={event => change({ dayIndex: event.target.value })} /></label>}
         </div>
+        {data.activities.some(stop => stop.id === draft.activityId) && !removing &&
+          <button className="tm-text-button tm-remove-stop" type="button" disabled={apply.pending} onClick={() => setRemoving(true)}>
+            <Trash2 size={16} aria-hidden="true" /> Xóa hoạt động
+          </button>}
+        {removing && <div role="alert" className="tm-message"><p>Xóa hoạt động này khỏi lịch trình?</p>
+          <div className="tm-actions">
+            <button type="button" className="tm-button" onClick={() => setRemoving(false)}>Giữ lại</button>
+            <button type="button" className="tm-button tm-primary" disabled={apply.pending} onClick={() => void submit('remove-stop')}>Xác nhận xóa</button>
+          </div>
+        </div>}
       </details>
       <div className="tm-plan-notes">
         <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
@@ -167,16 +177,6 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
             onChange={event => change({ sharedNote: event.target.value })} maxLength={2000} rows={3} />}
       </div>
       <Message error={apply.error} />
-      {data.activities.some(stop => stop.id === draft.activityId) && !removing &&
-        <button className="tm-text-button tm-remove-stop" type="button" disabled={apply.pending} onClick={() => setRemoving(true)}>
-          <Trash2 size={16} aria-hidden="true" /> Xóa hoạt động
-        </button>}
-      {removing && <div role="alert" className="tm-message"><p>Xóa hoạt động này khỏi lịch trình?</p>
-        <div className="tm-actions">
-          <button type="button" className="tm-button" onClick={() => setRemoving(false)}>Giữ lại</button>
-          <button type="button" className="tm-button tm-primary" disabled={apply.pending} onClick={() => void submit('remove-stop')}>Xác nhận xóa</button>
-        </div>
-      </div>}
     </form>;
   const footer = <div className="tm-actions tm-plan-save">
     <button className="tm-button tm-primary" type="submit" form={editorForm} disabled={apply.pending || !draft.title.trim()}>
@@ -262,7 +262,7 @@ export function PlannerPage() {
                 {place && <div className="tm-plan-row">
                   <Link to={'/places/' + place.id}>
                     <img src={place.photo} alt="" loading="lazy" />
-                    <span><strong>{place.name}</strong><small>{place.destination}</small></span>
+                    <span><strong>{place.name}</strong><small>{place.destination} · {place.category}</small></span>
                   </Link>
                   <SaveButton kind="place" id={place.id} compact />
                 </div>}
@@ -340,7 +340,9 @@ export function PlannerPage() {
       {idea.map(stop => <StopRow key={stop.id} stop={stop} idea photo={stop.placeId ? photos.get(stop.placeId) : undefined}
         active={inspector?.activityId === stop.id} open={canEdit ? () => edit(stop) : undefined} />)}
       {!idea.length && <Empty>Chưa có ý tưởng.</Empty>}
-      {trip.state === 'OPEN' && <form className="tm-actions" onSubmit={event => {
+      {trip.state === 'OPEN' && <details className="tm-suggest-place">
+        <summary>Đề xuất địa điểm</summary>
+        <form className="tm-actions" onSubmit={event => {
         event.preventDefault();
         if (suggest) void write({ action: 'suggest', operationId, baseRevision: trip.revision, placeId: suggest });
       }}>
@@ -349,7 +351,8 @@ export function PlannerPage() {
           {places.data?.items.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
         </select>
         <button className="tm-button" disabled={!suggest || send.pending}>Gửi đề xuất</button>
-      </form>}
+        </form>
+      </details>}
       {suggestions.items.filter(row => row.status === 'pending').map(row => <div className="tm-actions" key={row.id}>
         <span>{row.title} · Đề xuất</span>
         {canEdit && <button className="tm-button" type="button" disabled={send.pending}
