@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronDown, Ellipsis, Globe2, LockKeyhole, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, Share2, Users, X } from 'lucide-react';
+import { Camera, ChevronLeft, ChevronRight, ChevronDown, Ellipsis, Globe2, LockKeyhole, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, Share2, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { account as accountSchema, comment, guideDetail, post, profileView } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
@@ -83,7 +83,7 @@ function GuideAttachment({ title, cover, facts, children, className = '' }: {
   </aside>;
 }
 
-function PostByline({ item }: { item: Post }) {
+function PostByline({ item, destination }: { item: Post; destination?: string }) {
   const { handle, displayName } = item.author;
   const Audience = audienceIcons[item.visibility];
   return <>
@@ -92,6 +92,7 @@ function PostByline({ item }: { item: Post }) {
       <Link to={`/u/${handle}`} title={displayName || handle}><strong>@{handle}</strong></Link>
       <div className="tm-post-meta">
         <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
+        {destination && <span>· {destination}</span>}
         <span title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><Audience size={13} /></span>
       </div>
     </div>
@@ -108,6 +109,10 @@ function PostActions({ item, detail }: { item: Post; detail: boolean }) {
       {!detail && <Link className="tm-icon-button tm-post-action-icon" to={postUrl} aria-label="Thảo luận" title="Thảo luận" state={navigation}>
         <MessageCircle size={20} />
       </Link>}
+      {detail && <button type="button" className="tm-icon-button tm-post-action-icon" aria-label="Viết bình luận"
+        onClick={event => event.currentTarget.closest('.tm-detail-discussion')?.querySelector<HTMLElement>('.tm-discussion-compose textarea, a[href="/auth"]')?.focus()}>
+        <MessageCircle size={20} />
+      </button>}
       <SaveButton kind="post" id={item.id} compact />
       {item.visibility === 'public' && <button className="tm-icon-button tm-post-action-icon" type="button" aria-label="Chia sẻ bài viết" title="Chia sẻ bài viết" onClick={async () => {
         const url = new URL('/posts/' + item.id, window.location.origin).href;
@@ -146,13 +151,13 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
   const navigation = { from: location.pathname + location.search, background: location };
   return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post">
     <header className="tm-post-heading">
-      <PostByline item={item} />
+      <PostByline item={item} destination={detail ? places.find(place => item.placeIds.includes(place.id))?.destination : undefined} />
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
-      {!detail && <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
-        <Link to={postUrl} state={navigation}>Mở bài viết</Link>
+      <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
+        {!detail && <Link to={postUrl} state={navigation}>Mở bài viết</Link>}
         <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
-      </ActionMenu>}
+      </ActionMenu>
     </header>
     <Message error={follow.error} />
     <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
@@ -361,6 +366,23 @@ export function CommunityPage() {
   </section>;
 }
 
+function PostMediaViewer({ post, children }: { post: Post; children: ReactNode }) {
+  const [index, select] = useState(0);
+  const count = post.mediaIds.length;
+  const current = Math.min(index, count - 1);
+  return <section className="tm-detail-photo" aria-label="Ảnh bài viết">
+    <div className="tm-media-grid">
+      <PrivatePhoto key={post.mediaIds[current]} path={`/v1/posts/${post.id}/media/${post.mediaIds[current]}`} alt="Ảnh chuyến đi" />
+    </div>
+    {count > 1 && <div className="tm-gallery-nav">
+      <button type="button" className="tm-icon-button" aria-label="Ảnh trước" onClick={() => select((current + count - 1) % count)}><ChevronLeft /></button>
+      <span aria-live="polite">{current + 1} / {count}</span>
+      <button type="button" className="tm-icon-button" aria-label="Ảnh tiếp theo" onClick={() => select((current + 1) % count)}><ChevronRight /></button>
+    </div>}
+    {children}
+  </section>;
+}
+
 export function PostDetailPage() {
   const { postId } = useParams();
   const navigate = useNavigate();
@@ -384,25 +406,24 @@ export function PostDetailPage() {
   return <Modal title="Chi tiết bài viết" wide sheet className="tm-dialog-post-detail" close={() => navigate(location.state?.from ?? '/community', { replace: true })}>
     <Message error={post.error} loading={post.loading} retry={post.refresh} />
     {post.data && <div className="tm-post-detail" data-photo={photo}>
-      {photo && <section className="tm-detail-photo">
-        <div className="tm-media-grid">{post.data.mediaIds.map(id =>
-          <PrivatePhoto key={id} path={'/v1/posts/' + post.data!.id + '/media/' + id} alt="Ảnh chuyến đi" />)}</div>
+      {photo && <PostMediaViewer post={post.data} key={post.data.id}>
         {(post.data.placeIds.length > 0 || post.data.trip) && <div className="tm-detail-media-meta">
           <PlaceTags ids={post.data.placeIds} places={places.data?.items ?? []} postId={postId} />
           {post.data.trip && user && <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>}
         </div>}
-      </section>}
+      </PostMediaViewer>}
       <section className="tm-detail-discussion">
         <PostCard item={post.data} places={places.data?.items ?? []} detail hideMedia={photo} />
         <div className="tm-detail-thread-list" aria-label="Danh sách bình luận" data-scroll-region>
-        <h3>Thảo luận</h3>
+        <h3 className="sr-only">Thảo luận</h3>
         <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
         {replies.data && !replies.items.length && <Empty>Chưa có bình luận.</Empty>}
         {replies.items.map(reply => <article className="tm-reply" key={reply.id}>
           <Avatar handle={reply.author.handle} name={reply.author.displayName} />
           <div className="tm-reply-copy">
-            <header><Link to={`/u/${reply.author.handle}`}><strong>{reply.author.displayName || `@${reply.author.handle}`}</strong></Link>
-              <time dateTime={new Date(reply.createdAt).toISOString()}>{elapsed(reply.createdAt)}</time></header>
+            <header><Link to={`/u/${reply.author.handle}`}><strong>@{reply.author.handle}</strong></Link>
+              <time dateTime={new Date(reply.createdAt).toISOString()}>· {elapsed(reply.createdAt)}</time>
+              {reply.author.handle === post.data?.author.handle && <span className="tm-author-tag">Tác giả</span>}</header>
             <p>{reply.body}</p><PlaceTags ids={reply.placeIds} places={places.data?.items ?? []} postId={postId} />
           </div>
         </article>)}
@@ -416,9 +437,9 @@ export function PostDetailPage() {
               {place.name}
             </button>)}
           </ActionMenu>
-          <label><span className="sr-only">Bình luận</span><textarea required maxLength={1500} rows={1}
+          <div className="tm-comment-field"><label><span className="sr-only">Bình luận</span><textarea required maxLength={1500} rows={1}
             placeholder="Viết bình luận hoặc gắn địa điểm…" value={body} onChange={event => setBody(event.target.value)} /></label>
-          <button className="tm-button tm-primary tm-attachment-trigger" aria-label="Gửi bình luận" disabled={send.pending || !body.trim()}><Send size={17} /></button>
+          <button className="tm-button tm-primary tm-attachment-trigger" aria-label="Gửi bình luận" disabled={send.pending || !body.trim()}><Send size={20} /></button></div>
           {placeIds.length > 0 && <div className="tm-actions tm-comment-chips">
             {places.data?.items.filter(place => placeIds.includes(place.id)).map(place => <button className="tm-chip" type="button" key={place.id}
               onClick={() => setPlaces(placeIds.filter(id => id !== place.id))}>{place.name}<X size={13} /></button>)}
