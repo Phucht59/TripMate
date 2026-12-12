@@ -1,3 +1,4 @@
+import {federatedAdmin, runtimeProject} from './federation.mjs';
 import {cert, getApps, initializeApp} from 'firebase-admin/app';
 import {getAuth} from 'firebase-admin/auth';
 import {getFirestore} from 'firebase-admin/firestore';
@@ -34,23 +35,31 @@ export function usesFirebaseEmulators() {
 
 export function getFirebaseAdmin() {
   if (cached) return cached;
-  const demo = emulatorProject();
-  const serviceAccount = demo ? null : loadServiceAccount();
-  const projectId = demo ?? serviceAccount.project_id;
+  const target = runtimeProject();
+  const demo = target ? null : emulatorProject();
+  const federation = target && process.env.TRIPMATE_GCP_NUMBER
+    ? federatedAdmin(target, process.env.TRIPMATE_GCP_NUMBER) : null;
+  const serviceAccount = demo || federation ? null : loadServiceAccount();
+  const projectId = demo ?? target ?? serviceAccount.project_id;
+  if (target && serviceAccount && serviceAccount.project_id !== target) throw new Error('Firebase project mismatch');
   const app = getApps()[0] ?? initializeApp({
-    ...(serviceAccount ? {credential: cert(serviceAccount)} : {}),
+    ...(federation ? {credential: federation.credential} : serviceAccount ? {credential: cert(serviceAccount)} : {}),
     projectId,
   });
+  if (app.options.projectId !== projectId) throw new Error('Unexpected Firebase initialization');
   cached = {
     app,
     auth: getAuth(app),
-    db: getFirestore(app),
+    db: federation?.db ?? getFirestore(app),
     projectId,
   };
   return cached;
 }
 
 export function isFirebaseAdminConfigured() {
+  if (process.env.VERCEL || process.env.TRIPMATE_ENV) {
+    try { return Boolean(getFirebaseAdmin().projectId); } catch { return false; }
+  }
   return Boolean(
     usesFirebaseEmulators() || (process.env.FIREBASE_SERVICE_ACCOUNT_BASE64 ?? '').trim() ||
     (process.env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '').trim(),

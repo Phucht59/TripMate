@@ -1,39 +1,14 @@
-import { pathToFileURL } from 'node:url';
-import { onSnapshot } from 'firebase/firestore';
-import { collection, collectionGroup, doc, isAdminFirestore, limit, query, runTransaction,
-  serverTimestamp, where } from './firestore-port.mjs';
+import { doc, isAdminFirestore, runTransaction, serverTimestamp } from './firestore-port.mjs';
 import { applyEdits, checkEnvelope, EditRejected, isTripDuplicate, normalizePlan, requireEdit } from './plan-b06.mjs';
-import { processSocial } from './publish-b09.mjs';
-import { processShare, projectViewerItinerary } from './share-b10.mjs';
+import { projectViewerItinerary } from './share-b10.mjs';
 import { admittedCatalog } from './catalog-mode.mjs';
-import { purgePost, purgeTrip } from './privacy-b12.mjs';
 
-const projectId = 'demo-tripmate-foundation';
-const allowed = new Set(['interactive-demo', 'canonical-ephemeral']);
 const idPattern = /^[A-Za-z0-9]{20}$/;
 const placePattern = /^[a-z0-9][a-z0-9-]{0,47}$/;
 const editorCommands = new Set([
   'add-day', 'remove-day', 'schedule-range', 'schedule', 'add-item',
   'edit-item', 'remove-item', 'move-item', 'set-progress',
 ]);
-const demoProject = value => typeof value === 'string' && /^demo-[a-z0-9-]+$/.test(value);
-const loopbackEmulator = value => {
-  const match = /^127\.0\.0\.1:(\d+)$/.exec(value ?? '');
-  const port = Number(match?.[1]);
-  return Number.isInteger(port) && port > 0 && port <= 65535;
-};
-
-function fixtureOnly(db) {
-  if (isAdminFirestore(db)) return;
-  if (!allowed.has(process.env.TRIPMATE_RUN_KIND) ||
-      !demoProject(process.env.GCLOUD_PROJECT) ||
-      (db !== undefined && db.app?.options.projectId !== process.env.GCLOUD_PROJECT) ||
-      !loopbackEmulator(process.env.FIRESTORE_EMULATOR_HOST) ||
-      !loopbackEmulator(process.env.FIREBASE_AUTH_EMULATOR_HOST)) {
-    throw new Error('Trip edits require local demo emulators.');
-  }
-}
-
 async function currentOrigin(read, catalog, origin) {
   if (!origin || catalog.releaseId !== origin.releaseId) return false;
   const root = 'catalogReleases/' + origin.releaseId;
@@ -55,7 +30,7 @@ async function currentOrigin(read, catalog, origin) {
 }
 
 export async function processEdit(db, editRef) {
-  fixtureOnly(db);
+  if (!isAdminFirestore(db)) throw new Error('Unregistered Firestore authority');
   const [root, uid, queue, operationId] = editRef.path.split('/');
   if (root !== 'users' || queue !== 'editIntents' || !idPattern.test(operationId) ||
       editRef.path.split('/').length !== 4) throw new Error('Invalid edit queue path');
@@ -168,77 +143,4 @@ export async function processEdit(db, editRef) {
       return error.code;
     }
   }, {maxAttempts: 5});
-}
-
-async function waitForFirestore() {
-  const until = Date.now() + 45000;
-  while (Date.now() < until) {
-    try {
-      await fetch('http://127.0.0.1:8080/', {signal: AbortSignal.timeout(1000)});
-      return;
-    } catch {
-      await new Promise(resolve => setTimeout(resolve, 400));
-    }
-  }
-  throw new Error('Firestore emulator did not start.');
-}
-
-async function worker() {
-  fixtureOnly();
-  const { initializeTestEnvironment } = await import('@firebase/rules-unit-testing');
-  await waitForFirestore();
-  const env = await initializeTestEnvironment({projectId, firestore: {host: '127.0.0.1', port: 8080}});
-  try {
-    await env.withSecurityRulesDisabled(async context => {
-      const db = context.firestore();
-      const queued = new Set();
-      let tail = Promise.resolve();
-      function enqueue(ref, processRequest) {
-        if (queued.has(ref.path)) return;
-        queued.add(ref.path);
-        tail = tail.then(async () => {
-          try {
-            const outcome = await processRequest(db, ref);
-            if (outcome === 'pending' && !stopping) setTimeout(() => enqueue(ref, processRequest), 250);
-          } catch {
-            // Leave the intent pending if the emulator is temporarily unavailable.
-            if (!stopping) setTimeout(() => enqueue(ref, processRequest), 2000);
-          } finally {
-            queued.delete(ref.path);
-          }
-        });
-      }
-      let stopping = false;
-      await new Promise((resolve, reject) => {
-        const unsubscribe = [
-          [collectionGroup(db,'editIntents'), 'status', 'pending', processEdit],
-          [collectionGroup(db,'socialIntents'), 'status', 'pending', processSocial],
-          [collectionGroup(db,'shareIntents'), 'status', 'pending', processShare],
-          [collection(db,'tripMeta'), 'state', 'DELETION_PENDING', (db,ref) => purgeTrip(db,ref.id)],
-          [collection(db,'posts'), 'status', 'deletion-pending', (db,ref) => purgePost(db,ref.id)],
-        ]
-          .map(([root, field, status, processRequest]) => {
-            const pending = query(root, where(field, '==', status), limit(12));
-            return onSnapshot(pending, snapshot => {
-              for (const entry of snapshot.docs) enqueue(entry.ref, processRequest);
-            }, reject);
-          });
-        for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => {
-          stopping = true;
-          unsubscribe.forEach(stop => stop());
-          resolve();
-        });
-      });
-      await tail;
-    });
-  } finally {
-    await env.cleanup();
-  }
-}
-
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  worker().catch(() => {
-    console.error('The local trip edit worker stopped.');
-    process.exitCode = 1;
-  });
 }

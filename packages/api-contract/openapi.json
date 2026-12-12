@@ -6415,6 +6415,9 @@
                             ],
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
+                          "timezone": {
+                            "type": "string"
+                          },
                           "visitedAt": {
                             "type": "integer"
                           },
@@ -6437,6 +6440,7 @@
                           "stopId",
                           "title",
                           "placeId",
+                          "timezone",
                           "visitedAt",
                           "note",
                           "mediaIds"
@@ -7685,6 +7689,9 @@
                       ],
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
+                    "timezone": {
+                      "type": "string"
+                    },
                     "visitedAt": {
                       "type": "integer"
                     },
@@ -7707,6 +7714,7 @@
                     "stopId",
                     "title",
                     "placeId",
+                    "timezone",
                     "visitedAt",
                     "note",
                     "mediaIds"

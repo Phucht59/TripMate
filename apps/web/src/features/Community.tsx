@@ -8,7 +8,7 @@ import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
-import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
 import { useWorkspace, type PostKind } from '@/state/workspace';
@@ -168,7 +168,7 @@ export function CommunityPage() {
   const [params, setParams] = useSearchParams();
   const mode = params.get('feed') === 'following' ? 'following' : 'for-you';
   const user = useSession(state => state.user);
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const guides = useResource<Page<Guide>>('/v1/guides');
   const account = useResource<z.infer<typeof accountSchema>>(user ? '/v1/account' : null);
   const feed = usePaged<Post>(endpoint('/v1/community', { mode }));
@@ -266,7 +266,7 @@ export function PostDetailPage() {
   const location = useLocation();
   const post = useResource<Post>(`/v1/posts/${postId}`);
   const replies = usePaged<Comment>(`/v1/posts/${postId}/comments`);
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const user = useSession(state => state.user);
   const [body, setBody] = useState('');
   const [placeIds, setPlaces] = useState<string[]>([]);

@@ -317,7 +317,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await checked(await call(reader, path + '/private'))).stopNotes['stop-one']).toBe(input.privateNote);
     expect((await checked(await call(owner, path + '/private'))).stopNotes).toEqual({});
     await checked(await call(reader, path + '/apply', { action: 'check-in', operationId: key(), baseRevision: 2, stopId: 'stop-one' }));
-    expect((await checked(await call(reader, `/v1/memories?tripId=${created.id}`))).items).toHaveLength(1);
+    expect((await checked(await call(reader, `/v1/memories?tripId=${created.id}`))).items).toMatchObject([{ timezone: 'Asia/Ho_Chi_Minh' }]);
     expect((await checked(await call(owner, `/v1/memories?tripId=${created.id}`))).items).toHaveLength(0);
     const privateExpense = { operationId: key(), baseRevision: 2, originalAmount: 900000, currency: 'VND', category: 'Ăn uống',
       visibility: 'private', note: 'Private expense', splitWith: [] };

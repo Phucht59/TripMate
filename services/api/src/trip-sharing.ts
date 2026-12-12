@@ -124,7 +124,7 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       if (photos.some(photo => photo.data()?.memoryId && photo.data()?.memoryId !== memoryId)) throw new ApiError(409, 'media-slot-in-use');
       for (const photo of photos) tx.update(photo.ref, { memoryId });
       tx.update(ref, input);
-      return memory.parse({ ...row, ...input, id: memoryId });
+      return memory.parse({ ...row, ...input, id: memoryId, timezone: role.trip.timezone });
     });
     return c.json(result, 200);
   });

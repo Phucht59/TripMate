@@ -1,4 +1,5 @@
-import {randomUUID} from 'node:crypto';
+import { routePath } from 'hono/route';
+import { randomUUID } from 'node:crypto';
 import {OpenAPIHono, createRoute, z} from '@hono/zod-openapi';
 import type {Context, MiddlewareHandler} from 'hono';
 import {bodyLimit} from 'hono/body-limit';
@@ -108,6 +109,7 @@ export function createAuthority({
   });
 
   app.use('*', async (c, next) => {
+    const started = performance.now();
     const origin = c.req.header('origin');
     const requestId = randomUUID();
     c.set('requestId', requestId);
@@ -115,17 +117,32 @@ export function createAuthority({
     c.header('Cache-Control', 'private, no-store');
     c.header('X-Content-Type-Options', 'nosniff');
     c.header('X-Request-Id', requestId);
-    if (origin) {
-      if (!allowedOrigins.has(origin)) return problem(c, 403, 'origin-not-allowed');
-      c.header('Access-Control-Allow-Origin', origin);
-      c.header('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After');
+    try {
+      const result = await handleRequest();
+      if (result) c.res = result;
+    } finally {
+      if (process.env.TRIPMATE_ENV) {
+        // Never include raw URL, headers, uid, request data or provider errors.
+        console.info(JSON.stringify({
+          event: 'http', requestId, method: c.req.method, route: routePath(c, -1) ?? 'unmatched',
+          status: c.res.status, elapsedMs: Math.round(performance.now() - started),
+          release: process.env.TRIPMATE_RELEASE ?? 'unknown',
+        }));
+      }
     }
-    if (c.req.method === 'OPTIONS') {
-      c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
-      c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type');
-      return c.body(null, 204);
+    async function handleRequest() {
+      if (origin) {
+        if (!allowedOrigins.has(origin)) return problem(c, 403, 'origin-not-allowed');
+        c.header('Access-Control-Allow-Origin', origin);
+        c.header('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After');
+      }
+      if (c.req.method === 'OPTIONS') {
+        c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
+        c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+        return c.body(null, 204);
+      }
+      await next();
     }
-    await next();
   });
   app.use('*', bodyLimit({maxSize: 24 * 1024, onError: c => problem(c, 413, 'body-too-large')}));
   app.notFound(c => problem(c, 404, 'route-not-found'));
@@ -292,13 +309,15 @@ export function createAuthority({
     const env = process.env;
     const checks = {
       firebaseAdmin: isFirebaseAdminConfigured(),
+      storage: Boolean(env.TRIPMATE_MEDIA_SUPABASE_URL && env.TRIPMATE_MEDIA_SUPABASE_KEY && env.TRIPMATE_MEDIA_BUCKET),
       otpSecret: (env.TRIPMATE_AUTH_OTP_SECRET ?? '').trim().length >= 32,
       resendApiKey: (env.TRIPMATE_OTP_RESEND_API_KEY ?? '').trim().startsWith('re_'),
       origins: (env.TRIPMATE_AUTH_ORIGINS ?? '').trim().length > 0,
     };
     const provider = (env.TRIPMATE_OTP_MAIL_PROVIDER ?? '').trim().toLowerCase() || 'unset';
     const ok = provider === 'resend' && Object.values(checks).every(Boolean);
-    return c.json({ok, service: 'tripmate-auth-otp', provider, checks,
+    return c.json({ok, service: 'tripmate-beta2', provider, checks,
+      release: process.env.TRIPMATE_RELEASE ?? 'local',
       ...(ok ? {} : {code: 'authority-unavailable', requestId: c.get('requestId')})}, ok ? 200 : 503);
   });
   app.doc31('/v1/openapi.json', openApiConfig);

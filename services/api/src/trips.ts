@@ -273,7 +273,7 @@ export function registerTrips({ app, db, member }: ApiScope) {
     const items = await Promise.all(page.rows.map(async row => {
       const data = row.data();
       const access = await store.runTransaction(tx => resolveTripAccess(store, tx, uid, data.tripId), { readOnly: true });
-      return access && tripPermissions.contribute(access.role) ? memory.parse({ ...data, id: row.id }) : null;
+      return access && tripPermissions.contribute(access.role) ? memory.parse({ ...data, id: row.id, timezone: access.trip.timezone }) : null;
     }));
     return c.json({ items: items.filter(item => item !== null), nextCursor: page.nextCursor }, 200);
   });

@@ -7,7 +7,7 @@ import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripma
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
-import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { GuideTile } from './Explore';
@@ -47,7 +47,7 @@ function SavedPreview({ row, places, selecting, checked, change }: {
 
 export function SavedPage() {
   const { collectionId } = useParams();
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const entries = usePaged<SavedItem>(endpoint('/v1/saved', { collectionId }));
   const collections = usePaged<SavedCollection>('/v1/saved-collections');
   const selected = useWorkspace(state => state.savedSelection);
@@ -184,7 +184,7 @@ export function ProfilePage() {
   const tab = tabs.includes(selected) ? selected : tabs[0];
   const posts = usePaged<Post>(current ? endpoint('/v1/community', { handle: current.handle }) : null);
   const guides = usePaged<Guide>(current ? endpoint('/v1/guides', { handle: current.handle }) : null);
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
   const [blockTarget, setBlockTarget] = useState('');
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));

@@ -8,7 +8,7 @@ import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { More, Empty, Message } from '@/components/tripmate/Controls';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
-import { api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useCatalog, api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useWorkspace } from '@/state/workspace';
 import { useDesktop } from '@/lib/useDesktop';
 import { PlacePicker, type CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -54,7 +54,7 @@ function TripHubCard({ entry, photo }: { entry: Extract<TripEntry, { available: 
 
 export function TripsPage() {
   const trips = usePaged<TripEntry>('/v1/trips');
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const available = trips.items.filter(entry => entry.available);
   return <section className="tm-screen">
     <header className="tm-page-header tm-actions tm-page-with-actions">
@@ -227,7 +227,7 @@ export function TodayPage() {
   const active = selected?.available && phase(selected.trip) === 'active';
   const current = useResource<TripResult>(selected ? `/v1/trips/${selected.id}` : null);
   const personal = useResource<PersonalTrip>(selected ? `/v1/trips/${selected.id}/private` : null);
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const finances = useResource<z.infer<typeof expensesOverview>>(selected ? `/v1/trips/${selected.id}/expenses/overview` : null);
   const profile = useResource<z.infer<typeof account>>('/v1/account').data?.profile;
   const [checked, setChecked] = useState(false);

@@ -6,12 +6,12 @@ import type { guidePreview, memory } from '@tripmate/api-contract/journey';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
-import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { useTrip } from './Trips';
-import { mapEmbed, type TripEntry, type TripResult } from './journey';
+import { localDate, mapEmbed, type TripEntry, type TripResult } from './journey';
 
 type Memory = z.infer<typeof memory>;
 type Preview = z.infer<typeof guidePreview>;
@@ -45,14 +45,14 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
 }
 
 function TripAlbum({ title, date, cover, count, photos, partial, open, guidePath }: {
-  title: string; date: Date; cover?: string; count: number; photos: number; partial: boolean; open: () => void; guidePath?: string;
+  title: string; date: string; cover?: string; count: number; photos: number; partial: boolean; open: () => void; guidePath?: string;
 }) {
   const suffix = partial ? '+' : '';
   return <article className="tm-trip-album">
     {cover && <img src={cover} alt="" loading="lazy" />}
     <div className="tm-trip-album-caption">
       <button type="button" className="tm-album-open" onClick={open} aria-label={'Mở album ' + title}>
-        <strong>{title} · <time>Th{String(date.getMonth() + 1).padStart(2, '0')}/{date.getFullYear()}</time></strong>
+        <strong>{title} · <time>Th{date.slice(5, 7)}/{date.slice(0, 4)}</time></strong>
       </button>
       <small>{count}{suffix} điểm đã ghé · {photos}{suffix} ảnh · <span className="tm-album-private">
         <LockKeyhole size={13} aria-hidden="true" /> Riêng tư</span></small>
@@ -65,7 +65,7 @@ function TripAlbum({ title, date, cover, count, photos, partial, open, guidePath
 
 export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: string; footprint?: boolean; showMap?: () => void }) {
   const entries = usePaged<Memory>(endpoint('/v1/memories', { tripId }));
-  const places = useResource<Page<Pin>>('/v1/places');
+  const places = useCatalog<Pin>();
   const trips = useResource<Page<TripEntry>>(!tripId && !footprint ? '/v1/trips' : null);
   const [editing, setEditing] = useState<Memory | null>(null);
   const [openAlbum, setOpenAlbum] = useState<{ id: string; title: string } | null>(null);
@@ -102,7 +102,8 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
       const title = summary?.title ?? 'Kỷ niệm chuyến đi';
       const placesVisited = new Set(group.flatMap(item => item.placeId ? [item.placeId] : []));
       const photos = group.reduce((count, item) => count + item.mediaIds.length, 0);
-      const date = summary?.startDate ? new Date(summary.startDate) : new Date(Math.max(...group.map(item => item.visitedAt)));
+      const latest = group.reduce((a, b) => a.visitedAt > b.visitedAt ? a : b);
+      const date = summary?.startDate ?? localDate(latest.timezone, new Date(latest.visitedAt));
       const cover = [...placesVisited].map(placeId => catalog.get(placeId)?.photo).find(Boolean);
       return <TripAlbum key={id} title={title} date={date} cover={cover} count={placesVisited.size}
         photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title })}
@@ -114,7 +115,7 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
           <img src={place.photo} alt="" /><figcaption>Ảnh địa điểm · {place.name}</figcaption>
         </figure>}
         <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3><span className="tm-muted"><LockKeyhole size={15} /> Chỉ mình tôi</span></div>
-        <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString('vi', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+        <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString('vi', { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
         {footprint ? <>
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={17} /> {place.name}</Link>}
           {place?.coordinates?.some(value => value !== 0) ? <a className="tm-button" href={`https://www.openstreetmap.org/?mlat=${place.coordinates[0]}&mlon=${place.coordinates[1]}`}>Xem bản đồ</a>
@@ -164,7 +165,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
   const [description, setDescription] = useState({ summary: '', tips: '', visibility: 'members' });
   const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview` : null);
   const travelMonth = monthOverride ?? preview.data?.travelMonth ?? '';
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const names = new Map(places.data?.items.map(place => [place.id, place.name]));
   const group = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { tripId: data.trip.id } }));
   const publish = useMutation(async (form: FormData) => api<{ id: string }>(`/v1/trips/${data.trip.id}/share/guide`, {

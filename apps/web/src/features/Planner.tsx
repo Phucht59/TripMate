@@ -7,7 +7,7 @@ import type { expensesOverview, suggestion } from '@tripmate/api-contract/journe
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
-import { api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useCatalog, api, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
 import { useWorkspace } from '@/state/workspace';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { applyTrip, mapEmbed, type PersonalTrip, type Stop, type TripMutation, type TripResult } from './journey';
@@ -201,7 +201,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
 export function PlannerPage() {
   const { data, refresh, readerTools } = useTrip();
   const { trip, role, activities } = data;
-  const places = useResource<Page<MapPlace>>('/v1/places');
+  const places = useCatalog<MapPlace>();
   const finance = useResource<z.infer<typeof expensesOverview>>(role !== 'VIEWER' ? `/v1/trips/${trip.id}/expenses/overview` : null);
   const own = useResource<PersonalTrip>(role === 'VIEWER' ? null : `/v1/trips/${trip.id}/private`);
   const suggestions = usePaged<Suggestion>(role === 'VIEWER' ? null : `/v1/trips/${trip.id}/suggestions`);

@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { collectCatalog } from './catalog';
 import { errorEnvelope } from '@tripmate/api-contract';
 import { useSession } from './session';
 
-const productionHosts = new Set(['heytripmate.me', 'www.heytripmate.me', 'tripmate-518b6.web.app', 'tripmate-518b6.firebaseapp.com']);
-const deployed = typeof window !== 'undefined' && productionHosts.has(window.location.hostname);
-const baseUrl = (import.meta.env.VITE_API_BASE_URL || (deployed ? 'https://api.heytripmate.me' : '')).replace(/\/$/, '');
+const baseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const deliberatelyEmpty = {
   'sign-in-required': 'Đăng nhập để tiếp tục.',
   'account-unavailable': 'Tài khoản chưa có quyền truy cập.',
@@ -49,6 +48,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     const headers = new Headers();
     if (options.body !== undefined) headers.set('Content-Type', 'application/json');
     if (actor) headers.set('Authorization', `Bearer ${await actor.getIdToken(refresh)}`);
+    if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
     return fetch(baseUrl + path, {
       headers, method: options.method, cache: 'no-store', signal,
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
@@ -63,7 +63,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     if (options.signal?.aborted) throw error;
     throw new TripMateError(503, 'authority-unavailable');
   }
-  if (actor && useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
+  if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
   if (!response.ok) {
     const body = errorEnvelope.safeParse(await response.json().catch(() => null));
     if (body.success) {
@@ -72,7 +72,9 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
     }
     throw new TripMateError(response.status, 'authority-unavailable');
   }
-  return (options.binary ? await response.blob() : await response.json()) as T;
+  const result = options.binary ? await response.blob() : await response.json();
+  if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
+  return result as T;
 }
 
 export function operationKey() {
@@ -90,7 +92,17 @@ export function endpoint(path: string, query: Record<string, string | number | u
 type Resource<T> = { key: string; data?: T; error?: Error };
 export type Page<T> = { items: T[]; nextCursor: string | null };
 
-export function useResource<T>(path: string | null) {
+async function fetchCatalog<T>(path: string, signal: AbortSignal) {
+  const generation = useSession.getState().generation;
+  const load = (cursor?: string) => api<Page<T>>(endpoint(path, { cursor }), { signal, generation });
+  return collectCatalog(await load(), load);
+}
+
+export function useCatalog<T>() {
+  return useResource<Page<T>>('/v1/places', fetchCatalog<T>);
+}
+
+export function useResource<T>(path: string | null, load?: (path: string, signal: AbortSignal) => Promise<T>) {
   const generation = useSession(state => state.generation);
   const [resource, setResource] = useState<Resource<T> | null>(null);
   const [revision, setRevision] = useState(0);
@@ -98,12 +110,12 @@ export function useResource<T>(path: string | null) {
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    api<T>(path, { signal: controller.signal }).then(
+    (load ? load(path, controller.signal) : api<T>(path, { signal: controller.signal })).then(
       data => { if (!controller.signal.aborted) setResource({ key, data }); },
       error => { if (!controller.signal.aborted) setResource({ key, error }); },
     );
     return () => controller.abort();
-  }, [key, path]);
+  }, [key, path, load]);
   const current = resource?.key === key ? resource : null;
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refresh };

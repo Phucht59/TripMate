@@ -40,7 +40,7 @@ export const privateTrip = z.object({ stopNotes: z.record(entityId, z.string()),
 export const suggestion = z.object({ id: entityId, placeId: entityId, title: z.string(), status: z.enum(['pending', 'accepted']) });
 export const memory = z.object({
   id: entityId, tripId: entityId, stopId: entityId, title: z.string(), placeId: entityId.nullable(),
-  visitedAt: z.number().int(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20),
+  timezone, visitedAt: z.number().int(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20),
 });
 export const memoryEdit = z.object({ note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
 export const guidePublish = z.object({

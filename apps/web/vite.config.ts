@@ -1,12 +1,28 @@
+import { readdir, readFile } from 'node:fs/promises';
+import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), {
+    name: 'tripmate-public-files',
+    apply: 'build',
+    async generateBundle() {
+      const base = new URL('./public/', import.meta.url);
+      const assets = await readdir(base, { recursive: true, withFileTypes: true });
+      for (const entry of assets) {
+        if (!entry.isFile()) continue;
+        const fileName = relative(fileURLToPath(base), join(entry.parentPath, entry.name)).split(sep).join('/');
+        if (!/^(?:assets\/(?:brand|catalog|fonts)\/|(?:data-deletion|privacy)\.(?:html|css|js)$)/.test(fileName)) continue;
+        this.emitFile({ type: 'asset', fileName, source: await readFile(new URL(fileName, base)) });
+      }
+    },
+  }],
   // Keep the SDK cache independent of route and shell changes.
   build: {
+    copyPublicDir: false,
     rolldownOptions: {
       output: {
         codeSplitting: {

@@ -7,7 +7,7 @@ import type { guideDetail, placeReview } from '@tripmate/api-contract/social';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { SaveButton } from '@/components/tripmate/SaveButton';
-import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { useCatalog, api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { PlacePicker, type CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -70,7 +70,7 @@ export function ExplorePage() {
   const draft = useWorkspace(state => state.explore);
   const set = useWorkspace(state => state.update);
   const restore = useRef(draft.scrollTop);
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const result = usePaged<CatalogPlace>(endpoint('/v1/places', { query: draft.query, destination: draft.destination }));
   const guides = usePaged<Guide>(endpoint('/v1/guides', { query: draft.query, destination: draft.destination }));
   const posts = usePaged<Post>(draft.filter === 'Bài viết' ? '/v1/community' : null);
@@ -293,7 +293,7 @@ export function GuidePage() {
   const { guideId } = useParams();
   const [params] = useSearchParams();
   const guide = useResource<Guide>(endpoint(`/v1/guides/${guideId}`, { version: params.get('version') ?? undefined }));
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const names = new Map(places.data?.items.map(item => [item.id, item.name]));
   const [copy, setCopy] = useState(false);
   const [withdraw, setWithdraw] = useState(false);
@@ -358,7 +358,7 @@ export function GuidePage() {
 }
 
 export function GuideEditorPage() {
-  const places = useResource<Page<CatalogPlace>>('/v1/places');
+  const places = useCatalog<CatalogPlace>();
   const [days, setDays] = useState([[] as string[]]);
   const [operationId] = useState(operationKey);
   const navigate = useNavigate();
