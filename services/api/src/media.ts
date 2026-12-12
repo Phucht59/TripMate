@@ -119,6 +119,31 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   return bytes;
 }
 
+// Only the server can decide that a slot is no longer referenced. A lost
+// storage response leaves a retryable tombstone rather than reusing a URL.
+export async function retireMedia(store: Firestore, mediaId: string, uid: string, postId?: string) {
+  const ref = store.doc(`beta2Media/${mediaId}`);
+  const needed = await store.runTransaction(async tx => {
+    const row = (await tx.get(ref)).data();
+    if (!row || row.uid !== uid || (postId && row.postId !== postId)) throw new ApiError(404, 'unavailable');
+    if (row.storyId || row.memoryId) throw new ApiError(409, 'media-slot-in-use');
+    if (row.postId) {
+      const post = (await tx.get(store.doc(`beta2Posts/${row.postId}`))).data();
+      if (!post || post.uid !== uid || !post.withdrawn) throw new ApiError(409, 'media-slot-in-use');
+    }
+    // If an outstanding signed PUT was used after withdrawal, one last
+    // removal after its expiry is still allowed. Later retries do no I/O.
+    const expires = Math.max(row.createdAt ?? 0, row.lastIntentAt ?? 0) + ticketTtl * 1000;
+    if (row.removedAt && (row.removedAt >= expires || Date.now() < expires)) return false;
+    if (!row.retiring) tx.update(ref, { retiring: true, retiredAt: Date.now() });
+    return true;
+  });
+  if (!needed) return;
+  const result = await provider().send(mediaId, 'DELETE');
+  if (!result.ok) throw new ApiError(503, 'media-unavailable');
+  await ref.update({ removedAt: Date.now() });
+}
+
 export function registerMedia({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
     method: 'delete', path: '/v1/media/{mediaId}', middleware: [member] as const, security: bearer,
@@ -126,22 +151,7 @@ export function registerMedia({ app, db, member }: ApiScope) {
     responses: responses(acknowledgement, 'Retire an unused upload or remove media from a withdrawn post'),
   }), async c => {
     const { mediaId } = c.req.valid('param');
-    const store = db();
-    const uid = c.get('actor').uid;
-    const ref = store.doc(`beta2Media/${mediaId}`);
-    await store.runTransaction(async tx => {
-      const row = (await tx.get(ref)).data();
-      if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
-      if (row.storyId || row.memoryId) throw new ApiError(409, 'media-slot-in-use');
-      if (row.postId) {
-        const post = (await tx.get(store.doc(`beta2Posts/${row.postId}`))).data();
-        if (!post || post.uid !== uid || !post.withdrawn) throw new ApiError(409, 'media-slot-in-use');
-      }
-      if (!row.retiring) tx.update(ref, { retiring: true, retiredAt: Date.now() });
-    });
-    const result = await provider().send(mediaId, 'DELETE');
-    if (!result.ok) throw new ApiError(503, 'media-unavailable');
-    await ref.update({ removedAt: Date.now() });
+    await retireMedia(db(), mediaId, c.get('actor').uid);
     return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({

@@ -439,8 +439,22 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await checked(await call(owner, `/v1/trips/${tripId}/members/${reader.uid}`, { role: null }, 'PUT'));
     expect((await checked(await call(reader, thread + '/messages'))).items[0].attachment).toEqual({ available: false });
     expect((await groupMessages(reader))[0].attachment).toEqual({ available: false });
+    const scopedId = key();
+    const board = '/v1/community?groupId=' + groupId;
+    const detail = '/v1/posts/' + scopedId;
+    await store.doc('beta2Threads/' + groupId).update({ hasPosts: true });
+    await store.doc('beta2Posts/' + scopedId).create({
+      groupId, uid: owner.uid, kind: 'status', visibility: 'private', body: 'Chỉ trong nhóm',
+      createdAt: Date.now(), mediaIds: [], placeIds: [], guideId: null, withdrawn: false,
+    });
+    expect((await checked(await call(outsider, board))).items[0]).toMatchObject({ id: scopedId, groupId });
+    await checked(await call(outsider, detail + '/comments', { operationId: key(), body: 'Đã rõ', placeIds: [] }));
+    expect((await checked(await call(reader, detail + '/comments'))).items).toHaveLength(1);
+    expect((await checked(await call(reader, '/v1/community'))).items.some((item: { id: string }) => item.id === scopedId)).toBe(false);
     await checked(await call(owner, `${group}/members/${outsiderHandle}`, { enabled: false }, 'PUT'));
     expect((await call(outsider, group + '/messages')).status).toBe(404);
+    for (const target of [board, detail, detail + '/comments']) expect((await call(outsider, target)).status).toBe(404);
+    expect((await call(outsider, detail + '/comments', { operationId: key(), body: 'Sau thu hồi', placeIds: [] })).status).toBe(404);
     const notice = (await checked(await call(reader, '/v1/notifications?mode=all'))).items.find((row: { id: string }) => row.id === invitation.id);
     expect(notice).toMatchObject({ label: 'Nội dung này hiện không khả dụng.', href: null });
     expect((await call(reader, link)).status).toBe(404);

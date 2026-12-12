@@ -15,6 +15,15 @@ export const tripPermissions = {
   contribute: (role: TripRole) => canContribute.has(role),
 };
 
+// Closed discussions are scoped to live group membership, independently of trip grants.
+export async function inDiscussion(db: Firestore, reader: Pick<Transaction, 'getAll'> | Pick<Firestore, 'getAll'>,
+  groupId: string, uid?: string) {
+  if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(groupId)) return false;
+  const [snapshot] = await reader.getAll(db.doc(`beta2Threads/${groupId}`));
+  const thread = snapshot.data();
+  return Boolean(thread?.tripId && thread.hasPosts === true && Array.isArray(thread.people) && thread.people.includes(uid));
+}
+
 export async function blocked(db: Firestore, reader: Pick<Transaction, 'getAll'> | Pick<Firestore, 'getAll'>, first: string, second: string) {
   if (first === second) return false;
   const both = await reader.getAll(

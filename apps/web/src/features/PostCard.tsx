@@ -58,7 +58,8 @@ export function GuideAttachment({ title, cover, facts, children, className = '' 
 
 function PostByline({ item, destination }: { item: Post; destination?: string }) {
   const { handle, displayName } = item.author;
-  const Audience = audienceIcons[item.visibility];
+  const Audience = item.groupId ? Users : audienceIcons[item.visibility];
+  const audience = item.groupId ? 'Nhóm kín' : audiences[item.visibility];
   return <>
     <Avatar handle={handle} name={displayName} />
     <div className="tm-post-identity">
@@ -66,7 +67,7 @@ function PostByline({ item, destination }: { item: Post; destination?: string })
       <div className="tm-post-meta">
         <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
         {destination && <span>· {destination}</span>}
-        <span role="img" title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><Audience size={13} /></span>
+        <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
       </div>
     </div>
   </>;
@@ -147,7 +148,7 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
   return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post" data-kind={item.kind}>
     <header className="tm-post-heading">
       <PostByline item={item} destination={places.find(place => item.placeIds.includes(place.id))?.destination} />
-      {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
+      {person.data && !person.data.groupId && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
       <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
         {!detail && <Link to={postUrl} state={navigation}>Mở bài viết</Link>}

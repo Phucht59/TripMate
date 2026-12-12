@@ -14,10 +14,13 @@ const params = z.object({ threadId: entityId });
 type MessageInput = z.infer<typeof messageInput>;
 type Attachment = z.infer<typeof attachment>;
 
-export async function resolveChat(store: Firestore, tx: Transaction, threadId: string, uid: string) {
+export async function resolveChat(store: Firestore, tx: Transaction, threadId: string, uid: string, delivery = false) {
   const row = (await tx.get(store.doc(`beta2Threads/${threadId}`))).data();
   if (!row || !row.people.includes(uid)) throw new ApiError(404, 'unavailable');
   const others = (row.people as string[]).filter(id => id !== uid);
+  // Message history validates each distinct sender. A notification only needs the pointer.
+  // Only writes fan out to recipients, so avoid re-reading every block and status on reads.
+  if (typeof row.tripId === 'string' && !delivery) return { kind: 'trip' as const, row, recipients: others, tripId: row.tripId };
   const allowed = await Promise.all(others.map(async id => {
     const member = (await tx.get(store.doc(`members/${id}`))).data();
     return member?.enabled === true && member.status !== 'disabling' && !await blocked(store, tx, uid, id);
@@ -55,7 +58,7 @@ async function threadView(store: Firestore, id: string, uid: string) {
   const members = await Promise.all([uid, ...chat.recipients].map(person => enabledAuthor(store, person, uid)));
   const canManage = chat.row.startedBy === uid;
   return chatThread.parse({ id, kind: chat.kind, title: trip?.available ? `Nhóm ${trip.title}` : 'Nhóm chuyến đi', members: members.filter(Boolean),
-    canManage, ...(trip?.available && { tripId: trip.id }), pending: false, canAccept: false });
+    canManage, ...(chat.row.hasPosts === true && { hasPosts: true }), ...(trip?.available && { tripId: trip.id }), pending: false, canAccept: false });
 }
 
 export async function startChat(store: Firestore, uid: string, other: string) {
@@ -104,7 +107,7 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
   if (input.attachment && !(await resolveAttachment(store, uid, input.attachment)).available) throw new ApiError(404, 'unavailable');
   const now = Date.now();
   return store.runTransaction(async tx => {
-    const { row, recipients } = await resolveChat(store, tx, threadId, uid);
+    const { row, recipients } = await resolveChat(store, tx, threadId, uid, true);
     const base = store.doc(`beta2Threads/${threadId}`);
     const signature = digest(input);
     const receipt = base.collection('receipts').doc(writeKey(uid, input.operationId));
@@ -164,7 +167,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const uid = c.get('actor').uid;
     if ('tripId' in input) return c.json({ id: await startTripChat(store, uid, input.tripId) }, 200);
     const target = (await store.doc(`beta2Profiles/${input.handle}`).get()).data();
-    if (!target) throw new ApiError(404, 'unavailable');
+    if (!target || target.groupId) throw new ApiError(404, 'unavailable');
     return c.json({ id: await startChat(store, uid, target.uid) }, 200);
   });
   app.openapi(createRoute({
@@ -182,7 +185,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
       if (!row?.tripId || row.startedBy !== uid) throw new ApiError(404, 'unavailable');
       const profile = await tx.get(store.doc(`beta2Profiles/${handle}`));
       const target = profile.data()?.uid;
-      if (!target || target === uid) throw new ApiError(404, 'unavailable');
+      if (!target || target === uid || (profile.data()?.groupId && profile.data()?.groupId !== threadId)) throw new ApiError(404, 'unavailable');
       const people = new Set<string>(row.people);
       if (enabled) {
         const member = (await tx.get(store.doc(`members/${target}`))).data();
@@ -246,12 +249,20 @@ export function registerInbox({ app, db, member }: ApiScope) {
       }));
     }
     const rows = chat.kind === 'trip' ? page.rows.filter(doc => doc.data().uid === uid || senders.has(doc.data().uid)) : page.rows;
+    // Never share a resolved link across requests, users, or permission changes.
+    const links = new Map<string, ReturnType<typeof resolveAttachment>>();
+    const resolveOnce = (value: Attachment) => {
+      const key = value.type + ':' + value.id;
+      const result = links.get(key) ?? resolveAttachment(store, uid, value);
+      links.set(key, result);
+      return result;
+    };
     const items = await Promise.all(rows.map(async doc => {
       const row = doc.data();
       return chatMessage.parse({
         ...row, id: doc.id, mine: row.uid === uid,
         sender: senders.get(row.uid),
-        attachment: row.attachment ? await resolveAttachment(store, uid, row.attachment) : null,
+        attachment: row.attachment ? await resolveOnce(row.attachment) : null,
       });
     }));
     return c.json({ items, nextCursor: page.nextCursor }, 200);

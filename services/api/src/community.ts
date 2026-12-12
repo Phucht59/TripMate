@@ -6,8 +6,8 @@ import { comment, commentBody, created, handle, pageOf, placeReview, placeReview
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked } from './trip-access.ts';
-import { mediaForPost, readAttachedMedia } from './media.ts';
+import { blocked, inDiscussion } from './trip-access.ts';
+import { mediaForPost, readAttachedMedia, retireMedia } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
 const browseSecurity = [...bearer, {}];
@@ -34,6 +34,10 @@ export async function enabledAuthor(store: Firestore, uid: string, visitor?: str
 
 export async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string) {
   if (!row || !await postVisible(store, store, row, visitor)) return null;
+  return projectPost(store, id, row, visitor);
+}
+
+async function projectPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData, visitor?: string) {
   const author = await enabledAuthor(store, row.uid, visitor);
   if (!author) return null;
   const trip = row.guideId ? await readGuideCard(store, row.guideId, visitor, undefined, row.guideVersion) : null;
@@ -42,6 +46,7 @@ export async function readPost(store: Firestore, id: string, row: FirebaseFirest
 
 async function postVisible(store: Firestore, reader: Transaction | Firestore, row: FirebaseFirestore.DocumentData, visitor?: string) {
   if (row.withdrawn === true) return false;
+  if (row.groupId !== undefined) return row.visibility === 'private' && inDiscussion(store, reader, row.groupId, visitor);
   if (row.visibility === 'public' || visitor === row.uid) return true;
   if (!visitor || !['followers', 'members'].includes(row.visibility)) return false;
   const [follow] = await reader.getAll(store.doc(`beta2Accounts/${visitor}/following/${row.uid}`));
@@ -155,25 +160,35 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/community', middleware: [browse] as const, security: browseSecurity,
-    request: { query: pageQuery.extend({ mode: z.enum(['for-you', 'following']).optional(), placeId: entityId.optional(), handle: handle.optional() }) },
+    request: { query: pageQuery.extend({ mode: z.enum(['for-you', 'following']).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional() }) },
     responses: responses(pageOf(post), 'Visible community posts'),
   }), async c => {
     const store = db();
     const uid = c.get('actor')?.uid;
-    const { mode, placeId, handle: profileHandle, cursor } = c.req.valid('query');
+    const { mode, placeId, handle: profileHandle, cursor, groupId } = c.req.valid('query');
     if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
     let query: Query = store.collection('beta2Posts');
+    if (groupId) {
+      if (placeId || profileHandle || mode || !await inDiscussion(store, store, groupId, uid)) throw new ApiError(404, 'unavailable');
+      query = query.where('groupId', '==', groupId);
+    }
     if (!uid) query = query.where('visibility', '==', 'public');
     if (placeId) query = query.where('placeIds', 'array-contains', placeId);
     if (profileHandle) {
       const target = (await store.doc(`beta2Profiles/${profileHandle}`).get()).data();
-      if (!target) return c.json({ items: [], nextCursor: null }, 200);
+      if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return c.json({ items: [], nextCursor: null }, 200);
       query = query.where('uid', '==', target.uid);
     }
     const page = await readPage(query, cursor);
     const posts = await Promise.all(page.rows.map(async doc => {
       const row = doc.data();
+      if (row.groupId && groupId !== row.groupId && !profileHandle) return null;
       if (uid && mode === 'following' && !((await store.doc(`beta2Accounts/${uid}/following/${row.uid}`).get()).exists)) return null;
+      // The board request already checked membership once. Only this query
+      // has a group equality constraint. Never reuse that grant on other routes.
+      if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn) {
+        return projectPost(store, doc.id, row, uid);
+      }
       return readPost(store, doc.id, row, uid);
     }));
     return c.json({ items: posts.filter(post => post !== null), nextCursor: page.nextCursor }, 200);
@@ -241,12 +256,16 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const uid = c.get('actor').uid;
     const store = db();
     const ref = store.doc(`beta2Posts/${c.req.valid('param').postId}`);
-    await store.runTransaction(async tx => {
+    const media = await store.runTransaction(async tx => {
       const row = (await tx.get(ref)).data();
       if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
       // Repeating after a lost receipt must not change the original withdrawal time.
       if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+      return Array.isArray(row.mediaIds) ? row.mediaIds as string[] : [];
     });
+    const results = await Promise.allSettled(media.map(id => retireMedia(store, id, uid, ref.id)));
+    const pending = results.filter(result => result.status === 'rejected').length;
+    if (pending) console.warn(JSON.stringify({ event: 'media-cleanup-pending', count: pending, requestId: c.get('requestId') }));
     return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({

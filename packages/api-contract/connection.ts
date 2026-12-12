@@ -26,7 +26,7 @@ export const chatMessage = z.object({
 const chatState = z.object({ id: entityId, pending: z.boolean(), canAccept: z.boolean() });
 export const chatThread = z.discriminatedUnion('kind', [
   chatState.extend({ kind: z.literal('direct'), participant: author }),
-  chatState.extend({ kind: z.literal('trip'), title: z.string(), members: z.array(author), canManage: z.boolean(), tripId: entityId.optional() }),
+  chatState.extend({ kind: z.literal('trip'), title: z.string(), members: z.array(author), canManage: z.boolean(), hasPosts: z.boolean().optional(), tripId: entityId.optional() }),
 ]);
 export const notification = z.object({
   id: entityId, type: z.enum(['invite', 'guide', 'message']), read: z.boolean(), createdAt: z.number().int(),

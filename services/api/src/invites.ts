@@ -80,7 +80,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
         return;
       }
       const target = (await tx.get(store.doc(`beta2Profiles/${input.handle}`))).data();
-      if (!target || target.uid === uid || await blocked(store, tx, uid, target.uid)) throw new ApiError(404, 'unavailable');
+      if (!target || target.groupId || target.uid === uid || await blocked(store, tx, uid, target.uid)) throw new ApiError(404, 'unavailable');
       const member = (await tx.get(store.doc(`members/${target.uid}`))).data();
       if (member?.enabled !== true || member.status === 'disabling') throw new ApiError(404, 'unavailable');
       const grant = (await tx.get(store.doc(`beta2Trips/${tripId}/grants/${target.uid}`))).data();

@@ -11,7 +11,7 @@ export const profile = z.object({
   displayName: z.string().trim().min(1).max(80),
   tastes: z.array(taste).max(5),
 });
-export const profileView = profile.extend({ following: z.boolean() });
+export const profileView = profile.extend({ following: z.boolean(), groupId: entityId.optional() });
 export const onboarding = profile.strict().refine(({ tastes }) => (
   (tastes.length === 0 || tastes.length >= 3) && new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose 3–5 distinct interests or skip.' });
@@ -53,7 +53,7 @@ export const guideCard = z.object({
   travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
 export const post = z.object({
-  id: entityId, author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),
+  id: entityId, groupId: entityId.optional(), author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),
   body: z.string(), createdAt: z.number().int(), visibility: postVisibility,
   placeIds: z.array(entityId), mediaIds: z.array(entityId),
   trip: guideCard.nullable(),

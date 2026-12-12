@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, pageQuery } from '@tripmate/api-contract';
 import { account, deletionState, exportGroups, handle, onboarding, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
-import { blocked } from './trip-access.ts';
+import { blocked, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readPage } from './community.ts';
 
@@ -67,7 +67,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const store = db();
     const row = (await store.doc(`beta2Profiles/${c.req.valid('param').handle}`).get()).data();
     const uid = c.get('actor')?.uid;
-    if (!row || (uid && await blocked(store, store, uid, row.uid))) throw new ApiError(404, 'unavailable');
+    if (!row || (row.groupId && !await inDiscussion(store, store, row.groupId, uid)) || (uid && await blocked(store, store, uid, row.uid))) throw new ApiError(404, 'unavailable');
     const owner = (await store.doc(`members/${row.uid}`).get()).data();
     if (owner?.enabled !== true || owner.status === 'disabling') throw new ApiError(404, 'unavailable');
     const following = Boolean(uid && (await store.doc(`beta2Accounts/${uid}/following/${row.uid}`).get()).exists);
@@ -85,7 +85,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       const store = db();
       await store.runTransaction(async tx => {
         const target = (await tx.get(store.doc(`beta2Profiles/${c.req.valid('param').handle}`))).data();
-        if (!target || target.uid === uid) throw new ApiError(404, 'unavailable');
+        if (!target || target.uid === uid || (target.groupId && !await inDiscussion(store, tx, target.groupId, uid))) throw new ApiError(404, 'unavailable');
         if (action === 'follow' && await blocked(store, tx, uid, target.uid)) throw new ApiError(404, 'unavailable');
         const relation = store.doc(`beta2Accounts/${uid}/${action === 'follow' ? 'following' : 'blocks'}/${target.uid}`);
         if (!enabled) tx.delete(relation);

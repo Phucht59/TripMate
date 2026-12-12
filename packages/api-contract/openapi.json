@@ -921,6 +921,10 @@
                     },
                     "following": {
                       "type": "boolean"
+                    },
+                    "groupId": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     }
                   },
                   "required": [
@@ -2147,6 +2151,15 @@
             "required": false,
             "name": "handle",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "groupId",
+            "in": "query"
           }
         ],
         "responses": {
@@ -2163,6 +2176,10 @@
                         "type": "object",
                         "properties": {
                           "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "groupId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
@@ -2518,6 +2535,10 @@
                   "type": "object",
                   "properties": {
                     "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "groupId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
@@ -8641,6 +8662,9 @@
                               "canManage": {
                                 "type": "boolean"
                               },
+                              "hasPosts": {
+                                "type": "boolean"
+                              },
                               "tripId": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -9022,6 +9046,9 @@
                           }
                         },
                         "canManage": {
+                          "type": "boolean"
+                        },
+                        "hasPosts": {
                           "type": "boolean"
                         },
                         "tripId": {

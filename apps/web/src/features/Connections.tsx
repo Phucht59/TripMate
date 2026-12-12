@@ -1,5 +1,5 @@
 import { muteKey } from '@/lib/muteKey';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -147,7 +147,7 @@ function ChatComposer({ threadId, trip, afterSend }: { threadId: string; trip: s
           disabled={write.pending} onClick={() => setPicker(type as Attachment['type'])}><Icon size={17} />{label}</button>)}
       </ActionMenu>
       </div>
-      <label><span className="sr-only">Tin nhắn</span><textarea rows={1} placeholder="Nhắn tin hoặc gắn địa điểm, lịch trình…" value={draft.text}
+      <label><span className="sr-only">Tin nhắn</span><textarea rows={1} placeholder="Nhắn tin…" value={draft.text}
         onChange={event => change({ text: event.target.value })} maxLength={4000} disabled={write.pending} /></label>
       <button className="tm-button tm-primary tm-attachment-trigger" aria-label={write.error ? 'Gửi lại' : 'Gửi'}
         disabled={write.pending || (!draft.text.trim() && !draft.attachment)}><Send size={18} /></button>
@@ -201,6 +201,17 @@ export function InboxPage() {
   const current = useResource<Thread>(threadId ? `/v1/inbox/${threadId}` : null);
   const self = useResource<z.infer<typeof account>>(current.data ? '/v1/account' : null);
   const messages = usePaged<ChatMessage>(current.data ? `/v1/inbox/${threadId}/messages` : null);
+  const log = useRef<HTMLDivElement>(null);
+  const anchor = useRef<{ height: number; top: number; thread?: string } | null>(null);
+  const newest = messages.items[0]?.id;
+  const oldest = messages.items.at(-1)?.id;
+  useLayoutEffect(() => {
+    const el = log.current;
+    if (!el || !newest) return;
+    const prior = anchor.current;
+    el.scrollTop = prior?.thread === threadId && prior ? prior.top + el.scrollHeight - prior.height : el.scrollHeight;
+    anchor.current = null;
+  }, [newest, oldest, threadId]);
   const messageNotices = useResource<Page<Notice>>('/v1/notifications?mode=unread');
   const unread = new Set(messageNotices.data?.items.flatMap(item => item.type === 'message' && item.href ? [item.href] : []));
   const create = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle: to } }));
@@ -268,15 +279,20 @@ export function InboxPage() {
           <div className="tm-actions tm-page-with-actions tm-inbox-conversation-heading">
             <div>
               <h2>{current.data.kind === 'trip' ? current.data.title : current.data.participant.displayName}</h2>
-              {current.data.kind === 'trip' && <p className="tm-muted">{current.data.members.length} thành viên</p>}
+              {current.data.kind === 'trip' && <p className="tm-muted">{current.data.members.length} thành viên
+                {current.data.hasPosts && <> · <Link style={{color:'var(--tm-accent-ink)'}} to={'/community?groupId=' + current.data.id}>Bài viết nhóm</Link></>}</p>}
             </div>
             <button className="tm-icon-button tm-inbox-info-toggle" type="button" aria-label={info ? 'Ẩn thông tin' : 'Mở thông tin'}
               aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
             <button className="tm-icon-button tm-inbox-info-popup" type="button" aria-label="Thông tin hội thoại"
               onClick={() => setMobileInfo(true)}><PanelRightOpen size={20} /></button>
           </div>
-          <div className="tm-chat-list" aria-label="Tin nhắn" data-scroll-region>
-            <More cursor={messages.cursor} pending={messages.more.pending} onMore={() => void messages.more.run(undefined)} />
+          <div ref={log} className="tm-chat-list" aria-label="Tin nhắn" data-scroll-region>
+            <More cursor={messages.cursor} pending={messages.more.pending} onMore={() => {
+              const el = log.current;
+              if (el) anchor.current = { height: el.scrollHeight, top: el.scrollTop, thread: threadId };
+              void messages.more.run(undefined);
+            }} />
             {[...messages.items].reverse().map((message, i, ordered) => {
               const previous = ordered[i - 1];
               const grouped = previous && message.mine === previous.mine &&
@@ -292,7 +308,7 @@ export function InboxPage() {
               if (await accept.run(undefined)) { setBox('main'); current.refresh(); threads.refresh(); }
             }}>Chấp nhận</button>
           </div> : current.data.pending && messages.items.length ? <p className="tm-muted">Đang chờ người nhận chấp nhận.</p>
-            : <ChatComposer key={threadId} threadId={threadId!} trip={trip || (current.data.kind === 'trip' ? current.data.tripId ?? '' : '')}
+            : <ChatComposer key={threadId} threadId={threadId!} trip={trip}
               afterSend={messages.refresh} />}
         </>}
       </section>
@@ -378,6 +394,7 @@ function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'tr
   ));
   return <>
     <h3>Thành viên chat</h3>
+    {thread.hasPosts && <Link className="tm-inline-action" to={'/community?groupId=' + thread.id}>Bài viết nhóm</Link>}
     {thread.members.map((person, index) => <div className="tm-actions" key={person.handle}>
       <Link to={`/u/${person.handle}`} className="tm-inbox-member"><Avatar handle={person.handle} name={person.displayName} />
         <span><strong>{person.displayName}</strong><small>@{person.handle}</small></span>

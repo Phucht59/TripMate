@@ -15,7 +15,7 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { PostCard, type Post } from './PostCard';
 import { MemoryAlbum } from './TripMemories';
 
-type Profile = z.infer<typeof profile> & { following?: boolean };
+type Profile = z.infer<typeof profile> & { following?: boolean; groupId?: string };
 type Account = z.infer<typeof account>;
 type Guide = z.infer<typeof guideDetail>;
 type SavedItem = z.infer<typeof savedItem>;
@@ -180,10 +180,10 @@ export function ProfilePage() {
   const [editing, setEditing] = useState(false);
   const [selected, setSelected] = useState('Bài viết');
   const following = other.data?.following ?? false;
-  const tabs = ['Bài viết', 'Living Guides', 'Kỷ niệm', 'Bản đồ dấu chân', ...(isSelf ? ['Riêng tư', 'Đã lưu'] : [])];
+  const tabs = other.data?.groupId ? ['Bài viết'] : ['Bài viết', 'Living Guides', 'Kỷ niệm', 'Bản đồ dấu chân', ...(isSelf ? ['Riêng tư', 'Đã lưu'] : [])];
   const tab = tabs.includes(selected) ? selected : tabs[0];
   const posts = usePaged<Post>(current ? endpoint('/v1/community', { handle: current.handle }) : null);
-  const guides = usePaged<Guide>(current ? endpoint('/v1/guides', { handle: current.handle }) : null);
+  const guides = usePaged<Guide>(current && !other.data?.groupId ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useCatalog<CatalogPlace>();
   const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
   const [blockTarget, setBlockTarget] = useState('');
@@ -206,7 +206,8 @@ export function ProfilePage() {
             </div>
             {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
           </div>
-          {user && !isSelf && <div className="tm-actions">
+          {other.data?.groupId && <Link className="tm-button" to={'/inbox/' + other.data.groupId}>Mở nhóm kín</Link>}
+          {user && !isSelf && !other.data?.groupId && <div className="tm-actions">
             <Link className="tm-button" to={endpoint('/inbox', { to: current.handle })}>Nhắn tin</Link>
             <button className="tm-button tm-primary" type="button" disabled={follow.pending} onClick={async () => {
               if (await follow.run(undefined)) other.refresh();

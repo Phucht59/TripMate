@@ -166,12 +166,13 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
 
 export function CommunityPage() {
   const [params, setParams] = useSearchParams();
+  const groupId = params.get('groupId');
   const mode = params.get('feed') === 'following' ? 'following' : 'for-you';
   const user = useSession(state => state.user);
   const places = useCatalog<CatalogPlace>();
   const guides = useResource<Page<Guide>>('/v1/guides');
   const account = useResource<z.infer<typeof accountSchema>>(user ? '/v1/account' : null);
-  const feed = usePaged<Post>(endpoint('/v1/community', { mode }));
+  const feed = usePaged<Post>(endpoint('/v1/community', groupId ? { groupId } : { mode }));
   const update = useWorkspace(state => state.update);
   const composer = useWorkspace(state => state.composer);
   const navigate = useNavigate();
@@ -193,6 +194,16 @@ export function CommunityPage() {
     }
   }, [guideId, params]);
 
+  if (groupId) return <section className="tm-screen">
+    <div className="tm-feed tm-stack" style={{ maxWidth: '44rem', marginInline: 'auto' }}>
+      <Link className="tm-inline-action" to={'/inbox/' + encodeURIComponent(groupId)}>← Hội thoại</Link>
+      <h1>Bài viết nhóm</h1>
+      <Message loading={feed.loading} error={feed.error ?? feed.more.error} retry={feed.refresh} />
+      {feed.data && !feed.items.length && <Empty>Nhóm chưa có bài viết.</Empty>}
+      {feed.items.map(item => <PostCard key={item.id} item={item} places={places.data?.items ?? []} />)}
+      <More cursor={feed.cursor} pending={feed.more.pending} onMore={() => void feed.more.run(undefined)} />
+    </div>
+  </section>;
   return <section className="tm-screen">
     <header className="tm-page-header tm-community-header">
       <h1>Cộng đồng</h1>
@@ -320,7 +331,7 @@ export function PostDetailPage() {
             </button>)}
           </ActionMenu>
           <div className="tm-comment-field"><label><span className="sr-only">Bình luận</span><textarea required maxLength={1500} rows={1}
-            placeholder="Viết bình luận hoặc gắn địa điểm…" value={body} onChange={event => setBody(event.target.value)} /></label>
+            placeholder="Bình luận…" value={body} onChange={event => setBody(event.target.value)} /></label>
           <button className="tm-button tm-primary tm-attachment-trigger" aria-label="Gửi bình luận" disabled={send.pending || !body.trim()}><Send size={20} /></button></div>
           {placeIds.length > 0 && <div className="tm-actions tm-comment-chips">
             {places.data?.items.filter(place => placeIds.includes(place.id)).map(place => <button className="tm-chip" type="button" key={place.id}
