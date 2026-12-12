@@ -76,7 +76,7 @@ function GuideAttachment({ title, cover, facts, children, className = '' }: {
   return <aside className={`tm-trip-card tm-post-guide ${className}`} aria-label="Living Guide đính kèm" data-component="guide-attachment">
     {cover && <img src={cover} alt="" loading="lazy" />}
     <div className="tm-post-guide-copy">
-      {className && <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> Living Guide</span>}
+      {(className || facts) && <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> Living Guide</span>}
       <h3>{title}</h3>{facts}{children}
     </div>
   </aside>;
@@ -99,14 +99,14 @@ function PostByline({ item, destination }: { item: Post; destination?: string })
 }
 
 function PostActions({ item, detail }: { item: Post; detail: boolean }) {
-  const [shared, setShared] = useState(false);
+  const [shareResult, setShareResult] = useState<'copied' | 'failed'>();
   const location = useLocation();
   const postUrl = `/posts/${item.id}`;
   const navigation = { from: location.pathname + location.search, background: location };
   return (
     <footer className="tm-actions tm-post-actions" aria-label="Tương tác bài viết">
       {!detail && <Link className="tm-icon-button tm-post-action-icon" to={postUrl} aria-label="Thảo luận" title="Thảo luận" state={navigation}>
-        <MessageCircle size={20} />
+        <MessageCircle size={20} /><span>Thảo luận</span>
       </Link>}
       {detail && <button type="button" className="tm-icon-button tm-post-action-icon" aria-label="Viết bình luận"
         onClick={event => event.currentTarget.closest('.tm-detail-discussion')?.querySelector<HTMLElement>('.tm-discussion-compose textarea, a[href="/auth"]')?.focus()}>
@@ -115,9 +115,17 @@ function PostActions({ item, detail }: { item: Post; detail: boolean }) {
       <SaveButton kind="post" id={item.id} compact />
       {item.visibility === 'public' && <button className="tm-icon-button tm-post-action-icon" type="button" aria-label="Chia sẻ bài viết" title="Chia sẻ bài viết" onClick={async () => {
         const url = new URL('/posts/' + item.id, window.location.origin).href;
-        if (await navigator.clipboard.writeText(url).then(() => true, () => false)) setShared(true);
+        try {
+          await navigator.clipboard.writeText(url);
+          setShareResult('copied');
+        } catch {
+          setShareResult('failed');
+        }
       }}><Share2 size={19} /></button>}
-      {shared && <span className="tm-muted" role="status">Đã sao chép liên kết</span>}
+      {shareResult === 'failed' && <label className="tm-copy-link">Sao chép liên kết thủ công
+        <input readOnly value={new URL(postUrl, window.location.origin).href} onFocus={event => event.currentTarget.select()} />
+      </label>}
+      {shareResult === 'copied' && <span className="tm-muted" role="status">Đã sao chép liên kết</span>}
     </footer>
   );
 }
@@ -162,9 +170,9 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
     useWorkspace.setState(state => ({ withdrawnPosts: [...state.withdrawnPosts, item.id] }));
     if (detail) navigate(location.state?.from ?? '/community', { replace: true });
   }
-  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post">
+  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post" data-kind={item.kind}>
     <header className="tm-post-heading">
-      <PostByline item={item} destination={detail ? places.find(place => item.placeIds.includes(place.id))?.destination : undefined} />
+      <PostByline item={item} destination={places.find(place => item.placeIds.includes(place.id))?.destination} />
       {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
         onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
       <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
@@ -182,9 +190,10 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
     <Message error={follow.error} />
     <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
     {!expanded && item.body.length > 250 && <button className="tm-text-button" type="button" onClick={() => setExpanded(true)}>Xem thêm</button>}
-    {!hideMedia && item.mediaIds.length > 0 && <div className="tm-media-grid">
+    {!hideMedia && item.mediaIds.length > 0 && <Link className="tm-media-grid tm-photo-story"
+      to={postUrl} state={navigation} aria-label={`Xem ảnh và thảo luận của @${item.author.handle}`}>
       {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/posts/${item.id}/media/${id}`} alt="Ảnh chuyến đi" />)}
-    </div>}
+    </Link>}
     {item.trip && <GuideAttachment title={item.trip.title} cover={item.trip.cover} facts={<GuideItinerary trip={item.trip} />}>
         <div className="tm-actions">
           <Link className="tm-button" to={`/guides/${item.trip.id}?version=${item.trip.version}`}>Xem lịch trình</Link>
@@ -259,7 +268,7 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
   }
   return <Modal title="Tạo bài viết mới" busy={write.pending} close={requestClose} className="tm-dialog-composer" sheet footer={!confirmClose && <>
     <button type="button" className="tm-button" disabled={write.pending} onClick={close}>Lưu nháp</button>
-    <button className="tm-button tm-primary" type="submit" form={composeForm} disabled={write.pending || !draft.body.trim() ||
+    <button className="tm-button tm-primary" aria-busy={write.pending} type="submit" form={composeForm} disabled={write.pending || !draft.body.trim() ||
       (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId)}>
       {write.pending ? 'Đang đăng…' : 'Đăng bài'}
     </button>
@@ -465,7 +474,7 @@ export function PostDetailPage() {
         </article>)}
         <More cursor={replies.cursor} pending={replies.more.pending} onMore={() => void replies.more.run(undefined)} />
         </div>
-        {user ? <form className="tm-form tm-discussion-compose" onSubmit={submit}>
+        {user ? <form aria-busy={send.pending} className="tm-form tm-discussion-compose" onSubmit={submit}>
           <ActionMenu label="Gắn địa điểm vào bình luận" trigger={<MapPin size={19} />} className="tm-discussion-picker">
             {places.data?.items.map(place => <button type="button" key={place.id} aria-pressed={placeIds.includes(place.id)}
               disabled={placeIds.length >= 4 && !placeIds.includes(place.id)}

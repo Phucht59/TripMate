@@ -21,7 +21,7 @@ type SavedItem = z.infer<typeof savedItem>;
 type SavedCollection = z.infer<typeof savedCollection>;
 const savedLabels = { place: 'Địa điểm', guide: 'Living Guide', post: 'Bài viết' };
 const savedRoutes = { place: '/places', guide: '/guides', post: '/posts' };
-const libraryPhoto = '/assets/catalog/hoi-an-evening.webp';
+
 
 function SavedPreview({ row, places, selecting, checked, change }: {
   row: Extract<SavedItem, { available: true }>; places: CatalogPlace[]; selecting: boolean; checked: boolean; change: (value: boolean) => void;
@@ -29,10 +29,11 @@ function SavedPreview({ row, places, selecting, checked, change }: {
   const guide = useResource<Guide>(row.kind === 'guide' ? '/v1/guides/' + row.id : null);
   const post = useResource<Post>(row.kind === 'post' ? '/v1/posts/' + row.id : null);
   const place = places.find(item => item.id === (row.kind === 'place' ? row.id : post.data?.placeIds[0]));
-  const cover = guide.data?.cover ?? post.data?.trip?.cover ?? place?.photo ?? libraryPhoto;
+  const cover = guide.data?.cover ?? post.data?.trip?.cover ?? place?.photo;
   const source = guide.data ? 'Guide V' + guide.data.version + ' · @' + guide.data.author.handle
     : post.data ? 'Từ bài @' + post.data.author.handle : place?.destination ?? savedLabels[row.kind];
-  const preview = <><img src={cover} alt="" /><div data-photo-caption>
+  const preview = <>{cover ? <img src={cover} alt="" /> : <Bookmark aria-hidden="true" />}
+    <div data-photo-caption={cover ? true : undefined}>
     <strong>{row.title}</strong><small>{savedLabels[row.kind]} · {source}</small>
   </div></>;
   if (selecting && row.kind === 'place') return <label className="tm-saved-image-card tm-saved-check">
@@ -93,13 +94,14 @@ export function SavedPage() {
             {collectionId ? 'Tất cả bộ sưu tập' : 'Chưa phân loại'}
           </Link></div>
         <nav aria-label="Bộ sưu tập" className="tm-place-grid tm-saved-grid">
-          {collections.items.map((group, index) => {
+          {collections.items.map(group => {
             const member = entries.items.find(row => row.collectionId === group.id && row.kind === 'place' && row.available);
-            const photo = (member && byId.get(member.id)?.photo) ?? photos[index % Math.max(1, photos.length)]?.photo ?? libraryPhoto;
+            const photo = member && byId.get(member.id)?.photo;
             const size = entries.items.filter(row => row.collectionId === group.id).length;
             return <Link className="tm-saved-collection-card" aria-current={collectionId === group.id ? 'page' : undefined}
               key={group.id} to={'/saved/' + group.id}>
-              <img src={photo} alt="" /><div data-photo-caption><strong>{group.title}</strong>
+              {photo ? <img src={photo} alt="" /> : <Bookmark aria-hidden="true" />}
+              <div data-photo-caption={photo ? true : undefined}><strong>{group.title}</strong>
                 {(!collectionId || collectionId === group.id) && <small>{size}{entries.cursor ? '+' : ''} mục</small>}</div>
             </Link>;
           })}
@@ -108,7 +110,10 @@ export function SavedPage() {
       </section>
       <h2>Mục đã lưu</h2>
       <Message loading={entries.loading || places.loading} error={entries.error ?? places.error ?? change.error} retry={entries.refresh} />
-      {entries.data && !entries.items.length && <Empty>Chưa có nội dung đã lưu. <Link to="/explore">Khám phá</Link></Empty>}
+      {entries.data && !entries.items.length && <Empty>{collectionId ? 'Bộ sưu tập này chưa có nội dung.' : 'Bạn chưa lưu địa điểm, cẩm nang hay bài viết nào.'}{' '}
+        <Link className="tm-inline-action" to={collectionId ? '/saved' : '/explore'}>
+          {collectionId ? 'Xem tất cả mục đã lưu' : 'Khám phá địa điểm'}
+        </Link></Empty>}
       {entries.data && entries.items.length > 0 && displayed.length === 0 && <Empty>Không có mục phù hợp.</Empty>}
       <div className="tm-place-grid tm-saved-grid">
         {displayed.map(row => <article className="tm-library-item" key={row.kind + '/' + row.id}>

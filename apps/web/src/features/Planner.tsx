@@ -68,6 +68,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
   const update = useWorkspace(state => state.update);
   const [conflict, setConflict] = useState(false);
   const [personal, setPersonal] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(!draft.date && !draft.dayIndex);
   const [removing, setRemoving] = useState(false);
   const panel = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
@@ -148,7 +149,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
         <span className="sr-only">Giờ</span>
         <input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} />
       </label>
-      <details className="tm-plan-schedule" open={Boolean(!draft.date && !draft.dayIndex)}>
+      <details className="tm-plan-schedule" open={scheduleOpen} onToggle={event => setScheduleOpen(event.currentTarget.open)}>
         <summary><CalendarDays size={21} aria-hidden="true" /><span className="sr-only">Ngày và địa điểm</span><small>{draft.date ? dayLabel(draft.date) : (draft.dayIndex ? 'Ngày ' + draft.dayIndex : 'Chọn ngày và địa điểm')}{cover && ` · ${cover.name}`}</small></summary>
         <div className="tm-form">
           <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
@@ -163,10 +164,6 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
           <button className="tm-text-button tm-remove-stop tm-danger-action" type="button" disabled={apply.pending} onClick={() => setRemoving(true)}>
             <Trash2 size={16} aria-hidden="true" /> Xóa hoạt động
           </button>}
-        {removing && <ConfirmRemoval title="Xóa hoạt động?" pending={apply.pending} error={apply.error}
-          cancel={() => setRemoving(false)} confirm={() => void submit('remove-stop')}>
-          Hoạt động “{draft.title}” sẽ bị xóa khỏi lịch trình chung. Nếu giữ lại, bạn có thể tiếp tục sửa bản nháp.
-        </ConfirmRemoval>}
       </details>
       <div className="tm-plan-notes">
         <div className="tm-segments tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
@@ -185,14 +182,20 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
       {apply.error instanceof TripMateError && apply.error.status === 503 ? 'Kiểm tra & thử lại' : 'Áp dụng'}
     </button>
   </div>;
-  return desktop ? <aside className="tm-card tm-planner-inspector" ref={panel}>
+  return <>
+    {desktop ? <aside className="tm-card tm-planner-inspector" ref={panel}>
     <header className="tm-actions tm-page-with-actions"><h3>Chi tiết hoạt động</h3>
       <button className="tm-icon-button" type="button" aria-label="Đóng chi tiết" disabled={apply.pending} onClick={close}><X size={18} /></button>
     </header>
     <div className="tm-plan-form-area" data-scroll-region>{editor}</div>
     <footer>{footer}</footer>
   </aside> : <Modal title="Chi tiết hoạt động" close={() => { if (!apply.pending) close(); }} sheet
-    className="tm-plan-inspector-sheet" footer={footer}>{editor}</Modal>;
+    className="tm-plan-inspector-sheet" footer={footer}>{editor}</Modal>}
+      {removing && <ConfirmRemoval key={desktop ? "center" : "sheet"} sheet title="Xóa hoạt động?" pending={apply.pending} error={apply.error}
+          cancel={() => setRemoving(false)} confirm={() => void submit('remove-stop')}>
+          Hoạt động “{draft.title}” sẽ bị xóa khỏi lịch trình chung. Nếu giữ lại, bạn có thể tiếp tục sửa bản nháp.
+      </ConfirmRemoval>}
+  </>;
 }
 
 export function PlannerPage() {

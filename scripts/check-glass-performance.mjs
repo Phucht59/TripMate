@@ -98,6 +98,25 @@ for(const mode of process.argv.slice(3).length?process.argv.slice(3):['desktop',
  const end=await record();
  assert.equal(resting.stats.drawArrays?.count,end.stats.drawArrays?.count);
  if(mode==='css'||mode==='reduce')assert.equal(end.contexts,0);
+ if(mode!=='desktop'){
+  await page.locator('.tm-mobile-bottom a[href="/saved"]').click();
+  await page.getByRole('button',{name:'Chọn nhiều',exact:true}).click();
+  await page.locator('.tm-saved-check').first().click();
+  await page.locator('.tm-selection-bar').waitFor();
+  if(mode==='glass')await page.locator('.tm-selection-bar[data-glass-ready]').waitFor({timeout:45000});
+  await page.waitForTimeout(1300);
+  const selected=await record();
+  await page.waitForTimeout(1200);
+  const stable=await record();
+  assert.equal(stable.stats.drawArrays?.count,selected.stats.drawArrays?.count);
+  assert(!stable.lost && stable.contexts<=1);
+  if(mode==='glass'){
+   assert.equal(stable.contexts,1);
+   assert(stable.stats.drawArrays.count>end.stats.drawArrays.count);
+  }
+  if(mode==='css'||mode==='reduce')assert.equal(stable.contexts,0);
+  await writeFile(dir+'/'+mode+'-saved.json',JSON.stringify({selected,stable},null,2));
+ }
  const idleDraws=(idle.stats.drawArrays?.count||0)-(start.stats.drawArrays?.count||0);
  console.log(mode,JSON.stringify({scenes,idleDraws,contexts:end.contexts,lost:end.lost,errors}));
  await writeFile(dir+'/'+mode+'.json',JSON.stringify({mode,start,idle,idleDraws,scenes,feed,resting,end,errors},null,2));

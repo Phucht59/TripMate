@@ -73,11 +73,11 @@ export function Modal({ title, emblem, children, close, footer, className = '', 
   </dialog>;
 }
 
-export function ConfirmRemoval({ title, children, pending, error, cancel, confirm, label = 'Xác nhận xóa', keep = 'Giữ lại', progress = 'Đang xóa…' }: {
-  title: string; children: ReactNode; pending: boolean; error?: Error; cancel: () => void;
+export function ConfirmRemoval({ sheet = false, title, children, pending, error, cancel, confirm, label = 'Xác nhận xóa', keep = 'Giữ lại', progress = 'Đang xóa…' }: {
+  sheet?: boolean; title: string; children: ReactNode; pending: boolean; error?: Error; cancel: () => void;
   confirm: () => void; label?: string; keep?: string; progress?: string;
 }) {
-  return <Modal title={title} alert busy={pending} close={cancel} className="tm-confirm-removal" footer={<>
+  return <Modal title={title} sheet={sheet} alert busy={pending} close={cancel} className="tm-confirm-removal" footer={<>
     <button type="button" data-cancel className="tm-button" disabled={pending} onClick={cancel}>{keep}</button>
     <button type="button" className="tm-button tm-destructive" disabled={pending} onClick={confirm}>
       {pending ? progress : label}

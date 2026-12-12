@@ -36,7 +36,7 @@ export function GuideTile({ guide, featured = false }: { guide: Guide; featured?
   const [copy, setCopy] = useState(false);
   const user = useSession(state => state.user);
   if (featured && guide.cover) return <article className="tm-guide-card tm-card tm-guide-featured">
-    <img src={guide.cover} alt="" />
+    <img src={guide.cover} alt="" fetchPriority="high" />
     <div data-photo-caption>
       <p className="tm-photo-eyebrow">Living Guide nổi bật{guide.travelMonth && ' · Đi tháng ' + guide.travelMonth.slice(5) + '/' + guide.travelMonth.slice(0, 4)}</p>
       <h3>{guide.title}</h3>
@@ -183,7 +183,7 @@ export function PlacePage() {
       {place.data && <>
         <div className="tm-place-intro">
           <figure className="tm-place-hero">
-            <img src={place.data.photo} alt={place.data.name} />
+            <img src={place.data.photo} alt={place.data.name} fetchPriority="high" />
             <figcaption><a href={place.data.photoCredit.url}>{place.data.photoCredit.author} · {place.data.photoCredit.license}</a></figcaption>
           </figure>
           <div className="tm-stack">

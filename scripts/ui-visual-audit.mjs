@@ -21,7 +21,9 @@ const variants = [
 if (fullMatrix) variants.push(...[
   [1920, 1080], [1366, 768], [1280, 720], [1024, 768], [820, 1180],
   [768, 1024], [430, 932], [375, 812], [360, 800], [320, 740],
-].map(([width, height]) => ({ name: 'dark-' + width, width, height, theme: 'dark' })));
+].flatMap(([width, height]) => ['dark','light'].map(theme => ({
+  name: theme + '-' + width, width, height, theme,
+}))));
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const evidence = [];
 
@@ -105,8 +107,14 @@ async function inspect(page, name, variant) {
     for (const selector of imageCards[name] ?? []) {
       const cards = elements(selector);
       assert(cards.length > 0, 'Missing photo cards matching ' + selector);
+      assert(cards.some(card => card.querySelector('img')), 'No catalog photo in '+selector);
       for (const card of cards) {
         const images = [...card.querySelectorAll('img')];
+        if (!images.length && card.matches('.tm-saved-collection-card,.tm-saved-image-card')) {
+          assert(card.querySelector('svg[aria-hidden=true]') && card.querySelector('strong')?.textContent.trim() &&
+            !card.querySelector('[data-photo-caption]'), 'Missing accessible text cover in ' + identify(card));
+          continue;
+        }
         assert(images.some(img => img.complete && img.naturalWidth > 0), 'Photo failed in ' + identify(card));
         assert(card.querySelector('[data-photo-caption]'), 'Missing photo scrim in ' + identify(card));
         const media = images[0];

@@ -72,7 +72,7 @@ for(const key of ['B','C','E','F','T','S','N','L']){
     const times=[]
     for(let i=0;i<61;i++)times.push(await new Promise(requestAnimationFrame))
     const ms=times.slice(1).map((v,i)=>v-times[i]).sort((a,b)=>a-b)
-    return {frames:ms.length,median:ms[29].toFixed(1),p95:ms[56].toFixed(1),above33:ms.filter(n=>n>33.4).length}
+    return {frames:ms.length,median:ms[29].toFixed(1),p95:ms[56].toFixed(1),max:ms.at(-1).toFixed(1),above33:ms.filter(n=>n>33.4).length}
   })
   console.log(JSON.stringify({key,mode,...state,...timing}))
   if(['T','S','N','L'].includes(key))await page.screenshot({path:dir+'full-'+key+'-'+mode+'.png'})

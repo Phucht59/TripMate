@@ -28,7 +28,7 @@ try {
  assert(!await post.locator('details').first().evaluate(e=>e.open));
  for(const width of [1440,320,390]){
   await resize(width);
-  const trigger=page.locator((width>800?'.tm-sidebar':'.tm-mobile-utility')+' a[href="/create"]');
+  const trigger=page.locator((width>800?'.tm-sidebar':'.tm-mobile-utility')+' button[aria-label="Tạo"]');
   await trigger.click();
   const menu=page.locator(width>800?'.tm-create-popover':'.tm-create-options');
   await menu.waitFor();
@@ -40,7 +40,7 @@ try {
  }
  for(const [i,selector] of [[1,'form'],[2,'form'],[0,'.tm-dialog-composer']]){
   await page.goto('/community');
-  await page.locator('.tm-mobile-utility a[href="/create"]').click();
+  await page.locator('.tm-mobile-utility button[aria-label="Tạo"]').click();
   await page.locator('.tm-create-options a').nth(i).click();
   await page.locator(selector).first().waitFor();
   console.log('Create',i,new URL(page.url()).pathname);
@@ -125,7 +125,19 @@ try {
  await page.locator('.tm-plan-schedule summary').click();
  await button('Xóa hoạt động').click();
  await dialog.waitFor();
+ const centered=await dialog.boundingBox();
+ assert(Math.abs(centered.x+centered.width/2-720)<2);
+ assert(Math.abs(centered.y+centered.height/2-450)<2);
+ assert(await dialog.locator('[data-cancel]').evaluate(e=>e===document.activeElement));
  await shot('planner-delete');
+ await resize(390);
+ await page.locator('.tm-plan-inspector-sheet[open]').waitFor();
+ await dialog.locator('[data-cancel]').evaluate(e=>{if(e!==document.activeElement)throw Error('Focus hidden by inspector')});
+ const bottom=await dialog.boundingBox();
+ assert(Math.abs(bottom.y+bottom.height-844)<2);
+ await shot('planner-mobile');
+ await resize(1440);
+ await page.locator('.tm-planner-inspector').waitFor();
  await button('Giữ lại').click();
  assert.equal(await title.inputValue(),draft);
  await button('Xóa hoạt động').click();

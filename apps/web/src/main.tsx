@@ -6,6 +6,7 @@ import './styles.css';
 import './design-system.css';
 import './surfaces.css';
 import './interaction.css';
+import './travel.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');

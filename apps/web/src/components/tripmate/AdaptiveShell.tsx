@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Bell, Ellipsis, MessageCircle, NotebookPen, PanelLeftClose, PanelLeftOpen, Route, SquarePen, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import type { z } from 'zod';
@@ -26,11 +26,18 @@ export const navigation = [
 type Entry = typeof navigation[number];
 
 function NavItem({ item, tooltip, onClick, expanded }: {
-  item: Entry; tooltip?: boolean; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void; expanded?: boolean;
+  item: Entry; tooltip?: boolean; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; expanded?: boolean;
 }) {
   const location = useLocation();
+  if (item.href === '/create' && onClick) return (
+    <button type="button" className="tm-nav-link" aria-label={item.label} aria-expanded={expanded} onClick={onClick}>
+      <BrandIcon name="compose" selected={!!expanded} />
+      <span className="tm-nav-label">{item.label}</span>
+      {tooltip && !expanded && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{item.label}</span>}
+    </button>
+  );
   return (
-    <NavLink className="tm-nav-link" to={item.href} aria-label={item.label} aria-expanded={expanded} onClick={onClick}
+    <NavLink className="tm-nav-link" to={item.href} aria-label={item.label}
       state={item.href === '/notifications' && location.pathname !== '/notifications'
         ? { from: location.pathname + location.search, background: location } : undefined}>
       {({ isActive }) => <>
@@ -67,18 +74,20 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const compact = Boolean(overlay) || (autoCompact ? expandedOnRoute !== pathname : userCompact);
   const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
   const toggle = () => autoCompact ? setExpandedOnRoute(compact ? pathname : '') : setUserCompact(!userCompact);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!createOpen) return;
     const region = createRegion.current;
-    const trigger = region?.querySelector('a');
+    const trigger = region?.querySelector('button');
     const panel = region?.querySelector<HTMLElement>('.tm-create-popover');
     function align() {
       if (!panel || !trigger || !trigger.offsetWidth) return setCreateAt(null);
       const anchor = trigger.getBoundingClientRect();
-      const top = Math.max(10, Math.min(anchor.top - 8, innerHeight - panel.offsetHeight - 10));
+      const above = anchor.width >= 180 && anchor.top >= panel.offsetHeight + 18;
+      const y = above ? anchor.top - panel.offsetHeight - 6 : anchor.top + (anchor.height - panel.offsetHeight) / 2;
+      const top = Math.max(10, Math.min(y, innerHeight - panel.offsetHeight - 10));
       panel.style.top = top + 'px';
-      panel.style.left = Math.min(innerWidth - panel.offsetWidth - 10, anchor.right + 12) + 'px';
-      panel.style.transformOrigin = 'left ' + (anchor.top + anchor.height / 2 - top) + 'px';
+      panel.style.left = Math.max(10, Math.min(innerWidth - panel.offsetWidth - 10, above ? anchor.left : anchor.right + 6)) + 'px';
+      panel.style.transformOrigin = above ? 'left bottom' : 'left ' + (anchor.top + anchor.height / 2 - top) + 'px';
     }
     align();
     panel?.querySelector('a')?.focus({ preventScroll: true });
@@ -88,9 +97,17 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       if (!createRegion.current?.contains(event.target as Node)) setCreateAt(null);
     };
     const escape = (event: KeyboardEvent) => {
+      if (panel && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+        event.preventDefault();
+        const links = Array.from(panel.querySelectorAll('a'));
+        const index = links.findIndex(link => link === document.activeElement);
+        const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 :
+          (index + (event.key === 'ArrowUp' ? -1 : 1) + links.length) % links.length;
+        links[next]?.focus();
+      }
       if (event.key === 'Escape') {
         setCreateAt(null);
-        createRegion.current?.querySelector('a')?.focus();
+        trigger?.focus({ preventScroll: true });
       }
     };
     document.addEventListener('pointerdown', dismiss);
