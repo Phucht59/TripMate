@@ -91,6 +91,7 @@ function applyOriginPolicy(request, response, allowedOrigins) {
   return true;
 }
 
+let localTestSecret;
 function resolveSecret(explicitSecret, emulatorMode) {
   let raw = '';
   try {
@@ -103,7 +104,7 @@ function resolveSecret(explicitSecret, emulatorMode) {
   }
   const configured = raw.trim();
   if (configured.length >= 32) return configured;
-  if (emulatorMode) return 'tripmate-local-emulator-otp-secret-do-not-use-in-production';
+  if (emulatorMode && !process.env.VERCEL && !process.env.TRIPMATE_ENV) return localTestSecret ??= randomBytes(32).toString('hex');
   throw new AuthOtpHttpError(503, 'otp-service-unconfigured');
 }
 

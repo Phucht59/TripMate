@@ -38,7 +38,6 @@ function AuthFrame({ title, children, verification }: { title: string; children:
 function authFailure(error: unknown) {
   if (error instanceof TripMateError) return error;
   const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
-  if (code === 'auth/email-already-in-use') return new Error('Email này đã được sử dụng.');
   if (code === 'auth/invalid-credential') return new Error('Email hoặc mật khẩu chưa đúng.');
   return new Error('Chưa thể đăng nhập. Vui lòng kiểm tra và thử lại.');
 }

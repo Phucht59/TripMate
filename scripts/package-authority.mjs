@@ -26,7 +26,7 @@ try {
     banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'});
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
-assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password/.test(bundled));
+assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password|local-emulator-otp-secret/.test(bundled));
 await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},dependencies});
 await save('vercel.json',{framework:null, buildCommand:'', installCommand:'npm ci --omit=dev --no-audit --no-fund',
   rewrites:[{source:'/(.*)',destination:'/api'}]});

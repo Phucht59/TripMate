@@ -149,6 +149,15 @@ export function createAuthority({
   app.onError((error, c) => {
     if (error instanceof ApiError) return problem(c, error.status, error.code, error.details);
     if ('status' in error && error.status === 400) return problem(c, 400, 'invalid-json');
+    if (process.env.TRIPMATE_ENV) {
+      const value = 'code' in error ? String(error.code) : '';
+      const reason = ['PERMISSION_DENIED', 'UNAUTHENTICATED', 'ENOENT', 'Cannot find module', 'metadata',
+        'Could not load the default credentials', 'requires an index', 'invalid_grant', 'quota', 'provider',
+        'access token', 'not a function', 'credential', 'serialize', 'Could not resolve', 'undefined']
+        .find(category => error.message.includes(category)) ?? 'unknown';
+      console.error(JSON.stringify({event: 'authority-error', requestId: c.get('requestId'), reason,
+        code: /^(?:[0-9]{1,3}|ENOENT|ECONNRESET|ETIMEDOUT|ERR_MODULE_NOT_FOUND)$/.test(value) ? value : 'unknown'}));
+    }
     return problem(c, 503, 'authority-unavailable');
   });
 

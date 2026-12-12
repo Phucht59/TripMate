@@ -38,6 +38,6 @@ export function federatedAdmin(projectId, number) {
       return { access_token: token, expires_in: Math.floor((expires - Date.now()) / 1000) };
     },
   };
-  const db = new Firestore({ projectId, auth: new GoogleAuth({ projectId, authClient: client }) });
+  const db = new Firestore({ projectId, preferRest: true, auth: new GoogleAuth({ projectId, authClient: client }) });
   return { credential, db };
 }
