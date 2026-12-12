@@ -195,7 +195,7 @@ export function ProfilePage() {
             <p className="tm-muted">@{current.handle}</p>
             <div className="tm-profile-counts">
               {posts.data && <span><strong>{posts.items.length}{posts.cursor ? '+' : ''}</strong> bài viết</span>}
-              {guides.data && <span><strong>{guides.items.length}{guides.cursor ? '+' : ''}</strong> Living Guides</span>}
+              {guides.data && <span><strong>{guides.items.length}{guides.cursor ? '+' : ''}</strong> Living Guide{guides.items.length === 1 && !guides.cursor ? '' : 's'}</span>}
             </div>
             {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
           </div>

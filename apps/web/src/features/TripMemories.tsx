@@ -53,7 +53,7 @@ function TripAlbum({ title, date, cover, count, photos, partial, open, guidePath
     {cover && <img src={cover} alt="" loading="lazy" />}
     <div className="tm-trip-album-caption">
       <button type="button" className="tm-album-open" onClick={open} aria-label={'Mở album ' + title}>
-        <strong>{title} · Th{date.toLocaleDateString('vi', { month: '2-digit', year: 'numeric' })}</strong>
+        <strong>{title} · <time>Th{String(date.getMonth() + 1).padStart(2, '0')}/{date.getFullYear()}</time></strong>
       </button>
       <small>{count}{suffix} điểm đã ghé · {photos}{suffix} ảnh · <span className="tm-album-private">
         <LockKeyhole size={13} aria-hidden="true" /> Riêng tư</span></small>

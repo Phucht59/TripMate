@@ -277,6 +277,8 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-profile-avatar img { border-radius: 50%; }
 .tm-travel-name { gap: 1.35rem; }
 .tm-album-open { text-align: start; }
+.tm-album-open time { white-space: nowrap; }
+.tm-album-open:focus-visible { outline: none; }
 .tm-album-open::after { position: absolute; content: ''; inset: 0; }
 .tm-album-open:focus-visible::after { outline: 3px solid var(--tm-accent); outline-offset: -4px; border-radius: var(--tm-radius-lg); }
 .tm-trip-album-actions a { position: relative; backdrop-filter: blur(14px); }
@@ -653,6 +655,7 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
   .tm-today-dock p, .tm-today-timeline { font-size: .875rem; }
   .tm-today-dock { gap: .125rem; }
   .tm-feed .tm-post-guide .tm-button { min-height: var(--tm-control-height); }
+  .tm-profile-identity .tm-travel-name { gap: .5rem; }
   .tm-profile-heading { align-items: start; gap: var(--tm-space-md); }
   .tm-profile-identity { flex-basis: 9rem; }
   .tm-profile-identity h2 { font-size: clamp(1.25rem, 5vw, 1.625rem); }
