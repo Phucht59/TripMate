@@ -6,7 +6,7 @@ import { useViewportSpace } from '@/lib/useViewportSpace';
 import { LiquidGlassSurface } from './LiquidGlassSurface';
 
 export function Message({ error, loading, retry }: { error?: Error; loading?: boolean; retry?: () => void }) {
-  if (loading) return <p role="status" className="tm-muted">Đang tải…</p>;
+  if (loading) return <p role="status" className="tm-muted tm-loading">Đang tải…</p>;
   if (!error) return null;
   return <div role="alert" className="tm-message">
     <p>{error.message}</p>
@@ -28,6 +28,22 @@ export function Modal({ title, children, close, footer, className = '', preset =
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useViewportSpace(ref);
+  const leaving = useRef(false);
+  function dismiss() {
+    const dialog = ref.current;
+    if (!dialog || matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
+    if (leaving.current) return;
+    leaving.current = true;
+    const offset = drawer ? '-12px 0' : sheet && matchMedia('(width < 768px)').matches ? '0 24px' : '0 6px';
+    const animation = dialog.animate([{ opacity: 1 }, { opacity: 0, translate: offset }], {
+      duration: 130, easing: 'ease-in',
+    });
+    const finish = () => {
+      leaving.current = false;
+      if (dialog.open && dialog === ref.current) close();
+    };
+    animation.onfinish = animation.oncancel = finish;
+  }
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -39,11 +55,11 @@ export function Modal({ title, children, close, footer, className = '', preset =
     };
   }, []);
   return <dialog ref={ref} className={`tm-dialog ${wide ? 'tm-dialog-wide' : ''} ${sheet ? 'tm-dialog-sheet' : ''} ${drawer ? 'tm-dialog-drawer' : ''} ${className}`} aria-labelledby={id}
-    onCancel={event => { event.preventDefault(); close(); }}>
+    onCancel={event => { event.preventDefault(); dismiss(); }}>
     <LiquidGlassSurface preset={preset}>
       <header className="tm-dialog-header">
         <h2 id={id}>{title}</h2>
-        <button type="button" aria-label="Đóng" className="tm-icon-button" onClick={close}><X size={20} /></button>
+        <button type="button" aria-label="Đóng" className="tm-icon-button" onClick={dismiss}><X size={20} /></button>
       </header>
       <div className="tm-dialog-body">{children}</div>
       {footer && <footer className="tm-dialog-footer">{footer}</footer>}

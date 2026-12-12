@@ -434,7 +434,7 @@ export function NotificationsPage() {
         <button type="button" aria-pressed={mode === 'all'} onClick={() => setMode('all')}>Tất cả</button>
       </LiquidGlassSurface>
     </div>
-    <div className="tm-actions" role="group" aria-label="Nhóm thông báo">
+    <div className="tm-actions tm-notice-filters" role="group" aria-label="Nhóm thông báo">
       {([['all', 'Tất cả'], ['trip', 'Chuyến đi'], ['invite', 'Lời mời'], ['guide', 'Cộng đồng'], ['message', 'Tin nhắn']] as const).map(([value, label]) =>
         <button key={value} className="tm-chip" type="button" aria-pressed={filter === value} onClick={() => setFilter(value)}>{label}</button>)}
     </div>

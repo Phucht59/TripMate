@@ -95,7 +95,7 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
       if (result) { afterSave(); close(); }
     }}>
       <ExpenseAmount amount={amount} currency={currency} onChange={setAmount} />
-      <fieldset><legend>Hạng mục</legend><div className="tm-expense-categories">
+      <fieldset><legend className="sr-only">Hạng mục</legend><div className="tm-expense-categories">
         {expenseCategories.map((item, index) => {
           const Icon = categoryIcons[index];
           return <button type="button" className="tm-chip" aria-pressed={category === item}
@@ -109,8 +109,6 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
           <label>Tiền tệ gốc<input name="currency" value={currency} onChange={event => setCurrency(event.target.value)} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
           <label>Ghi chú<input name="note" maxLength={200} defaultValue={existing?.note ?? ''} /></label>
-          <label className="tm-check"><input type="checkbox" checked={visibility === 'private'} disabled={Boolean(existing)}
-            onChange={event => setVisibility(event.target.checked ? 'private' : 'shared')} /> Chỉ mình tôi</label>
           {group && visibility === 'shared' && <>
             {summary.data?.canManage && <label>Người trả<select name="payer" value={payer} onChange={event => setPayer(event.target.value)}>
               <option value="">Tôi</option>{summary.data.members.map(member => <option value={member.uid} key={member.uid}>{member.name}</option>)}
@@ -125,6 +123,8 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
           </>}
         </div>
       </details>
+      <label className="tm-check tm-expense-private"><input type="checkbox" checked={visibility === 'private'} disabled={Boolean(existing)}
+            onChange={event => setVisibility(event.target.checked ? 'private' : 'shared')} /> Chỉ mình tôi</label>
       <Message error={action.error} />
       {action.error instanceof TripMateError && action.error.status === 409 && action.error.currentRevision && (
         <button type="button" className="tm-button" onClick={() => {

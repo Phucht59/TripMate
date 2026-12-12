@@ -95,7 +95,7 @@ function OTPDigits({ code, setCode, pending = false, invalid = false }: {
     <legend>Mã xác minh</legend>
     <div>{Array.from({ length: 6 }, (_, index) => <input key={index} aria-label={`Chữ số ${index + 1}`}
       ref={element => { refs.current[index] = element; }}
-      inputMode="numeric" value={code[index] ?? ''} autoComplete={index === 0 ? 'one-time-code' : 'off'} aria-invalid={invalid || undefined}
+      data-filled={Boolean(code[index])} inputMode="numeric" value={code[index] ?? ''} autoComplete={index === 0 ? 'one-time-code' : 'off'} aria-invalid={invalid || undefined}
       onFocus={event => event.currentTarget.select()} onChange={event => apply(index, event.currentTarget.value)}
       onPaste={event => { event.preventDefault(); apply(index, event.clipboardData.getData('text')); }}
       onKeyDown={event => {
