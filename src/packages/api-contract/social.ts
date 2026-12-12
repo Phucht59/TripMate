@@ -16,6 +16,9 @@ export const onboarding = profile.strict().refine(({ tastes }) => (
   (tastes.length === 0 || tastes.length >= 3) && new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose 3–5 distinct interests or skip.' });
 export const account = z.object({ profile: profile.nullable(), email: z.string().nullable() });
+export const searchText = (text: string) => text.toLocaleLowerCase('vi').normalize('NFD')
+  .replace(/\p{M}/gu, '').replace(/đ/g, 'd').trim().replace(/\s+/g, ' ');
+
 export const placeReviewInput = z.object({ stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
 export const reportInput = z.object({
   operationId, type: z.enum(['post', 'profile', 'guide']), targetId: entityId,
@@ -84,6 +87,11 @@ export const guideDay = z.object({
   label: z.string().trim().min(1).max(80),
   placeIds: z.array(entityId).min(1).max(12),
 }).strict();
+// A trip owner can publish only the reviewed fields below. No dates, member IDs or notes.
+export const publishedDay = guideDay.extend({
+  placeIds: z.array(entityId).max(250),
+  stops: z.array(z.object({ title: z.string().min(1).max(120), placeId: entityId.nullable(), time: z.iso.time({ precision: -1 }).nullable() }).strict()).max(250).optional(),
+});
 export const guideDescription = z.object({
   title: z.string().trim().min(1).max(120),
   destination: z.string().trim().min(1).max(100),
@@ -94,7 +102,8 @@ export const guideDescription = z.object({
   travelMonth: travelMonth.optional(),
 });
 export const guideInput = guideDescription.extend({ operationId, guideId: entityId.optional() }).strict();
-export const guideDetail = guideDescription.extend({
+export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(365) });
+export const guideDetail = publishedGuide.extend({
   id: entityId, version: z.number().int().positive(), author, cover: z.string().nullable(),
   criteria: z.array(z.object({ name: z.string(), met: z.boolean() })).length(4),
   tier: z.enum(['personal', 'explore']),

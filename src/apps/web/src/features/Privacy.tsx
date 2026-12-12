@@ -24,7 +24,8 @@ function download(data: unknown) {
 export function PrivacyPage() {
   const user = useSession(state => state.user);
   const ready = user !== null;
-  const { hash, key } = useLocation();
+  const { hash, key, search } = useLocation();
+  const post = new URLSearchParams(search).get('post') ?? '';
   useEffect(() => {
     if (hash === '#reports') document.getElementById('reports')?.scrollIntoView();
   }, [ready, hash, key]);
@@ -122,7 +123,7 @@ export function PrivacyPage() {
         }}>
           <label>Loại nội dung<select name="type"><option value="post">Bài viết</option>
             <option value="profile">Hồ sơ</option><option value="guide">Living Guide</option></select></label>
-          <label>Mã nội dung<input name="targetId" maxLength={128} required /></label>
+          <label>Mã nội dung<input name="targetId" key={post} defaultValue={post} maxLength={128} required /></label>
           <label>Lý do<textarea name="reason" minLength={10} maxLength={1000} required rows={3} /></label>
           <Message error={report.error} />
           {reported && <p role="status">Đã gửi báo cáo.</p>}

@@ -163,14 +163,14 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
   const [monthOverride, setTravelMonth] = useState<string | null>(null);
   const [operationId, setOperationId] = useState(operationKey);
   const [description, setDescription] = useState({ summary: '', tips: '', visibility: 'members' });
-  const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview` : null);
+  const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview?schedule=1` : null);
   const travelMonth = monthOverride ?? preview.data?.travelMonth ?? '';
   const places = useCatalog<CatalogPlace>();
   const names = new Map(places.data?.items.map(place => [place.id, place.name]));
   const group = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { tripId: data.trip.id } }));
   const publish = useMutation(async (form: FormData) => api<{ id: string }>(`/v1/trips/${data.trip.id}/share/guide`, {
     method: 'POST', body: {
-      operationId, baseRevision: preview.data?.revision, summary: form.get('summary'), tips: form.get('tips'), visibility: form.get('visibility'),
+      operationId, includeSchedule: true, baseRevision: preview.data?.revision, summary: form.get('summary'), tips: form.get('tips'), visibility: form.get('visibility'),
       travelMonth: travelMonth || undefined,
     },
   }));
@@ -213,19 +213,21 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
               <div><h4>{preview.data.title}</h4><p className="tm-muted">{preview.data.destination}</p>
                 <GuideFacts travelMonth={travelMonth || undefined} costRange={preview.data.costRange} /></div>
             </div>
-            {preview.data.itinerary.map(day => <p key={day.label}><strong>{day.label}</strong> · {day.placeIds.map(id => names.get(id) ?? id).join(' · ')}</p>)}
+            {preview.data.itinerary.map(day => <p key={day.label}><strong>{day.label}</strong> · {day.stops ? day.stops.map(stop => [stop.time, stop.title].filter(Boolean).join(' ')).join(' · ') || 'Ngày tự do' : day.placeIds.map(id => names.get(id) ?? id).join(' · ')}</p>)}
             {!preview.data.itinerary.length && <Empty>Hãy xếp ít nhất một địa điểm vào lịch trình.</Empty>}
           </section>
           <section className="tm-card tm-stack tm-publish-allowlist">
             <h4>Thông tin sẽ xuất bản</h4>
             <p className="tm-muted">{description.visibility === 'public' ? 'Ai cũng có thể xem khi tính năng duyệt công khai được bật.' : 'Thành viên đã đăng nhập có thể xem.'}</p>
-            <p><Check size={15} /> Lịch trình theo ngày và các địa điểm trong catalog</p>
+            <p><Check size={15} /> {preview.data.itinerary.length} ngày · {preview.data.itinerary.reduce((n,d) => n + (d.stops?.length ?? d.placeIds.length), 0)} hoạt động, gồm tên và giờ</p>
+            {!!preview.data.unscheduled && <p>{preview.data.unscheduled} ý tưởng chưa xếp lịch sẽ không được chia sẻ.</p>}
+            <p className="tm-muted">Kiểm tra tên hoạt động để tránh chia sẻ số điện thoại hoặc mã đặt chỗ.</p>
             {travelMonth && <p><Check size={15} /> Tháng trải nghiệm đã chọn</p>}
             {preview.data.costRange && <p><Check size={15} /> Khoảng chi phí tham khảo ẩn danh</p>}
             <h4>Dữ liệu được giữ riêng tư</h4>
             <p><LockKeyhole size={15} /> Ghi chú riêng</p>
             <p><LockKeyhole size={15} /> Sổ chi phí chi tiết và bảng nợ nhóm</p>
-            <p><LockKeyhole size={15} /> Liên hệ cá nhân và mã đặt chỗ</p>
+            <p><LockKeyhole size={15} /> Ngày đi cụ thể và ghi chú chung</p>
           </section>
         </div>
         <label>Tháng trải nghiệm (tùy chọn)<input type="month" value={travelMonth} min="1000-01" max="9999-12"

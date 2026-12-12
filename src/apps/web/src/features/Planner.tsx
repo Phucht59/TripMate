@@ -61,7 +61,7 @@ function ConflictVersion({ title, fields, version }: { title: string; fields: Co
   </section>;
 }
 
-function Inspector({ data, places, finished }: { data: TripResult; places: MapPlace[]; finished: () => void }) {
+function Inspector({ data, places, finished }: { data: TripResult; places: MapPlace[]; finished: (day: string | null) => void }) {
   const desktop = useSyncExternalStore(subscribeInspector, () => matchMedia(inspectorQuery).matches, () => false);
   const editorForm = useId();
   const draft = useWorkspace(state => state.inspector)!;
@@ -106,7 +106,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
   });
   const close = () => update('inspector', null);
   async function submit(action: 'save-stop' | 'remove-stop') {
-    if (await apply.run(action)) { close(); finished(); }
+    if (await apply.run(action)) { close(); finished(action === 'remove-stop' ? null : draft.date || (draft.dayIndex ? 'Ngày ' + draft.dayIndex : '')); }
   }
   if (conflict) {
     const placeName = (id: string | null | undefined) => id ? places.find(place => place.id === id)?.name ?? id : '';
@@ -129,7 +129,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
         <p className="tm-muted tm-conflict-intro">Giữ bản nháp để tiếp tục sửa. Dùng bản mới làm mốc để áp dụng lại khi bạn bấm Áp dụng.</p>
         <Message error={remote.error} loading={remote.loading} retry={remote.refresh} />
         <div className="tm-conflict-columns">
-          {remote.data && <ConflictVersion title={`Máy chủ · #${remote.data.trip.revision}`} fields={newer ? fields : []} version="server" />}
+          {remote.data && <ConflictVersion title={`Bản hiện tại · #${remote.data.trip.revision}`} fields={newer ? fields : []} version="server" />}
           <ConflictVersion title={`Bản nháp · #${draft.baseRevision}`} fields={fields} version="draft" />
         </div>
         {draft.privateNote && <p className="tm-muted">Ghi chú chỉ mình tôi được giữ trong bản nháp.</p>}
@@ -140,6 +140,8 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
   const titleField = (
       <label className="tm-stop-field"><Pencil size={21} aria-hidden="true" /><span className="sr-only">Tên hoạt động</span><input placeholder="Tên hoạt động" title={draft.title} value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
   );
+  const clash = draft.time && data.activities.find(stop => stop.id !== draft.activityId && stop.time === draft.time &&
+    (draft.date ? stop.date === draft.date : !!draft.dayIndex && stop.dayIndex === Number(draft.dayIndex)));
   const editor =
     <form className="tm-form" id={editorForm} onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
       {cover ? <figure className="tm-plan-cover"><img src={cover.photo} alt="" />
@@ -149,6 +151,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
         <span className="sr-only">Giờ</span>
         <input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} />
       </label>
+      {clash && <p role="status" className="tm-overlap">Trùng giờ với “{clash.title}”. Bạn vẫn có thể lưu.</p>}
       <details className="tm-plan-schedule" open={scheduleOpen} onToggle={event => setScheduleOpen(event.currentTarget.open)}>
         <summary><CalendarDays size={21} aria-hidden="true" /><span className="sr-only">Ngày và địa điểm</span><small>{draft.date ? dayLabel(draft.date) : (draft.dayIndex ? 'Ngày ' + draft.dayIndex : 'Chọn ngày và địa điểm')}{cover && ` · ${cover.name}`}</small></summary>
         <div className="tm-form">
@@ -223,6 +226,14 @@ export function PlannerPage() {
     const day = stop.date ?? (stop.dayIndex ? `Ngày ${stop.dayIndex}` : '');
     if (day) plan.set(day, [...(plan.get(day) ?? []), stop]);
   }
+  if (trip.startDate && trip.endDate) {
+    const start = Date.parse(trip.startDate);
+    const span = Math.min(365, 1 + (Date.parse(trip.endDate) - start) / 86400000);
+    for (let i = 0; i < span; i++) {
+      const date = new Date(start + i * 86400000).toISOString().slice(0, 10);
+      if (!plan.has(date)) plan.set(date, []);
+    }
+  }
   const days = [...plan].sort(([a], [b]) => a.localeCompare(b, 'vi', { numeric: true }));
   const focused = dayFocus && plan.has(dayFocus) ? dayFocus : days[0]?.[0];
   const inspectorOpen = inspector?.tripId === trip.id && canEdit;
@@ -241,10 +252,10 @@ export function PlannerPage() {
   const write = async (value: TripMutation) => {
     if (await send.run(value)) { setOperationId(operationKey()); refresh(); }
   };
-  const edit = (stop?: Stop) => {
+  const edit = (stop?: Stop, day?: string) => {
     update('inspector', {
       tripId: trip.id, activityId: stop?.id ?? crypto.randomUUID(), operationId: operationKey(), baseRevision: trip.revision,
-      title: stop?.title ?? '', time: stop?.time ?? '', date: stop?.date ?? '', dayIndex: stop?.dayIndex?.toString() ?? '',
+      title: stop?.title ?? '', time: stop?.time ?? '', date: stop?.date ?? (day && trip.startDate ? day : ''), dayIndex: stop?.dayIndex?.toString() ?? (day?.startsWith('Ngày ') ? day.slice(5) : ''),
       placeId: stop?.placeId ?? '', privateNote: stop ? own.data?.stopNotes[stop.id] ?? '' : '', sharedNote: stop?.sharedNote ?? '',
     });
   };
@@ -290,7 +301,7 @@ export function PlannerPage() {
           <Message error={copy.error ?? places.error} />
           <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
           {map && marker && <>
-            <label>Điểm trên bản đồ <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
+            <label>Điểm trên bản đồ ({pins.length}) <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
               {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
             </select></label>
             <iframe className="tm-map" title={`Bản đồ ${marker.name}`} referrerPolicy="no-referrer" loading="lazy" src={mapEmbed(marker.coordinates)} />
@@ -303,14 +314,14 @@ export function PlannerPage() {
   return <div className="tm-stack">
     {trip.source && <p className="tm-muted">Từ Living Guide <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} · V{trip.source.version}</p>}
     <div className="tm-actions tm-plan-toolbar">
-      {trip.startDate && <span className="tm-inline-meta"><CalendarDays size={17} />{dayLabel(trip.startDate)}
-        {trip.endDate && ' – ' + dayLabel(trip.endDate)}</span>}
+      {trip.startDate && <span className="tm-inline-meta"><CalendarDays size={17} />{dayLabel(trip.startDate).split(', ').pop()}
+        {trip.endDate && ' – ' + dayLabel(trip.endDate).split(', ').pop()}</span>}
       {finance.data?.budget && <span className="tm-inline-meta"><Wallet size={16} />
         Dự kiến {money(finance.data.budget.amount, finance.data.budget.currency)}</span>}
-      {Object.entries(finance.data?.actual ?? {}).map(([currency, amount]) =>
+      {Object.entries(finance.data?.sharedActual ?? finance.data?.actual ?? {}).map(([currency, amount]) =>
         <span className="tm-inline-meta" key={currency}>Thực chi {money(amount, currency, true)}</span>)}
-      <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
-      {!pins.length && <span className="tm-muted">Chưa có tọa độ để hiển thị.</span>}
+      {pins.length ? <button type="button" className="tm-button" aria-pressed={map} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button> :
+        <span className="tm-muted">Chưa có điểm trên bản đồ</span>}
       {(canEdit || role === 'OWNER') && <ActionMenu label="Quản lý chuyến đi" trigger={<Ellipsis size={20} />}>
         {canEdit && <button type="button" onClick={() => setShowDates(true)}>Sửa ngày đi</button>}
         {role === 'OWNER' && <>
@@ -324,14 +335,14 @@ export function PlannerPage() {
     </div>
     <Message error={send.error ?? own.error ?? copy.error} retry={refresh} />
     {map && marker && <div className="tm-card tm-stack">
-      <label>Điểm trên bản đồ <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
+      <label>Điểm trên bản đồ ({pins.length}) <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
         {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
       </select></label>
       <iframe className="tm-map" title={`Bản đồ ${marker.name}`} referrerPolicy="no-referrer" loading="lazy"
         src={mapEmbed(marker.coordinates)} />
     </div>}
     <div className="tm-planner-columns" data-inspector={Boolean(inspectorOpen)}><section className="tm-stack tm-plan-days">
-      {days.length > 0 && <nav className="tm-plan-day-list" aria-label="Ngày trong chuyến đi">
+      {days.length > 0 && <nav data-many={days.length > 4} className="tm-plan-day-list" aria-label="Ngày trong chuyến đi">
         {days.map(([day, stops], index) => <button key={day} type="button" aria-current={focused === day ? 'date' : undefined}
           onClick={() => setDayFocus(day)}>
             {day.startsWith('Ngày') ? day : 'Ngày ' + (index + 1)}
@@ -344,7 +355,7 @@ export function PlannerPage() {
       </button>
       <div id={ideasId} className="tm-stack tm-plan-ideas" data-open={ideasOpen}>
       <div className="tm-actions tm-page-with-actions"><h2>Ý tưởng chưa xếp lịch ({idea.length})</h2>
-        {canEdit && <button type="button" className="tm-icon-button" title="Thêm hoạt động" aria-label="Thêm hoạt động" onClick={() => edit()}><Plus size={23} /></button>}
+        {canEdit && <button type="button" className="tm-icon-button" title="Thêm ý tưởng" aria-label="Thêm ý tưởng" onClick={() => edit()}><Plus size={23} /></button>}
       </div>
       {idea.map(stop => <StopRow key={stop.id} stop={stop} idea photo={stop.placeId ? photos.get(stop.placeId)?.photo : undefined}
         metadata={stop.placeId ? [photos.get(stop.placeId)?.category, photos.get(stop.placeId)?.destination].filter(Boolean).join(' · ') : undefined}
@@ -372,9 +383,12 @@ export function PlannerPage() {
       </div>
     </section>
     <section className="tm-stack tm-plan-timeline">
-      <h2>{focused && !focused.startsWith('Ngày') && `Ngày ${days.findIndex(([day]) => day === focused) + 1} — `}{focused ? dayLabel(focused) : 'Lịch trình'}</h2>
-      {!plan.size && <Empty>Chưa có hoạt động được xếp lịch.</Empty>}
+      <h2>{focused && !focused.startsWith('Ngày') && `Ngày ${days.findIndex(([day]) => day === focused) + 1} — `}{focused ? dayLabel(focused) : 'Lịch trình'}{days.length > 4 && <small className="tm-day-count">{days.findIndex(([d]) => d === focused)+1}/{days.length}</small>}</h2>
+      {canEdit && <button type="button" className="tm-button tm-add-day-stop" onClick={() => edit(undefined, focused)}><Plus size={17}/>Thêm hoạt động</button>}
+      {!plan.get(focused)?.length && <Empty>{idea.length ? 'Chọn một ý tưởng để xếp vào lịch.' : 'Chưa có hoạt động được xếp lịch.'}</Empty>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack" key={day}>
+        {[...new Set(stops.filter((x,i) => x.time && stops.slice(0,i).some(y => y.time === x.time)).map(x => x.time))].map(time =>
+          <p className="tm-overlap" key={time} role="status">{time} · Có hoạt động trùng giờ</p>)}
         {periods.map(label => {
           const items = stops.filter(stop => period(stop.time) === label).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
           return items.length > 0 && <div className="tm-stack" key={label}><h4 className="tm-muted">{label}</h4>
@@ -384,7 +398,11 @@ export function PlannerPage() {
         })}
       </section>)}
     </section>
-    {inspectorOpen && <Inspector key={inspector?.activityId} data={data} places={places.data?.items ?? []} finished={refresh} />}
+    {inspectorOpen && <Inspector key={inspector?.activityId} data={data} places={places.data?.items ?? []} finished={day => {
+      if (day === '') setIdeasOpen(true);
+      else if (day) setDayFocus(day);
+      refresh();
+    }} />}
     </div>
     {showDates && <Modal title="Ngày chuyến đi" close={() => setShowDates(false)}>
       <form className="tm-form" onSubmit={async event => {

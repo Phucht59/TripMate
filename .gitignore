@@ -49,3 +49,11 @@ web_demo_design/
 # Lockfiles are intentionally NOT ignored.
 src/firebase/hosting-public/
 **/dist/
+
+# Generated browser evidence remains available on the QA workstation.
+/report/TripMate-Deep-5N4D.zip
+/report/TripMate-Deep-After.zip
+/report/TripMate-UX-10.zip
+/report/deep/
+/report/deep-after/
+/report/experience/

@@ -109,7 +109,7 @@ function GuideItinerary({ trip }: { trip: NonNullable<Post['trip']> }) {
   const { days, placeCount, costRange } = trip;
   return <>
     <div className="tm-itinerary-summary">
-      <span>{placeCount} địa điểm</span>
+      <span>{placeCount} điểm dừng</span>
       {costRange && <><span aria-hidden="true">·</span><GuideFacts costRange={costRange} compact /></>}
     </div>
     <p className="tm-itinerary-days">{days > 0 && days <= 4
@@ -153,6 +153,7 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
       <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
         {!detail && <Link to={postUrl} state={navigation}>Mở bài viết</Link>}
         <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
+        <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>Báo cáo bài viết</Link>
         {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
           <Trash2 size={17} aria-hidden="true" />Xóa bài viết
         </button>}

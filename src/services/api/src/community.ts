@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
-import { comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
+import { searchText, comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
   savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
@@ -109,7 +109,7 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const { query, destination, cursor } = c.req.valid('query');
     const items = [...catalog.values()].filter(place => (
       (!destination || place.destination === destination || place.region === destination) &&
-      (!query || `${place.name} ${place.destination}`.toLocaleLowerCase('vi').includes(query.toLocaleLowerCase('vi')))
+      (!query || searchText(`${place.name} ${place.destination}`).includes(searchText(query)))
     )).sort((first, second) => first.id.localeCompare(second.id));
     const remaining = cursor ? items.filter(item => item.id.localeCompare(cursor) > 0) : items;
     return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);
@@ -179,11 +179,24 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
       if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return c.json({ items: [], nextCursor: null }, 200);
       query = query.where('uid', '==', target.uid);
     }
-    const page = await readPage(query, cursor);
+    // Apply the relationship before pagination. Merge sorted Firestore "in" queries
+    // by document ID so one cursor works across all author groups.
+    const following = uid && mode === 'following'
+      ? (await store.collection('beta2Accounts/' + uid + '/following').select().get()).docs.map(doc => doc.id)
+      : null;
+    const sources: Query[] = [];
+    if (following && !profileHandle && !placeId) {
+      for (let i = 0; i < following.length; i += 30) sources.push(query.where('uid', 'in', following.slice(i, i + 30)));
+    } else sources.push(query);
+    const authors = following && new Set(following);
+    const pages = await Promise.all(sources.map(source => readPage(source, cursor)));
+    const sorted = pages.flatMap(p => p.rows).sort((a,b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+    const rows = sorted.slice(0, pageSize);
+    const page = { rows, nextCursor: rows.length === pageSize ? rows[rows.length-1].id : null };
     const posts = await Promise.all(page.rows.map(async doc => {
       const row = doc.data();
       if (row.groupId && groupId !== row.groupId && !profileHandle) return null;
-      if (uid && mode === 'following' && !((await store.doc(`beta2Accounts/${uid}/following/${row.uid}`).get()).exists)) return null;
+      if (authors && !authors.has(row.uid)) return null;
       // The board request already checked membership once. Only this query
       // has a group equality constraint. Never reuse that grant on other routes.
       if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn) {

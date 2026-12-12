@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { entityId, operationId, tripStop, tripSummary } from './schemas.ts';
-import { audience, guideCostRange, travelMonth } from './social.ts';
+import { publishedDay, audience, guideCostRange, travelMonth } from './social.ts';
 
 export const timezone = z.string().refine(value => {
   try { new Intl.DateTimeFormat('vi', { timeZone: value }); return true; } catch { return false; }
@@ -32,7 +32,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('append-saved'), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20) }).strict(),
   z.object({ action: z.literal('state'), operationId, baseRevision: revision, state: z.enum(['OPEN', 'CLOSED']) }).strict(),
   z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates }).strict(),
-  z.object({ action: z.literal('check-in'), operationId, baseRevision: revision, stopId: entityId }).strict(),
+  z.object({ action: z.literal('check-in'), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('suggest'), operationId, baseRevision: revision, placeId: entityId }).strict(),
   z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId }).strict(),
 ]);
@@ -44,12 +44,12 @@ export const memory = z.object({
 });
 export const memoryEdit = z.object({ note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
 export const guidePublish = z.object({
-  operationId, baseRevision: revision, summary: z.string().trim().max(1200), tips: z.string().trim().max(1200),
+  operationId, baseRevision: revision, includeSchedule: z.boolean().optional(), summary: z.string().trim().max(1200), tips: z.string().trim().max(1200),
   visibility: audience, travelMonth: travelMonth.optional(),
 }).strict();
 export const guidePreview = z.object({
   title: z.string(), destination: z.string(), revision, cover: z.string().nullable(),
-  itinerary: z.array(z.object({ label: z.string(), placeIds: z.array(entityId) })),
+  itinerary: z.array(publishedDay), unscheduled: z.number().int().optional(),
   travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
 
@@ -70,6 +70,8 @@ export const expense = expenseFields.extend({
 export const settlement = z.object({ from: entityId, to: entityId, currency: currencyCode, minorAmount: z.number().int().positive() });
 export const expensesOverview = z.object({
   budget: budget.nullable(), actual: z.record(currencyCode, z.number().int().nonnegative()),
+  sharedActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
+  privateActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
   split: z.array(settlement),
   members: z.array(z.object({ uid: entityId, name: z.string() })),
   canManage: z.boolean(),

@@ -1047,6 +1047,11 @@ service cloud.firestore {
     }
     match /beta2Accounts/{uid} {
       allow get: if beta2Member() && request.auth.uid == uid;
+      // Realtime wakeup only. Chat bodies and attachments still require API authorization.
+      match /notifications/{key} {
+        allow get: if beta2Member() && request.auth.uid == uid &&
+          key.matches('^[a-f0-9]{32}$') && (resource == null || resource.data.type == 'message');
+      }
       match /saved/{entry} {
         allow get: if beta2Member() && request.auth.uid == uid;
         allow list: if beta2Member() && request.auth.uid == uid && bounded();

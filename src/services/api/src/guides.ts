@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
-import { created, guideCard, guideCopy, guideDescription, guideDetail, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
+import { searchText, created, guideCard, guideCopy, guideDescription, guideDetail, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, readPage } from './community.ts';
@@ -12,10 +12,10 @@ import { initializeTrip, offsetDate } from './trip-write.ts';
 const params = z.object({ guideId: entityId });
 const browseSecurity = [...bearer, {}];
 
-export function guideCriteria(value: z.infer<typeof guideDescription>) {
+export function guideCriteria(value: Pick<z.infer<typeof guideDetail>, "destination" | "summary" | "tips" | "itinerary">) {
   return [
     { name: 'Có điểm đến và tóm tắt', met: value.destination.length > 0 && value.summary.length > 0 },
-    { name: 'Lịch trình phân theo ngày', met: value.itinerary.length > 0 && value.itinerary.every(day => day.placeIds.length > 0) },
+    { name: 'Lịch trình phân theo ngày', met: value.itinerary.length > 0 && value.itinerary.every(day => (day.stops?.length ?? day.placeIds.length) > 0) },
     { name: 'Ít nhất 3 địa điểm trong catalog', met: new Set(value.itinerary.flatMap(day => day.placeIds)).size >= 3 },
     { name: 'Có ghi chú kinh nghiệm công khai', met: value.tips.length > 0 },
   ];
@@ -38,7 +38,7 @@ export async function readGuideCard(store: Firestore, id: string, visitor?: stri
   return guideCard.parse({
     ...item.data,
     days: item.data.itinerary.length,
-    placeCount: new Set(item.data.itinerary.flatMap(day => day.placeIds)).size,
+    placeCount: item.data.itinerary.reduce((n, day) => n + (day.stops?.length ?? day.placeIds.length), 0),
   });
 }
 
@@ -65,7 +65,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         const placeMatch = (data.placeIds as string[]).some(id => catalog.get(id)?.region === input.destination);
         if (data.destination !== input.destination && !placeMatch) return null;
       }
-      if (input.query && !String(row.data().title).toLocaleLowerCase('vi').includes(input.query.toLocaleLowerCase('vi'))) return null;
+      if (input.query && !searchText(row.data().title + ' ' + row.data().destination).includes(searchText(input.query))) return null;
       return (await readGuide(store, row.id, uid))?.data ?? null;
     }));
     return c.json({ items: found.filter(item => item !== null), nextCursor: page.nextCursor }, 200);
@@ -158,7 +158,9 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         id, title: guide.data.title, destination: guide.data.destination, timezone: 'Asia/Ho_Chi_Minh',
         startDate: input.startDate, endDate: offsetDate(input.startDate, guide.data.itinerary.length - 1),
         source: { guideId: guide.data.id, version: guide.data.version, title: guide.data.title, author: guide.data.author.handle },
-        activities: guide.data.itinerary.flatMap(({ placeIds }, index) => placeIds.map(placeId => ({
+        activities: guide.data.itinerary.flatMap(({ placeIds, stops }, index) => stops
+          ? stops.map(stop => ({ ...stop, date: offsetDate(input.startDate, index), dayIndex: index + 1 }))
+          : placeIds.map(placeId => ({
           title: catalog.get(placeId)?.name ?? placeId, placeId, date: offsetDate(input.startDate, index),
           time: null, dayIndex: index + 1,
         }))),

@@ -1,3 +1,4 @@
+import { useChatSignal } from '@/lib/chatSignal';
 import { muteKey } from '@/lib/muteKey';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useDesktop } from '@/lib/useDesktop';
@@ -41,8 +42,9 @@ export function MembersPage() {
   const create = useMutation(async () => api<{ id: string }>(path + '/invites', {
     method: 'POST', body: { operationId, handle, role },
   }));
+  const [removeFromChat, setRemoveFromChat] = useState(true);
   const change = useMutation(async ({ uid, role }: { uid: string; role: string | null }) => api(path + `/members/${uid}`, {
-    method: 'PUT', body: { role },
+    method: 'PUT', body: { role, ...(role === null && { removeFromChat }) },
   }));
   const assignOwner = useMutation(async (uid: string) => api(path + '/transfer', {
     method: 'POST', body: { uid, operationId, baseRevision: data.trip.revision },
@@ -57,7 +59,7 @@ export function MembersPage() {
         <select aria-label={`Vai trò của ${member.name}`} value={member.role} disabled={change.pending} onChange={async event => {
           if (await change.run({ uid: member.uid, role: event.target.value })) members.refresh();
         }}>{roleOptions.map(role => <option key={role} value={role}>{roles[role]}</option>)}</select>
-        <button className="tm-button" type="button" onClick={() => setConfirm(member)}>Thu hồi</button>
+        <button className="tm-button" type="button" onClick={() => { setRemoveFromChat(true); setConfirm(member); }}>Thu hồi</button>
         <button className="tm-button" type="button" onClick={() => setTransfer(member)}>Chuyển quyền chủ chuyến</button>
       </div>}
     </div>)}
@@ -81,7 +83,7 @@ export function MembersPage() {
     {confirm && <ConfirmRemoval title="Thu hồi quyền truy cập" pending={change.pending} error={change.error}
       label="Xác nhận thu hồi" keep="Hủy" progress="Đang xử lý…" cancel={() => setConfirm(null)} confirm={async () => {
         if (await change.run({ uid: confirm.uid, role: null })) { setConfirm(null); members.refresh(); }
-      }}>{confirm.name} sẽ mất quyền truy cập chuyến đi.</ConfirmRemoval>}
+      }}>{confirm.name} sẽ mất quyền truy cập chuyến đi.<br/><label><input type="checkbox" checked={removeFromChat} onChange={event => setRemoveFromChat(event.target.checked)}/> Gỡ khỏi nhóm chat chuyến đi do tôi tạo</label>{!removeFromChat && <small>Thành viên vẫn có thể đọc và gửi tin nhắn trong nhóm.</small>}</ConfirmRemoval>}
     {transfer && <ConfirmRemoval title="Chuyển quyền chủ chuyến" pending={assignOwner.pending} error={assignOwner.error}
       label="Xác nhận chuyển quyền" keep="Hủy" progress="Đang xử lý…" cancel={() => setTransfer(null)} confirm={async () => {
         if (await assignOwner.run(transfer.uid)) { setTransfer(null); setOperationId(operationKey()); refresh(); }
@@ -142,7 +144,7 @@ function ChatComposer({ threadId, trip, afterSend }: { threadId: string; trip: s
       <div className="tm-chat-tools">
       <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" disabled={write.pending} onClick={() => setPicker('place')}><MapPin size={22} /></button>
       <button type="button" className="tm-icon-button" aria-label="Gắn chuyến đi" disabled={write.pending} onClick={() => setPicker('trip')}><Route size={22} /></button>
-      <ActionMenu label="Đính kèm vào tin nhắn" trigger={<Paperclip size={19} />} className="tm-chat-picker">
+      <ActionMenu label="Đính kèm vào tin nhắn" trigger={<><Paperclip size={19} /><span className="tm-attach-label">Đính kèm</span></>} className="tm-chat-picker">
         {Object.entries(attachmentOptions).map(([type, { label, Icon }]) => <button key={type} type="button"
           disabled={write.pending} onClick={() => setPicker(type as Attachment['type'])}><Icon size={17} />{label}</button>)}
       </ActionMenu>
@@ -200,7 +202,7 @@ export function InboxPage() {
   const threadId = routeThreadId ?? (desktop ? threads.items[0]?.id : undefined);
   const current = useResource<Thread>(threadId ? `/v1/inbox/${threadId}` : null);
   const self = useResource<z.infer<typeof account>>(current.data ? '/v1/account' : null);
-  const messages = usePaged<ChatMessage>(current.data ? `/v1/inbox/${threadId}/messages` : null);
+  const messages = usePaged<ChatMessage>(current.data ? `/v1/inbox/${threadId}/messages` : null, true);
   const log = useRef<HTMLDivElement>(null);
   const anchor = useRef<{ height: number; top: number; thread?: string } | null>(null);
   const newest = messages.items[0]?.id;
@@ -219,6 +221,15 @@ export function InboxPage() {
   const trip = query.get('trip') ?? '';
   const revalidateThread = current.refresh;
   const revalidateMessages = messages.refresh;
+  const uid = useSession(state => state.user?.uid);
+  const [pendingThread, setPendingThread] = useState('');
+  const updateChat = () => {
+    const el = log.current;
+    if (el && el.scrollHeight - el.scrollTop - el.clientHeight > 80) {
+      setPendingThread(threadId ?? '');
+    } else revalidateMessages();
+  };
+  useChatSignal(uid, threadId, updateChat);
   const matching = threads.items.filter(thread => (thread.kind === 'trip' ? thread.title : `${thread.participant.displayName} @${thread.participant.handle}`)
     .toLocaleLowerCase('vi').includes(search.trim().toLocaleLowerCase('vi')));
   const shared = [...new Map(messages.items.flatMap(message => message.attachment?.available && message.attachment.type !== 'trip'
@@ -301,6 +312,9 @@ export function InboxPage() {
               return <ChatEntry key={message.id} message={message} self={self.data?.profile?.handle} grouped={Boolean(grouped)} />;
             })}
           </div>
+          {threadId && pendingThread === threadId && <button type="button" className="tm-button tm-chat-catchup" onClick={() => {
+            setPendingThread(''); revalidateMessages();
+          }}>Xem tin nhắn mới ↓</button>}
           {current.data.canAccept ? <div className="tm-card tm-stack">
             <p>Chấp nhận để trả lời tin nhắn chờ.</p>
             <Message error={accept.error} />

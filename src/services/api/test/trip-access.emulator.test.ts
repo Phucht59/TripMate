@@ -68,6 +68,16 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   it('enforces the four trip roles, field ownership, revocation and both directions of block', async () => {
     const admin = getFirebaseAdmin();
+    const signal = 'beta2Accounts/' + owner.uid + '/notifications/' + 'a'.repeat(32);
+    const own = doc(owner.store, signal);
+    expect((await getDocFromServer(own)).exists()).toBe(false);
+    await admin.db.doc(signal).set({ type: 'message', latest: 'example' });
+    expect((await getDocFromServer(own)).data()?.latest).toBe('example');
+    await expect(getDocFromServer(doc(reader.store, signal))).rejects.toMatchObject({ code: 'permission-denied' });
+    await expect(setDoc(own, { type: 'message' })).rejects.toMatchObject({ code: 'permission-denied' });
+    await admin.db.doc(signal).set({ type: 'invite' });
+    await expect(getDocFromServer(own)).rejects.toMatchObject({ code: 'permission-denied' });
+    await admin.db.doc(signal).delete();
     const grant = admin.db.doc(`${path}/grants/${reader.uid}`);
     const privatePath = `${path}/private/${reader.uid}`;
     const planPath = `${path}/plans/current`;
@@ -349,11 +359,19 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const shared = await checked(await call(owner, path + '/expenses', { ...privateExpense, originalAmount: 100000, operationId: key(), baseRevision: 3, visibility: 'shared', note: 'Group expense' }));
     const overview = await checked(await call(owner, path + '/expenses/overview'));
     expect(overview.actual.VND).toBe(100000);
+    expect(overview.privateActual).toEqual({});
+    expect(await checked(await call(reader, path + '/expenses/overview'))).toMatchObject({
+      sharedActual: { VND: 100000 }, privateActual: { VND: 900000 },
+    });
     expect(overview.split[0]).toMatchObject({ from: reader.uid, to: owner.uid, minorAmount: 50000 });
     await checked(await call(reader, path + '/settlements', { ...overview.split[0], operationId: key() }));
     expect((await checked(await call(owner, path + '/expenses/overview'))).split).toEqual([]);
     const preview = await checked(await call(owner, path + '/share/preview'));
     expect(preview.itinerary[0].placeIds).toEqual(['hoi-an']);
+    expect(preview.itinerary[0].stops).toBeUndefined();
+    const detailed = await checked(await call(owner, path + '/share/preview?schedule=1'));
+    expect(detailed.itinerary[0].stops).toEqual([{ title: 'Dạo phố', time: '00:00', placeId: 'hoi-an' }]);
+    expect(JSON.stringify(detailed)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group|2026-12-11|stop-one/);
     expect(preview.costRange).toEqual({ currency: 'VND', min: 0, max: 500000 });
     expect(JSON.stringify(preview)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group/);
     const publishInput = { operationId: key(), baseRevision: preview.revision, summary: 'Đi bộ quanh phố', tips: 'Dành thời gian ngắm phố', visibility: 'members' };

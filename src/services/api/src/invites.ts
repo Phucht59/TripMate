@@ -170,11 +170,11 @@ export function registerInvites({ app, db, member }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/trips/{tripId}/members/{uid}', middleware: [member] as const, security: bearer,
-    request: { params: tripParams.extend({ uid: entityId }), body: jsonBody(z.object({ role: assignableRole.nullable() }).strict()) },
+    request: { params: tripParams.extend({ uid: entityId }), body: jsonBody(z.object({ role: assignableRole.nullable(), removeFromChat: z.boolean().optional() }).strict()) },
     responses: responses(acknowledgement, 'Role changed or grant revoked'),
   }), async c => {
     const { tripId, uid } = c.req.valid('param');
-    const { role } = c.req.valid('json');
+    const { role, removeFromChat } = c.req.valid('json');
     const actor = c.get('actor').uid;
     const store = db();
     await store.runTransaction(async tx => {
@@ -185,6 +185,16 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (!existing) throw new ApiError(404, 'unavailable');
       if (role && existing.state !== 'ACTIVE') throw new ApiError(409, 'invite-required');
       if (role ? existing.role === role : existing.state === 'REVOKED') return;
+      if (!role && removeFromChat) {
+        const id = writeKey(actor, `trip-chat:${tripId}`);
+        const thread = store.doc(`beta2Threads/${id}`);
+        const chat = (await tx.get(thread)).data();
+        if (chat?.startedBy === actor && chat.tripId === tripId && chat.people.includes(uid)) {
+          tx.update(thread, { people: chat.people.filter((person: string) => person !== uid) });
+          tx.delete(store.doc(`beta2Accounts/${uid}/threads/${id}`));
+          tx.delete(store.doc(`beta2Accounts/${uid}/notifications/${writeKey(id, 'message')}`));
+        }
+      }
       tx.update(ref, role ? { role } : { state: 'REVOKED', revokedAt: Date.now(), epoch: (existing.epoch ?? 0) + 1 });
       recordAccess(tx, store, tripId, actor, uid, role ? 'role-changed' : 'revoked', role);
     });

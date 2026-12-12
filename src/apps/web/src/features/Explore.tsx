@@ -20,6 +20,7 @@ type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
   hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null; coordinatesSource?: string;
 };
+import { searchText } from '@tripmate/api-contract/social';
 const filters = ['Tất cả', 'Living Guide', 'Địa điểm', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa', 'Bài viết'];
 const interests: Record<string, RegExp> = {
   'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,
@@ -71,6 +72,7 @@ export function ExplorePage() {
   const set = useWorkspace(state => state.update);
   const restore = useRef(draft.scrollTop);
   const places = useCatalog<CatalogPlace>();
+  const { state } = useLocation();
   const result = usePaged<CatalogPlace>(endpoint('/v1/places', { query: draft.query, destination: draft.destination }));
   const guides = usePaged<Guide>(endpoint('/v1/guides', { query: draft.query, destination: draft.destination }));
   const posts = usePaged<Post>(draft.filter === 'Bài viết' ? '/v1/community' : null);
@@ -87,7 +89,7 @@ export function ExplorePage() {
     set('explore', { ...useWorkspace.getState().explore, ...value });
   const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category));
   const matchingPosts = posts.items.filter(item => (
-    (!draft.query || item.body.toLocaleLowerCase('vi').includes(draft.query.toLocaleLowerCase('vi'))) &&
+    (!draft.query || searchText(item.body).includes(searchText(draft.query))) &&
     (!draft.destination || (places.data?.items ?? []).some(place =>
       (place.destination === draft.destination || place.region === draft.destination) && item.placeIds.includes(place.id)))
   ));
@@ -107,7 +109,7 @@ export function ExplorePage() {
   }, []);
 
   return <section className="tm-screen">
-    <header className="tm-page-header tm-explore-header"><h1>Khám phá</h1>
+    <header className="tm-page-header tm-explore-header"><h1>Khám phá</h1>{state?.withdrawn && <p role="status">Đã thu hồi hướng dẫn.</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
           <input type="search" aria-label="Tìm kiếm trên TripMate" placeholder="Tìm địa điểm…"
@@ -118,7 +120,7 @@ export function ExplorePage() {
           {draft.destination && !destinationPresent && <option value={draft.destination}>{draft.destination}</option>}
           {regions.map(region => <optgroup key={region} label={region}>
             <option value={region}>{region}</option>
-            {(places.data?.items ?? []).filter(place => place.region === region).map(place =>
+            {(places.data?.items ?? []).filter((place, i, all) => place.region === region && all.findIndex(p => p.destination === place.destination) === i).map(place =>
               <option key={place.id} value={place.destination}>{place.destination}</option>)}
           </optgroup>)}
         </select>
@@ -290,6 +292,7 @@ function AddPlaceToTrip({ place, close }: { place: Place; close: () => void }) {
 }
 
 export function GuidePage() {
+  const navigate = useNavigate();
   const { guideId } = useParams();
   const [params] = useSearchParams();
   const guide = useResource<Guide>(endpoint(`/v1/guides/${guideId}`, { version: params.get('version') ?? undefined }));
@@ -328,7 +331,8 @@ export function GuidePage() {
           <h2>Lịch trình</h2>
           {guide.data.itinerary.map((day, index) => <section className="tm-guide-day" key={index}>
             <h3>{day.label}</h3>
-            <ol className="tm-itinerary">{day.placeIds.map((placeId, index) => {
+            <ol className="tm-itinerary">{day.stops ? day.stops.length ? day.stops.map((stop,i) =>
+              <li key={i}><span>{stop.time && <strong>{stop.time} · </strong>}{stop.placeId ? <Link to={'/places/'+stop.placeId}>{stop.title}</Link> : stop.title}</span></li>) : <li>Ngày tự do</li> : day.placeIds.map((placeId, index) => {
               const place = places.data?.items.find(item => item.id === placeId);
               return <li key={placeId + index}>
                 <Link to={`/places/${placeId}`}>
@@ -352,7 +356,7 @@ export function GuidePage() {
     </div>
     {withdraw && <ConfirmRemoval title="Thu hồi Living Guide" pending={deletion.pending} error={deletion.error}
       label="Xác nhận thu hồi" keep="Hủy" progress="Đang xử lý…" cancel={() => setWithdraw(false)} confirm={async () => {
-        if (await deletion.run(undefined)) { setWithdraw(false); guide.refresh(); }
+        if (await deletion.run(undefined)) { setWithdraw(false); navigate('/explore', { replace: true, state: { withdrawn: true } }); }
       }}>Người khác sẽ không thể mở liên kết cẩm nang này. Các chuyến đi đã tạo từ cẩm nang vẫn tồn tại.</ConfirmRemoval>}
   </section>;
 }

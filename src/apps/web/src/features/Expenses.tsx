@@ -65,7 +65,7 @@ function ExpenseAmount({ amount, currency, onChange }: { amount: string; currenc
 }
 
 function ExpenseSheet({ data, close, afterSave, existing, overview }: {
-  data: TripResult; close: () => void; afterSave: () => void; existing?: Expense; overview?: Overview;
+  data: TripResult; close: () => void; afterSave: (kind: Expense['visibility']) => void; existing?: Expense; overview?: Overview;
 }) {
   const [category, setCategory] = useState<Expense['category']>(existing?.category ?? 'Ăn uống');
   const [visibility, setVisibility] = useState<Expense['visibility']>(existing?.visibility ?? 'shared');
@@ -96,7 +96,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview }: {
     <form id={formId} className="tm-form tm-expense-sheet" onSubmit={async event => {
       event.preventDefault();
       const result = await action.run(new FormData(event.currentTarget));
-      if (result) { afterSave(); close(); }
+      if (result) { afterSave(visibility); close(); }
     }}>
       <ExpenseAmount amount={amount} currency={currency} onChange={setAmount} />
       <fieldset><legend className="sr-only">Hạng mục</legend><div className="tm-expense-categories">
@@ -144,7 +144,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview }: {
 // Opening a quick entry should not rebuild the ledger or the Today timeline.
 // Keep the form outside the photo surface and the toolbar's layout context.
 export function QuickExpense({ data, afterSave, children, className, overview }: {
-  data: TripResult; afterSave: () => void; children: ReactNode; className: string; overview?: Overview;
+  data: TripResult; afterSave: (kind: Expense['visibility']) => void; children: ReactNode; className: string; overview?: Overview;
 }) {
   const [open, setOpen] = useState(false);
   return <>
@@ -182,10 +182,12 @@ export function ExpensesPage() {
   const open = data.trip.state === 'OPEN';
   const budget = overview.data?.budget;
   const format = budget && new Intl.NumberFormat('vi', { style: 'currency', currency: budget.currency });
-  const spent = budget && format ? (overview.data?.actual[budget.currency] ?? 0) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2) : 0;
+  const totals = overview.data?.sharedActual ?? overview.data?.actual ?? {};
+  const own = Object.entries(overview.data?.privateActual ?? {});
+  const spent = budget && format ? (totals[budget.currency] ?? 0) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2) : 0;
   const percentage = budget?.amount ? Math.round(spent / budget.amount * 100) : 0;
   const reload = () => { refresh(); entries.refresh(); overview.refresh(); };
-  const add = <QuickExpense className="tm-button tm-primary" data={data} overview={overview.data} afterSave={reload}>
+  const add = <QuickExpense className="tm-button tm-primary" data={data} overview={overview.data} afterSave={kind => { setVisibility(kind); setExpenseKind(''); reload(); }}>
     <Plus size={17} /><span>Ghi nhanh chi phí</span>
   </QuickExpense>;
   return <div className="tm-stack">
@@ -195,9 +197,9 @@ export function ExpensesPage() {
     {!desktop && budget && <button type="button" className="tm-budget-summary" aria-expanded={expanded}
       aria-controls={breakdownId} onClick={() => setExpanded(value => !value)}>
       <span>Dự kiến <strong>{money(budget.amount, budget.currency)}</strong></span>
-      <span>Thực chi <strong>{money(spent, budget.currency)}</strong></span>
-      {Object.entries(overview.data?.actual ?? {}).filter(([code]) => code !== budget.currency).map(([code, value]) =>
-        <span key={code}>Thực chi <strong>{money(value, code, true)}</strong></span>)}
+      <span>Chi chung <strong>{money(spent, budget.currency)}</strong></span>
+      {Object.entries(totals).filter(([code]) => code !== budget.currency).map(([code, value]) =>
+        <span key={code}>Chi chung <strong>{money(value, code, true)}</strong></span>)}
       <span aria-hidden="true">{expanded ? '−' : '+'}</span>
       {budget.amount > 0 && <progress value={Math.min(percentage, 100)} max={100} aria-label="Tỷ lệ đã chi" />}
     </button>}
@@ -208,9 +210,9 @@ export function ExpensesPage() {
         {open && overview.data?.canManage && <button className="tm-button" type="button" onClick={() => setBudgetOpen(true)}>Đặt ngân sách</button>}
       </section>
       <section className="tm-card tm-stack">
-        <h3>Thực chi</h3>
-        {Object.entries(overview.data?.actual ?? {}).map(([currency, amount]) => <strong className="tm-amount" key={currency}>{money(amount, currency, true)}</strong>)}
-        {overview.data && !Object.keys(overview.data.actual).length && <p className="tm-muted">Chưa có khoản chi.</p>}
+        <h3>Chi chung</h3>
+        {Object.entries(totals).map(([currency, amount]) => <strong className="tm-amount" key={currency}>{money(amount, currency, true)}</strong>)}
+        {overview.data && !Object.keys(totals).length && <p className="tm-muted">Chưa có khoản chi.</p>}
         {budget && budget.amount > 0 && <div className="tm-expense-progress">
           <progress aria-label="Tỷ lệ đã chi" value={Math.min(percentage, 100)} max={100} /><span>{percentage}%</span>
         </div>}
@@ -220,6 +222,7 @@ export function ExpensesPage() {
         {budget && <p className="tm-muted">{spent > budget.amount ? 'Vượt ngân sách' : 'Trong ngân sách dự kiến'}</p>}
       </section>
     </div>
+    {own.length > 0 && <p className="tm-muted">Chi riêng · {own.map(([code, amount]) => money(amount, code, true)).join(' · ')} · Không tính vào ngân sách chung</p>}
     <div className="tm-expense-layout">
       <section className="tm-card tm-stack">
         <h3>Danh sách chi tiêu</h3>

@@ -129,6 +129,7 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
         <label><span className="sr-only" id="tm-post-composer-body">Nội dung</span><textarea aria-labelledby="tm-post-composer-body"
           value={draft.body} onChange={event => edit({ body: event.target.value })} rows={3}
           placeholder="Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…" maxLength={4000} required /></label>
+        <small className="tm-muted">Bản nháp lưu trên thiết bị này tối đa 7 ngày. Khi tải lại, hãy chọn lại ảnh.</small>
         {draft.kind === 'photo' && <label>Ảnh (tối đa 5)
           <input type="file" accept="image/*" multiple onChange={event => edit({ files: Array.from(event.target.files ?? []).slice(0, 5) })} />
           {draft.files.length > 0 && <span className="tm-muted">{draft.files.map(file => file.name).join(', ')}</span>}
@@ -165,6 +166,7 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
 }
 
 export function CommunityPage() {
+  const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const groupId = params.get('groupId');
   const mode = params.get('feed') === 'following' ? 'following' : 'for-you';
@@ -206,7 +208,7 @@ export function CommunityPage() {
   </section>;
   return <section className="tm-screen">
     <header className="tm-page-header tm-community-header">
-      <h1>Cộng đồng</h1>
+      <h1>Cộng đồng</h1>{state?.blocked && <p role="status">Đã chặn người dùng.</p>}
       <div className="tm-page-tabs" role="group" aria-label="Nguồn bài viết">
         {([['for-you', 'Dành cho bạn'], ['following', 'Đang theo dõi']] as const).map(([id, label]) =>
           <button key={id} type="button" aria-pressed={mode === id} onClick={() => setParams({ feed: id })}>{label}</button>)}
@@ -224,7 +226,9 @@ export function CommunityPage() {
           <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" onClick={() => open('status', true)}><MapPin size={21} /></button>
         </div>
         <Message loading={feed.loading} error={feed.error ?? feed.more.error} retry={feed.refresh} />
-        {feed.data && feed.items.length === 0 && <Empty>{mode === 'following' ? 'Chưa có bài viết từ người bạn theo dõi.' : 'Chưa có bài viết để hiển thị.'}</Empty>}
+        {feed.data && !feed.items.length && <Empty>{feed.cursor ? 'Chưa có bài phù hợp trên trang này.' :
+          mode === 'following' ? 'Chưa có bài viết từ người bạn theo dõi.' : 'Chưa có bài viết để hiển thị.'}
+          {!feed.cursor && <><br/><Link className="tm-inline-action" to="/explore">Khám phá địa điểm</Link></>}</Empty>}
         {feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
           <PostCard item={item} places={places.data?.items ?? []} />
           {index === 1 && mode === 'for-you' && !!guides.data?.items.length &&

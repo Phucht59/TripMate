@@ -3984,8 +3984,41 @@
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
                                   },
-                                  "minItems": 1,
-                                  "maxItems": 12
+                                  "maxItems": 250
+                                },
+                                "stops": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 120
+                                      },
+                                      "placeId": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                      },
+                                      "time": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ],
+                                        "format": "time"
+                                      }
+                                    },
+                                    "required": [
+                                      "title",
+                                      "placeId",
+                                      "time"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "maxItems": 250
                                 }
                               },
                               "required": [
@@ -3995,7 +4028,7 @@
                               "additionalProperties": false
                             },
                             "minItems": 1,
-                            "maxItems": 14
+                            "maxItems": 365
                           },
                           "visibility": {
                             "type": "string",
@@ -4373,8 +4406,41 @@
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
                             },
-                            "minItems": 1,
-                            "maxItems": 12
+                            "maxItems": 250
+                          },
+                          "stops": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "placeId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "time": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "time"
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "placeId",
+                                "time"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 250
                           }
                         },
                         "required": [
@@ -4384,7 +4450,7 @@
                         "additionalProperties": false
                       },
                       "minItems": 1,
-                      "maxItems": 14
+                      "maxItems": 365
                     },
                     "visibility": {
                       "type": "string",
@@ -6086,6 +6152,9 @@
                           "check-in"
                         ]
                       },
+                      "confirmedEarly": {
+                        "type": "boolean"
+                      },
                       "operationId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{20}$"
@@ -6641,6 +6710,20 @@
                       "additionalProperties": false
                     },
                     "actual": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "sharedActual": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "integer",
+                        "minimum": 0
+                      }
+                    },
+                    "privateActual": {
                       "type": "object",
                       "additionalProperties": {
                         "type": "integer",
@@ -7466,6 +7549,17 @@
             "required": true,
             "name": "tripId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "schedule",
+            "in": "query"
           }
         ],
         "responses": {
@@ -7498,21 +7592,62 @@
                         "type": "object",
                         "properties": {
                           "label": {
-                            "type": "string"
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 80
                           },
                           "placeIds": {
                             "type": "array",
                             "items": {
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
-                            }
+                            },
+                            "maxItems": 250
+                          },
+                          "stops": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "title": {
+                                  "type": "string",
+                                  "minLength": 1,
+                                  "maxLength": 120
+                                },
+                                "placeId": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "time": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "format": "time"
+                                }
+                              },
+                              "required": [
+                                "title",
+                                "placeId",
+                                "time"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 250
                           }
                         },
                         "required": [
                           "label",
                           "placeIds"
-                        ]
+                        ],
+                        "additionalProperties": false
                       }
+                    },
+                    "unscheduled": {
+                      "type": "integer"
                     },
                     "travelMonth": {
                       "type": "string",
@@ -7620,6 +7755,9 @@
                   "baseRevision": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "includeSchedule": {
+                    "type": "boolean"
                   },
                   "summary": {
                     "type": "string",
@@ -8462,6 +8600,9 @@
                       "VIEWER",
                       null
                     ]
+                  },
+                  "removeFromChat": {
+                    "type": "boolean"
                   }
                 },
                 "required": [

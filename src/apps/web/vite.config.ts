@@ -27,6 +27,7 @@ export default defineConfig({
       output: {
         codeSplitting: {
           groups: [
+            { name: 'firestore', test: /[\\/]@firebase[\\/]firestore[\\/]/, includeDependenciesRecursively: false },
             { name: 'firebase', test: /[\\/]node_modules[\\/]@firebase[\\/]/ },
             // Avoid a request per tiny icon shared across route boundaries.
             { name: 'icons', test: /[\\/]lucide-react[\\/].*[\\/]icons[\\/]/, minShareCount: 2 },

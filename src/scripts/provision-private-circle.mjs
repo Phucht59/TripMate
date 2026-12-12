@@ -1,6 +1,7 @@
 // Private demonstration requested by the owner. No Auth changes. No public posts.
 // The only write is a single Firestore commit with 67 create-only preconditions.
 import {createRequire} from 'node:module';
+import {createHash} from 'node:crypto';
 import {makeCircle} from './private-circle.mjs';
 import assert from 'node:assert/strict';
 import {writeFile,mkdir} from 'node:fs/promises';
@@ -84,7 +85,10 @@ for(const row of rows){
  if(path.startsWith('beta2Posts/')&&!path.includes('comments/'))assert(f.visibility.stringValue==='private'&&f.groupId.stringValue===thread);
  for(const field of ['uid','body','text','handle','groupId','ownerUid','startedBy','id'])if(field in expected)assert(f[field].stringValue===expected[field]);
 }
-const counters={profiles:10,loginAccountsCreated:0,groupMembers:11,posts:10,replies:10,messages:10,documents:rows.length};
+// Compare document identities and Firestore revisions without exporting their contents.
+const revisions=rows.map(({found})=>[found.name,found.updateTime]).sort(([a],[b])=>a.localeCompare(b,'en'));
+const fingerprint=createHash('sha256').update(JSON.stringify(revisions)).digest('hex');
+const counters={fingerprint,profiles:10,loginAccountsCreated:0,groupMembers:11,posts:10,replies:10,messages:10,documents:rows.length};
 console.log('Verified',counters);
 for(const path of ['profiles/'+handle,'inbox/'+thread,'inbox/'+thread+'/messages','community?groupId='+thread,'posts/'+posts[0],'posts/'+posts[0]+'/comments']){
  const r=await fetch(api+'/v1/'+path,{headers:{origin:web},redirect:'error'});

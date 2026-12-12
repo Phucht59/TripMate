@@ -102,11 +102,11 @@ export function useCatalog<T>() {
   return useResource<Page<T>>('/v1/places', fetchCatalog<T>);
 }
 
-export function useResource<T>(path: string | null, load?: (path: string, signal: AbortSignal) => Promise<T>) {
+export function useResource<T>(path: string | null, load?: (path: string, signal: AbortSignal) => Promise<T>, keepOnRefresh = false) {
   const generation = useSession(state => state.generation);
   const [resource, setResource] = useState<Resource<T> | null>(null);
   const [revision, setRevision] = useState(0);
-  const key = `${generation}:${revision}:${path}`;
+  const key = `${generation}:${keepOnRefresh ? 0 : revision}:${path}`;
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
@@ -115,7 +115,7 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
       error => { if (!controller.signal.aborted) setResource({ key, error }); },
     );
     return () => controller.abort();
-  }, [key, path, load]);
+  }, [key, path, load, revision]);
   const current = resource?.key === key ? resource : null;
   const refresh = useCallback(() => setRevision(value => value + 1), []);
   return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refresh };
@@ -144,8 +144,8 @@ export function useMutation<Input, Output>(action: (input: Input) => Promise<Out
   return { run, pending: state?.generation === generation && state.pending, error: state?.generation === generation ? state.error : undefined };
 }
 
-export function usePaged<T>(path: string | null) {
-  const first = useResource<Page<T>>(path);
+export function usePaged<T>(path: string | null, keepOnRefresh = false) {
+  const first = useResource<Page<T>>(path, undefined, keepOnRefresh);
   const [additional, setAdditional] = useState<{ path: string; first: Page<T>; data: Page<T> } | null>(null);
   const loaded = path && additional?.path === path && additional.first === first.data ? additional.data : undefined;
   const cursor = loaded ? loaded.nextCursor : first.data?.nextCursor;

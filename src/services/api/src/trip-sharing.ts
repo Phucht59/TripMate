@@ -2,7 +2,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId } from '@tripmate/api-contract';
 import { guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
-import { created, guideDescription } from '@tripmate/api-contract/social';
+import { created, publishedGuide } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
 import { guideCriteria } from './guides.ts';
@@ -12,7 +12,7 @@ import { resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { type PlanStop } from './trip-write.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 
-async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId: string) {
+async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId: string, detailed = false) {
   const access = await resolveTripAccess(store, tx, uid, tripId);
   if (!access || access.role !== 'OWNER') throw new ApiError(404, 'unavailable');
   const { trip } = access;
@@ -24,15 +24,33 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
     const day = item.date ?? String(item.dayIndex).padStart(4, '0');
     days.set(day, [...new Set([...(days.get(day) ?? []), item.placeId])]);
   }
-  const itinerary = [...days.entries()].sort(([first], [second]) => first.localeCompare(second))
+  const legacy = [...days.entries()].sort(([first], [second]) => first.localeCompare(second))
     .map(([, placeIds], index) => ({ label: `Ngày ${index + 1}`, placeIds }));
+  const stops = plan.activities as PlanStop[];
+  const start = trip.startDate ?? stops.flatMap(x => x.date ? [x.date] : []).sort()[0];
+  const ordinal = (value: string) => 1 + (Date.parse(value) - Date.parse(start)) / 86400000;
+  const buckets = new Map<number, PlanStop[]>();
+  let unscheduled = 0;
+  for (const stop of stops) {
+    const n = stop.date && start ? ordinal(stop.date) : stop.dayIndex;
+    if (!n || n < 1) { unscheduled++; continue; }
+    buckets.set(n, [...(buckets.get(n) ?? []), stop]);
+  }
+  const span = Math.max(0, ...buckets.keys(), start && trip.endDate ? ordinal(trip.endDate) : 0);
+  if (detailed && span > 365) throw new ApiError(422, 'guide-itinerary-required');
+  const itinerary = detailed ? Array.from({ length: buckets.size ? span : 0 }, (_, index) => {
+    const items = (buckets.get(index + 1) ?? []).sort((a,b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
+    return { label: 'Ngày ' + (index + 1), placeIds: [...new Set(items.flatMap(x => x.placeId ? [x.placeId] : []))],
+      stops: items.map(({ title, placeId, time }) => ({ title, placeId, time })) };
+  }) : legacy;
   const total = (await tx.get(store.doc(`beta2Trips/${tripId}/financial/current`))).data()?.actual?.VND;
   const bands = [0, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000, 50_000_000, 100_000_000, 500_000_000, 1_000_000_000];
   const upper = Number.isSafeInteger(total) && total > 0 ? bands.findIndex(max => max >= total) : -1;
   const costRange = upper > 0 ? { currency: 'VND', min: bands[upper - 1], max: bands[upper] } : undefined;
   return guidePreview.parse({
     title: trip.title, destination: trip.destination, revision: trip.revision, itinerary,
-    cover: itinerary.length ? catalog.get(itinerary[0].placeIds[0])?.photo ?? null : null,
+    cover: catalog.get(itinerary.flatMap(day => day.placeIds)[0])?.photo ?? null,
+    ...(detailed && { unscheduled }),
     ...(costRange && { costRange }),
   });
 }
@@ -42,14 +60,14 @@ const memoryParams = z.object({ memoryId: entityId });
 export function registerTripSharing({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/share/preview', middleware: [member] as const, security: bearer,
-    request: { params: tripParams },
+    request: { params: tripParams, query: z.object({ schedule: z.literal("1").optional() }) },
     responses: responses(guidePreview, 'Allowlisted server preview of a trip'),
   }), async c => {
     const store = db();
     const uid = c.get('actor').uid;
     const { tripId } = c.req.valid('param');
     const preview = await store.runTransaction(async tx => {
-      const allowed = await allowlist(store, tx, uid, tripId);
+      const allowed = await allowlist(store, tx, uid, tripId, c.req.valid('query').schedule === '1');
       const published = (await tx.get(store.doc(`beta2Guides/${writeKey(uid, tripId)}`))).data();
       return guidePreview.parse({ ...allowed, travelMonth: published?.withdrawn ? undefined : published?.travelMonth });
     }, { readOnly: true });
@@ -66,12 +84,12 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const id = writeKey(uid, tripId);
     const store = db();
     await store.runTransaction(async tx => {
-      const preview = await allowlist(store, tx, uid, tripId);
+      const preview = await allowlist(store, tx, uid, tripId, input.includeSchedule);
       const receipt = receiptRef(store, uid, input.operationId);
       const key = { type: 'trip-guide', tripId, ...input };
       if (checkReceipt((await tx.get(receipt)).data(), key)) return;
       if (input.baseRevision !== preview.revision) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
-      const description = guideDescription.safeParse({
+      const description = publishedGuide.safeParse({
         title: preview.title, destination: preview.destination, itinerary: preview.itinerary,
         summary: input.summary, tips: input.tips, visibility: input.visibility, ...(input.travelMonth && { travelMonth: input.travelMonth }),
       });

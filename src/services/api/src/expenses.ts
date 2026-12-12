@@ -106,7 +106,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       for (const [currency, value] of Object.entries(actualTotals.parse(own.data()?.actual))) adjust(actual, currency, value);
       return {
         budget: row?.budget ?? null,
-        actual,
+        actual, sharedActual: actualTotals.parse(row?.actual), privateActual: actualTotals.parse(own.data()?.actual),
         split: team.length > 1 ? suggestTransfers(row?.balances ?? {}) : [],
         members: team.map((memberUid, index) => ({ uid: memberUid, name: profiles[index].data()?.displayName ?? 'Thành viên' })),
         canManage: tripPermissions.editPlan(access.role),

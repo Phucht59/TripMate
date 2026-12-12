@@ -186,6 +186,8 @@ export function ProfilePage() {
   const guides = usePaged<Guide>(current && !other.data?.groupId ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useCatalog<CatalogPlace>();
   const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
+  const navigate = useNavigate();
+  const direct = useMutation(async (handle: string) => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle } }));
   const [blockTarget, setBlockTarget] = useState('');
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));
   return <section className="tm-screen">
@@ -208,18 +210,21 @@ export function ProfilePage() {
           </div>
           {other.data?.groupId && <Link className="tm-button" to={'/inbox/' + other.data.groupId}>Mở nhóm kín</Link>}
           {user && !isSelf && !other.data?.groupId && <div className="tm-actions">
-            <Link className="tm-button" to={endpoint('/inbox', { to: current.handle })}>Nhắn tin</Link>
+            <button type="button" className="tm-button" disabled={direct.pending} onClick={async () => {
+              const thread = await direct.run(current.handle);
+              if (thread) navigate('/inbox/' + thread.id);
+            }}>Nhắn tin</button>
             <button className="tm-button tm-primary" type="button" disabled={follow.pending} onClick={async () => {
               if (await follow.run(undefined)) other.refresh();
             }}>{following ? 'Bỏ theo dõi' : 'Theo dõi'}</button>
             <button className="tm-button tm-danger-action" type="button" onClick={() => setBlockTarget(current.handle)}>Chặn</button>
             {blockTarget === current.handle && <ConfirmRemoval title="Chặn người dùng?" label="Chặn" keep="Hủy" progress="Đang chặn…"
               pending={block.pending} error={block.error} cancel={() => setBlockTarget('')} confirm={async () => {
-                if (await block.run(undefined)) { setBlockTarget(''); other.refresh(); }
+                if (await block.run(undefined)) { navigate('/community', { replace: true, state: { blocked: true } }); }
               }}>Bạn sẽ không còn thấy bài viết của @{current.handle}.</ConfirmRemoval>}
           </div>}
         </header>
-        <Message error={follow.error ?? block.error} />
+        <Message error={follow.error ?? block.error ?? direct.error} />
         <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label="Nội dung hồ sơ">
           {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setSelected(name)}>{name}</button>)}
         </div>

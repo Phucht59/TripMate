@@ -136,5 +136,8 @@ async function seed() {
 const links = (await marker.get()).data()?.links ?? await seed();
 const visual = await seedVisualFixtures({ db, marker, owner, companion, viewer, links });
 const group = await owner.call('/v1/inbox/' + links.threadId);
-console.log(JSON.stringify({ password, accounts: [owner.email, companion.email, viewer.email], unverifiedEmail,
+const extra = process.env.TRIPMATE_UX_TEN === '1'
+  ? await Promise.all(['Mai', 'Hà', 'Khôi', 'Lan', 'Dũng', 'Nga', 'Phúc'].map((name, i) => demoActor('ux' + (i + 4), name)))
+  : [];
+console.log(JSON.stringify({ password, accounts: [owner.email, companion.email, viewer.email, ...extra.map(a => a.email)], unverifiedEmail,
   privateTripId: group.tripId, ...visual }, null, 2));

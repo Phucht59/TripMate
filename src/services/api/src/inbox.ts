@@ -130,7 +130,7 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
     if (row.pendingRecipient) tx.update(base, { firstMessage: id });
     for (const recipient of recipients) {
       tx.set(store.doc(`beta2Accounts/${recipient}/notifications/${writeKey(threadId, 'message')}`), {
-        type: 'message', targetId: threadId, read: false, createdAt: now,
+        type: 'message', targetId: threadId, read: false, createdAt: now, latest: id,
       });
     }
     return id;

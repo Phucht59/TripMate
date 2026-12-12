@@ -76,6 +76,9 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
     if (input.action === 'check-in') {
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
+      if (stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(new Date())) {
+        throw new ApiError(422, 'activity-in-future');
+      }
       const entry = store.doc(`beta2Accounts/${uid}/memories/${writeKey(tripId, stop.id)}`);
       const priorMemory = await tx.get(entry);
       if (!priorMemory.exists) tx.create(entry, { tripId, stopId: stop.id, title: stop.title, placeId: stop.placeId,

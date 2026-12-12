@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Bookmark, CalendarDays, Check, ChevronDown, Images, LockKeyhole, MapPin, NotebookPen, Plus, Share2, Wallet } from 'lucide-react';
 import type { z } from 'zod';
@@ -30,7 +30,7 @@ function TripHubCard({ entry, photo }: { entry: Extract<TripEntry, { available: 
   const plan = useResource<TripResult>(path);
   const finances = useResource<z.infer<typeof expensesOverview>>(entry.role === 'VIEWER' ? null : path + '/expenses/overview');
   const budget = finances.data?.budget;
-  const actual = Object.entries(finances.data?.actual ?? {}).map(([currency, amount]) => money(amount, currency, true));
+  const actual = Object.entries(finances.data?.sharedActual ?? finances.data?.actual ?? {}).map(([currency, amount]) => money(amount, currency, true));
   return <article className="tm-card tm-trip-hub-card">
     {photo && <img src={photo} alt="" />}
     <div className="tm-stack">
@@ -164,7 +164,7 @@ export function TripWorkspace() {
   const { pathname } = useLocation();
   const readerRoute = pathname.endsWith('/planner');
 
-  const current = useResource<TripResult>(`/v1/trips/${tripId}`);
+  const current = useResource<TripResult>(`/v1/trips/${tripId}`, undefined, true);
   const [share, setShare] = useState<'dm' | 'guide' | null>(null);
   // Deliberately drop an old result when a fresh response denies access.
   const retired = current.error instanceof TripMateError && [403, 404, 410].includes(current.error.status);
@@ -211,6 +211,11 @@ export function TripWorkspace() {
   </section>;
 }
 
+function TodayDock({ photo, children }: { photo: boolean; children: React.ReactNode }) {
+  return photo ? <LiquidGlassSurface preset="photo-dock" className="tm-today-dock" data-photo-caption>{children}</LiquidGlassSurface>
+    : <div className="tm-stack tm-plain-today">{children}</div>;
+}
+
 export function TodayPage() {
   const desktop = useDesktop();
   const [selectedTripId, selectTrip] = useState('');
@@ -237,8 +242,18 @@ export function TodayPage() {
   const stops = plan?.activities.filter(stop => stop.date === today)
     .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99')) ?? [];
   const visited = new Set(personal.data?.visited);
-  const next = active ? stops.find(stop => !visited.has(stop.id)) : undefined;
-  const place = places.data?.items.find(item => item.id === next?.placeId) ?? tripPhoto(places.data?.items ?? [], plan?.trip.destination ?? '');
+  const [clock, setClock] = useState(Date.now);
+  useEffect(() => {
+    const tick = () => setClock(Date.now());
+    const timer = window.setInterval(tick, 30000);
+    document.addEventListener('visibilitychange', tick);
+    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', tick); };
+  }, []);
+  const now = new Intl.DateTimeFormat('en-GB', { timeZone: plan?.trip.timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(clock);
+  const remaining = active ? stops.filter(stop => !visited.has(stop.id)) : [];
+  const upcomingStop = remaining.find(stop => !stop.time || stop.time >= now);
+  const next = upcomingStop ?? remaining.at(-1);
+  const place = next ? places.data?.items.find(item => item.id === next.placeId) : tripPhoto(places.data?.items ?? [], plan?.trip.destination ?? '');
   const stage = plan ? phaseLabels[phase(plan.trip)] : '';
   const dayNumber = plan?.trip.startDate && active ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
   const checkedCount = stops.filter(stop => visited.has(stop.id)).length;
@@ -266,10 +281,10 @@ export function TodayPage() {
         <div className="tm-stack">
           <article className={place ? 'tm-today-hero' : 'tm-card tm-stack'} data-today-backdrop>
             {place && <img src={place.photo} alt="" />}
-            <LiquidGlassSurface preset="photo-dock" className="tm-today-dock" data-photo-caption>
-              <p className="tm-photo-eyebrow">{next ? 'Hoạt động tiếp theo' + (next.time ? ' · ' + next.time : '') : stage}</p>
+            <TodayDock photo={Boolean(place)}>
+              <p className="tm-photo-eyebrow">{next ? (upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ') + (next.time ? ' · ' + next.time : '') : stage}</p>
               <h2>{next?.title ?? plan.trip.title}</h2>
-              <p>{place?.destination ?? plan.trip.destination}{next && ' · Giờ địa phương'}</p>
+              <p>{next ? [place?.destination, 'Giờ địa phương'].filter(Boolean).join(' · ') : plan.trip.destination}</p>
               {stops.length > 0 && <div className="tm-day-progress" aria-hidden="true">
                 {stops.map(stop => <span key={stop.id} data-visited={visited.has(stop.id)} />)}
               </div>}
@@ -284,7 +299,7 @@ export function TodayPage() {
                 </QuickExpense>}
                 {!next && <Link className="tm-button tm-photo-action" to={`/trips/${plan.trip.id}/planner`}>Xem lịch trình</Link>}
               </div>
-            </LiquidGlassSurface>
+            </TodayDock>
           </article>
           {checked && <p role="status" className="tm-checkin-receipt">Đã ghi lại điểm ghé.
             <Link to={`/trips/${plan.trip.id}/memories`}>Mở kỷ niệm</Link></p>}
@@ -307,7 +322,7 @@ export function TodayPage() {
           <section className="tm-stack">
             <h2>Tiến độ &amp; Kỷ niệm</h2>
             <p className="tm-inline-meta"><MapPin size={16} />{checkedCount}/{stops.length} điểm đã ghé hôm nay</p>
-            {finances.data && <p className="tm-inline-meta"><Wallet size={16} />Thực chi {Object.entries(finances.data.actual).map(([currency, amount]) =>
+            {finances.data && <p className="tm-inline-meta"><Wallet size={16} />Thực chi {Object.entries(finances.data.sharedActual ?? finances.data.actual).map(([currency, amount]) =>
               money(amount, currency, true)).join(' · ') || '—'}</p>}
             <Link className="tm-inline-action" to={`/trips/${plan.trip.id}/memories`}><Images size={16} />{checked ? 'Thêm ảnh kỷ niệm' : 'Xem kỷ niệm'}</Link>
           </section>

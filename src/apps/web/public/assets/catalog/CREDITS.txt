@@ -4,6 +4,14 @@ The WebP files are resized and re-encoded from the images below. The UI
 may crop each image to fit. The associated -thumb.webp files use the
 same sources and licenses.
 
+dai-noi.webp — Ngọ Môn, Huế (2024), by Chainwit.
+https://commons.wikimedia.org/wiki/File:Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_01.jpg
+https://creativecommons.org/licenses/by/4.0/
+
+thien-mu.webp — Hue ThienMuPagoda, Daniel6651 (Wikivoyage)
+https://commons.wikimedia.org/wiki/File:Hue_ThienMuPagoda.JPG
+https://creativecommons.org/licenses/by-sa/1.0/ (resized adaptation under the same license)
+
 hoi-an.webp — Lanterns in Hoi An 1, Christophe95, CC BY-SA 4.0
 https://commons.wikimedia.org/wiki/File:Lanterns_in_Hoi_An_1.jpg
 
