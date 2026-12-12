@@ -180,6 +180,14 @@ try {
   assert(!JSON.stringify(read).includes(command.privateNote));
   assert.equal((await call(path+'/private')).stopNotes[command.stopId],command.privateNote);
   assert.deepEqual((await call(path+'/expenses/overview')).actual,{VND:900000});
+  const summary = await call(path+'/expenses/overview');
+  assert.deepEqual(summary.sharedActual,{});
+  assert.deepEqual(summary.privateActual,{VND:900000});
+  const schedule = await call(path+'/share/preview?schedule=1');
+  assert.equal(schedule.itinerary.length,3);
+  assert.deepEqual(schedule.itinerary[1].stops,[{title:'Dạo phố',placeId:'hoi-an',time:'00:00'}]);
+  assert(!JSON.stringify(schedule).includes(command.privateNote));
+  console.log('PASS shared and private expense separation, three-day schedule, stops, time, private note excluded');
   const preview=await call(path+'/share/preview');
   assert.deepEqual(preview.itinerary.flatMap(day=>day.placeIds),['hoi-an']);
   assert(!preview.costRange && !JSON.stringify(preview).includes(command.privateNote));

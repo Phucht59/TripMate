@@ -1,0 +1,248 @@
+{
+  "monitor": {
+    "at": "2026-12-12T17:08:28.700Z",
+    "tier": "prod",
+    "release": {
+      "web": "65134e67c74877ef82a6738356995c70caccd6a5",
+      "api": "65134e67c74877ef82a6738356995c70caccd6a5"
+    },
+    "checks": [
+      {
+        "name": "HTTPS SPA and CSP",
+        "ok": true,
+        "ms": 699
+      },
+      {
+        "name": "Hosting release",
+        "ok": true,
+        "ms": 233
+      },
+      {
+        "name": "API readiness",
+        "ok": true,
+        "ms": 429
+      },
+      {
+        "name": "Contract",
+        "ok": true,
+        "ms": 884
+      },
+      {
+        "name": "Capabilities",
+        "ok": true,
+        "ms": 305
+      },
+      {
+        "name": "Catalog",
+        "ok": true,
+        "ms": 324
+      },
+      {
+        "name": "Identity required",
+        "ok": true,
+        "ms": 309
+      },
+      {
+        "name": "CORS preflight",
+        "ok": true,
+        "ms": 421
+      },
+      {
+        "name": "Deny unrelated origin",
+        "ok": true,
+        "ms": 303
+      },
+      {
+        "name": "Legacy OTP method",
+        "ok": true,
+        "ms": 307
+      },
+      {
+        "name": "Privacy",
+        "ok": true,
+        "ms": 94
+      },
+      {
+        "name": "A",
+        "ok": true,
+        "ms": 40
+      },
+      {
+        "name": "CNAME",
+        "ok": true,
+        "ms": 39
+      },
+      {
+        "name": "DKIM",
+        "ok": true,
+        "ms": 33
+      },
+      {
+        "name": "SPF",
+        "ok": true,
+        "ms": 41
+      },
+      {
+        "name": "MX",
+        "ok": true,
+        "ms": 47
+      },
+      {
+        "name": "Matched release",
+        "ok": true,
+        "ms": 0
+      }
+    ],
+    "ok": true
+  },
+  "guest": {
+    "search": [
+      {
+        "query": "hoi an",
+        "ids": [
+          "hoi-an"
+        ]
+      },
+      {
+        "query": "son tra",
+        "ids": [
+          "son-tra"
+        ]
+      },
+      {
+        "query": "hue",
+        "ids": [
+          "dai-noi",
+          "thien-mu"
+        ]
+      }
+    ],
+    "screens": [
+      {
+        "name": "community",
+        "width": 375,
+        "height": 812,
+        "overflow": 0
+      },
+      {
+        "name": "hue-1440",
+        "width": 1440,
+        "height": 844,
+        "overflow": 0
+      },
+      {
+        "name": "hue-1024",
+        "width": 1024,
+        "height": 844,
+        "overflow": 0
+      },
+      {
+        "name": "hue-768",
+        "width": 768,
+        "height": 844,
+        "overflow": 0
+      },
+      {
+        "name": "hue-430",
+        "width": 430,
+        "height": 844,
+        "overflow": 0
+      },
+      {
+        "name": "hue-375",
+        "width": 375,
+        "height": 844,
+        "overflow": 0
+      },
+      {
+        "name": "hue-320",
+        "width": 320,
+        "height": 844,
+        "overflow": 0
+      },
+      {
+        "name": "hue-detail",
+        "width": 360,
+        "height": 800,
+        "overflow": 0
+      }
+    ],
+    "errors": [],
+    "privateRoutes": [
+      {
+        "key": "planner",
+        "auth": true,
+        "contentVisible": false
+      },
+      {
+        "key": "chat",
+        "auth": true,
+        "contentVisible": false
+      },
+      {
+        "key": "board",
+        "auth": false,
+        "contentVisible": false
+      }
+    ],
+    "guestCTA": true
+  },
+  "privateApi": [
+    {
+      "path": "/community?mode=following",
+      "status": 401
+    },
+    {
+      "path": "/trips/{tripId}",
+      "status": 401
+    },
+    {
+      "path": "/trips/{tripId}/share/preview?schedule=1",
+      "status": 401
+    },
+    {
+      "path": "/trips/{tripId}/expenses/overview",
+      "status": 401
+    },
+    {
+      "path": "/trips/{tripId}/members",
+      "status": 401
+    },
+    {
+      "path": "/trips/{tripId}/private",
+      "status": 401
+    },
+    {
+      "path": "/notifications?mode=unread",
+      "status": 401
+    },
+    {
+      "path": "/inbox",
+      "status": 401
+    },
+    {
+      "path": "/memories",
+      "status": 401
+    },
+    {
+      "path": "/account/export?group=messages",
+      "status": 401
+    }
+  ],
+  "group": {
+    "profiles": 10,
+    "groupMembers": 11,
+    "posts": 10,
+    "replies": 10,
+    "messages": 10,
+    "documents": 67,
+    "publicFeedMatches": 0
+  },
+  "sameDocumentVersions": true,
+  "browsers": [
+    "msedge auth + catalog, CSP, layout []",
+    "chrome auth + catalog, CSP, layout []",
+    "webkit auth + catalog, CSP, layout []",
+    "firefox auth + catalog, CSP, layout []"
+  ]
+}
