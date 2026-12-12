@@ -240,7 +240,7 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-profile-avatar { flex: none; }
 .tm-profile-identity .tm-chip { min-height: 2rem; }
 .tm-saved-tombstone { aspect-ratio: 16 / 11; min-height: 0; border-radius: var(--tm-radius-lg); }
-.tm-shell:has(.tm-selection-bar) .tm-floating-inbox { display: none; }
+.tm-shell:has(.tm-selection-bar, .tm-settings-shell) .tm-floating-inbox { display: none; }
 .tm-screen:has(.tm-selection-bar) .tm-saved-body { padding-bottom: 8rem; }
 .tm-chat-input { display: grid; align-items: end; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--tm-space-sm); }
 .tm-chat-input textarea { background: transparent; }
