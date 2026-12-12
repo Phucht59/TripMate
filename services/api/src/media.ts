@@ -1,10 +1,10 @@
 import sharp from 'sharp';
-import { createHash } from 'node:crypto';
-import { createRoute } from '@hono/zod-openapi';
+import { createHash, createPrivateKey, sign } from 'node:crypto';
+import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
-import { bearer } from '@tripmate/api-contract';
+import { bearer, entityId } from '@tripmate/api-contract';
 import { mediaIntent, mediaTicket } from '@tripmate/api-contract/social';
-import { writeKey } from './accounts.ts';
+import { acknowledgement, writeKey } from './accounts.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { resolveTripAccess, tripPermissions } from './trip-access.ts';
 
@@ -13,21 +13,35 @@ const ticketTtl = 7200;
 
 function provider() {
   const raw = process.env.TRIPMATE_MEDIA_SUPABASE_URL;
+  const signingKey = process.env.TRIPMATE_MEDIA_SIGNING_KEY?.trim();
   const secret = process.env.TRIPMATE_MEDIA_SUPABASE_KEY;
   const bucket = process.env.TRIPMATE_MEDIA_BUCKET ?? 'tripmate-private';
-  if (!raw || !secret || !/^[a-z0-9-]{3,62}$/.test(bucket)) throw new ApiError(503, 'media-unavailable');
+  if (!raw || (!signingKey && !secret) || !/^[a-z0-9-]{3,62}$/.test(bucket)) throw new ApiError(503, 'media-unavailable');
   const base = new URL(raw);
   if (base.protocol !== 'https:' || base.username || base.password) throw new ApiError(503, 'media-unavailable');
-  const headers: Record<string, string> = { apikey: secret };
-  if (!secret.startsWith('sb_secret_')) headers.authorization = `Bearer ${secret}`;
-  return { base, bucket, headers };
+  const send = (id: string, method: 'GET' | 'POST' | 'DELETE') => {
+    const options = { method, signal: AbortSignal.timeout(10000), redirect: 'error' as const, cache: 'no-store' as const };
+    if (signingKey) {
+      if (!/^[a-f0-9]{32}$/.test(id)) throw new ApiError(422, 'media-format');
+      const issued = String(Date.now());
+      const key = createPrivateKey({ key: Buffer.from(signingKey, 'base64'), type: 'pkcs8', format: 'der' });
+      const proof = sign(null, Buffer.from(['tm-media-v1', bucket, method, id, issued].join('\n')), key);
+      return fetch(new URL('/functions/v1/tripmate-media', base), { ...options, headers: {
+        'x-tm-bucket': bucket, 'x-tm-id': id, 'x-tm-issued': issued, 'x-tm-proof': proof.toString('base64url'),
+      } });
+    }
+    if (process.env.VERCEL || !secret || method === 'DELETE') throw new ApiError(503, 'media-unavailable');
+    const headers: Record<string, string> = { apikey: secret, 'content-type': 'application/json' };
+    if (!secret.startsWith('sb_secret_')) headers.authorization = `Bearer ${secret}`;
+    const route = method === 'GET' ? 'authenticated' : 'upload/sign';
+    return fetch(new URL(`/storage/v1/object/${route}/${bucket}/${id}.webp`, base),
+      { ...options, headers, body: method === 'POST' ? '{}' : undefined });
+  };
+  return { base, bucket, send };
 }
 
 export async function readObject(id: string) {
-  const { base, bucket, headers } = provider();
-  const response = await fetch(new URL(`/storage/v1/object/authenticated/${bucket}/${id}.webp`, base), {
-    headers, signal: AbortSignal.timeout(5000), redirect: 'error', cache: 'no-store',
-  });
+  const response = await provider().send(id, 'GET');
   if (response.status === 404 || response.status === 400) throw new ApiError(404, 'media-missing');
   if (!response.ok || !response.body) throw new ApiError(503, 'media-unavailable');
   const length = Number(response.headers.get('content-length'));
@@ -107,6 +121,30 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
 
 export function registerMedia({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
+    method: 'delete', path: '/v1/media/{mediaId}', middleware: [member] as const, security: bearer,
+    request: { params: z.object({ mediaId: entityId }) },
+    responses: responses(acknowledgement, 'Retire an unused upload or remove media from a withdrawn post'),
+  }), async c => {
+    const { mediaId } = c.req.valid('param');
+    const store = db();
+    const uid = c.get('actor').uid;
+    const ref = store.doc(`beta2Media/${mediaId}`);
+    await store.runTransaction(async tx => {
+      const row = (await tx.get(ref)).data();
+      if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
+      if (row.storyId || row.memoryId) throw new ApiError(409, 'media-slot-in-use');
+      if (row.postId) {
+        const post = (await tx.get(store.doc(`beta2Posts/${row.postId}`))).data();
+        if (!post || post.uid !== uid || !post.withdrawn) throw new ApiError(409, 'media-slot-in-use');
+      }
+      if (!row.retiring) tx.update(ref, { retiring: true, retiredAt: Date.now() });
+    });
+    const result = await provider().send(mediaId, 'DELETE');
+    if (!result.ok) throw new ApiError(503, 'media-unavailable');
+    await ref.update({ removedAt: Date.now() });
+    return c.json({ ok: true as const }, 200);
+  });
+  app.openapi(createRoute({
     method: 'post', path: '/v1/media/upload-intent', middleware: [member] as const, security: bearer,
     request: { body: jsonBody(mediaIntent) },
     responses: responses(mediaTicket, 'A single-use signed WebP upload URL'),
@@ -117,7 +155,7 @@ export function registerMedia({ app, db, member }: ApiScope) {
     if (input.scope === 'post' && (input.index >= 5 || !/^[A-Za-z0-9]{20}$/.test(input.targetId))) {
       throw new ApiError(422, 'media-limit');
     }
-    const { base, bucket, headers } = provider();
+    const { base, bucket, send } = provider();
     const id = writeKey(input.scope === 'trip' ? input.targetId : uid, `${input.scope}:${input.targetId}:${input.index}`);
     const mediaRef = store.doc(`beta2Media/${id}`);
     const now = new Date();
@@ -153,10 +191,7 @@ export function registerMedia({ app, db, member }: ApiScope) {
       }
     }
     const uploadPath = `/storage/v1/object/upload/sign/${bucket}/${id}.webp`;
-    const response = await fetch(new URL(uploadPath, base), {
-      method: 'POST', headers: { ...headers, 'content-type': 'application/json' }, body: '{}',
-      signal: AbortSignal.timeout(5000), redirect: 'error',
-    });
+    const response = await send(id, 'POST');
     if (!response.ok) throw new ApiError(503, 'media-unavailable');
     const { url } = await response.json() as { url?: string };
     if (!url) throw new ApiError(503, 'media-unavailable');

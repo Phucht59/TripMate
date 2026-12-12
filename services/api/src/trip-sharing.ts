@@ -121,7 +121,7 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       const role = row && await resolveTripAccess(store, tx, uid, row.tripId);
       if (!row || !role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
       const photos = await Promise.all(input.mediaIds.map(id => tx.get(store.doc(`beta2Media/${id}`))));
-      if (photos.some(photo => photo.data()?.memoryId && photo.data()?.memoryId !== memoryId)) throw new ApiError(409, 'media-slot-in-use');
+      if (photos.some(photo => !photo.exists || photo.data()?.retiring || (photo.data()?.memoryId && photo.data()?.memoryId !== memoryId))) throw new ApiError(409, 'media-slot-in-use');
       for (const photo of photos) tx.update(photo.ref, { memoryId });
       tx.update(ref, input);
       return memory.parse({ ...row, ...input, id: memoryId, timezone: role.trip.timezone });

@@ -64,7 +64,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
         return String(existing.id);
       }
       const row = (await tx.get(asset.ref)).data();
-      if (!row || row.postId || row.storyId) throw new ApiError(409, 'media-slot-in-use');
+      if (!row || row.retiring || row.postId || row.storyId) throw new ApiError(409, 'media-slot-in-use');
       tx.create(store.doc(`beta2Stories/${key}`), {
         uid, photoId: input.photoId, caption: input.caption, expiresAt: now + ttl, createdAt: now,
       });

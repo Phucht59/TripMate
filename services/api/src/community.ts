@@ -203,7 +203,7 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
       }
       if (assets.length) {
         const current = await tx.getAll(...assets.map(asset => asset.ref));
-        if (current.some(asset => !asset.exists || asset.data()?.postId || asset.data()?.storyId)) {
+        if (current.some(asset => !asset.exists || asset.data()?.retiring || asset.data()?.postId || asset.data()?.storyId)) {
           throw new ApiError(409, 'media-slot-in-use');
         }
       }

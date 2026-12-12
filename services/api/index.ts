@@ -235,7 +235,7 @@ export function createAuthority({
     responses: { 200: statusResponse(capabilities, 'Enabled platform features') },
   }), c => c.json({
     stories: storiesEnabled,
-    media: Boolean(process.env.TRIPMATE_MEDIA_SUPABASE_URL && process.env.TRIPMATE_MEDIA_SUPABASE_KEY),
+    media: Boolean(process.env.TRIPMATE_MEDIA_SUPABASE_URL && (process.env.TRIPMATE_MEDIA_SIGNING_KEY || process.env.TRIPMATE_MEDIA_SUPABASE_KEY)),
     publicBrowsing,
   }, 200));
   const operationRef = (c: Context<Env>, id: string) =>
@@ -320,7 +320,7 @@ export function createAuthority({
     const env = process.env;
     const checks = {
       firebaseAdmin: isFirebaseAdminConfigured(),
-      storage: Boolean(env.TRIPMATE_MEDIA_SUPABASE_URL && env.TRIPMATE_MEDIA_SUPABASE_KEY && env.TRIPMATE_MEDIA_BUCKET),
+      storage: Boolean(env.TRIPMATE_MEDIA_SUPABASE_URL && env.TRIPMATE_MEDIA_SIGNING_KEY && env.TRIPMATE_MEDIA_BUCKET),
       otpSecret: (env.TRIPMATE_AUTH_OTP_SECRET ?? '').trim().length >= 32,
       resendApiKey: (env.TRIPMATE_OTP_RESEND_API_KEY ?? '').trim().startsWith('re_'),
       origins: (env.TRIPMATE_AUTH_ORIGINS ?? '').trim().length > 0,

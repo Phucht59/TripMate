@@ -1,7 +1,7 @@
 // This test runs only in the isolated Spark staging project. It never sends mail.
 // The Firebase action-link test does not attest Resend delivery or real OTP entry.
 import { readFile } from 'node:fs/promises';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { createRequire } from 'node:module';
@@ -117,6 +117,48 @@ try {
   await call('/v1/account',undefined,401);
   const owner=await signup();
   const {uid,tag,login}=owner;
+  if (process.argv.includes('--media')) {
+    const content=await readFile('apps/web/public/assets/catalog/hoi-an-thumb.webp');
+    const hash=createHash('sha256').update(content).digest('hex');
+    const operationId=key();
+    const body={scope:'post',targetId:operationId,index:0,bytes:content.length,mime:'image/webp',sha256:hash};
+    const intent='/v1/media/upload-intent';
+    await call(intent,{...body,bytes:1048577},422);
+    await call(intent,{...body,mime:'image/jpeg'},422);
+    const ticket=await call(intent,body);
+    const media=track('beta2Media',ticket.id,uid,'uid');
+    const remote=new URL(ticket.uploadUrl);
+    assert.equal(remote.origin,'https://cezywdffsmomxqnwzapq.supabase.co');
+    assert.equal(remote.pathname,'/storage/v1/object/upload/sign/tripmate-staging/'+media+'.webp');
+    assert(remote.searchParams.has('token') && ticket.expiresInSeconds===7200);
+    const asset='/v1/media/'+media;
+    let post;
+    try {
+      const cors=await fetch(remote,{method:'OPTIONS',headers:{origin,'access-control-request-method':'PUT','access-control-request-headers':'content-type'}});
+      assert(cors.ok && ['*',origin].includes(cors.headers.get('access-control-allow-origin')));
+      const uploaded=await fetch(remote,{method:'PUT',body:content,headers:{origin,'Content-Type':'image/webp'},redirect:'error'});
+      console.log('Signed PUT',uploaded.status,'bytes',content.length);
+      assert(uploaded.ok);
+      const restored=await call(intent,body);
+      assert.equal(restored.id,media);
+      assert.equal(restored.uploadUrl,null);
+      post=track('beta2Posts',(await call('/v1/community',{operationId,kind:'photo',visibility:'private',body:'Staging QA',placeIds:['hoi-an'],mediaIds:[media],guideId:null})).id,uid,'uid');
+      const link='/v1/posts/'+post+'/media/'+media;
+      const own=await fetch(api+link,{headers:{authorization:'Bearer '+bearer,origin}});
+      assert.equal(own.status,200);
+      assert.equal(createHash('sha256').update(new Uint8Array(await own.arrayBuffer())).digest('hex'),hash);
+      await call(asset,undefined,409,'DELETE');
+      await signup();
+      await call(link,undefined,404);
+      await call(asset,undefined,404,'DELETE');
+      console.log('PASS real signed WebP, CORS, retry, checksum, private visibility, ownership');
+    } finally {
+      bearer=owner.bearer;
+      if(post)await call('/v1/posts/'+post,undefined,200,'DELETE');
+      await call(asset,undefined,200,'DELETE');
+      console.log('PASS retired staging upload');
+    }
+  } else {
   const data={operationId:key(),title:'Staging QA',destination:'Hội An',timezone:'Asia/Ho_Chi_Minh',startDate:'2026-12-11',endDate:'2026-12-13',savedPlaceIds:[]};
   trip=(await call('/v1/trips',data)).id;
   track('beta2Trips',trip,uid);
@@ -203,6 +245,7 @@ try {
   await call('/v1/account',undefined,401);
   console.log('PASS canonical review, export, DM attachment, block and disabled token');
   console.log('PASS Firebase login, persistence, retries, conflict, memories, saved, posts, copy, invites, privacy, RBAC and revocation');
+  }
 } catch (e) {
   console.error('FAIL',e.name,e.code||String(e.message).slice(0,99),e.stack?.split('\n').find(l=>l.includes('check-cloud-staging.mjs:'))?.split('mjs:').pop());
   process.exitCode=1;
