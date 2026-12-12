@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
 import { BedDouble, Bus, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
@@ -138,7 +139,7 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
 }
 
 export function ExpensesPage() {
-  const { data, refresh } = useTrip();
+  const { data, refresh, expenseTools } = useTrip();
   const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`);
   const [visibility, setVisibility] = useState('shared');
   const [expenseKind, setExpenseKind] = useState<Expense['category'] | ''>('');
@@ -166,11 +167,12 @@ export function ExpensesPage() {
   const spent = budget && format ? (overview.data?.actual[budget.currency] ?? 0) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2) : 0;
   const percentage = budget?.amount ? Math.round(spent / budget.amount * 100) : 0;
   const reload = () => { refresh(); entries.refresh(); overview.refresh(); };
+  const add = <button className="tm-button tm-primary" type="button" onClick={() => setSheet(true)}>
+    <Plus size={17} /><span>Ghi nhanh chi phí</span>
+  </button>;
   return <div className="tm-stack">
-    <div className="tm-actions tm-page-with-actions">
-      <h2>Chi phí</h2>
-      {open && <button className="tm-button tm-primary" type="button" onClick={() => setSheet(true)}><Plus size={17} />Ghi nhanh chi phí</button>}
-    </div>
+    <h2 className="sr-only">Chi phí</h2>
+    {open && (expenseTools ? createPortal(add, expenseTools) : add)}
     <Message error={overview.error ?? entries.error ?? settle.error} loading={overview.loading} retry={reload} />
     <div className="tm-expense-metrics">
       <section className="tm-card tm-stack">
@@ -234,6 +236,7 @@ export function ExpensesPage() {
           )}
         </div>)}
         {!overview.data?.split.length && <p className="tm-muted">Không còn khoản cần chuyển.</p>}
+        <p className="tm-muted tm-settlement-privacy">Số dư nhóm và các khoản chuyển không xuất hiện trong Living Guide.</p>
       </section>}
     </div>
     {sheet && <ExpenseSheet data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet === true ? undefined : sheet} />}

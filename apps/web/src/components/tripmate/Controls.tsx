@@ -20,8 +20,8 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="tm-empty">{children}</p>;
 }
 
-export function Modal({ title, children, close, footer, className = '', preset = 'modal-surface', wide = false, sheet = false, drawer = false }: {
-  title: string; children: ReactNode; close: () => void; footer?: ReactNode; className?: string;
+export function Modal({ title, emblem, children, close, footer, className = '', preset = 'modal-surface', wide = false, sheet = false, drawer = false }: {
+  title: string; emblem?: ReactNode; children: ReactNode; close: () => void; footer?: ReactNode; className?: string;
   preset?: 'modal-surface' | 'inspector-panel'; wide?: boolean;
   sheet?: boolean; drawer?: boolean;
 }) {
@@ -58,7 +58,7 @@ export function Modal({ title, children, close, footer, className = '', preset =
     onCancel={event => { event.preventDefault(); dismiss(); }}>
     <LiquidGlassSurface preset={preset}>
       <header className="tm-dialog-header">
-        <h2 id={id}>{title}</h2>
+        <h2 id={id}>{emblem}{title}</h2>
         <button type="button" aria-label="Đóng" className="tm-icon-button" onClick={dismiss}><X size={20} /></button>
       </header>
       <div className="tm-dialog-body">{children}</div>

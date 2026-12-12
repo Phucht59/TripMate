@@ -118,7 +118,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
       { label: 'Địa điểm', server: placeName(newer?.placeId), draft: placeName(draft.placeId) },
       { label: 'Ghi chú chung', server: newer?.sharedNote ?? '', draft: draft.sharedNote },
     ];
-    return <Modal title="Lịch trình đã thay đổi" className="tm-dialog-conflict" sheet close={() => setConflict(false)} footer={<>
+    return <Modal title="Lịch trình đã thay đổi" emblem={<TriangleAlert size={30} aria-hidden="true" />} className="tm-dialog-conflict" sheet close={() => setConflict(false)} footer={<>
       <button type="button" className="tm-button" onClick={() => setConflict(false)}>Giữ bản nháp</button>
       <button type="button" className="tm-button tm-primary" disabled={!remote.data} onClick={() => {
         if (remote.data) change({ baseRevision: remote.data.trip.revision, operationId: operationKey() });
@@ -126,7 +126,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
       }}>Dùng bản mới làm mốc</button>
     </>}>
       <div className="tm-stack">
-        <p className="tm-muted tm-conflict-intro"><TriangleAlert size={30} aria-hidden="true" />Giữ bản nháp để tiếp tục sửa. Dùng bản mới làm mốc để áp dụng lại khi bạn bấm Áp dụng.</p>
+        <p className="tm-muted tm-conflict-intro">Giữ bản nháp để tiếp tục sửa. Dùng bản mới làm mốc để áp dụng lại khi bạn bấm Áp dụng.</p>
         <Message error={remote.error} loading={remote.loading} retry={remote.refresh} />
         <div className="tm-conflict-columns">
           {remote.data && <ConflictVersion title={`Máy chủ · #${remote.data.trip.revision}`} fields={newer ? fields : []} version="server" />}

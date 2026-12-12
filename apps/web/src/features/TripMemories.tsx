@@ -206,6 +206,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
         <h3>Xem trước: Người khác sẽ thấy gì</h3>
         <div className="tm-conflict-columns">
           <section className="tm-card tm-stack tm-publish-guide">
+            <p className="tm-preview-heading">Bản xem trước</p>
             <div className="tm-publish-preview-intro">
               {preview.data.cover && <img className="tm-preview-cover" src={preview.data.cover} alt="" />}
               <div><h4>{preview.data.title}</h4><p className="tm-muted">{preview.data.destination}</p>
