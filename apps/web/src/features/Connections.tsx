@@ -5,7 +5,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'reac
 import { Bell, Check, Ellipsis, LockKeyhole, MapPin, MessageCircle, NotebookPen, PanelRightClose, PanelRightOpen, Paperclip, Plus, Route, Search, Send, Users, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { attachment, chatMessage, chatThread, invite, notification, tripMember } from '@tripmate/api-contract/connection';
-import type { guideDetail } from '@tripmate/api-contract/social';
+import type { account, guideDetail } from '@tripmate/api-contract/social';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { Avatar } from '@/components/tripmate/Avatar';
@@ -207,6 +207,7 @@ export function InboxPage() {
   const threads = usePaged<Thread>(endpoint('/v1/inbox', { box }));
   const threadId = routeThreadId ?? (desktop ? threads.items[0]?.id : undefined);
   const current = useResource<Thread>(threadId ? `/v1/inbox/${threadId}` : null);
+  const self = useResource<z.infer<typeof account>>(current.data ? '/v1/account' : null);
   const messages = usePaged<ChatMessage>(current.data ? `/v1/inbox/${threadId}/messages` : null);
   const messageNotices = useResource<Page<Notice>>('/v1/notifications?mode=unread');
   const unread = new Set(messageNotices.data?.items.flatMap(item => item.type === 'message' && item.href ? [item.href] : []));
@@ -260,7 +261,7 @@ export function InboxPage() {
             <strong>{thread.kind === 'trip' ? thread.title : '@' + thread.participant.handle}</strong>
             {thread.kind === 'trip' && <span>{thread.members.length} thành viên</span>}
           </div>
-            <small>{latest?.text || (thread.kind === 'trip' ? thread.members.length + ' thành viên' : '@' + thread.participant.handle)}</small>
+            <small>{latest?.text || (thread.kind === 'trip' ? thread.members.length + ' thành viên' : thread.participant.displayName)}</small>
           </div>
           {latest && <time dateTime={new Date(latest.createdAt).toISOString()}>{new Date(latest.createdAt).toLocaleTimeString('vi', { hour: '2-digit', minute: '2-digit' })}</time>}
         </Link>; })}
@@ -289,7 +290,7 @@ export function InboxPage() {
               const grouped = previous && message.mine === previous.mine &&
                 (message.mine || Boolean(message.sender && message.sender.handle === previous.sender?.handle)) &&
                 Math.abs(message.createdAt - previous.createdAt) < 300000;
-              return <ChatEntry key={message.id} message={message} grouped={Boolean(grouped)} />;
+              return <ChatEntry key={message.id} message={message} self={self.data?.profile?.handle} grouped={Boolean(grouped)} />;
             })}
           </div>
           {current.data.canAccept ? <div className="tm-card tm-stack">
@@ -325,8 +326,9 @@ export function InboxPage() {
   </section>;
 }
 
-function ChatEntry({ message, grouped }: { message: ChatMessage; grouped: boolean }) {
-  const { sender, mine, createdAt, attachment: item } = message;
+function ChatEntry({ message, grouped, self }: { message: ChatMessage; grouped: boolean; self?: string }) {
+  const { mine, createdAt, attachment: item } = message;
+  const sender = mine && self ? { handle: self, displayName: self } : message.sender;
   const date = new Date(createdAt);
   return <article className="tm-chat-bubble" data-mine={mine} data-grouped={grouped}>
     <header className={grouped ? 'sr-only' : 'tm-chat-author'}>

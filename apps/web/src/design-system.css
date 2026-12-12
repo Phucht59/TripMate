@@ -62,7 +62,7 @@
 .tm-card { box-shadow: 0 4px 12px rgb(0 0 0 / 9%); }
 [data-theme=dark] .tm-card { background: var(--tm-surface-base); }
 .tm-card, .tm-chat-bubble, .tm-thread-link strong, .tm-button { overflow-wrap: anywhere; }
-.tm-post-card-heading, .tm-profile-heading, .tm-inbox-name { min-inline-size: 0; }
+.tm-post-card-heading, .tm-profile-heading, .tm-inbox-name { min-inline-size: 0; flex: 1; }
 @keyframes tm-panel-enter { from { opacity: 0; translate: 0 .35rem; } to { opacity: 1; translate: 0 0; } }
 @keyframes tm-drawer-enter { from { opacity: 0; translate: -.7rem 0; } to { opacity: 1; translate: 0 0; } }
 @media (prefers-reduced-motion: reduce) {
@@ -303,6 +303,7 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-screen:has(.tm-selection-bar) .tm-saved-body { padding-bottom: 8rem; }
 .tm-chat-input { display: grid; align-items: end; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--tm-space-sm); }
 .tm-chat-input textarea { background: transparent; }
+.tm-chat-input textarea::placeholder { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .tm-chat-picker summary, .tm-discussion-picker summary { min-block-size: var(--tm-control-height); }
 .tm-chat-picker .tm-action-menu-panel, .tm-discussion-picker .tm-action-menu-panel { inset: auto auto calc(100% + .35rem) 0; }
 .tm-chat-draft-attachment { display: flex; align-items: center; gap: var(--tm-space-sm); font-size: var(--tm-type-meta); }
@@ -495,6 +496,7 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
   .tm-inbox-list .tm-theme-options button { flex: 1; font-size: 1.125rem; }
   .tm-thread-link { min-height: 6.4rem; padding: 1rem; font-size: 1.2rem; gap: 1rem; }
   .tm-thread-title span { display: block; flex: none; padding: .12rem .45rem; border: 1px solid var(--tm-material-edge); border-radius: .45rem; font-size: .8em; color: var(--tm-ink-secondary); }
+  .tm-thread-link > time { align-self: start; margin-top: .4em; }
   .tm-thread-link .tm-inbox-name small, .tm-thread-link time { font-size: 1.025rem; }
   .tm-inbox .tm-inbox-thread, .tm-inbox .tm-inbox-person { padding: 2rem; }
   .tm-inbox-conversation-heading, .tm-inbox-person > h2 { min-height: 5.2rem; }
