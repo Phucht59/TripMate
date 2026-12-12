@@ -6,6 +6,7 @@ import { travelTastes } from '@tripmate/api-contract/social';
 import { Brand } from '@/components/tripmate/Brand';
 import { Message } from '@/components/tripmate/Controls';
 import { api, TripMateError, useMutation } from '@/lib/api';
+import { refreshVerifiedUser } from '@/lib/verification';
 import { firebaseAuth, useSession } from '@/lib/session';
 
 type OtpResponse = { status: string; cooldownSeconds?: number; emailVerified?: boolean; maskedEmail?: string };
@@ -128,9 +129,10 @@ export function OTPPage() {
 
   const syncVerified = async () => {
     if (!user) return;
-    await user.reload();
-    await user.getIdToken(true);
-    if (user.emailVerified) useSession.setState(session => session.verified ? session : { verified: true, generation: session.generation + 1 });
+    const current = () => firebaseAuth?.currentUser === user && useSession.getState().user === user;
+    if (await refreshVerifiedUser(user, current)) {
+      useSession.setState(session => session.user !== user || session.verified ? session : { verified: true, generation: session.generation + 1 });
+    }
   };
   const send = useMutation(async () => {
     try {

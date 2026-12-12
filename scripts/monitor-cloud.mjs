@@ -1,0 +1,69 @@
+import { readFile } from 'node:fs/promises';
+import { resolve4, resolveCname, resolveMx, resolveTxt } from 'node:dns/promises';
+import assert from 'node:assert/strict';
+const [tier,expected]=process.argv.slice(2);
+assert(['stg','prod'].includes(tier));
+const stg=tier==='stg';
+const web=stg?'https://tripmate-stg-518b6.web.app':'https://heytripmate.me';
+const api=stg?'https://tripmate-stg-api-518b6.vercel.app':'https://api.heytripmate.me';
+const contract=JSON.parse(await readFile('packages/api-contract/openapi.json','utf8'));
+const release={};
+const checks=[];
+async function check(name,test){
+  const start=performance.now();
+  try{await test();checks.push({name,ok:true,ms:Math.round(performance.now()-start)});}
+  catch(e){checks.push({name,ok:false,ms:Math.round(performance.now()-start),code:e.cause?.code??e.code??e.name});process.exitCode=1;}
+}
+async function probe(base,path,status=200,origin=web,method='GET'){
+  const response=await fetch(base+path,{redirect:'error',headers:base===api?{origin}:{},method,signal:AbortSignal.timeout(15000)});
+  assert.equal(response.status,status);
+  if(base===api){
+    assert(response.headers.get('x-request-id'));
+    assert.match(response.headers.get('cache-control')??'',/no-store/);
+    assert.equal(response.headers.get('access-control-allow-origin'),origin===web?web:null);
+  }
+  return response;
+}
+const tests={
+  'HTTPS SPA and CSP':async()=>{
+    const home=await probe(web,'/');
+    assert(home.headers.get('content-security-policy')?.includes(api));
+    assert.equal(home.headers.get('x-content-type-options'),'nosniff');
+    const shell=await home.text();
+    assert.match(shell,/src="\/assets\/[^"]+\.js"/);
+    assert.equal(await (await probe(web,'/trips/route-check/planner')).text(),shell);
+  },
+  'Hosting release':async()=>{
+    const obj=await (await probe(web,'/release.json')).json();
+    assert.equal(obj.tier,tier);assert.match(obj.release,/^[a-f0-9]{40}$/);release.web=obj.release;
+  },
+  'API readiness':async()=>{
+    const obj=await (await probe(api,'/api/health')).json();
+    assert(obj.ok && obj.provider==='resend' && obj.service==='tripmate-beta2');
+    assert.match(obj.release,/^[a-f0-9]{40}$/);release.api=obj.release;
+  },
+  'Contract':async()=>{
+    const spec=await (await probe(api,'/v1/openapi.json')).json();
+    assert.deepEqual(spec,contract);
+  },
+  'Capabilities':async()=>{
+    const caps=await (await probe(api,'/v1/capabilities')).json();
+    assert(caps.media && !caps.stories);
+  },
+  'Catalog':async()=>assert((await (await probe(api,'/v1/places')).json()).items.length>0),
+  'Identity required':async()=>assert.equal((await (await probe(api,'/v1/account',401)).json()).code,'sign-in-required'),
+  'CORS preflight':()=>probe(api,'/v1/account',204,web,'OPTIONS'),
+  'Deny unrelated origin':()=>probe(api,'/v1/account',403,'https://untrusted.invalid'),
+  'Legacy OTP method':()=>probe(api,'/v5/auth/otp/request-verification',405),
+  'Privacy':async()=>assert((await (await probe(web,'/data-deletion')).text()).includes('/settings/privacy')),
+};
+if(!stg)Object.assign(tests,{
+  'A':async()=>assert((await resolve4('heytripmate.me')).length),
+  'CNAME':async()=>assert((await resolveCname('api.heytripmate.me')).some(c=>c.includes('vercel'))),
+  'DKIM':async()=>assert((await resolveTxt('resend._domainkey.heytripmate.me')).some(v=>v.join('').includes('p='))),
+  'SPF':async()=>assert((await resolveTxt('send.heytripmate.me')).some(v=>v.join('').includes('v=spf1'))),
+  'MX':async()=>assert((await resolveMx('send.heytripmate.me')).length),
+});
+for(const [name,test] of Object.entries(tests))await check(name,test);
+await check('Matched release',async()=>{assert(release.api && release.api===release.web);if(expected)assert.equal(release.api,expected);});
+console.log(JSON.stringify({at:new Date().toISOString(),tier,release,checks,ok:!process.exitCode},null,2));

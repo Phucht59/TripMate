@@ -127,12 +127,17 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     if (!catalog.has(placeId)) throw new ApiError(404, 'unavailable');
     const store = db();
     const uid = c.get('actor')?.uid;
-    const page = await readPage(store.collection(`beta2PlaceReviews/${placeId}/entries`), c.req.valid('query').cursor);
-    const results = await Promise.all(page.rows.map(async row => {
+    // The document ID is a Firebase UID. Do not expose it via the pagination cursor.
+    const cursor = c.req.valid('query').cursor;
+    const query = store.collection(`beta2PlaceReviews/${placeId}/entries`).orderBy('publicId').limit(pageSize);
+    const page = await (cursor ? query.startAfter(cursor) : query).get();
+    const results = await Promise.all(page.docs.map(async row => {
       const author = await enabledAuthor(store, row.id, uid);
-      return author ? placeReview.parse({ ...row.data(), author, id: writeKey(row.id, placeId) }) : null;
+      const { stars, text, updatedAt } = row.data();
+      return author ? placeReview.parse({ stars, text, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
     }));
-    return c.json({ items: results.filter(row => row !== null), nextCursor: page.nextCursor }, 200);
+    const nextCursor = page.size === pageSize ? writeKey(page.docs[pageSize - 1].id, placeId) : null;
+    return c.json({ items: results.filter(row => row !== null), nextCursor }, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/places/{placeId}/review', middleware: [member] as const, security: bearer,
@@ -144,7 +149,7 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const uid = c.get('actor').uid;
     const store = db();
     const ref = store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`);
-    await store.batch().set(ref, { ...c.req.valid('json'), updatedAt: Date.now() })
+    await store.batch().set(ref, { ...c.req.valid('json'), publicId: writeKey(uid, placeId), updatedAt: Date.now() })
       .set(exportEntry(store, uid, 'reviews', ref), { kind: 'reviews', path: ref.path }).commit();
     return c.json({ ok: true as const }, 200);
   });

@@ -147,6 +147,24 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(reader, '/v1/account/onboarding', enrollment)).status).toBe(409);
     const readerProfile = { ...enrollment, handle: 'reader-' + key(), tastes: [] };
     expect((await call(reader, '/v1/account/onboarding', readerProfile)).status).toBe(200);
+    const guestApi = createAuthority({ publicBrowsing: true });
+    const reviewPath = '/v1/places/hoi-an/review';
+    for (const stars of [3, 4]) expect((await call(owner, reviewPath, { stars, text: 'Hoi An' }, 'PUT')).status).toBe(200);
+    const publicPage = await (await guestApi.request(reviewPath + 's')).json();
+    expect(publicPage.items).toHaveLength(1);
+    expect(publicPage.items[0].stars).toBe(4);
+    expect(JSON.stringify(publicPage)).not.toContain(owner.uid);
+    const { writeKey } = await import('../src/accounts.ts');
+    const reviews = getFirebaseAdmin().db.collection('beta2PlaceReviews/hoi-an/entries');
+    await Promise.all(Array.from({ length: 20 }, (_, i) => reviews.doc('hidden-reviewer-' + i).set({
+      publicId: writeKey('hidden-reviewer-' + i, 'hoi-an'), stars: 3, text: 'Hidden', updatedAt: 1,
+    })));
+    const fullPage = await (await guestApi.request(reviewPath + 's')).json();
+    expect(fullPage.nextCursor).toMatch(/^[a-f0-9]{32}$/);
+    expect(JSON.stringify(fullPage)).not.toContain('hidden-reviewer-');
+    const lastPage = await (await guestApi.request(reviewPath + 's?cursor=' + fullPage.nextCursor)).json();
+    expect(lastPage.nextCursor).toBeNull();
+    expect([...fullPage.items, ...lastPage.items]).toEqual(publicPage.items);
     const guide = {
       operationId: key(), title: 'Ngày quanh phố cổ', destination: 'Hội An', summary: 'Gợi ý chuyến đi',
       tips: 'Dành thời gian cho từng điểm đến.', visibility: 'members',
