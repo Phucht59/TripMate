@@ -3,6 +3,7 @@
 import { readFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
 import { createRequire } from 'node:module';
 
 const require = createRequire(new URL('../firebase/package.json',import.meta.url));
@@ -47,7 +48,25 @@ const password = randomBytes(32).toString('hex');
   bearer=(await login()).idToken;
   assert.equal((await call('/v1/account')).profile,null);
   await call('/v1/account/onboarding',{displayName:'Staging QA',handle:tag,tastes:[]});
-  return Object.assign(identity,{login,bearer});
+  return Object.assign(identity,{login,bearer,async verifyWeb() {
+    const browser=await chromium.launch({channel:'msedge'});
+    try {
+      const page=await browser.newPage({baseURL:origin,locale:'vi-VN',viewport:{width:390,height:844}});
+      const errors=[];
+      page.on('pageerror',e=>errors.push(e.name));
+      page.on('console',m=>{if(/violates|blocked by|content security policy/i.test(m.text()))errors.push('CSP')});
+      await page.goto('/auth');
+      await page.getByLabel('Email',{exact:true}).fill(email);
+      await page.getByLabel('Mật khẩu').fill(password);
+      const account=()=>page.waitForResponse(r=>r.url()===api+'/v1/account' && r.request().method()==='GET' && r.status()===200);
+      await Promise.all([account(),page.getByRole('button',{name:'Đăng nhập',exact:true}).click()]);
+      await page.locator('.tm-shell').waitFor();
+      await Promise.all([account(),page.goto('/trips')]);
+      await page.getByText('Staging QA',{exact:true}).first().waitFor();
+      assert.deepEqual(errors,[]);
+      console.log('PASS Edge cloud sign-in, session on navigation and persisted trip');
+    } finally { await browser.close(); }
+  }});
 }
 function track(collection,id,uid,field='ownerUid') {
   assert(id && /^[a-zA-Z0-9_-]+$/.test(id));
@@ -72,7 +91,7 @@ async function call(path,body,expected=200,method=body?'POST':'GET') {
     return send();
   });
   const j = await r.json();
-  console.log(method,path.replace(/[a-zA-Z0-9_-]{18,}/g,':id'),r.status,r.headers.get('x-request-id'),j.code||'');
+  console.log(method,path.replace(/[a-zA-Z0-9_-]{18,}/g,':id').replace(/profiles\/[^/]+/,'profiles/:handle'),r.status,r.headers.get('x-request-id'),j.code||'');
   assert.equal(r.status,expected);
   assert.equal(r.headers.get('access-control-allow-origin'),origin);
   return j;
@@ -102,6 +121,7 @@ try {
   trip=(await call('/v1/trips',data)).id;
   track('beta2Trips',trip,uid);
   assert.equal((await call('/v1/trips',data)).id,trip);
+  await owner.verifyWeb();
   const path='/v1/trips/'+trip;
   const command={action:'save-stop',operationId:key(),baseRevision:1,stopId:'stop-one',fields:{title:'Dạo phố',placeId:'hoi-an',date:'2026-12-12',time:'00:00',dayIndex:null,sharedNote:''},privateNote:'staging control'};
   const done=await call(path+'/apply',command);
@@ -155,6 +175,7 @@ try {
   await call(thread+'/accept',{});
   await call(path,undefined,404);
   bearer=owner.bearer;
+  const oldInvite=track('beta2Invites',(await call(path+'/invites',{operationId:key(),handle:reader.tag,role:'EDITOR'})).id,uid,'issuer');
   const invite=track('beta2Invites',(await call(path+'/invites',{operationId:key(),handle:reader.tag,role:'COMPANION'})).id,uid,'issuer');
   bearer=reader.bearer;
   await call('/v1/guides/'+guide,undefined,404);
@@ -170,6 +191,7 @@ try {
   await call(path+'/members/'+reader.uid,{role:null},200,'PUT');
   bearer=reader.bearer;
   await call(path,undefined,404);
+  await call('/v1/invites/'+oldInvite+'/accept',{},404);
   await call(path+'/expenses/overview',undefined,404);
   assert.deepEqual(await attachment(),{available:false});
   await call('/v1/profiles/'+tag+'/follow',{enabled:true},200,'PUT');

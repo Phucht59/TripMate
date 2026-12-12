@@ -72,7 +72,8 @@ for (const form of document.querySelectorAll('[data-deletion-form]')) {
         code.value = '';
         code.required = false;
         code.disabled = codeField.hidden = true;
-        status.textContent = messages.requested;
+        const label = locale === 'vi' ? 'Mã tra cứu' : 'Reference';
+        status.textContent = messages.requested + (result.receiptId ? ' ' + label + ' ' + result.receiptId : '');
       } else {
         status.textContent = response.status === 429 ? messages.limited :
           confirming && (response.status === 400 || response.status === 410) ? messages.invalid : messages.error;

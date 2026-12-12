@@ -404,6 +404,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await expect(getDocFromServer(doc(outsider.store, `${path}/plans/current`))).rejects.toMatchObject({ code: 'permission-denied' });
 
     const invitation = await checked(await call(owner, `/v1/trips/${tripId}/invites`, { operationId: key(), handle: readerHandle, role: 'VIEWER' }));
+    const stale = await checked(await call(owner, `/v1/trips/${tripId}/invites`, { operationId: key(), handle: readerHandle, role: 'EDITOR' }));
     const link = `/v1/invites/${invitation.id}`;
     const wrongIdentity = await call(outsider, link);
     expect(wrongIdentity.status).toBe(404);
@@ -426,6 +427,11 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(notice).toMatchObject({ label: 'Nội dung này hiện không khả dụng.', href: null });
     expect((await call(reader, link)).status).toBe(404);
 
+    expect((await call(reader, `/v1/invites/${stale.id}/accept`, {})).status).toBe(404);
+    expect((await call(reader, `/v1/trips/${tripId}`)).status).toBe(404);
+    const audit = store.collection(`beta2Trips/${tripId}/audit`);
+    expect((await audit.where('action', '==', 'revoked').get()).size).toBe(1);
+    await expect(getDocFromServer(doc(reader.store, (await audit.limit(1).get()).docs[0].ref.path))).rejects.toMatchObject({ code: 'permission-denied' });
     const storyId = 'emulated-story-' + key();
     const storyRef = store.doc(`beta2Stories/${storyId}`);
     await storyRef.set({ uid: owner.uid, caption: 'Story kiểm thử', photoId: 'unused-photo', expiresAt: Date.now() + 60_000 });

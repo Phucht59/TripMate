@@ -11,6 +11,11 @@ import { blocked, resolveTripAccess } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { writePlan } from './trip-write.ts';
 
+function recordAccess(tx: Transaction, store: Firestore, tripId: string, actor: string, subject: string,
+  action: 'invited' | 'accepted' | 'transferred' | 'revoked' | 'role-changed', role: string | null) {
+  tx.create(store.collection(`beta2Trips/${tripId}/audit`).doc(), { actor, subject, action, role, at: Date.now() });
+}
+
 const inviteParams = z.object({ inviteId: entityId });
 
 export async function recipientInvite(store: Firestore, tx: Transaction, inviteId: string, uid: string) {
@@ -20,7 +25,14 @@ export async function recipientInvite(store: Firestore, tx: Transaction, inviteI
   const trip = (await tx.get(store.doc(`beta2Trips/${row.tripId}`))).data();
   if (!trip || trip.ownerUid !== row.issuer || trip.state !== 'OPEN' ||
       await blocked(store, tx, uid, row.issuer)) throw new ApiError(404, 'unavailable');
-  if (row.state === 'accepted' && !await resolveTripAccess(store, tx, uid, row.tripId)) throw new ApiError(404, 'unavailable');
+  if ((row.ownerEpoch ?? 0) !== (trip.ownerEpoch ?? 0)) throw new ApiError(404, 'unavailable');
+  const grant = (await tx.get(store.doc(`beta2Trips/${row.tripId}/grants/${uid}`))).data();
+  if (row.state === 'pending') {
+    // An older pending invitation must not restore revoked access.
+    if (grant?.state === 'ACTIVE' || (grant?.epoch ?? 0) !== (row.epoch ?? 0)) throw new ApiError(404, 'unavailable');
+  } else if ((grant?.inviteId && grant.inviteId !== inviteId) || !await resolveTripAccess(store, tx, uid, row.tripId)) {
+    throw new ApiError(404, 'unavailable');
+  }
   return { row, trip };
 }
 
@@ -74,7 +86,8 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const grant = (await tx.get(store.doc(`beta2Trips/${tripId}/grants/${target.uid}`))).data();
       if (grant?.state === 'ACTIVE') throw new ApiError(409, 'already-member');
       const now = Date.now();
-      tx.create(ref, { recipient: target.uid, issuer: uid, tripId, state: 'pending', role: input.role, signature, expiresAt: now + 48 * 3600_000 });
+      recordAccess(tx, store, tripId, uid, target.uid, 'invited', input.role);
+      tx.create(ref, { recipient: target.uid, issuer: uid, tripId, epoch: grant?.epoch ?? 0, ownerEpoch: actor.trip.ownerEpoch ?? 0, state: 'pending', role: input.role, signature, expiresAt: now + 48 * 3600_000 });
       tx.set(store.doc(`beta2Accounts/${target.uid}/notifications/${id}`), {
         type: 'invite', targetId: id, read: false, createdAt: now,
       });
@@ -109,9 +122,10 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (row.state === 'accepted') return String(row.tripId);
       const active = await tx.get(store.collection(`beta2Trips/${row.tripId}/grants`).where('state', '==', 'ACTIVE').limit(20));
       const grant = store.doc(`beta2Trips/${row.tripId}/grants/${uid}`);
-      const before = (await tx.get(grant)).data();
-      if (active.size >= 19 && before?.state !== 'ACTIVE') throw new ApiError(409, 'trip-member-limit');
-      if (before?.state !== 'ACTIVE') tx.set(grant, { role: assignableRole.parse(row.role), state: 'ACTIVE', expiresAt: null });
+      if (active.size >= 19) throw new ApiError(409, 'trip-member-limit');
+      const role = assignableRole.parse(row.role);
+      tx.set(grant, { role, state: 'ACTIVE', expiresAt: null, inviteId: id, epoch: row.epoch ?? 0 });
+      recordAccess(tx, store, row.tripId, uid, uid, 'accepted', role);
       tx.set(store.doc(`beta2Accounts/${uid}/trips/${row.tripId}`), { id: row.tripId });
       tx.update(store.doc(`beta2Invites/${id}`), { state: 'accepted' });
       return String(row.tripId);
@@ -143,7 +157,8 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (!plan || plan.revision !== input.baseRevision) throw new ApiError(503, 'authority-unavailable');
       const revision = input.baseRevision + 1;
       const summary = tripSummary.parse({ ...access.trip, id: tripId, revision });
-      tx.update(root, { ownerUid: input.uid, revision });
+      tx.update(root, { ownerUid: input.uid, revision, ownerEpoch: (access.trip.ownerEpoch ?? 0) + 1 });
+      recordAccess(tx, store, tripId, actor, input.uid, 'transferred', 'OWNER');
       tx.set(root.collection('grants').doc(actor), { role: 'EDITOR', state: 'ACTIVE', expiresAt: null });
       tx.delete(root.collection('grants').doc(input.uid));
       writePlan(root, tx, summary, plan.activities);
@@ -169,7 +184,9 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const existing = (await tx.get(ref)).data();
       if (!existing) throw new ApiError(404, 'unavailable');
       if (role && existing.state !== 'ACTIVE') throw new ApiError(409, 'invite-required');
-      tx.update(ref, role ? { role } : { state: 'REVOKED', revokedAt: Date.now() });
+      if (role ? existing.role === role : existing.state === 'REVOKED') return;
+      tx.update(ref, role ? { role } : { state: 'REVOKED', revokedAt: Date.now(), epoch: (existing.epoch ?? 0) + 1 });
+      recordAccess(tx, store, tripId, actor, uid, role ? 'role-changed' : 'revoked', role);
     });
     return c.json({ ok: true as const }, 200);
   });
