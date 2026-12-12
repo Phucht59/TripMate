@@ -227,7 +227,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
           </div>
         </div>}
         <label><span className="sr-only" id="tm-post-composer-body">Nội dung</span><textarea aria-labelledby="tm-post-composer-body"
-          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={5}
+          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={3}
           placeholder="Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…" maxLength={4000} required /></label>
         {draft.kind === 'photo' && <label>Ảnh (tối đa 5)
           <input type="file" accept="image/*" multiple onChange={event => edit({ files: Array.from(event.target.files ?? []).slice(0, 5) })} />
@@ -239,7 +239,7 @@ function Composer({ places, close, posted }: { places: CatalogPlace[]; close: ()
           </ActionMenu>
           {guide && <GuideAttachment className="tm-composer-attachment" title={guide.title} cover={guide.cover} facts={<>
             <p className="tm-muted">{guide.itinerary.length} ngày · {guide.destination}</p>
-            <GuideFacts travelMonth={guide.travelMonth} costRange={guide.costRange} />
+            <GuideFacts compact travelMonth={guide.travelMonth} costRange={guide.costRange} />
           </>}>
             <button type="button" aria-label="Bỏ đính kèm Living Guide" className="tm-icon-button" onClick={() => edit({ tripId: '' })}><X size={16} /></button>
           </GuideAttachment>}

@@ -87,6 +87,15 @@ async function inspect(page, name, variant) {
       if (name === 'create') assert(elements('.tm-create-popover').length > 0, 'Create popover is missing');
     }
 
+    if (name === 'inbox') {
+      for (const pane of elements('.tm-inbox-list, .tm-inbox-thread, .tm-inbox-person')) {
+        const bounds = pane.getBoundingClientRect();
+        for (const child of pane.children) {
+          const box = child.getBoundingClientRect();
+          if (box.width) assert(box.left >= bounds.left - 1 && box.right <= bounds.right + 1, 'Inbox pane overflow: ' + child.className);
+        }
+      }
+    }
     const imageCards = {
       today: ['.tm-today-hero'],
       explore: ['.tm-guide-featured', '.tm-discovery-content .tm-place-card'],

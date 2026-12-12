@@ -5,12 +5,12 @@ const surfaces = {
   place: ['04', '.tm-place-content', { hero: '.tm-place-hero', post: '.tm-post', practical: '.tm-place-information' }],
   planner: ['05', '.tm-trip-workspace, dialog.tm-plan-inspector-sheet[open]', { workspace: '.tm-trip-content', tabs: '.tm-trip-tabs', timeline: '.tm-plan-timeline',
     row: '.tm-plan-timeline .tm-plan-row', secondaryActivity: '.tm-plan-timeline .tm-plan-row:not([data-current=true])',
-    selectedActivity: '.tm-plan-row[data-current=true]', inspector: '.tm-planner-inspector', day: '.tm-plan-day-list [aria-current]' }],
-  expenses: ['06', '.tm-trip-workspace', { workspace: '.tm-trip-content', tabs: '.tm-trip-tabs', amount: '.tm-expense-metrics .tm-amount',
+    idea: '.tm-plan-row[data-idea=true]', node: '.tm-plan-node', selectedActivity: '.tm-plan-row[data-current=true]', inspector: '.tm-planner-inspector', day: '.tm-plan-day-list [aria-current]' }],
+  expenses: ['06', '.tm-trip-workspace', { workspace: '.tm-trip-content', tabs: '.tm-trip-tabs', summary: '.tm-expense-metrics > section', amount: '.tm-expense-metrics .tm-amount',
     row: '.tm-expense-row', settlement: '.tm-expense-layout > section:nth-child(2)', budgetProgress: '.tm-expense-progress' }],
   'saved-select': ['07', '.tm-saved-body', { card: '.tm-saved-image-card', collection: '.tm-saved-collection-card', footer: '.tm-selection-bar' }],
   'saved-browse': ['07B', '.tm-saved-body', { card: '.tm-saved-image-card', collection: '.tm-saved-collection-card' }],
-  inbox: ['08', '.tm-inbox', { context: '.tm-inbox-person', conversation: '.tm-thread-link', bubble: '.tm-chat-bubble', attachment: '.tm-chat-attachment',
+  inbox: ['08', '.tm-inbox', { context: '.tm-inbox-person', conversation: '.tm-thread-link[aria-current]', bubble: '.tm-chat-bubble[data-mine=false]', attachment: '.tm-chat-bubble .tm-chat-attachment:has(img)',
     thread: '.tm-chat-list', chatComposer: '.tm-chat-composer' }],
   profile: ['09P', '.tm-profile-content', { identity: '.tm-profile-heading', tabs: '.tm-profile-tabs', post: '.tm-post' }],
   'profile-memories': ['09', '.tm-profile-content', { identity: '.tm-profile-heading', tabs: '.tm-profile-tabs', album: '.tm-trip-album', footprint: '.tm-footprint-summary' }],
@@ -33,6 +33,7 @@ export async function measureComponents(page, name, variant) {
     : variant.width < 500 ? ({ community: '20', today: '21', explore: '22' }[name] ?? screenId) : screenId;
   return page.evaluate(({ screen, rootSelector, landmarks }) => {
     const geometry = {};
+    const measuredNodes = new Map();
     const visible = node => {
       const box = node.getBoundingClientRect();
       return box.width > 0 && box.height > 0 && getComputedStyle(node).visibility !== 'hidden';
@@ -48,6 +49,7 @@ export async function measureComponents(page, name, variant) {
       if (!node) return;
       const { x, y, width, height } = node.getBoundingClientRect();
       const css = getComputedStyle(node);
+      measuredNodes.set(id, node);
       geometry[id] = { screenId: screen, componentId: id, selector, rootSelector: scopeSelector,
         x, y, width, height, padding: css.padding, gap: css.gap, radius: css.borderRadius,
         align: css.textAlign, font: css.fontFamily, size: css.fontSize, weight: css.fontWeight, line: css.lineHeight,
@@ -62,7 +64,7 @@ export async function measureComponents(page, name, variant) {
       // The shell deliberately stays outside the route content. Never use it for dialog landmarks.
       for (const [id, selector] of Object.entries({ sidebar: '.tm-sidebar', navItem: '.tm-desktop-nav [aria-current=page]',
         navRail: '.tm-shell[data-compact=true] .tm-sidebar', bottomNav: '.tm-mobile-bottom',
-        brand: '.tm-sidebar .tm-brand-mark, .tm-mobile-utility .tm-brand-mark' })) {
+        appBar: '.tm-mobile-utility', brand: '.tm-sidebar .tm-brand-mark, .tm-mobile-utility .tm-brand-mark' })) {
         record(id, find(document, selector), selector);
       }
       const pageRoot = root.closest('.tm-screen') ?? root;
@@ -90,6 +92,17 @@ export async function measureComponents(page, name, variant) {
       record('inspectorField', root, rootSelector, 'input');
       record('inspectorNotes', root, rootSelector, 'textarea');
       record('inspectorSave', root, rootSelector, '.tm-primary');
+    }
+    if (!activeDialog && screen === '07') {
+      const saved = root.closest('.tm-screen');
+      record('footer', saved, '.tm-screen:has(.tm-saved-body)', '.tm-selection-bar');
+    }
+    for (const [id, item] of Object.entries(geometry)) {
+      const scope = measuredNodes.get(id);
+      const children = [...scope.querySelectorAll('img, svg, button, a, input, h2, h3, strong, small, span, time, p')].filter(visible);
+      for (const [index, child] of children.slice(0, 8).entries()) {
+        record(id + '.' + index, child, item.rootSelector + ' ' + item.selector + ' → ' + child.tagName.toLowerCase());
+      }
     }
     return geometry;
   }, { screen, rootSelector, landmarks });

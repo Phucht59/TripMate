@@ -40,8 +40,10 @@ export function GuideTile({ guide, featured = false }: { guide: Guide; featured?
     <div data-photo-caption>
       <p className="tm-photo-eyebrow">Living Guide nổi bật{guide.travelMonth && ' · Đi tháng ' + guide.travelMonth.slice(5) + '/' + guide.travelMonth.slice(0, 4)}</p>
       <h3>{guide.title}</h3>
-      <GuideFacts costRange={guide.costRange} />
-      <p className="tm-guide-byline">{guide.itinerary.length} ngày · bởi @{guide.author.handle}</p>
+      <div className="tm-guide-facts-line">
+        <GuideFacts compact costRange={guide.costRange} />
+        <p className="tm-guide-byline">{guide.itinerary.length} ngày · @{guide.author.handle}</p>
+      </div>
       <div className="tm-actions">
         {user ? <button type="button" className="tm-button tm-primary" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
           : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: '/guides/' + guide.id }}>Dùng làm chuyến đi</Link>}
@@ -106,7 +108,7 @@ export function ExplorePage() {
     <header className="tm-page-header tm-explore-header"><h1>Khám phá</h1>
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
-          <input type="search" aria-label="Tìm kiếm trên TripMate" placeholder="Tìm địa điểm, bài viết, cẩm nang…"
+          <input type="search" aria-label="Tìm kiếm trên TripMate" placeholder="Tìm địa điểm…"
             value={draft.query} onChange={event => changeFilter({ query: event.target.value })} />
         </label>
         <select aria-label="Điểm đến" value={draft.destination} onChange={event => changeFilter({ destination: event.target.value })}>

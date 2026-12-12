@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
@@ -36,6 +36,7 @@ function StopRow({ stop, open, active, photo, idea }: { stop: Stop; open?: () =>
   const content = <>
     {idea ? photo && <img className="tm-plan-thumb" src={photo} alt="" /> :
       <time className="tm-tabular-nums">{stop.time ?? 'Chưa xếp giờ'}</time>}
+    {!idea && photo && <img className="tm-plan-thumb" src={photo} alt="" />}
     <span><strong>{stop.title}</strong>{stop.sharedNote && <small>{stop.sharedNote}</small>}</span>
   </>;
   const props = { className: 'tm-plan-row', 'data-current': active, 'data-idea': idea };
@@ -117,7 +118,7 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
       }}>Dùng bản mới làm mốc</button>
     </>}>
       <div className="tm-stack">
-        <p className="tm-muted">Giữ bản nháp để tiếp tục sửa. Dùng bản mới làm mốc để áp dụng lại khi bạn bấm Áp dụng.</p>
+        <p className="tm-muted tm-conflict-intro"><TriangleAlert size={30} aria-hidden="true" />Giữ bản nháp để tiếp tục sửa. Dùng bản mới làm mốc để áp dụng lại khi bạn bấm Áp dụng.</p>
         <Message error={remote.error} loading={remote.loading} retry={remote.refresh} />
         <div className="tm-conflict-columns">
           {remote.data && <ConflictVersion title={`Máy chủ · #${remote.data.trip.revision}`} fields={newer ? fields : []} version="server" />}
@@ -303,6 +304,7 @@ export function PlannerPage() {
           const items = stops.filter(stop => period(stop.time) === label).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
           return items.length > 0 && <div className="tm-stack" key={label}><h4 className="tm-muted">{label}</h4>
             <div className="tm-plan-line">{items.map(stop => <div key={stop.id} className="tm-plan-node"><StopRow stop={stop}
+              photo={role === 'VIEWER' && stop.placeId ? photos.get(stop.placeId) : undefined}
               active={inspector?.activityId === stop.id} open={canEdit ? () => edit(stop) : undefined} /></div>)}</div>
           </div>;
         })}
