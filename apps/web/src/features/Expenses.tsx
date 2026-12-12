@@ -9,6 +9,7 @@ import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useR
 import { useSession } from '@/lib/session';
 import { More } from './Community';
 import type { TripResult } from './journey';
+import { useDesktop } from '@/lib/useDesktop';
 import { useTrip } from './Trips';
 
 type Overview = z.infer<typeof expensesOverview>;
@@ -139,6 +140,8 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
 }
 
 export function ExpensesPage() {
+  const desktop = useDesktop();
+  const [expanded, setExpanded] = useState(false);
   const { data, refresh, expenseTools } = useTrip();
   const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`);
   const [visibility, setVisibility] = useState('shared');
@@ -174,7 +177,16 @@ export function ExpensesPage() {
     <h2 className="sr-only">Chi phí</h2>
     {open && (expenseTools ? createPortal(add, expenseTools) : add)}
     <Message error={overview.error ?? entries.error ?? settle.error} loading={overview.loading} retry={reload} />
-    <div className="tm-expense-metrics">
+    {!desktop && budget && <button type="button" className="tm-budget-summary" aria-expanded={expanded}
+      aria-controls="expense-breakdown" onClick={() => setExpanded(value => !value)}>
+      <span>Dự kiến <strong>{money(budget.amount, budget.currency)}</strong></span>
+      <span>Thực chi <strong>{money(spent, budget.currency)}</strong></span>
+      {Object.entries(overview.data?.actual ?? {}).filter(([code]) => code !== budget.currency).map(([code, value]) =>
+        <span key={code}>Thực chi <strong>{money(value, code, true)}</strong></span>)}
+      <span aria-hidden="true">{expanded ? '−' : '+'}</span>
+      {budget.amount > 0 && <progress value={Math.min(percentage, 100)} max={100} aria-label="Tỷ lệ đã chi" />}
+    </button>}
+    <div id="expense-breakdown" className="tm-expense-metrics" hidden={!desktop && Boolean(budget) && !expanded}>
       <section className="tm-card tm-stack">
         <h3>Ngân sách dự kiến</h3>
         <strong className="tm-amount">{overview.data?.budget ? money(overview.data.budget.amount, overview.data.budget.currency) : 'Chưa đặt ngân sách'}</strong>

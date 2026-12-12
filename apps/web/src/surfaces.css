@@ -240,7 +240,7 @@
   .tm-expense-sheet details[open] > summary::after {transform:rotate(180deg);}
 }
 /* Floating panels and feedback */
-.tm-dialog > .tm-glass {background:linear-gradient(135deg,#ffffff12,transparent 45%,#ffffff0a),var(--tm-pane);border-color:var(--tm-edge);box-shadow:var(--tm-lift);backdrop-filter:blur(24px) saturate(128%);}
+.tm-dialog > .tm-glass {background:linear-gradient(135deg,#ffffff12,transparent 45%,#ffffff0a),var(--tm-pane);border-color:var(--tm-edge);box-shadow:var(--tm-lift);backdrop-filter:blur(18px) saturate(122%);}
 .tm-dialog .tm-dialog-header h2 {font-weight:570;}
 .tm-dialog-header .tm-icon-button {background:var(--tm-hover-fill);border-radius:50%;}
 .tm-dialog-composer .tm-theme-options,.tm-notice-mode {border-radius:2rem;}
@@ -381,10 +381,10 @@
   .tm-trip-header:has(.tm-expense-tools) .tm-trip-share {grid-area:1/2;}
 }
 @media(max-width:767px) {
-  .tm-trip-header .tm-expense-tools .tm-button span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
+  .tm-trip-header .tm-expense-tools .tm-button span, .tm-trip-share > button:first-child span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;}
   .tm-trip-header .tm-expense-tools .tm-button {padding-inline:0;width:44px;}
   .tm-trip-header .tm-trip-share {gap:.3rem;}
-  .tm-trip-header .tm-trip-share > .tm-button {padding-inline:.42rem;}
+  .tm-trip-header .tm-trip-share > .tm-button {padding-inline:.42rem;min-width:44px;}
   .tm-mobile-bottom.tm-glass {inset-inline:max(1rem,env(safe-area-inset-left)) max(1rem,env(safe-area-inset-right));}
   .tm-mobile-utility .tm-wordmark {font-weight:530;}
   .tm-feed .tm-post .tm-post-body {font-weight:370;font-size:.88rem;}
@@ -397,3 +397,45 @@
   .tm-expense-sheet details summary > small {margin-inline-start:0;}
   .tm-dialog-sheet:has(.tm-expense-sheet) .tm-dialog-header::before {content:"";position:absolute;top:.35rem;left:45%;width:10%;height:4px;background:var(--tm-edge);border-radius:4px;}
 }
+
+.tm-budget-summary {
+  display:flex;align-items:center;flex-wrap:wrap;gap:.55rem .75rem;
+  padding:.9rem 1rem;text-align:start;background:var(--tm-satin);
+  font-size:.85rem;color:var(--tm-ink-secondary);border:1px solid var(--tm-edge);
+  border-radius:1rem;box-shadow:var(--tm-lift);
+}
+.tm-budget-summary strong {font-weight:535;color:var(--tm-ink-primary);}
+.tm-budget-summary span[aria-hidden] {margin-inline-start:auto;}
+.tm-budget-summary progress {width:100%;height:.42rem;accent-color:var(--tm-accent);}
+.tm-budget-summary progress::-webkit-progress-bar {background:var(--tm-hover-fill);border-radius:1rem;}
+.tm-budget-summary progress::-webkit-progress-value {border-radius:1rem;background:var(--tm-accent);}
+.tm-expense-metrics[hidden] {display:none;}
+@media(max-width:767px) {
+  .tm-trip-header .tm-trip-title .tm-actions {align-items:center;}
+  .tm-trip-header .tm-trip-title h1 {font-size:1rem;}
+  .tm-trip-header .tm-trip-title .tm-muted {display:none;}
+  .tm-trip-header .tm-trip-title .tm-trip-badge {font-size:.68rem;}
+  .tm-trip-header .tm-trip-title {align-items:center;}
+  .tm-trip-header .tm-trip-title .tm-icon-button {margin-inline-start:-.65rem;}
+  .tm-trip-content .tm-expense-metrics:not([hidden]) {grid-template-columns:1fr;}
+  .tm-trip-content .tm-expense-metrics .tm-card {padding:.8rem;}
+  .tm-trip-content .tm-expense-metrics h3 {font-size:.9rem;}
+}
+.tm-dialog-sheet:has(.tm-expense-sheet) .tm-dialog-footer .tm-primary {min-height:2.95rem;font-size:1rem;}
+.tm-dialog .tm-notice-list .tm-notice-filters .tm-chip {padding-inline:.5rem;}
+@media(min-width:1600px) {
+  .tm-dialog .tm-notice-list .tm-notice-filters .tm-chip {font-size:.98rem;}
+  .tm-notice-list .tm-notice-row {font-size:1.1rem;min-height:7.2rem;}
+  .tm-notice-list article time {font-size:1rem;}
+  .tm-settings-content .tm-privacy-actions {gap:1.62rem;}
+  .tm-privacy-actions .tm-deletion-steps li span {height:1.55rem;width:1.55rem;}
+  .tm-privacy-actions .tm-deletion-steps::before {inset-block-start:.75rem;}
+  .tm-settings-content .tm-privacy-actions .tm-button {font-size:1.29rem;}
+  .tm-reader-day .tm-plan-row strong {font-weight:540;}
+}
+@media(min-width:1024px) and (max-width:1599px) {
+  .tm-reader-rights .tm-access-seal {width:3.8rem;}
+  .tm-profile-identity .tm-profile-counts {font-size:1.05rem;}
+  .tm-thread-title:has(span) strong {font-weight:530;}
+}
+@media(prefers-reduced-motion:reduce) { .tm-dialog,.tm-dialog::backdrop {animation:none;} }

@@ -189,7 +189,7 @@ export function TripWorkspace() {
           </nav>
         </LiquidGlassSurface>}
         {data.role !== 'VIEWER' && <div className="tm-actions tm-trip-share">
-          <button className="tm-button" type="button" onClick={() => setShare('dm')}><Share2 size={17} /> Chia sẻ</button>
+          <button className="tm-button" type="button" onClick={() => setShare('dm')}><Share2 size={17} /><span>Chia sẻ</span></button>
           {expenseRoute ? <div ref={setExpenseTools} className="tm-expense-tools" /> :
           data.role === 'OWNER' && <button className="tm-button tm-primary tm-trip-publish" type="button" onClick={() => setShare('guide')}>
             Xuất bản Guide
