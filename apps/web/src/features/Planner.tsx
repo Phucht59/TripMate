@@ -34,11 +34,11 @@ function period(time: string | null) {
   if (hour < 18) return 'Chiều';
   return 'Tối';
 }
-function StopRow({ stop, open, active, photo, idea }: { stop: Stop; open?: () => void; active?: boolean; photo?: string; idea?: boolean }) {
+function StopRow({ stop, open, active, photo, idea, metadata }: { stop: Stop; open?: () => void; active?: boolean; photo?: string; idea?: boolean; metadata?: string }) {
   const content = idea ? <>
     {photo ? <img className="tm-plan-thumb" src={photo} alt="" /> :
       <span className="tm-idea-icon"><Lightbulb aria-hidden="true" /></span>}
-    <span><strong>{stop.title}</strong><small>{stop.sharedNote || 'Chưa chọn ngày'}</small></span>
+    <span><strong>{stop.title}</strong><small>{metadata || stop.sharedNote || 'Chưa chọn ngày'}</small></span>
   </> : <>
     <time className="tm-tabular-nums">{stop.time ?? 'Chưa xếp giờ'}</time>
     {photo && <img className="tm-plan-thumb" src={photo} alt="" />}
@@ -136,16 +136,20 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
     </Modal>;
   }
   const cover = places.find(place => place.id === draft.placeId);
+  const titleField = (
+      <label className="tm-stop-field"><Pencil size={21} aria-hidden="true" /><span className="sr-only">Tên hoạt động</span><input placeholder="Tên hoạt động" title={draft.title} value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
+  );
   const editor =
     <form className="tm-form" id={editorForm} onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
-      {cover && <figure className="tm-plan-cover"><img src={cover.photo} alt="" /><figcaption>{cover.name}</figcaption></figure>}
-      <label className="tm-stop-field"><Pencil size={21} aria-hidden="true" /><span className="sr-only">Tên hoạt động</span><input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
+      {cover ? <figure className="tm-plan-cover"><img src={cover.photo} alt="" />
+        <figcaption>{titleField}</figcaption>
+      </figure> : titleField}
       <label className="tm-activity-time">
         <span className="sr-only">Giờ</span>
         <input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} />
       </label>
       <details className="tm-plan-schedule" open={Boolean(!draft.date && !draft.dayIndex)}>
-        <summary>Ngày và địa điểm <small>{draft.date ? dayLabel(draft.date) : (draft.dayIndex && 'Ngày ' + draft.dayIndex)}{cover && ` · ${cover.name}`}</small></summary>
+        <summary><CalendarDays size={21} aria-hidden="true" /><span className="sr-only">Ngày và địa điểm</span><small>{draft.date ? dayLabel(draft.date) : (draft.dayIndex ? 'Ngày ' + draft.dayIndex : 'Chọn ngày và địa điểm')}{cover && ` · ${cover.name}`}</small></summary>
         <div className="tm-form">
           <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
             <option value="">Không gắn địa điểm</option>{places.map(place => <option value={place.id} key={place.id}>{place.name}</option>)}
@@ -221,7 +225,7 @@ export function PlannerPage() {
   const days = [...plan].sort(([a], [b]) => a.localeCompare(b, 'vi', { numeric: true }));
   const focused = dayFocus && plan.has(dayFocus) ? dayFocus : days[0]?.[0];
   const inspectorOpen = inspector?.tripId === trip.id && canEdit;
-  const photos = new Map(places.data?.items.map(place => [place.id, place.photo]));
+  const photos = new Map(places.data?.items.map(place => [place.id, place]));
   const pins = places.data?.items.filter((place): place is MapPlace & { coordinates: [number, number] } =>
     Boolean(place.coordinates?.some(value => value !== 0) && activities.some(stop => stop.placeId === place.id))) ?? [];
   const send = useMutation(async (value: TripMutation) => applyTrip(trip.id, value, true));
@@ -273,7 +277,7 @@ export function PlannerPage() {
           </section>)}
         </div>
         <aside className="tm-card tm-stack tm-reader-rights">
-          <LockKeyhole size={40} aria-hidden="true" />
+          <span className="tm-access-seal"><LockKeyhole size={34} aria-hidden="true" /></span>
           <h2>Bản chia sẻ chỉ xem</h2>
           <p className="tm-muted">Bạn có thể lưu từng địa điểm hoặc tạo bản sao để chỉnh sửa lịch trình của mình.</p>
           {trip.source && <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title} · @{trip.source.author}</Link>}
@@ -337,7 +341,8 @@ export function PlannerPage() {
       <div className="tm-actions tm-page-with-actions"><h2>Ý tưởng chưa xếp lịch ({idea.length})</h2>
         {canEdit && <button type="button" className="tm-icon-button" title="Thêm hoạt động" aria-label="Thêm hoạt động" onClick={() => edit()}><Plus size={23} /></button>}
       </div>
-      {idea.map(stop => <StopRow key={stop.id} stop={stop} idea photo={stop.placeId ? photos.get(stop.placeId) : undefined}
+      {idea.map(stop => <StopRow key={stop.id} stop={stop} idea photo={stop.placeId ? photos.get(stop.placeId)?.photo : undefined}
+        metadata={stop.placeId ? [photos.get(stop.placeId)?.category, photos.get(stop.placeId)?.destination].filter(Boolean).join(' · ') : undefined}
         active={inspector?.activityId === stop.id} open={canEdit ? () => edit(stop) : undefined} />)}
       {!idea.length && <Empty>Chưa có ý tưởng.</Empty>}
       {trip.state === 'OPEN' && <details className="tm-suggest-place">

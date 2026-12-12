@@ -164,7 +164,7 @@ export function TripWorkspace() {
   // Deliberately drop an old result when a fresh response denies access.
   const retired = current.error instanceof TripMateError && [403, 404, 410].includes(current.error.status);
   const data = retired ? undefined : current.data;
-  return <section className="tm-screen tm-trip-workspace">
+  return <section className="tm-screen tm-trip-workspace" data-reader={data?.role === 'VIEWER'}>
     <header className="tm-page-header tm-trip-header">
       <div className="tm-trip-title">
         <Link className="tm-icon-button" to="/trips" aria-label="Quay lại Chuyến đi"><ArrowLeft size={19} /></Link>
@@ -190,7 +190,7 @@ export function TripWorkspace() {
       </>}
     </header>
     {retired ? <div className="tm-screen-body"><section className="tm-card tm-stack tm-trip-unavailable">
-      <span className="tm-notice-icon"><LockKeyhole size={23} /></span>
+      <span className="tm-access-seal"><LockKeyhole size={32} /></span>
       <h2>Chuyến đi không còn khả dụng</h2>
       <p className="tm-muted">Quyền truy cập có thể đã hết hạn hoặc được thu hồi.</p>
       <Link className="tm-button" to="/trips"><ArrowLeft size={17} />Quay lại Chuyến đi của tôi</Link>

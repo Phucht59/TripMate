@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { exportGroups } from '@tripmate/api-contract/social';
 import { Message, Modal } from '@/components/tripmate/Controls';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
@@ -24,6 +24,10 @@ function download(data: unknown) {
 export function PrivacyPage() {
   const user = useSession(state => state.user);
   const ready = user !== null;
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (hash === '#reports') document.getElementById('reports')?.scrollIntoView();
+  }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState(false);
   const [operationId, setOperationId] = useState(operationKey);
@@ -66,9 +70,9 @@ export function PrivacyPage() {
       <section className="tm-stack">
         <h2>Hiển thị mặc định</h2>
         <div className="tm-card tm-privacy-defaults">
-          <div><LockKeyhole size={19} /><p><strong>Kỷ niệm chuyến đi · Riêng tư</strong><small>Kỷ niệm cá nhân nằm trong album riêng tư của bạn.</small></p></div>
-          <div><MessageCircle size={19} /><p><strong>Tin nhắn từ người bạn chưa theo dõi</strong><small>Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.</small></p></div>
-          <div><Globe2 size={19} /><p><strong>Gu du lịch trên hồ sơ</strong><small>Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.</small></p></div>
+          <div><LockKeyhole size={19} /><p><strong>Kỷ niệm chuyến đi riêng tư mặc định</strong><small>Kỷ niệm cá nhân nằm trong album riêng tư của bạn.</small></p></div>
+          <div><MessageCircle size={19} /><p><strong>Tin nhắn chờ từ người bạn chưa theo dõi</strong><small>Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.</small></p></div>
+          <div><Globe2 size={19} /><p><strong>Hiển thị gu du lịch trên hồ sơ</strong><small>Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.</small></p></div>
         </div>
       </section>
       <section className="tm-stack">
@@ -94,6 +98,7 @@ export function PrivacyPage() {
         </ol>
         {state.data && <p className="tm-muted" role="status">{deletionLabels[state.data.status]} · Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.</p>}
         {receiptId && <p role="status">Lưu mã để theo dõi sau khi đăng xuất <code>{receiptId}</code></p>}
+        </div>
         <details className="tm-privacy-receipt"><summary>Tra cứu theo mã</summary>
         <form className="tm-form" onSubmit={async event => {
           event.preventDefault();
@@ -107,10 +112,9 @@ export function PrivacyPage() {
           {receiptStatus && <p role="status">{deletionLabels[receiptStatus]}</p>}
         </form>
         </details>
-        </div>
       </section>
       {ready && <section className="tm-card">
-        <h2>Báo cáo vi phạm</h2>
+        <h2 id="reports">Báo cáo vi phạm</h2>
         <form className="tm-form" onSubmit={async event => {
           event.preventDefault();
           const form = event.currentTarget;
