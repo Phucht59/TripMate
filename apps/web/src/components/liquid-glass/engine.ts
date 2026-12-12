@@ -1643,10 +1643,11 @@ void main() {
 }
 `
 
-function createEngine(): GlassEngine | null {
+function linkGlassProgram() {
   const glCanvas = document.createElement('canvas')
-  const gl = glCanvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
+  const gl = glCanvas.getContext('webgl2', { failIfMajorPerformanceCaveat: true, alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false })
   if (!gl) return null
+  const ext = gl.getExtension('KHR_parallel_shader_compile')
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)
     if (!s) return null
@@ -1661,6 +1662,39 @@ function createEngine(): GlassEngine | null {
   gl.attachShader(program, vs)
   gl.attachShader(program, fs)
   gl.linkProgram(program)
+  return { glCanvas, gl, vs, fs, program, compile, ext }
+}
+
+let staged: ReturnType<typeof linkGlassProgram> | undefined
+
+// Keep the CSS surface visible while the driver links the large optical program.
+export async function prepareGlassEngine() {
+  if (engine !== undefined) return engine !== null
+  if (staged) return true
+  const pending = linkGlassProgram()
+  if (!pending) return false
+  const { gl, program, ext } = pending
+  if (!ext) {
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    return false
+  }
+  const deadline = performance.now() + 30000
+  while (!gl.getProgramParameter(program, ext.COMPLETION_STATUS_KHR)) {
+    if (gl.isContextLost() || performance.now() > deadline) {
+      gl.getExtension('WEBGL_lose_context')?.loseContext()
+      return false
+    }
+    await new Promise(resolve => setTimeout(resolve, 32))
+  }
+  staged = pending
+  return true
+}
+
+function createEngine(): GlassEngine | null {
+  const linked = staged ?? linkGlassProgram()
+  staged = undefined
+  if (!linked) return null
+  const { glCanvas, gl, vs, fs, program, compile } = linked
   // A shader's own status is asked for only when linking fails: every such question waits for
   // the GPU, and a program that linked has answered it.
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {

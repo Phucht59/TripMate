@@ -3,29 +3,23 @@ import { cn } from '@/lib/utils';
 
 type Preset = 'nav-pill' | 'segmented-bar' | 'floating-dock' | 'photo-dock' | 'modal-surface' | 'inspector-panel';
 type SurfaceProps = ComponentPropsWithoutRef<'div'> & { preset: Preset };
-const GlassLayer = lazy(() => import('@/components/liquid-glass/glass-layer'));
+const GlassLayer = lazy(async () => {
+  const { prepareGlassEngine } = await import('@/components/liquid-glass/engine');
+  if (!await prepareGlassEngine()) return { default: () => <></> };
+  return import('@/components/liquid-glass/glass-layer');
+});
 
 const mediaQuery = '(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce), (pointer: coarse)';
 const glassLimit = 3;
 const surfaces = new Set<HTMLDivElement>();
 const subscriptions = new Set<() => void>();
-let gpuAvailable: boolean | undefined;
 
 function detectGlassSupport() {
   if (matchMedia(mediaQuery).matches) return false;
   if (/Safari\//.test(navigator.userAgent) && !/Chrome\/|Chromium\/|Edg\//.test(navigator.userAgent)) return false;
   const hardware = navigator as Navigator & { deviceMemory?: number };
   if (hardware.hardwareConcurrency <= 2 || (hardware.deviceMemory ?? 8) < 4) return false;
-  if (gpuAvailable === undefined) {
-    try {
-      const context = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true });
-      gpuAvailable = Boolean(context);
-      context?.getExtension('WEBGL_lose_context')?.loseContext();
-    } catch {
-      gpuAvailable = false;
-    }
-  }
-  return gpuAvailable;
+  return typeof WebGL2RenderingContext !== 'undefined';
 }
 
 function subscribe(callback: () => void) {
@@ -49,7 +43,7 @@ export function LiquidGlassSurface({ children, className, preset, ...props }: Su
   const [host, setHost] = useState<HTMLDivElement | null>(null);
   const optical = ['segmented-bar', 'floating-dock', 'photo-dock'].includes(preset);
   useEffect(() => {
-    if (!host || !optical || typeof IntersectionObserver === 'undefined') return;
+    if (!host || !optical || host.closest('dialog') || typeof IntersectionObserver === 'undefined') return;
     const observer = new IntersectionObserver(([entry]) => updateSurface(host, entry.isIntersecting));
     observer.observe(host);
     return () => {
