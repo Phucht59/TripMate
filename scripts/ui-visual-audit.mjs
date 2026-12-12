@@ -317,10 +317,12 @@ try {
       const viewer = await roles.newPage();
       await signIn(viewer, fixture.accounts[2]);
       await open(viewer, trip + '/planner', '.tm-viewer-notice');
+      if (variant.width >= 1440) await viewer.getByRole('button', { name: 'Mở rộng thanh bên' }).click();
+      assert.equal(await viewer.locator('.tm-planner-inspector, .tm-plan-save, .tm-expense-layout').count(), 0);
       await capture(viewer, variant, 'viewer');
       if (fixture.privateTripId) {
         await open(viewer, '/trips/' + fixture.privateTripId + '/planner', '.tm-trip-unavailable');
-        assert.equal(await viewer.locator('.tm-planner-columns').count(), 0, 'A denied trip rendered a plan');
+        assert.equal(await viewer.locator('.tm-planner-columns, .tm-reader, .tm-plan-row, .tm-trip-share, .tm-trip-tabs').count(), 0, 'A denied trip rendered a plan');
         await capture(viewer, variant, 'viewer-unavailable');
       }
       if (fixture.unverifiedEmail) {

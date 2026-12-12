@@ -607,6 +607,14 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-reader, .tm-reader-grid { gap: var(--tm-page-gutter); }
 .tm-reader-grid { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; }
 .tm-reader-day { padding: 0; }
+.tm-reader-grid .tm-plan-timeline > .tm-reader-day { margin-top: 0; }
+.tm-reader-grid .tm-reader-rights > .tm-button { justify-self: center; width: 100%; min-height: 3rem; font-size: 1rem; }
+.tm-reader-grid .tm-reader-rights { background: var(--tm-material-selected), var(--tm-surface-elevated); }
+@media (width < 1024px) {
+  .tm-reader .tm-reader-rights { grid-row: 1; padding: 1rem; gap: .6rem; }
+  .tm-reader-rights > svg { display: none; }
+  .tm-reader-rights .tm-inline-action { justify-self: center; }
+}
 .tm-reader-day > h2 { display: flex; align-items: center; gap: .5em; padding: 1em; border-bottom: 1px solid var(--tm-row-rim); }
 .tm-reader-day .tm-plan-line { margin: 1.5em; gap: 1.65em; }
 .tm-reader-day .tm-plan-node { display: grid; gap: .65em; overflow-wrap: anywhere; }
@@ -628,6 +636,11 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
   .tm-settings-content .tm-privacy-defaults { padding-inline: 1.65rem; }
   .tm-settings-content .tm-privacy-defaults > div { min-height: 6.85rem; font-size: 1.32rem; }
   .tm-settings-content .tm-privacy-defaults small { font-size: 1.125rem; }
+  .tm-privacy-actions .tm-deletion-steps { font-size: 1.1rem; grid-template-columns: 1fr 1fr 1fr; }
+  .tm-privacy-actions .tm-deletion-steps li:nth-child(2) { justify-items: center; }
+  .tm-privacy-actions .tm-deletion-steps li:last-child { justify-items: end; }
+  .tm-privacy-actions .tm-deletion-steps li::before { inset-inline-end: -50%; inset-block-start: .68rem; height: 2px; }
+  .tm-privacy-actions .tm-deletion-steps span { width: 1.4rem; height: 1.4rem; border-width: 2px; }
   .tm-privacy-actions { padding: 1.65rem; gap: 1.4rem; }
   .tm-privacy-actions .tm-button, .tm-settings-content .tm-theme-options { min-height: 3.65rem; }
   .tm-reader-day { font-size: 1.35rem; }
