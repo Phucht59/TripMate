@@ -52,8 +52,11 @@ export function Modal({ title, emblem, children, close, footer, className = '', 
     let active = true;
     queueMicrotask(() => {
       if (!active || !dialog.isConnected) return;
+      const initial = dialog.querySelector<HTMLElement>('[data-cancel], [data-initial-focus]');
+      // Let showModal resolve focus once, without first focusing the close button.
+      if (initial) initial.autofocus = true;
       dialog.showModal();
-      dialog.querySelector<HTMLElement>('[data-cancel], [data-initial-focus]')?.focus({ preventScroll: true });
+      if (initial && document.activeElement !== initial) initial.focus({ preventScroll: true });
     });
     return () => {
       active = false;

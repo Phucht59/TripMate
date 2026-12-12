@@ -237,8 +237,8 @@
   .tm-dialog .tm-expense-sheet {gap:.68rem;}
   .tm-dialog .tm-expense-sheet details summary {font-size:.87rem;display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:center;justify-content:space-between;}
   .tm-expense-sheet details > summary > small {margin:0;font-size:.8rem;}
-  .tm-expense-sheet details > summary::after {content:"⌄";margin-inline-start:auto;}
-  .tm-expense-sheet details[open] > summary::after {transform:rotate(180deg);}
+  .tm-expense-sheet details > summary::after {content:"";width:.5rem;height:.5rem;margin-inline:auto .3rem;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);}
+  .tm-expense-sheet details[open] > summary::after {transform:rotate(225deg);}
 }
 /* Floating panels and feedback */
 .tm-dialog > .tm-dialog-panel {background:var(--tm-panel-solid);border:1px solid var(--tm-border-subtle);border-radius:inherit;}

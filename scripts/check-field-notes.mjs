@@ -76,7 +76,19 @@ try{
    if(name==='sheet')await p.setViewportSize({width:390,height:844});
    await go(path,trigger);await p.locator(trigger).first().click();
    await p.locator('dialog[open]').first().waitFor();await p.waitForTimeout(350);
-   if(name==='sheet')assert(await p.locator('input[name="vnd-display"]').evaluate(el=>el===document.activeElement));
+   if(name==='sheet'){
+    const input=p.locator('input[name="vnd-display"]');
+    assert(await input.evaluate(el=>el===document.activeElement));
+    const dialog=p.locator('dialog[open]').first();
+    const top=await dialog.evaluate(el=>el.getBoundingClientRect().top);
+    assert.equal(await dialog.evaluate(el=>getComputedStyle(el).animationName),'none');
+    await shot('sheet-open');
+    await input.fill('480000');
+    assert.equal(await input.inputValue(),'480.000');
+    assert.equal(await dialog.evaluate(el=>el.getBoundingClientRect().top),top);
+    await shot('sheet-amount');
+    continue;
+   }
    for(const t of [0,.25,.5,.75,1]){
     const frame=await p.locator('dialog[open]').first().evaluate(async(el,t)=>{
      const anim=el.getAnimations().find(a=>a.animationName);

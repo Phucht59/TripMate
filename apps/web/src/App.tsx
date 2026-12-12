@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react';
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { NotificationsPage } from '@/features/Notifications';
 import { AdaptiveShell } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
 import { usePreferences } from '@/state/workspace';
@@ -39,7 +40,6 @@ const MemoriesPage = routePage(() => import('@/features/TripMemories').then(m =>
 const InboxPage = routePage(() => import('@/features/Connections').then(m => m.InboxPage));
 const InvitePage = routePage(() => import('@/features/Connections').then(m => m.InvitePage));
 const MembersPage = routePage(() => import('@/features/Connections').then(m => m.MembersPage));
-const NotificationsPage = routePage(() => import('@/features/Connections').then(m => m.NotificationsPage));
 
 function ThemeSync() {
   const theme = usePreferences(state => state.theme);

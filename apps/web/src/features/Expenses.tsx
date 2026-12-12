@@ -1,5 +1,5 @@
 import { createPortal } from 'react-dom';
-import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { BedDouble, Bus, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import { expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
@@ -64,8 +64,8 @@ function ExpenseAmount({ amount, currency, onChange }: { amount: string; currenc
   </label>;
 }
 
-export function ExpenseSheet({ data, close, afterSave, existing }: {
-  data: TripResult; close: () => void; afterSave: () => void; existing?: Expense;
+function ExpenseSheet({ data, close, afterSave, existing, overview }: {
+  data: TripResult; close: () => void; afterSave: () => void; existing?: Expense; overview?: Overview;
 }) {
   const [category, setCategory] = useState<Expense['category']>(existing?.category ?? 'Ăn uống');
   const [visibility, setVisibility] = useState<Expense['visibility']>(existing?.visibility ?? 'shared');
@@ -76,8 +76,11 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
   const [currency, setCurrency] = useState(existing?.currency ?? 'VND');
   const [amount, setAmount] = useState(String(existing?.originalAmount ?? ''));
   const formId = useId();
-  const summary = useResource<Overview>(`/v1/trips/${data.trip.id}/expenses/overview`);
-  const group = (summary.data?.members.length ?? 0) > 1;
+  // Opening the amount field needs only the group label. Resolve the latest
+  // payer/split choices on first expansion, and retain edits across toggles.
+  const [optionsMounted, setOptionsMounted] = useState(Boolean(existing));
+  const summary = useResource<Overview>(optionsMounted ? `/v1/trips/${data.trip.id}/expenses/overview` : null);
+  const group = ((summary.data ?? overview)?.members.length ?? 0) > 1;
   const action = useMutation(async (form: FormData) => api(`/v1/trips/${data.trip.id}/expenses`, {
     method: 'POST', body: {
       operationId, baseRevision: revision, expenseId: existing?.id, visibility, category,
@@ -103,10 +106,10 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
             onClick={() => setCategory(item)} key={item}><Icon size={18} />{item}</button>;
         })}
       </div></fieldset>
-      <details>
+      <details onToggle={event => { if (event.currentTarget.open) setOptionsMounted(true); }}>
         <summary>Tùy chọn khoản chi <small className="tm-muted">{visibility === 'private' ? 'Chỉ mình tôi' :
           `${payerName} trả · ${group ? splitWith.length ? `Chia ${splitWith.length} người` : 'Cả nhóm' : 'Chi phí chung'}`}</small></summary>
-        <div className="tm-form">
+        {optionsMounted && <div className="tm-form">
           <label>Tiền tệ gốc<input name="currency" value={currency} onChange={event => setCurrency(event.target.value)} minLength={3} maxLength={3}
             pattern="[A-Z]{3}" autoCapitalize="characters" required /></label>
           <label>Ghi chú<input name="note" maxLength={200} defaultValue={existing?.note ?? ''} /></label>
@@ -122,7 +125,7 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
               </label>)}
             </fieldset>
           </>}
-        </div>
+        </div>}
       </details>
       <label className="tm-check tm-expense-private"><input type="checkbox" checked={visibility === 'private'} disabled={Boolean(existing)}
             onChange={event => setVisibility(event.target.checked ? 'private' : 'shared')} /> Chỉ mình tôi</label>
@@ -138,6 +141,18 @@ export function ExpenseSheet({ data, close, afterSave, existing }: {
   </Modal>;
 }
 
+// Opening a quick entry should not rebuild the ledger or the Today timeline.
+// Keep the form outside the photo surface and the toolbar's layout context.
+export function QuickExpense({ data, afterSave, children, className, overview }: {
+  data: TripResult; afterSave: () => void; children: ReactNode; className: string; overview?: Overview;
+}) {
+  const [open, setOpen] = useState(false);
+  return <>
+    <button className={className} type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>{children}</button>
+    {open && createPortal(<ExpenseSheet overview={overview} data={data} close={() => setOpen(false)} afterSave={afterSave} />, document.body)}
+  </>;
+}
+
 export function ExpensesPage() {
   const desktop = useDesktop();
   const [expanded, setExpanded] = useState(false);
@@ -146,7 +161,7 @@ export function ExpensesPage() {
   const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`);
   const [visibility, setVisibility] = useState('shared');
   const [expenseKind, setExpenseKind] = useState<Expense['category'] | ''>('');
-  const [sheet, setSheet] = useState<Expense | true | null>(null);
+  const [sheet, setSheet] = useState<Expense | null>(null);
   const [budgetOpen, setBudgetOpen] = useState(false);
   const [remove, setRemove] = useState<Expense | null>(null);
   const [operationId, setOperationId] = useState(operationKey);
@@ -170,9 +185,9 @@ export function ExpensesPage() {
   const spent = budget && format ? (overview.data?.actual[budget.currency] ?? 0) / 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2) : 0;
   const percentage = budget?.amount ? Math.round(spent / budget.amount * 100) : 0;
   const reload = () => { refresh(); entries.refresh(); overview.refresh(); };
-  const add = <button className="tm-button tm-primary" type="button" onClick={() => setSheet(true)}>
+  const add = <QuickExpense className="tm-button tm-primary" data={data} overview={overview.data} afterSave={reload}>
     <Plus size={17} /><span>Ghi nhanh chi phí</span>
-  </button>;
+  </QuickExpense>;
   return <div className="tm-stack">
     <h2 className="sr-only">Chi phí</h2>
     {open && (expenseTools ? createPortal(add, expenseTools) : add)}
@@ -251,7 +266,7 @@ export function ExpensesPage() {
         <p className="tm-muted tm-settlement-privacy">Số dư nhóm và các khoản chuyển không xuất hiện trong Living Guide.</p>
       </section>}
     </div>
-    {sheet && <ExpenseSheet data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet === true ? undefined : sheet} />}
+    {sheet && <ExpenseSheet data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet} />}
     {remove && <ConfirmRemoval title="Xóa khoản chi" pending={deleteExpense.pending} error={deleteExpense.error}
       label="Xác nhận xóa khoản chi" keep="Hủy" progress="Đang xử lý…" cancel={() => setRemove(null)} confirm={async () => {
         if (await deleteExpense.run(remove)) { setRemove(null); setOperationId(operationKey()); reload(); }

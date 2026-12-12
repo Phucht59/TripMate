@@ -29,9 +29,6 @@ function NavItem({ item, tooltip, onClick, expanded }: {
   item: Entry; tooltip?: boolean; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; expanded?: boolean;
 }) {
   const location = useLocation();
-  const prepare = item.href === '/notifications'
-    ? () => { void import('@/features/Connections').catch(() => undefined); }
-    : undefined;
   if (item.href === '/create' && onClick) return (
     <button type="button" className="tm-nav-link" aria-label={item.label} aria-expanded={expanded} onClick={onClick}>
       <BrandIcon name="compose" selected={!!expanded} />
@@ -40,7 +37,7 @@ function NavItem({ item, tooltip, onClick, expanded }: {
     </button>
   );
   return (
-    <NavLink onFocus={prepare} onPointerEnter={prepare} className="tm-nav-link" to={item.href} aria-label={item.label}
+    <NavLink className="tm-nav-link" to={item.href} aria-label={item.label}
       state={item.href === '/notifications' && location.pathname !== '/notifications'
         ? { from: location.pathname + location.search, background: location } : undefined}>
       {({ isActive }) => <>
@@ -67,14 +64,15 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const people = [...new Map(threads.data?.items.flatMap(thread =>
     (thread.kind === 'trip' ? thread.members.slice(1) : [thread.participant]).map(person => [person.handle, person] as const))).values()].slice(0, 3);
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
-  const autoCompact = Boolean(overlay) || tripWorkspace || /^\/(inbox|notifications)(\/|$)/.test(pathname);
+  const autoCompact = tripWorkspace || /^\/(inbox|notifications)(\/|$)/.test(pathname);
   const [userCompact, setUserCompact] = useState(false);
   const [expandedOnRoute, setExpandedOnRoute] = useState('');
   const [mobileCreate, setMobileCreate] = useState(false);
   const [createAt, setCreateAt] = useState<{ left: number; top: number } | null>(null);
   const createRegion = useRef<HTMLDivElement>(null);
   const createOpen = createAt !== null;
-  const compact = Boolean(overlay) || (autoCompact ? expandedOnRoute !== pathname : userCompact);
+  const routeCompact = autoCompact ? expandedOnRoute !== pathname : userCompact;
+  const compact = Boolean(overlay) || routeCompact;
   const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
   const toggle = () => autoCompact ? setExpandedOnRoute(compact ? pathname : '') : setUserCompact(!userCompact);
   useLayoutEffect(() => {
@@ -130,7 +128,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     <Icon size={19} aria-hidden="true" /><span><strong>{label}</strong><small>{description}</small></span>
   </Link>);
   return (
-    <div className="tm-shell" data-compact={compact} data-overlay={overlay} data-trip-workspace={tripWorkspace}>
+    <div className="tm-shell" data-compact={compact} data-overlay={overlay} data-keep-column={Boolean(overlay) && !routeCompact} data-trip-workspace={tripWorkspace}>
       <a className="tm-skip-link" href="#main-content">Đến nội dung chính</a>
       <aside className="tm-sidebar">
         <div className="tm-sidebar-brand">

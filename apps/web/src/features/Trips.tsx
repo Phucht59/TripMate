@@ -13,7 +13,7 @@ import { useWorkspace } from '@/state/workspace';
 import { useDesktop } from '@/lib/useDesktop';
 import { PlacePicker, type CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { applyTrip, localDate, phase, phaseLabels, type PersonalTrip, type TripEntry, type TripResult } from './journey';
-import { ExpenseSheet, money } from './Expenses';
+import { QuickExpense, money } from './Expenses';
 import { ShareTrip } from './TripMemories';
 
 const roleLabels = { OWNER: 'Trưởng chuyến', EDITOR: 'Biên tập viên', COMPANION: 'Bạn đồng hành', VIEWER: 'Chỉ xem' };
@@ -232,7 +232,6 @@ export function TodayPage() {
   const profile = useResource<z.infer<typeof account>>('/v1/account').data?.profile;
   const [checked, setChecked] = useState(false);
   const [operationId, setOperationId] = useState(operationKey);
-  const [expense, setExpense] = useState(false);
   const plan = current.data;
   const today = plan ? localDate(plan.trip.timezone) : '';
   const stops = plan?.activities.filter(stop => stop.date === today)
@@ -279,9 +278,10 @@ export function TodayPage() {
                   if (await check.run(undefined)) { setChecked(true); setOperationId(operationKey()); personal.refresh(); }
                 }}><Check size={16} /> Đã ghé</button>}
                 {next?.placeId && <Link className="tm-button tm-photo-action" to={'/places/' + next.placeId}><MapPin size={16} /> Địa điểm</Link>}
-                {plan.trip.state === 'OPEN' && <button type="button" className="tm-button tm-photo-action" onClick={() => setExpense(true)}>
+                {plan.trip.state === 'OPEN' && <QuickExpense className="tm-button tm-photo-action" data={plan} overview={finances.data}
+                  afterSave={() => { current.refresh(); finances.refresh(); }}>
                   <Wallet size={16} /> Ghi chi phí
-                </button>}
+                </QuickExpense>}
                 {!next && <Link className="tm-button tm-photo-action" to={`/trips/${plan.trip.id}/planner`}>Xem lịch trình</Link>}
               </div>
             </LiquidGlassSurface>
@@ -314,7 +314,6 @@ export function TodayPage() {
         </aside>
       </div>}
       <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
-      {expense && plan && <ExpenseSheet data={plan} close={() => setExpense(false)} afterSave={() => { current.refresh(); finances.refresh(); }} />}
     </div>
   </section>;
 }

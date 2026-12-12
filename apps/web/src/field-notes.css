@@ -106,3 +106,34 @@
 .tm-memory-grid[data-journal] figure figcaption {position:static;background:none;padding:.3rem 0;}
 .tm-journal-note {line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;max-width:62ch;}
 .tm-memory-grid[data-journal] time {font-size:var(--tm-caption);}
+
+/* An opaque panel moves in one plane. Text never fades against the page. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes tm-notices-in { from { transform: translateX(-14px); } }
+  .tm-dialog.tm-dialog-drawer[open] {animation:tm-notices-in 170ms var(--tm-enter);will-change:transform;}
+}
+/* A focused amount field is ready immediately, with a stationary native caret. */
+.tm-dialog.tm-dialog-expense[open] {animation:none;will-change:transform;}
+.tm-dialog-expense .tm-expense-amount-entry input:not([type=hidden]) {appearance:none;font-weight:400;}
+.tm-dialog:is(.tm-dialog-expense,.tm-dialog-drawer) :is(.tm-chip,.tm-button,label,.tm-theme-options button) {font-weight:400;}
+.tm-dialog:is(.tm-dialog-expense,.tm-dialog-drawer) .tm-dialog-header h2 {font-weight:500;}
+.tm-notice-row .tm-mark-read::before {content:"";width:.42rem;height:.77rem;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-1px) rotate(45deg);}
+.tm-dialog .tm-notice-row :is(.tm-inline-action,.tm-muted) {font-weight:400;}
+.tm-dialog .tm-notice-row .tm-mark-read {opacity:1;color:var(--tm-ink-secondary);}
+.tm-dialog .tm-notice-row .tm-mark-read:hover {color:var(--tm-ink-primary);}
+
+.tm-notice-items .tm-notice-row[data-unread] {
+  grid-template-columns:minmax(0,1fr) auto;
+  padding-block:.85rem;
+  border:0;border-top:1px solid var(--tm-hairline);
+  background:none;
+}
+.tm-notice-list .tm-notice-row[data-unread=true]::after {top:1.35rem;translate:none;}
+.tm-notice-meta {font-size:var(--tm-caption);margin-top:.27rem;}
+.tm-notice-list .tm-notice-meta time {display:inline;font:inherit;}
+.tm-dialog-expense .tm-expense-sheet :is(label,summary,small,.tm-chip,.tm-expense-currency) {font-weight:400;}
+/* Only collapse the visible rail. Keep the content under the drawer in place. */
+@media (width >= 1280px) {
+  .tm-shell[data-keep-column=true] {--tm-sidebar-size:var(--tm-sidebar-expanded);}
+  .tm-shell[data-keep-column=true] .tm-sidebar {width:var(--tm-sidebar-collapsed);}
+}
