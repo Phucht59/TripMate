@@ -11,7 +11,7 @@ const release = process.env.TRIPMATE_RELEASE ?? '';
 assert.match(release, /^[0-9a-f]{40}$/);
 const lock = JSON.parse(await readFile('package-lock.json','utf8'));
 const dependencies = {};
-for (const name of ['firebase-admin','google-auth-library','@vercel/oidc','firebase']) {
+for (const name of ['firebase-admin','google-auth-library','@vercel/oidc','firebase','sharp']) {
   const entry = lock.packages['services/api/node_modules/' + name] ?? lock.packages['node_modules/' + name];
   dependencies[name] = entry.version;
 }

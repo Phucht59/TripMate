@@ -7,7 +7,7 @@ import { digest, writeKey } from './accounts.ts';
 import { enabledAuthor, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { sendMessage, startChat } from './inbox.ts';
-import { mediaForPost, readObject } from './media.ts';
+import { mediaForPost, readObject, matchesAsset } from './media.ts';
 
 const params = z.object({ storyId: entityId });
 const ttl = 24 * 60 * 60 * 1000;
@@ -82,8 +82,12 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     const { storyId } = c.req.valid('param');
     const store = db();
     const result = await readStory(store, c.get('actor').uid, storyId);
-    if (!result || (await store.doc(`beta2Media/${result.photo}`).get()).data()?.storyId !== storyId) throw new ApiError(404, 'unavailable');
-    return c.body(await readObject(result.photo), 200, { 'content-type': 'image/webp' });
+    if (!result) throw new ApiError(404, 'unavailable');
+    const file = (await store.doc(`beta2Media/${result.photo}`).get()).data();
+    if (!file || file.storyId !== storyId) throw new ApiError(404, 'unavailable');
+    const bytes = await readObject(result.photo);
+    if (!matchesAsset(bytes, { bytes: file.bytes, sha256: file.sha256 })) throw new ApiError(422, 'media-format');
+    return c.body(bytes, 200, { 'content-type': 'image/webp' });
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/stories/{storyId}/reply', middleware, security: bearer,

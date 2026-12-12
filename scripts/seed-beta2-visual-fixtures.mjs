@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 
+import { readFile } from 'node:fs/promises';
 const operation = name => createHash('sha256').update('beta2-visual:' + name).digest('hex').slice(0, 20);
 const previousPhoto = '0000000000000-demo-hoi-an-photo';
 const photoPostId = '9999999999998-demo-hoi-an-photo';
@@ -15,8 +16,9 @@ export async function seedVisualFixtures({ db, marker, owner, companion, viewer,
   const mediaRef = db.doc('beta2Media/demo-hoi-an-photo');
   const retired = db.doc('beta2Posts/' + previousPhoto);
   if ((await retired.get()).exists) await retired.update({ withdrawn: true });
+  const image = await readFile(new URL('../apps/web/public/assets/catalog/hoi-an-evening.webp',import.meta.url));
   if (!(await photoPost.get()).exists) {
-    await db.batch().set(mediaRef, { uid: companion.uid, scope: 'post', postId: photoPostId })
+    await db.batch().set(mediaRef, { uid: companion.uid, scope: 'post', bytes: image.length, sha256: createHash('sha256').update(image).digest('hex'), postId: photoPostId })
       .set(photoPost, { uid: companion.uid, createdAt: now - 18 * 60_000,
         body: 'Chiều ở Hội An, tụi mình đi chậm dọc bờ sông Hoài rồi đợi phố lên đèn. Nếu có một buổi tối, bạn sẽ ghé đâu trước?',
         kind: 'photo', visibility: 'public', placeIds: ['hoi-an'], mediaIds: [mediaRef.id], guideId: null, withdrawn: false }).commit();

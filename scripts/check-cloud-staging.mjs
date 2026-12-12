@@ -25,10 +25,35 @@ async function admin(host,path,method,body) {
   } catch(e) { throw Error('Firebase '+host+' admin '+e.status+' '+(e.context?.body?.error?.status || 'error')); }
 }
 const key = () => randomBytes(10).toString('hex');
-const tag = 'qa'+key().slice(0,12);
+const users=[], docs=[];
+let bearer, trip;
+async function signup() {
+  const tag = 'qa'+key().slice(0,12);
 const email = tag+'@example.test';
 const password = randomBytes(32).toString('hex');
-let bearer, uid, trip;
+  const first=await client('signUp',{email,password,returnSecureToken:true});
+  const uid=first.localId;
+  const identity={uid,tag};
+  users.push(identity);
+  bearer=first.idToken;
+  assert(first.email === email && uid && bearer);
+  await call('/v1/account',undefined,403);
+  const result=await auth('sendOobCode',{requestType:'VERIFY_EMAIL',email,returnOobLink:true});
+  const link=new URL(result.oobLink);
+  assert(link.hostname===sdk.authDomain && link.searchParams.get('mode')==='verifyEmail');
+  const confirmed=await client('update',{oobCode:link.searchParams.get('oobCode')});
+  assert(confirmed.localId===uid && confirmed.emailVerified);
+  const login=()=>client('signInWithPassword',{email,password,returnSecureToken:true});
+  bearer=(await login()).idToken;
+  assert.equal((await call('/v1/account')).profile,null);
+  await call('/v1/account/onboarding',{displayName:'Staging QA',handle:tag,tastes:[]});
+  return Object.assign(identity,{login,bearer});
+}
+function track(collection,id,uid,field='ownerUid') {
+  assert(id && /^[a-zA-Z0-9_-]+$/.test(id));
+  docs.push({path:collection+'/'+id,uid,field});
+  return id;
+}
 const base = '/v1/projects/'+id;
 const auth = (action,body) => admin('identitytoolkit',base+'/accounts:'+action,'POST',body);
 async function client(action,body) {
@@ -39,10 +64,15 @@ async function client(action,body) {
   if (!response.ok) throw Error(action+' '+response.status+' '+String(json.error?.message).split(' ')[0].slice(0,55));
   return json;
 }
-async function call(path,body,expected=200) {
-  const r = await fetch(api+path,{method:body?'POST':'GET',headers:{origin,...(bearer?{authorization:'Bearer '+bearer}:{}),'content-type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(30000)});
+async function call(path,body,expected=200,method=body?'POST':'GET') {
+  const send=()=>fetch(api+path,{method,headers:{origin,...(bearer?{authorization:'Bearer '+bearer}:{}),'content-type':'application/json'},body:JSON.stringify(body),redirect:'error',signal:AbortSignal.timeout(30000)});
+  const r=await send().catch(async e=>{
+    if (method==='POST' && !body?.operationId) throw e;
+    console.log('Retry transport',method,e.cause?.code||e.name);
+    return send();
+  });
   const j = await r.json();
-  console.log(body?'POST':'GET',path.replace(trip||'___',':trip').replace(/operations\/.*/,'operations/:id'),r.status,r.headers.get('x-request-id'),j.code||'');
+  console.log(method,path.replace(/[a-zA-Z0-9_-]{18,}/g,':id'),r.status,r.headers.get('x-request-id'),j.code||'');
   assert.equal(r.status,expected);
   assert.equal(r.headers.get('access-control-allow-origin'),origin);
   return j;
@@ -66,23 +96,11 @@ async function clearOne(path) {
 try {
   console.log(new Date().toISOString(),'Firebase staging',id);
   await call('/v1/account',undefined,401);
-  const first=await client('signUp',{email,password,returnSecureToken:true});
-  uid=first.localId;
-  bearer=first.idToken;
-  assert(first.email === email && uid && bearer);
-  await call('/v1/account',undefined,403);
-  const result=await auth('sendOobCode',{requestType:'VERIFY_EMAIL',email,returnOobLink:true});
-  const link=new URL(result.oobLink);
-  assert(link.hostname===sdk.authDomain && link.searchParams.get('mode')==='verifyEmail');
-  const confirmed=await client('update',{oobCode:link.searchParams.get('oobCode')});
-  assert(confirmed.localId===uid && confirmed.emailVerified);
-  const login=()=>client('signInWithPassword',{email,password,returnSecureToken:true});
-  bearer=(await login()).idToken;
-  assert.equal((await call('/v1/account')).profile,null);
-  await call('/v1/account/onboarding',{displayName:'Staging QA',handle:tag,tastes:[]});
+  const owner=await signup();
+  const {uid,tag,login}=owner;
   const data={operationId:key(),title:'Staging QA',destination:'Hội An',timezone:'Asia/Ho_Chi_Minh',startDate:'2026-12-11',endDate:'2026-12-13',savedPlaceIds:[]};
   trip=(await call('/v1/trips',data)).id;
-  assert(trip && /^[a-zA-Z0-9_-]+$/.test(trip));
+  track('beta2Trips',trip,uid);
   assert.equal((await call('/v1/trips',data)).id,trip);
   const path='/v1/trips/'+trip;
   const command={action:'save-stop',operationId:key(),baseRevision:1,stopId:'stop-one',fields:{title:'Dạo phố',placeId:'hoi-an',date:'2026-12-12',time:'00:00',dayIndex:null,sharedNote:''},privateNote:'staging control'};
@@ -99,19 +117,87 @@ try {
   assert.equal(read.activities.length,1);
   assert(!JSON.stringify(read).includes(command.privateNote));
   assert.equal((await call(path+'/private')).stopNotes[command.stopId],command.privateNote);
+  assert.deepEqual((await call(path+'/expenses/overview')).actual,{VND:900000});
+  const preview=await call(path+'/share/preview');
+  assert.deepEqual(preview.itinerary.flatMap(day=>day.placeIds),['hoi-an']);
+  assert(!preview.costRange && !JSON.stringify(preview).includes(command.privateNote));
+  await call('/v1/saved/place/hoi-an',{enabled:true},200,'PUT');
+  assert.equal((await call('/v1/saved')).items.length,1);
+  const review='/v1/places/hoi-an/review';
+  // Canonical review keyed by this isolated identity, cleaned even if the response is lost.
+  owner.review=true;
+  for(const stars of [3,4]) await call(review,{stars,text:'Staging QA'},200,'PUT');
+  const reviews=(await call('/v1/account/export?group=reviews')).items;
+  assert.equal(reviews.length,1);
+  assert.equal(reviews[0].stars,4);
+  const post=track('beta2Posts',(await call('/v1/community',{operationId:key(),kind:'status',body:'Stage only',visibility:'private',placeIds:['hoi-an'],mediaIds:[],guideId:null})).id,uid,'uid');
+  const guide=track('beta2Guides',(await call('/v1/guides',{operationId:key(),title:'Staging QA',destination:'Hoi An',summary:'A short trip',tips:'Walk in the morning',itinerary:[{label:'Day one',placeIds:['hoi-an']}],visibility:'members'})).id,uid);
+  const reader=await signup();
+  await call('/v1/posts/'+post,undefined,404);
+  await call(path,undefined,404);
+  assert.equal((await call('/v1/guides/'+guide)).version,1);
+  const copyInput={operationId:key(),guideId:guide,version:1,startDate:'2026-12-12'};
+  const copy=track('beta2Trips',(await call('/v1/trips/copy',copyInput)).id,reader.uid);
+  assert.equal((await call('/v1/trips/copy',copyInput)).id,copy);
+  bearer=owner.bearer;
+  await call('/v1/guides/'+guide,undefined,200,'DELETE');
+  await call('/v1/posts/'+post,undefined,200,'DELETE');
+  await call('/v1/posts/'+post,undefined,404);
+  const thread='/v1/inbox/'+track('beta2Threads',(await call('/v1/inbox',{handle:reader.tag})).id,uid,'startedBy');
+  const message={operationId:key(),messageId:key(),text:'Staging QA',attachment:{type:'trip',id:trip}};
+  const sent=await call(thread+'/messages',message);
+  assert.deepEqual(await call(thread+'/messages',message),sent);
+  assert.equal((await call('/v1/account/export?group=messages')).items.length,1);
+  bearer=reader.bearer;
+  const attachment=async()=> (await call(thread+'/messages')).items[0].attachment;
+  assert.deepEqual(await attachment(),{available:false});
+  assert.equal((await call('/v1/account/export?group=messages')).items.length,0);
+  await call(thread+'/accept',{});
+  await call(path,undefined,404);
+  bearer=owner.bearer;
+  const invite=track('beta2Invites',(await call(path+'/invites',{operationId:key(),handle:reader.tag,role:'COMPANION'})).id,uid,'issuer');
+  bearer=reader.bearer;
+  await call('/v1/guides/'+guide,undefined,404);
+  assert.equal((await call('/v1/trips/'+copy)).trip.source.version,1);
+  assert((await call('/v1/notifications?mode=all')).items.some(n=>n.id===invite));
+  await call('/v1/invites/'+invite+'/accept',{});
+  assert.equal((await attachment()).available,true);
   assert.deepEqual((await call(path+'/expenses/overview')).actual,{});
-  console.log('PASS Firebase registration, action link, login, onboarding, idempotency, conflict, check-in, expense and persistence');
+  assert.deepEqual((await call(path+'/expenses?visibility=private')).items,[]);
+  assert(!JSON.stringify(await call(path+'/private')).includes(command.privateNote));
+  await call(path+'/apply',{...command,operationId:key()},403);
+  bearer=owner.bearer;
+  await call(path+'/members/'+reader.uid,{role:null},200,'PUT');
+  bearer=reader.bearer;
+  await call(path,undefined,404);
+  await call(path+'/expenses/overview',undefined,404);
+  assert.deepEqual(await attachment(),{available:false});
+  await call('/v1/profiles/'+tag+'/follow',{enabled:true},200,'PUT');
+  await call('/v1/profiles/'+tag+'/block',{enabled:true},200,'PUT');
+  bearer=owner.bearer;
+  await call('/v1/profiles/'+reader.tag+'/follow',{enabled:true},404,'PUT');
+  await auth('update',{localId:reader.uid,disableUser:true});
+  bearer=reader.bearer;
+  await call('/v1/account',undefined,401);
+  console.log('PASS canonical review, export, DM attachment, block and disabled token');
+  console.log('PASS Firebase login, persistence, retries, conflict, memories, saved, posts, copy, invites, privacy, RBAC and revocation');
 } catch (e) {
   console.error('FAIL',e.name,e.code||String(e.message).slice(0,99),e.stack?.split('\n').find(l=>l.includes('check-cloud-staging.mjs:'))?.split('mjs:').pop());
   process.exitCode=1;
 } finally {
-  if(uid) {
-    try {
-      if(trip && (await db('beta2Trips/'+trip)).fields.ownerUid.stringValue===uid) await clearOne('beta2Trips/'+trip);
-      if ((await db('beta2Profiles/'+tag).catch(()=>null))?.fields.uid.stringValue===uid) await clearOne('beta2Profiles/'+tag);
-      for (const c of ['beta2Accounts','members']) await clearOne(c+'/'+uid);
-      await auth('delete',{localId:uid});
-      console.log('Cleaned isolated staging identity and records');
-    } catch(e) { console.error('Staging cleanup incomplete',e.message.slice(0,85));process.exitCode=1; }
+  async function clean(fn) {
+    try {await fn();}
+    catch(e) {console.error('Staging cleanup incomplete',e.code||e.name);process.exitCode=1;}
   }
+  for (const {path,uid,field} of docs.reverse()) await clean(async()=>{
+    assert.equal((await db(path)).fields[field].stringValue,uid);
+    await clearOne(path);
+  });
+  for (const {uid,tag,review} of users) await clean(async()=>{
+    if(review) await db('beta2PlaceReviews/hoi-an/entries/'+uid,'DELETE');
+    if ((await db('beta2Profiles/'+tag).catch(()=>null))?.fields.uid.stringValue===uid) await clearOne('beta2Profiles/'+tag);
+    for (const c of ['beta2Accounts','members']) await clearOne(c+'/'+uid);
+    await auth('delete',{localId:uid});
+    console.log('Cleaned isolated staging identity');
+  });
 }

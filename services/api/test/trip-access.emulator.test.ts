@@ -227,10 +227,13 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const bytes = await readFile(new URL('../../../apps/web/public/assets/catalog/hoi-an-thumb.webp', import.meta.url));
     const originalFetch = globalThis.fetch;
     vi.stubEnv('TRIPMATE_MEDIA_SUPABASE_URL', 'https://storage.example.test');
-    vi.stubEnv('TRIPMATE_MEDIA_SUPABASE_KEY', 'synthetic-storage-test-key');
+    vi.stubEnv('TRIPMATE_MEDIA_SUPABASE_KEY', 'sb_secret_test_only');
     vi.stubGlobal('fetch', async (input: URL | string, options?: RequestInit) => {
       const value = new URL(String(input));
       if (value.hostname !== 'storage.example.test') return originalFetch(input, options);
+      const headers = new Headers(options?.headers);
+      expect(headers.get('apikey')).toBe('sb_secret_test_only');
+      expect(headers.has('authorization')).toBe(false);
       if (options?.method === 'POST') return Response.json({ url: '/object/upload/sign/test?token=synthetic' });
       return new Response(bytes, { headers: { 'content-type': 'image/webp', 'content-length': String(bytes.length) } });
     });
@@ -246,6 +249,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       expect(ticket.status).toBe(200);
       const asset = await ticket.json();
       expect(asset.uploadUrl).toContain('storage.example.test/storage/v1/object/upload/sign/');
+      expect(await (await signed(0)).json()).toEqual({ id: asset.id, uploadUrl: null, expiresInSeconds: 0 });
       const published = await app.request('/v1/community', {
         method: 'POST', headers: { authorization: `Bearer ${owner.token}`, 'content-type': 'application/json' },
         body: JSON.stringify({ operationId, kind: 'photo', body: 'Ảnh Hội An', visibility: 'followers',
@@ -253,6 +257,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       });
       expect(published.status, await published.clone().text()).toBe(200);
       const { id } = await published.json();
+      expect((await signed(0)).status).toBe(409);
       const photo = await app.request(`/v1/posts/${id}/media/${asset.id}`, { headers: { authorization: `Bearer ${reader.token}` } });
       expect(photo.status).toBe(200);
       expect((await photo.arrayBuffer()).byteLength).toBe(bytes.length);

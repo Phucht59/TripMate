@@ -136,13 +136,17 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const { memoryId, mediaId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
-    await store.runTransaction(async tx => {
+    const media = await store.runTransaction(async tx => {
       const [record, asset] = await tx.getAll(store.doc(`beta2Accounts/${uid}/memories/${memoryId}`), store.doc(`beta2Media/${mediaId}`));
       const row = record.data();
-      if (!row?.mediaIds.includes(mediaId) || asset.data()?.memoryId !== memoryId) throw new ApiError(404, 'unavailable');
+      const file = asset.data();
+      if (!row?.mediaIds.includes(mediaId) || !file || file.uid !== uid || file.memoryId !== memoryId) throw new ApiError(404, 'unavailable');
       const access = await resolveTripAccess(store, tx, uid, row.tripId);
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
+      return { bytes: file.bytes, sha256: file.sha256 };
     }, { readOnly: true });
-    return c.body(await readObject(mediaId), 200, { 'content-type': 'image/webp' });
+    const bytes = await readObject(mediaId);
+    if (!matchesAsset(bytes, media)) throw new ApiError(422, 'media-format');
+    return c.body(bytes, 200, { 'content-type': 'image/webp' });
   });
 }
