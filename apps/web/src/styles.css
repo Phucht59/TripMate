@@ -663,7 +663,29 @@ input::placeholder, textarea::placeholder { color: var(--tm-ink-muted); opacity:
 .tm-action-menu-panel > :where(button, a):hover, .tm-action-menu-panel button[aria-pressed=true] { background: var(--tm-surface-elevated); }
 .tm-action-menu-panel button:disabled { opacity: .55; }
 .tm-post-meta { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; color: var(--tm-ink-secondary); font-size: .75rem; }
-.tm-post-actions { border-top: 1px solid var(--tm-border-subtle); padding-top: .15rem; gap: .8rem; }
+.tm-post-actions { margin-inline-start: -.65rem; }
+.tm-post-actions .tm-post-action-icon:is(:hover,:focus-visible) { background: var(--tm-hover-fill); color: var(--tm-ink-primary); }
+.tm-post-actions .tm-post-action-icon:active { background: var(--tm-press-fill); }
+.tm-post-locations .tm-chip {
+  min-height: 2.35rem;
+  border-radius: var(--tm-control-radius);
+  padding: .3rem .65rem;
+  font-weight: 450;
+  color: var(--tm-ink-secondary);
+  background: transparent;
+}
+.tm-post-locations .tm-chip:is(:hover,:focus-visible) { background: var(--tm-hover-fill); color: var(--tm-ink-primary); }
+@media (pointer: coarse) { .tm-post-locations .tm-chip { min-height: 2.75rem; } }
+.tm-itinerary-summary, .tm-itinerary-days { font-size: clamp(.8125rem, .87vw, 1.025rem); color: var(--tm-ink-secondary); }
+.tm-itinerary-summary { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5em; }
+.tm-itinerary-summary .tm-muted { font-size: inherit; }
+.tm-itinerary-days { white-space: pre-wrap; }
+.tm-post-guide-copy:has(.tm-itinerary-summary) { gap: .5rem; }
+.tm-post-guide-copy:has(.tm-itinerary-summary) > .tm-actions { margin-top: .25rem; }
+@media (width < 600px) {
+  .tm-post-guide-copy:has(.tm-itinerary-summary) { gap: .2rem; }
+  .tm-itinerary-summary, .tm-itinerary-days { font-size: .75rem; }
+}
 .tm-post-actions .tm-button { background: transparent; border-color: transparent; font-size: .8125rem; color: var(--tm-ink-secondary); padding-inline: .15rem; }
 .tm-guide-days { color: var(--tm-ink-secondary); font-size: .8125rem; margin-block: .35rem; }
 .tm-rail-thumb { width: 2.125rem; height: 2.125rem; object-fit: cover; border-radius: 100%; flex: none; }

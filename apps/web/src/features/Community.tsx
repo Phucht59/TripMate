@@ -50,7 +50,7 @@ export function PlaceChip({ place, postId }: { place: CatalogPlace; postId?: str
 
 function PlaceTags({ ids, places, postId }: { ids: string[]; places: CatalogPlace[]; postId?: string }) {
   const byId = new Map(places.map(place => [place.id, place]));
-  return ids.length > 0 && <div className="tm-actions">{ids.map(id => {
+  return ids.length > 0 && <div className="tm-actions tm-post-locations">{ids.map(id => {
     const place = byId.get(id);
     return place && <PlaceChip key={id} place={place} postId={postId} />;
   })}</div>;
@@ -77,62 +77,34 @@ function GuideAttachment({ title, cover, facts, children, className = '' }: {
   return <aside className={`tm-trip-card tm-post-guide ${className}`} aria-label="Living Guide đính kèm" data-component="guide-attachment">
     {cover && <img src={cover} alt="" loading="lazy" />}
     <div className="tm-post-guide-copy">
-      <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> Living Guide</span>
+      {className && <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> Living Guide</span>}
       <h3>{title}</h3>{facts}{children}
     </div>
   </aside>;
 }
 
-export function PostCard({ item, places, detail = false, hideMedia = false }: { item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean }) {
-  const [copy, setCopy] = useState(false);
-  const [expanded, setExpanded] = useState(detail);
-  const user = useSession(state => state.user);
-  const location = useLocation();
-  const firstPlace = places.find(place => item.placeIds.includes(place.id));
-  const AudienceIcon = audienceIcons[item.visibility];
-  const [shared, setShared] = useState(false);
-  const account = useResource<z.infer<typeof accountSchema>>(detail && user ? '/v1/account' : null);
-  const person = useResource<z.infer<typeof profileView>>(detail && account.data?.profile &&
-    account.data.profile.handle !== item.author.handle ? '/v1/profiles/' + item.author.handle : null);
-  const follow = useMutation(async () => api('/v1/profiles/' + item.author.handle + '/follow',
-    { method: 'PUT', body: { enabled: !person.data?.following } }));
+function PostByline({ item }: { item: Post }) {
+  const { handle, displayName } = item.author;
+  const Audience = audienceIcons[item.visibility];
+  return <>
+    <Avatar handle={handle} name={displayName} />
+    <div className="tm-post-identity">
+      <Link to={`/u/${handle}`} title={displayName || handle}><strong>@{handle}</strong></Link>
+      <div className="tm-post-meta">
+        <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
+        <span title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><Audience size={13} /></span>
+      </div>
+    </div>
+  </>;
+}
 
+function PostActions({ item, detail }: { item: Post; detail: boolean }) {
+  const [shared, setShared] = useState(false);
+  const location = useLocation();
   const postUrl = `/posts/${item.id}`;
   const navigation = { from: location.pathname + location.search, background: location };
-  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post">
-    <div className="tm-post-heading">
-      <Avatar handle={item.author.handle} name={item.author.displayName} />
-      <div className="tm-post-identity"><Link to={`/u/${item.author.handle}`}><strong>{item.author.displayName || `@${item.author.handle}`}</strong></Link>
-        <div className="tm-post-meta"><time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
-          {item.author.displayName && <span>@{item.author.handle}</span>}
-          {firstPlace && <span>· {firstPlace.destination}</span>}
-          <span title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><AudienceIcon size={13} /></span></div></div>
-      {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
-        onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
-      {!detail && <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
-        <Link to={postUrl} state={navigation}>Mở bài viết</Link>
-        <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
-      </ActionMenu>}
-    </div>
-    <Message error={follow.error} />
-    <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
-    {!expanded && item.body.length > 250 && <button className="tm-text-button" type="button" onClick={() => setExpanded(true)}>Xem thêm</button>}
-    {!hideMedia && item.mediaIds.length > 0 && <div className="tm-media-grid">
-      {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/posts/${item.id}/media/${id}`} alt="Ảnh chuyến đi" />)}
-    </div>}
-    {item.trip && <GuideAttachment title={item.trip.title} cover={item.trip.cover} facts={<>
-        <p className="tm-muted">{item.trip.days} ngày · {item.trip.placeCount} địa điểm</p>
-        <GuideFacts costRange={item.trip.costRange} compact />
-      </>}>
-        <div className="tm-actions">
-          <Link className="tm-button" to={`/guides/${item.trip.id}?version=${item.trip.version}`}>Xem lịch trình</Link>
-          {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
-            : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>Dùng làm chuyến đi</Link>}
-        </div>
-    </GuideAttachment>}
-    {item.kind === 'trip' && !item.trip && <Empty>Lịch trình này hiện không khả dụng.</Empty>}
-    {!hideMedia && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
-    <div className="tm-actions tm-post-actions">
+  return (
+    <footer className="tm-actions tm-post-actions" aria-label="Tương tác bài viết">
       {!detail && <Link className="tm-icon-button tm-post-action-icon" to={postUrl} aria-label="Thảo luận" title="Thảo luận" state={navigation}>
         <MessageCircle size={20} />
       </Link>}
@@ -142,7 +114,62 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
         if (await navigator.clipboard.writeText(url).then(() => true, () => false)) setShared(true);
       }}><Share2 size={19} /></button>}
       {shared && <span className="tm-muted" role="status">Đã sao chép liên kết</span>}
+    </footer>
+  );
+}
+
+function GuideItinerary({ trip }: { trip: NonNullable<Post['trip']> }) {
+  const { days, placeCount, costRange } = trip;
+  return <>
+    <div className="tm-itinerary-summary">
+      <span>{placeCount} địa điểm</span>
+      {costRange && <><span aria-hidden="true">·</span><GuideFacts costRange={costRange} compact /></>}
     </div>
+    <p className="tm-itinerary-days">{days > 0 && days <= 4
+      ? Array.from({ length: days }, (_, day) => `Ngày ${day + 1}`).join('  ·  ')
+      : `${days} ngày`}</p>
+  </>;
+}
+
+export function PostCard({ item, places, detail = false, hideMedia = false }: { item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean }) {
+  const [copy, setCopy] = useState(false);
+  const [expanded, setExpanded] = useState(detail);
+  const user = useSession(state => state.user);
+  const location = useLocation();
+  const account = useResource<z.infer<typeof accountSchema>>(detail && user ? '/v1/account' : null);
+  const person = useResource<z.infer<typeof profileView>>(detail && account.data?.profile &&
+    account.data.profile.handle !== item.author.handle ? '/v1/profiles/' + item.author.handle : null);
+  const follow = useMutation(async () => api('/v1/profiles/' + item.author.handle + '/follow',
+    { method: 'PUT', body: { enabled: !person.data?.following } }));
+
+  const postUrl = `/posts/${item.id}`;
+  const navigation = { from: location.pathname + location.search, background: location };
+  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post">
+    <header className="tm-post-heading">
+      <PostByline item={item} />
+      {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
+        onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
+      {!detail && <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
+        <Link to={postUrl} state={navigation}>Mở bài viết</Link>
+        <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
+      </ActionMenu>}
+    </header>
+    <Message error={follow.error} />
+    <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
+    {!expanded && item.body.length > 250 && <button className="tm-text-button" type="button" onClick={() => setExpanded(true)}>Xem thêm</button>}
+    {!hideMedia && item.mediaIds.length > 0 && <div className="tm-media-grid">
+      {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/posts/${item.id}/media/${id}`} alt="Ảnh chuyến đi" />)}
+    </div>}
+    {item.trip && <GuideAttachment title={item.trip.title} cover={item.trip.cover} facts={<GuideItinerary trip={item.trip} />}>
+        <div className="tm-actions">
+          <Link className="tm-button" to={`/guides/${item.trip.id}?version=${item.trip.version}`}>Xem lịch trình</Link>
+          {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
+            : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>Dùng làm chuyến đi</Link>}
+        </div>
+    </GuideAttachment>}
+    {item.kind === 'trip' && !item.trip && <Empty>Lịch trình này hiện không khả dụng.</Empty>}
+    {!hideMedia && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
+    <PostActions item={item} detail={detail} />
     {copy && item.trip && <GuideCopyDialog guide={item.trip} close={() => setCopy(false)} />}
   </article>;
 }
