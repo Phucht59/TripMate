@@ -408,7 +408,12 @@ export function PostDetailPage() {
     {post.data && <div className="tm-post-detail" data-photo={photo}>
       {photo && <PostMediaViewer post={post.data} key={post.data.id}>
         {(post.data.placeIds.length > 0 || post.data.trip) && <div className="tm-detail-media-meta">
-          <PlaceTags ids={post.data.placeIds} places={places.data?.items ?? []} postId={postId} />
+          {post.data.placeIds.map(id => {
+            const place = places.data?.items.find(entry => entry.id === id);
+            return place && <Link key={id} className="tm-photo-place" to={'/places/' + id} state={{ fromPostId: postId }}>
+              <MapPin size={21} aria-hidden="true" />{place.name}<span>· Xem địa điểm</span><ChevronRight size={18} aria-hidden="true" />
+            </Link>;
+          })}
           {post.data.trip && user && <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>}
         </div>}
       </PostMediaViewer>}
