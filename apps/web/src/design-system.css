@@ -269,7 +269,18 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-trip-album .tm-button { min-block-size: 2.25rem; }
 
 .tm-profile-avatar { flex: none; }
-.tm-profile-identity .tm-chip { min-height: 2rem; }
+.tm-taste-list { display: flex; flex-wrap: wrap; gap: .6em; color: var(--tm-ink-secondary); font-size: clamp(.8rem, .925vw, 1.1rem); }
+.tm-taste-list li { display: inline-flex; align-items: center; gap: .4em; padding: .28em .6em; border-radius: .55em; border: 1px solid var(--tm-material-edge); }
+.tm-profile-counts > span + span::before { content: '·'; margin-inline-end: .65em; }
+.tm-profile-identity { overflow-wrap: anywhere; }
+.tm-profile-heading .tm-profile-avatar { padding: clamp(3px,.52vw,10px); background: var(--tm-material-selected); border-color: var(--tm-material-edge); box-shadow: 0 4px 26px var(--tm-hover-fill); }
+.tm-profile-avatar img { border-radius: 50%; }
+.tm-travel-name { gap: 1.35rem; }
+.tm-album-open { text-align: start; }
+.tm-album-open::after { position: absolute; content: ''; inset: 0; }
+.tm-album-open:focus-visible::after { outline: 3px solid var(--tm-accent); outline-offset: -4px; border-radius: var(--tm-radius-lg); }
+.tm-trip-album-actions a { position: relative; backdrop-filter: blur(14px); }
+.tm-trip-album:not(:has(img)) { background: #252831; }
 .tm-saved-tombstone { aspect-ratio: 16 / 11; min-height: 0; border-radius: var(--tm-radius-lg); }
 .tm-shell:has(.tm-selection-bar, .tm-settings-shell) .tm-floating-inbox { display: none; }
 .tm-screen:has(.tm-selection-bar) .tm-saved-body { padding-bottom: 8rem; }
@@ -437,11 +448,11 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-profile-identity h2 { font-size: clamp(1.5rem, 2.15vw, 2.5rem); font-weight: 740; }
 .tm-profile-counts { font-size: var(--tm-type-body); gap: var(--tm-space-md); }
 .tm-trip-album { align-content: space-between; }
-.tm-trip-album > .tm-trip-album-caption { background: linear-gradient(to bottom, rgb(11 12 16 / 91%), rgb(11 12 16 / 73%) 76%, transparent); padding-bottom: 2.5rem; }
-.tm-trip-album-caption > strong { font-size: var(--tm-type-section); }
+.tm-trip-album > .tm-trip-album-caption { background: linear-gradient(to bottom, rgb(11 12 16 / 79%), rgb(11 12 16 / 62%) 60%, transparent); padding-bottom: 2.5rem; }
+.tm-trip-album-caption strong { font-size: var(--tm-type-section); }
 .tm-trip-album-caption .tm-album-private { display: inline-flex; align-items: center; gap: .25rem; }
-.tm-trip-album-actions { background: linear-gradient(to top, rgb(11 12 16 / 92%), transparent); }
-.tm-trip-album-actions .tm-button { background-color: rgb(20 20 24 / 92%); border-color: rgb(255 255 255 / 30%); color: #f5f6f8; }
+.tm-trip-album-actions { background: linear-gradient(to top, rgb(11 12 16 / 53%), transparent); }
+.tm-trip-album-actions .tm-button { background-color: rgb(20 20 24 / 62%); border-color: rgb(255 255 255 / 30%); color: #f5f6f8; }
 .tm-chat-bubble[data-mine=true] { border-end-end-radius: var(--tm-radius-sm); }
 .tm-chat-bubble[data-mine=false] { border-end-start-radius: var(--tm-radius-sm); }
 .tm-chat-attachment { padding: .55rem; gap: .65rem; background: var(--tm-row-fill); }
@@ -587,7 +598,19 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
   .tm-explore-header .tm-explore-search .tm-search-field { max-inline-size: 37.5rem; }
   .tm-page-header:has(+ .tm-profile-content) { display: flex; align-items: center; min-block-size: 7.75rem; }
   .tm-profile-content { gap: var(--tm-space-xl); padding-block-start: var(--tm-space-lg); }
-  .tm-profile-content .tm-profile-heading { padding-block: var(--tm-space-md) var(--tm-space-lg); }
+  .tm-profile-content .tm-profile-heading { padding-block: 1.3rem .5rem; gap: 2.25rem; }
+  .tm-profile-identity { gap: 1.25rem; }
+  .tm-profile-identity h2 { font-size: 2rem; font-weight: 620; }
+  .tm-profile-identity > .tm-muted, .tm-profile-counts, .tm-profile-tabs button[aria-pressed] { font-size: 1.35rem; }
+  .tm-profile-heading .tm-button, .tm-footprint-summary .tm-button { font-size: 1.15rem; font-weight: 500; }
+  .tm-profile-content .tm-footprint-summary { padding-inline: 1.5rem; font-size: 1.35rem; }
+  .tm-profile-content .tm-footprint-summary .tm-muted { font-size: inherit; }
+  .tm-profile-content .tm-memory-grid { gap: 1.875rem; }
+  .tm-profile-content .tm-stack:has(> .tm-memory-grid) { gap: 2.25rem; }
+  .tm-trip-album > div { padding: 1.45rem; }
+  .tm-trip-album-caption strong { font-size: 1.425rem; font-weight: 600; }
+  .tm-trip-album-caption small { font-size: 1.05rem; }
+  .tm-trip-album-actions .tm-button { font-size: 1.125rem; min-height: 2.65rem; }
   .tm-profile-content .tm-profile-avatar { inline-size: min(11.25vw, 13.5rem); block-size: min(11.25vw, 13.5rem); }
   .tm-profile-tabs > button { min-block-size: 3.75rem; font-size: var(--tm-type-body); }
   .tm-profile-content .tm-footprint-summary { min-block-size: 5.25rem; }

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
+import { Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
 import { travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
@@ -152,6 +152,18 @@ export function SavedPage() {
   </section>;
 }
 
+const tasteIcons = { 'Ẩm thực': Utensils, 'Cà phê': Coffee, 'Đi tự túc': Plane, 'Thiên nhiên': TreePine,
+  'Văn hóa': Landmark, 'Nghỉ dưỡng': Umbrella, 'Nhiếp ảnh': Camera, 'Đi bộ': Footprints };
+
+function TravelTastes({ tastes }: { tastes: (typeof travelTastes)[number][] }) {
+  return <ul className="tm-taste-list" aria-label="Gu du lịch">
+    {tastes.map(taste => {
+      const Icon = tasteIcons[taste];
+      return <li key={taste}><Icon size={18} aria-hidden="true" />{taste}</li>;
+    })}
+  </ul>;
+}
+
 export function ProfilePage() {
   const { handle } = useParams();
   const user = useSession(state => state.user);
@@ -170,24 +182,22 @@ export function ProfilePage() {
   const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));
   return <section className="tm-screen">
-    <header className="tm-page-header"><h1>Hồ sơ du lịch</h1></header>
+    <header className="tm-page-header"><h1>Hồ sơ</h1></header>
     <div className="tm-screen-body tm-profile-content tm-stack">
       <Message error={other.error ?? self.error} loading={handle ? other.loading : self.loading} retry={handle ? other.refresh : self.refresh} />
       {current && <>
         <header className="tm-profile-heading">
           <Avatar handle={current.handle} name={current.displayName} className="tm-profile-avatar" />
           <div className="tm-profile-identity">
-            <div className="tm-actions"><h2>{current.displayName}</h2>
+            <div className="tm-actions tm-travel-name"><h2>{current.displayName}</h2>
               {isSelf && <button type="button" className="tm-button" onClick={() => setEditing(true)}><Pencil size={16} />Chỉnh sửa hồ sơ</button>}
             </div>
             <p className="tm-muted">@{current.handle}</p>
             <div className="tm-profile-counts">
               {posts.data && <span><strong>{posts.items.length}{posts.cursor ? '+' : ''}</strong> bài viết</span>}
-              {guides.data && <span><strong>{guides.items.length}{guides.cursor ? '+' : ''}</strong> cẩm nang</span>}
+              {guides.data && <span><strong>{guides.items.length}{guides.cursor ? '+' : ''}</strong> Living Guides</span>}
             </div>
-            {current.tastes.length > 0 && <div className="tm-actions" aria-label="Gu du lịch">
-              {current.tastes.map(taste => <span className="tm-chip" key={taste}>{taste}</span>)}
-            </div>}
+            {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
           </div>
           {user && !isSelf && <div className="tm-actions">
             <Link className="tm-button" to={endpoint('/inbox', { to: current.handle })}>Nhắn tin</Link>

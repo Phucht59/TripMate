@@ -45,6 +45,25 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
   </Modal>;
 }
 
+function TripAlbum({ title, date, cover, count, photos, partial, open, guidePath }: {
+  title: string; date: Date; cover?: string; count: number; photos: number; partial: boolean; open: () => void; guidePath?: string;
+}) {
+  const suffix = partial ? '+' : '';
+  return <article className="tm-trip-album">
+    {cover && <img src={cover} alt="" loading="lazy" />}
+    <div className="tm-trip-album-caption">
+      <button type="button" className="tm-album-open" onClick={open} aria-label={'Mở album ' + title}>
+        <strong>{title} · Th{date.toLocaleDateString('vi', { month: '2-digit', year: 'numeric' })}</strong>
+      </button>
+      <small>{count}{suffix} điểm đã ghé · {photos}{suffix} ảnh · <span className="tm-album-private">
+        <LockKeyhole size={13} aria-hidden="true" /> Riêng tư</span></small>
+    </div>
+    {guidePath && <div className="tm-trip-album-actions tm-actions">
+      <Link className="tm-button" to={guidePath}>Biến thành Living Guide</Link>
+    </div>}
+  </article>;
+}
+
 export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: string; footprint?: boolean; showMap?: () => void }) {
   const entries = usePaged<Memory>(endpoint('/v1/memories', { tripId }));
   const places = useResource<Page<Pin>>('/v1/places');
@@ -86,18 +105,9 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
       const photos = group.reduce((count, item) => count + item.mediaIds.length, 0);
       const date = summary?.startDate ? new Date(summary.startDate) : new Date(Math.max(...group.map(item => item.visitedAt)));
       const cover = [...placesVisited].map(placeId => catalog.get(placeId)?.photo).find(Boolean);
-      return <article key={id} className="tm-trip-album">
-        {cover && <img src={cover} alt="" />}
-        <div className="tm-trip-album-caption">
-          <strong>{title}</strong>
-          <small>{date.toLocaleDateString('vi', { month: 'long', year: 'numeric' })} · {placesVisited.size}{entries.cursor ? '+' : ''} điểm · {photos}{entries.cursor ? '+' : ''} ảnh</small>
-          <small className="tm-album-private"><LockKeyhole size={13} aria-hidden="true" /> Riêng tư</small>
-        </div>
-        <div className="tm-trip-album-actions tm-actions">
-            <button className="tm-button" type="button" onClick={() => setOpenAlbum({ id, title })}>Mở album</button>
-            {trip?.available && trip.role === 'OWNER' && <Link className="tm-button" to={'/trips/' + id + '/memories'}>Biến thành Living Guide</Link>}
-        </div>
-      </article>;
+      return <TripAlbum key={id} title={title} date={date} cover={cover} count={placesVisited.size}
+        photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title })}
+        guidePath={trip?.available && trip.role === 'OWNER' ? '/trips/' + id + '/memories' : undefined} />;
     }) : entries.items.map(item => {
       const place = item.placeId ? catalog.get(item.placeId) : undefined;
       return <article className="tm-card tm-stack tm-memory-card" key={item.id}>
