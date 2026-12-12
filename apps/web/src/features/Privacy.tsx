@@ -61,20 +61,22 @@ export function PrivacyPage() {
     if (useSession.getState().generation === generation) download(result);
   });
   return <SettingsLayout title="Quyền riêng tư & Dữ liệu">
-    <div className="tm-stack">
+    <div className="tm-stack tm-privacy-sections">
+      <p className="tm-muted">Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.</p>
       <section className="tm-stack">
         <h2>Hiển thị mặc định</h2>
         <div className="tm-card tm-privacy-defaults">
-          <div><LockKeyhole size={19} /><p><strong>Kỷ niệm chuyến đi</strong><small>Kỷ niệm cá nhân nằm trong album riêng tư của bạn.</small></p></div>
-          <div><MessageCircle size={19} /><p><strong>Tin nhắn chờ</strong><small>Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.</small></p></div>
-          <div><Globe2 size={19} /><p><strong>Gu du lịch</strong><small>Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.</small></p></div>
+          <div><LockKeyhole size={19} /><p><strong>Kỷ niệm chuyến đi · Riêng tư</strong><small>Kỷ niệm cá nhân nằm trong album riêng tư của bạn.</small></p></div>
+          <div><MessageCircle size={19} /><p><strong>Tin nhắn từ người bạn chưa theo dõi</strong><small>Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.</small></p></div>
+          <div><Globe2 size={19} /><p><strong>Gu du lịch trên hồ sơ</strong><small>Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.</small></p></div>
         </div>
       </section>
-      <section className="tm-card tm-stack">
+      <section className="tm-stack">
         <h2>Giao diện nhanh</h2><ThemePicker />
       </section>
-      <section className="tm-card tm-stack">
+      <section className="tm-stack">
         <h2>Dữ liệu cá nhân &amp; Xóa tài khoản</h2>
+        <div className="tm-card tm-stack tm-privacy-actions">
         <div className="tm-actions">
         {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
           <Download size={16} />{exportData.pending ? 'Đang xuất dữ liệu…' : 'Xuất dữ liệu'}
@@ -105,6 +107,7 @@ export function PrivacyPage() {
           {receiptStatus && <p role="status">{deletionLabels[receiptStatus]}</p>}
         </form>
         </details>
+        </div>
       </section>
       {ready && <section className="tm-card">
         <h2>Báo cáo vi phạm</h2>

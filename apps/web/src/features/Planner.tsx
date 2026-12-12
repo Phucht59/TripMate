@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Lightbulb, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
+import { SaveButton } from '@/components/tripmate/SaveButton';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
@@ -242,9 +243,59 @@ export function PlannerPage() {
       placeId: stop?.placeId ?? '', privateNote: stop ? own.data?.stopNotes[stop.id] ?? '' : '', sharedNote: stop?.sharedNote ?? '',
     });
   };
+  if (role === 'VIEWER') {
+    const sections: [string, Stop[]][] = [...days];
+    if (idea.length) sections.push(['Ý tưởng chưa xếp lịch', idea]);
+    return <section className="tm-stack tm-reader">
+      <div className="tm-viewer-notice tm-card tm-inline-meta"><LockKeyhole size={21} />
+        Bạn chỉ có quyền xem lịch trình. Ghi chú riêng và sổ chi phí nhóm được ẩn.
+      </div>
+      <div className="tm-reader-grid">
+        <div className="tm-stack tm-plan-timeline">
+          {!sections.length && <Empty>Chưa có hoạt động.</Empty>}
+          {sections.map(([day, items], i) => <section key={day} className="tm-card tm-reader-day">
+            <h2><CalendarDays aria-hidden="true" />{day === 'Ý tưởng chưa xếp lịch' || day.startsWith('Ngày') ? day : `Ngày ${i + 1} — ${dayLabel(day)}`}</h2>
+            <div className="tm-plan-line">{[...items].sort((a,b) => (a.time || '99').localeCompare(b.time || '99')).map(stop => {
+              const place = places.data?.items.find(entry => entry.id === stop.placeId);
+              return <article key={stop.id} className="tm-plan-node">
+                <h3>{stop.time && <time>{stop.time} · </time>}{stop.title}</h3>
+                {place && <div className="tm-plan-row">
+                  <Link to={'/places/' + place.id}>
+                    <img src={place.photo} alt="" loading="lazy" />
+                    <span><strong>{place.name}</strong><small>{place.destination}</small></span>
+                  </Link>
+                  <SaveButton kind="place" id={place.id} compact />
+                </div>}
+                {stop.placeId && !place && <p className="tm-muted">{places.loading ? 'Đang tìm địa điểm…' : 'Chưa có thông tin địa điểm trong danh sách.'}</p>}
+                {stop.sharedNote && <p>{stop.sharedNote}</p>}
+              </article>;
+            })}</div>
+          </section>)}
+        </div>
+        <aside className="tm-card tm-stack tm-reader-rights">
+          <LockKeyhole size={40} aria-hidden="true" />
+          <h2>Bản chia sẻ chỉ xem</h2>
+          <p className="tm-muted">Bạn có thể lưu từng địa điểm hoặc tạo bản sao để chỉnh sửa lịch trình của mình.</p>
+          {trip.source && <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title} · @{trip.source.author}</Link>}
+          <button className="tm-button tm-primary" type="button" disabled={copy.pending} onClick={async () => {
+        const created = await copy.run(undefined);
+        if (created) navigate(`/trips/${created.id}/planner`);
+      }}>Sao chép thành chuyến của tôi</button>
+          <Message error={copy.error ?? places.error} />
+          <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
+          {map && marker && <>
+            <label>Điểm trên bản đồ <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
+              {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
+            </select></label>
+            <iframe className="tm-map" title={`Bản đồ ${marker.name}`} referrerPolicy="no-referrer" loading="lazy" src={mapEmbed(marker.coordinates)} />
+          </>}
+          <Link className="tm-inline-action" to="/trips">Quay lại Chuyến đi của tôi</Link>
+        </aside>
+      </div>
+    </section>;
+  }
   return <div className="tm-stack">
     {trip.source && <p className="tm-muted">Từ Living Guide <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} · V{trip.source.version}</p>}
-    {role === 'VIEWER' && <div className="tm-viewer-notice tm-card tm-inline-meta"><LockKeyhole size={18} />Bạn đang xem lịch trình với quyền chỉ đọc.</div>}
     <div className="tm-actions tm-plan-toolbar">
       {trip.startDate && <span className="tm-inline-meta"><CalendarDays size={17} />{dayLabel(trip.startDate)}
         {trip.endDate && ' – ' + dayLabel(trip.endDate)}</span>}
@@ -253,10 +304,6 @@ export function PlannerPage() {
       {Object.entries(finance.data?.actual ?? {}).map(([currency, amount]) =>
         <span className="tm-inline-meta" key={currency}>Thực chi {money(amount, currency, true)}</span>)}
       <button type="button" className="tm-button" aria-pressed={map} disabled={!pins.length} onClick={() => setMap(!map)}><MapIcon size={18} /> Bản đồ</button>
-      {role === 'VIEWER' && <button className="tm-button tm-primary" type="button" disabled={copy.pending} onClick={async () => {
-        const created = await copy.run(undefined);
-        if (created) navigate(`/trips/${created.id}/planner`);
-      }}>Sao chép thành chuyến của tôi</button>}
       {!pins.length && <span className="tm-muted">Chưa có tọa độ để hiển thị.</span>}
       {(canEdit || role === 'OWNER') && <ActionMenu label="Quản lý chuyến đi" trigger={<Ellipsis size={20} />}>
         {canEdit && <button type="button" onClick={() => setShowDates(true)}>Sửa ngày đi</button>}
@@ -293,7 +340,7 @@ export function PlannerPage() {
       {idea.map(stop => <StopRow key={stop.id} stop={stop} idea photo={stop.placeId ? photos.get(stop.placeId) : undefined}
         active={inspector?.activityId === stop.id} open={canEdit ? () => edit(stop) : undefined} />)}
       {!idea.length && <Empty>Chưa có ý tưởng.</Empty>}
-      {role !== 'VIEWER' && trip.state === 'OPEN' && <form className="tm-actions" onSubmit={event => {
+      {trip.state === 'OPEN' && <form className="tm-actions" onSubmit={event => {
         event.preventDefault();
         if (suggest) void write({ action: 'suggest', operationId, baseRevision: trip.revision, placeId: suggest });
       }}>
@@ -319,7 +366,6 @@ export function PlannerPage() {
           const items = stops.filter(stop => period(stop.time) === label).sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
           return items.length > 0 && <div className="tm-stack" key={label}><h4 className="tm-muted">{label}</h4>
             <div className="tm-plan-line">{items.map(stop => <div key={stop.id} className="tm-plan-node"><StopRow stop={stop}
-              photo={role === 'VIEWER' && stop.placeId ? photos.get(stop.placeId) : undefined}
               active={inspector?.activityId === stop.id} open={canEdit ? () => edit(stop) : undefined} /></div>)}</div>
           </div>;
         })}

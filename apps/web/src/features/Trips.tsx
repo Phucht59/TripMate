@@ -161,9 +161,9 @@ export function TripWorkspace() {
   const { tripId } = useParams();
   const current = useResource<TripResult>(`/v1/trips/${tripId}`);
   const [share, setShare] = useState<'dm' | 'guide' | null>(null);
-  const data = current.data;
   // Deliberately drop an old result when a fresh response denies access.
   const retired = current.error instanceof TripMateError && [403, 404, 410].includes(current.error.status);
+  const data = retired ? undefined : current.data;
   return <section className="tm-screen tm-trip-workspace">
     <header className="tm-page-header tm-trip-header">
       <div className="tm-trip-title">
