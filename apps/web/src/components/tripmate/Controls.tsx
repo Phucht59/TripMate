@@ -94,3 +94,7 @@ export function ConfirmRemoval({ sheet = false, title, children, pending, error,
     <Message error={error} />
   </Modal>;
 }
+
+export function More({ cursor, pending, onMore }: { cursor?: string | null; pending?: boolean; onMore: () => void }) {
+  return cursor && <button type="button" className="tm-button" disabled={pending} onClick={onMore}>Tải thêm</button>;
+}

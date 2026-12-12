@@ -3,12 +3,11 @@ import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import type { z } from 'zod';
 import type { capabilities, story } from '@tripmate/api-contract/connection';
-import { Message, Modal } from '@/components/tripmate/Controls';
+import { More, Message, Modal } from '@/components/tripmate/Controls';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { api, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
-import { More } from './Community';
 
 type Story = z.infer<typeof story>;
 type Capabilities = z.infer<typeof capabilities>;

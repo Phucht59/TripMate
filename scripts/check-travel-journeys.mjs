@@ -123,7 +123,9 @@ try{
   await p.locator('input[name=destination]').fill('Hội An');
   await p.locator('form button.tm-primary').last().click();
   await p.waitForURL('**/planner');
-  await p.getByText('Phố cổ Hội An',{exact:false}).first().waitFor();
+  await p.locator('.tm-planner-columns').waitFor();
+  await p.locator('.tm-plan-row').filter({hasText:'Phố cổ Hội An'}).first().waitFor();
+  await p.waitForLoadState('networkidle');
   await shot('A-planner');
  }
  if(run.includes('B')){

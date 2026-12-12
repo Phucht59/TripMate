@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
 import { travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
-import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
@@ -11,7 +11,8 @@ import { api, endpoint, operationKey, useMutation, usePaged, useResource, type P
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { GuideTile } from './Explore';
-import { More, PostCard, type CatalogPlace, type Post } from './Community';
+import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
+import { PostCard, type Post } from './PostCard';
 import { MemoryAlbum } from './TripMemories';
 
 type Profile = z.infer<typeof profile> & { following?: boolean };

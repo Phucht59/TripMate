@@ -4,13 +4,14 @@ import { ArrowLeft, Clock3, MapPin, Plus, Search, Ticket } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail, placeReview } from '@tripmate/api-contract/social';
-import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
-import { More, PlacePicker, PostCard, type CatalogPlace, type Post } from './Community';
+import { PlacePicker, type CatalogPlace } from '@/components/tripmate/PlacePicker';
+import { PostCard, type Post } from './PostCard';
 import { applyTrip, type TripEntry, type TripResult } from './journey';
 
 type Guide = z.infer<typeof guideDetail>;

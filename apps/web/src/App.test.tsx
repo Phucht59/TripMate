@@ -1,11 +1,15 @@
-import { renderToStaticMarkup } from 'react-dom/server';
+import { renderToReadableStream } from 'react-dom/server';
 import { expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { WorkspaceRoutes } from './App';
 import { useWorkspace } from './state/workspace';
 
-it('places community before today in the adaptive navigation', () => {
-  const html = renderToStaticMarkup(<MemoryRouter initialEntries={['/community']}><WorkspaceRoutes /></MemoryRouter>);
+it('places community before today in the adaptive navigation', async () => {
+  const stream = await renderToReadableStream(<MemoryRouter initialEntries={['/community']}><WorkspaceRoutes /></MemoryRouter>);
+  await stream.allReady;
+  const html = await new Response(stream).text();
+  expect(html).toContain('aria-label="Cộng đồng"');
+  expect(html).toContain('aria-label="Hôm nay"');
   expect(html).toContain('<h1>Cộng đồng</h1>');
   expect(html.indexOf('aria-label="Cộng đồng"')).toBeLessThan(html.indexOf('aria-label="Hôm nay"'));
 });

@@ -3,13 +3,13 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Check, LockKeyhole, MapPin } from 'lucide-react';
 import type { z } from 'zod';
 import type { guidePreview, memory } from '@tripmate/api-contract/journey';
-import { Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
-import { More, type CatalogPlace } from './Community';
+import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { useTrip } from './Trips';
 import { mapEmbed, type TripEntry, type TripResult } from './journey';
 

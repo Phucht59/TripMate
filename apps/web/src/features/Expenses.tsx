@@ -3,11 +3,10 @@ import { useId, useLayoutEffect, useRef, useState, type ChangeEvent } from 'reac
 import { BedDouble, Bus, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
 import { expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
-import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
-import { More } from './Community';
 import type { TripResult } from './journey';
 import { useDesktop } from '@/lib/useDesktop';
 import { useTrip } from './Trips';

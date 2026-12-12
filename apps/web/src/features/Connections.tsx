@@ -6,14 +6,14 @@ import { Bell, Check, ChevronRight, Ellipsis, LockKeyhole, MapPin, MessageCircle
 import type { z } from 'zod';
 import type { attachment, chatMessage, chatThread, invite, notification, tripMember } from '@tripmate/api-contract/connection';
 import type { account, guideDetail } from '@tripmate/api-contract/social';
-import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
-import { More, type CatalogPlace } from './Community';
+import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { useTrip } from './Trips';
 import type { TripEntry } from './journey';
 
