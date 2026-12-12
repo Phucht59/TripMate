@@ -63,3 +63,7 @@ Dùng PowerShell từ thư mục gốc, Node 22.12 trở lên theo package.json,
 5. Để xem báo cáo tĩnh, giải nén toàn bộ ZIP rồi mở index.html. Không cần máy chủ.
 
 NOT VERIFIED ON PHYSICAL IPHONE. Chưa đo vùng khuyết, bàn phím thật, nhiệt và quán tính cuộn trên thiết bị. Không triển khai, push remote hoặc kích hoạt dịch vụ trả phí.
+
+## Kiểm tra cuối
+
+Lượt đầu phát hiện ảnh Khám phá 320 px bị cắt nút dưới tiêu đề hai dòng. Bỏ khung 16:9 cố định ở giao diện hẹp, để nội dung quyết định chiều cao. Thêm kiểm tra biên trên, dưới và hai bên cho từng tiêu đề, nhãn và nút trong vùng ảnh. Đã chụp lại 23 biến thể Khám phá, gồm 10 chiều rộng ở hai theme và ba cấu hình chuẩn. Mục Ảnh trước/sau trong index dùng ảnh đã sửa. 451 ảnh còn lại từ lượt chụp đầy đủ trước thay đổi chỉ áp dụng cho Khám phá. Các log exp0–exp3 ghi nhận lượt thay thế này.

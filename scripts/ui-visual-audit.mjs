@@ -109,6 +109,16 @@ async function inspect(page, name, variant) {
       assert(cards.length > 0, 'Missing photo cards matching ' + selector);
       assert(cards.some(card => card.querySelector('img')), 'No catalog photo in '+selector);
       for (const card of cards) {
+        if (name === 'explore') {
+          const outer = card.getBoundingClientRect();
+          for (const el of card.querySelectorAll('button,a,h3,strong,[data-photo-caption] span')) {
+            const rect = el.getBoundingClientRect();
+            if (!rect.width) continue;
+            assert(rect.top >= outer.top - 1 && rect.bottom <= outer.bottom + 1 &&
+              rect.left >= outer.left - 1 && rect.right <= outer.right + 1,
+              'Clipped destination content: ' + el.textContent.slice(0, 48));
+          }
+        }
         const images = [...card.querySelectorAll('img')];
         if (!images.length && card.matches('.tm-saved-collection-card,.tm-saved-image-card')) {
           assert(card.querySelector('svg[aria-hidden=true]') && card.querySelector('strong')?.textContent.trim() &&
@@ -204,6 +214,13 @@ try {
     page.on('pageerror', error => errors.push(error.message));
     page.setDefaultTimeout(15000);
     await signIn(page);
+    if (args.includes('--explore-only')) {
+      await open(page, '/explore', '.tm-guide-featured');
+      await capture(page, variant, 'explore');
+      assert.deepEqual(errors, []);
+      await context.close();
+      continue;
+    }
     await open(page, '/community', '.tm-post');
     if (fixture.photoPostId && variant.width >= 1280) await page.locator('.tm-rail-person').first().waitFor();
     await capture(page, variant, 'community');

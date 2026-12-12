@@ -195,3 +195,17 @@
     mask-image:linear-gradient(to right,black 84%,transparent);
   }
 }
+
+/* Let Vietnamese titles, labels and actions define the minimum height. */
+@media (width < 1024px) {
+  .tm-discovery-content .tm-guide-featured.tm-guide-card {
+    aspect-ratio:auto;min-block-size:clamp(17rem,56vw,25rem);block-size:auto;
+  }
+  .tm-discovery-content .tm-guide-featured.tm-guide-card > div[data-photo-caption] {
+    padding-block-start:4rem;background:linear-gradient(to top,#060b16ed,#080e19cf 79%,transparent);
+  }
+  .tm-discovery-content .tm-guide-featured.tm-guide-card h3 {font-size:clamp(1.375rem,5.8vw,2.25rem);}
+  .tm-discovery-grid .tm-place-card {display:grid;align-items:end;min-block-size:11rem;}
+  .tm-discovery-grid .tm-place-card > img {position:absolute;inset:0;width:100%;height:100%;}
+  .tm-discovery-grid .tm-place-card [data-photo-caption] {position:relative;inset:auto;padding:3rem .75rem .8rem;}
+}
