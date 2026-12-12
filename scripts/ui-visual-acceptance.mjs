@@ -187,11 +187,11 @@ try {
   receipts.push({ screen: '16', scenario: 'Privacy allowlist and open tab survive short viewport and return', screenshots: ['share-preview-short.png'] });
 
   await open('/today', '.tm-today-hero');
-  const selected = await page.locator('summary[aria-label="Chuyến đi đang xem"]').innerText();
+  const selected = await page.locator('summary[aria-label^="Chuyến đi đang xem · "]').innerText();
   for (const point of [360, 500, 520, 600, 700, 768, 850, 1024, 1200, 1280, 1440, 1600]) {
     for (const width of [point - 1, point + 1]) {
       await size(width, 900);
-      assert.equal(await page.locator('summary[aria-label="Chuyến đi đang xem"]').innerText(), selected);
+      assert.equal(await page.locator('summary[aria-label^="Chuyến đi đang xem · "]').innerText(), selected);
     }
   }
   await size(360, 800);

@@ -29,6 +29,9 @@ function NavItem({ item, tooltip, onClick, expanded }: {
   item: Entry; tooltip?: boolean; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; expanded?: boolean;
 }) {
   const location = useLocation();
+  const prepare = item.href === '/notifications'
+    ? () => { void import('@/features/Connections').catch(() => undefined); }
+    : undefined;
   if (item.href === '/create' && onClick) return (
     <button type="button" className="tm-nav-link" aria-label={item.label} aria-expanded={expanded} onClick={onClick}>
       <BrandIcon name="compose" selected={!!expanded} />
@@ -37,7 +40,7 @@ function NavItem({ item, tooltip, onClick, expanded }: {
     </button>
   );
   return (
-    <NavLink className="tm-nav-link" to={item.href} aria-label={item.label}
+    <NavLink onFocus={prepare} onPointerEnter={prepare} className="tm-nav-link" to={item.href} aria-label={item.label}
       state={item.href === '/notifications' && location.pathname !== '/notifications'
         ? { from: location.pathname + location.search, background: location } : undefined}>
       {({ isActive }) => <>

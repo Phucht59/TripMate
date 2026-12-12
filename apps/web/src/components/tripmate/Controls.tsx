@@ -48,9 +48,16 @@ export function Modal({ title, emblem, children, close, footer, className = '', 
     const dialog = ref.current;
     if (!dialog) return;
     const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    dialog.showModal();
-    dialog.querySelector<HTMLElement>('[data-cancel]')?.focus();
+    // Skip a transient mount before forcing layout and native focus.
+    let active = true;
+    queueMicrotask(() => {
+      if (!active || !dialog.isConnected) return;
+      dialog.showModal();
+      dialog.querySelector<HTMLElement>('[data-cancel], [data-initial-focus]')?.focus({ preventScroll: true });
+    });
     return () => {
+      active = false;
+      if (!dialog.open) return;
       dialog.close();
       previous?.focus({ preventScroll: true });
     };

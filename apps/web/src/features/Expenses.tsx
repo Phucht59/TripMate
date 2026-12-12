@@ -56,9 +56,9 @@ function ExpenseAmount({ amount, currency, onChange }: { amount: string; currenc
     <span className="tm-expense-amount-entry">
       {vnd ? <input ref={input} name="vnd-display" type="text" aria-label="Số tiền" inputMode="numeric" value={displayed}
         onChange={edit} pattern={validVnd ? '[0-9.]+' : '(?!)'} title="Nhập số nguyên từ 1 đến 1.000.000.000 đồng"
-        aria-invalid={amount.length > 0 && !validVnd || undefined} autoFocus required /> :
+        aria-invalid={amount.length > 0 && !validVnd || undefined} data-initial-focus required /> :
         <input name="amount" type="number" aria-label="Số tiền" inputMode="decimal" min="0.01" max={1000000000}
-          step="any" value={amount} onChange={edit} autoFocus required />}
+          step="any" value={amount} onChange={edit} data-initial-focus required />}
       <span aria-hidden="true" className="tm-expense-currency">{vnd ? '₫' : currency}</span>
       {vnd && <input type="hidden" name="amount" value={validVnd ? amount : ''} />}
     </span>

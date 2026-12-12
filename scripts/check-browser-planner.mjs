@@ -88,7 +88,7 @@ try {
   await page.evaluate(() => { document.documentElement.style.fontSize = ''; });
 
   await page.goto(port + '/community');
-  await page.getByRole('button', { name: 'Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…' }).click();
+  await page.getByRole('button', { name: 'Bạn vừa đi đâu?', exact: true }).click();
   await page.getByLabel('Nội dung', { exact: true }).fill('Một bản nháp dùng để kiểm tra bố cục');
   const placeTag = page.getByRole('button', { name: 'Phố cổ Hội An', exact: true });
   if (!await placeTag.isVisible()) await page.locator('summary[aria-label="Gắn địa điểm"]').click();

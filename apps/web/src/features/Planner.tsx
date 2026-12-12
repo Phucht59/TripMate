@@ -46,8 +46,8 @@ function StopRow({ stop, open, active, photo, idea, metadata }: { stop: Stop; op
     {stop.sharedNote && (open ? <span className="sr-only">{stop.sharedNote}</span> : <small>{stop.sharedNote}</small>)}
   </>;
   const props = { className: 'tm-plan-row', 'data-current': active, 'data-idea': idea, 'data-untimed': !idea && !stop.time };
-  return open ? <button {...props} type="button" aria-label={'Chi tiết: ' + stop.title} aria-pressed={Boolean(active)}
-    onClick={open}>{content}</button> : stop.placeId ? <Link {...props} to={`/places/${stop.placeId}`}>{content}</Link> : <div {...props}>{content}</div>;
+  return open ? <button {...props} type="button" aria-pressed={Boolean(active)}
+    onClick={open}><span className="sr-only">Chi tiết </span>{content}</button> : stop.placeId ? <Link {...props} to={`/places/${stop.placeId}`}>{content}</Link> : <div {...props}>{content}</div>;
 }
 
 type ConflictField = { label: string; server: string; draft: string };
@@ -332,8 +332,11 @@ export function PlannerPage() {
     </div>}
     <div className="tm-planner-columns" data-inspector={Boolean(inspectorOpen)}><section className="tm-stack tm-plan-days">
       {days.length > 0 && <nav className="tm-plan-day-list" aria-label="Ngày trong chuyến đi">
-        {days.map(([day], index) => <button key={day} type="button" aria-current={focused === day ? 'date' : undefined}
-          onClick={() => setDayFocus(day)}>{day.startsWith('Ngày') ? day : 'Ngày ' + (index + 1)}</button>)}
+        {days.map(([day, stops], index) => <button key={day} type="button" aria-current={focused === day ? 'date' : undefined}
+          onClick={() => setDayFocus(day)}>
+            {day.startsWith('Ngày') ? day : 'Ngày ' + (index + 1)}
+            <small>{stops.length} hoạt động</small>
+          </button>)}
       </nav>}
       <button type="button" className="tm-button tm-plan-ideas-trigger" aria-controls={ideasId}
         aria-expanded={ideasOpen} onClick={() => setIdeasOpen(!ideasOpen)}>

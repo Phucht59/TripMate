@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { GuideCopyDialog } from '@/components/tripmate/GuideCopyDialog';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Clock3, MapPin, Plus, Search, Ticket } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
@@ -287,29 +288,6 @@ function AddPlaceToTrip({ place, close }: { place: Place; close: () => void }) {
   </Modal>;
 }
 
-export function GuideCopyDialog({ guide, close }: { guide: { id: string; title: string; version: number }; close: () => void }) {
-  const navigate = useNavigate();
-  const [operationId] = useState(operationKey);
-  const copy = useMutation(async (startDate: string | null) => api<{ id: string }>('/v1/trips/copy', {
-    method: 'POST', body: { operationId, guideId: guide.id, version: guide.version, startDate },
-  }));
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const startDate = String(new FormData(event.currentTarget).get('startDate')) || null;
-    const saved = await copy.run(startDate);
-    if (saved) { close(); navigate(`/trips/${saved.id}/planner`); }
-  }
-  return <Modal title="Dùng làm chuyến đi" close={() => { if (!copy.pending) close(); }}>
-    <form className="tm-form" onSubmit={submit}>
-      <p>{guide.title} · V{guide.version}</p>
-      <label>Ngày bắt đầu<input name="startDate" type="date" disabled={copy.pending} /></label>
-      <p className="tm-muted">Để trống nếu chưa chốt ngày.</p>
-      <Message error={copy.error} />
-      <button className="tm-button tm-primary" disabled={copy.pending}>Tạo chuyến đi</button>
-    </form>
-  </Modal>;
-}
-
 export function GuidePage() {
   const { guideId } = useParams();
   const [params] = useSearchParams();
@@ -322,25 +300,48 @@ export function GuidePage() {
   const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
   const deletion = useMutation(async () => api(`/v1/guides/${guideId}`, { method: 'DELETE' }));
   return <section className="tm-screen">
-    <header className="tm-page-header"><h1>{guide.data?.title ?? 'Living Guide'}</h1></header>
-    <div className="tm-screen-body tm-explore tm-stack">
+    <header className="tm-page-header tm-guide-nav">
+      <Link className="tm-inline-action" to="/explore"><ArrowLeft size={17} />Khám phá</Link>
+      <span>Living Guide</span>
+    </header>
+    <div className="tm-screen-body tm-guide-story">
       <Message error={guide.error} loading={guide.loading} retry={guide.refresh} />
       {guide.data && <>
-        {guide.data.cover && <figure className="tm-place-hero"><img src={guide.data.cover} alt="" /></figure>}
-        <p className="tm-muted">{guide.data.destination} · V{guide.data.version} · <Link to={`/u/${guide.data.author.handle}`}>@{guide.data.author.handle}</Link></p>
-        <GuideFacts travelMonth={guide.data.travelMonth} costRange={guide.data.costRange} />
-        <p>{guide.data.summary}</p>
-        <p className="tm-muted">{guide.data.tier === 'explore' ? 'Living Guide trên Khám phá' : 'Living Guide cá nhân'}</p>
-        {guide.data.itinerary.map((day, index) => <section className="tm-card tm-stack" key={index}>
-          <h2>{day.label}</h2>
-          <ol className="tm-itinerary">{day.placeIds.map((placeId, index) => <li key={placeId + index}>
-            <Link to={`/places/${placeId}`}>{names.get(placeId) ?? placeId}</Link>
-          </li>)}</ol>
-        </section>)}
-        {guide.data.tips && <section className="tm-card"><h2>Kinh nghiệm</h2><p>{guide.data.tips}</p></section>}
-        {user ? <div className="tm-actions"><button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
-          <SaveButton kind="guide" id={guide.data.id} /></div>
-          : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>Dùng làm chuyến đi</Link>}
+        <div className="tm-guide-lead">
+          {guide.data.cover && <img src={guide.data.cover} alt="" fetchPriority="high" />}
+          <div className="tm-guide-intro">
+            <div className="tm-guide-credit">
+              <Link to={`/u/${guide.data.author.handle}`}>@{guide.data.author.handle}</Link>
+              <span>{guide.data.tier === 'explore' ? 'Khám phá' : 'Cá nhân'} · V{guide.data.version}</span>
+            </div>
+            <h1>{guide.data.title}</h1>
+            <p className="tm-route-label">{guide.data.itinerary.length} ngày · {guide.data.destination}</p>
+            <GuideFacts travelMonth={guide.data.travelMonth} costRange={guide.data.costRange} />
+            <p>{guide.data.summary}</p>
+            {user ? <div className="tm-actions"><button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
+              <SaveButton kind="guide" id={guide.data.id} /></div>
+              : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>Dùng làm chuyến đi</Link>}
+          </div>
+        </div>
+        <div className="tm-guide-route">
+          <h2>Lịch trình</h2>
+          {guide.data.itinerary.map((day, index) => <section className="tm-guide-day" key={index}>
+            <h3>{day.label}</h3>
+            <ol className="tm-itinerary">{day.placeIds.map((placeId, index) => {
+              const place = places.data?.items.find(item => item.id === placeId);
+              return <li key={placeId + index}>
+                <Link to={`/places/${placeId}`}>
+                  {place && <img src={place.photo} loading="lazy" alt="" />}
+                  <span><strong>{names.get(placeId) ?? 'Xem địa điểm'}</strong>
+                    {place && <small>{place.destination} · {place.category}</small>}
+                  </span>
+                  <ArrowLeft size={18} aria-hidden="true" />
+                </Link>
+              </li>;
+            })}</ol>
+          </section>)}
+        </div>
+        {guide.data.tips && <section className="tm-guide-tips"><h2>Kinh nghiệm</h2><p>{guide.data.tips}</p></section>}
         {copy && <GuideCopyDialog guide={guide.data} close={() => setCopy(false)} />}
         {guide.data.author.handle === account.data?.profile?.handle && <div className="tm-actions">
           <Link className="tm-button" to={endpoint('/community', { create: 'post', guide: guide.data.id })}>Chia sẻ lên Cộng đồng</Link>

@@ -8,8 +8,13 @@ import { useResource } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { useDesktop } from '@/lib/useDesktop';
 import { AuthPage, OnboardingPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
-import { CommunityPage, PostDetailPage } from '@/features/Community';
-import { ExplorePage, GuideEditorPage, GuidePage, PlacePage } from '@/features/Explore';
+
+const CommunityPage = routePage(() => import('@/features/Community').then(m => m.CommunityPage));
+const PostDetailPage = routePage(() => import('@/features/Community').then(m => m.PostDetailPage));
+const ExplorePage = routePage(() => import('@/features/Explore').then(m => m.ExplorePage));
+const GuideEditorPage = routePage(() => import('@/features/Explore').then(m => m.GuideEditorPage));
+const GuidePage = routePage(() => import('@/features/Explore').then(m => m.GuidePage));
+const PlacePage = routePage(() => import('@/features/Explore').then(m => m.PlacePage));
 function routePage(load: () => Promise<ComponentType>) {
   const Page = lazy<ComponentType>(() => load().then(component => ({ default: component }), () => ({
     default: () => <div role="alert" className="tm-message">Không tải được trang.

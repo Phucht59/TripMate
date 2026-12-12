@@ -30,6 +30,9 @@ export function ActionMenu({ trigger, label, children, className }: {
       panel.style.transformOrigin = (rect.left - left + rect.width / 2) + 'px ' + (flip ? 'bottom' : 'top');
     };
     const dismiss = (event: Event) => {
+      // WebKit focuses the containing dialog between pointerdown and click
+      // on a menu button. An actual outside press already dismisses on pointerdown.
+      if (event.type === 'focusin' && event.target === node.closest('dialog')) return;
       if (!node.contains(event.target as Node)) close(false);
     };
     align();

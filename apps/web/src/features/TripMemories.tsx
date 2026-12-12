@@ -96,7 +96,7 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
       </select></label>
       <iframe className="tm-map" title={`Bản đồ dấu chân tại ${pin.name}`} referrerPolicy="no-referrer" loading="lazy" src={mapEmbed(pin.coordinates)} />
     </div>}
-    <div className="tm-memory-grid">{!tripId && !footprint ? [...grouped].map(([id, group]) => {
+    <div className="tm-memory-grid" data-journal={tripId && !footprint ? true : undefined}>{!tripId && !footprint ? [...grouped].map(([id, group]) => {
       const trip = trips.data?.items.find(entry => entry.id === id);
       const summary = trip?.available ? trip.trip : null;
       const title = summary?.title ?? 'Kỷ niệm chuyến đi';
@@ -114,13 +114,14 @@ export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: s
           <img src={place.photo} alt="" /><figcaption>Ảnh địa điểm · {place.name}</figcaption>
         </figure>}
         <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3><span className="tm-muted"><LockKeyhole size={15} /> Chỉ mình tôi</span></div>
-        <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString('vi')}</time>
+        <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString('vi', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
         {footprint ? <>
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={17} /> {place.name}</Link>}
           {place?.coordinates?.some(value => value !== 0) ? <a className="tm-button" href={`https://www.openstreetmap.org/?mlat=${place.coordinates[0]}&mlon=${place.coordinates[1]}`}>Xem bản đồ</a>
             : <span className="tm-muted">Chưa có tọa độ.</span>}
         </> : <>
-          {item.note && <p>{item.note}</p>}
+          {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={16} /> {place.name}</Link>}
+          {item.note && <p className="tm-journal-note">{item.note}</p>}
           {item.mediaIds.length > 0 && <div className="tm-media-grid">
             {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/memories/${item.id}/media/${id}`} alt={`Kỷ niệm tại ${item.title}`} />)}
           </div>}

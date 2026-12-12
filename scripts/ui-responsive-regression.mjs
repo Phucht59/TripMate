@@ -49,7 +49,7 @@ async function footer(page, label) {
 try {
   const { context, page } = await login(0);
   await open(page, trip + '/planner', '.tm-plan-day-list');
-  const day = page.getByRole('button', { name: 'Ngày 2', exact: true });
+  const day = page.getByRole('button', { name: /^Ngày 2\s*\d+ hoạt động$/ });
   await day.click();
   await page.locator('.tm-plan-timeline').getByRole('button', { name: /^Chi tiết/ }).first().click();
   const note = 'Ghi chú riêng: chụp ảnh phố cổ Hội An khi trời bật đèn.';

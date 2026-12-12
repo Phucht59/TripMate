@@ -252,7 +252,7 @@ export function TodayPage() {
   return <section className="tm-screen">
     <header className="tm-page-header tm-today-header"><h1>Hôm nay</h1>
       {plan && <div className="tm-actions">
-        <ActionMenu label="Chuyến đi đang xem" trigger={<>{stage} · {plan.trip.title}{dayNumber && ' · Ngày ' + dayNumber} <ChevronDown size={16} /></>}>
+        <ActionMenu label={`Chuyến đi đang xem · ${stage} · ${plan.trip.title}${dayNumber ? ' · Ngày ' + dayNumber : ''}`} trigger={<>{stage} · {plan.trip.title}{dayNumber && ' · Ngày ' + dayNumber} <ChevronDown size={16} /></>}>
           {options.map(entry => entry.available && <button type="button" key={entry.id} aria-pressed={entry.id === selected?.id}
             onClick={() => { selectTrip(entry.id); setChecked(false); setOperationId(operationKey()); }}>{entry.trip.title}</button>)}
         </ActionMenu>
@@ -271,6 +271,9 @@ export function TodayPage() {
               <p className="tm-photo-eyebrow">{next ? 'Hoạt động tiếp theo' + (next.time ? ' · ' + next.time : '') : stage}</p>
               <h2>{next?.title ?? plan.trip.title}</h2>
               <p>{place?.destination ?? plan.trip.destination}{next && ' · Giờ địa phương'}</p>
+              {stops.length > 0 && <div className="tm-day-progress" aria-hidden="true">
+                {stops.map(stop => <span key={stop.id} data-visited={visited.has(stop.id)} />)}
+              </div>}
               <div className="tm-actions">
                 {next && <button type="button" className="tm-button tm-primary" disabled={check.pending || plan.trip.state === 'CLOSED'} onClick={async () => {
                   if (await check.run(undefined)) { setChecked(true); setOperationId(operationKey()); personal.refresh(); }
@@ -283,6 +286,8 @@ export function TodayPage() {
               </div>
             </LiquidGlassSurface>
           </article>
+          {checked && <p role="status" className="tm-checkin-receipt">Đã ghi lại điểm ghé.
+            <Link to={`/trips/${plan.trip.id}/memories`}>Mở kỷ niệm</Link></p>}
           <Message error={check.error} />
           <section className="tm-stack">
             <h2>Lịch trình hôm nay</h2>

@@ -14,7 +14,7 @@ import { api, endpoint, operationKey, useMutation, usePaged, useResource, type P
 import { uploadPhoto } from '@/lib/media';
 import { useSession } from '@/lib/session';
 import { useWorkspace, type PostKind } from '@/state/workspace';
-import { GuideCopyDialog } from './Explore';
+import { GuideCopyDialog } from '@/components/tripmate/GuideCopyDialog';
 import { StoryStrip } from './Stories';
 
 export type Post = z.infer<typeof post>;
@@ -92,7 +92,7 @@ function PostByline({ item, destination }: { item: Post; destination?: string })
       <div className="tm-post-meta">
         <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
         {destination && <span>· {destination}</span>}
-        <span title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><Audience size={13} /></span>
+        <span role="img" title={audiences[item.visibility]} aria-label={audiences[item.visibility]}><Audience size={13} /></span>
       </div>
     </div>
   </>;
@@ -208,6 +208,15 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
   </article>;
 }
 
+function GuideTeaser({ guide }: { guide: Guide }) {
+  return <Link to={`/guides/${guide.id}`} className="tm-guide-teaser">
+    {guide.cover && <img alt="" src={guide.cover} loading="lazy" />}
+    <div><strong>{guide.title}</strong>
+      <small>{guide.itinerary.length} ngày · @{guide.author.handle}</small>
+    </div>
+  </Link>;
+}
+
 function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] }) {
   const person = useResource<z.infer<typeof profileView>>('/v1/profiles/' + handle);
   const follow = useMutation(async () => api('/v1/profiles/' + handle + '/follow', { method: 'PUT', body: { enabled: !person.data?.following } }));
@@ -287,12 +296,15 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
       <fieldset disabled={write.pending} className="tm-form">
         <div className="tm-segments tm-theme-options" role="group" aria-label="Loại bài viết">
           {postKinds.map(([kind, label]) => <button key={kind} type="button" aria-pressed={draft.kind === kind}
-            onClick={() => edit({ kind })}>{label}</button>)}
+            onClick={() => edit({ kind })}>
+            <span className="tm-kind-long">{label}</span>
+            <span className="tm-kind-short">{kind === 'status' ? 'Chữ' : kind === 'photo' ? 'Ảnh' : 'Lịch trình'}</span>
+          </button>)}
         </div>
         {user.data?.profile && <div className="tm-composer-author">
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName} />
           <div><strong>{user.data.profile.displayName}</strong>
-            <ActionMenu label="Ai có thể xem" trigger={<><AudienceIcon size={14} />{audiences[draft.visibility]}<ChevronDown size={14} /></>}>
+            <ActionMenu label={'Ai có thể xem · ' + audiences[draft.visibility]} trigger={<><AudienceIcon size={14} />{audiences[draft.visibility]}<ChevronDown size={14} /></>}>
               {Object.entries(audiences).map(([value, label]) => <button type="button" key={value}
                 aria-pressed={draft.visibility === value} onClick={() => edit({ visibility: value as Post['visibility'] })}>{label}</button>)}
             </ActionMenu>
@@ -306,7 +318,7 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
           {draft.files.length > 0 && <span className="tm-muted">{draft.files.map(file => file.name).join(', ')}</span>}
         </label>}
         {draft.kind === 'trip' && <div className="tm-stack">
-          <ActionMenu label="Lịch trình Living Guide của bạn" trigger={<><RouteIcon size={16} />{guide?.title ?? 'Chọn lịch trình'}<ChevronDown size={14} /></>}>
+          <ActionMenu label={'Lịch trình Living Guide của bạn · ' + (guide?.title ?? 'Chọn lịch trình')} trigger={<><RouteIcon size={16} />{guide?.title ?? 'Chọn lịch trình'}<ChevronDown size={14} /></>}>
             {guides.data?.items.map(item => <button type="button" key={item.id} onClick={() => edit({ tripId: item.id })}>{item.title}</button>)}
           </ActionMenu>
           {guide && <GuideAttachment className="tm-composer-attachment" title={guide.title} cover={guide.cover} facts={<>
@@ -349,6 +361,7 @@ export function CommunityPage() {
   const navigate = useNavigate();
   const guideId = params.get('guide');
   const own = account.data?.profile;
+  const hasDraft = Boolean(composer.body || composer.placeIds.length || composer.files.length || composer.tripId);
   const people = [...new Set(feed.items.map(item => item.author.handle))].filter(handle => handle !== own?.handle).slice(0, 3);
 
   function open(kind: PostKind, pickPlace = false) {
@@ -376,22 +389,30 @@ export function CommunityPage() {
       <div className="tm-feed tm-stack">
         <StoryStrip />
         <div className="tm-composer-trigger tm-card">
-          <button type="button" onClick={() => open('status')}>Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…</button>
+          <button type="button" onClick={() => open(hasDraft ? composer.kind : 'status')}>
+            {hasDraft ? 'Viết tiếp bản nháp' : 'Bạn vừa đi đâu?'}
+          </button>
           <button type="button" className="tm-icon-button" aria-label="Chia sẻ ảnh" onClick={() => open('photo')}><Camera size={21} /></button>
           <button type="button" className="tm-icon-button" aria-label="Chia sẻ chuyến đi" onClick={() => open('trip')}><RouteIcon size={21} /></button>
           <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" onClick={() => open('status', true)}><MapPin size={21} /></button>
         </div>
         <Message loading={feed.loading} error={feed.error ?? feed.more.error} retry={feed.refresh} />
         {feed.data && feed.items.length === 0 && <Empty>{mode === 'following' ? 'Chưa có bài viết từ người bạn theo dõi.' : 'Chưa có bài viết để hiển thị.'}</Empty>}
-        {feed.items.map(item => <PostCard key={item.id} item={item} places={places.data?.items ?? []} />)}
+        {feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
+          <PostCard item={item} places={places.data?.items ?? []} />
+          {index === 1 && mode === 'for-you' && !!guides.data?.items.length &&
+            <section className="tm-pocket-guides" aria-label="Gợi ý cẩm nang">
+              <Link className="tm-guide-more" to="/explore">Khám phá cẩm nang <ChevronRight size={18} /></Link>
+              <div>{guides.data.items.slice(0, 4).map(guide => <GuideTeaser key={guide.id} guide={guide} />)}</div>
+            </section>}
+        </div>)}
         <More cursor={feed.cursor} pending={feed.more.pending} onMore={() => void feed.more.run(undefined)} />
       </div>
       <aside className="tm-community-rail">
         {guides.data?.items.length ? <section>
           <h2>Cẩm nang truyền cảm hứng</h2>
-          {guides.data.items.slice(0, 3).map(guide => <Link to={`/guides/${guide.id}`} key={guide.id}>
-            <div><strong>{guide.title}</strong><small>{guide.itinerary.length} ngày · {guide.destination}</small></div>
-          </Link>)}
+          {guides.data.items.slice(0, 3).map(guide => <GuideTeaser key={guide.id} guide={guide} />)}
+          <Link className="tm-guide-more" to="/explore">Khám phá thêm <ChevronRight size={16} /></Link>
         </section> : null}
         {own?.tastes.length && people.length ? <section><h2>Người cùng gu du lịch</h2>
           {people.map(handle => <SimilarTraveler key={handle} handle={handle} tastes={own.tastes} />)}
