@@ -53,6 +53,8 @@ try {
   await day.click();
   await page.locator('.tm-plan-timeline').getByRole('button', { name: /^Chi tiết/ }).first().click();
   const note = 'Ghi chú riêng: chụp ảnh phố cổ Hội An khi trời bật đèn.';
+  const shared = page.getByLabel('Ghi chú chung', { exact: true });
+  await shared.fill('Hẹn tại cổng');
   await page.getByRole('button', { name: 'Chỉ mình tôi', exact: true }).click();
   await page.getByLabel('Chỉ mình tôi').fill(note);
   for (const [width, height] of [...sweep, ...sweep.slice().reverse()]) {
@@ -61,6 +63,9 @@ try {
     assert.equal(await page.getByLabel('Chỉ mình tôi').inputValue(), note);
     await footer(page, 'Áp dụng');
   }
+  await page.getByRole('button', { name: 'Chung', exact: true }).click();
+  assert.equal(await shared.inputValue(), 'Hẹn tại cổng');
+  assert.equal(await page.getByLabel('Chỉ mình tôi').count(), 0);
   steps.push('Planner day, inspector, private note and save action survive 22 resize transitions.');
 
   await open(page, '/community?create=post&guide=' + fixture.guideId, '.tm-composer-form textarea');

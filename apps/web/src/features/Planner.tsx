@@ -1,8 +1,9 @@
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Clock3, Lightbulb, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { Lightbulb, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
+import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { api, operationKey, TripMateError, useMutation, usePaged, useResource, type Page } from '@/lib/api';
@@ -138,12 +139,12 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
     <form className="tm-form" id={editorForm} onSubmit={event => { event.preventDefault(); void submit('save-stop'); }}>
       {cover && <figure className="tm-plan-cover"><img src={cover.photo} alt="" /><figcaption>{cover.name}</figcaption></figure>}
       <label><span className="sr-only">Tên hoạt động</span><input value={draft.title} onChange={event => change({ title: event.target.value })} maxLength={120} required /></label>
-      <label className="tm-activity-time"><Clock3 size={21} aria-hidden="true" />
+      <label className="tm-activity-time">
         <span className="sr-only">Giờ</span>
         <input type="time" value={draft.time} onChange={event => change({ time: event.target.value })} />
       </label>
       <details className="tm-plan-schedule" open={Boolean(!draft.date && !draft.dayIndex)}>
-        <summary>Ngày và địa điểm <small>{draft.date || (draft.dayIndex && 'Ngày ' + draft.dayIndex)}{cover && ` · ${cover.name}`}</small></summary>
+        <summary>Ngày và địa điểm <small>{draft.date ? dayLabel(draft.date) : (draft.dayIndex && 'Ngày ' + draft.dayIndex)}{cover && ` · ${cover.name}`}</small></summary>
         <div className="tm-form">
           <label>Địa điểm<select value={draft.placeId} onChange={event => change({ placeId: event.target.value })}>
             <option value="">Không gắn địa điểm</option>{places.map(place => <option value={place.id} key={place.id}>{place.name}</option>)}
@@ -155,10 +156,10 @@ function Inspector({ data, places, finished }: { data: TripResult; places: MapPl
         </div>
       </details>
       <div className="tm-plan-notes">
-        <div className="tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
+        <LiquidGlassSurface preset="segmented-bar" className="tm-theme-options" role="group" aria-label="Phạm vi ghi chú">
           <button type="button" aria-pressed={!personal} onClick={() => setPersonal(false)}>Chung</button>
           <button type="button" aria-pressed={personal} onClick={() => setPersonal(true)}><LockKeyhole size={14} aria-hidden="true" /> Chỉ mình tôi</button>
-        </div>
+        </LiquidGlassSurface>
         {personal ? <textarea key="private" aria-label="Chỉ mình tôi" placeholder="Ghi chú riêng tư" value={draft.privateNote}
           onChange={event => change({ privateNote: event.target.value })} maxLength={2000} rows={3} /> :
           <textarea key="shared" aria-label="Ghi chú chung" placeholder="Ghi chú cho cả chuyến đi" value={draft.sharedNote}

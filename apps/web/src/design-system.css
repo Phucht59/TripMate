@@ -128,11 +128,10 @@ button.tm-plan-row:hover { background: var(--tm-surface-elevated); border-color:
 .tm-plan-timeline .tm-plan-row small { grid-column: 1 / -1; }
 .tm-plan-row[data-untimed=true] { border-style: dashed; color: var(--tm-ink-secondary); }
 .tm-plan-notes { display: grid; gap: .65rem; }
-.tm-plan-notes .tm-theme-options { display: grid; grid-template-columns: 1fr 1fr; }
+.tm-plan-notes .tm-theme-options { width: 100%; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .tm-plan-notes button { justify-content: center; display: flex; gap: .35em; align-items: center; }
-.tm-activity-time { position: relative; }
-.tm-activity-time svg { position: absolute; top: 50%; translate: 0 -50%; left: .8rem; pointer-events: none; }
-.tm-form .tm-activity-time input { padding-inline-start: 2.75rem; }
+.tm-plan-inspector-sheet .tm-plan-save { width: 100%; }
+.tm-plan-notes .tm-theme-options button { padding-inline: .25rem; font-size: clamp(.87rem, 1vw, 1.2rem); }
 .tm-plan-save .tm-primary { width: 100%; }
 .tm-plan-schedule summary small { overflow-wrap: anywhere; }
 .tm-remove-stop { justify-self: start; display: inline-flex; gap: .45rem; align-items: center; min-height: 44px; }
