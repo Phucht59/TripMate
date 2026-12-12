@@ -1,7 +1,8 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
-import { searchText, comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
+import { searchText } from '@tripmate/api-contract/search';
+import { comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
   savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';

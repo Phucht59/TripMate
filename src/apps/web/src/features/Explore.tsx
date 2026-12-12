@@ -20,7 +20,7 @@ type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
   hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null; coordinatesSource?: string;
 };
-import { searchText } from '@tripmate/api-contract/social';
+import { searchText } from '@tripmate/api-contract/search';
 const filters = ['Tất cả', 'Living Guide', 'Địa điểm', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa', 'Bài viết'];
 const interests: Record<string, RegExp> = {
   'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,

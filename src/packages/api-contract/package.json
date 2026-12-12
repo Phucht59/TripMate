@@ -4,6 +4,7 @@
   "private": true,
   "exports": {
     ".": "./schemas.ts",
+    "./search": "./search.ts",
     "./social": "./social.ts",
     "./journey": "./journey.ts",
     "./connection": "./connection.ts",

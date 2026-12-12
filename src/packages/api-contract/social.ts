@@ -16,8 +16,6 @@ export const onboarding = profile.strict().refine(({ tastes }) => (
   (tastes.length === 0 || tastes.length >= 3) && new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose 3–5 distinct interests or skip.' });
 export const account = z.object({ profile: profile.nullable(), email: z.string().nullable() });
-export const searchText = (text: string) => text.toLocaleLowerCase('vi').normalize('NFD')
-  .replace(/\p{M}/gu, '').replace(/đ/g, 'd').trim().replace(/\s+/g, ' ');
 
 export const placeReviewInput = z.object({ stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
 export const reportInput = z.object({
