@@ -1,40 +1,53 @@
+import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
-import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
+import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
 import { searchText } from '@tripmate/api-contract/search';
-import { created, guideCard, guideCopy, guideDescription, guideDetail, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
+import { created, guideCard, guideCopy, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
-import { enabledAuthor, readPage } from './community.ts';
+import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked } from './trip-access.ts';
+import { blocked, resolveTripAccess } from './trip-access.ts';
 import { initializeTrip, offsetDate } from './trip-write.ts';
 
 const params = z.object({ guideId: entityId });
 const browseSecurity = [...bearer, {}];
 
 export function guideCriteria(value: Pick<z.infer<typeof guideDetail>, "destination" | "summary" | "tips" | "itinerary">) {
+  // A guide can cover an entire town with only one catalog entry. Count
+  // distinct stops, including typed addresses, without double-counting aliases.
+  const names = new Set<string>();
+  for (const day of value.itinerary) {
+    for (const id of day.placeIds) names.add(searchText(catalog.get(id)?.name ?? id));
+    for (const stop of day.stops ?? []) {
+      if (stop.placeId) continue;
+      const name = searchText(stop.title);
+      if (/[\p{L}\p{N}]/u.test(name)) names.add(name);
+    }
+  }
   return [
     { name: 'Có điểm đến và tóm tắt', met: value.destination.length > 0 && value.summary.length > 0 },
     { name: 'Lịch trình phân theo ngày', met: value.itinerary.length > 0 && value.itinerary.every(day => (day.stops?.length ?? day.placeIds.length) > 0) },
-    { name: 'Ít nhất 3 địa điểm trong catalog', met: new Set(value.itinerary.flatMap(day => day.placeIds)).size >= 3 },
-    { name: 'Có ghi chú kinh nghiệm công khai', met: value.tips.length > 0 },
+    { name: 'Ít nhất 3 điểm dừng khác nhau', met: names.size >= 3 },
+    { name: 'Có kinh nghiệm chia sẻ', met: value.tips.length > 0 },
   ];
 }
 
-export async function readGuide(store: Firestore, id: string, visitor?: string, version?: number) {
+export async function readGuide(store: Firestore, id: string, visitor?: string, version?: number, reader?: PageReader) {
   const ref = store.doc(`beta2Guides/${id}`);
-  const main = (await ref.get()).data();
+  const main = (await (reader ? reader.get(ref) : ref.get())).data();
   if (!main || main.withdrawn || (!visitor && main.visibility !== 'public')) return null;
-  const author = await enabledAuthor(store, main.ownerUid, visitor);
+  const author = await enabledAuthor(store, main.ownerUid, visitor, reader);
   if (!author) return null;
-  const info = version === undefined || version === main.version ? main : (await ref.collection('versions').doc(String(version)).get()).data();
+  const history = version !== undefined && version !== main.version ? ref.collection('versions').doc(String(version)) : null;
+  const info = history ? (await (reader ? reader.get(history) : history.get())).data() : main;
   if (!info || (!visitor && info.visibility !== 'public')) return null;
   return { ownerUid: main.ownerUid as string, data: guideDetail.parse({ ...info, id, author }) };
 }
 
-export async function readGuideCard(store: Firestore, id: string, visitor?: string, owner?: string, version?: number) {
-  const item = await readGuide(store, id, visitor, version);
+export async function readGuideCard(store: Firestore, id: string, visitor?: string, owner?: string, version?: number, reader?: PageReader) {
+  const item = await readGuide(store, id, visitor, version, reader);
   if (!item || (owner && item.ownerUid !== owner)) return null;
   return guideCard.parse({
     ...item.data,
@@ -45,9 +58,46 @@ export async function readGuideCard(store: Firestore, id: string, visitor?: stri
 
 export function registerGuides({ app, db, member, browse }: ApiScope) {
   app.openapi(createRoute({
+    method: 'put', path: '/v1/account/featured-guide', middleware: [member] as const, security: bearer,
+    request: { body: jsonBody(z.object({ guideId: entityId.nullable() }).strict()) },
+    responses: responses(acknowledgement, 'Replace the public guide featured on your profile'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const { guideId } = c.req.valid('json');
+    const store = db();
+    await store.runTransaction(async tx => {
+      if (guideId) {
+        const row = (await tx.get(store.doc(`beta2Guides/${guideId}`))).data();
+        if (!row || row.ownerUid !== uid || row.withdrawn || row.visibility !== 'public') {
+          throw new ApiError(404, 'unavailable');
+        }
+      }
+      tx.update(store.doc(`beta2Accounts/${uid}`), { featuredGuideId: guideId });
+    });
+    return c.json({ ok:true as const }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/profiles/{handle}/featured-guide', middleware: [browse] as const, security: browseSecurity,
+    request: { params:z.object({ handle }) },
+    responses: responses(z.object({ guide:guideDetail.nullable() }), 'Currently public itinerary selected by the author'),
+  }), async c => {
+    const store = db();
+    const visitor = c.get('actor')?.uid;
+    const person = (await store.doc(`beta2Profiles/${c.req.valid('param').handle}`).get()).data();
+    if (!person || person.groupId) return c.json({guide:null}, 200);
+    const id = (await store.doc(`beta2Accounts/${person.uid}`).get()).data()?.featuredGuideId;
+    const result = id ? await readGuide(store, id, visitor) : null;
+    const guide = result && result.ownerUid === person.uid && result.data.visibility === 'public' ? result.data : null;
+    return c.json({guide}, 200);
+  });
+
+  const directory = responses(pageOf(guideDetail), 'Guides or the first four visible Community teasers on the requested page.');
+  app.openapi(createRoute({
     method: 'get', path: '/v1/guides', middleware: [browse] as const, security: browseSecurity,
     request: { query: pageQuery.extend({ handle: handle.optional(), placeId: entityId.optional(), destination: z.string().max(100).optional(), query: z.string().max(100).optional() }) },
-    responses: responses(pageOf(guideDetail), 'Personal guides or guides qualified for Explore'),
+    responses: { ...directory, 200: { ...directory[200], content: {
+      ...directory[200].content, [shelfRepresentation]: { schema: guideShelf },
+    } } },
   }), async c => {
     const store = db();
     const uid = c.get('actor')?.uid;
@@ -59,17 +109,49 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       query = query.where('ownerUid', '==', person.uid);
     } else if (!input.placeId) query = query.where('tier', '==', 'explore');
     else query = query.where('placeIds', 'array-contains', input.placeId);
-    const page = await readPage(query, input.cursor);
-    const found = await Promise.all(page.rows.map(async row => {
-      if (input.destination) {
+    c.header('Vary', 'Origin, Accept');
+    const preview = c.req.header('accept') === shelfRepresentation;
+    // A single snapshot covers the page, attribution and both block directions.
+    // Only detail and versioned cards need a separate guide lookup.
+    const result = await store.runTransaction(async tx => {
+      const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
-        const placeMatch = (data.placeIds as string[]).some(id => catalog.get(id)?.region === input.destination);
-        if (data.destination !== input.destination && !placeMatch) return null;
+        if (data.withdrawn || (!uid && data.visibility !== 'public')) return false;
+        if (input.destination && data.destination !== input.destination &&
+            !(data.placeIds as string[]).some(id => catalog.get(id)?.region === input.destination)) return false;
+        return !input.query || searchText(data.title + ' ' + data.destination).includes(searchText(input.query));
+      };
+      // Keep a single authorization snapshot across batches. Short pages
+      // containing hidden guides must produce the same teasers as Explore.
+      const seen = new Map<string, Awaited<ReturnType<typeof enabledAuthor>>>();
+      const items: z.infer<typeof guideDetail>[] = [];
+      let cursor = input.cursor;
+      let nextCursor: string | null = null;
+      for (let scanned = 0; scanned < pageSize;) {
+        const limit = preview ? Math.min(scanned ? 8 : 4, pageSize - scanned) : pageSize;
+        const page = await readPage(query, cursor, limit, tx);
+        const candidates = page.rows.filter(eligible);
+        const ids = [...new Set<string>(candidates.map(doc => doc.data().ownerUid))].filter(id => !seen.has(id));
+        const authors = await enabledAuthors(store, ids, uid, tx);
+        ids.forEach((id, index) => seen.set(id, authors[index]));
+        for (const doc of candidates) {
+          const author = seen.get(doc.data().ownerUid);
+          if (author) items.push(guideDetail.parse({ ...doc.data(), id: doc.id, author }));
+          if (preview && items.length === 4) break;
+        }
+        nextCursor = page.nextCursor;
+        if (!preview || items.length === 4 || !nextCursor) break;
+        cursor = nextCursor;
+        scanned += limit;
       }
-      if (input.query && !searchText(row.data().title + ' ' + row.data().destination).includes(searchText(input.query))) return null;
-      return (await readGuide(store, row.id, uid))?.data ?? null;
-    }));
-    return c.json({ items: found.filter(item => item !== null), nextCursor: page.nextCursor }, 200);
+      return { items, nextCursor };
+    }, { readOnly: true });
+    if (preview) {
+      const items = result.items.map(({ id, title, cover, itinerary, author }) =>
+        ({ id, title, cover, days: itinerary.length, handle: author.handle }));
+      return c.json({ items }, 200, { 'content-type': shelfRepresentation });
+    }
+    return c.json(result, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/guides/{guideId}', middleware: [browse] as const, security: browseSecurity,
@@ -87,7 +169,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
   }), async c => {
     const input = c.req.valid('json');
     const uid = c.get('actor').uid;
-    const value = guideDescription.parse(input);
+    const value = publishedGuide.parse(input);
     const placeIds = [...new Set(value.itinerary.flatMap(day => day.placeIds))];
     verifyPlaces(placeIds);
     const criteria = guideCriteria(value);
@@ -105,7 +187,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (input.guideId && (!current || current.ownerUid !== uid)) throw new ApiError(404, 'unavailable');
       const version = (current?.version ?? 0) + 1;
       const next = {
-        ...value, ownerUid: uid, version, criteria,
+        ...value, ownerUid: uid, version, criteria, publishedAt: Date.now(),
         tier: criteria.every(criterion => criterion.met) ? 'explore' : 'personal',
         cover: catalog.get(placeIds[0])?.photo ?? null, placeIds, withdrawn: false,
       };
@@ -129,6 +211,26 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (!guide.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
     });
     return c.json({ ok: true as const }, 200);
+  });
+  // A lost response may outlive the source guide. Resolve only the caller's
+  // own receipt and live trip, without reading the author's content or writing.
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/trips/copy/status', middleware: [member] as const, security: bearer,
+    request: { body: jsonBody(guideCopy) },
+    responses: responses(created.nullable(), 'Owned trip for this exact copy request, if confirmed'),
+  }), async c => {
+    const input = c.req.valid('json');
+    const uid = c.get('actor').uid;
+    const store = db();
+    const id = writeKey(uid, input.operationId);
+    const result = await store.runTransaction(async tx => {
+      const receipt = (await tx.get(store.doc(`beta2Accounts/${uid}/receipts/trip-${input.operationId}`))).data();
+      if (receipt?.id !== id || receipt.digest !== digest(input)) return null;
+      const access = await resolveTripAccess(store, tx, uid, id);
+      return access?.role === 'OWNER' && access.trip.source?.guideId === input.guideId &&
+        access.trip.source.version === input.version ? { id } : null;
+    }, { readOnly:true });
+    return c.json(result, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/trips/copy', middleware: [member] as const, security: bearer,

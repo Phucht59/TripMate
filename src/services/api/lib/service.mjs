@@ -8,7 +8,7 @@ export const OTP_COOLDOWN_MS = 60 * 1000;
 export const OTP_HOURLY_WINDOW_MS = 60 * 60 * 1000;
 export const OTP_HOURLY_LIMIT = 5;
 export const OTP_MAX_ATTEMPTS = 5;
-export const MIN_PASSWORD_LENGTH = 12;
+export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 
 const uidPattern = /^[A-Za-z0-9_-]{1,128}$/;
@@ -573,7 +573,7 @@ export function createAuthOtpHandler({
         const email = normalizeEmail(body.email);
         if (!email) throw new AuthOtpHttpError(400, 'invalid-email');
         const newPassword = typeof body.newPassword === 'string' ? body.newPassword : '';
-        if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
+        if (!/^[A-Z]/.test(newPassword) || newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
           throw new AuthOtpHttpError(400, 'weak-password');
         }
         const emailHash = hashValue(otpSecret, email);

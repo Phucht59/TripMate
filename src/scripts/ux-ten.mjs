@@ -213,7 +213,7 @@ const use = async (i) => {
     if (i === 7)
       await step("withdraw", async () => {
         await go(await get(7, "guide"));
-        await click("Thu hồi Living Guide");
+        await click("Thu hồi cẩm nang");
         await click("Xác nhận thu hồi");
         await pause(950);
       });
@@ -230,7 +230,7 @@ const use = async (i) => {
       await step("delete", async () => {
         await l(".tm-expense-row-menu summary").first().click();
         await click("Xóa");
-        await click("Xác nhận xóa khoản chi");
+        await p.getByRole("alertdialog", { name: "Xóa khoản chi" }).getByRole("button", { name: "Xóa", exact: true }).click();
         await pause(800);
         assert(!(await body()).includes("225.000"));
       });
@@ -371,9 +371,10 @@ const use = async (i) => {
     if (i === 1) {
       await step("invite", async () => {
         await go(trip + "members");
-        await p.getByLabel("Tên người nhận").fill("demo-ux4");
+        await click("Mời bạn đồng hành");
+        await p.getByLabel("Tên người dùng").fill("demo-ux4");
         await click("Gửi lời mời");
-        await txt("Đã gửi lời mời vào Thông báo của người nhận.").waitFor();
+        await txt("Đã gửi lời mời đến @demo-ux4").waitFor();
       });
       await step("today", async () => {
         await go("/today");
@@ -530,13 +531,12 @@ const use = async (i) => {
         await go("/guides/new");
         await l("[name=title]").fill("Một ngày ở Huế");
         await l("[name=destination]").fill("Huế");
+        await l(".tm-guide-notes summary").first().click();
         await l("[name=summary]").fill("Dạo quanh phố và ghé quán cà phê.");
-        const first = l(".tm-placement button").first();
+        const first = l(".tm-stop-matches button").first();
         await first.click();
-        await l("[name=destination]").fill(await first.innerText());
-        await l("[name=title]").fill("Một ngày ở " + (await first.innerText()));
-        await click("Xuất bản Living Guide");
-        await b("Thu hồi Living Guide").waitFor();
+        await click("Xuất bản cẩm nang");
+        await b("Thu hồi cẩm nang").waitFor();
       });
       await step("share", async () => {
         await txt("Chia sẻ lên Cộng đồng").click();
@@ -551,8 +551,8 @@ const use = async (i) => {
       await step("copy", async () => {
         await go("/explore");
         await l(".tm-guide-featured .tm-photo-action").first().click();
-        await click("Dùng làm chuyến đi");
-        await l("dialog").getByText("Tạo chuyến đi", { exact: true }).click();
+        await click("Tạo chuyến riêng");
+        await l("dialog").getByRole("button", { name: "Tạo chuyến riêng", exact: true }).click();
         await p.waitForURL("**/planner");
       });
       await step("offline", async () => {
@@ -621,6 +621,7 @@ const use = async (i) => {
       });
       await step("block", async () => {
         await go("/u/demo-ux9");
+        await l('summary[aria-label="Tùy chọn hồ sơ"]').click();
         await click("Chặn");
         await l("dialog")
           .getByRole("button", { name: "Chặn", exact: true })

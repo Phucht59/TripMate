@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { tripStop, tripSummary } from '@tripmate/api-contract';
+import { tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
 import type { z } from 'zod';
 import { ApiError } from './http.ts';
 
 export type TripSummary = z.infer<typeof tripSummary>;
-export type PlanStop = z.infer<typeof tripStop> & { sharedNote?: string };
+export type PlanStop = z.infer<typeof tripStop> & { sharedNote?: string; photoSuggestionId?: string; previousSlot?: z.infer<typeof previousSlot> };
 
 export function offsetDate(date: string | null, days: number) {
   if (!date) return null;
@@ -31,9 +31,15 @@ export function initializeTrip(db: Firestore, tx: Transaction, ownerUid: string,
   const summary = tripSummary.parse({ ...payload, revision: 1, state: 'OPEN' });
   const ref = db.doc(`beta2Trips/${input.id}`);
   tx.create(ref, { ...summary, ownerUid });
-  writePlan(ref, tx, summary, activities.map(activity => ({ ...activity, id: randomUUID() })));
+  const ids=activities.map(()=>randomUUID());
+  const remap=new Map(activities.map((activity,i)=>[(activity as Partial<PlanStop>).id,ids[i]]));
+  const stops=activities.map(({arrival,...activity},i)=>{
+    const from=arrival && remap.get(arrival.from);
+    return {...activity,id:ids[i],...(arrival && from && {arrival:{...arrival,from}})};
+  });
+  writePlan(ref, tx, summary, stops);
   tx.set(db.doc(`beta2Accounts/${ownerUid}/trips/${input.id}`), { id: input.id });
-  return summary;
+  return { role: 'OWNER' as const, trip: summary, activities: stops };
 }
 
 export async function prepareRevision(db: Firestore, tx: Transaction, tripId: string, current: FirebaseFirestore.DocumentData, baseRevision: number) {

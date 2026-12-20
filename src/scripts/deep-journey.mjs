@@ -71,12 +71,13 @@ await call(6, e, {
   ...spare,
   ...(await base()),
   expenseId: temp.id,
+  expectedVersion: 1,
   originalAmount: 80000,
 });
 await call(
   6,
   e + "/" + temp.id,
-  { ...(await base()), visibility: "shared" },
+  { ...(await base()), visibility: "shared", expectedVersion: 2 },
   "DELETE",
 );
 log.owner = await overview(1);

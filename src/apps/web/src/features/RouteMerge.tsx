@@ -1,0 +1,117 @@
+import { useRef, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Check, ChevronDown } from 'lucide-react';
+import { Message } from '@/components/tripmate/Controls';
+import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
+import { operationKey, TripMateError, useMutation, useResource } from '@/lib/api';
+import { useLanguage, useTranslate } from '@/lib/language';
+import { useWorkspace } from '@/state/workspace';
+import { applyTrip, type TripResult } from './journey';
+
+export function RouteMerge({ target, places, postId, complete, showTitle, days, setDays, onSaved }: {
+  days: Record<string, number>; setDays: (days: Record<string, number>) => void; onSaved: () => void;
+  target: string; places: CatalogPlace[]; postId?: string; complete: boolean; showTitle: boolean;
+}) {
+  const t = useTranslate();
+  const navigate = useNavigate();
+  const language = useLanguage(state => state.language);
+  const calendar = new Intl.DateTimeFormat(language === 'vi' ? 'vi-VN' : 'en-GB', {
+    day:'numeric', month:'short', year:'numeric', timeZone:'UTC',
+  });
+  const plan = useResource<TripResult>('/v1/trips/' + encodeURIComponent(target));
+  const trip = plan.data?.trip;
+  const [changed, setChanged] = useState(false);
+  const intent = useRef<{body:string; key:string} | null>(null);
+  const activities = plan.data?.activities ?? [];
+  const present = new Map(activities.flatMap(stop => stop.placeId ? [[stop.placeId,stop] as const] : []));
+  const additions = places.filter(place => !present.has(place.id));
+  const first = trip?.startDate;
+  const count = first ? Math.min(365, 1 + (Date.parse(trip?.endDate ?? first) - Date.parse(first))/86400000)
+    : Math.min(365, Math.max(1, ...activities.map(stop => stop.dayIndex ?? 0)) + 1);
+  const date = (day:number) => first ? new Date(Date.parse(first) + (day - 1)*86400000).toISOString().slice(0,10) : null;
+  const dayLabel = (day:number) => {
+    if (!day) return t('Ý tưởng');
+    const iso = date(day);
+    return t('Ngày')+' '+day+(iso ? ' · '+iso.slice(5).split('-').reverse().join('/') : '');
+  };
+  const writable = trip?.state === 'OPEN' && (plan.data?.role === 'OWNER' || plan.data?.role === 'EDITOR');
+  const valid = writable && complete && additions.length > 0 && additions.every(place => (days[place.id] ?? 0) <= count);
+  const save = useMutation(async () => {
+    if (!valid || !trip) return;
+    const fields = { baseRevision: trip.revision, placeIds: additions.map(place => place.id),
+      days: additions.map(place => days[place.id] || null) };
+    const body = JSON.stringify([postId, fields]);
+    const retry = intent.current?.body === body;
+    if (!retry || !intent.current) intent.current = {body, key:operationKey()};
+    const operationId = intent.current.key;
+    try {
+      return await applyTrip(target, postId ? { action:'append-post', postId, ...fields, operationId }
+        : { action:'append-saved', ...fields, operationId }, retry);
+    } catch (error) {
+      if (error instanceof TripMateError && error.status === 409) {
+        setChanged(true);
+        intent.current = null;
+        plan.refresh();
+      } else if (error instanceof TripMateError && [401,403,404,410].includes(error.status)) {
+        plan.refresh();
+      }
+      throw error;
+    }
+  });
+  const planner = '/trips/' + target + '/planner';
+  if (!trip) return <Message error={plan.error} loading={plan.loading} retry={plan.refresh}/>;
+  if (!writable) return <p>{t('Bạn không thể thêm địa điểm vào chuyến này.')}</p>;
+  const conflict = save.error instanceof TripMateError && save.error.status === 409;
+  return <section className="tm-route-merge tm-stack">
+    {showTitle && <h2>{trip.title}</h2>}
+    {changed && <p role="status">{t("Lịch vừa thay đổi. Kiểm tra các điểm còn lại trước khi thêm.")}</p>}
+    {places.some(place => present.has(place.id)) && <div>
+      <h3>{t("Đã có trong chuyến")}</h3>
+      {places.map(place => {
+        const stop = present.get(place.id);
+        return stop && <p className="tm-merge-existing" key={place.id}><Check size={16} aria-hidden="true"/>
+          <span>{place.name}</span><small>{stop.date ? calendar.format(new Date(stop.date)) : dayLabel(stop.dayIndex ?? 0)} {stop.time}</small></p>;
+      })}
+    </div>}
+    {additions.length > 0 && <div>
+      <h3>{t("Thêm vào lịch chung")} · {additions.length}</h3>
+      {additions.map(place => {
+        const day = days[place.id] ?? 0;
+        return <div key={place.id} className="tm-route-line">
+          <img src={place.photo} alt=""/><span><strong>{place.name}</strong><small>{place.destination}</small></span>
+          <span className="tm-route-move">{day > count ? t("Chọn lại") : day ? t('Ngày')+' '+day : t('Ý tưởng')}<ChevronDown size={14}/>
+            <select disabled={save.pending} aria-label={t('Chuyển ngày')+' · '+place.name} value={day} aria-invalid={day>count}
+              onChange={event => setDays({...days,[place.id]: Number(event.target.value)})}>
+              {day>count && <option value={day} disabled>{t("Chọn lại")}</option>}
+              {Array.from({length:count+1},(_,i)=><option key={i} value={i}>{dayLabel(i)}</option>)}
+            </select>
+          </span>
+        </div>;
+      })}
+      {[...new Set(additions.map(place => days[place.id]).filter(day => day && day<=count))].sort((a,b)=>a-b).map(day=>{
+        const previous = activities.filter(stop => first ? stop.date===date(day) : stop.dayIndex===day);
+        return <div className="tm-merge-day" key={day}>
+          <strong>{dayLabel(day)}</strong>
+          {previous.map(stop=><p key={stop.id}>{stop.time || t('Chưa xếp giờ')} · {stop.title}</p>)}
+          {additions.filter(place=>days[place.id]===day).map(place=><p data-new key={place.id}>+ {place.name} · {t('Chưa xếp giờ')}</p>)}
+        </div>;
+      })}
+    </div>}
+    <Message error={conflict ? undefined : save.error}/>
+    {!additions.length && places.length ? <Link className="tm-inline-action" to={planner}>{t("Xem lịch trình")}</Link> :
+      <button type="button" className="tm-button tm-primary" disabled={!valid || save.pending} onClick={async event=>{
+        const form = event.currentTarget.form;
+        if (form) form.inert = true;
+        try {
+          if (!await save.run(undefined)) return;
+        } finally {
+          if (form) form.inert = false;
+        }
+        onSaved();
+        if (!form?.isConnected) return;
+        if (!postId) useWorkspace.getState().update('savedSelection',[]);
+        const day = additions.map(place=>days[place.id]).find(Boolean);
+        navigate(planner + (day ? (first ? '?day='+date(day) : '?dayIndex='+day) : '?ideas=1'), {replace:true});
+      }}>{t("Thêm vào chuyến đi")}</button>}
+  </section>;
+}

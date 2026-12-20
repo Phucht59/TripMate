@@ -1,6 +1,7 @@
 import './lib/schema-runtime';
-import { StrictMode } from 'react';
+import { StrictMode, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { useLanguage } from './lib/language';
 import { App } from './App';
 import { firebaseAuth } from './lib/session';
 import '@fontsource-variable/inter';
@@ -10,6 +11,14 @@ import './surfaces.css';
 import './interaction.css';
 import './travel.css';
 import './field-notes.css';
+import './journeys.css';
+import './coast.css';
+import './journal.css';
+import './editorial.css';
+import './voyage.css';
+import './journey-system.css';
+import './social-layout.css';
+import './trip-experience.css';
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing TripMate root');
@@ -20,10 +29,30 @@ const incomplete = import.meta.env.PROD && import.meta.env.MODE !== 'device-revi
   !!import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL || import.meta.env.VITE_FIREBASE_PROJECT_ID?.startsWith('demo-')
 );
 
+function LocalizedApp() {
+  const starting = useLanguage(state => state.starting);
+  return starting ? <StartingEnglish /> : <App />;
+}
+
+function StartingEnglish() {
+  const failed = useLanguage(state => state.failed);
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSlow(true), 350);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (!slow && !failed) return null;
+  return <main className="tm-screen tm-stack" lang="en">
+    <p role="status">{failed ? 'Could not load English.' : 'Loading English…'}</p>
+    {failed && <button className="tm-button" onClick={() => window.location.reload()}>Reload</button>}
+    <button className="tm-button" lang="vi" onClick={() => void useLanguage.getState().select('vi')}>Dùng tiếng Việt</button>
+  </main>;
+}
+
 createRoot(root).render(
   <StrictMode>
     {incomplete ? <main className="tm-screen" role="alert">
       <h1>TripMate</h1><p>Cấu hình kết nối chưa đầy đủ. Vui lòng liên hệ đội hỗ trợ.</p>
-    </main> : <App />}
+    </main> : <LocalizedApp />}
   </StrictMode>,
 );

@@ -1,23 +1,30 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
-import { story, storyInput, storyReply } from '@tripmate/api-contract/connection';
+import { story, storyInput, storyReply, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { created, pageOf } from '@tripmate/api-contract/social';
-import { digest, writeKey } from './accounts.ts';
-import { enabledAuthor, readPage } from './community.ts';
+import { acknowledgement, digest, writeKey } from './accounts.ts';
+import { pageReader } from './page-reader.ts';
+import { checkMediaAudience, enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { sendMessage, startChat } from './inbox.ts';
-import { mediaForPost, readObject, matchesAsset } from './media.ts';
+import { retireMedia, mediaForPost, readObject, matchesAsset, storyPortrait } from './media.ts';
 
 const params = z.object({ storyId: entityId });
 const ttl = 24 * 60 * 60 * 1000;
 
-async function readStory(store: Firestore, uid: string, id: string) {
+async function readStory(store: Firestore, uid: string, id: string, withPhoto = false) {
   const row = (await store.doc(`beta2Stories/${id}`).get()).data();
   if (!row || row.withdrawn || row.expiresAt <= Date.now()) return null;
-  const person = await enabledAuthor(store, row.uid, uid);
-  if (!person) return null;
-  return { owner: row.uid as string, photo: row.photoId as string, story: story.parse({ ...row, id, author: person }) };
+  // Only batch metadata. Do not read storage before the block and
+  // attachment checks, or carry these decisions across a download.
+  const reader = pageReader(store);
+  const [person, slot] = await Promise.all([
+    enabledAuthor(store, row.uid, uid, reader),
+    withPhoto ? reader.get(store.doc('beta2Media/' + row.photoId)) : undefined,
+  ]);
+  if (!person || !(row.expiresAt > Date.now())) return null;
+  return { file: slot?.data(), owner: row.uid as string, photo: row.photoId as string, story: story.parse({ ...row, id, author: person }) };
 }
 
 export function registerStories({ app, db, member }: ApiScope, storiesEnabled: boolean) {
@@ -34,10 +41,25 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
     const store = db();
     const uid = c.get('actor').uid;
     const page = await readPage(store.collection('beta2Stories'), c.req.valid('query').cursor);
-    const results = await Promise.all(page.rows.map(doc => readStory(store, uid, doc.id)));
+    // The query supplies ordering and paths only. Recheck the live rows
+    // alongside the unique author and block documents for this request.
+    const reader = pageReader(store);
+    const now = Date.now();
+    const candidates = page.rows.filter(doc => !doc.get('withdrawn') && doc.get('expiresAt') > now);
+    const owners = candidates.map(doc => doc.get('uid'));
+    const [rows, authors] = await Promise.all([
+      reader.getAll(...candidates.map(doc => doc.ref)),
+      enabledAuthors(store, owners, uid, reader),
+    ]);
+    const items = rows.flatMap((doc, index) => {
+      const row = doc.data();
+      const author = authors[index];
+      if (!author || !row || row.uid !== owners[index] || row.withdrawn || !(row.expiresAt > Date.now())) return [];
+      return [story.parse({ ...row, id: doc.id, author })];
+    });
     const last = page.rows.at(-1)?.data();
     const nextCursor = last && last.expiresAt <= Date.now() ? null : page.nextCursor;
-    return c.json({ items: results.flatMap(result => result ? [result.story] : []), nextCursor }, 200);
+    return c.json({ items, nextCursor }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/stories', middleware, security: bearer,
@@ -77,17 +99,55 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
   app.openapi(createRoute({
     method: 'get', path: '/v1/stories/{storyId}/photo', middleware, security: bearer,
     request: { params },
-    responses: { 200: { description: 'WebP story image', content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) } } } },
+    responses: { 200: { description: 'Full WebP by default. Accept image/webp;variant=story-portrait can return a centered preview for the story strip.',
+      content: {
+        'image/webp': { schema: z.string().openapi({ format: 'binary' }) },
+        [storyPortraitRepresentation]: { schema: z.string().openapi({ format: 'binary' }) },
+      } } },
   }), async c => {
     const { storyId } = c.req.valid('param');
     const store = db();
-    const result = await readStory(store, c.get('actor').uid, storyId);
+    const result = await readStory(store, c.get('actor').uid, storyId, true);
     if (!result) throw new ApiError(404, 'unavailable');
-    const file = (await store.doc(`beta2Media/${result.photo}`).get()).data();
-    if (!file || file.storyId !== storyId) throw new ApiError(404, 'unavailable');
+    const file = result.file;
+    if (!file || file.uid !== result.owner || file.storyId !== storyId || file.retiring || file.removedAt) throw new ApiError(404, 'unavailable');
     const bytes = await readObject(result.photo);
     if (!matchesAsset(bytes, { bytes: file.bytes, sha256: file.sha256 })) throw new ApiError(422, 'media-format');
-    return c.body(bytes, 200, { 'content-type': 'image/webp' });
+    // Include encoding time in the window covered by the final permission check.
+    const portrait = c.req.header('accept') === storyPortraitRepresentation ? await storyPortrait(bytes) : undefined;
+    const fresh = pageReader(store);
+    const [parent, slot] = await Promise.all([
+      fresh.get(store.doc('beta2Stories/' + storyId)),
+      fresh.get(store.doc('beta2Media/' + result.photo)),
+      checkMediaAudience(store, fresh, result.owner, c.get('actor').uid),
+    ]);
+    const current = parent.data();
+    const asset = slot.data();
+    if (!current || current.withdrawn || current.uid !== result.owner || current.photoId !== result.photo ||
+      !(current.expiresAt > Date.now()) || !asset || asset.uid !== result.owner || asset.storyId !== storyId ||
+      asset.retiring || asset.removedAt || asset.bytes !== file.bytes || asset.sha256 !== file.sha256) {
+      throw new ApiError(404, 'unavailable');
+    }
+    c.header('Vary', 'Origin, Accept');
+    return c.body(portrait ?? bytes, 200, { 'content-type': portrait ? storyPortraitRepresentation : 'image/webp' });
+  });
+  app.openapi(createRoute({
+    method: 'delete', path: '/v1/stories/{storyId}', middleware, security: bearer,
+    request: { params },
+    responses: responses(acknowledgement, 'Withdraw own story and retire its image'),
+  }), async c => {
+    const { storyId } = c.req.valid('param');
+    const uid = c.get('actor').uid;
+    const store = db();
+    const photo = await store.runTransaction(async tx => {
+      const ref = store.doc(`beta2Stories/${storyId}`);
+      const row = (await tx.get(ref)).data();
+      if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
+      if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+      return String(row.photoId);
+    });
+    await retireMedia(store, photo, uid);
+    return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/stories/{storyId}/reply', middleware, security: bearer,

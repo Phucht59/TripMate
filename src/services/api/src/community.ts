@@ -1,14 +1,15 @@
+import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
-import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
+import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { searchText } from '@tripmate/api-contract/search';
-import { comment, commentBody, created, handle, pageOf, placeReview, placeReviewInput, post, postBody,
-  savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
+import { feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+  bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked, inDiscussion } from './trip-access.ts';
-import { mediaForPost, readAttachedMedia, retireMedia } from './media.ts';
+import { blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
+import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
 const browseSecurity = [...bearer, {}];
@@ -24,28 +25,236 @@ export async function readPage(query: Query, cursor?: string, limit = pageSize, 
   };
 }
 
-export async function enabledAuthor(store: Firestore, uid: string, visitor?: string) {
-  if (visitor && await blocked(store, store, uid, visitor)) return null;
-  const [account, member] = await store.getAll(store.doc(`beta2Accounts/${uid}`), store.doc(`members/${uid}`));
-  const row = member.data();
-  const author = postAuthor.safeParse(account.data());
-  if (!author.success || row?.enabled !== true || row.status === 'disabling') return null;
-  return author.data;
+type AuthorSnapshot = { author: z.infer<typeof postAuthor>; hearted: boolean };
+
+function authorPlan(store: Firestore, uid: string, visitor?: string, heartId?: string) {
+  const account = store.doc('beta2Accounts/' + uid);
+  const member = store.doc('members/' + uid);
+  const blocks = visitor && visitor !== uid ? blockRefs(store, uid, visitor) : [];
+  const heart = visitor && heartId ? store.doc('beta2Accounts/' + visitor + '/hearts/' + heartId) : null;
+  return { account, member, blocks, heart, refs: [account, member, ...blocks, ...(heart ? [heart] : [])] };
 }
 
-export async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string) {
-  if (!row || !await postVisible(store, store, row, visitor)) return null;
-  return projectPost(store, id, row, visitor);
+// An instance may remember which document paths to request, never their contents.
+// Even on a hit all decisions use this request's fresh snapshots. A changed author
+// or first heart is resolved by pageReader from the actual post, on demand.
+const hints = new WeakMap<Firestore, Map<string, { uid: string; heart: boolean; mediaIds: string[]; expires: number }>>();
+// Restricted paths are scoped to the reader and post. These are hints
+// about which documents to read together, never a cached grant or digest.
+type AudiencePath = { postId: string; group?: string; author: string; mediaIds: string[]; heart: boolean; expires: number };
+const audiences = new WeakMap<Firestore, Map<string, AudiencePath>>();
+// Keys are reader-specific. A confirmed withdrawal applies to every reader
+// on this worker, even if another visitor observed the change first.
+function forgetPostPaths(store: Firestore, id: string) {
+  hints.get(store)?.delete(id);
+  const entries = audiences.get(store);
+  if (!entries) return;
+  for (const [key, path] of entries) {
+    if (path.postId === id) entries.delete(key);
+  }
 }
 
-async function projectPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData, visitor?: string) {
-  const author = await enabledAuthor(store, row.uid, visitor);
-  if (!author) return null;
-  const trip = row.guideId ? await readGuideCard(store, row.guideId, visitor, undefined, row.guideVersion) : null;
-  return post.parse({ ...row, id, author, trip, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+function rememberAudience(store: Firestore, id: string, visitor: string, row: FirebaseFirestore.DocumentData, mediaIds: string[]) {
+  if (!row.groupId && visitor !== row.uid && !['followers', 'members'].includes(row.visibility)) return;
+  const path = { postId: id, group: row.groupId, author: row.uid, mediaIds: mediaIds.slice(0, 5), heart: Boolean(row.heartCount) };
+  const entries = audiences.get(store) ?? new Map<string, AudiencePath>();
+  const key = writeKey(visitor, id);
+  entries.delete(key);
+  entries.set(key, { ...path, expires: Date.now() + 120_000 });
+  if (entries.size > 512) entries.delete(entries.keys().next().value!);
+  audiences.set(store, entries);
 }
 
-async function postVisible(store: Firestore, reader: Transaction | Firestore, row: FirebaseFirestore.DocumentData, visitor?: string) {
+function postPlan(store: Firestore, id: string, visitor?: string, mediaId?: string, includeReaction = true) {
+  const plan = [store.doc('beta2Posts/' + id)];
+  const hint = hints.get(store)?.get(id);
+  if (!hint || hint.expires <= Date.now() || (mediaId && !hint.mediaIds.includes(mediaId))) return plan;
+  plan.push(...authorPlan(store, hint.uid, visitor, includeReaction && hint.heart ? id : undefined).refs);
+  if (mediaId) plan.push(store.doc('beta2Media/' + mediaId));
+  return plan;
+}
+
+export async function postBatch(store: Firestore, id: string, visitor: string,
+  { mediaId, check, includeReaction }: { mediaId?: string; check: boolean; includeReaction: boolean }) {
+  const reader = pageReader(store);
+  // Only metadata travels with this read. The route still verifies the post,
+  // visibility, media list and attachment ownership before using the snapshot.
+  const plan = postPlan(store, id, visitor, check ? undefined : mediaId, includeReaction);
+  if ((!mediaId || !check) && plan.length === 1) {
+    const path = audiences.get(store)?.get(writeKey(visitor, id));
+    if (path && path.expires > Date.now() && (!mediaId || !includeReaction || path.mediaIds.includes(mediaId))) {
+      // Even the author must still belong to a post's group. Personal
+      // photos have no self-follow document. pageReader deduplicates
+      // the author's membership with the caller's membership below.
+      if (path.group) plan.push(store.doc('beta2Threads/' + path.group));
+      else if (visitor !== path.author) plan.push(store.doc(`beta2Accounts/${visitor}/following/${path.author}`));
+      // Detail and discussion both need a fresh author and both block
+      // directions. Comments never need hearts or attachment metadata.
+      // Byte downloads still await visibility before looking up files.
+      if (!mediaId || includeReaction) {
+        plan.push(...authorPlan(store, path.author, visitor, includeReaction && path.heart ? id : undefined).refs);
+        if (mediaId) plan.push(store.doc('beta2Media/' + mediaId));
+      }
+    }
+  }
+  // Preserve the explicit metadata check on cold album revisits. A normal
+  // image request only batches media paths already seen in a public result.
+  if (mediaId && check) plan.push(store.doc('beta2Media/' + mediaId));
+  const [membership, post] = await reader.getAll(store.doc('members/' + visitor), ...plan);
+  return { reader, membership, post };
+}
+
+// Inbox membership is already checked. Only the request-local reader can
+// coalesce repeated author, block and post reads across attachments.
+export async function readAttachedPost(store: Firestore, id: string, visitor: string, reader: PageReader, view: 'full' | 'reference' = 'full') {
+  const [post] = await reader.getAll(...postPlan(store, id, visitor, undefined, view === 'full'));
+  return readPost(store, id, post.data(), visitor, reader, view);
+}
+
+function rememberPublicPaths(store: Firestore, id: string, uid: string, heart: boolean, mediaIds: string[]) {
+  let entries = hints.get(store);
+  if (!entries) entries = new Map();
+  entries.delete(id);
+  entries.set(id, { uid, heart, mediaIds: mediaIds.slice(0, 5), expires: Date.now() + 120_000 });
+  if (entries.size > 512) entries.delete(entries.keys().next().value!);
+  hints.set(store, entries);
+}
+
+// A single response has one visitor. Deduplicate account and block documents
+// only inside that read, retaining a separate heart document for every post.
+async function authorSnapshots(store: Firestore, requests: {uid: string; heartId?: string}[],
+  visitor: string | undefined, reader: BatchReader): Promise<(AuthorSnapshot | null)[]> {
+  if (!requests.length) return [];
+  const refs = new Map<string, FirebaseFirestore.DocumentReference>();
+  const plans = requests.map(({uid, heartId}) => {
+    const plan = authorPlan(store, uid, visitor, heartId);
+    for (const ref of plan.refs) refs.set(ref.path, ref);
+    return plan;
+  });
+  const docs = await reader.getAll(...refs.values());
+  const byPath = new Map(docs.map(doc => [doc.ref.path, doc]));
+  return plans.map(({account, member, blocks, heart}) => {
+    if (blocks.some(ref => byPath.get(ref.path)?.exists !== false)) return null;
+    const row = byPath.get(member.path)?.data();
+    const author = postAuthor.safeParse(byPath.get(account.path)?.data());
+    if (!author.success || row?.enabled !== true || row.status === 'disabling') return null;
+    return {author: author.data, hearted: Boolean(heart && byPath.get(heart.path)?.exists)};
+  });
+}
+
+// Use a fresh batch after waiting for storage. No permission from the
+// original request or a different reader may be carried across that wait.
+export async function checkMediaAudience(store: Firestore, reader: PageReader, owner: string, visitor?: string) {
+  const [author, membership] = await Promise.all([
+    enabledAuthor(store, owner, visitor, reader),
+    visitor ? reader.get(store.doc('members/' + visitor)) : undefined,
+  ]);
+  const actor = membership?.data();
+  if (!author || (visitor && (actor?.enabled !== true || actor.status === 'disabling' || actor.sandboxSynthetic === true))) {
+    throw new ApiError(404, 'unavailable');
+  }
+}
+
+export async function enabledAuthors(store: Firestore, ids: string[], visitor?: string, reader: BatchReader = store) {
+  const snapshots = await authorSnapshots(store, ids.map(uid => ({uid})), visitor, reader);
+  return snapshots.map(snapshot => snapshot?.author ?? null);
+}
+
+export async function enabledAuthor(store: Firestore, uid: string, visitor?: string, reader: BatchReader = store) {
+  return (await enabledAuthors(store, [uid], visitor, reader))[0];
+}
+
+// References and discussion pages still require the same post, author,
+// membership and block checks. They never render guide or reaction details.
+async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string,
+  reader: PageReader = pageReader(store), view: 'full' | 'reference' | { openingMedia: string } = 'full',
+  referenceMedia?: string) {
+  // Drop obsolete paths once this worker observes a scope change. A denial
+  // specific to one visitor (such as a block) need not affect other visitors.
+  if (!row || row.withdrawn === true) {
+    forgetPostPaths(store, id);
+    return null;
+  }
+  if (row.visibility !== 'public' || row.groupId !== undefined) hints.get(store)?.delete(id);
+  const known = audiences.get(store);
+  if (visitor && row.visibility === 'public' && !row.groupId) {
+    known?.delete(writeKey(visitor, id));
+  }
+  const full = view !== 'reference';
+  const author = () => authorSnapshots(store, [{ uid: row.uid, heartId: full && row.heartCount ? id : undefined }], visitor, reader);
+  const guide = () => full && row.guideId ? readGuideCard(store, row.guideId, visitor, undefined, row.guideVersion, reader) : null;
+  let snapshot: AuthorSnapshot | null;
+  let trip: Awaited<ReturnType<typeof guide>>;
+  if (typeof view === 'object') {
+    if (!row.mediaIds?.includes(view.openingMedia)) {
+      // Evict a removed attachment, not a hint for an unrelated photo.
+      if (visitor && known) {
+        const key = writeKey(visitor, id);
+        if (known.get(key)?.mediaIds.includes(view.openingMedia)) known.delete(key);
+      }
+      return null;
+    }
+    // Batch the access predicates and attachment in this request's reader.
+    // No guide lookup, digest or post is released before all access checks pass.
+    const [allowed, [candidate]] = await Promise.all([
+      postVisible(store, reader, row, visitor), author(),
+      reader.get(store.doc('beta2Media/' + view.openingMedia)),
+    ]);
+    if (!allowed || !candidate) return null;
+    snapshot = candidate;
+    trip = await guide();
+  } else {
+    if (!await postVisible(store, reader, row, visitor)) {
+      // Stop speculating on author paths after a relationship is lost.
+      if (visitor && known && !referenceMedia) known.delete(writeKey(visitor, id));
+      return null;
+    }
+    // Once visibility and attachment membership pass, read metadata with
+    // the author. Warm public requests already have it in this reader.
+    // Storage still waits for account, block and attachment checks.
+    if (referenceMedia && !row.mediaIds?.includes(referenceMedia)) return null;
+    [[snapshot], trip] = await Promise.all([author(), guide(),
+      referenceMedia ? reader.get(store.doc('beta2Media/' + referenceMedia)) : null,
+    ]);
+  }
+  if (!snapshot) return null;
+  return projectPost(store, id, row, snapshot, trip, visitor);
+}
+
+function projectPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData, snapshot: AuthorSnapshot,
+  trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
+  const {author, hearted} = snapshot;
+  const heartCount = row.heartCount ?? 0;
+  const result = post.parse({ ...row, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  if (row.visibility === 'public' && row.groupId === undefined) {
+    rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
+  } else if (visitor) {
+    rememberAudience(store, id, visitor, row, result.mediaIds);
+  }
+  return result;
+}
+
+// A mention can notify an existing contact. It never grants access.
+async function mentionRecipients(store: Firestore, tx: Transaction, uid: string, input: z.infer<typeof postBody>) {
+  if (!input.groupId && input.visibility === 'private') return [];
+  const names = new Set(Array.from(input.body.matchAll(mentions()), m => m[1].slice(1).toLowerCase()));
+  const targets = await Promise.all([...names].slice(0, 10).map(async name => {
+    const profile = (await tx.get(store.doc('beta2Profiles/' + name))).data();
+    if (!profile?.uid || profile.groupId || profile.uid === uid) return;
+    const other = String(profile.uid);
+    if (!input.groupId) {
+      const [a, b] = [uid, other].sort();
+      const thread = (await tx.get(store.doc('beta2Threads/' + writeKey(a,b)))).data();
+      if (!thread || thread.pendingRecipient || thread.tripId || !thread.people.includes(other) || !thread.people.includes(uid)) return;
+    }
+    if (!await postVisible(store, tx, {uid, groupId:input.groupId, visibility:input.visibility}, other)) return;
+    const member = (await tx.get(store.doc('members/' + other))).data();
+    if (member?.enabled && member.status !== 'disabling' && !await blocked(store, tx, uid, other)) return other;
+  }));
+  return new Set(targets.filter((v): v is string => Boolean(v)));
+}
+
+export async function postVisible(store: Firestore, reader: BatchReader, row: FirebaseFirestore.DocumentData, visitor?: string) {
   if (row.withdrawn === true) return false;
   if (row.groupId !== undefined) return row.visibility === 'private' && inDiscussion(store, reader, row.groupId, visitor);
   if (row.visibility === 'public' || visitor === row.uid) return true;
@@ -62,19 +271,34 @@ function saveRef(store: Firestore, uid: string, kind: SaveKind, id: string) {
   return store.doc(`beta2Accounts/${uid}/saved/${kind === 'place' ? id : writeKey(kind, id)}`);
 }
 
-async function resolveSave(store: Firestore, uid: string, kind: SaveKind, id: string, collectionId: string) {
-  let title: string | undefined;
-  switch (kind) {
-    case 'place': title = catalog.get(id)?.name; break;
-    case 'guide': title = (await readGuide(store, id, uid))?.data.title; break;
-    case 'post': {
-      const row = (await store.doc(`beta2Posts/${id}`).get()).data();
-      title = (await readPost(store, id, row, uid))?.body.slice(0, 120);
-      break;
-    }
+async function resolveSave(store: Firestore, uid: string, kind: SaveKind, id: string, collectionId: string,
+  reader?: ReturnType<typeof pageReader>): Promise<z.infer<typeof savedItem>> {
+  const base = { kind, id, collectionId };
+  const missing = { ...base, available: false as const };
+  const available = { ...base, available: true as const };
+  if (kind === 'place') {
+    const place = catalog.get(id);
+    return place ? { ...available, title: place.name } : missing;
   }
-  return title === undefined ? { kind, id, collectionId, available: false as const }
-    : { kind, id, collectionId, available: true as const, title };
+  if (kind === 'guide') {
+    const guide = (await readGuide(store, id, uid, undefined, reader))?.data;
+    if (!guide) return missing;
+    return { ...available, title: guide.title, ...(reader && {
+      guidePreview: { handle: guide.author.handle, version: guide.version, cover: guide.cover },
+    }) };
+  }
+  if (kind !== 'post') return missing;
+  const item = reader ? await readAttachedPost(store, id, uid, reader)
+    : await readPost(store, id, (await store.doc('beta2Posts/' + id).get()).data(), uid);
+  if (!item) return missing;
+  const media = item.mediaIds[0];
+  return { ...available, title: item.body.slice(0, 120), ...(reader && {
+    postPreview: {
+      author: item.author, placeId: item.placeIds[0], cover: item.trip?.cover ?? null,
+      photo: media ? { id: media, count: item.mediaIds.length, description: item.photoDescriptions?.[0],
+        location: item.location, publicPost: item.visibility === 'public' && !item.groupId } : undefined,
+    },
+  }) };
 }
 
 async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: string, input: z.infer<typeof saveChange>) {
@@ -91,7 +315,7 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
     const existing = (await tx.get(ref)).data();
     const collectionId = input.collectionId ?? existing?.collectionId ?? 'default';
     if (collectionId !== 'default' && !(await tx.get(store.doc(`beta2Accounts/${uid}/collections/${collectionId}`))).exists) {
-      throw new ApiError(404, 'unavailable');
+      throw new ApiError(404, 'collection-unavailable');
     }
     tx.set(ref, { kind, id, collectionId });
   });
@@ -101,7 +325,98 @@ function orderedId(uid: string, operationId: string, now = Date.now()) {
   return String(9_999_999_999_999 - now).padStart(13, '0') + '-' + writeKey(uid, operationId);
 }
 
-export function registerCommunity({ app, db, member, browse }: ApiScope) {
+// Request-local only. Missing posts are a valid negative lookup. Guest reads
+// have no membership query and use the same visibility and author checks.
+async function requestedPost(store: Firestore, id: string, reader: PageReader, snapshot?: FirebaseFirestore.DocumentSnapshot, mediaId?: string) {
+  if (snapshot?.ref.path === 'beta2Posts/' + id) return snapshot.data();
+  const [parent] = await reader.getAll(...postPlan(store, id, undefined, mediaId));
+  return parent.data();
+}
+
+const communityQuery = resumeQuery.extend({ mode: z.enum(['for-you', 'following', 'private']).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional(), albumTripId: entityId.optional() });
+
+export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal) {
+  const { mode, placeId, handle: profileHandle, cursor, groupId, albumTripId } = options;
+  if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
+  let query: Query = store.collection('beta2Posts');
+  if (mode === 'private') {
+    if (!uid) throw new ApiError(401, 'sign-in-required');
+    if (albumTripId || placeId || profileHandle || groupId) throw new ApiError(404,'unavailable');
+    query = query.where('uid','==',uid).where('visibility','==','private');
+  }
+  if (albumTripId) {
+    if (!uid || mode || placeId || profileHandle || groupId) throw new ApiError(404,'unavailable');
+    const access = await store.runTransaction(tx=>resolveTripAccess(store,tx,uid,albumTripId),{readOnly:true});
+    if (!access || access.role==='VIEWER') throw new ApiError(404,'unavailable');
+    query = query.where('albumKey','==',writeKey(uid,'album:'+albumTripId));
+  }
+  if (groupId) {
+    if (placeId || profileHandle || mode || !await inDiscussion(store, store, groupId, uid)) throw new ApiError(404, 'unavailable');
+    query = query.where('groupId', '==', groupId);
+  }
+  if (!uid) query = query.where('visibility', '==', 'public');
+  if (placeId) query = query.where('placeIds', 'array-contains', placeId);
+  if (profileHandle) {
+    const target = (await store.doc(`beta2Profiles/${profileHandle}`).get()).data();
+    if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return { items: [], nextCursor: null };
+    query = query.where('uid', '==', target.uid);
+  }
+  // Apply the relationship before pagination. Merge sorted Firestore "in" queries
+  // by document ID so one cursor works across all author groups.
+  const following = uid && mode === 'following'
+    ? (await store.collection('beta2Accounts/' + uid + '/following').select().get()).docs.map(doc => doc.id)
+    : null;
+  const sources: Query[] = [];
+  if (following && !profileHandle && !placeId) {
+    for (let i = 0; i < following.length; i += 30) sources.push(query.where('uid', 'in', following.slice(i, i + 30)));
+  } else sources.push(query);
+  const authors = following && new Set(following);
+  // Keep the 20-row fan-out bound for multi-query following feeds.
+  // The client replays cursors when the response omits restoredPages.
+  const extra = !cursor && sources.length === 1 ? Number(options.restore ?? 0) : 0;
+  const limit = pageSize * (1 + extra);
+  const pages = await Promise.all(sources.map(source => readPage(source, cursor, limit)));
+  // Firestore can finish a query after the optional account page timed
+  // out. Stop before starting further relationship or author lookups.
+  signal?.throwIfAborted();
+  const sorted = pages.flatMap(p => p.rows).sort((a,b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
+  const rows = sorted.slice(0, limit);
+  const page = { rows, nextCursor: rows.length === limit ? rows[rows.length-1].id : null };
+  const relationships = pageReader(store);
+  const candidates = await Promise.all(page.rows.map(async doc => {
+    const row = doc.data();
+    if (albumTripId && row.uid!==uid) return null;
+    if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return null;
+    if (authors && !authors.has(row.uid)) return null;
+    // The board request already checked membership once. Only this query
+    // has a group equality constraint. Never reuse that grant on other routes.
+    if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn) {
+      return doc;
+    }
+    return await postVisible(store, relationships, row, uid) ? doc : null;
+  }));
+  signal?.throwIfAborted();
+  const visible = candidates.filter(doc => doc !== null);
+  // Queue guide heads with author checks. Repeated shares can refer to
+  // different versions, so deduplicate snapshots by path, never cards by ID.
+  const [snapshots, cards] = await Promise.all([
+    authorSnapshots(store, visible.map(doc => ({
+      uid: doc.data().uid, heartId: doc.data().heartCount ? doc.id : undefined,
+    })), uid, relationships),
+    Promise.all(visible.map(doc => {
+      const row = doc.data();
+      return row.guideId ? readGuideCard(store, row.guideId, uid, undefined, row.guideVersion, relationships) : null;
+    })),
+  ]);
+  signal?.throwIfAborted();
+  const posts = visible.map((doc, index) => {
+    const snapshot = snapshots[index];
+    return snapshot ? projectPost(store, doc.id, doc.data(), snapshot, cards[index], uid) : null;
+  });
+  return { items: posts.filter(post => post !== null), nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) };
+}
+
+export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/places',
     request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional() }) },
@@ -126,28 +441,38 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places/{placeId}/reviews', middleware: [browse] as const, security: browseSecurity,
-    request: { params: z.object({ placeId: entityId }), query: pageQuery },
-    responses: responses(pageOf(placeReview), 'Visible reviews for the canonical place'),
+    request: { params: z.object({ placeId: entityId }), query: resumeQuery },
+    responses: responses(restorablePageOf(placeReview).extend({ ownReview: ownReview.nullable().optional() }), 'Visible reviews for the canonical place'),
   }), async c => {
     const { placeId } = c.req.valid('param');
     if (!catalog.has(placeId)) throw new ApiError(404, 'unavailable');
     const store = db();
     const uid = c.get('actor')?.uid;
     // The document ID is a Firebase UID. Do not expose it via the pagination cursor.
-    const cursor = c.req.valid('query').cursor;
-    const query = store.collection(`beta2PlaceReviews/${placeId}/entries`).orderBy('publicId').limit(pageSize);
-    const page = await (cursor ? query.startAfter(cursor) : query).get();
-    const results = await Promise.all(page.docs.map(async row => {
-      const author = await enabledAuthor(store, row.id, uid);
-      const { stars, text, updatedAt } = row.data();
-      return author ? placeReview.parse({ stars, text, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
-    }));
-    const nextCursor = page.size === pageSize ? writeKey(page.docs[pageSize - 1].id, placeId) : null;
-    return c.json({ items: results.filter(row => row !== null), nextCursor }, 200);
+    const { cursor, restore } = c.req.valid('query');
+    const extra = cursor ? 0 : Number(restore ?? 0);
+    const limit = pageSize * (1 + extra);
+    const query = store.collection(`beta2PlaceReviews/${placeId}/entries`).orderBy('publicId').limit(limit);
+    // The editor must not depend on where a reviewer sorts in a public page.
+    const [page, personal] = await Promise.all([
+      (cursor ? query.startAfter(cursor) : query).get(),
+      uid && !cursor ? store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`).get() : undefined,
+    ]);
+    const authors = await enabledAuthors(store, page.docs.map(row => row.id), uid);
+    const results = page.docs.map((row, index) => {
+      const author = authors[index];
+      const { stars, text, visitLength, updatedAt } = row.data();
+      return author ? placeReview.parse({ stars, text, visitLength, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
+    });
+    const nextCursor = page.size === limit ? writeKey(page.docs[limit - 1].id, placeId) : null;
+    const mine = personal?.data();
+    return c.json({ items: results.filter(row => row !== null), nextCursor, ...(extra && { restoredPages: extra }),
+      ...(personal && { ownReview: mine ? ownReview.parse({ stars: mine.stars, text: mine.text, visitLength: mine.visitLength, updatedAt: mine.updatedAt }) : null }),
+    }, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/places/{placeId}/review', middleware: [member] as const, security: bearer,
-    request: { params: z.object({ placeId: entityId }), body: jsonBody(placeReviewInput) },
+    request: { params: z.object({ placeId: entityId }), body: jsonBody(reviewChange) },
     responses: responses(acknowledgement, 'Actor review created or updated for this place'),
   }), async c => {
     const { placeId } = c.req.valid('param');
@@ -155,57 +480,27 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     const uid = c.get('actor').uid;
     const store = db();
     const ref = store.doc(`beta2PlaceReviews/${placeId}/entries/${uid}`);
-    await store.batch().set(ref, { ...c.req.valid('json'), publicId: writeKey(uid, placeId), updatedAt: Date.now() })
-      .set(exportEntry(store, uid, 'reviews', ref), { kind: 'reviews', path: ref.path }).commit();
+    const { baseUpdatedAt, ...input } = c.req.valid('json');
+    await store.runTransaction(async tx => {
+      const prior = (await tx.get(ref)).data();
+      if (baseUpdatedAt !== undefined && baseUpdatedAt !== (prior?.updatedAt ?? null)) {
+        // Repeating a successful write after losing its response is harmless.
+        if (prior && prior.text === input.text && prior.stars === input.stars &&
+          (input.visitLength === undefined || prior.visitLength === input.visitLength)) return;
+        throw new ApiError(409, 'conflict');
+      }
+      const updatedAt = Math.max(Date.now(), (prior?.updatedAt ?? 0) + 1);
+      tx.set(ref, { ...input, publicId: writeKey(uid, placeId), updatedAt }, { merge: true });
+      tx.set(exportEntry(store, uid, 'reviews', ref), { kind: 'reviews', path: ref.path });
+    });
     return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/community', middleware: [browse] as const, security: browseSecurity,
-    request: { query: pageQuery.extend({ mode: z.enum(['for-you', 'following']).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional() }) },
-    responses: responses(pageOf(post), 'Visible community posts'),
+    request: { query: communityQuery },
+    responses: responses(restorablePageOf(post), 'Visible community posts'),
   }), async c => {
-    const store = db();
-    const uid = c.get('actor')?.uid;
-    const { mode, placeId, handle: profileHandle, cursor, groupId } = c.req.valid('query');
-    if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
-    let query: Query = store.collection('beta2Posts');
-    if (groupId) {
-      if (placeId || profileHandle || mode || !await inDiscussion(store, store, groupId, uid)) throw new ApiError(404, 'unavailable');
-      query = query.where('groupId', '==', groupId);
-    }
-    if (!uid) query = query.where('visibility', '==', 'public');
-    if (placeId) query = query.where('placeIds', 'array-contains', placeId);
-    if (profileHandle) {
-      const target = (await store.doc(`beta2Profiles/${profileHandle}`).get()).data();
-      if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return c.json({ items: [], nextCursor: null }, 200);
-      query = query.where('uid', '==', target.uid);
-    }
-    // Apply the relationship before pagination. Merge sorted Firestore "in" queries
-    // by document ID so one cursor works across all author groups.
-    const following = uid && mode === 'following'
-      ? (await store.collection('beta2Accounts/' + uid + '/following').select().get()).docs.map(doc => doc.id)
-      : null;
-    const sources: Query[] = [];
-    if (following && !profileHandle && !placeId) {
-      for (let i = 0; i < following.length; i += 30) sources.push(query.where('uid', 'in', following.slice(i, i + 30)));
-    } else sources.push(query);
-    const authors = following && new Set(following);
-    const pages = await Promise.all(sources.map(source => readPage(source, cursor)));
-    const sorted = pages.flatMap(p => p.rows).sort((a,b) => a.id < b.id ? -1 : a.id === b.id ? 0 : 1);
-    const rows = sorted.slice(0, pageSize);
-    const page = { rows, nextCursor: rows.length === pageSize ? rows[rows.length-1].id : null };
-    const posts = await Promise.all(page.rows.map(async doc => {
-      const row = doc.data();
-      if (row.groupId && groupId !== row.groupId && !profileHandle) return null;
-      if (authors && !authors.has(row.uid)) return null;
-      // The board request already checked membership once. Only this query
-      // has a group equality constraint. Never reuse that grant on other routes.
-      if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn) {
-        return projectPost(store, doc.id, row, uid);
-      }
-      return readPost(store, doc.id, row, uid);
-    }));
-    return c.json({ items: posts.filter(post => post !== null), nextCursor: page.nextCursor }, 200);
+    return c.json(await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query')), 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/community', middleware: [member] as const, security: bearer,
@@ -226,7 +521,8 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
     if (!owner) throw new ApiError(403, 'onboarding-required');
     const card = input.guideId ? await readGuideCard(store, input.guideId, uid, uid) : null;
     if (input.guideId && !card) throw new ApiError(422, 'guide-unavailable');
-    const assets = await mediaForPost(store, uid, input.operationId, input.mediaIds);
+    const publicAlbum = input.visibility === 'public' && !input.groupId;
+    const assets = await mediaForPost(store, uid, input.operationId, input.mediaIds, publicAlbum);
     const now = Date.now();
     const id = orderedId(uid, input.operationId, now);
     const result = await store.runTransaction(async tx => {
@@ -237,28 +533,86 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
       }
       if (assets.length) {
         const current = await tx.getAll(...assets.map(asset => asset.ref));
-        if (current.some(asset => !asset.exists || asset.data()?.retiring || asset.data()?.postId || asset.data()?.storyId)) {
+        if (current.some((asset, index) => {
+          const row = asset.data();
+          const { identity } = assets[index];
+          return !row || row.retiring || row.removedAt || row.postId || row.storyId ||
+            row.uid !== uid || row.scope !== 'post' || row.targetId !== input.operationId ||
+            row.bytes !== identity.bytes || row.sha256 !== identity.sha256;
+        })) {
           throw new ApiError(409, 'media-slot-in-use');
         }
       }
+      if (input.albumTripId) {
+        const access=await resolveTripAccess(store,tx,uid,input.albumTripId);
+        if(!access || access.role==='VIEWER' || access.trip.state!=='OPEN') throw new ApiError(404,'unavailable');
+      }
+      const tagged = await mentionRecipients(store, tx, uid, input);
+      if (input.groupId) {
+        const group = store.doc('beta2Threads/' + input.groupId);
+        const thread = (await tx.get(group)).data();
+        if (!thread?.tripId || !Array.isArray(thread.people) || !thread.people.includes(uid)) throw new ApiError(404, 'unavailable');
+        if (!thread.hasPosts) tx.update(group, { hasPosts: true });
+      }
       tx.create(store.doc(`beta2Posts/${id}`), {
-        uid, createdAt: now, body: input.body, kind: input.kind, visibility: input.visibility, placeIds: input.placeIds,
+        ...(input.groupId && { groupId: input.groupId }),
+        ...(input.albumTripId && {albumKey:writeKey(uid,'album:'+input.albumTripId)}),
+        uid, createdAt: now, body: input.body, ...(input.location && { location: input.location }), kind: input.kind, visibility: input.visibility, placeIds: input.placeIds,
+        ...(input.photoDescriptions && { photoDescriptions: input.photoDescriptions }),
+        // Only single-photo cards use a natural aspect ratio. Record it
+        // from the validated WebP without another read on feed requests.
+        ...(assets.length === 1 && { photoSize: assets[0].size }),
         mediaIds: input.mediaIds, guideId: card?.id ?? null, guideVersion: card?.version ?? null, withdrawn: false,
       });
+      for (const recipient of tagged) {
+        tx.create(store.doc('beta2Accounts/' + recipient + '/notifications/' + writeKey(id,'mention')), {
+          type: 'mention', targetId: id, read: false, createdAt: now,
+        });
+      }
       for (const asset of assets) tx.update(asset.ref, { postId: id });
       tx.create(intent, { id, digest: digest(input), createdAt: now });
       return id;
     });
+    if (publicAlbum && result === id) rememberPublishedAlbum(store, id, assets);
     return c.json({ id: result }, 200);
   });
   app.openapi(createRoute({
-    method: 'get', path: '/v1/posts/{postId}', middleware: [browse] as const, security: browseSecurity,
+    method: 'put', path: '/v1/posts/{postId}/heart', middleware: [member] as const, security: bearer,
+    request: { params: postParams, body: jsonBody(toggle) },
+    responses: responses(heartState, 'Current viewer reaction and total'),
+  }), async c => {
+    const store = db();
+    const uid = c.get('actor').uid;
+    const id = c.req.valid('param').postId;
+    const { enabled } = c.req.valid('json');
+    const ref = store.doc('beta2Posts/' + id);
+    const reaction = store.doc(`beta2Accounts/${uid}/hearts/${id}`);
+    const result = await store.runTransaction(async tx => {
+      const [postDoc, existing] = await tx.getAll(ref, reaction);
+      const row = postDoc.data();
+      if (!row || !await postVisible(store, tx, row, uid) || await blocked(store, tx, row.uid, uid)) throw new ApiError(404,'unavailable');
+      const author = (await tx.get(store.doc('members/' + row.uid))).data();
+      if (!author?.enabled || author.status === 'disabling') throw new ApiError(404,'unavailable');
+      let heartCount = row.heartCount ?? 0;
+      if (existing.exists !== enabled) {
+        heartCount = Math.max(0, heartCount + (enabled ? 1 : -1));
+        tx.update(ref, {heartCount});
+        if (enabled) tx.create(reaction, { createdAt: Date.now() });
+        else tx.delete(reaction);
+      }
+      return { hearted: enabled, heartCount };
+    });
+    return c.json(result, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/posts/{postId}', middleware: [browsePost] as const, security: browseSecurity,
     request: { params: postParams },
     responses: responses(post, 'Visible post'),
   }), async c => {
     const store = db();
     const id = c.req.valid('param').postId;
-    const result = await readPost(store, id, (await store.doc(`beta2Posts/${id}`).get()).data(), c.get('actor')?.uid);
+    const reader = c.get('postReader') ?? pageReader(store);
+    const result = await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), c.get('actor')?.uid, reader);
     if (!result) throw new ApiError(404, 'unavailable');
     return c.json(result, 200);
   });
@@ -277,28 +631,32 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
       if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
       return Array.isArray(row.mediaIds) ? row.mediaIds as string[] : [];
     });
+    forgetPostPaths(store, ref.id);
     const results = await Promise.allSettled(media.map(id => retireMedia(store, id, uid, ref.id)));
     const pending = results.filter(result => result.status === 'rejected').length;
     if (pending) console.warn(JSON.stringify({ event: 'media-cleanup-pending', count: pending, requestId: c.get('requestId') }));
     return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
-    method: 'get', path: '/v1/posts/{postId}/comments', middleware: [browse] as const, security: browseSecurity,
-    request: { params: postParams, query: pageQuery },
-    responses: responses(pageOf(comment), 'Visible discussion'),
+    method: 'get', path: '/v1/posts/{postId}/comments', middleware: [browsePost] as const, security: browseSecurity,
+    request: { params: postParams, query: resumeQuery },
+    responses: responses(restorablePageOf(comment), 'Visible discussion'),
   }), async c => {
     const store = db();
     const id = c.req.valid('param').postId;
     const uid = c.get('actor')?.uid;
     const base = store.doc(`beta2Posts/${id}`);
-    if (!await readPost(store, id, (await base.get()).data(), uid)) throw new ApiError(404, 'unavailable');
-    const page = await readPage(base.collection('comments'), c.req.valid('query').cursor);
-    const rows = await Promise.all(page.rows.map(async doc => {
-      const row = doc.data();
-      const author = await enabledAuthor(store, row.uid, uid);
-      return author ? comment.parse({ ...row, id: doc.id, author }) : null;
-    }));
-    return c.json({ items: rows.filter(row => row !== null), nextCursor: page.nextCursor }, 200);
+    const reader = c.get('postReader') ?? pageReader(store);
+    if (!await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), uid, reader, 'reference')) throw new ApiError(404, 'unavailable');
+    const { cursor, restore } = c.req.valid('query');
+    const extra = cursor ? 0 : Number(restore ?? 0);
+    const page = await readPage(base.collection('comments'), cursor, pageSize * (1 + extra));
+    const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, reader);
+    const rows = page.rows.map((doc, index) => {
+      const author = authors[index];
+      return author ? comment.parse({ ...doc.data(), id: doc.id, author }) : null;
+    });
+    return c.json({ items: rows.filter(row => row !== null), nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/posts/{postId}/comments', middleware: [member] as const, security: bearer,
@@ -325,52 +683,122 @@ export function registerCommunity({ app, db, member, browse }: ApiScope) {
       }
       const id = orderedId(uid, input.operationId, now);
       const ref = base.collection('comments').doc(id);
-      tx.create(ref, { uid, body: input.body, placeIds: input.placeIds, createdAt: now });
+      tx.create(ref, { uid, body: input.body, placeIds: input.placeIds, createdAt: now,
+        ...(input.placeNames?.length && { placeNames: input.placeNames }) });
       tx.set(exportEntry(store, uid, 'comments', ref), { kind: 'comments', path: ref.path });
+      // One versioned inbox row per discussion. A retry returns above,
+      // without reviving an already read notification or copying any text.
+      if (uid !== row.uid) {
+        tx.set(store.doc(`beta2Accounts/${row.uid}/notifications/${writeKey(postId, 'comment')}`), {
+          type:'comment', targetId:postId, actor:uid, read:false, createdAt:now,
+        });
+      }
       tx.create(receipt, { id, digest: digest(input) });
       return id;
     });
     return c.json({ id }, 200);
   });
   app.openapi(createRoute({
-    method: 'get', path: '/v1/posts/{postId}/media/{mediaId}', middleware: [browse] as const, security: browseSecurity,
+    method: 'get', path: '/v1/posts/{postId}/media/{mediaId}', middleware: [browsePost] as const, security: browseSecurity,
     request: { params: postParams.extend({ mediaId: entityId }) },
-    responses: { 200: { description: 'WebP photo', content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) } } } },
+    responses: { 200: { description: 'WebP by default. Accept image/webp;variant=feed can return a smaller public feed image, identified by that Content-Type. Exact Accept also selects the authorized parent post or a public album fingerprint. Restricted album checks return WebP. A photo opening checks the parent and the live attachment together.',
+      content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) }, [feedPhotoRepresentation]: { schema: z.string().openapi({ format: 'binary' }) }, [postRepresentation]: { schema: post }, [openingRepresentation]: { schema: photoOpening }, [photoCheckRepresentation]: { schema: photoCheck } } } },
   }), async c => {
     const store = db();
     const { postId, mediaId } = c.req.valid('param');
     const uid = c.get('actor')?.uid;
-    const result = await readPost(store, postId, (await store.doc(`beta2Posts/${postId}`).get()).data(), uid);
-    if (!result?.mediaIds.includes(mediaId)) throw new ApiError(404, 'unavailable');
-    return c.body(await readAttachedMedia(store, mediaId, postId), 200, { 'content-type': 'image/webp' });
+    const routeStart = performance.now();
+    const opening = c.req.header('accept') === openingRepresentation;
+    const check = c.req.header('accept') === photoCheckRepresentation;
+    const reader = c.get('postReader') ?? pageReader(store);
+    // A detail response can unlock an already mounted tile. Check the
+    // attachment even when this request returns only the parent JSON.
+    const view = opening || c.req.header('accept') === postRepresentation ? { openingMedia: mediaId } : 'reference';
+    const original = await requestedPost(store, postId, reader, c.get('postSnapshot'), mediaId);
+    const result = await readPost(store, postId, original, uid, reader, view, view === 'reference' ? mediaId : undefined);
+    if (!original || !result?.mediaIds.includes(mediaId)) throw new ApiError(404, 'unavailable');
+    // Share the URL's CORS handshake, never the response or its authorization.
+    c.header('Vary', 'Origin, Accept');
+    if (opening) {
+      const photo = photoCheck.parse(await attachedMediaMetadata(store, mediaId, postId, reader));
+      return c.body(JSON.stringify({ post: result, mediaId, photo }), 200, { 'content-type': openingRepresentation });
+    }
+    if (c.req.header('accept') === postRepresentation) {
+      await attachedMediaMetadata(store, mediaId, postId, reader);
+      return c.body(JSON.stringify(result), 200, { 'content-type': postRepresentation });
+    }
+    if (check && result.visibility === 'public' && !result.groupId) {
+      const identity = photoCheck.parse(await attachedMediaMetadata(store, mediaId, postId, reader));
+      return c.body(JSON.stringify(identity), 200, { 'content-type': photoCheckRepresentation });
+    }
+    c.header('X-TripMate-Post', postRepresentation);
+    const started = performance.now();
+    const { bytes, waited, fileStart, preview } = await readAttachedMedia(store, mediaId, postId, reader,
+      result.visibility === 'public' && !result.groupId, c.req.header('accept') === feedPhotoRepresentation);
+    const received = performance.now();
+    if (waited) {
+      const fresh = pageReader(store);
+      const [parent, identity, allowed] = await Promise.all([
+        fresh.get(store.doc('beta2Posts/' + postId)),
+        attachedMediaMetadata(store, mediaId, postId, fresh),
+        postVisible(store, fresh, original, uid),
+        checkMediaAudience(store, fresh, original.uid, uid),
+      ]);
+      const current = parent.data();
+      if (!allowed || !current || current.withdrawn || current.uid !== original.uid ||
+        current.visibility !== original.visibility || current.groupId !== original.groupId ||
+        !current.mediaIds?.includes(mediaId) || !matchesAsset(bytes, identity)) throw new ApiError(404, 'unavailable');
+    }
+    const timing = c.get('readTiming');
+    const end = performance.now();
+    const stages = timing ? [timing, 'media;dur=' + Math.round(end - started)] : [];
+    // Report only completed reads. No object names, identities or file sizes.
+    if (process.env.TRIPMATE_ENV === 'staging' || process.env.FIRESTORE_EMULATOR_HOST) {
+      stages.push('access;dur=' + Math.round(fileStart - routeStart),
+        'file;dur=' + Math.round(received - fileStart), 'recheck;dur=' + Math.round(end - received));
+    }
+    if (stages.length) c.set('readTiming', stages.join(', '));
+    return c.body(preview ?? bytes, 200, { 'content-type': preview ? feedPhotoRepresentation : 'image/webp' });
   });
 
   app.openapi(createRoute({
     method: 'get', path: '/v1/saved', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ collectionId: entityId.optional(), kind: savedKind.optional() }) },
-    responses: responses(pageOf(savedItem), 'Actor-owned saved places, Living Guides and posts'),
+    request: { query: resumeQuery.extend({ collectionId: entityId.optional(), kind: savedKind.optional() }) },
+    responses: responses(restorablePageOf(savedItem), 'Actor-owned saved places, Living Guides and posts'),
   }), async c => {
-    const { cursor, collectionId, kind } = c.req.valid('query');
+    const { cursor, collectionId, kind, restore } = c.req.valid('query');
     const uid = c.get('actor').uid;
     const store = db();
     let query: Query = store.collection(`beta2Accounts/${uid}/saved`);
     if (collectionId) query = query.where('collectionId', '==', collectionId);
     if (kind) query = query.where('kind', '==', kind);
-    const page = await readPage(query, cursor);
+    const extra = cursor ? 0 : Number(restore ?? 0);
+    const page = await readPage(query, cursor, pageSize * (1 + extra));
+    const reader = pageReader(store);
     const items = await Promise.all(page.rows.map(doc => {
       const row = doc.data();
-      return resolveSave(store, uid, row.kind, row.id ?? doc.id, row.collectionId);
+      return resolveSave(store, uid, row.kind, row.id ?? doc.id, row.collectionId, reader);
     }));
-    return c.json({ items, nextCursor: page.nextCursor }, 200);
+    return c.json({ items, nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) }, 200);
   });
+  const savedResponse = responses(savedItem.nullable(),
+    'Current access and collection by default. Exact bookmark Accept returns only whether this actor saved the ID, independent of current content access.');
   app.openapi(createRoute({
     method: 'get', path: '/v1/saved/{kind}/{id}', middleware: [member] as const, security: bearer,
-    request: { params: saveParams }, responses: responses(savedItem.nullable(), 'Actor-owned save state with current access'),
+    request: { params: saveParams },
+    responses: { ...savedResponse, 200: { ...savedResponse[200], content: {
+      ...savedResponse[200].content, [bookmarkRepresentation]: { schema: z.boolean() },
+    } } },
   }), async c => {
     const { kind, id } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
     const row = (await saveRef(store, uid, kind, id).get()).data();
+    // A bookmark is the member's own marker, never permission to read the
+    // target. Save writes, library previews and recovery still resolve access.
+    if (c.req.header('accept') === bookmarkRepresentation) {
+      return c.json(row?.kind === kind, 200, { 'content-type': bookmarkRepresentation });
+    }
     return c.json(row?.kind === kind ? await resolveSave(store, uid, kind, id, row.collectionId) : null, 200);
   });
   app.openapi(createRoute({

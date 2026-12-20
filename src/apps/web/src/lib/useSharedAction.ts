@@ -1,0 +1,98 @@
+import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { api, TripMateError, writePost } from './api';
+import { useSession } from './session';
+
+type State<T> = { value?: T; pending?: boolean; error?: Error };
+type Entry<T> = { state: State<T>; listeners: Set<() => void> };
+
+// Keep only action results while a surface is mounted or its request is
+// pending. No post, media, author or access decision lives in this store.
+function createAction<T>() {
+  const entries = new Map<string, Entry<T>>();
+  return function useAction(path: string) {
+    const generation = useSession(s => s.generation);
+    const key = generation + ':' + path;
+    const subscribe = useCallback((notify: () => void) => {
+      const entry: Entry<T> = entries.get(key) ?? { state: {}, listeners: new Set() };
+      entries.set(key, entry);
+      entry.listeners.add(notify);
+      return () => {
+        entry.listeners.delete(notify);
+        if (!entry.listeners.size && !entry.state.pending) entries.delete(key);
+      };
+    }, [key]);
+    const state = useSyncExternalStore(subscribe, () => entries.get(key)?.state);
+    const run = useCallback(async (request: (generation: number) => Promise<T>, optimistic?: T) => {
+      const entry = entries.get(key);
+      if (!entry || entry.state.pending) return;
+      const previous = entry.state.value;
+      const publish = (next: State<T>) => {
+        entry.state = next;
+        entry.listeners.forEach(notify => notify());
+      };
+      publish({ value: optimistic ?? previous, pending: true });
+      try {
+        publish({ value: await request(generation) });
+      } catch (error) {
+        publish({ value: previous, error: error as Error });
+      } finally {
+        if (!entry.listeners.size && entries.get(key) === entry) entries.delete(key);
+      }
+    }, [key, generation]);
+    return { ...state, run };
+  };
+}
+
+type Reaction = { hearted: boolean; heartCount: number };
+export const useReaction = createAction<Reaction>();
+const useBookmark = createAction<boolean>();
+
+type SaveChange = { path: string; generation: number; destination?: string; status: 'pending' | 'removed' | 'saved' | 'uncertain' };
+const listeners = new Set<(change: SaveChange) => void>();
+export function observeSaveChanges(listener: (change: SaveChange) => void) {
+  listeners.add(listener);
+  return () => { listeners.delete(listener); };
+}
+
+export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string) {
+  const notify = (status: SaveChange['status']) => listeners.forEach(fn => fn({ path, generation, status, destination }));
+  notify('pending');
+  try {
+    const options = { generation, method: 'PUT' as const, body: { enabled, collectionId: destination } };
+    const postId = enabled && /^\/v1\/saved\/post\/([^/]+)$/.exec(path)?.[1];
+    if (postId) await writePost(postId, path, options);
+    else await api(path, options);
+  } catch (failure) {
+    // A lost acknowledgement must not replay a write or drop a paged
+    // library. Check only this item, and accept only the requested result.
+    if (listeners.size && failure instanceof TripMateError && failure.status >= 500) {
+      const current = await api<{ collectionId: string; available: boolean } | null>(path, { generation }).catch(() => undefined);
+      if ((!enabled && current === null) ||
+          (enabled && current?.available && (!destination || current.collectionId === destination))) {
+        destination = current?.collectionId;
+        notify(enabled ? 'saved' : 'removed');
+        return;
+      }
+    }
+    notify('uncertain');
+    throw failure;
+  }
+  notify(enabled ? 'saved' : 'removed');
+}
+
+export function useSavedAction(path: string, active: boolean) {
+  const { value, pending, error, run } = useBookmark(path);
+  // Both the marker and legacy item/null responses reflect the actor's own save.
+  const refresh = useCallback(() => run(async generation => Boolean(await api(path, { generation, bookmarkOnly: true }))), [path, run]);
+  useEffect(() => {
+    if (active && value === undefined && !pending && !error) void refresh();
+  }, [active, value, pending, error, refresh]);
+  function toggle() {
+    if (!active || value === undefined || pending || error) return;
+    void run(async generation => {
+      await writeBookmark(path, generation, !value);
+      return !value;
+    });
+  }
+  return { value, pending, error, refresh, toggle };
+}

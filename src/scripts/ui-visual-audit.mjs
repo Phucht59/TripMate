@@ -126,6 +126,20 @@ async function inspect(page, name, variant) {
           continue;
         }
         assert(images.some(img => img.complete && img.naturalWidth > 0), 'Photo failed in ' + identify(card));
+        // Collections use an adjacent thumbnail. Text over a photo still needs a scrim.
+        if (card.matches('.tm-saved-collection-card') && !card.querySelector('[data-photo-caption]')) {
+          const image = images[0].getBoundingClientRect();
+          const title = card.querySelector('strong');
+          assert(title?.textContent.trim(), 'Missing collection title');
+          const box = card.getBoundingClientRect();
+          for (const label of card.querySelectorAll('strong,small')) {
+            const rect = label.getBoundingClientRect();
+            assert(rect.left >= image.right && rect.right <= box.right + 1 &&
+              rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1,
+              'Misplaced collection caption in ' + identify(card));
+          }
+          continue;
+        }
         assert(card.querySelector('[data-photo-caption]'), 'Missing photo scrim in ' + identify(card));
         const media = images[0];
         const rect = media?.getBoundingClientRect();
@@ -260,7 +274,7 @@ try {
     await capture(page, variant, 'notifications');
     await open(page, '/community', '.tm-post');
     await nav.getByLabel('Tạo', { exact: true }).click();
-    await page.getByRole('link', { name: 'Tạo Living Guide', exact: true }).waitFor();
+    await page.getByRole('link', { name: 'Viết cẩm nang', exact: true }).waitFor();
     await capture(page, variant, 'create');
 
     for (const [name, path, selector] of [
@@ -305,8 +319,9 @@ try {
     }
     await open(page, trip + '/planner', '.tm-planner-columns');
     await page.getByRole('button', { name: 'Chia sẻ', exact: true }).click();
-    const publish = page.getByRole('button', { name: 'Xác nhận xuất bản', exact: true });
-    if (!await publish.isVisible()) await page.getByRole('button', { name: 'Xuất bản Living Guide', exact: true }).click();
+    const publish = page.getByRole('button', { name: 'Đăng cho thành viên', exact: true });
+    if (!await publish.isVisible()) await page.getByRole('button', { name: 'Xuất bản cẩm nang', exact: true }).click();
+    await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
     await publish.waitFor();
     if (!captureOnly) assert(await publish.evaluate(button => button.getBoundingClientRect().bottom <= innerHeight), 'Share Preview action is below the viewport');
     await capture(page, variant, 'share-preview');

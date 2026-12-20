@@ -1,24 +1,25 @@
+import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery, tripSummary } from '@tripmate/api-contract';
-import { assignableRole, invite, inviteInput, tripMember } from '@tripmate/api-contract/connection';
+import { assignableRole, invite, inviteInput, pendingInvite, tripMember } from '@tripmate/api-contract/connection';
 import { tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
-import { readPage } from './community.ts';
+import { enabledAuthor, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { blocked, resolveTripAccess } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { writePlan } from './trip-write.ts';
 
 function recordAccess(tx: Transaction, store: Firestore, tripId: string, actor: string, subject: string,
-  action: 'invited' | 'accepted' | 'transferred' | 'revoked' | 'role-changed', role: string | null) {
+  action: 'invited' | 'cancelled' | 'declined' | 'accepted' | 'transferred' | 'revoked' | 'role-changed', role: string | null) {
   tx.create(store.collection(`beta2Trips/${tripId}/audit`).doc(), { actor, subject, action, role, at: Date.now() });
 }
 
 const inviteParams = z.object({ inviteId: entityId });
 
-export async function recipientInvite(store: Firestore, tx: Transaction, inviteId: string, uid: string) {
+export async function recipientInvite(store: Firestore, tx: PageReader, inviteId: string, uid: string) {
   const row = (await tx.get(store.doc(`beta2Invites/${inviteId}`))).data();
   if (!row || row.recipient !== uid || !['pending', 'accepted'].includes(row.state)) throw new ApiError(404, 'unavailable');
   if (row.state === 'pending' && row.expiresAt <= Date.now()) throw new ApiError(410, 'invite-expired');
@@ -36,7 +37,61 @@ export async function recipientInvite(store: Firestore, tx: Transaction, inviteI
   return { row, trip };
 }
 
+function pendingFor(store: Firestore, tripId: string) {
+  return store.collection('beta2Invites').where('tripId','==',tripId).where('state','==','pending');
+}
+
 export function registerInvites({ app, db, member }: ApiScope) {
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/trips/{tripId}/pending-invites', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, query: pageQuery },
+    responses: responses(pageOf(pendingInvite), 'Current outgoing invitations for the trip owner'),
+  }), async c => {
+    const store = db();
+    const uid = c.get('actor').uid;
+    const { tripId } = c.req.valid('param');
+    const { cursor } = c.req.valid('query');
+    const result = await store.runTransaction(async tx => {
+      const reader = pageReader(tx);
+      const access = await resolveTripAccess(store, reader, uid, tripId);
+      if (access?.role !== 'OWNER' || access.trip.state !== 'OPEN') throw new ApiError(403, 'role-denied');
+      const page = await readPage(pendingFor(store, tripId), cursor, 20, tx);
+      const rows = await Promise.all(page.rows.map(async doc => {
+        const row = doc.data();
+        if (row.issuer !== uid || row.expiresAt <= Date.now() || (row.ownerEpoch ?? 0) !== (access.trip.ownerEpoch ?? 0)) return null;
+        const grant = (await reader.get(store.doc(`beta2Trips/${tripId}/grants/${row.recipient}`))).data();
+        if (grant?.state === 'ACTIVE' || (grant?.epoch ?? 0) !== (row.epoch ?? 0)) return null;
+        const recipient = await enabledAuthor(store, row.recipient, uid, reader);
+        return recipient && pendingInvite.parse({ ...row, id:doc.id, recipient });
+      }));
+      return {items:rows.filter(row => row !== null),nextCursor:page.nextCursor};
+    }, {readOnly:true});
+    return c.json(result,200);
+  });
+  for (const action of ['cancel','decline'] as const) {
+    const state = action === 'cancel' ? 'cancelled' : 'declined';
+    app.openapi(createRoute({
+      method: 'post', path: `/v1/invites/{inviteId}/${action}`, middleware: [member] as const, security: bearer,
+      request: { params: inviteParams },
+      responses: responses(acknowledgement, 'Close a pending invitation without changing membership'),
+    }), async c => {
+      const store = db();
+      const uid = c.get('actor').uid;
+      const { inviteId } = c.req.valid('param');
+      const ref = store.doc('beta2Invites/' + inviteId);
+      await store.runTransaction(async tx => {
+        const row = (await tx.get(ref)).data();
+        if (!row || uid !== (action === 'cancel' ? row.issuer : row.recipient)) throw new ApiError(404,'unavailable');
+        if (row.state === state) return;
+        if (row.state !== 'pending') throw new ApiError(409,'invite-changed');
+        await recipientInvite(store, tx, inviteId, row.recipient);
+        tx.update(ref,{state});
+        tx.delete(store.doc(`beta2Accounts/${row.recipient}/notifications/${inviteId}`));
+        recordAccess(tx,store,row.tripId,uid,row.recipient,state,row.role);
+      });
+      return c.json({ok:true as const},200);
+    });
+  }
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/members', middleware: [member] as const, security: bearer,
     request: { params: tripParams, query: pageQuery },
@@ -55,7 +110,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
     const items = await Promise.all(rows.map(async row => {
       if (await blocked(store, store, uid, row.uid)) return null;
       const account = (await store.doc(`beta2Accounts/${row.uid}`).get()).data();
-      return tripMember.parse({ ...row, name: account?.displayName ?? 'Thành viên' });
+      return tripMember.parse({ ...row, name: account?.displayName ?? 'Thành viên', handle: account?.handle });
     }));
     return c.json({ items: items.filter(item => item !== null), nextCursor: page.nextCursor }, 200);
   });
@@ -86,8 +141,21 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const grant = (await tx.get(store.doc(`beta2Trips/${tripId}/grants/${target.uid}`))).data();
       if (grant?.state === 'ACTIVE') throw new ApiError(409, 'already-member');
       const now = Date.now();
+      // Two devices must contend on the same document even when their
+      // operation IDs differ and the pending query initially has no rows.
+      const slot = store.doc(`beta2Trips/${tripId}/inviteSlots/${target.uid}`);
+      const current = (await tx.get(slot)).data();
+      const matches = current
+        ? [await tx.get(store.doc('beta2Invites/' + current.id))]
+        : (await tx.get(pendingFor(store, tripId).where('recipient', '==', target.uid))).docs;
+      if (matches.some(doc => {
+        const row = doc.data();
+        return row?.state === 'pending' && row.issuer === uid && row.expiresAt > now &&
+          (row.ownerEpoch ?? 0) === (actor.trip.ownerEpoch ?? 0) && (row.epoch ?? 0) === (grant?.epoch ?? 0);
+      })) throw new ApiError(409, 'invite-pending');
+      tx.set(slot, {id});
       recordAccess(tx, store, tripId, uid, target.uid, 'invited', input.role);
-      tx.create(ref, { recipient: target.uid, issuer: uid, tripId, epoch: grant?.epoch ?? 0, ownerEpoch: actor.trip.ownerEpoch ?? 0, state: 'pending', role: input.role, signature, expiresAt: now + 48 * 3600_000 });
+      tx.create(ref, { ...(input.note && {note:input.note}), recipient: target.uid, issuer: uid, tripId, epoch: grant?.epoch ?? 0, ownerEpoch: actor.trip.ownerEpoch ?? 0, state: 'pending', role: input.role, signature, expiresAt: now + 48 * 3600_000 });
       tx.set(store.doc(`beta2Accounts/${target.uid}/notifications/${id}`), {
         type: 'invite', targetId: id, read: false, createdAt: now,
       });
@@ -105,7 +173,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const { row, trip } = await recipientInvite(store, tx, id, uid);
       const issuer = (await tx.get(store.doc(`beta2Accounts/${row.issuer}`))).data();
-      return invite.parse({ ...row, id, tripTitle: trip.title, invitedBy: issuer?.displayName ?? 'Thành viên' });
+      return invite.parse({ ...row, id, tripTitle: trip.title, destination:trip.destination, startDate:trip.startDate, endDate:trip.endDate, invitedBy: issuer?.displayName ?? 'Thành viên' });
     }, { readOnly: true });
     return c.json(result, 200);
   });

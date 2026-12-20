@@ -73,7 +73,7 @@ const browser=await chromium.launch({channel:'msedge',headless:false});
 async function enroll(){
   const tag='qa'+key().slice(0,14);
   const email=mailbox.replace('@','+tm'+tier+tag+'@');
-  const password=randomBytes(24).toString('hex')+'Ta9!';
+  const password='T'+randomBytes(24).toString('hex')+'Ta9!';
   const page=await browser.newPage({baseURL:origin,locale:'vi-VN',viewport:{width:960,height:720}});
   page.on('response',r=>{ if(r.url().startsWith(api+'/v1/account')&&r.request().method()!=='OPTIONS')console.log('Account',r.status(),r.headers()['x-request-id']); });
   const button=name=>page.getByRole('button',{name,exact:true});

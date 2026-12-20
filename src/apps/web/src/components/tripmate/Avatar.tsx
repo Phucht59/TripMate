@@ -6,7 +6,11 @@ const demoImages: Record<string, string> = {
 
 export function Avatar({ handle, name = handle, className = '' }: { handle: string; name?: string; className?: string }) {
   const photo = import.meta.env.DEV ? demoImages[handle] : undefined;
-  return <span className={('tm-avatar ' + className).trim()} aria-hidden="true">
-    {photo ? <img src={photo} alt="" /> : name.trim().slice(0, 1).toLocaleUpperCase('vi')}
+  const words = (name.trim() || handle).split(/\s+/);
+  const initials = [words[0], ...(words.length > 1 ? [words.at(-1)!] : [])]
+    .map(word => Array.from(word)[0]).join('').toLocaleUpperCase('vi');
+  const tone = Array.from(handle).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
+  return <span data-tone={photo ? undefined : tone} className={('tm-avatar ' + className).trim()} aria-hidden="true">
+    {photo ? <img src={photo} alt="" /> : initials}
   </span>;
 }

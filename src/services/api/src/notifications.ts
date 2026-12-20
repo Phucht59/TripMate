@@ -1,12 +1,39 @@
 import { createRoute, z } from '@hono/zod-openapi';
-import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
-import { notification } from '@tripmate/api-contract/connection';
+import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
+import { FieldPath, type Query } from 'firebase-admin/firestore';
+import { notification, noticeVersion } from '@tripmate/api-contract/connection';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement } from './accounts.ts';
-import { readPage } from './community.ts';
+import { blocked, resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, responses, type ApiScope } from './http.ts';
 import { resolveChat } from './inbox.ts';
+import { pageReader } from './page-reader.ts';
 import { recipientInvite } from './invites.ts';
+
+// One thread or guide can overwrite its notification several times, even
+// within a single millisecond. Bind acknowledgement to the snapshot shown.
+function versionOf(time: FirebaseFirestore.Timestamp) {
+  return time.seconds + '_' + time.nanoseconds;
+}
+
+async function noticePage(query: Query, cursor?: string) {
+  // Continue an already-open list in its original document ID order until refresh.
+  if (cursor && !cursor.startsWith('nt1_')) return readPage(query, cursor);
+
+  // A message or guide can reuse its document ID. Retain the time seen by the
+  // reader so moving or deleting that document cannot move the page boundary.
+  let page = query.orderBy('createdAt', 'desc').orderBy(FieldPath.documentId(), 'desc').limit(pageSize);
+  if (cursor) {
+    const parts = /^nt1_(\d{1,16})_([A-Za-z0-9_-]+)$/.exec(cursor);
+    if (!parts || !Number.isSafeInteger(Number(parts[1]))) throw new ApiError(422, 'invalid-input');
+    page = page.startAfter(Number(parts[1]), parts[2]);
+  }
+  const { docs } = await page.get();
+  const last = docs.at(-1);
+  const nextCursor = last && docs.length === pageSize ? `nt1_${last.get('createdAt')}_${last.id}` : null;
+  return { rows: docs, nextCursor };
+}
 
 export function registerNotifications({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
@@ -18,22 +45,59 @@ export function registerNotifications({ app, db, member }: ApiScope) {
     const { cursor, mode } = c.req.valid('query');
     const store = db();
     const base = store.collection(`beta2Accounts/${uid}/notifications`);
-    const page = await readPage(mode === 'unread' ? base.where('read', '==', false) : base, cursor);
-    const items = await Promise.all(page.rows.map(doc => {
-      const row = doc.data();
-      const root = { id: doc.id, type: row.type, read: row.read, createdAt: row.createdAt };
-      return store.runTransaction(async tx => {
+    const page = await noticePage(mode === 'unread' ? base.where('read', '==', false) : base, cursor);
+    // Share permission reads within this page only. Each cursor gets a fresh snapshot.
+    const items = page.rows.length ? await store.runTransaction(transaction => {
+      const tx = pageReader(transaction);
+      return Promise.all(page.rows.map(async doc => {
+        const row = doc.data();
+        const root = { id: doc.id, version: versionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
         let href: string | null = null;
         let label = 'Nội dung này hiện không khả dụng.';
         try {
-          if (row.type === 'invite') {
-            const { trip } = await recipientInvite(store, tx, row.targetId, uid);
-            label = `Bạn được mời vào chuyến ${trip.title}`;
-            href = `/invites/${row.targetId}`;
+          if (row.type === 'schedule') {
+            const access=await resolveTripAccess(store,tx,uid,row.targetId);
+            if (access && tripPermissions.contribute(access.role) && !await blocked(store,tx,uid,row.actor)) {
+              const plan=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/plans/current'))).data();
+              if (plan && plan.revision===access.trip.revision) {
+                const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
+                if (stop) {
+                  href='/trips/'+row.targetId+'/planner?stop='+row.stopId;
+                  label='Lịch đã đổi · '+[stop.title,stop.date || (stop.dayIndex ? 'Ngày '+stop.dayIndex : ''),stop.time].filter(Boolean).join(' · ');
+                } else label='Hoạt động này không còn trong lịch trình.';
+              }
+            }
+          } else if (row.type === 'invite') {
+            const { row: invite, trip } = await recipientInvite(store, tx, row.targetId, uid);
+            if (invite.state === 'accepted') {
+              label = `Đã tham gia · ${trip.title}`;
+              href = `/trips/${invite.tripId}/planner`;
+            } else {
+              label = `Bạn được mời vào chuyến ${trip.title}`;
+              href = `/invites/${row.targetId}`;
+            }
           } else if (row.type === 'message') {
             await resolveChat(store, tx, row.targetId, uid);
             label = 'Bạn có tin nhắn mới.';
             href = `/inbox/${row.targetId}`;
+          } else if (row.type === 'comment') {
+            const post = (await tx.get(store.doc('beta2Posts/' + row.targetId))).data();
+            if (post?.uid === uid && await postVisible(store, tx, post, uid) && await postVisible(store, tx, post, row.actor)) {
+              const author = await enabledAuthor(store, row.actor, uid, tx);
+              if (author) {
+                href = '/posts/' + row.targetId;
+                label = (author.displayName || '@' + author.handle) + ' đã bình luận về bài viết của bạn.';
+              }
+            }
+          } else if (row.type === 'mention') {
+            const post = (await tx.get(store.doc('beta2Posts/' + row.targetId))).data();
+            if (post && await postVisible(store, tx, post, uid) && !await blocked(store, tx, uid, post.uid)) {
+              const [author, member] = await tx.getAll(store.doc('beta2Accounts/' + post.uid), store.doc('members/' + post.uid));
+              if (author.exists && member.data()?.enabled && member.data()?.status !== 'disabling') {
+                label = (author.data()?.displayName || 'Một người bạn') + ' đã nhắc đến bạn trong bài viết.';
+                href = '/posts/' + row.targetId;
+              }
+            }
           } else if (row.type === 'guide') {
             const guide = (await tx.get(store.doc(`beta2Guides/${row.targetId}`))).data();
             if (guide?.ownerUid === uid && guide.withdrawn !== true) {
@@ -45,18 +109,26 @@ export function registerNotifications({ app, db, member }: ApiScope) {
           if (!(error instanceof ApiError && (error.status === 404 || error.status === 410))) throw error;
         }
         return notification.parse({ ...root, label, href });
-      }, { readOnly: true });
-    }));
+      }));
+    }, { readOnly: true }) : [];
     return c.json({ items: items.sort((a, b) => b.createdAt - a.createdAt), nextCursor: page.nextCursor }, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/notifications/{id}/read', middleware: [member] as const, security: bearer,
-    request: { params: z.object({ id: entityId }) },
-    responses: responses(acknowledgement, 'Notification marked read'),
+    request: { params: z.object({ id: entityId }), query: z.object({ version: noticeVersion.optional() }) },
+    responses: responses(acknowledgement, 'Mark the displayed notification read. A stale version returns 409 if the replacement is unread.'),
   }), async c => {
-    const ref = db().doc(`beta2Accounts/${c.get('actor').uid}/notifications/${c.req.valid('param').id}`);
-    if (!(await ref.get()).exists) throw new ApiError(404, 'unavailable');
-    await ref.update({ read: true });
+    const store = db();
+    const ref = store.doc(`beta2Accounts/${c.get('actor').uid}/notifications/${c.req.valid('param').id}`);
+    const { version } = c.req.valid('query');
+    await store.runTransaction(async tx => {
+      const row = await tx.get(ref);
+      if (!row.exists || !row.updateTime) throw new ApiError(404, 'unavailable');
+      if (row.get('read') === true) return;
+      // Previous clients omit the version. Keep that request shape valid.
+      if (version && version !== versionOf(row.updateTime)) throw new ApiError(409, 'notice-changed');
+      tx.update(ref, { read: true });
+    });
     return c.json({ ok: true as const }, 200);
   });
 }

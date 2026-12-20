@@ -1,12 +1,22 @@
 import { readFile } from 'node:fs/promises';
 import { resolve4, resolveCname, resolveMx, resolveTxt } from 'node:dns/promises';
 import assert from 'node:assert/strict';
-const [tier,expected]=process.argv.slice(2);
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const [tier,expected,...options]=process.argv.slice(2);
 assert(['stg','prod'].includes(tier));
 const stg=tier==='stg';
 const web=stg?'https://tripmate-stg-518b6.web.app':'https://heytripmate.me';
 const api=stg?'https://tripmate-stg-api-518b6.vercel.app':'https://api.heytripmate.me';
-const contract=JSON.parse(await readFile('packages/api-contract/openapi.json','utf8'));
+const deployed=options.includes('--deployed-contract');
+const postShell=options.includes('--post-shell');
+if(options.length){
+  assert(options.every(flag=>['--deployed-contract','--post-shell'].includes(flag)));
+  assert.match(expected,/^[0-9a-f]{40}$/);
+}
+const contract=JSON.parse(deployed
+  ?execFileSync('git',['show',expected+':src/packages/api-contract/openapi.json'],{encoding:'utf8'})
+  :await readFile('packages/api-contract/openapi.json','utf8'));
 const release={};
 const checks=[];
 async function check(name,test){
@@ -48,7 +58,7 @@ const tests={
   },
   'Capabilities':async()=>{
     const caps=await (await probe(api,'/v1/capabilities')).json();
-    assert(caps.media && !caps.stories);
+    assert(caps.media === true && caps.stories === true && caps.publicBrowsing === true);
   },
   'Catalog':async()=>assert((await (await probe(api,'/v1/places')).json()).items.length>0),
   'Identity required':async()=>assert.equal((await (await probe(api,'/v1/account',401)).json()).code,'sign-in-required'),
@@ -64,6 +74,55 @@ if(!stg)Object.assign(tests,{
   'SPF':async()=>assert((await resolveTxt('send.heytripmate.me')).some(v=>v.join('').includes('v=spf1'))),
   'MX':async()=>assert((await resolveMx('send.heytripmate.me')).length),
 });
-for(const [name,test] of Object.entries(tests))await check(name,test);
-await check('Matched release',async()=>{assert(release.api && release.api===release.web);if(expected)assert.equal(release.api,expected);});
+if(postShell)tests['Asset lifetime and fresh shell']=async()=>{
+  for (const path of ['/','/community','/release.json']) {
+    const r=await probe(web,path);
+    assert.match(r.headers.get('cache-control')??'',/no-cache/);
+    if(path!=='/')continue;
+    const html=await r.text();
+    for (const ext of ['js','css']) {
+      const url=html.match(new RegExp('(/assets/index-[\\w-]+\\.'+ext+')'))?.[1];
+      assert(url);
+      const asset=await probe(web,url,200,web,'HEAD');
+      assert.match(asset.headers.get('cache-control')??'',/max-age=31536000,\s*immutable/);
+      assert.match(asset.headers.get('content-type')??'',ext==='js'?/javascript/:/text\/css/);
+    }
+  }
+};
+if(postShell)tests['Direct post preload and CSP']=async()=>{
+  const response=await probe(web,'/posts/route-check?from=share');
+  const policy=response.headers.get('content-security-policy');
+  assert(policy?.includes(api));
+  assert.equal(response.headers.get('x-content-type-options'),'nosniff');
+  const body=await response.text();
+  assert.match(body,/<link rel="modulepreload"[^>]+href="\/assets\/Community-[\w-]+\.js"/);
+  assert.match(body,/<link rel="stylesheet"[^>]+href="\/assets\/index-[\w-]+\.css"/);
+  const scripts=policy.split(';').map(s=>s.trim()).find(s=>s.startsWith('script-src '));
+  const inline=[...body.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+  if(!inline.length){
+    const path=body.match(/<script async src="(\/assets\/language-[a-f0-9]{16}\.js)"><\/script>/)?.[1];
+    assert(path);
+    const hint=await (await probe(web,path)).text();
+    assert.equal(path,'/assets/language-'+createHash('sha256').update(hint).digest('hex').slice(0,16)+'.js');
+  }
+  for(const [,code] of inline){
+    const hash=createHash('sha256').update(code.replace(/\r\n?/g,'\n')).digest('base64');
+    assert(scripts?.split(/\s+/).includes("'sha256-"+hash+"'"));
+  }
+};
+const checkRelease=()=>check('Matched release',async()=>{
+  assert(release.api && release.api===release.web);
+  if(expected)assert.equal(release.api,expected);
+});
+if(options.length){
+  for(const name of ['Hosting release','API readiness']){
+    await check(name,tests[name]);
+    delete tests[name];
+  }
+  await checkRelease();
+}
+if(!process.exitCode){
+  for(const [name,test] of Object.entries(tests))await check(name,test);
+}
+if(!options.length)await checkRelease();
 console.log(JSON.stringify({at:new Date().toISOString(),tier,release,checks,ok:!process.exitCode},null,2));

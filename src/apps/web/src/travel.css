@@ -86,7 +86,9 @@
 .tm-feed .tm-post-guide .tm-guide-kind {font-size:var(--tm-caption);color:var(--tm-accent-ink);display:flex;align-items:center;gap:.4rem;}
 .tm-post .tm-photo-story {overflow:hidden;border-radius:1rem;background:var(--tm-surface-base);}
 .tm-post .tm-photo-story img {border-radius:0;max-height:min(70dvh,42rem);width:100%;object-fit:contain;}
-.tm-post .tm-photo-story img:only-child {aspect-ratio:3/2;object-fit:cover;}
+.tm-post .tm-photo-story :is(img,.tm-photo-status):only-child {
+  aspect-ratio:3/2;object-fit:cover;width:100%;max-height:min(70dvh,42rem);
+}
 @media (width < 840px) {
   .tm-feed .tm-post .tm-post-guide:has(> img) {grid-template-columns:1fr;}
   .tm-feed .tm-post .tm-post-guide > img {min-height:0;height:clamp(8rem,36vw,14rem);}
@@ -132,6 +134,28 @@
 }
 
 /* A collection without an associated photo has a text cover. */
+.tm-saved-body .tm-saved-image-card, .tm-saved-body .tm-saved-tombstone {
+  min-inline-size:0;
+  inline-size:100%;
+  aspect-ratio:1;
+}
+.tm-saved-body .tm-saved-image-card > .tm-photo-status {
+  min-height:0;
+  padding-inline-end:1.6rem;
+  background:transparent;
+  justify-items:start;
+}
+.tm-saved-body .tm-saved-image-card:has(.tm-photo-status) {
+  gap:.35rem;
+  padding:.8rem;
+}
+.tm-saved-body .tm-saved-image-card > .tm-photo-status + [data-photo-caption] {
+  position:static;
+  min-height:0;
+  padding:0;
+  color:inherit;
+  background:none;
+}
 .tm-saved-body :is(.tm-saved-image-card,.tm-saved-collection-card):not(:has(img)) {
   display:flex;flex-direction:column;justify-content:space-between;gap:1rem;
   padding:1rem;background:var(--tm-surface-base);border:1px dashed var(--tm-hairline);

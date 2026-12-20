@@ -1,9 +1,10 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
-export function ActionMenu({ trigger, label, children, className }: {
-  trigger: ReactNode; label: string; children: ReactNode; className?: string;
+export function ActionMenu({ trigger, label, children, className, onOpen, onClose }: {
+  onOpen?: () => void; onClose?: (outside: Element | null) => void; trigger: ReactNode; label: string; children: ReactNode; className?: string;
 }) {
   const root = useRef<HTMLDetailsElement>(null);
+  const outside = useRef<Element | null>(null);
   const [open, setOpen] = useState(false);
   function close(restore = true) {
     const node = root.current;
@@ -15,10 +16,28 @@ export function ActionMenu({ trigger, label, children, className }: {
     const node = root.current;
     const panel = node?.querySelector<HTMLElement>('.tm-action-menu-panel');
     if (!node || !panel || !open) return;
+    // The comment and audience pickers are clipped by their dialog bodies.
+    // Use the actual body so the menu also stays below the close controls.
+    const body = node.matches('.tm-discussion-picker,.tm-audience-picker') ? node.closest('.tm-dialog-body') : null;
+    // A pointer-opened summary may not receive focus in WebKit. Keep Escape
+    // inside the picker, without taking focus back from someone already typing.
+    if (body && !node.contains(document.activeElement)) node.querySelector('summary')?.focus({preventScroll:true});
     const align = () => {
       const rect = node.getBoundingClientRect();
-      const above = rect.top - 14;
-      const below = innerHeight - rect.bottom - 14;
+      const bounds = body?.getBoundingClientRect();
+      const above = rect.top - (bounds?.top ?? 0) - 14;
+      const below = (bounds?.bottom ?? innerHeight) - rect.bottom - 14;
+      // In short landscape views there is room for more than one option
+      // beside the pin, but barely one above it.
+      if (bounds && Math.max(above, below) < 105 && rect.right + 10 + panel.offsetWidth <= bounds.right) {
+        panel.style.maxHeight = Math.max(0, bounds.height - 10) + 'px';
+        panel.style.top = bounds.top + 5 - rect.top + 'px';
+        panel.style.bottom = 'auto';
+        panel.style.left = 'calc(100% + 5px)';
+        panel.style.right = 'auto';
+        panel.style.transformOrigin = 'left bottom';
+        return;
+      }
       const flip = below < panel.scrollHeight && above > below;
       panel.style.maxHeight = Math.max(60, flip ? above : below) + 'px';
       panel.style.top = flip ? 'auto' : 'calc(100% + 5px)';
@@ -33,23 +52,44 @@ export function ActionMenu({ trigger, label, children, className }: {
       // WebKit can focus the surrounding main or dialog between pointerdown
       // and click on a menu button. Outside presses still dismiss on pointerdown.
       if (event.type === 'focusin' && event.target === node.closest('dialog, main')) return;
-      if (!node.contains(event.target as Node)) close(false);
+      // Preserve the first dismissal target until the deferred toggle.
+      // A following focus event can land on the dialog instead of the button.
+      if (node.open && !node.contains(event.target as Node)) {
+        outside.current = event.target instanceof Element ? event.target : null;
+        close(false);
+      }
     };
     align();
+    const observer = body ? new ResizeObserver(align) : null;
+    if (body) observer?.observe(body);
+    const viewport = body ? window.visualViewport : null;
+    viewport?.addEventListener('resize', align);
+    viewport?.addEventListener('scroll', align);
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('focusin', dismiss);
     window.addEventListener('resize', align);
     window.addEventListener('scroll', align, true);
     return () => {
+      observer?.disconnect();
+      viewport?.removeEventListener('resize', align);
+      viewport?.removeEventListener('scroll', align);
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('focusin', dismiss);
       window.removeEventListener('resize', align);
       window.removeEventListener('scroll', align, true);
     };
   }, [open]);
-  return <details ref={root} onToggle={event => setOpen(event.currentTarget.open)}
+  return <details ref={root} onToggle={event => {
+    const expanded = event.currentTarget.open;
+    setOpen(expanded);
+    if (expanded) onOpen?.();
+    else onClose?.(outside.current);
+    outside.current = null;
+  }}
     className={['tm-action-menu', className].filter(Boolean).join(' ')} onKeyDown={event => {
       const node = event.currentTarget;
+      // Let the IME handle navigation while composing a place name.
+      if (event.nativeEvent.isComposing) return;
       if (event.key === 'Escape' && node.open) {
         event.preventDefault();
         event.stopPropagation();
@@ -59,8 +99,10 @@ export function ActionMenu({ trigger, label, children, className }: {
       if (!node.open && !event.key.startsWith('Arrow')) return;
       event.preventDefault();
       node.open = true;
-      const actions = Array.from(node.querySelectorAll<HTMLElement>('.tm-action-menu-panel :is(button:enabled,a[href])'));
-      const index = actions.indexOf(document.activeElement as HTMLElement);
+      // Tab reaches the clear button. Arrow keys move from the search
+      // field directly to a result, including when clear has focus.
+      const actions = Array.from(node.querySelectorAll<HTMLElement>('.tm-action-menu-panel :is(input[type=search]:enabled,button:enabled:not(.tm-clear-address),a[href])'));
+      const index = document.activeElement?.matches('.tm-clear-address') ? 0 : actions.indexOf(document.activeElement as HTMLElement);
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? actions.length - 1 :
         event.key === 'ArrowDown' ? (index + 1) % actions.length : index <= 0 ? actions.length - 1 : index - 1;
       actions[next]?.focus();

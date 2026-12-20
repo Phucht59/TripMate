@@ -1,10 +1,10 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
-import { bearer, pageQuery } from '@tripmate/api-contract';
-import { account, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
-import { blocked, inDiscussion } from './trip-access.ts';
+import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
+import { account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
+import { blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { readPage } from './community.ts';
+import { readCommunityPage, readPage } from './community.ts';
 
 export const acknowledgement = z.object({ ok: z.literal(true) });
 const profileParams = z.object({ handle });
@@ -22,14 +22,40 @@ export function exportEntry(store: FirebaseFirestore.Firestore, uid: string, kin
   return store.doc(`beta2Accounts/${uid}/exportEntries/${writeKey(kind, record.path)}`);
 }
 
+// Do not let the optional first page consume the account request's
+// entire timeout. On failure or delay the feed route has its own retry.
+async function openingPage(store: FirebaseFirestore.Firestore, uid: string) {
+  const controller = new AbortController();
+  const deadline = new Promise<undefined>(resolve => {
+    controller.signal.addEventListener('abort', () => resolve(undefined), { once: true });
+  });
+  const timeout = setTimeout(() => controller.abort(), 800);
+  try {
+    return await Promise.race([deadline, readCommunityPage(store, uid, { mode: 'for-you' }, controller.signal)]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+  }
+}
+
 export function registerAccounts({ app, db, member, verified, activeIdentity, browse }: ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/account', middleware: [verified] as const, security: bearer,
-    responses: responses(account, 'Signed-in account and onboarding profile'),
+    request: { query: z.object({ feed: z.literal('for-you').optional() }) },
+    responses: responses(account.extend({ openingFeed: pageOf(post).optional() }), 'Signed-in account with optional first feed for active members'),
   }), async c => {
     const actor = c.get('actor');
-    const data = (await db().doc(`beta2Accounts/${actor.uid}`).get()).data();
-    return c.json({ email: actor.email ?? null, profile: data ? profile.parse(data) : null, ...(data?.automaticHandle === true && { canChooseHandle: true }) }, 200);
+    const snapshot = c.get('accountSnapshot') ?? await db().doc(`beta2Accounts/${actor.uid}`).get();
+    const data = snapshot.data();
+    const current = data ? profile.parse(data) : null;
+    // Enrollment accepts a verified identity without membership. Never use
+    // that exception to read even a single feed document.
+    const openingFeed = current && c.get('activeMember') && c.req.valid('query').feed === 'for-you'
+      ? await openingPage(db(), actor.uid) : undefined;
+    return c.json({ email: actor.email ?? null, profile: current, openingFeed,
+      ...(data?.automaticHandle === true && { canChooseHandle: true }) }, 200);
   });
 
   app.openapi(createRoute({
@@ -82,10 +108,16 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const store = db();
     const row = (await store.doc(`beta2Profiles/${c.req.valid('param').handle}`).get()).data();
     const uid = c.get('actor')?.uid;
-    if (!row || (row.groupId && !await inDiscussion(store, store, row.groupId, uid)) || (uid && await blocked(store, store, uid, row.uid))) throw new ApiError(404, 'unavailable');
-    const owner = (await store.doc(`members/${row.uid}`).get()).data();
-    if (owner?.enabled !== true || owner.status === 'disabling') throw new ApiError(404, 'unavailable');
-    const following = Boolean(uid && (await store.doc(`beta2Accounts/${uid}/following/${row.uid}`).get()).exists);
+    if (!row || (row.groupId && !await inDiscussion(store, store, row.groupId, uid))) throw new ApiError(404, 'unavailable');
+    // Keep the group check first. Resolve both block directions, the owner's
+    // membership and this reader's follow state in one fresh snapshot.
+    const [member, relation, ...blocks] = await store.getAll(store.doc(`members/${row.uid}`),
+      ...(uid && uid !== row.uid ? [
+        store.doc(`beta2Accounts/${uid}/following/${row.uid}`), ...blockRefs(store, uid, row.uid),
+      ] : []));
+    const owner = member.data();
+    if (blocks.some(block => block.exists) || owner?.enabled !== true || owner.status === 'disabling') throw new ApiError(404, 'unavailable');
+    const following = relation?.exists ?? false;
     return c.json(profileView.parse({ ...row, following }), 200);
   });
 
@@ -104,11 +136,30 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if (action === 'follow' && await blocked(store, tx, uid, target.uid)) throw new ApiError(404, 'unavailable');
         const relation = store.doc(`beta2Accounts/${uid}/${action === 'follow' ? 'following' : 'blocks'}/${target.uid}`);
         if (!enabled) tx.delete(relation);
-        else tx.set(relation, { since: Date.now() });
+        else tx.set(relation, { since: Date.now(), ...(action === 'block' && { handle: c.req.valid('param').handle }) });
       });
       return c.json({ ok: true as const }, 200);
     });
   }
+
+  // Use the actor's block record, even when the old handle has changed
+  // owners. Never look up or reveal the blocked person's current profile.
+  app.openapi(createRoute({
+    method: 'post', path: '/v1/account/unblock', middleware: [member] as const, security: bearer,
+    request: { body: jsonBody(z.object({ id: entityId, since: z.number().int() }).strict()) },
+    responses: responses(acknowledgement, 'Remove one block from the current account'),
+  }), async c => {
+    const { id, since } = c.req.valid('json');
+    const store = db();
+    const ref = store.doc(`beta2Accounts/${c.get('actor').uid}/blocks/${id}`);
+    await store.runTransaction(async tx => {
+      const entry = await tx.get(ref);
+      if (!entry.exists) return;
+      if (entry.get('since') !== since) throw new ApiError(409, 'block-changed');
+      tx.delete(ref);
+    });
+    return c.json({ ok: true as const }, 200);
+  });
 
   app.openapi(createRoute({
     method: 'post', path: '/v1/account/reports', middleware: [member] as const, security: bearer,
@@ -160,7 +211,15 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
           id: row.id, originalAmount: record.originalAmount, currency: record.currency,
           category: record.category, note: record.note, visibility: record.visibility, createdAt: record.createdAt,
         }] : [];
-        return record.uid === uid ? [{ text: record.text ?? record.body, createdAt: record.createdAt, id: row.id }] : [];
+        if (record.uid !== uid) return [];
+        // Export only the author's own labels. Never resolve a shared resource
+        // or include the conversation, recipients or other members' data.
+        return [{
+          text: record.text ?? record.body, createdAt: record.createdAt, id: row.id,
+          ...(group === 'comments' && record.placeIds?.length && {placeIds:record.placeIds}),
+          ...(group === 'comments' && record.placeNames?.length && {placeNames:record.placeNames}),
+          ...(group === 'messages' && record.placeName && {placeName:record.placeName}),
+        }];
       });
       return c.json({ items, nextCursor: page.nextCursor }, 200);
     }

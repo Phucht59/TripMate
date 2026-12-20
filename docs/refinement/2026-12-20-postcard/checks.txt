@@ -1,0 +1,111 @@
+TripMate · selected local output, 2026-12-20
+Exit 0: lint, typecheck, build, web tests, check-voyage --all, members, phone checks, ten accounts, cloud checks.
+
+[webtests]
+Test Files  24 passed (24)
+Tests  93 passed (93)
+
+[voyage]
+PASS chromium light
+PASS chromium dark
+PASS webkit light
+PASS webkit dark
+PASS firefox light
+PASS firefox dark
+
+[member]
+chromium dark { width: 1536, form: 480, overflow: 0 }
+
+[pixel-final]
+captures: trips, create, members, recipient, recipient-320, recipient-390, recipient-768, recipient-1440, today, discover, map, place, saved, collections-320, collections-390, collections-768, collections-1440, select, collection, guide, fromGuide, makeGuide, community, post, profile, person, planner, newstop, expenses, entry, memories, inbox, chat, settings, privacy, notifications, publish, fromSaved, recipient-390, letter-390, manual-390, selection-390, new-invite-320, partial-320
+WebKit Listen interruptions on hard navigation: 0
+trips [["tm-trip-hub-card",289]]
+members [["tm-host-invitations",154]]
+recipient [["tm-host-invitations",154],["tm-form",419]]
+today [["tm-on-route",249]]
+saved [["tm-place-grid",152]]
+collection [["tm-place-grid",145]]
+memories [["tm-card",210],["tm-card",211],["tm-card",211]]
+notifications [["tm-notice-row",173]]
+PASS trip-specific invitation, invalid origin, member, profile URL, role
+PASS keyboard focus, preview without writes, explicit stop, undo
+PASS private scope, transfer focus, journal select/remove
+PASS one-day creation, invite after creation, filter contacts
+PASS shared total despite a partial first page
++  Script exited successfully (code 0)
+
+[iphone]
+captures: trips, create, members, recipient, recipient-320, recipient-390, recipient-768, recipient-1440, today, discover, map, place, saved, collections-320, collections-390, collections-768, collections-1440, select, collection, guide, fromGuide, makeGuide, community, post, profile, person, planner, newstop, expenses, entry, memories, inbox, chat, settings, privacy, notifications, publish, fromSaved, recipient-390, letter-390, manual-390, selection-390, new-invite-320, partial-320
+WebKit Listen interruptions on hard navigation: 35
+trips [["tm-trip-hub-card",287]]
+members [["tm-host-invitations",154]]
+recipient [["tm-host-invitations",154],["tm-form",422]]
+today [["tm-on-route",248]]
+saved [["tm-place-grid",152]]
+collection [["tm-place-grid",145]]
+memories [["tm-card",210],["tm-card",211],["tm-card",211]]
+notifications [["tm-notice-row",172]]
+PASS trip-specific invitation, invalid origin, member, profile URL, role
+PASS keyboard focus, preview without writes, explicit stop, undo
+PASS private scope, transfer focus, journal select/remove
+PASS one-day creation, invite after creation, filter contacts
+PASS shared total despite a partial first page
++  Script exited successfully (code 0)
+
+[ten]
+PASS map retry, save, planner and Back
+PASS reconnect, budget focus and footprint map
+PASS viewer, invite and editor
+PASS proposal, vote and approval
+PASS budget zero, currency reset, payer, recipient, conflicting settlement [ 200, 409 ]
+PASS map/permissions 5
+PASS map/permissions 6
+PASS map/permissions 7
+PASS map/permissions 8
+PASS map/permissions 9
+PASS map/permissions 10
++  Script exited successfully (code 0)
+
+[initial-integrity]
+OK release.json 8bfd03c7bd37
+OK index.html f88c6c8c3db2
+OK community.html b446647a9a08
+OK assets/Community-De9abEWk.js 773c3f310cea
+OK assets/Controls-BXSavpVs.js 77b80683bc13
+OK assets/index-CKyxANZj.js fe34820b411b
+OK assets/index-DvW642xa.css fccaf2b5f88b
+OK assets/Planner-CEcP_VIl.js edcad1d05f15
+OK assets/PostCard-B0vFkGPR.js 5eb31ae4d848
+OK assets/TripInvitations-CNOoxrGC.js 5c303b6f2356
+
+[initial-edge]
+Guest click to first result or empty state (ms) 3019
+msedge login first, guest community, protected trips, retired onboarding, catalog, CSP, layout []
+
+[final-integrity]
+OK release.json 6cdf3de1bde2
+OK index.html 56a3fb43c041
+OK community.html 9bf650e61dcf
+OK assets/Community-QxHopaM_.js a7aae5eafe80
+OK assets/Controls-DDSjWRcn.js 4afc38895a0b
+OK assets/index-CkEHm9q_.css 80660d82f37b
+OK assets/index-Ct9wooGV.js d3de85eb560f
+OK assets/Planner-xYiCQd4E.js 802f91e5f0d9
+OK assets/PostCard-DqhJIRVx.js 26db4ed29549
+OK assets/TripInvitations-DKTiX4vS.js cabb1bc0c437
+
+[final-edge]
+Guest click to first result or empty state (ms) 898
+msedge login first, guest community, protected trips, retired onboarding, catalog, CSP, layout []
+
+[guest-final]
+Pixel 7 login [ 412, 839, 412 ]
+Pixel 7 community [ 412, 839, 412 ]
+Pixel 7 discover [ 412, 839, 412 ]
+Pixel 7 place [ 412, 839, 412 ]
+guest gate Pixel 7 []
+iPhone 13 login [ 390, 664, 390 ]
+iPhone 13 community [ 390, 664, 390 ]
+iPhone 13 discover [ 390, 664, 390 ]
+iPhone 13 place [ 390, 664, 390 ]
+guest gate iPhone 13 []

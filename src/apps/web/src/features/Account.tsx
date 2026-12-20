@@ -1,7 +1,9 @@
+import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
+import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'firebase/auth';
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup, browserPopupRedirectResolver } from 'firebase/auth';
 import { Link, Navigate, useLocation } from 'react-router-dom';
-import { ShieldCheck } from 'lucide-react';
+import { MapPin, ChevronRight, ShieldCheck, Eye, EyeOff, Check } from 'lucide-react';
 import { Brand } from '@/components/tripmate/Brand';
 import { Message } from '@/components/tripmate/Controls';
 import { api, TripMateError, useMutation } from '@/lib/api';
@@ -21,15 +23,17 @@ export function signOutAccount() {
 }
 
 function AuthFrame({ title, children, verification }: { title: string; children: React.ReactNode; verification?: boolean }) {
+  const t = useTranslate();
   return <main className="tm-auth">
     <div className="tm-auth-image">
-      <Link to="/community" aria-label="Về Cộng đồng"><Brand /></Link>
-      <div className="tm-auth-caption">Khám phá thế giới qua trải nghiệm của mọi người.<small>Theo hành trình của riêng bạn.</small></div>
+      <Link to="/community" aria-label={t("Về Cộng đồng")}><Brand /></Link>
+      <div className="tm-auth-caption">{t("Tối nay, phố cổ lên đèn.")}<small>{t("Lưu nơi bạn muốn ghé, rủ bạn đồng hành và cùng lên lịch.")}</small></div>
+      <Link className="tm-photo-origin" to="/places/hoi-an"><MapPin size={16}/> {t("Phố cổ Hội An")} <ChevronRight size={16}/></Link>
     </div>
     <section className={`tm-auth-form${verification ? ' tm-auth-verification' : ''}`}>
       <Link to="/community" className="tm-auth-mobile-brand"><Brand /></Link>
       {verification && <span className="tm-otp-emblem" aria-hidden="true"><ShieldCheck size={30} /></span>}
-      <h1>{title}</h1>
+      <div className="tm-auth-title"><h1>{title}</h1><LanguagePicker /></div>
       {children}
     </section>
   </main>;
@@ -38,15 +42,44 @@ function AuthFrame({ title, children, verification }: { title: string; children:
 function authFailure(error: unknown) {
   if (error instanceof TripMateError) return error;
   const code = error && typeof error === 'object' && 'code' in error ? error.code : '';
+  if (code === 'auth/email-already-in-use') return new Error('Email này đã được sử dụng. Bạn có thể đăng nhập hoặc đặt lại mật khẩu.');
+  if (code === 'auth/password-does-not-meet-requirements' || code === 'auth/weak-password') return new Error('Dùng ít nhất 8 ký tự và bắt đầu bằng chữ hoa A–Z.');
   if (code === 'auth/invalid-credential') return new Error('Email hoặc mật khẩu chưa đúng.');
   return new Error('Chưa thể đăng nhập. Vui lòng kiểm tra và thử lại.');
 }
 
+function Password({ fresh, label = 'Mật khẩu' }: { fresh: boolean; label?: string }) {
+  const t = useTranslate();
+  const [show, setShow] = useState(false);
+  return <div className="tm-password">
+    <label>{t(label)}<input name="password" type={show ? 'text' : 'password'} autoComplete={fresh ? 'new-password' : 'current-password'} required
+      minLength={fresh ? 8 : undefined} maxLength={128} pattern={fresh ? '[A-Z].{7,}' : undefined}
+      title={fresh ? t("Từ 8 ký tự, bắt đầu bằng chữ hoa A–Z") : undefined} /></label>
+    <button type="button" className="tm-icon-button" aria-label={show ? t("Ẩn các ký tự") : t("Hiện các ký tự")} onClick={() => setShow(!show)}>
+      {show ? <EyeOff size={19}/> : <Eye size={19}/>}
+    </button>
+    {fresh && <small className="tm-muted">{t("Từ 8 ký tự, bắt đầu bằng chữ hoa A–Z.")}</small>}
+  </div>;
+}
+
 export function AuthPage() {
+  const t = useTranslate();
   const user = useSession(state => state.user);
   const verified = useSession(state => state.verified);
   const { state } = useLocation();
   const [creating, setCreating] = useState(false);
+  const google = useMutation(async () => {
+    if (!firebaseAuth) throw new Error('Chưa kết nối dịch vụ đăng nhập.');
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      await signInWithPopup(firebaseAuth, provider, browserPopupRedirectResolver);
+    } catch (e) {
+      const code = e && typeof e === 'object' && 'code' in e ? e.code : null;
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return;
+      throw new Error(code === 'auth/popup-blocked' ? 'Cho phép mở cửa sổ Google trên trang này để tiếp tục.' : 'Chưa thể kết nối Google. Vui lòng thử lại hoặc dùng email.');
+    }
+  });
   const action = useMutation(async (form: FormData) => {
     if (!firebaseAuth) throw new Error('Chưa cấu hình Firebase Auth cho bản cài đặt này.');
     const email = String(form.get('email')).trim();
@@ -58,26 +91,34 @@ export function AuthPage() {
   });
   if (user) return <Navigate to={verified ? returnPath(state) : '/auth/otp'} state={state} replace />;
 
-  return <AuthFrame title={creating ? 'Tạo tài khoản' : 'Đăng nhập'}>
-    <form className="tm-form" onSubmit={event => { event.preventDefault(); void action.run(new FormData(event.currentTarget)); }}>
+  return <AuthFrame title={creating ? t("Tạo tài khoản") : t("Đăng nhập")}>
+    <button type="button" className="tm-button tm-google" disabled={google.pending || action.pending} onClick={() => void google.run(undefined)}>
+      <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true">
+        <path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.5-.2-2.2H12v4.2h6a5.2 5.2 0 0 1-2.2 3.4v2.8h3.6c2.1-2 3.2-4.8 3.2-8.2Z"/>
+        <path fill="#34A853" d="M12 23c3 0 5.5-1 7.4-2.6l-3.6-2.8a6.6 6.6 0 0 1-10-3.5H2.1V17A11 11 0 0 0 12 23Z"/>
+        <path fill="#FBBC05" d="M5.8 14.1a6.7 6.7 0 0 1 0-4.2V7H2.1a11 11 0 0 0 0 10Z"/>
+        <path fill="#EA4335" d="M12 5.4c1.7 0 3.2.6 4.3 1.7l3.2-3.2A11 11 0 0 0 2.1 7l3.7 2.9A6.6 6.6 0 0 1 12 5.4Z"/>
+      </svg>{google.pending ? t("Đang kết nối…") : t("Tiếp tục với Google")}
+    </button>
+    <div className="tm-or">{t("hoặc dùng email")}</div>
+    <form key={String(creating)} className="tm-form" onSubmit={event => { event.preventDefault(); void action.run(new FormData(event.currentTarget)); }}>
       <label>Email<input name="email" type="email" autoComplete="email" required /></label>
-      <label>Mật khẩu<input name="password" type="password" autoComplete={creating ? 'new-password' : 'current-password'} required
-        minLength={creating ? 12 : undefined} maxLength={128} /></label>
-      {creating && <p className="tm-muted">Dùng ít nhất 12 ký tự.</p>}
-      <Message error={action.error} />
-      <button className="tm-button tm-primary" disabled={action.pending}>{creating ? 'Tạo tài khoản' : 'Đăng nhập'}</button>
+      <Password fresh={creating} />
+      <Message error={action.error ?? google.error} />
+      <button className="tm-button tm-primary" disabled={action.pending || google.pending}>{creating ? t("Tạo tài khoản") : t("Đăng nhập")}</button>
     </form>
     <div className="tm-actions">
-      <button className="tm-text-button" type="button" onClick={() => setCreating(!creating)}>{creating ? 'Đã có tài khoản' : 'Tạo tài khoản'}</button>
-      <Link to="/auth/reset">Quên mật khẩu</Link>
+      <button className="tm-text-button" type="button" onClick={() => setCreating(!creating)}>{creating ? t("Đã có tài khoản") : t("Tạo tài khoản")}</button>
+      {!creating && <Link to="/auth/reset">{t("Quên mật khẩu")}</Link>}
     </div>
-    <Link className="tm-button tm-guest-entry" to="/community" replace>Xem Cộng đồng không cần đăng nhập</Link>
+    <Link className="tm-button tm-guest-entry" to="/community" replace>{t("Xem Cộng đồng không cần đăng nhập")}</Link>
   </AuthFrame>;
 }
 
 function OTPDigits({ code, setCode, pending = false, invalid = false }: {
   code: string; setCode: (value: string) => void; pending?: boolean; invalid?: boolean;
 }) {
+  const t = useTranslate();
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   const apply = (index: number, raw: string) => {
     const cleaned = raw.replace(/\D/g, '');
@@ -92,8 +133,8 @@ function OTPDigits({ code, setCode, pending = false, invalid = false }: {
     if (digits.length) refs.current[Math.min(index + digits.length, 5)]?.focus();
   };
   return <fieldset className="tm-otp" disabled={pending}>
-    <legend>Mã xác minh</legend>
-    <div>{Array.from({ length: 6 }, (_, index) => <input key={index} aria-label={`Chữ số ${index + 1}`}
+    <legend>{t("Mã xác minh")}</legend>
+    <div>{Array.from({ length: 6 }, (_, index) => <input key={index} aria-label={`${t("Chữ số")} ${index + 1}`}
       ref={element => { refs.current[index] = element; }}
       data-filled={Boolean(code[index])} inputMode="numeric" value={code[index] ?? ''} autoComplete={index === 0 ? 'one-time-code' : 'off'} aria-invalid={invalid || undefined}
       onFocus={event => event.currentTarget.select()} onChange={event => apply(index, event.currentTarget.value)}
@@ -119,6 +160,7 @@ function useCooldown() {
 }
 
 export function OTPPage() {
+  const t = useTranslate();
   const user = useSession(state => state.user);
   const verified = useSession(state => state.verified);
   const ready = useSession(state => state.ready);
@@ -136,7 +178,7 @@ export function OTPPage() {
   };
   const send = useMutation(async () => {
     try {
-      const result = await api<OtpResponse>('/v1/auth/otp/request-verification', { method: 'POST', body: { locale: 'vi' }, auth: 'always' });
+      const result = await api<OtpResponse>('/v1/auth/otp/request-verification', { method: 'POST', body: { locale: useLanguage.getState().language }, auth: 'always' });
       if (result.emailVerified) await syncVerified();
       else { setSent(true); cooldown.start(result.cooldownSeconds ?? 60); }
       return result;
@@ -146,29 +188,30 @@ export function OTPPage() {
     }
   });
   const confirm = useMutation(async () => {
-    await api<OtpResponse>('/v1/auth/otp/verify-email', { method: 'POST', body: { locale: 'vi', code }, auth: 'always' });
+    await api<OtpResponse>('/v1/auth/otp/verify-email', { method: 'POST', body: { locale: useLanguage.getState().language, code }, auth: 'always' });
     await syncVerified();
   });
-  if (!ready) return <AuthFrame title="Xác minh email"><Message loading /></AuthFrame>;
+  if (!ready) return <AuthFrame title={t("Xác minh email")}><Message loading /></AuthFrame>;
   if (!user) return <Navigate to="/auth" state={state} replace />;
   if (verified) return <Navigate to={returnPath(state)} state={state} replace />;
 
-  return <AuthFrame title="Xác minh email" verification>
-    <p className="tm-muted">Nhập mã 6 số được gửi từ <strong>auth@heytripmate.me</strong> đến {user.email}. Mã có hiệu lực trong 10 phút.</p>
+  return <AuthFrame title={t("Xác minh email")} verification>
+    <p className="tm-muted">{t("Nhập mã 6 số được gửi từ")} <strong>auth@heytripmate.me</strong> {t("đến")} {user.email}{t(". Mã có hiệu lực trong 10 phút.")}</p>
     <form className="tm-form" onSubmit={event => { event.preventDefault(); void confirm.run(undefined); }}>
       <OTPDigits code={code} setCode={setCode} pending={confirm.pending} invalid={Boolean(confirm.error)} />
       <Message error={confirm.error ?? send.error} />
-      <button className="tm-button tm-primary" disabled={code.length !== 6 || confirm.pending}>Xác minh</button>
+      <button className="tm-button tm-primary" disabled={code.length !== 6 || confirm.pending}>{t("Xác minh")}</button>
       <button className="tm-button" type="button" disabled={send.pending || cooldown.seconds > 0} onClick={() => void send.run(undefined)}>
-        {cooldown.seconds ? `Gửi lại sau ${cooldown.seconds}s` : sent ? 'Gửi lại mã' : 'Gửi mã xác minh'}
+        {cooldown.seconds ? `${t("Gửi lại sau")} ${cooldown.seconds}s` : sent ? t("Gửi lại mã") : t("Gửi mã xác minh")}
       </button>
     </form>
-    <button className="tm-text-button" type="button" onClick={() => void signOutAccount()}>Đổi tài khoản</button>
-    <Link className="tm-button tm-guest-entry" to="/community" replace>Xem Cộng đồng không cần đăng nhập</Link>
+    <button className="tm-text-button" type="button" onClick={() => void signOutAccount()}>{t("Đổi tài khoản")}</button>
+    <Link className="tm-button tm-guest-entry" to="/community" replace>{t("Xem Cộng đồng không cần đăng nhập")}</Link>
   </AuthFrame>;
 }
 
 export function ResetPage() {
+  const t = useTranslate();
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [sent, setSent] = useState(false);
@@ -176,7 +219,7 @@ export function ResetPage() {
   const cooldown = useCooldown();
   const send = useMutation(async () => {
     try {
-      const response = await api<OtpResponse>('/v1/auth/otp/request-password-reset', { method: 'POST', body: { email, locale: 'vi' }, auth: 'never' });
+      const response = await api<OtpResponse>('/v1/auth/otp/request-password-reset', { method: 'POST', body: { email, locale: useLanguage.getState().language }, auth: 'never' });
       setSent(true);
       cooldown.start(response.cooldownSeconds ?? 60);
     } catch (error) {
@@ -186,7 +229,7 @@ export function ResetPage() {
   });
   const confirm = useMutation(async (form: FormData) => {
     await api<OtpResponse>('/v1/auth/otp/confirm-password-reset', {
-      method: 'POST', body: { email, code, locale: 'vi', newPassword: form.get('password') }, auth: 'never',
+      method: 'POST', body: { email, code, locale: useLanguage.getState().language, newPassword: form.get('password') }, auth: 'never',
     });
     await signOutAccount();
     setDone(true);
@@ -196,22 +239,26 @@ export function ResetPage() {
     if (sent) void confirm.run(new FormData(event.currentTarget));
     else void send.run(undefined);
   }
-  return <AuthFrame title="Đặt lại mật khẩu">
-    {done ? <p role="status">Mật khẩu đã được cập nhật.</p> : <form className="tm-form" onSubmit={submit}>
+  if (done) return <AuthFrame title={t("Đã đổi mật khẩu")}>
+    <div className="tm-reset-done" role="status"><Check size={24}/><p>{t("Bạn có thể đăng nhập bằng mật khẩu mới.")}</p></div>
+    <Link className="tm-button tm-primary" to="/auth" replace>{t("Đăng nhập")}</Link>
+  </AuthFrame>;
+  return <AuthFrame title={sent ? t("Tạo mật khẩu mới") : t("Quên mật khẩu?")}>
+    <form className="tm-form" onSubmit={submit}>
       <label>Email<input type="email" value={email} onChange={event => { setEmail(event.target.value); setSent(false); setCode(''); }} required /></label>
       {sent && <>
-        <p className="tm-muted">Nếu địa chỉ có tài khoản TripMate, mã sẽ được gửi đến email này.</p>
+        <p className="tm-muted">{t("Nếu địa chỉ có tài khoản TripMate, mã sẽ được gửi đến email này.")}</p>
         <OTPDigits code={code} setCode={setCode} />
-        <label>Mật khẩu mới<input type="password" name="password" autoComplete="new-password" minLength={12} maxLength={128} required /></label>
+        <Password label={t("Mật khẩu mới")} fresh />
         <button className="tm-button" type="button" disabled={cooldown.seconds > 0 || send.pending} onClick={() => void send.run(undefined)}>
-          {cooldown.seconds ? `Gửi lại sau ${cooldown.seconds}s` : 'Gửi lại mã'}
+          {cooldown.seconds ? `${t("Gửi lại sau")} ${cooldown.seconds}s` : t("Gửi lại mã")}
         </button>
       </>}
       <Message error={confirm.error ?? send.error} />
       <button className="tm-button tm-primary" disabled={confirm.pending || send.pending || (sent ? code.length !== 6 : cooldown.seconds > 0)}>
-        {sent ? 'Cập nhật mật khẩu' : 'Gửi mã'}
+        {sent ? t("Cập nhật mật khẩu") : t("Gửi mã")}
       </button>
-    </form>}
-    <Link to="/auth">Quay lại đăng nhập</Link>
+    </form>
+    <Link to="/auth">{t("Quay lại đăng nhập")}</Link>
   </AuthFrame>;
 }

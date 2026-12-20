@@ -1,16 +1,26 @@
-import { useState, type ReactNode } from 'react';
+import { useFollow } from './useFollow';
+import { placeLabel } from '@/lib/placeLabels';
+import { observeApproach, useNearTile } from '@/lib/useNearTile';
+import { useTranslate } from '@/lib/language';
+import { createPortal, flushSync } from 'react-dom';
+import { AddPlaceToTrip, type StopSource } from './AddPlaceToTrip';
+import { Interaction, TaggedText } from './PostInteraction';
+import { CalendarPlus, MapPin, Search } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Ellipsis, Globe2, LockKeyhole, MessageCircle, Route as RouteIcon, Share2, Trash2, Users } from 'lucide-react';
+import { Ellipsis, Globe2, LockKeyhole, MessageCircle, Route as RouteIcon, Share2, Trash2, UserCheck, Users } from 'lucide-react';
 import type { z } from 'zod';
-import type { account as accountSchema, post, profileView } from '@tripmate/api-contract/social';
+import type { post, profileView } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { ConfirmRemoval, Empty, Message } from '@/components/tripmate/Controls';
-import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
+import { PrivatePhoto, returningPhotoSize } from '@/components/tripmate/PrivatePhoto';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, useMutation, useResource } from '@/lib/api';
+import { retryPhoto } from '@/lib/postReading';
+import { postLink } from '@/lib/postOpen';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import { GuideCopyDialog } from '@/components/tripmate/GuideCopyDialog';
@@ -18,111 +28,234 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 export type Post = z.infer<typeof post>;
 
-const dateTime = new Intl.DateTimeFormat('vi', { dateStyle: 'medium', timeStyle: 'short' });
+// Older photo posts store a final, separate license paragraph in the caption.
+export function photoCaption(item: Post) {
+  const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
+  return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
+}
+
+export function describePhoto(author: string, index: number, total: number, t: (label: string) => string,
+  description?: string, location?: string) {
+  return [description, location, t('Ảnh {n} trên {total}').replace('{n}', String(index+1)).replace('{total}', String(total)), t('của') + ' ' + author].filter(Boolean).join(' · ');
+}
+
+export function photoLabel(item: Post, index: number, t: (label: string) => string) {
+  return describePhoto(item.author.displayName, index, item.mediaIds.length, t, item.photoDescriptions?.[index], item.location);
+}
+
+const dateTime = (locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 export const audiences = { public: 'Công khai', followers: 'Người theo dõi', private: 'Chỉ mình tôi' };
 export const audienceIcons = { public: Globe2, followers: Users, private: LockKeyhole };
 
-export function elapsed(createdAt: number) {
+export function elapsed(createdAt: number, locale = document.documentElement.lang) {
   const minutes = Math.max(0, Math.floor((Date.now() - createdAt) / 60_000));
+  if (locale === 'en') {
+    if (!minutes) return 'Just now';
+    if (minutes < 60) return minutes + ' min ago';
+    if (minutes < 1440) return Math.floor(minutes / 60) + ' hr ago';
+  }
   if (minutes < 1) return 'Vừa xong';
   if (minutes < 60) return minutes + ' phút trước';
   if (minutes < 1440) return Math.floor(minutes / 60) + ' giờ trước';
-  return dateTime.format(createdAt);
+  return dateTime(locale).format(createdAt);
 }
 
-export function PlaceChip({ place, postId }: { place: CatalogPlace; postId?: string }) {
-  return <Link to={`/places/${place.id}`} state={postId ? { fromPostId: postId } : undefined} className="tm-chip">
+export function PlaceChip({ place, postId }: { place: Pick<CatalogPlace, 'id' | 'name'>; postId?: string }) {
+  const location = useLocation();
+  return <Link to={`/places/${place.id}`} state={postId ? { fromPostId: postId, viaDetail: location.pathname === '/posts/' + postId } : undefined} className="tm-chip">
     <BrandIcon name="pin" />{place.name}
   </Link>;
 }
 
-export function PlaceTags({ ids, places, postId }: { ids: string[]; places: CatalogPlace[]; postId?: string }) {
+export function PlaceTags({ ids, places, postId, action }: {
+  ids: string[]; places: CatalogPlace[]; postId?: string;
+  action?: (place: CatalogPlace, label: string) => ReactNode;
+}) {
+  const t = useTranslate();
   const byId = new Map(places.map(place => [place.id, place]));
-  return ids.length > 0 && <div className="tm-actions tm-post-locations">{ids.map(id => {
-    const place = byId.get(id);
-    return place && <PlaceChip key={id} place={place} postId={postId} />;
+  return ids.length > 0 && <div className="tm-actions tm-post-locations">{ids.map((id,index) => {
+    const entry = byId.get(id);
+    const place = {id, name: entry ? placeLabel(entry, places) : t('Địa điểm {n}').replace('{n}', String(index+1))};
+    const link = <PlaceChip key={id} place={place} postId={postId} />;
+    return entry && action ? <div className="tm-reply-venue" key={id}>{link}{action(entry,place.name)}</div> : link;
   })}</div>;
 }
 
-export function GuideAttachment({ title, cover, facts, children, className = '' }: {
+export function GuideAttachment({ title, cover, facts, children, className = '', inFeed = false }: {
+  inFeed?: boolean;
   title: string; cover?: string | null; facts: ReactNode; children: ReactNode; className?: string;
 }) {
-  return <aside className={`tm-trip-card tm-post-guide ${className}`} aria-label="Living Guide đính kèm" data-component="guide-attachment">
-    {cover && <img src={cover} alt="" loading="lazy" />}
+  const t = useTranslate();
+  // Keep the full-width cover sharp but don't compete with a visible
+  // album when the attached itinerary is still several posts away.
+  const defer = inFeed && !!cover && typeof IntersectionObserver !== 'undefined';
+  const { tile, visible } = useNearTile<HTMLElement>(defer);
+  return <aside ref={tile} className={`tm-trip-card tm-post-guide ${className}`} aria-label={t("Cẩm nang đính kèm")} data-component="guide-attachment">
+    {cover && <img src={defer && !visible ? undefined : cover} alt="" loading={defer ? 'eager' : 'lazy'} />}
     <div className="tm-post-guide-copy">
-      {(className || facts) && <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> Living Guide</span>}
+      {(className || facts) && <span className="tm-guide-kind"><RouteIcon size={14} aria-hidden="true" /> {t("Cẩm nang")}</span>}
       <h3>{title}</h3>{facts}{children}
     </div>
   </aside>;
 }
 
-function PostByline({ item, destination }: { item: Post; destination?: string }) {
+function PostByline({ item, place }: { item: Post; place?: Pick<CatalogPlace, 'id' | 'name'> }) {
   const { handle, displayName } = item.author;
+  const t = useTranslate();
   const Audience = item.groupId ? Users : audienceIcons[item.visibility];
-  const audience = item.groupId ? 'Nhóm kín' : audiences[item.visibility];
+  const audience = t(item.groupId ? 'Nhóm kín' : audiences[item.visibility]);
   return <>
-    <Avatar handle={handle} name={displayName} />
+    <Link className="tm-author-photo" to={`/u/${handle}`} aria-label={`${t('Hồ sơ của')} ${displayName || handle}`}>
+      <Avatar handle={handle} name={displayName} />
+    </Link>
     <div className="tm-post-identity">
-      <Link to={`/u/${handle}`} title={displayName || handle}><strong>@{handle}</strong></Link>
+      <Link to={`/u/${handle}`} title={displayName || handle}><strong>{displayName || `@${handle}`}</strong></Link>
       <div className="tm-post-meta">
+        {place && <Link className="tm-byline-place" to={`/places/${place.id}`} state={{fromPostId:item.id}}>
+          <MapPin size={14} aria-hidden="true" />{place.name}
+        </Link>}
+        {!place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
         <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
-        {destination && <span>· {destination}</span>}
         <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
+        {item.canDelete && <span className="tm-own-audience">{audience}</span>}
       </div>
     </div>
   </>;
 }
 
-function PostActions({ item, detail }: { item: Post; detail: boolean }) {
+export function PostActions({ item, detail }: { item: Post; detail: boolean }) {
+  const t = useTranslate();
   const [shareResult, setShareResult] = useState<'copied' | 'failed'>();
   const location = useLocation();
   const postUrl = `/posts/${item.id}`;
-  const navigation = { from: location.pathname + location.search, background: location };
+  const signedIn=useSession(state=>Boolean(state.user));
+  const groupShare=signedIn && !detail;
+  const share=<>
+      {item.visibility === 'public' && <button className={groupShare?"tm-button":"tm-icon-button tm-post-action-icon"} type="button" aria-label={t("Chia sẻ bài viết")} title={t("Chia sẻ bài viết")} onClick={async () => {
+        const url = new URL('/posts/' + item.id, window.location.origin).href;
+        try {
+          if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+            await navigator.share({url});
+            return;
+          }
+          await navigator.clipboard.writeText(url);
+          setShareResult('copied');
+        } catch (error) {
+          if(error instanceof DOMException && error.name==='AbortError') return;
+          setShareResult('failed');
+        }
+      }}><Share2 size={19} />{groupShare && t("Chia sẻ bài viết")}</button>}
+      {shareResult === 'failed' && <label className="tm-copy-link">{t("Sao chép liên kết thủ công")}
+        <input readOnly value={new URL(postUrl, window.location.origin).href} onFocus={event => event.currentTarget.select()} />
+      </label>}
+      {shareResult === 'copied' && <span className="tm-muted" role="status">{t("Đã sao chép liên kết")}</span>}
+  </>;
+  const navigate = useNavigate();
   return (
-    <footer className="tm-actions tm-post-actions" aria-label="Tương tác bài viết">
-      {!detail && <Link className="tm-icon-button tm-post-action-icon" to={postUrl} aria-label="Thảo luận" title="Thảo luận" state={navigation}>
-        <MessageCircle size={20} /><span>Thảo luận</span>
+    <footer className="tm-actions tm-post-actions" aria-label={t("Tương tác bài viết")}>
+      <Interaction key={item.id} item={item} shareOptions={groupShare?share:undefined}>
+      {!detail && <Link className="tm-icon-button tm-post-action-icon" {...postLink(navigate, location, item.id)} aria-label={t("Thảo luận")} title={t("Thảo luận")}>
+        <MessageCircle size={20} /><span>{t("Thảo luận")}</span>
       </Link>}
-      {detail && <button type="button" className="tm-icon-button tm-post-action-icon" aria-label="Viết bình luận"
+      {detail && <button type="button" className="tm-icon-button tm-post-action-icon" aria-label={t("Viết bình luận")}
         onClick={event => event.currentTarget.closest('.tm-detail-discussion')?.querySelector<HTMLElement>('.tm-discussion-compose textarea, a[href="/auth"]')?.focus()}>
         <MessageCircle size={20} />
       </button>}
+      </Interaction>
+      {!groupShare && share}
       <SaveButton kind="post" id={item.id} compact />
-      {item.visibility === 'public' && <button className="tm-icon-button tm-post-action-icon" type="button" aria-label="Chia sẻ bài viết" title="Chia sẻ bài viết" onClick={async () => {
-        const url = new URL('/posts/' + item.id, window.location.origin).href;
-        try {
-          await navigator.clipboard.writeText(url);
-          setShareResult('copied');
-        } catch {
-          setShareResult('failed');
-        }
-      }}><Share2 size={19} /></button>}
-      {shareResult === 'failed' && <label className="tm-copy-link">Sao chép liên kết thủ công
-        <input readOnly value={new URL(postUrl, window.location.origin).href} onFocus={event => event.currentTarget.select()} />
-      </label>}
-      {shareResult === 'copied' && <span className="tm-muted" role="status">Đã sao chép liên kết</span>}
     </footer>
   );
 }
 
 function GuideItinerary({ trip }: { trip: NonNullable<Post['trip']> }) {
+  const t = useTranslate();
   const { days, placeCount, costRange } = trip;
   return <>
     <div className="tm-itinerary-summary">
-      <span>{placeCount} điểm dừng</span>
+      <span>{placeCount} {t("điểm dừng", placeCount)}</span>
       {costRange && <><span aria-hidden="true">·</span><GuideFacts costRange={costRange} compact /></>}
     </div>
     <p className="tm-itinerary-days">{days > 0 && days <= 4
-      ? Array.from({ length: days }, (_, day) => `Ngày ${day + 1}`).join('  ·  ')
-      : `${days} ngày`}</p>
+      ? Array.from({ length: days }, (_, day) => `${t('Ngày')} ${day + 1}`).join('  ·  ')
+      : `${days} ${t('ngày')}`}</p>
   </>;
 }
 
-export function PostCard({ item, places, detail = false, hideMedia = false }: { item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean }) {
+export function ReopenPost({ id, className, missing }: { id: string; className: string; missing?: boolean }) {
+  const t = useTranslate();
+  const location = useLocation();
+  return <Link className={className} to={'/posts/' + id}
+    state={{ from: location.pathname + location.search, background: location, photoId: retryPhoto(id) }}>
+    {missing && <small role="status">{t("Ảnh không còn khả dụng.")}</small>}
+    {t("Mở lại bài viết")}
+  </Link>;
+}
+
+type CardProps = { leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+
+export function PostCard(props: CardProps) {
+  const generation = useSession(state => state.generation);
+  return <SessionCard key={generation + ':' + props.item.id} {...props} />;
+}
+
+// Wrapping depends on glyphs, line breaks and text zoom, not character count.
+function Caption({text, full, author}:{text:string;full:boolean;author?:Post["author"]}) {
+  const t=useTranslate();
+  const body=useRef<HTMLParagraphElement>(null);
+  const [expanded,setExpanded]=useState(full);
+  const [clipped,setClipped]=useState(false);
+  useLayoutEffect(()=>{
+    const el=body.current;
+    if (!el || expanded) return;
+    const measure=()=>{if (el.clientHeight) setClipped(el.scrollHeight>el.clientHeight+1)};
+    measure();
+    const observer=new ResizeObserver(measure);
+    observer.observe(el);
+    return ()=>observer.disconnect();
+  },[expanded,text]);
+  return <>
+    <p ref={body} onFocus={()=>{if (clipped) setExpanded(true)}} className={expanded?'tm-post-body':'tm-post-body tm-clamped'}>{author && <><Link className="tm-caption-author" to={'/u/'+author.handle}>{author.handle}</Link>{' '}</>}<TaggedText text={text}/></p>
+    {!full && (clipped || expanded) && <button className="tm-text-button tm-caption-toggle" type="button"
+      aria-expanded={expanded} onClick={()=>setExpanded(!expanded)}>{t(expanded?'Thu gọn':'Xem thêm')}</button>}
+  </>;
+}
+
+function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false }: CardProps) {
+  // A denied file can also mean the reader lost access to the entire post.
+  // Unmount all siblings during revalidation, then retry missing files only on request.
+  const [check, setCheck] = useState({ revision: 0, missing: [] as string[] });
+  const checking = useWorkspace(state => state.checkingPosts.includes(initial.id));
+  const paused = useWorkspace(state => state.pausedPosts.includes(initial.id));
+  const resuming = useWorkspace(state => state.resumingSlide?.postId === initial.id ? state.resumingSlide.mediaId : undefined);
+  const removed = useWorkspace(state => state.withdrawnPosts.includes(initial.id));
+  const verify = check.revision > 0 && !removed && !paused;
+  const fresh = useResource<Post>(verify ? '/v1/posts/' + initial.id : null, undefined, false, check.revision);
+  const item = fresh.data ?? initial;
+  const [returnSize] = useState(() =>
+    !initial.photoSize && initial.visibility === 'public' && !initial.groupId && initial.mediaIds.length === 1
+      ? returningPhotoSize('/v1/posts/' + initial.id + '/media/' + initial.mediaIds[0]) : undefined);
+  const [coverSize,setCoverSize]=useState<{id:string;width:number;height:number}>();
+  const photoSize = item.photoSize ?? (coverSize?.id === item.mediaIds[0] ? coverSize : undefined) ?? (item.visibility === 'public' && !item.groupId &&
+    item.mediaIds[0] === initial.mediaIds[0] ? returnSize : undefined);
+  function denied(id: string) {
+    // A different photo may already be open in the foreground.
+    window.dispatchEvent(new CustomEvent('tripmate:post-media-denied', { detail: { postId: initial.id, mediaId: id } }));
+    setCheck(previous => ({ revision: previous.revision + 1, missing: [...previous.missing, id] }));
+  }
+  const t = useTranslate();
   const [copy, setCopy] = useState(false);
-  const [expanded, setExpanded] = useState(detail);
+  const [adding, setAdding] = useState<StopSource>();
+  const caption = photoCaption(item);
+  const tagged = item.placeIds.flatMap(id => places.filter(place => place.id === id));
+  const canPlan = !item.trip && tagged.length > 1 && tagged.length <= 8;
+  const locationName = item.location?.trim();
+  const distinctLocation = locationName && !tagged.some(place => place.name.trim().toLocaleLowerCase('vi') === locationName.toLocaleLowerCase('vi'));
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const removed = useWorkspace(state => state.withdrawnPosts.includes(item.id));
+  // Keep the same link and focus while the public directory resolves.
+  const singleId = !detail && item.placeIds.length === 1 ? item.placeIds[0] : undefined;
+  const onlyPlace = singleId ? { id: singleId, name: tagged[0] ? placeLabel(tagged[0], places) : t('Địa điểm') } : undefined;
+
   const navigate = useNavigate();
   const deletion = useMutation(async () => {
     const receipt = await api<{ ok: boolean }>('/v1/posts/' + item.id, { method: 'DELETE' });
@@ -131,55 +264,223 @@ export function PostCard({ item, places, detail = false, hideMedia = false }: { 
   });
   const user = useSession(state => state.verified ? state.user : null);
   const location = useLocation();
-  const account = useResource<z.infer<typeof accountSchema>>(detail && user ? '/v1/account' : null);
-  const person = useResource<z.infer<typeof profileView>>(detail && account.data?.profile &&
-    account.data.profile.handle !== item.author.handle ? '/v1/profiles/' + item.author.handle : null);
-  const follow = useMutation(async () => api('/v1/profiles/' + item.author.handle + '/follow',
-    { method: 'PUT', body: { enabled: !person.data?.following } }));
+  // The authenticated detail already identifies the owner by UID (canDelete).
+  // Read the author's current follow state directly, even after a handle change.
+  const person = useResource<z.infer<typeof profileView>>(detail && user && !item.canDelete
+    ? '/v1/profiles/' + item.author.handle : null);
+  const follow = useFollow(item.author.handle, !!person.data?.following);
 
-  const postUrl = `/posts/${item.id}`;
-  const navigation = { from: location.pathname + location.search, background: location };
-  if (removed) return <p role="status" className="tm-muted">Đã xóa bài viết.</p>;
+  // Fetch an album just ahead of the reader. Native lazy loading
+  // on the blob URL alone cannot defer the authenticated network requests.
+  // Once admitted, keep readers mounted across scrolling and detail overlays.
+  const [admitted, setAdmitted] = useState(() => detail || typeof IntersectionObserver === 'undefined');
+  const [onEntry, setOnEntry] = useState(false);
+  // The feed carousel has a single visible slide even on wide screens.
+  const carousel = leadAlbum !== undefined && item.kind === 'photo' && item.mediaIds.length > 1;
+  const [slide,setSlide]=useState(0);
+  const firstRow = !carousel && item.mediaIds.length === 4 ? 2 : 1;
+  const [waitingTile, setWaitingTile] = useState<Element | 'visible' | { ahead: Element }>();
+  const [requestedTile, setRequestedTile] = useState<string>();
+  const releaseTiles = waitingTile ? () => setWaitingTile(undefined) : undefined;
+  const restricted = item.visibility !== 'public' || !!item.groupId;
+  const multipleRows = item.mediaIds.length >= 3 && item.mediaIds.length <= 5;
+  useEffect(() => {
+    // While this album covers the feed, let the viewer start any requested
+    // slide. A smaller cover can finish first, but releasing the other
+    // tiles then would split bandwidth with the photo the reader tapped.
+    if (!waitingTile) return;
+    if (viewingPhoto) {
+      // A swipe can finish before the cover. Release the feed readers
+      // before the viewer considers prefetching the following slide.
+      const ready = (event: Event) => {
+        if ((event as CustomEvent<string>).detail === item.id) setWaitingTile(undefined);
+      };
+      window.addEventListener('tripmate:slide-ready', ready);
+      return () => window.removeEventListener('tripmate:slide-ready', ready);
+    }
+    // Release on scroll, rotation or a layout shift. A stalled cover must
+    // never hold the smaller photos indefinitely, even without intersection events.
+    const release = () => setWaitingTile(undefined);
+    // A nearby album has already started its first row. Start the rest
+    // just before the grid enters the viewport, even on a layout shift.
+    const ahead = waitingTile !== 'visible' && 'ahead' in waitingTile;
+    const observer = waitingTile === 'visible' ? undefined : new IntersectionObserver(entries => {
+      const last = entries.at(-1);
+      if (ahead ? last?.isIntersecting : (last?.intersectionRatio ?? 0) >= 0.5) release();
+    }, ahead ? { rootMargin: '96px 0px' } : { threshold: 0.5 });
+    if (waitingTile === 'visible') {
+      window.addEventListener('scroll', release, { passive: true });
+      window.addEventListener('resize', release);
+    } else observer?.observe(ahead ? waitingTile.ahead : waitingTile);
+    const timer = window.setTimeout(release, ahead ? 6000 : 650);
+    return () => {
+      window.removeEventListener('scroll', release);
+      window.removeEventListener('resize', release);
+      observer?.disconnect();
+      window.clearTimeout(timer);
+    };
+  }, [waitingTile, viewingPhoto, item.id]);
+  const observeAlbum = useCallback((grid: HTMLDivElement | null) => {
+    if (!grid || admitted) return;
+    let timer: number | undefined;
+    const admit = (initial: boolean) => {
+      setOnEntry(initial);
+      // On a slow connection even a visible second row can split the
+      // transfer five ways. Give the top row the same bounded head start
+      // until decode, interaction or timeout. Unknown networks stay eager.
+      if (carousel && grid.children[1]) {
+        // Release siblings on cover decode, horizontal scroll, keyboard focus,
+        // or the existing timeout. Keep an explicitly requested slide eligible.
+        setWaitingTile({ahead:grid.children[1]});
+      } else if (leadAlbum === false && multipleRows && window.innerWidth <= 480) {
+        // A sliver of the next album may already be visible on entry.
+        // Start its cover, but let offscreen rows wait for decode or approach.
+        const ahead = initial ? grid.children[firstRow] : grid;
+        if (ahead && ahead.getBoundingClientRect().top > window.innerHeight + 96) {
+          setWaitingTile({ahead});
+        }
+      } else if (initial && leadAlbum && multipleRows && window.innerWidth <= 480) {
+        const tile = grid.children[firstRow];
+        const next = tile?.getBoundingClientRect();
+        const network = (navigator as Navigator & { connection?: { effectiveType?: string } }).connection;
+        if (next && next.top + next.height / 2 >= window.innerHeight) setWaitingTile(tile);
+        else if (next && ['slow-2g','2g','3g'].includes(network?.effectiveType ?? '')) setWaitingTile('visible');
+      }
+      setAdmitted(true);
+    };
+    const release = observeApproach(grid, when => {
+      window.clearTimeout(timer);
+      admit(when === 'initial' && window.scrollY < 2);
+    }, '640px 0px', true);
+    // Intersection delivery may stall with the browser's frame clock.
+    // Check only the leading album once in the next task, after layout
+    // effects restore the reading anchor. Let an earlier observer win.
+    if (leadAlbum && window.scrollY < 2) {
+      timer = window.setTimeout(() => {
+        if (!grid.isConnected || document.hidden || window.scrollY >= 2 ||
+            window.location.pathname !== '/community' || document.querySelector('dialog[open]')) return;
+        const box = grid.getBoundingClientRect();
+        if (!box.width || !box.height || box.top >= window.innerHeight || box.bottom <= 0 ||
+            box.left >= window.innerWidth || box.right <= 0) return;
+        release();
+        admit(true);
+      }, 0);
+    }
+    return () => {
+      window.clearTimeout(timer);
+      release();
+    };
+  }, [admitted, leadAlbum, multipleRows, firstRow, carousel]);
+
+  if (!detail && paused && !removed) return <ReopenPost id={item.id} className="tm-inline-action" />;
+  if (removed) return <p role="status" className="tm-muted tm-withdrawn-post">{t("Bài viết không còn khả dụng.")}</p>;
+  if (verify && !fresh.data) return <Message error={fresh.error} loading={fresh.loading} retry={fresh.refresh} />;
   async function remove() {
     if (!item.canDelete || !user || !(await deletion.run(undefined))) return;
     useWorkspace.setState(state => ({ withdrawnPosts: [...state.withdrawnPosts, item.id] }));
-    if (detail) navigate(location.state?.from ?? '/community', { replace: true });
+    if (detail) {
+      if (location.state?.background && window.history.state?.idx > 0) navigate(-1);
+      else navigate(location.state?.from ?? '/community', { replace: true });
+    }
   }
-  return <article className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-component="social-post" data-kind={item.kind}>
+  return <article inert={!detail && checking} aria-busy={!detail && checking || undefined}
+    data-checking={!detail && checking ? t("Đang kiểm tra…") : undefined}
+    className={detail ? 'tm-post-content' : 'tm-card tm-post'} data-feed-id={detail ? undefined : item.id} data-component="social-post" data-kind={item.kind}>
     <header className="tm-post-heading">
-      <PostByline item={item} destination={places.find(place => item.placeIds.includes(place.id))?.destination} />
-      {person.data && !person.data.groupId && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
-        onClick={async () => { if (await follow.run(undefined)) person.refresh(); }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>}
-      <ActionMenu className="tm-post-menu" label="Tùy chọn bài viết" trigger={<Ellipsis size={19} />}>
-        {!detail && <Link to={postUrl} state={navigation}>Mở bài viết</Link>}
-        <Link to={`/u/${item.author.handle}`}>Xem hồ sơ</Link>
-        <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>Báo cáo bài viết</Link>
+      <PostByline item={item} place={onlyPlace} />
+      {person.data && <button type="button" className="tm-button tm-post-follow" disabled={follow.pending}
+        aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")} title={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
+        onClick={() => void follow.run(undefined)}>
+        {person.data.following ? <UserCheck size={19} /> : t("Theo dõi")}
+      </button>}
+      <ActionMenu className="tm-post-menu" label={t("Tùy chọn bài viết")} trigger={<Ellipsis size={19} />}>
+        {!detail && <Link {...postLink(navigate, location, item.id)}>{t("Mở bài viết")}</Link>}
+        <Link to={`/u/${item.author.handle}`}>{t("Xem hồ sơ")}</Link>
+        <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>
         {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
-          <Trash2 size={17} aria-hidden="true" />Xóa bài viết
+          <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
         </button>}
       </ActionMenu>
-      {confirmDelete && item.canDelete && user && <ConfirmRemoval title="Xóa bài viết?" keep="Hủy" label="Xóa bài viết"
+      {confirmDelete && item.canDelete && user && <ConfirmRemoval title={t("Xóa bài viết?")} keep={t("Hủy")} label={t("Xóa bài viết")}
         pending={deletion.pending} error={deletion.error} cancel={() => setConfirmDelete(false)} confirm={remove}>
-        Mọi người sẽ không còn thấy bài viết, ảnh và bình luận. Không thể hoàn tác.
+        {t("Mọi người sẽ không còn thấy bài viết, ảnh và bình luận. Không thể hoàn tác.")}
       </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
-    <p className={expanded ? 'tm-post-body' : 'tm-post-body tm-clamped'}>{item.body}</p>
-    {!expanded && item.body.length > 250 && <button className="tm-text-button" type="button" onClick={() => setExpanded(true)}>Xem thêm</button>}
-    {!hideMedia && item.mediaIds.length > 0 && <Link className="tm-media-grid tm-photo-story"
-      to={postUrl} state={navigation} aria-label={`Xem ảnh và thảo luận của @${item.author.handle}`}>
-      {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/posts/${item.id}/media/${id}`} alt="Ảnh chuyến đi" />)}
-    </Link>}
-    {item.trip && <GuideAttachment title={item.trip.title} cover={item.trip.cover} facts={<GuideItinerary trip={item.trip} />}>
+    {adding && createPortal(<AddPlaceToTrip place={adding} close={() => setAdding(undefined)} />, document.body)}
+    {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
+      full={detail && !item.mediaIds.length}/>}
+    {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><span>{caption.credit}</span></details>}
+    {distinctLocation && (user ? <button type="button" className="tm-inline-action tm-location" aria-haspopup="dialog"
+      onClick={() => setAdding({ name: locationName, destination: locationName })}><CalendarPlus size={16}/>{item.location}{!detail && leadAlbum!==undefined && <span> · {t("Thêm vào chuyến đi")}</span>}</button>
+      : <a className="tm-inline-action tm-location" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(locationName)} aria-label={t("Tìm trên bản đồ")+" · "+locationName} target="_blank" rel="noreferrer"><Search size={15}/>{item.location}</a>)}
+    {detail && tagged.map(place => <div className="tm-post-stop" key={place.id}>
+      <Link to={'/places/' + place.id} state={{ fromPostId: item.id, viaDetail: true }}><MapPin size={17} aria-hidden="true"/>{placeLabel(place, places)}</Link>
+      {user && <button type="button" aria-label={t('Thêm {place} vào lịch').replace('{place}', () => placeLabel(place, places))} aria-haspopup="dialog"
+        onClick={() => setAdding(place)}><CalendarPlus size={17} aria-hidden="true"/>{t("Thêm vào lịch")}</button>}
+    </div>)}
+    {!hideMedia && item.mediaIds.length > 0 && <div ref={observeAlbum} onFocusCapture={event => {
+      setAdmitted(true);
+      // Keyboard navigation reveals the row. A touch may focus before click,
+      // but only the requested tile should compete with the cover.
+      if (!event.target.matches(':focus-visible')) return;
+      const tiles = event.currentTarget.children;
+      if (!tiles[0]?.contains(event.target) && !(firstRow === 2 && tiles[1]?.contains(event.target))) setWaitingTile(undefined);
+    }} onScroll={carousel ? event=>{
+      const el=event.currentTarget;
+      const step=el.children[1] instanceof HTMLElement ? Math.abs(el.children[1].offsetLeft-(el.children[0] as HTMLElement).offsetLeft) : 0;
+      if(step)setSlide(Math.max(0,Math.min(item.mediaIds.length-1,Math.round(el.scrollLeft/step))));
+    }:undefined} className="tm-media-grid tm-photo-story" data-count={item.mediaIds.length}
+      onLoadCapture={!photoSize && leadAlbum!==undefined ? event=>{
+        // Albums and older posts may lack dimensions. Keep one frame for the
+        // whole strip so swiping never pushes the actions out of reach.
+        const img=event.target;
+        if(img instanceof HTMLImageElement && img.parentElement===event.currentTarget.firstElementChild && img.naturalHeight){
+          setCoverSize({id:item.mediaIds[0],width:img.naturalWidth,height:img.naturalHeight});
+        }
+      }:undefined}
+      style={photoSize ? {
+        '--tm-photo-ratio': photoSize.width + ' / ' + photoSize.height,
+      } as CSSProperties : undefined}>
+      {item.mediaIds.map((id, index) => check.missing.includes(id) ? <span key={id} className="tm-photo-status tm-photo-retry">
+        <span role="status">{t("Ảnh không còn khả dụng.")}</span>
+        <button type="button" className="tm-inline-action" onClick={() =>
+          setCheck(previous => ({ ...previous, missing: previous.missing.filter(value => value !== id) }))}>{t("Tải lại ảnh")}</button>
+      </span> : <Link key={id} data-slide-id={id} data-album-size={carousel ? (index+1)+"/"+item.mediaIds.length : index===0 && item.mediaIds.length>1 ? item.mediaIds.length : undefined} onClickCapture={waitingTile && index >= firstRow ? event => {
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        // Restricted transfers can only be joined through this exact tile's
+        // mounted indicator. Register it before the link starts authorization.
+        if (restricted) flushSync(() => setRequestedTile(id));
+        else setRequestedTile(id);
+      } : undefined} {...postLink(navigate, location, item.id, id, restricted)} aria-label={t('Xem') + ' ' + photoLabel(item, index, t)}>
+        {admitted && (resuming ? id === resuming : !waitingTile || index < firstRow || requestedTile === id) ? <PrivatePhoto
+          onReady={viewingPhoto ? undefined : releaseTiles} onUnavailable={viewingPhoto ? undefined : releaseTiles}
+          feedPriority={leadAlbum === undefined ? undefined : !onEntry ? 'auto' : leadAlbum && (index === 0 || (waitingTile && (index < firstRow || requestedTile === id))) ? 'high' : 'low'}
+          onDenied={() => denied(id)} publicPost={!restricted} path={`/v1/posts/${item.id}/media/${id}`} alt={photoLabel(item, index, t)} /> : <span className="tm-photo-status" aria-hidden="true" />}
+      </Link>)}
+    </div>}
+    {carousel && !hideMedia && <div className="tm-album-progress" aria-hidden="true">
+      {item.mediaIds.map((id,index)=><i key={id} data-active={index===slide}/>)}
+    </div>}
+    {item.trip && <GuideAttachment inFeed={!detail && leadAlbum !== undefined} title={item.trip.title} cover={item.trip.cover} facts={<GuideItinerary trip={item.trip} />}>
         <div className="tm-actions">
-          <Link className="tm-button" to={`/guides/${item.trip.id}?version=${item.trip.version}`}>Xem lịch trình</Link>
-          {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>
-            : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>Dùng làm chuyến đi</Link>}
+          <Link className="tm-button" state={{fromPost:true}} to={`/guides/${item.trip.id}?version=${item.trip.version}`+
+            (item.placeIds.length===1?'&place='+encodeURIComponent(item.placeIds[0]):'')}>{t("Xem lịch trình")}</Link>
+          {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>{t("Tạo chuyến riêng")}</button>
+            : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>{t("Tạo chuyến riêng")}</Link>}
         </div>
     </GuideAttachment>}
-    {item.kind === 'trip' && !item.trip && <Empty>Lịch trình này hiện không khả dụng.</Empty>}
-    {!hideMedia && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
-    <PostActions item={item} detail={detail} />
+    {item.kind === 'trip' && !item.trip && <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>}
+    {canPlan && user && <div className="tm-post-route">
+      {!detail && <div>{tagged.map(place => <Link to={'/places/' + place.id} key={place.id} state={{fromPostId:item.id}}>
+        {placeLabel(place, places)}
+      </Link>)}</div>}
+      <Link to="/trips/new?from=post" state={{ sourcePost: item.id, ...(detail && { tripOrigin: "post" }) }} className="tm-inline-action">
+        <RouteIcon size={18} aria-hidden="true"/>{t("Lên lịch từ bài viết")}
+      </Link>
+    </div>}
+    {!detail && !onlyPlace && !(canPlan && user) && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
+    {!detail && <PostActions item={item} detail={false} />}
     {copy && item.trip && <GuideCopyDialog guide={item.trip} close={() => setCopy(false)} />}
   </article>;
 }

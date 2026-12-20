@@ -176,14 +176,15 @@ try {
 
   await open(trip + '/planner', '.tm-plan-day-list');
   await page.getByRole('button', { name: 'Chia sẻ', exact: true }).click();
-  await page.getByRole('button', { name: 'Xuất bản Living Guide', exact: true }).click();
+  await page.getByRole('button', { name: 'Xuất bản cẩm nang', exact: true }).click();
   await page.getByRole('heading', { name: 'Dữ liệu được giữ riêng tư', exact: true }).waitFor();
+ await page.getByRole('button', { name: 'Xem trước', exact: true }).click();
   await size(390, 420);
-  await reachable('Xác nhận xuất bản');
+  await reachable('Đăng cho thành viên');
   await shot('share-preview-short');
   await size(1440, 900);
-  await reachable('Xác nhận xuất bản');
-  assert.equal(await page.getByRole('button', { name: 'Xuất bản Living Guide', exact: true }).getAttribute('aria-pressed'), 'true');
+  await reachable('Đăng cho thành viên');
+  assert.equal(await page.getByRole('button', { name: 'Xuất bản cẩm nang', exact: true }).getAttribute('aria-pressed'), 'true');
   receipts.push({ screen: '16', scenario: 'Privacy allowlist and open tab survive short viewport and return', screenshots: ['share-preview-short.png'] });
 
   await open('/today', '.tm-today-hero');

@@ -1,5 +1,5 @@
-import sharp from 'sharp';
-import { createHash, createPrivateKey, sign } from 'node:crypto';
+import sharp, { type Sharp } from 'sharp';
+import { createHash, createPrivateKey, randomBytes, sign } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import { bearer, entityId } from '@tripmate/api-contract';
@@ -40,7 +40,7 @@ function provider() {
   return { base, bucket, send };
 }
 
-export async function readObject(id: string) {
+async function readValidatedObject(id: string, expected?: { bytes: number; sha256: string }, compact = false) {
   const response = await provider().send(id, 'GET');
   if (response.status === 404 || response.status === 400) throw new ApiError(404, 'media-missing');
   if (!response.ok || !response.body) throw new ApiError(503, 'media-unavailable');
@@ -64,11 +64,21 @@ export async function readObject(id: string) {
     await reader.cancel();
   }
   const result = Buffer.concat(chunks, bytes);
-  if (!await cleanWebp(result)) throw new ApiError(422, 'media-format');
-  return result;
+  if (expected && !matchesAsset(result, expected)) throw new ApiError(422, 'media-format');
+  const decoded = await validateImage(result, compact);
+  if (!decoded) throw new ApiError(422, 'media-format');
+  return { bytes: result, ...decoded };
+}
+
+export async function readObject(id: string) {
+  return (await readValidatedObject(id)).bytes;
 }
 
 export async function cleanWebp(bytes: Buffer) {
+  return Boolean(await validateImage(bytes));
+}
+
+async function validateImage(bytes: Buffer, compact = false) {
   if (bytes.length > maxBytes || bytes.length < 20 || bytes.toString('ascii', 0, 4) !== 'RIFF' ||
       bytes.readUInt32LE(4) + 8 !== bytes.length || bytes.toString('ascii', 8, 12) !== 'WEBP') return false;
   let offset = 12;
@@ -85,11 +95,27 @@ export async function cleanWebp(bytes: Buffer) {
   if (!image || offset !== bytes.length) return false;
   try {
     // Decode before admitting a file. A valid RIFF header alone does not imply a usable frame.
-    const decoder = sharp(bytes, { limitInputPixels: 1600 * 1600, failOn: 'warning' });
+    const decoder = imageDecoder(bytes);
     const meta = await decoder.metadata();
     if (meta.format !== 'webp' || meta.width > 1600 || meta.height > 1600 || (meta.pages ?? 1) !== 1) return false;
-    await decoder.resize(1, 1).raw().toBuffer();
-    return true;
+    const size = { width: meta.width, height: meta.height };
+    // A successful resize decodes the source under the same strict limits.
+    // If resizing fails, still require the normal decode before accepting it.
+    const attempt = compact && bytes.length >= 128 * 1024 && encoding < 2 && needsResize(size);
+    if (attempt) {
+      encoding++;
+      try {
+        // Release the validated original to concurrent full-size readers
+        // before encoding. At most two 960 x 1280 RGBA buffers are in flight.
+        const { data, info } = await fitFeed(decoder).raw().toBuffer({ resolveWithObject: true });
+        const image = sharp(data, { raw: { width: info.width, height: info.height, channels: info.channels } });
+        return { size, variant: trackPreview(encodeFeed(image, bytes.length)) };
+      } catch {
+        encoding--;
+      }
+    }
+    await (attempt ? imageDecoder(bytes) : decoder).resize(1, 1).raw().toBuffer();
+    return { size, variant: undefined };
   } catch { return false; }
 }
 
@@ -97,7 +123,7 @@ export function matchesAsset(bytes: Buffer, record: { bytes: number; sha256: str
   return bytes.length === record.bytes && createHash('sha256').update(bytes).digest('hex') === record.sha256;
 }
 
-export async function mediaForPost(db: Firestore, uid: string, intent: string, ids: string[]) {
+export async function mediaForPost(db: Firestore, uid: string, intent: string, ids: string[], publicAlbum = false) {
   if (ids.length === 0) return [];
   const candidates = await db.getAll(...ids.map(id => db.doc(`beta2Media/${id}`)));
   return Promise.all(candidates.map(async asset => {
@@ -105,18 +131,166 @@ export async function mediaForPost(db: Firestore, uid: string, intent: string, i
     if (!row || row.uid !== uid || row.scope !== 'post' || row.targetId !== intent || row.postId != null || row.storyId != null) {
       throw new ApiError(422, 'media-unavailable');
     }
-    const result = await readObject(asset.id);
+    const { bytes: result, size } = await readValidatedObject(asset.id);
     if (!matchesAsset(result, { bytes: row.bytes, sha256: row.sha256 })) throw new ApiError(422, 'media-format');
-    return asset;
+    // Keep validated bytes only for a public album, and only until the
+    // caller knows which post (if any) committed. A transaction may retry.
+    const identity = { bytes: row.bytes as number, sha256: row.sha256 as string };
+    return { ref: asset.ref, identity, size, file: publicAlbum ? result : undefined };
   }));
 }
 
-export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string) {
-  const row = (await db.doc(`beta2Media/${mediaId}`).get()).data();
-  if (row?.postId !== postId) throw new ApiError(404, 'unavailable');
-  const bytes = await readObject(mediaId);
-  if (!matchesAsset(bytes, { bytes: row.bytes, sha256: row.sha256 })) throw new ApiError(422, 'media-format');
-  return bytes;
+export async function attachedMediaMetadata(db: Firestore, mediaId: string, postId: string, reader?: import('./page-reader.ts').PageReader) {
+  const ref = db.doc(`beta2Media/${mediaId}`);
+  const row = (await (reader ? reader.get(ref) : ref.get())).data();
+  if (row?.postId !== postId || row.retiring || row.removedAt) throw new ApiError(404, 'unavailable');
+  return { bytes: row.bytes, sha256: row.sha256 };
+}
+
+// Per worker, at most 12 originals (1 MiB) plus one derivative (<=75%) each.
+// Never store a reader,
+// an authorization decision or an HTTP response. A fresh, authorized post and
+// a live attachment with the same digest are prerequisites even on a hit.
+type Transfer<T> = { ready: boolean; file: Promise<T> };
+type Variant = Transfer<Buffer<ArrayBuffer> | undefined>;
+type PublicFile = Transfer<{
+  bytes: Buffer<ArrayBuffer>; size?: { width: number; height: number }; variant?: Variant;
+}> & {
+  postId: string; digest: string; size: number; expires: number; preview?: Variant;
+};
+const publicFiles = new WeakMap<Firestore, Map<string, PublicFile>>();
+
+function expirePublicFiles(files: Map<string, PublicFile>) {
+  const now = Date.now();
+  for (const [id, entry] of files) if (entry.expires <= now) files.delete(id);
+}
+
+// Share a bounded encoding budget across the feed and story strip.
+let encoding = 0;
+
+// Keep one encoder available for a leading post even during a burst of
+// portraits. Queue at most one visible strip, never cache members' images.
+let portraitTail = Promise.resolve();
+let portraits = 0;
+export async function storyPortrait(bytes: Buffer<ArrayBuffer>) {
+  if (portraits >= 8 || bytes.length < 16 * 1024) return;
+  const previous = portraitTail;
+  let release!: () => void;
+  portraitTail = new Promise<void>(resolve => { release = resolve });
+  portraits++;
+  await previous;
+  try {
+    if (encoding >= 2) return;
+    encoding++;
+    return await encodePortrait(bytes);
+  } finally {
+    portraits--;
+    release();
+  }
+}
+
+async function encodePortrait(bytes: Buffer<ArrayBuffer>) {
+  try {
+    const small = await sharp(bytes, { limitInputPixels: 1600 * 1600, failOn: 'warning' })
+      .resize({ width: 240, height: 240, fit: 'cover', withoutEnlargement: true })
+      .webp({ quality: 82, effort: 2 }).toBuffer();
+    return small.length <= bytes.length * .75 ? small : undefined;
+  } catch {
+    return;
+  } finally {
+    encoding--;
+  }
+}
+
+function imageDecoder(bytes: Buffer) {
+  return sharp(bytes, { limitInputPixels: 1600 * 1600, failOn: 'warning' });
+}
+
+function needsResize(size: { width: number; height: number }) {
+  return size.width > 960 || size.height > 1280;
+}
+
+// Only a currently authorized public file can produce this smaller representation.
+// Keep it in the original's digest-scoped slot.
+function fitFeed(image: Sharp) {
+  return image.resize({ width: 960, height: 1280, fit: 'inside', withoutEnlargement: true });
+}
+
+async function encodeFeed(image: Sharp, originalSize: number) {
+  const small = await image.webp({ quality: 82, effort: 2 }).toBuffer();
+  return small.length <= originalSize * .75 ? small : undefined;
+}
+
+async function feedVersion(bytes: Buffer) {
+  const image = imageDecoder(bytes);
+  if (needsResize(await image.metadata())) return encodeFeed(fitFeed(image), bytes.length);
+}
+
+// The caller reserves one encoder before decoding. A missing derivative
+// falls back to the verified original without caching the raw pixels.
+function trackPreview(work: Variant['file']): Variant {
+  const variant = { ready: false, file: work.catch(() => undefined) };
+  void variant.file.then(() => {
+    encoding--;
+    variant.ready = true;
+  });
+  return variant;
+}
+
+export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string,
+  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact = false) {
+  const row = await attachedMediaMetadata(db, mediaId, postId, reader);
+  const read = () => readValidatedObject(mediaId, row, allowReuse && compact);
+  const fileStart = performance.now();
+  if (!allowReuse) return { bytes: (await read()).bytes, waited: true, fileStart, preview: undefined };
+  const entry = reusePublicFile(db, mediaId, postId, row, read);
+  // Capture before awaiting. Every reader joining a pending download must
+  // recheck its own access, even if another reader started the transfer.
+  const waited = !entry.ready;
+  const { bytes, variant: prepared, size } = await entry.file;
+  if (!compact || bytes.length < 128 * 1024 || (size && !needsResize(size))) {
+    return { bytes, waited, fileStart, preview: undefined };
+  }
+  if (prepared) entry.preview = prepared;
+  if (!entry.preview && encoding < 2) {
+    encoding++;
+    entry.preview = trackPreview(feedVersion(bytes));
+  }
+  const version = entry.preview;
+  const recheck = waited || Boolean(version && !version.ready);
+  return { bytes, waited: recheck, fileStart, preview: version && await version.file };
+}
+
+export function rememberPublishedAlbum(db: Firestore, postId: string, assets: Awaited<ReturnType<typeof mediaForPost>>) {
+  for (const { ref, file, identity } of assets) {
+    if (file) void reusePublicFile(db, ref.id, postId, identity, () => Promise.resolve({ bytes: file }));
+  }
+}
+
+function reusePublicFile(db: Firestore, mediaId: string, postId: string,
+  row: { bytes: number; sha256: string }, read: () => PublicFile['file']) {
+  let files = publicFiles.get(db);
+  if (!files) {
+    files = new Map<string, PublicFile>();
+    publicFiles.set(db, files);
+  }
+  const now = Date.now();
+  const prior = files.get(mediaId);
+  if (prior && prior.expires > now && prior.postId === postId &&
+      prior.digest === row.sha256 && prior.size === row.bytes) return prior;
+
+  const ttl = 60_000;
+  const file = read();
+  const entry: PublicFile = { ready: false, postId, digest: row.sha256, size: row.bytes, expires: now + ttl, file };
+  files.delete(mediaId);
+  files.set(mediaId, entry);
+  if (files.size > 12) files.delete(files.keys().next().value!);
+  const forget = () => {
+    if (files.get(mediaId) === entry) files.delete(mediaId);
+  };
+  setTimeout(expirePublicFiles, ttl, files).unref();
+  void file.then(() => { entry.ready = true; }, forget);
+  return entry;
 }
 
 // Only the server can decide that a slot is no longer referenced. A lost
@@ -126,7 +300,11 @@ export async function retireMedia(store: Firestore, mediaId: string, uid: string
   const needed = await store.runTransaction(async tx => {
     const row = (await tx.get(ref)).data();
     if (!row || row.uid !== uid || (postId && row.postId !== postId)) throw new ApiError(404, 'unavailable');
-    if (row.storyId || row.memoryId) throw new ApiError(409, 'media-slot-in-use');
+    if (row.storyId) {
+      const story = (await tx.get(store.doc(`beta2Stories/${row.storyId}`))).data();
+      if (!story || story.uid !== uid || story.photoId !== mediaId || (!story.withdrawn && !(story.expiresAt <= Date.now()))) throw new ApiError(409, 'media-slot-in-use');
+    }
+    if (row.memoryId) throw new ApiError(409, 'media-slot-in-use');
     if (row.postId) {
       const post = (await tx.get(store.doc(`beta2Posts/${row.postId}`))).data();
       if (!post || post.uid !== uid || !post.withdrawn) throw new ApiError(409, 'media-slot-in-use');
@@ -138,6 +316,7 @@ export async function retireMedia(store: Firestore, mediaId: string, uid: string
     if (!row.retiring) tx.update(ref, { retiring: true, retiredAt: Date.now() });
     return true;
   });
+  publicFiles.get(store)?.delete(mediaId);
   if (!needed) return;
   const result = await provider().send(mediaId, 'DELETE');
   if (!result.ok) throw new ApiError(503, 'media-unavailable');
@@ -166,29 +345,52 @@ export function registerMedia({ app, db, member }: ApiScope) {
       throw new ApiError(422, 'media-limit');
     }
     const { base, bucket, send } = provider();
-    const id = writeKey(input.scope === 'trip' ? input.targetId : uid, `${input.scope}:${input.targetId}:${input.index}`);
-    const mediaRef = store.doc(`beta2Media/${id}`);
+    const rootId = writeKey(input.scope === 'trip' ? input.targetId : uid, `${input.scope}:${input.targetId}:${input.index}`);
+    const root = store.doc(`beta2Media/${rootId}`);
     const now = new Date();
     const quotaRef = store.doc(`beta2Accounts/${uid}/mediaQuota/${now.toISOString().slice(0, 10)}`);
-    const retry = await store.runTransaction(async tx => {
+    const { id, retry } = await store.runTransaction(async tx => {
       if (input.scope === 'trip') {
         const role = await resolveTripAccess(store, tx, uid, input.targetId);
         if (!role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
       }
-      const slot = (await tx.get(mediaRef)).data();
+      // The first upload keeps its legacy ID. Its tombstone is also
+      // the stable slot index, pointing directly to the latest object.
+      // A late signed PUT or cleanup can only touch its own object key.
+      const first = (await tx.get(root)).data();
+      let ref = root;
+      let slot = first;
+      if (input.scope === 'trip' && first?.currentTripMedia) {
+        const key = first.currentTripMedia;
+        if (typeof key !== 'string' || !/^[a-f0-9]{32}$/.test(key) || !first.removedAt || !first.retiring) {
+          throw new ApiError(409, 'media-slot-in-use');
+        }
+        ref = store.doc('beta2Media/' + key);
+        slot = (await tx.get(ref)).data();
+        if (!slot) throw new ApiError(409, 'media-slot-in-use');
+      }
       if (slot) {
-        if (slot.uid !== uid || slot.bytes !== input.bytes || slot.sha256 !== input.sha256 ||
-          slot.postId || slot.storyId || slot.memoryId || slot.retiring) throw new ApiError(409, 'media-slot-in-use');
-        tx.update(mediaRef, { lastIntentAt: now.getTime() });
-        return true;
+        if (slot.scope !== input.scope || slot.targetId !== input.targetId || slot.index !== input.index ||
+            slot.postId || slot.storyId || slot.memoryId) throw new ApiError(409, 'media-slot-in-use');
+        if (input.scope === 'trip' && slot.retiring && slot.removedAt) {
+          // Never replace a pending or failed removal. Competing writers
+          // must both verify this root and current slot in the transaction.
+          ref = store.doc('beta2Media/' + randomBytes(16).toString('hex'));
+        } else {
+          if (slot.uid !== uid || slot.bytes !== input.bytes || slot.sha256 !== input.sha256 ||
+              slot.retiring || slot.removedAt) throw new ApiError(409, 'media-slot-in-use');
+          tx.update(ref, { lastIntentAt: now.getTime() });
+          return { id: ref.id, retry: true };
+        }
       }
       const count = (await tx.get(quotaRef)).data()?.count ?? 0;
       if (count >= 60) {
         throw new ApiError(429, 'media-daily-limit', { retryAfterSeconds: 86400 - Math.floor((now.getTime() % 86400000) / 1000) });
       }
       tx.set(quotaRef, { count: FieldValue.increment(1) }, { merge: true });
-      tx.create(mediaRef, { ...input, uid, createdAt: now.getTime() });
-      return false;
+      if (ref !== root) tx.update(root, { currentTripMedia: ref.id });
+      tx.create(ref, { ...input, uid, createdAt: now.getTime() });
+      return { id: ref.id, retry: false };
     });
     if (retry) {
       // A PUT may have succeeded even if its response was lost.

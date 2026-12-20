@@ -23,16 +23,43 @@ export const tripSummary = z.object({
   source: z.object({ guideId: entityId, version: z.number().int().positive(), title: z.string(), author: z.string() }).nullable().optional(),
 });
 
+export const travelMode = z.enum(['auto','motorcycle','pedestrian']);
+const clockTime=z.iso.time({precision:-1});
+export const visitPlan=z.object({
+  minutes:z.number().int().min(1).max(1440),
+  // Absent = unknown, [] = closed. Each window belongs to this visit day.
+  windows:z.array(z.object({open:clockTime,close:clockTime}).strict()).max(2).optional(),
+}).strict().refine(({windows})=>!windows || windows.every(({open,close},i)=>
+  open<close && (!i || windows[i-1].close<=open)));
+export type VisitPlan=z.infer<typeof visitPlan>;
+export function minuteOfDay(time:string){
+  return Number(time.slice(0,2))*60+Number(time.slice(3,5));
+}
+export function fitsVisit(start:number,visit?:VisitPlan){
+  const end=start+(visit?.minutes??60);
+  return start>=0 && end<=1440 && (!visit?.windows ||
+    visit.windows.some(w=>minuteOfDay(w.open)<=start && end<=minuteOfDay(w.close)));
+}
 export const tripStop = z.object({
+  visit:visitPlan.optional(),
+  coordinates: z.tuple([z.number().min(-85).max(85),z.number().min(-180).max(180)])
+    .refine(([lat,lon])=>lat!==0 || lon!==0).optional(),
+  arrival: z.object({from:entityId,mode:travelMode}).optional(),
   id: entityId,
   title: z.string().min(1).max(120),
   placeId: entityId.nullable(),
+  location: z.string().trim().min(1).max(120).optional(),
   date: z.iso.date().nullable(),
   time: z.iso.time({ precision: -1 }).nullable(),
   dayIndex: z.number().int().positive().nullable().optional(),
   visited: z.boolean().optional(),
 });
 
+// Read-only. Omitted from viewer projections, copies and mutation fields.
+export const previousSlot = z.object({
+  date: tripStop.shape.date, dayIndex: tripStop.shape.dayIndex, time: tripStop.shape.time,
+  revision: z.number().int().positive(), source: z.enum(['OWNER','EDITOR']),
+});
 export const tripReadResult = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('VIEWER'),
@@ -42,7 +69,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
   z.object({
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
     trip: tripSummary,
-    activities: z.array(tripStop.extend({ sharedNote: z.string().max(2000).optional() })),
+    activities: z.array(tripStop.extend({ photoSuggestionId: entityId.optional(), previousSlot: previousSlot.optional(), sharedNote: z.string().max(2000).optional() })),
   }),
 ]);
 
@@ -55,6 +82,9 @@ export const operationReceipt = z.object({
 });
 
 export const pageQuery = z.object({ cursor: entityId.optional() });
+export const resumeQuery = pageQuery.extend({
+  restore: z.enum(['1', '2', '3', '4']).optional().describe('Extra pages on return. Ignored when following a cursor.'),
+});
 export const pageSize = 20;
 export const bearer = [{ firebaseBearer: [] }];
 export const openApiConfig = {

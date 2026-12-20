@@ -13,7 +13,8 @@ import {registerAdminFirestore} from './workers/firestore-port.mjs';
 import {readTrip} from './src/trip-access.ts';
 import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
-import {registerCommunity} from './src/community.ts';
+import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
+import {postBatch, registerCommunity} from './src/community.ts';
 import {registerGuides} from './src/guides.ts';
 import {registerMedia} from './src/media.ts';
 import {receiptRef, registerTrips} from './src/trips.ts';
@@ -41,29 +42,90 @@ const invalidAuthCodes = new Set([
   'auth/id-token-revoked', 'auth/user-disabled', 'auth/user-not-found',
 ]);
 const actorId = /^[A-Za-z0-9_-]{1,128}$/;
-export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' | 'enroll' | 'identity' = 'member'): MiddlewareHandler<Env> {
+function validMemberClaims(claims: DecodedIdToken) {
+  return actorId.test(claims.uid) && claims.email_verified === true &&
+    (claims.tripmateSystemRole ?? 'member') === 'member' &&
+    providers.has(claims.firebase?.sign_in_provider);
+}
+
+export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' | 'enroll' | 'identity' | 'postReader' = 'member'): MiddlewareHandler<Env> {
   return async (c, next) => {
     const bearer = /^Bearer ([A-Za-z0-9_.-]{80,4096})$/.exec(c.req.header('authorization') ?? '');
     if (!bearer) return problem(c, 401, 'sign-in-required');
-    const {auth, db} = admin();
+    const {auth, db, projectId} = admin();
+    const started = performance.now();
+    const postId = access === 'postReader' && c.req.method === 'GET'
+      ? entityId.safeParse(c.req.param('postId')).data : undefined;
     let claims: DecodedIdToken;
+    let docsMs = 0;
+    let signedMs = 0;
+    let pending: ReturnType<typeof postBatch> | undefined;
+    let membershipRead: Promise<FirebaseFirestore.DocumentSnapshot> | undefined;
     try {
-      claims = await auth.verifyIdToken(bearer[1], true);
+      if (postId || (access === 'member' && c.req.method === 'GET')) {
+        // Verify the signed Firebase identity before issuing any database read.
+        // Overlap only request-local metadata, never storage, handlers or writes.
+        const identity = await auth.verifyIdToken(bearer[1], false);
+        if (!validMemberClaims(identity)) return problem(c, 403, 'account-unavailable');
+        if (postId) {
+          const accept = c.req.header('accept');
+          const mediaId = entityId.safeParse(c.req.param('mediaId')).data;
+          const docsStart = performance.now();
+          // File bytes, fingerprints and discussions never project the viewer's reaction.
+          const includeReaction = mediaId ? accept === openingRepresentation || accept === postRepresentation : !c.req.path.endsWith('/comments');
+          pending = postBatch(db, postId, identity.uid, { mediaId, check: accept === photoCheckRepresentation, includeReaction })
+            .finally(() => { docsMs = performance.now() - docsStart; });
+        } else {
+          // Only this signed actor's membership can overlap revocation.
+          // No handler, content read or write starts until both checks pass.
+          const docsStart = performance.now();
+          signedMs = docsStart - started;
+          membershipRead = db.doc('members/' + identity.uid).get()
+            .finally(() => { docsMs = performance.now() - docsStart; });
+        }
+        // Revocation failure takes precedence and must not wait for Firestore.
+        // The original promise still rejects when awaited below.
+        void pending?.catch(() => {});
+        void membershipRead?.catch(() => {});
+        claims = await auth.verifyIdToken(bearer[1], true);
+        if (identity.uid !== claims.uid) return problem(c, 401, 'sign-in-required');
+      } else {
+        claims = await auth.verifyIdToken(bearer[1], true);
+      }
     } catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
       return invalidAuthCodes.has(code)
         ? problem(c, 401, 'sign-in-required')
         : problem(c, 503, 'authority-unavailable');
     }
-    if (!actorId.test(claims.uid) || claims.email_verified !== true ||
-        (claims.tripmateSystemRole ?? 'member') !== 'member' ||
-        !providers.has(claims.firebase?.sign_in_provider)) {
-      return problem(c, 403, 'account-unavailable');
-    }
+    if (!validMemberClaims(claims)) return problem(c, 403, 'account-unavailable');
     if (access !== 'identity') {
-      const member = (await db.doc('members/' + claims.uid).get()).data();
+      const ref = db.doc('members/' + claims.uid);
+      const verified = performance.now();
+      const batch = await pending;
+      // Only the account GET uses the profile. Read both documents after
+      // revocation, and expose the profile only after membership checks.
+      const account = access === 'enroll' && c.req.method === 'GET' && c.req.path === '/v1/account'
+        ? await db.getAll(ref, db.doc('beta2Accounts/' + claims.uid)) : undefined;
+      const membership = batch?.membership ?? account?.[0] ?? await (membershipRead ?? ref.get());
+      const member = membership.data();
       const allowed = member?.enabled === true && member.status !== 'disabling' && member.sandboxSynthetic !== true;
-      if (!allowed && (access === 'member' || member !== undefined)) return problem(c, 403, 'account-unavailable');
+      if (!allowed && (access !== 'enroll' || member !== undefined)) return problem(c, 403, 'account-unavailable');
+      if (account) {
+        c.set('activeMember', allowed);
+        c.set('accountSnapshot', account[1]);
+      }
+      if (membershipRead && projectId === 'tripmate-stg-518b6') {
+        // auth and member run concurrently after signature verification.
+        c.set('readTiming', `signature;dur=${Math.round(signedMs)}, auth;dur=${Math.round(verified - started - signedMs)}, member;dur=${Math.round(docsMs)}, gate;dur=${Math.round(performance.now() - started)}`);
+      }
+      if (batch) {
+        c.set('postSnapshot', batch.post);
+        c.set('postReader', batch.reader);
+        if (projectId === 'tripmate-stg-518b6') {
+          c.set('readTiming', `auth;dur=${Math.round(verified - started)}, docs;dur=${Math.round(docsMs)}`);
+        }
+      }
     }
     c.set('actor', claims);
     await next();
@@ -83,7 +145,7 @@ const otpBodies = {
   'request-verification': z.object({locale}),
   'verify-email': z.object({locale, code: otpCode}),
   'request-password-reset': z.object({locale, email}),
-  'confirm-password-reset': z.object({locale, email, code: otpCode, newPassword: z.string().min(12).max(128)}),
+  'confirm-password-reset': z.object({locale, email, code: otpCode, newPassword: z.string().min(8).max(128).regex(/^[A-Z]/)}),
   'request-data-deletion': z.object({locale, email}),
   'confirm-data-deletion': z.object({locale, email, code: otpCode}),
 };
@@ -120,6 +182,10 @@ export function createAuthority({
     try {
       const result = await handleRequest();
       if (result) c.res = result;
+      if (c.res.ok && c.req.method === 'GET') {
+        const timings = c.get('readTiming');
+        c.header('Server-Timing', `app;dur=${Math.round(performance.now() - started)}` + (timings ? ', ' + timings : ''));
+      }
     } finally {
       if (process.env.TRIPMATE_ENV) {
         // Never include raw URL, headers, uid, request data or provider errors.
@@ -134,9 +200,11 @@ export function createAuthority({
       if (origin) {
         if (!allowedOrigins.has(origin)) return problem(c, 403, 'origin-not-allowed');
         c.header('Access-Control-Allow-Origin', origin);
-        c.header('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After');
+        c.header('Access-Control-Expose-Headers', 'X-Request-Id, Retry-After, X-TripMate-Post');
       }
       if (c.req.method === 'OPTIONS') {
+        // Only cache the cross-origin handshake. Each real request still checks origin and access.
+        if (origin) c.header('Access-Control-Max-Age', '600');
         c.header('Access-Control-Allow-Methods', 'GET, POST, PUT, PATCH, DELETE, OPTIONS');
         c.header('Access-Control-Allow-Headers', 'Authorization, Content-Type');
         return c.body(null, 204);
@@ -220,7 +288,9 @@ export function createAuthority({
     verified: verifyIdToken(admin, 'enroll'), activeIdentity: verifyIdToken(admin, 'identity'),
   };
   registerAccounts(scope);
-  registerCommunity(scope);
+  const postReader = verifyIdToken(admin, 'postReader');
+  registerCommunity({ ...scope, browsePost: (c, next) =>
+    publicBrowsing && !c.req.header('authorization') ? next() : postReader(c, next) });
   registerGuides(scope);
   registerMedia(scope);
   registerTrips(scope);

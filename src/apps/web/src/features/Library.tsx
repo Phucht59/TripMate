@@ -1,18 +1,31 @@
-import { useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
+import { AddPlaceToTrip } from './AddPlaceToTrip';
+import { useFollow } from './useFollow';
+import { usePageHidden, usePageVisibility } from '@/lib/pageVisibility';
+import { observeSaveChanges, writeBookmark } from '@/lib/useSharedAction';
+import { useSavedData } from './SavedRoute';
+import { ReadingPosition } from './ReadingPosition';
+import { useTranslate } from '@/lib/language';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Share2, ArrowLeft, ChevronRight, Pin, Images, MapPin, BookOpen, PenLine, Settings, Camera, Coffee, Footprints, Landmark, Plane, TreePine, Umbrella, Utensils, Bookmark, Check, Ellipsis, FolderPlus, LockKeyhole, Pencil, Search } from 'lucide-react';
 import type { z } from 'zod';
-import { travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
+import { handle as profileHandle, travelTastes, type account, type guideDetail, type profile, type savedCollection, type savedItem } from '@tripmate/api-contract/social';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { ChooseInviteTrip } from './TripInvitations';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
-import { LiquidGlassSurface } from '@/components/tripmate/LiquidGlassSurface';
-import { useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
+
+import { TripMateError, useCatalog, api, endpoint, operationKey, readFeedPage, useVisiblePages, useMutation, usePaged, useResource } from '@/lib/api';
+import { ProfilePostOverlay } from '@/lib/openingProfile';
 import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
-import { GuideTile } from './Explore';
+import { GuideTile, MoreResults } from './Explore';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
-import { PostCard, type Post } from './PostCard';
+import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
+import { retryPhoto } from '@/lib/postReading';
+import { postLink } from '@/lib/postOpen';
+import { observeApproach, useNearTile } from '@/lib/useNearTile';
+import { elapsed, ReopenPost, audienceIcons, audiences, describePhoto, photoLabel, type Post } from './PostCard';
 import { MemoryAlbum } from './TripMemories';
 
 type Profile = z.infer<typeof profile> & { following?: boolean; groupId?: string };
@@ -20,128 +33,378 @@ type Account = z.infer<typeof account>;
 type Guide = z.infer<typeof guideDetail>;
 type SavedItem = z.infer<typeof savedItem>;
 type SavedCollection = z.infer<typeof savedCollection>;
-const savedLabels = { place: 'Địa điểm', guide: 'Living Guide', post: 'Bài viết' };
+// A denied detail can be a block. Revalidate only when a new withdrawal
+// affects the mounted library, never when revisiting old tombstones.
+function usePostWithdrawal(check: (id: string) => void) {
+  useLayoutEffect(() => useWorkspace.subscribe((state, previous) => {
+    if (state.withdrawnPosts === previous.withdrawnPosts) return;
+    for (const id of state.withdrawnPosts) {
+      if (!previous.withdrawnPosts.includes(id)) check(id);
+    }
+  }), [check]);
+}
+
+// Modal normally focuses its opener. A withdrawal removes that node,
+// possibly before the replacement list or the dialog has finished.
+function useLibraryFocus(saved: boolean, ready: boolean) {
+  const root = useRef<HTMLElement>(null);
+  const overlay = useContext(ProfilePostOverlay);
+  const { key } = useLocation();
+  const pending = useRef<{ id: string; key: string; index: number } | undefined>(undefined);
+  const viewport = useRef<{ id: string; key: string; width: number; height: number } | undefined>(undefined);
+  const withdrawn = useWorkspace(state => state.withdrawnPosts);
+  useLayoutEffect(() => {
+    if (!overlay) {
+      const before = viewport.current;
+      viewport.current = undefined;
+      if (!before || before.key !== key || (before.width === innerWidth && before.height === innerHeight)) return;
+      // The grid may reflow behind the viewer. Keep an already visible
+      // card in place and never recreate a link that lost access.
+      const link = root.current?.querySelector<HTMLElement>('a[href="/posts/' + CSS.escape(before.id) + '"]');
+      if (!link) return;
+      // Back may restore the old pixel offset after React commits.
+      const frame = requestAnimationFrame(() => {
+        if (!link.isConnected || !link.getClientRects().length) return;
+        const box = link.getBoundingClientRect();
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        if (!link.contains(hit)) link.scrollIntoView({ block: 'center', behavior: 'instant' });
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    viewport.current = { id: overlay, key, width: innerWidth, height: innerHeight };
+    const opener = document.activeElement;
+    const tiles = root.current?.querySelectorAll<HTMLAnchorElement>('a[href^="/posts/"]');
+    const index = Array.from(tiles ?? []).findIndex(link => link === opener && link.pathname === '/posts/' + overlay);
+    pending.current = index < 0 ? undefined : { id: overlay, key, index };
+  }, [overlay, key]);
+  useEffect(() => {
+    const target = pending.current;
+    if (overlay || !target) return;
+    if (key !== target.key || !withdrawn.includes(target.id) || document.activeElement !== document.body) {
+      pending.current = undefined;
+      return;
+    }
+    if (!ready || !root.current) return;
+    pending.current = undefined;
+    const tiles = root.current.querySelectorAll<HTMLElement>('.tm-profile-grid a[data-feed-id]');
+    const next = saved
+      ? root.current.querySelector<HTMLElement>('[data-saved-post="' + CSS.escape(target.id) + '"] .tm-saved-tombstone')
+      : tiles[Math.min(target.index, tiles.length - 1)];
+    const fallback = root.current.querySelector<HTMLElement>('[role=alert] button, [role=alert] a, .tm-profile-tabs [aria-pressed=true]');
+    (next ?? fallback)?.focus({ preventScroll: true });
+  }, [key, overlay, ready, saved, withdrawn]);
+  return root;
+}
+
+const savedPath = (row: SavedItem) => '/v1/saved/' + row.kind + '/' + row.id;
+const savedLabels = { place: 'Địa điểm', guide: 'Cẩm nang', post: 'Bài viết' };
 const savedRoutes = { place: '/places', guide: '/guides', post: '/posts' };
 
 
-function SavedPreview({ row, places, selecting, checked, change }: {
-  row: Extract<SavedItem, { available: true }>; places: CatalogPlace[]; selecting: boolean; checked: boolean; change: (value: boolean) => void;
+// Collection, guide and place covers use public assets. Observe the card
+// itself so focus on the link or its checkbox also reveals the image.
+function SavedCover({ src }: { src: string }) {
+  const image = useRef<HTMLImageElement>(null);
+  const [ready, setReady] = useState(typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const card = image.current?.parentElement;
+    if (!ready && card) return observeApproach(card, () => setReady(true), '240px', true);
+  }, [ready]);
+  return <img ref={image} src={ready ? src : undefined} alt="" />;
+}
+
+// Remounting a filtered tile must not grant another cache read from an old list.
+const presented = new WeakSet<SavedItem>();
+
+function SavedPreview({ row, places, selecting, checked, limitReached, change, denyPhoto }: {
+  denyPhoto: (id:string)=>void;
+  row: Extract<SavedItem, { available: true }>; places: CatalogPlace[]; selecting: boolean; checked: boolean; limitReached: boolean; change: (value: boolean) => void;
 }) {
-  const guide = useResource<Guide>(row.kind === 'guide' ? '/v1/guides/' + row.id : null);
-  const post = useResource<Post>(row.kind === 'post' ? '/v1/posts/' + row.id : null);
-  const place = places.find(item => item.id === (row.kind === 'place' ? row.id : post.data?.placeIds[0]));
-  const cover = guide.data?.cover ?? post.data?.trip?.cover ?? place?.photo;
-  const source = guide.data ? 'Guide V' + guide.data.version + ' · @' + guide.data.author.handle
-    : post.data ? 'Từ bài @' + post.data.author.handle : place?.destination ?? savedLabels[row.kind];
-  const preview = <>{cover ? <img src={cover} alt="" /> : <Bookmark aria-hidden="true" />}
-    <div data-photo-caption={cover ? true : undefined}>
-    <strong>{row.title}</strong><small>{savedLabels[row.kind]} · {source}</small>
+  const t = useTranslate();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const { tile, visible, initiallyVisible } = useNearTile(row.kind === 'post');
+  const [firstPresentation] = useState(() => !presented.has(row));
+  useEffect(() => { presented.add(row); }, [row]);
+  // A later tile can use the media ID as an address, never as a grant.
+  // The binary endpoint checks the post, viewer and attachment together.
+  const direct = visible && !(initiallyVisible && firstPresentation) && !!row.postPreview?.photo;
+  const [confirmed, setConfirmed] = useState<string>();
+  const summary = (initiallyVisible && firstPresentation) || (direct && confirmed === row.postPreview?.photo?.id) ? row.postPreview : undefined;
+  const guide = useResource<Guide>(row.kind === 'guide' && !row.guidePreview ? '/v1/guides/' + row.id : null);
+  // Keep the detail fallback for older APIs. The new list only supplies
+  // metadata. Image bytes still come from the authorized media reader.
+  const post = useResource<Post>(row.kind === 'post' && visible && !direct && !summary ? '/v1/posts/' + row.id : null);
+  const placeId = row.kind === 'place' ? row.id : summary?.placeId ?? post.data?.placeIds[0];
+  const place = places.find(item => item.id === placeId);
+  const media = direct ? row.postPreview?.photo?.id : summary?.photo?.id ?? post.data?.mediaIds[0];
+  const version = row.guidePreview?.version ?? guide.data?.version;
+  const cover = row.guidePreview?.cover ?? guide.data?.cover ?? summary?.cover ?? post.data?.trip?.cover ?? place?.photo;
+  const author = summary?.author ?? post.data?.author;
+  const source = version ? t('Bản') + ' ' + version + ' · @' + (row.guidePreview?.handle ?? guide.data?.author.handle)
+    : author ? '@' + author.handle : place?.destination;
+  const alt = summary?.photo ? describePhoto(summary.author.displayName, 0, summary.photo.count, t,
+    summary.photo.description, summary.photo.location) : post.data ? photoLabel(post.data, 0, t) : '';
+  const publicPhoto = summary?.photo?.publicPost ?? (post.data?.visibility === 'public' && !post.data.groupId);
+  const preview = <>{media && visible
+    ? <PrivatePhoto path={`/v1/posts/${row.id}/media/${media}`} alt={alt}
+        key={direct ? 'fresh' : 'listed'} publicPost={!direct && publicPhoto}
+        onFreshRead={direct ? () => setConfirmed(media) : undefined}
+        onDenied={() => denyPhoto(row.id)} />
+    : cover ? <SavedCover src={cover} /> : <Bookmark aria-hidden="true" />}
+    <div data-photo-caption={cover || media ? true : undefined}>
+    <strong>{row.title}</strong><small>{t(savedLabels[row.kind], 1)}{source && ' · ' + source}</small>
   </div></>;
   if (selecting && row.kind === 'place') return <label className="tm-saved-image-card tm-saved-check">
-    <input type="checkbox" aria-label={row.title} checked={checked} onChange={event => change(event.target.checked)} />
+    <input type="checkbox" aria-label={row.title} checked={checked} disabled={limitReached && !checked} onChange={event => change(event.target.checked)} />
     <span className="tm-saved-tick" aria-hidden="true">{checked && <Check size={16} />}</span>
     {preview}
   </label>;
-  return <Link className="tm-saved-image-card" to={savedRoutes[row.kind] + '/' + row.id}>{preview}</Link>;
+  const route = savedRoutes[row.kind] + '/' + row.id;
+  const link = row.kind === 'post' ? postLink(navigate, location, row.id, media ?? row.postPreview?.photo?.id, direct || !publicPhoto)
+    : { state: { savedKey: location.key }, to: version ? route + '?version=' + version : route };
+  return <Link ref={tile} className="tm-saved-image-card" {...link}>{preview}</Link>;
+}
+
+function RetrySavedPost({ id, missing }: { id:string; missing:boolean }) {
+  const location = useLocation();
+  const t = useTranslate();
+  const photoId = retryPhoto(id);
+  // Resume the selected slide only after the detail route has read the post again.
+  return <Link className="tm-card tm-saved-tombstone" to={'/posts/'+id}
+    state={{ from:location.pathname+location.search, background:location, photoId }}>
+    {missing ? <small role="status">{t("Ảnh không còn khả dụng.")}</small> : <Images size={22} aria-hidden="true"/>}
+    <span className="tm-inline-action">{t("Mở lại bài viết")}</span>
+  </Link>;
 }
 
 export function SavedPage() {
-  const { collectionId } = useParams();
-  const places = useCatalog<CatalogPlace>();
-  const entries = usePaged<SavedItem>(endpoint('/v1/saved', { collectionId }));
-  const collections = usePaged<SavedCollection>('/v1/saved-collections');
+  const t = useTranslate();
+  const { entryKey, collectionId, view, depth, places, entries, collections, recheck } = useSavedData();
   const selected = useWorkspace(state => state.savedSelection);
   const update = useWorkspace(state => state.update);
   const [selecting, setSelecting] = useState(false);
   const [collection, setCollection] = useState(false);
   const [title, setTitle] = useState('');
-  const [query, search] = useState('');
-  const [kind, setKind] = useState<SavedItem['kind'] | ''>('');
+  const [query, search] = useState(view?.query ?? '');
+  const [kind, setKind] = useState<SavedItem['kind'] | ''>(view?.kind ?? '');
+  const [missingPhotos, setMissingPhotos] = useState<Set<string>>(() => new Set());
+  function denyPhoto(id:string) {
+    setMissingPhotos(previous => new Set(previous).add(id));
+    useWorkspace.setState(state => state.pausedPosts.includes(id) ? state : { pausedPosts:[...state.pausedPosts,id] });
+  }
+  const [opened, setOpened] = useState<{key:string; id:string; query:string; kind:string}>();
+  const restore = useRef(view?.scrollTop || undefined);
+  const rechecking = useRef(false);
+  const snapshot = useRef({ query, kind, depth: entries.depth });
+  useLayoutEffect(() => {
+    snapshot.current = { query, kind, depth: entries.data ? entries.depth : depth };
+  }, [query, kind, entries.depth, entries.data, depth]);
+  useLayoutEffect(() => {
+    const actor = useWorkspace.getState().actor;
+    return () => {
+      if (!collectionId && actor === useWorkspace.getState().actor)
+        update('savedRoot', { ...snapshot.current, scrollTop: restore.current ?? window.scrollY });
+    };
+  }, [collectionId, update]);
+  useLayoutEffect(() => {
+    if (!restore.current || !entries.data || collections.loading || places.loading) return;
+    const frame = requestAnimationFrame(() => {
+      if (!rechecking.current || document.activeElement === document.body ||
+          document.activeElement?.closest('dialog, .tm-saved-tombstone')) window.scrollTo(0, restore.current ?? 0);
+      rechecking.current = false;
+      restore.current = undefined;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [entries.data, collections.loading, places.loading]);
   const navigate = useNavigate();
   const [operationId, setOperationId] = useState(operationKey);
   const create = useMutation(async () => api<SavedCollection>('/v1/saved-collections', { method: 'POST', body: { title, operationId } }));
-  const change = useMutation(async ({ row, destination }: { row: SavedItem; destination?: string }) =>
-    api(`/v1/saved/${row.kind}/${row.id}`, { method: 'PUT', body: { enabled: Boolean(destination), collectionId: destination } }));
+  const generation = useSession(state => state.generation);
+  const change = useMutation(({ row, destination }: { row: SavedItem; destination?: string }) =>
+    writeBookmark(savedPath(row), generation, Boolean(destination), destination));
+  const refreshCollections = collections.refresh;
+  useEffect(() => {
+    if (change.error instanceof TripMateError && change.error.code === 'collection-unavailable') refreshCollections();
+  }, [change.error, refreshCollections]);
   const byId = new Map(places.data?.items.map(place => [place.id, place]));
-  const displayed = entries.items.filter(row => (!kind || row.kind === kind) && (!query ||
+  const checking = useWorkspace(state => state.checkingPosts);
+  const paused = useWorkspace(state => state.pausedPosts);
+  const withdrawn = useWorkspace(state => state.withdrawnPosts);
+  // The photo viewer overlays this route. Patch confirmed removals without
+  // throwing away already loaded pages, the search, or unrelated thumbnails.
+  const [edits, setEdits] = useState<{
+    generation: number;
+    destinations: Map<string, string | null>;
+    pending: Set<string>;
+  }>();
+  usePageVisibility(hidden => {
+    if (!hidden) return;
+    if (entries.data && !restore.current) restore.current = window.scrollY || undefined;
+    // The next read includes acknowledged moves. Keep outstanding writes
+    // locked, but never override a newer collection chosen on another device.
+    setEdits(previous => previous?.pending.size ? { ...previous, destinations: new Map() } : undefined);
+  });
+  const { refresh } = entries;
+  usePostWithdrawal(id => {
+    const denied = entries.items.find(item => item.kind === 'post' && item.id === id);
+    if (!denied?.available) return;
+    const handle = denied.postPreview?.author.handle;
+    const related = entries.items.some(item => {
+      if (!item.available || item.kind === 'place' || (item.kind === 'post' && item.id === id)) return false;
+      const author = item.postPreview?.author.handle ?? item.guidePreview?.handle;
+      return !handle || !author || author === handle;
+    });
+    if (related) {
+      restore.current = window.scrollY || undefined;
+      rechecking.current = Boolean(restore.current);
+      recheck();
+    }
+  });
+  useLayoutEffect(() => observeSaveChanges(({ path, generation: actor, status, destination }) => {
+    if (actor !== generation) return;
+    if (status === 'uncertain') {
+      // A failed response can follow a successful commit.
+      setEdits(undefined);
+      refresh();
+      return;
+    }
+    setEdits(previous => {
+      const current = previous?.generation === actor ? previous : undefined;
+      const destinations = new Map(current?.destinations);
+      const pending = new Set(current?.pending);
+      if (status === 'pending') pending.add(path);
+      else pending.delete(path);
+      if (status === 'removed') destinations.set(path, null);
+      if (status === 'saved') destinations.set(path, destination ?? 'default');
+      return { generation, pending, destinations };
+    });
+  }), [generation, refresh]);
+  const changes = edits?.generation === generation ? edits : undefined;
+  const items = entries.items.flatMap<SavedItem>(row => {
+    const destination = changes?.destinations.get(savedPath(row));
+    if (destination === undefined) return [row];
+    if (destination === null || (collectionId && destination !== collectionId)) return [];
+    return [{ ...row, collectionId: destination }];
+  });
+  const busy = (row: SavedItem) => change.pending || changes?.pending.has(savedPath(row));
+  // A search must never consult hidden titles. Preserve only the retry link
+  // for the actual tile opened from this exact collection and filter.
+  const resume = opened?.key === entryKey && opened.query === query && opened.kind === kind ? opened.id : undefined;
+  const displayed = items.map<SavedItem>(row =>
+    row.kind === 'post' && (withdrawn.includes(row.id) || paused.includes(row.id) || checking.includes(row.id))
+      ? { kind: row.kind, id: row.id, collectionId: row.collectionId, available: false }
+      : row
+  ).filter(row => (!kind || row.kind === kind) && (!query ||
+    (row.kind === 'post' && row.id === resume && paused.includes(row.id) && !withdrawn.includes(row.id)) ||
     row.available && row.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))));
+  const searching = !displayed.length && entries.cursor && entries.depth < 3 &&
+    !entries.loading && !entries.error && !entries.more.error;
+  useEffect(() => {
+    if (searching && !entries.more.pending) void entries.more.run(undefined);
+  }, [searching, entries.more]);
   const groups = [{ id: 'default', title: 'Chưa phân loại' }, ...collections.items];
   const photos = places.data?.items ?? [];
+  const [planning,plan] = useState<string>();
+  const selectedPlace = planning && byId.get(planning);
   const choose = () => {
+    search('');
     setKind(selecting ? '' : 'place');
     if (selecting) update('savedSelection', []);
     setSelecting(!selecting);
   };
-  return <section className="tm-screen">
+  const root = useLibraryFocus(true, Boolean(entries.data || entries.error));
+  return <section ref={root} className="tm-screen">
     <header className="tm-page-header tm-actions tm-page-with-actions">
-      <h1>Đã lưu</h1>
+      <h1>{t("Đã lưu")}</h1>
       <div className="tm-actions">
-        <button className="tm-button" type="button" onClick={() => setCollection(true)}><FolderPlus size={17} /> Tạo bộ sưu tập</button>
-        <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? 'Xong' : 'Chọn nhiều'}</button>
+        {!selecting && <button className="tm-button" type="button" onClick={() => setCollection(true)}><FolderPlus size={17} /> {t("Tạo bộ sưu tập")}</button>}
+        <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? t("Hủy") : t("Chọn nhiều")}</button>
       </div>
     </header>
     <div className="tm-screen-body tm-stack tm-saved-body">
       <div className="tm-library-tools">
         <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
-          aria-label="Tìm trong Đã lưu" placeholder="Tìm địa điểm, cẩm nang đã lưu…" /></label>
-        <div className="tm-actions" role="group" aria-label="Loại nội dung đã lưu">
+          aria-label={t("Tìm trong Đã lưu")} placeholder={selecting ? t("Tìm địa điểm đã lưu…") : t("Tìm trong Đã lưu…")} /></label>
+        {!selecting && <div className="tm-actions" role="group" aria-label={t("Loại nội dung đã lưu")}>
           {([['', 'Tất cả'], ...Object.entries(savedLabels)] as [typeof kind, string][]).map(([value, label]) =>
-            <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{label}</button>)}
-        </div>
+            <button key={value} type="button" className="tm-chip" aria-pressed={kind === value} onClick={() => setKind(value)}>{t(label)}</button>)}
+        </div>}
       </div>
-      <section className="tm-stack">
-        <div className="tm-actions tm-page-with-actions"><h2>Bộ sưu tập của tôi</h2>
+      {!selecting && <section className="tm-stack">
+        <div className="tm-actions tm-page-with-actions"><h2 className="tm-saved-heading"><LockKeyhole size={16}/>{t("Bộ sưu tập của tôi")}</h2>
           <Link className="tm-inline-action" to={collectionId ? '/saved' : '/saved/default'}>
-            {collectionId ? 'Tất cả bộ sưu tập' : 'Chưa phân loại'}
+            {collectionId ? t("Tất cả bộ sưu tập") : t("Chưa phân loại")}
           </Link></div>
-        <nav aria-label="Bộ sưu tập" className="tm-place-grid tm-saved-grid">
+        <Message error={collections.error} retry={collections.refresh} />
+        <nav aria-label={t("Bộ sưu tập")} className="tm-place-grid tm-saved-grid">
           {collections.items.map(group => {
-            const member = entries.items.find(row => row.collectionId === group.id && row.kind === 'place' && row.available);
+            const member = items.find(row => row.collectionId === group.id && row.kind === 'place' && row.available);
             const photo = member && byId.get(member.id)?.photo;
-            const size = entries.items.filter(row => row.collectionId === group.id).length;
+            const size = items.filter(row => row.collectionId === group.id).length;
             return <Link className="tm-saved-collection-card" aria-current={collectionId === group.id ? 'page' : undefined}
               key={group.id} to={'/saved/' + group.id}>
-              {photo ? <img src={photo} alt="" /> : <Bookmark aria-hidden="true" />}
-              <div data-photo-caption={photo ? true : undefined}><strong>{group.title}</strong>
-                {(!collectionId || collectionId === group.id) && <small>{size}{entries.cursor ? '+' : ''} mục</small>}</div>
+              {photo ? <SavedCover src={photo} /> : <Bookmark aria-hidden="true" />}
+              <div><strong>{group.title}</strong>
+                {(!collectionId || collectionId === group.id) && entries.data && (!entries.cursor || size > 0) && <small>{size}{entries.cursor ? '+' : ''} {t("mục")}</small>}</div>
             </Link>;
           })}
         </nav>
-        <More cursor={collections.cursor} pending={collections.more.pending} onMore={() => void collections.more.run(undefined)} />
-      </section>
-      <h2>Mục đã lưu</h2>
-      <Message loading={entries.loading || places.loading} error={entries.error ?? places.error ?? change.error} retry={entries.refresh} />
-      {entries.data && !entries.items.length && <Empty>{collectionId ? 'Bộ sưu tập này chưa có nội dung.' : 'Bạn chưa lưu địa điểm, cẩm nang hay bài viết nào.'}{' '}
+        <MoreResults page={collections} />
+      </section>}
+      <h2>{selecting ? t("Chọn địa điểm cho chuyến đi") : t("Mục đã lưu")}</h2>
+      <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
+      <Message error={places.error} retry={places.refresh} />
+      <Message error={change.error} />
+      {entries.data && !entries.cursor && !items.length && <Empty>{collectionId ? t("Bộ sưu tập này chưa có nội dung.") : t("Bạn chưa lưu địa điểm, cẩm nang hay bài viết nào.")}{' '}
         <Link className="tm-inline-action" to={collectionId ? '/saved' : '/explore'}>
-          {collectionId ? 'Xem tất cả mục đã lưu' : 'Khám phá địa điểm'}
+          {collectionId ? t("Xem tất cả mục đã lưu") : t("Khám phá địa điểm")}
         </Link></Empty>}
-      {entries.data && entries.items.length > 0 && displayed.length === 0 && <Empty>Không có mục phù hợp.</Empty>}
-      <div className="tm-place-grid tm-saved-grid">
-        {displayed.map(row => <article className="tm-library-item" key={row.kind + '/' + row.id}>
-          {row.available ? <SavedPreview row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)}
+      {entries.data && !entries.cursor && items.length > 0 && displayed.length === 0 && <Empty>
+        {t("Không có mục phù hợp.")}{' '}
+        {(query || (!selecting && kind)) && <button className="tm-inline-action" type="button"
+          onClick={() => { search(''); if (!selecting) setKind(''); }}>{t("Xóa tìm kiếm")}</button>}
+      </Empty>}
+      <div className="tm-place-grid tm-saved-grid" onClickCapture={event => {
+        if (!selecting && event.target instanceof Element && event.target.closest('a.tm-saved-image-card')) {
+          const postId = event.target.closest<HTMLElement>('[data-saved-post]')?.dataset.savedPost;
+          if (postId && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+            setOpened({key:entryKey,id:postId,query,kind});
+          update('savedView', { key: entryKey, query, kind, depth: entries.depth, scrollTop: window.scrollY });
+        }
+      }}>
+        {displayed.map(row => <article className="tm-library-item" data-saved-post={row.kind==='post' ? row.id : undefined} key={row.kind + '/' + row.id}>
+          {row.available ? <SavedPreview denyPhoto={denyPhoto} row={row} places={photos} selecting={selecting} checked={selected.includes(row.id)} limitReached={selected.length >= 20}
             change={checked => update('savedSelection', checked ? [...selected, row.id] : selected.filter(id => id !== row.id))} />
-            : <div className="tm-card tm-saved-tombstone"><LockKeyhole size={23} /><p>Nội dung không còn khả dụng.</p></div>}
-          {!selecting && <ActionMenu className="tm-saved-item-menu" label={'Thao tác với ' + (row.available ? row.title : savedLabels[row.kind])}
+            : row.kind === 'post' && paused.includes(row.id) && !withdrawn.includes(row.id)
+              ? <RetrySavedPost id={row.id} missing={missingPhotos.has(row.id)} />
+              : <div tabIndex={-1} className="tm-card tm-saved-tombstone"><LockKeyhole size={23} /><p>{t("Nội dung không còn khả dụng.")}</p></div>}
+          {!selecting && row.available && row.kind === 'place' && byId.has(row.id) &&
+            <button type="button" className="tm-inline-action tm-plan-saved" onClick={()=>plan(row.id)}>
+              <MapPin size={15}/>{t('Thêm vào chuyến đi')}
+            </button>}
+          {!selecting && <ActionMenu className="tm-saved-item-menu" label={t('Thao tác với')+' ' + (row.available ? row.title : t(savedLabels[row.kind]))}
             trigger={<Ellipsis size={19} />}>
             {row.available && groups.map(group => <button key={group.id} type="button"
-              disabled={change.pending || row.collectionId === group.id} onClick={async () => {
-                if (await change.run({ row, destination: group.id })) entries.refresh();
-              }}>Chuyển vào {group.title}</button>)}
-            <button type="button" disabled={change.pending} onClick={async () => {
-              if (await change.run({ row })) entries.refresh();
-            }}><Bookmark size={16} /> Bỏ lưu</button>
+              disabled={busy(row) || row.collectionId === group.id} onClick={async () => {
+                await change.run({ row, destination: group.id });
+              }}>{t("Chuyển vào")} {group.title}</button>)}
+            <button type="button" disabled={busy(row)} onClick={async () => {
+              await change.run({ row });
+            }}><Bookmark size={16} /> {t("Bỏ lưu")}</button>
           </ActionMenu>}
         </article>)}
       </div>
-      <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
+      {selectedPlace && <AddPlaceToTrip place={selectedPlace} close={()=>plan(undefined)}/>}
+      <MoreResults page={entries} />
     </div>
-    {selecting && <LiquidGlassSurface preset="floating-dock" className="tm-selection-bar">
-      <span role="status">Đã chọn {selected.length}</span>
-      <button type="button" className="tm-button tm-primary" disabled={!selected.length}
-        onClick={() => navigate('/trips/new?from=saved', { state: { selected } })}>Thêm vào chuyến đi</button>
-      <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>Bỏ chọn</button>
-    </LiquidGlassSurface>}
-    {collection && <Modal title="Tạo bộ sưu tập" close={() => setCollection(false)}>
+    {selecting && <div className="tm-selection-bar">
+      <span role="status">{t("Đã chọn")} {selected.length}/20</span>
+      <button type="button" className="tm-button tm-primary" disabled={!selected.length || selected.length > 20}
+        onClick={() => navigate('/trips/new?from=saved', { state: { selected } })}>{t("Thêm vào chuyến đi")}</button>
+      <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
+    </div>}
+    {collection && <Modal title={t("Tạo bộ sưu tập")} close={() => setCollection(false)}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
         const result = await create.run(undefined);
@@ -150,9 +413,9 @@ export function SavedPage() {
           navigate(`/saved/${result.id}`);
         }
       }}>
-        <label>Tên bộ sưu tập<input value={title} onChange={event => setTitle(event.target.value)} maxLength={80} required /></label>
+        <label>{t("Tên bộ sưu tập")}<input value={title} onChange={event => setTitle(event.target.value)} maxLength={80} required /></label>
         <Message error={create.error} />
-        <button className="tm-button tm-primary" disabled={create.pending}>Tạo bộ sưu tập</button>
+        <button className="tm-button tm-primary" disabled={create.pending}>{t("Tạo bộ sưu tập")}</button>
       </form>
     </Modal>}
   </section>;
@@ -162,88 +425,259 @@ const tasteIcons = { 'Ẩm thực': Utensils, 'Cà phê': Coffee, 'Đi tự túc
   'Văn hóa': Landmark, 'Nghỉ dưỡng': Umbrella, 'Nhiếp ảnh': Camera, 'Đi bộ': Footprints };
 
 function TravelTastes({ tastes }: { tastes: (typeof travelTastes)[number][] }) {
-  return <ul className="tm-taste-list" aria-label="Gu du lịch">
+  const t = useTranslate();
+  return <ul className="tm-taste-list" aria-label={t("Gu du lịch")}>
     {tastes.map(taste => {
       const Icon = tasteIcons[taste];
-      return <li key={taste}><Icon size={18} aria-hidden="true" />{taste}</li>;
+      return <li key={taste}><Icon size={18} aria-hidden="true" />{t(taste)}</li>;
     })}
   </ul>;
 }
 
+function ProfileStory({ post, places }: { post: Post; places: CatalogPlace[] }) {
+  const t = useTranslate();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const media = post.mediaIds[0];
+  const overlay = useContext(ProfilePostOverlay);
+  const paused = useWorkspace(state => state.pausedPosts.includes(post.id) || state.checkingPosts.includes(post.id));
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  // Don't retry an inaccessible file underneath a dialog already checking
+  // the same post. Ordinary healthy tiles stay mounted for instant Back.
+  const missing = !!media && failedPhoto === media;
+  const hidden = paused || (missing && overlay === post.id);
+  const { tile, visible } = useNearTile(!!media && !hidden);
+  function denyPhoto() {
+    // A missing thumbnail may mean the whole post has become private.
+    // Hide the caption, location and accessible name until a fresh read.
+    useWorkspace.setState(state => state.pausedPosts.includes(post.id) || state.withdrawnPosts.includes(post.id)
+      ? state : { pausedPosts: [...state.pausedPosts, post.id] });
+    // A sibling may be open in the dialog. A permanently missing first
+    // photo must not keep restarting that dialog's access check.
+    if (failedPhoto === media) return;
+    setFailedPhoto(media);
+    window.dispatchEvent(new CustomEvent('tripmate:post-media-denied', { detail: { postId: post.id, mediaId: media } }));
+  }
+  if (hidden) return <ReopenPost id={post.id} missing={missing} className="tm-profile-story tm-saved-tombstone" />;
+  const title = post.location || places.find(place => place.id === post.placeIds[0])?.name || post.trip?.title;
+  const label = title || post.body || t('Ảnh chuyến đi');
+  const Audience = audienceIcons[post.visibility];
+  return <Link ref={tile} data-feed-id={post.id} className="tm-profile-story" data-text-only={!media && !post.trip?.cover} {...postLink(navigate, location, post.id, media, post.visibility !== 'public' || !!post.groupId)}
+    aria-label={[post.photoDescriptions?.[0], label, post.groupId ? t('Nhóm kín') : t(audiences[post.visibility])].filter(Boolean).join(' · ')}>
+    {media ? visible && <PrivatePhoto onDenied={denyPhoto} onReady={() => setFailedPhoto(undefined)}
+        publicPost={post.visibility === 'public' && !post.groupId} path={'/v1/posts/' + post.id + '/media/' + media} alt="" />
+      : post.trip?.cover && <img loading="lazy" src={post.trip.cover} alt=""/>}
+    <span className="tm-story-flags">
+      {post.groupId ? <><LockKeyhole size={15}/> {t("Nhóm kín")}</> : post.visibility !== 'public' && <Audience size={15}/>}
+      {post.mediaIds.length > 1 && <Images size={17}/>}
+      {post.trip && <BookOpen size={16}/>}
+    </span>
+    {(title || post.body) && <span className="tm-story-caption">
+      {!media && !post.trip?.cover && Number.isFinite(new Date(post.createdAt).getTime()) && <time dateTime={new Date(post.createdAt).toISOString()}>{elapsed(post.createdAt)}</time>}
+      {title && !post.trip && <MapPin size={14}/>}<span>{label}</span>
+      {title && post.body && <small>{post.body}</small>}
+    </span>}
+  </Link>;
+}
+
+const sections = { 'Bài viết': '', 'Cẩm nang': 'guides', 'Kỷ niệm': 'memories', 'Bản đồ dấu chân': 'map', 'Riêng tư':'private' } as const;
+
 export function ProfilePage() {
+  const t = useTranslate();
   const { handle } = useParams();
   const user = useSession(state => state.verified ? state.user : null);
   const self = useResource<Account>(user ? '/v1/account' : null);
-  const other = useResource<Profile>(handle ? `/v1/profiles/${handle}` : null);
+  const hidden = usePageHidden();
+  // Keep the owner's editor alive when switching apps. Other authors and
+  // their group profiles can become unavailable during the absence.
+  const ownHandle = handle && handle === self.data?.profile?.handle;
+  const other = useResource<Profile>(handle && (!hidden || ownHandle) ? `/v1/profiles/${handle}` : null, undefined, true);
   const current = handle ? other.data : self.data?.profile;
   const isSelf = Boolean(current && self.data?.profile?.handle === current.handle);
+  const [inviteTarget, setInviteTarget] = useState('');
   const [editing, setEditing] = useState(false);
-  const [selected, setSelected] = useState('Bài viết');
+  const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const withdrawn = useWorkspace(state => state.withdrawnPosts);
+  useEffect(() => {
+    const value = params.get('tab');
+    if (!handle) useWorkspace.getState().update('profileTab', value && Object.values(sections).some(section => section === value) ? value : '');
+  }, [params, handle]);
+  function setSelected(name: keyof typeof sections) {
+    setParams(sections[name] ? { tab: sections[name] } : {}, { replace: true, preventScrollReset: true });
+  }
   const following = other.data?.following ?? false;
-  const tabs = other.data?.groupId ? ['Bài viết'] : ['Bài viết', 'Living Guides', 'Kỷ niệm', 'Bản đồ dấu chân', ...(isSelf ? ['Riêng tư', 'Đã lưu'] : [])];
-  const tab = tabs.includes(selected) ? selected : tabs[0];
-  const posts = usePaged<Post>(current ? endpoint('/v1/community', { handle: current.handle }) : null);
-  const guides = usePaged<Guide>(current && !other.data?.groupId ? endpoint('/v1/guides', { handle: current.handle }) : null);
+  const tabs: (keyof typeof sections)[] = ['Bài viết'];
+  if (!other.data?.groupId) tabs.push('Cẩm nang');
+  if (isSelf) tabs.push('Kỷ niệm', 'Bản đồ dấu chân', 'Riêng tư');
+  const tab = tabs.find(name => sections[name] === params.get('tab')) ?? tabs[0];
+  // Bind a reading position to a history entry, never to the author's handle alone.
+  const viewKey = location.key + ':' + location.pathname + ':' + tab;
+  const view = useWorkspace(state => state.profileViews.find(item => item.key === viewKey));
+  const publicView = tab === 'Bài viết' ? view : undefined;
+  const privateView = tab === 'Riêng tư' ? view : undefined;
+  // Both endpoints authorize the viewer independently. Render only when
+  // the profile has also resolved, even if the posts finish first.
+  const author = handle ? profileHandle.safeParse(handle).data : current?.handle;
+  const [replay, setReplay] = useState<{ key: string; depth: number }>();
+  const scroll = useRef<{ key: string; y: number } | undefined>(undefined);
+  const posts = usePaged<Post>(!hidden && author ? endpoint('/v1/community', { handle: author }) : null, true,
+    replay?.key === viewKey ? replay.depth : publicView?.depth, readFeedPage<Post>, publicView);
+  useLayoutEffect(() => {
+    if (!scroll.current || scroll.current.key !== viewKey || !current || !posts.data) return;
+    if (document.activeElement === document.body || document.activeElement?.closest('dialog'))
+      window.scrollTo(0, scroll.current.y);
+    scroll.current = undefined;
+  }, [current, posts.data, viewKey]);
+  usePostWithdrawal(id => {
+    if (!handle || isSelf || !posts.items.some(item => item.id === id && !item.canDelete)) return;
+    if (tab === 'Bài viết') {
+      scroll.current = { key: viewKey, y: window.scrollY };
+      setReplay({ key: viewKey, depth: posts.depth });
+    }
+    other.discard();
+    posts.discard();
+    other.refresh();
+    posts.refresh();
+  });
+  const personal = usePaged<Post>(!hidden && isSelf && tab==='Riêng tư' ? '/v1/community?mode=private' : null, false,
+    privateView?.depth, readFeedPage<Post>, privateView);
+  const personalPosts = personal.items.filter(item=>item.visibility==='private' && !item.groupId && !withdrawn.includes(item.id));
+  const guides = usePaged<Guide>(!hidden && current && !other.data?.groupId ? endpoint('/v1/guides', { handle: current.handle }) : null);
   const places = useCatalog<CatalogPlace>();
-  const follow = useMutation(async () => api(`/v1/profiles/${current!.handle}/follow`, { method: 'PUT', body: { enabled: !following } }));
+  const featured = useResource<{guide:Guide|null}>(!hidden && current && !other.data?.groupId ? `/v1/profiles/${current.handle}/featured-guide` : null);
+  const pin = useMutation(async (guideId:string|null) => api('/v1/account/featured-guide',{method:'PUT',body:{guideId}}));
+  const chosen = featured.data?.guide;
+  const stories = posts.items.filter(item => !withdrawn.includes(item.id));
+  const selected = tab === 'Riêng tư' ? personal : posts;
+  const visible = tab === 'Riêng tư' ? personalPosts : stories;
+  const gridTab = tab === 'Bài viết' || tab === 'Riêng tư';
+  const pages = useVisiblePages(selected, gridTab && !visible.length);
+  const follow = useFollow(current?.handle, following);
   const navigate = useNavigate();
   const direct = useMutation(async (handle: string) => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle } }));
   const [blockTarget, setBlockTarget] = useState('');
   const block = useMutation(async () => api(`/v1/profiles/${current!.handle}/block`, { method: 'PUT', body: { enabled: true } }));
-  return <section className="tm-screen">
-    <header className="tm-page-header"><h1>Hồ sơ</h1></header>
+  const root = useLibraryFocus(false, Boolean(other.error || posts.error || (current && posts.data && !pages.searching)));
+  return <section ref={root} className="tm-screen">
+    <header className="tm-page-header tm-actions tm-page-with-actions tm-passport-nav">
+      {handle && <button className="tm-icon-button" type="button" aria-label={t("Quay lại")} onClick={() => {
+        if (location.key !== 'default' && window.history.state?.idx > 0) navigate(-1);
+        else navigate('/community', { replace: true });
+      }}><ArrowLeft size={20}/></button>}
+      <h1>{t("Hồ sơ")}</h1>
+      {handle && current && !isSelf && <ProfileShare handle={current.handle}/>}
+      {isSelf && <button type="button" aria-label={t("Chỉnh sửa hồ sơ")} className="tm-icon-button" onClick={() => setEditing(true)}><Pencil size={19} /></button>}
+      {(!handle || isSelf) && <Link className="tm-icon-button" to="/settings" aria-label={t("Cài đặt")}><Settings size={21}/></Link>}
+    </header>
     <div className="tm-screen-body tm-profile-content tm-stack">
-      <Message error={other.error ?? self.error} loading={handle ? other.loading : self.loading} retry={handle ? other.refresh : self.refresh} />
+      {handle && other.error instanceof TripMateError && other.error.status === 404 ? <Empty>
+        {t('Hồ sơ này hiện không khả dụng.')}
+        <span className="tm-actions">
+          <Link className="tm-button" to="/community">{t('Cộng đồng')}</Link>
+          {user && <Link className="tm-inline-action" to="/settings/privacy#blocks">{t('Danh sách đã chặn')}</Link>}
+        </span>
+      </Empty> : <Message error={other.error ?? self.error} loading={handle ? other.loading : self.loading} retry={handle ? other.refresh : self.refresh} />}
+      {!hidden && gridTab && <ReadingPosition scope="profileViews" key={viewKey} feedKey={viewKey}
+        ready={Boolean(current && selected.data) && !pages.searching && !pages.denied} depth={selected.depth} atEnd={!selected.cursor} />}
       {current && <>
+        {current.coverId && places.data?.items.some(place => place.id === current.coverId) &&
+          <img className="tm-profile-landscape" src={places.data.items.find(place => place.id === current.coverId)?.photo} alt=""/>}
         <header className="tm-profile-heading">
           <Avatar handle={current.handle} name={current.displayName} className="tm-profile-avatar" />
           <div className="tm-profile-identity">
-            <div className="tm-actions tm-travel-name"><h2>{current.displayName}</h2>
-              {isSelf && <button type="button" className="tm-button" onClick={() => setEditing(true)}><Pencil size={16} />Chỉnh sửa hồ sơ</button>}
-            </div>
+            <h2>{current.displayName}</h2>
             <p className="tm-muted">@{current.handle}</p>
-            <div className="tm-profile-counts">
-              {posts.data && <span><strong>{posts.items.length}{posts.cursor ? '+' : ''}</strong> bài viết</span>}
-              {guides.data && <span><strong>{guides.items.length}{guides.cursor ? '+' : ''}</strong> Living Guide{guides.items.length === 1 && !guides.cursor ? '' : 's'}</span>}
-            </div>
-            {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
           </div>
-          {other.data?.groupId && <Link className="tm-button" to={'/inbox/' + other.data.groupId}>Mở nhóm kín</Link>}
-          {user && !isSelf && !other.data?.groupId && <div className="tm-actions">
-            <button type="button" className="tm-button" disabled={direct.pending} onClick={async () => {
+          {current.bio && <p className="tm-bio">{current.bio}</p>}
+          {current.tastes.length > 0 && <TravelTastes tastes={current.tastes} />}
+          {isSelf && !current.tastes.length && <button type="button" className="tm-inline-action tm-add-tastes" onClick={()=>setEditing(true)}><Pencil size={15}/>{t("Thêm gu du lịch")}</button>}
+          {other.data?.groupId && <div className="tm-profile-group">
+            <Link to={'/community?groupId=' + encodeURIComponent(other.data.groupId)}><LockKeyhole size={16}/>{t("Bài viết nhóm")}</Link>
+            <small>{t("Chỉ thành viên thấy bài nhóm. Theo dõi tác giả không đưa bài nhóm lên bảng tin.")}</small>
+          </div>}
+          {!user && handle && !other.data?.groupId && <Link className="tm-inline-action tm-add-tastes" to="/auth" state={{returnTo:location.pathname+location.search}}>{t("Đăng nhập để theo dõi")}</Link>}
+          {user && self.data && !isSelf && <div className="tm-actions tm-profile-connect">
+            {other.data?.groupId ? <Link className="tm-button" to={'/inbox/' + encodeURIComponent(other.data.groupId)}>{t("Mở nhóm kín")}</Link> : <button type="button" className="tm-button" disabled={direct.pending} onClick={async event => {
+              const button = event.currentTarget;
               const thread = await direct.run(current.handle);
-              if (thread) navigate('/inbox/' + thread.id);
-            }}>Nhắn tin</button>
-            <button className="tm-button tm-primary" type="button" disabled={follow.pending} onClick={async () => {
-              if (await follow.run(undefined)) other.refresh();
-            }}>{following ? 'Bỏ theo dõi' : 'Theo dõi'}</button>
-            <button className="tm-button tm-danger-action" type="button" onClick={() => setBlockTarget(current.handle)}>Chặn</button>
-            {blockTarget === current.handle && <ConfirmRemoval title="Chặn người dùng?" label="Chặn" keep="Hủy" progress="Đang chặn…"
+              if (thread && button.isConnected) navigate('/inbox/' + thread.id);
+            }}>{t("Nhắn tin")}</button>}
+            <button className={following ? 'tm-button' : 'tm-button tm-primary'} type="button" disabled={follow.pending} onClick={() => void follow.run(undefined)}>{following ? t("Bỏ theo dõi") : t("Theo dõi")}</button>
+            {inviteTarget === current.handle && !other.data?.groupId && <ChooseInviteTrip handle={current.handle} close={() => setInviteTarget('')} />}
+            <ActionMenu label={t("Tùy chọn hồ sơ")} trigger={<Ellipsis size={20} />}>
+              {!other.data?.groupId && <button type="button" onClick={() => setInviteTarget(current.handle)}>{t("Mời vào chuyến đi")}</button>}
+              <button className="tm-danger-action" type="button" onClick={() => setBlockTarget(current.handle)}>{t("Chặn")}</button>
+            </ActionMenu>
+            {blockTarget === current.handle && <ConfirmRemoval title={t("Chặn người dùng?")} label={t("Chặn")} keep={t("Hủy")} progress={t("Đang chặn…")}
               pending={block.pending} error={block.error} cancel={() => setBlockTarget('')} confirm={async () => {
                 if (await block.run(undefined)) { navigate('/community', { replace: true, state: { blocked: true } }); }
-              }}>Bạn sẽ không còn thấy bài viết của @{current.handle}.</ConfirmRemoval>}
+              }}>{t("Bạn sẽ không còn thấy bài viết của @")}{current.handle}.</ConfirmRemoval>}
           </div>}
         </header>
         <Message error={follow.error ?? block.error ?? direct.error} />
-        <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label="Nội dung hồ sơ">
-          {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} onClick={() => setSelected(name)}>{name}</button>)}
+        {tab==='Bài viết' && chosen && <Link className="tm-profile-feature" state={{fromProfile:true}} to={`/guides/${chosen.id}?version=${chosen.version}`}>
+          {chosen.cover && <img className="tm-pinned-cover" src={chosen.cover} alt=""/>}
+          <span>
+            <small><Pin size={14}/>{t("Đã ghim")}</small>
+            <strong>{chosen.title}</strong>
+            <small>{chosen.destination} · {chosen.itinerary.length} {t("ngày", chosen.itinerary.length)}</small>
+            {(chosen.tips || chosen.summary) && <span>{chosen.tips || chosen.summary}</span>}
+          </span>
+          <ChevronRight size={19}/>
+        </Link>}
+        {tab==='Bài viết' && <Message error={featured.error} retry={featured.refresh}/>}
+        <div className="tm-page-tabs tm-profile-tabs" role="group" aria-label={t("Nội dung hồ sơ")}>
+          {tabs.map(name => <button key={name} type="button" aria-pressed={tab === name} aria-label={t(name)} onClick={() => setSelected(name)}>{name === 'Bản đồ dấu chân' ? t("Bản đồ") : t(name)}
+            {name==='Bài viết' && !pages.denied && !posts.cursor && stories.length>0 && <small> {stories.length}</small>}
+            {name==='Cẩm nang' && !guides.cursor && guides.items.length>0 && <small> {guides.items.length}</small>}
+          </button>)}
         </div>
         {tab === 'Bài viết' && <>
-          <Message error={posts.error} loading={posts.loading} retry={posts.refresh} />
-          {posts.data && !posts.items.length && <Empty>Chưa có bài viết.</Empty>}
-          {posts.items.map(post => <PostCard key={post.id} item={post} places={places.data?.items ?? []} />)}
-          <More cursor={posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
+          <Message error={posts.error} loading={posts.loading || pages.searching} retry={posts.refresh} />
+          {posts.data && !posts.cursor && !stories.length && (isSelf
+            ? <div className="tm-profile-start">
+              <PenLine size={24} aria-hidden="true" />
+              <h3>{t("Nơi nào khiến bạn muốn quay lại?")}</h3>
+              <p className="tm-muted">{t("Bạn có thể viết vài dòng mà không cần thêm ảnh.")}</p>
+              <Link className="tm-button tm-primary" to="/community?create=post">{t("Viết bài đầu tiên")}</Link>
+            </div> : <Empty>{t("Chưa có bài viết để xem.")} {guides.items.length>0 && <button className="tm-text-button" onClick={()=>setSelected('Cẩm nang')}>{t("Đọc cẩm nang")}</button>}</Empty>)}
+          {!pages.denied && stories.length > 0 && <div className="tm-profile-grid">
+            {stories.map(post => <ProfileStory key={post.id} post={post} places={places.data?.items ?? []} />)}
+          </div>}
+          <Message error={posts.more.error} retry={pages.retry} />
+          <More cursor={pages.searching || pages.denied ? null : posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
         </>}
-        {tab === 'Living Guides' && <>
+        {tab === 'Cẩm nang' && <>
           <Message error={guides.error} loading={guides.loading} retry={guides.refresh} />
-          {guides.data && !guides.items.length && <Empty>Chưa có Living Guide. {isSelf && <Link to="/guides/new">Tạo Living Guide</Link>}</Empty>}
-          {guides.items.map(guide => <GuideTile key={guide.id} guide={guide} />)}
+          {guides.data && !guides.cursor && !guides.items.length && (isSelf
+            ? <div className="tm-profile-start">
+              <BookOpen size={28} aria-hidden="true" />
+              <h3>{t("Nếu chỉ có một ngày, bạn sẽ dẫn bạn bè đi đâu?")}</h3>
+              <Link className="tm-button tm-primary" to="/guides/new">{t("Viết cẩm nang")}</Link>
+            </div> : <Empty>{t("Chưa có cẩm nang công khai.")}</Empty>)}
+          <Message error={pin.error ?? featured.error} retry={featured.error ? featured.refresh : undefined}/>
+          {guides.items.map(guide => <article className="tm-authored-guide" key={guide.id}>
+            <GuideTile guide={guide} />
+            {isSelf && guide.visibility==='public' && <button className="tm-inline-action" type="button"
+              disabled={pin.pending || !featured.data} onClick={async ()=>{
+                if(await pin.run(chosen?.id===guide.id ? null : guide.id)) featured.refresh();
+              }}><Pin size={15}/>{chosen?.id===guide.id ? t("Bỏ ghim") : t("Ghim lên hồ sơ")}</button>}
+          </article>)}
+          <Message error={guides.more.error}/>
           <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
         </>}
+        {isSelf && tab==='Riêng tư' && <>
+          <Message error={personal.error} loading={personal.loading || pages.searching} retry={personal.refresh}/>
+          {personal.data && !personal.cursor && !personalPosts.length && <Empty>{t("Chưa có bài riêng tư. Khi viết bài, chọn “Chỉ mình tôi” để lưu ở đây.")}</Empty>}
+          {!pages.denied && personalPosts.length>0 && <div className="tm-profile-grid">
+            {personalPosts.map(post=><ProfileStory key={post.id} post={post} places={places.data?.items ?? []}/>)}
+          </div>}
+          <Message error={personal.more.error} retry={pages.retry}/>
+          <More cursor={pages.searching || pages.denied ? null : personal.cursor} pending={personal.more.pending} onMore={()=>void personal.more.run(undefined)}/>
+        </>}
         {(tab === 'Kỷ niệm' || tab === 'Bản đồ dấu chân') &&
-          (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} showMap={() => setSelected('Bản đồ dấu chân')} /> : <Empty>Chưa có {tab.toLocaleLowerCase('vi')} công khai.</Empty>)}
-        {tab === 'Riêng tư' && <Link className="tm-button" to="/settings/privacy">Quyền riêng tư</Link>}
-        {tab === 'Đã lưu' && <Link className="tm-button" to="/saved">Mở bộ sưu tập</Link>}
+          (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} showMap={() => setSelected('Bản đồ dấu chân')} /> : <Empty>{t("Chưa có")} {t(tab).toLowerCase()} {t("công khai.")}</Empty>)}
         {editing && isSelf && <EditTravelProfile canChooseHandle={!!self.data?.canChooseHandle} profile={current} close={() => setEditing(false)} saved={next => {
           setEditing(false); self.refresh();
           if (handle && next !== handle) navigate('/profile', { replace: true });
@@ -255,29 +689,59 @@ export function ProfilePage() {
 }
 
 function EditTravelProfile({ profile, canChooseHandle, close, saved }: { profile: Profile; canChooseHandle: boolean; close: () => void; saved: (handle: string) => void }) {
+  const t = useTranslate();
+  const covers = useCatalog<CatalogPlace>();
+  const [coverId,setCover] = useState(profile.coverId ?? '');
   const [tastes, setTastes] = useState(profile.tastes);
   const write = useMutation(async (form: FormData) => api<Profile>('/v1/account/onboarding', {
-    method: 'POST', body: { handle: form.get('handle') ?? profile.handle, displayName: form.get('displayName'), tastes },
+    method: 'POST', body: { handle: form.get('handle') ?? profile.handle, displayName: form.get('displayName'), bio: form.get('bio'), coverId: coverId || null, tastes },
   }));
-  return <Modal title="Chỉnh sửa hồ sơ du lịch" close={close} sheet>
+  return <Modal title={t("Chỉnh sửa hồ sơ du lịch")} close={close} sheet>
     <form className="tm-form" onSubmit={async event => { event.preventDefault(); const result = await write.run(new FormData(event.currentTarget)); if (result) saved(result.handle); }}>
-      <label>Tên hiển thị<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
-      {canChooseHandle && <label>Tên người dùng
+      <fieldset><legend>{t("Ảnh bìa")}</legend>
+        <div className="tm-cover-picker">
+          {covers.data?.items.map(place => <button type="button" key={place.id} aria-pressed={coverId === place.id}
+            onClick={() => setCover(coverId === place.id ? '' : place.id)}>
+            <img src={place.photo} alt=""/><span>{place.destination}</span>
+          </button>)}
+        </div>
+      </fieldset>
+      <label>{t("Tên hiển thị")}<input name="displayName" defaultValue={profile.displayName} required maxLength={80} /></label>
+      <label>{t("Giới thiệu")}<textarea rows={2} maxLength={160} name="bio" defaultValue={profile.bio} placeholder={t("Mê đi tàu, thích ngắm biển lúc bình minh…")}/></label>
+      {canChooseHandle && <label>{t("Tên người dùng")}
         <input name="handle" defaultValue={profile.handle} autoCapitalize="off" required minLength={3} maxLength={30}
           pattern="[A-Za-z0-9][A-Za-z0-9_\-]{1,28}[A-Za-z0-9]" />
-        <small className="tm-muted">Bạn có thể đổi tên tự động một lần. Dùng 3–30 chữ cái không dấu, chữ số, dấu gạch dưới hoặc gạch ngang.</small>
+        <small className="tm-muted">{t("Bạn có thể đổi tên tự động một lần. Dùng 3–30 chữ cái không dấu, chữ số, dấu gạch dưới hoặc gạch ngang.")}</small>
       </label>}
       <fieldset className="tm-stack">
-        <legend>Gu du lịch</legend>
-        <p className="tm-muted">Chọn 3–5 gu du lịch hoặc để trống.</p>
+        <legend>{t("Gu du lịch")}</legend>
+        <p className="tm-muted">{t("Chọn tối đa 5 sở thích.")}</p>
         <div className="tm-actions">{travelTastes.map(taste => <button type="button" className="tm-chip" key={taste}
           aria-pressed={tastes.includes(taste)} disabled={tastes.length === 5 && !tastes.includes(taste)}
           onClick={() => setTastes(tastes.includes(taste) ? tastes.filter(item => item !== taste) : [...tastes, taste])}>
-          {taste}
+          {t(taste)}
         </button>)}</div>
       </fieldset>
       <Message error={write.error} />
-      <button className="tm-button tm-primary" disabled={write.pending || tastes.length > 0 && tastes.length < 3}>Lưu hồ sơ</button>
+      <button className="tm-button tm-primary" disabled={write.pending}>{t("Lưu hồ sơ")}</button>
     </form>
   </Modal>;
+}
+
+function ProfileShare({handle}:{handle:string}){
+  const t=useTranslate();
+  const [show,setShow]=useState(false);
+  const url=new URL('/u/'+handle,window.location.origin).href;
+  return <>
+    <button className="tm-icon-button" type="button" aria-label={t("Chia sẻ hồ sơ")} onClick={async()=>{
+      if(navigator.share){
+        try{await navigator.share({url});return;}
+        catch(error){if(error instanceof Error && error.name==='AbortError')return;}
+      }
+      setShow(true);
+    }}><Share2 size={19}/></button>
+    {show && <Modal title={t("Chia sẻ hồ sơ")} close={()=>setShow(false)}>
+      <label className="tm-form">{t("Liên kết")}<input readOnly value={url} onFocus={e=>e.currentTarget.select()}/></label>
+    </Modal>}
+  </>;
 }

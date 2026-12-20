@@ -1,0 +1,194 @@
+/* Trip creation and invitations use the same ink, travel illustration and controls. */
+.tm-trip-create,.tm-invite-sheet,.tm-calendar {
+  --lagoon: #006d65;
+  --paper: var(--tm-surface-base);
+  --wash: color-mix(in srgb,var(--tm-ink-primary) 5%,var(--paper));
+  --tint: color-mix(in srgb,var(--tm-accent-ink) 10%,var(--paper));
+  --lift: 0 1px 3px #12364312,0 5px 16px #18333809;
+}
+.tm-screen .tm-trip-create {gap:1rem;margin-inline:auto}
+.tm-trip-create .tm-create-modes {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:0;
+  border-radius:1.1rem;background:var(--wash);
+}
+.tm-trip-create .tm-create-modes > * {
+  justify-content:center;min-height:40px;padding:4px;line-height:1.15;text-align:center;
+  color:var(--tm-ink-secondary);font-size:.84rem;font-weight:550;border-radius:.88rem;
+}
+.tm-trip-create .tm-create-modes > [aria-pressed=true] {
+  color:var(--tm-ink-primary);background:var(--paper);border:none;box-shadow:var(--lift);font-weight:650;
+}
+.tm-trip-create[data-mode=blank] .tm-departure {gap:.85rem}
+.tm-voyage {position:relative;isolation:isolate;display:grid;align-items:end;min-height:clamp(11rem,48vw,14rem);border-radius:1.65rem;overflow:hidden;background:#a6d8e3;padding:.8rem}
+.tm-voyage-art {position:absolute;inset:0 0 2.9rem;background:url("./features/lagoon.svg") center 52%/cover;z-index:-1}
+.tm-voyage::after {content:"";position:absolute;inset:auto 0 0;z-index:-1;height:47%;background:linear-gradient(transparent,#094c53 48%)}
+.tm-trip-create .tm-departure .tm-voyage label.tm-writing-title {
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr);color:#42676b;
+  backdrop-filter:blur(14px);background:#fcfffcf2;border:1px solid #fff9;
+  padding:.58rem .88rem .5rem 3.05rem;gap:0;border-radius:1.12rem;font-weight:600;
+  font-size:.74rem;line-height:1.25;box-shadow:0 5px 18px #103d4d24;
+}
+.tm-voyage label svg {position:absolute;left:.87rem;top:50%;transform:translateY(-50%);color:var(--lagoon);stroke-width:2.25}
+.tm-departure.tm-form .tm-voyage .tm-writing-title input[name=destination] {
+  min-height:1.95rem;height:1.95rem;color:#12373a;background:transparent;
+  font-size:clamp(1.05rem,4.9vw,1.32rem);padding:0;border:0;box-shadow:none;letter-spacing:-.032em;outline:none;
+}
+.tm-voyage input::placeholder {color:#244e53;opacity:1}
+.tm-voyage label:focus-within {outline:3px solid #65e3ce}
+.tm-travel-dates {display:grid;gap:.6rem}
+.tm-travel-date-title,.tm-travel-date-title strong,.tm-date-quick,.tm-date-pair,.tm-calendar-period,.tm-month {display:flex;align-items:center;gap:.55rem}
+.tm-travel-date-title,.tm-month {justify-content:space-between}
+.tm-travel-date-title strong {font-size:1rem;letter-spacing:-.022em}
+.tm-travel-date-title svg,.tm-invite-after svg {color:var(--tm-accent-ink)}
+.tm-departure .tm-travel-date-title .tm-check {display:flex;gap:.38rem;align-items:center;font-size:.82rem;color:var(--tm-ink-secondary)}
+.tm-departure .tm-travel-date-title .tm-check input {
+  appearance:none;flex:none;width:1.08rem;height:1.08rem;min-height:0;padding:0;border-radius:50%;
+  border:1.5px solid var(--tm-ink-secondary);background:none;
+}
+.tm-departure .tm-travel-date-title .tm-check input:checked {background:var(--tm-accent-ink);box-shadow:inset 0 0 0 3px var(--paper);border-color:var(--tm-accent-ink)}
+.tm-date-pair,.tm-calendar-period {display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.3rem;color:var(--tm-ink-secondary)}
+.tm-date-pair .tm-date-field,.tm-calendar-period button {
+  background:var(--wash);border:1px solid transparent;border-radius:1.08rem;min-width:0;
+  position:relative;padding:.65rem .8rem;text-align:left;display:grid;line-height:1.42;gap:3px;
+  font-size:.8rem;color:var(--tm-ink-secondary);cursor:pointer;
+}
+.tm-calendar-period button[aria-pressed=true],.tm-date-field:focus-within {border-color:var(--tm-accent-ink);background:var(--tint)}
+.tm-date-field span,.tm-calendar-period button strong {color:var(--tm-ink-primary);font-size:1.02rem;letter-spacing:-.025em;font-weight:650}
+.tm-departure .tm-date-field input[type=date] {opacity:0;position:absolute;inset:0;max-width:100%;height:100%;cursor:pointer}
+.tm-date-quick {gap:.4rem;flex-wrap:wrap}
+.tm-date-quick button {font-size:.8rem;font-weight:550;color:var(--tm-accent-ink);border:0;border-radius:1.5rem;padding:.55rem .75rem;min-height:2.45rem;background:var(--tint);cursor:pointer}
+.tm-date-quick button[aria-pressed=true] {color:var(--tm-on-accent);background:var(--tm-accent)}
+.tm-date-quick small {font-size:.8rem;color:var(--tm-ink-secondary);margin-left:auto}
+.tm-date-clash {
+  display:flex;align-items:center;gap:.75rem;background:var(--tint);border-radius:1rem;padding:.7rem .9rem;
+  color:var(--tm-accent-ink);line-height:1.4;overflow-wrap:anywhere;
+}
+.tm-date-clash > svg {flex:none}
+.tm-date-clash small {display:block;font-size:.8rem;color:var(--tm-ink-secondary)}
+.tm-date-clash a {display:flex;align-items:center;gap:.4rem;font-weight:630}
+.tm-date-clash a svg {flex:none}
+.tm-trip-create .tm-departure label.tm-invite-after:not(.tm-check) {
+  display:flex;flex-direction:row;align-items:center;gap:.7rem;font-size:.96rem;letter-spacing:-.01em;color:var(--tm-ink-primary);
+  font-weight:590;cursor:pointer;padding-block:.5rem;border-top:1px solid var(--tm-border-subtle);min-height:3.3rem;
+}
+.tm-invite-after input[role=switch] {
+  appearance:none;flex:none;cursor:pointer;background:color-mix(in srgb,var(--tm-ink-secondary) 32%,transparent);
+  width:48px;height:29px;min-height:0;border-radius:24px;border:none;margin:0 0 0 auto;padding:3px;
+}
+.tm-invite-after input::before {content:"";display:block;width:23px;height:23px;background:white;border-radius:50%;box-shadow:0 2px 4px #10273338}
+.tm-invite-after input:checked {background:var(--tm-accent)}
+.tm-invite-after input:checked::before {transform:translateX(19px)}
+.tm-trip-create[data-mode=blank] .tm-journey-settings {margin-top:-.85rem}
+.tm-trip-create .tm-journey-settings summary {font-size:.87rem}
+.tm-trip-create .tm-voyage-settings summary {
+  display:flex;align-items:center;gap:.72rem;line-height:1.35;min-height:44px;list-style:none;
+  font-size:.94rem;font-weight:550;letter-spacing:-.015em;color:var(--tm-ink-primary);overflow-wrap:anywhere;
+}
+.tm-voyage-settings summary::-webkit-details-marker {display:none}
+.tm-voyage-settings summary svg {flex:none;color:var(--tm-accent-ink)}
+.tm-voyage-settings summary svg:last-child {margin-inline-start:auto;color:var(--tm-ink-secondary)}
+.tm-voyage-settings[open] summary svg:last-child {transform:rotate(180deg)}
+.tm-trip-create .tm-departure > button.tm-primary,.tm-invite-sheet .tm-invite-form > button.tm-primary,.tm-calendar .tm-dialog-footer button.tm-primary {
+  width:100%;border-radius:1.1rem;min-height:3.25rem;justify-content:center;font-weight:660;
+  font-size:1rem;letter-spacing:-.02em;gap:.65rem;
+}
+.tm-trip-create .tm-departure > button.tm-primary:enabled,.tm-invite-sheet .tm-invite-form > button.tm-primary:enabled {
+  background:linear-gradient(115deg,#078574,#00635e);color:white;box-shadow:0 4px 12px #02756926;
+}
+.tm-calendar .tm-month {margin-block:.7rem}
+.tm-month strong::first-letter {text-transform:uppercase}
+.tm-month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;row-gap:3px}
+.tm-month-grid small {font-weight:570;color:var(--tm-ink-secondary);padding-bottom:.5rem}
+.tm-month-grid button {
+  cursor:pointer;color:var(--tm-ink-primary);background:none;min-height:clamp(39px,5.8vh,48px);
+  border:0;border-radius:.9rem;font-size:1rem;padding:0;font-weight:520;font-variant-numeric:tabular-nums;
+}
+.tm-month-grid [aria-current=date] {text-decoration:underline;text-underline-offset:4px;color:var(--tm-accent-ink)}
+.tm-month-grid [data-range=true] {border-radius:0;color:var(--tm-accent-ink);background:var(--tint)}
+.tm-month-grid button[aria-pressed=true] {background:var(--tm-accent);color:var(--tm-on-accent);font-weight:670}
+@media (max-width:360px) {
+  .tm-date-pair .tm-date-field,.tm-calendar-period button {padding:.7rem .4rem}
+  .tm-date-field span,.tm-calendar-period button strong {font-size:.93rem}
+  .tm-travel-date-title strong {font-size:.88rem}
+  .tm-travel-date-title strong svg {display:none}
+}
+
+/* The invitation reads like a postcard. Only the current role carries a solid fill. */
+.tm-invite-sheet .tm-dialog-panel {overflow:hidden}
+.tm-invite-sheet .tm-dialog-body {padding-top:.85rem}
+.tm-invite-sheet .tm-invite-form {gap:.8rem}
+.tm-airmail {
+  display:grid;position:relative;isolation:isolate;align-items:center;grid-template-columns:5.2rem minmax(0,1fr) auto;
+  padding:1.05rem .9rem;gap:.9rem;border-radius:1.2rem;background:#fff2db;color:#293734;
+  overflow:hidden;box-shadow:inset 0 0 0 1px #795a3112;
+}
+.tm-airmail::after {
+  content:"";position:absolute;bottom:0;inset-inline:0;height:5px;opacity:.87;
+  background:repeating-linear-gradient(-48deg,#de674b 0 10px,transparent 10px 20px,#197874 20px 30px,transparent 30px 40px);
+}
+.tm-airmail > svg {color:#c1623b}
+.tm-airmail strong {display:block;font-size:1.05rem;line-height:1.2;letter-spacing:-.03em;font-weight:680}
+.tm-airmail small {display:block;margin-top:.35rem;font-size:.78rem;line-height:1.35;color:#59584a}
+.tm-stamp {
+  aspect-ratio:1.2;background:#fff;padding:6px;transform:rotate(-5deg);
+  mask:radial-gradient(circle at 3px 3px,transparent 2px,#000 2.4px) -3px -3px/8px 8px,
+    linear-gradient(#000 0 0) center/calc(100% - 8px) calc(100% - 8px) no-repeat;
+}
+.tm-stamp::before {content:"";display:block;height:100%;background:url("./features/lagoon.svg") 64% 60%/cover}
+.tm-invite-recipient {display:flex;align-items:center;background:var(--wash);border-radius:1rem;padding-inline:.85rem .2rem}
+.tm-invite-recipient:focus-within {box-shadow:0 0 0 1.5px var(--tm-accent-ink)}
+.tm-invite-sheet .tm-invite-form .tm-invite-recipient label {display:flex;flex:1;flex-direction:row;gap:.55rem;align-items:center}
+.tm-invite-sheet .tm-invite-form .tm-invite-recipient input[required],.tm-invite-sheet .tm-invite-form .tm-invite-letter textarea[rows] {
+  outline:0;box-shadow:none;border:0;padding:0;background:transparent;font-size:1rem;color:var(--tm-ink-primary);
+}
+.tm-invite-sheet .tm-invite-form .tm-invite-recipient input[required] {min-height:3.1rem}
+.tm-invite-recipient svg {flex:none}
+.tm-invite-people {display:flex;flex-wrap:wrap;gap:.45rem;min-width:0}
+.tm-invite-people button {display:flex;align-items:center;max-width:100%;gap:.45rem;padding:.25rem .7rem .25rem .25rem;min-height:44px;color:var(--tm-ink-primary);font-size:.84rem;font-weight:600;cursor:pointer;border:1px solid var(--tm-border-subtle);border-radius:2rem;background:transparent}
+.tm-invite-people .tm-avatar {width:2rem;height:2rem}
+.tm-invite-match > div {font-size:.94rem}
+.tm-invite-match [role=alert] {color:var(--tm-ink-primary)}
+.tm-invite-sheet .tm-invite-roles {
+  position:relative;isolation:isolate;background:var(--wash);padding:4px;border-radius:1.24rem;
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+}
+.tm-invite-roles > span {
+  position:absolute;left:4px;top:4px;bottom:4px;width:calc((100% - 8px)/3);z-index:-1;border-radius:1rem;
+  background:var(--paper);box-shadow:0 2px 7px #13293c18,0 1px 2px #11395214;
+}
+.tm-invite-roles[data-role=EDITOR] > span {transform:translateX(100%)}
+.tm-invite-roles[data-role=VIEWER] > span {transform:translateX(200%)}
+.tm-invite-sheet .tm-invite-roles button {background:transparent;border:none;min-height:4.3rem;font-size:.8rem;gap:.4rem;padding:.48rem .23rem}
+.tm-invite-sheet .tm-invite-roles button[aria-pressed=true] {color:var(--tm-accent-ink);font-weight:700}
+.tm-invite-sheet .tm-invite-form .tm-role-copy {margin-top:-.2rem;font-size:.86rem;line-height:1.4;min-height:2.8em}
+.tm-role-copy span {display:block}
+.tm-invite-sheet .tm-invite-form .tm-invite-letter {display:grid;font-size:.85rem;color:var(--tm-ink-secondary);gap:.35rem;min-width:0;padding:.8rem .9rem;border-radius:1.1rem;background:var(--wash)}
+.tm-invite-letter:focus-within {box-shadow:0 0 0 1.5px var(--tm-accent-ink)}
+.tm-invite-sheet .tm-invite-form .tm-invite-letter textarea[rows] {min-height:2.7rem;color:var(--tm-ink-primary);line-height:1.35}
+.tm-invite-sheet .tm-invite-form > small {font-size:.8rem}
+.tm-invite-sheet .tm-invite-form > button.tm-primary:disabled {background:var(--wash);color:var(--tm-ink-secondary);opacity:1}
+.tm-host-invitations .tm-invite-cover {border-radius:1.55rem;background:url("./features/lagoon.svg") center/cover}
+
+.tm-host-invitations .tm-invite-cover::after {background:linear-gradient(12deg,#04333cf5,#05232b99 45%,transparent 95%)}
+.tm-host-invitations .tm-invite-cover > svg {top:.65rem;width:40%}
+.tm-host-invitations .tm-invite-cover .tm-button {font-weight:660;letter-spacing:-.02em;box-shadow:0 2px 9px #07373826}
+.tm-invitation .tm-ticket {box-shadow:0 8px 28px #032a3810;border-radius:1.55rem}
+.tm-ticket .tm-invite-cover:not(:has(img)) {background:url("./features/lagoon.svg") center/cover}
+@media (max-width:360px) {
+  .tm-airmail {grid-template-columns:4.5rem minmax(0,1fr);gap:.75rem}
+  .tm-airmail > svg {display:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tm-voyage-settings summary svg:last-child {transition:transform .2s ease}
+  .tm-invite-roles > span {transition:transform 260ms cubic-bezier(.2,.85,.3,1.08)}
+  .tm-invite-after input {transition:background-color .2s}
+  .tm-invite-after input:before {transition:transform .23s cubic-bezier(.22,.85,.27,1.08)}
+  .tm-role-copy span,.tm-invite-people,.tm-travel-dates .tm-date-pair,.tm-month-grid,.tm-date-quick small {animation:tm-settle .2s ease-out}
+  .tm-voyage-art {animation:tm-landfall .56s cubic-bezier(.16,.73,.32,1)}
+  .tm-stamp {animation:tm-postmark .35s cubic-bezier(.15,.7,.28,1)}
+  .tm-month-grid button,.tm-date-quick button,.tm-date-field,.tm-invite-people button {transition:transform .16s ease,background-color .16s ease}
+  .tm-month-grid button:active,.tm-date-quick button:active,.tm-date-field:active,.tm-invite-people button:active {transform:scale(.965)}
+  @keyframes tm-settle {from{opacity:0;transform:translateY(4px)}}
+  @keyframes tm-landfall {from{transform:scale(1.035)}}
+  @keyframes tm-postmark {from{transform:rotate(-11deg) scale(.94);opacity:.5}}
+}

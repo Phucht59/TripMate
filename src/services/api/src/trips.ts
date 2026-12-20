@@ -1,16 +1,67 @@
+import { checkPhoto, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { bearer, entityId, operationId, operationReceipt, pageQuery, tripStop, tripSummary } from '@tripmate/api-contract';
+import { fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
-import { readPage } from './community.ts';
+import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { pageReader } from './page-reader.ts';
+import { resolveTripAccess, tripPermissions, notifySchedule } from './trip-access.ts';
 import { initializeTrip, offsetDate, writePlan, type PlanStop, type TripSummary } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
+const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
+function scheduled(stops:PlanStop[]) {
+  return stops.filter(s=>s.date || s.dayIndex).sort((a,b)=>
+    dayKey(a).localeCompare(dayKey(b),'vi',{numeric:true}) || (a.time||'99').localeCompare(b.time||'99'));
+}
+
+// Only accept a complete permutation of one day. Times and incoming transport
+// belong to slots, while identity, notes and check-ins travel with the stop.
+export function reorderDay(activities:PlanStop[],ids:string[],revision:number,source:'OWNER'|'EDITOR',times?:string[]) {
+  const ordered=scheduled(activities);
+  const start=ordered.findIndex(s=>s.id===ids[0]);
+  if(start<0)throw new ApiError(422,'invalid-route');
+  const day=ordered.filter(s=>dayKey(s)===dayKey(ordered[start]));
+  const byId=new Map(day.map(s=>[s.id,s]));
+  if(day[0].id!==ids[0] || ids.length!==day.length || new Set(ids).size!==day.length ||
+    ids.some(id=>!byId.has(id)))throw new ApiError(422,'invalid-route');
+  if(times && (times.length!==ids.length || times.some((time,i)=>{
+    const start=minuteOfDay(time);
+    return !fitsVisit(start,byId.get(ids[i])!.visit) ||
+      (i>0 && start<minuteOfDay(times[i-1])+(byId.get(ids[i-1])!.visit?.minutes??60));
+  })))throw new ApiError(422,'invalid-route');
+  let changed:string|undefined;
+  const next=ordered[start+day.length];
+  const replacements=ids.map((id,i)=>{
+    const stop={...byId.get(id)!};
+    const slot=day[i];
+    const start=times?.[i]??slot.time;
+    if(stop.time!==start){
+      changed??=id;
+      stop.previousSlot={date:stop.date,dayIndex:stop.dayIndex??null,time:stop.time,revision,source};
+      stop.time=start;
+    }
+    if(i>0){
+      delete stop.arrival;
+      if(slot.arrival?.from===day[i-1].id)stop.arrival={from:ids[i-1],mode:slot.arrival.mode};
+    }
+    return stop;
+  });
+  let pos=0;
+  const stops=activities.map(stop=>{
+    if(byId.has(stop.id))return replacements[pos++];
+    if(stop===next && stop.arrival?.from===day[day.length-1].id){
+      return {...stop,arrival:{...stop.arrival,from:ids[ids.length-1]}};
+    }
+    return stop;
+  });
+  return {stops,changed};
+}
+
 export function receiptRef(store: Firestore, uid: string, operationId: string) {
   return store.doc(`beta2Accounts/${uid}/operations/${operationId}`);
 }
@@ -28,11 +79,49 @@ function savedCheck(store: Firestore, tx: Transaction, uid: string, ids: string[
   });
 }
 
+async function checkRoute(store: Firestore, tx: Transaction, uid: string, places: string[], postId?: string) {
+  if (postId) {
+    // Only copy catalog stops. Neither the post nor its author is part of the shared plan.
+    const source = (await tx.get(store.doc('beta2Posts/' + postId))).data();
+    if (!source || !await postVisible(store, tx, source, uid) ||
+        !await enabledAuthor(store, source.uid, uid, tx) ||
+        !Array.isArray(source.placeIds) || !places.every(place => source.placeIds.includes(place))) {
+      throw new ApiError(404, 'unavailable');
+    }
+    verifyPlaces(places);
+  } else {
+    await savedCheck(store, tx, uid, places);
+  }
+}
+
 function placeStop(id: string, placeId: string): PlanStop {
   return { id, title: catalog.get(placeId)!.name, placeId, date: null, time: null, dayIndex: null };
 }
 
+// Simultaneous ballots read and update both the proposal and the same trip
+// header. Avoid lock upgrades racing inside one worker. Firestore still
+// arbitrates across workers. The queue carries no actor data or results.
+const ballotTurns = new WeakMap<Firestore, Map<string, Promise<void>>>();
+
 export async function applyMutation(store: Firestore, uid: string, tripId: string, input: Mutation) {
+  if (input.action !== 'vote' && input.action !== 'suggest') return commitMutation(store, uid, tripId, input);
+  const turns = ballotTurns.get(store) ?? new Map<string, Promise<void>>();
+  ballotTurns.set(store, turns);
+  const previous = turns.get(tripId);
+  let release!: () => void;
+  const turn = new Promise<void>(resolve => { release = resolve; });
+  turns.set(tripId, turn);
+  try {
+    if (previous) await previous;
+    // Resolve membership, revision and replay after waiting, for this actor.
+    return await commitMutation(store, uid, tripId, input);
+  } finally {
+    if (turns.get(tripId) === turn) turns.delete(tripId);
+    release();
+  }
+}
+
+function commitMutation(store: Firestore, uid: string, tripId: string, input: Mutation) {
   return store.runTransaction(async tx => {
     const access = await resolveTripAccess(store, tx, uid, tripId);
     if (!access) throw new ApiError(404, 'unavailable');
@@ -43,61 +132,183 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
     const prior = checkReceipt((await tx.get(receipt)).data(), { tripId, ...input });
     if (prior) return operationReceipt.parse(prior);
     const ownerOnly = input.action === 'state';
-    const contribution = input.action === 'check-in' || input.action === 'suggest';
+    const contribution = input.action === 'reminder' || input.action === 'check-in' || input.action === 'suggest' || input.action === 'vote';
     if (ownerOnly ? !tripPermissions.manage(role) : contribution ? !tripPermissions.contribute(role) : !tripPermissions.editPlan(role)) {
       throw new ApiError(403, 'role-denied');
     }
     if (trip.revision !== input.baseRevision) throw new ApiError(409, 'conflict', { currentRevision: trip.revision });
     if (trip.state === 'CLOSED' && input.action !== 'state') throw new ApiError(403, 'trip-closed');
     const summary = tripSummary.parse({ ...trip, id: tripId });
+    // Proposals and votes never read or modify the private itinerary.
+    if (input.action === 'vote' || input.action === 'suggest') {
+      if (input.action === 'vote') {
+        const target = ref.collection('suggestions').doc(input.suggestionId);
+        const row = (await tx.get(target)).data();
+        if (!row || row.status !== 'pending') throw new ApiError(404, 'unavailable');
+        const votes = new Set<string>(row.votes ?? []);
+        const voter = writeKey(uid, target.id);
+        if (input.support) votes.add(voter);
+        else votes.delete(voter);
+        tx.update(target, { votes: [...votes] });
+      } else {
+        if (!!input.placeId === !!input.location) throw new ApiError(422, 'invalid-input');
+        if (input.placeId) verifyPlaces([input.placeId]);
+        const title = input.placeId ? catalog.get(input.placeId)!.name : input.location!.normalize('NFC').replace(/\s+/gu, ' ');
+        if (input.photo) await checkPhoto(store,pageReader(tx),uid,input.photo,input.placeId,title);
+        const slotId = input.placeId ?? 'custom-' + digest(title.toLowerCase());
+        const slot = ref.collection('pendingPlaces').doc(slotId);
+        if ((await tx.get(slot)).exists) throw new ApiError(409, 'suggestion-pending');
+        if (input.placeId) {
+          const legacy = ref.collection('suggestions').where('placeId', '==', input.placeId).where('status', '==', 'pending').limit(1);
+          if (!(await tx.get(legacy)).empty) throw new ApiError(409, 'suggestion-pending');
+        }
+        tx.create(slot, { pending: true });
+        tx.create(ref.collection('suggestions').doc(writeKey(uid, input.operationId)), {
+          ...(input.photo && {photo:input.photo}),
+          placeId: input.placeId ?? null, slotId, title, status: 'pending', uid, votes: [],
+        });
+      }
+      // Wake open group discussions without changing the itinerary revision.
+      // No voter, destination or ballot is included in the signal.
+      tx.update(ref, { decisionVersion: writeKey(uid, input.operationId) });
+      const data = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: summary.revision });
+      tx.create(receipt, { ...data, tripId, digest: digest({ tripId, ...input }) });
+      return data;
+    }
     const plan = (await tx.get(ref.collection('plans').doc('current'))).data();
     if (!plan || plan.revision !== summary.revision) throw new ApiError(503, 'authority-unavailable');
     let activities = (plan.activities ?? []) as PlanStop[];
     const privateRef = ref.collection('private').doc(uid);
-    const actor = (await tx.get(privateRef)).data();
-    const actorState = privateTrip.parse({ stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
+    // A removed ID still identifies memories, visits and other members' notes.
+    // A receipt replay returned above. Never attach a new write to that history.
+    const retired = (id: string) => ref.collection('retiredStops').doc(writeKey(tripId, id));
+    const checkRetired = trip.hasRetiredStops && input.action === 'save-stop' &&
+      !activities.some(stop => stop.id === input.stopId);
+    const [personal, priorStop] = checkRetired
+      ? await tx.getAll(privateRef, retired(input.stopId))
+      : [await tx.get(privateRef)];
+    if (priorStop?.exists) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
+    const actor = personal.data();
+    const actorState = privateTrip.parse({ reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
+    if (input.action === 'reminder') {
+      const items = actorState.reminders ?? [];
+      const change = input.change;
+      if (change.kind === 'add') {
+        if (items.length >= 60) throw new ApiError(422, 'reminder-limit');
+        items.push({id:input.operationId, text:change.text, done:false});
+      } else {
+        const index = items.findIndex(item=>item.id === change.id);
+        if (index < 0) throw new ApiError(404, 'unavailable');
+        if (change.kind === 'remove') items.splice(index,1);
+        else items[index].done = change.done;
+      }
+      tx.set(privateRef, { reminders:items, ownerUid:uid }, { merge:true });
+    }
+    if (input.action === 'reorder-day') {
+      if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
+      const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,input.times);
+      // One notification for the batch. Each affected stop retains its prior time.
+      if(changed)await notifySchedule(store,tx,tripId,access.ownerUid,uid,changed);
+      activities=stops;
+    }
+    if (input.action === 'set-transport') {
+      const ordered=scheduled(activities);
+      const index=ordered.findIndex(s=>s.id===input.stopId);
+      if(index<1 || ordered[index-1].id!==input.arrival.from)throw new ApiError(422,'invalid-input');
+      activities=activities.map(s=>s.id===input.stopId?{...s,arrival:input.arrival}:s);
+    }
     if (input.action === 'save-stop') {
+      if(input.fields.coordinates && (input.fields.placeId || !input.fields.location))throw new ApiError(422,'invalid-input');
       if (input.fields.placeId) verifyPlaces([input.fields.placeId]);
       if (input.fields.time && !input.fields.date && input.fields.dayIndex == null) throw new ApiError(422, 'activity-day-required');
-      if (input.fields.date && summary.startDate && input.fields.date < summary.startDate ||
-          input.fields.date && summary.endDate && input.fields.date > summary.endDate) throw new ApiError(422, 'activity-outside-trip');
-      const stop = { ...input.fields, id: input.stopId };
-      activities = [...activities.filter(item => item.id !== stop.id), stop];
+      // A client can rebase its revision without updating the draft calendar.
+      // An unscheduled idea remains valid in either mode.
+      const { date, dayIndex } = input.fields;
+      if (date ? !summary.startDate || date < summary.startDate || (summary.endDate && date > summary.endDate)
+        : summary.startDate && dayIndex != null) throw new ApiError(422, 'activity-outside-trip');
+      const previous = activities.find(item=>item.id===input.stopId);
+      const stop:PlanStop = { ...input.fields, id: input.stopId };
+      if(previous?.arrival)stop.arrival=previous.arrival;
+      if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
+          (stop.placeId || previous.location===stop.location)) stop.photoSuggestionId=previous.photoSuggestionId;
+      if (previous && (role==='EDITOR' || role==='OWNER')) {
+        const moved = previous.time!==stop.time || previous.date!==date ||
+          (!date && (previous.dayIndex ?? null)!==(dayIndex ?? null));
+        if (moved) {
+          await notifySchedule(store,tx,tripId,access.ownerUid,uid,stop.id);
+          stop.previousSlot = {
+            date:previous.date,dayIndex:previous.dayIndex ?? null,time:previous.time,
+            revision:summary.revision+1,source:role,
+          };
+        }
+        else if (previous.previousSlot) stop.previousSlot=previous.previousSlot;
+      }
+      activities = previous ? activities.map(item=>item.id===stop.id?stop:item) : [...activities,stop];
       if (input.privateNote) actorState.stopNotes[stop.id] = input.privateNote;
       else delete actorState.stopNotes[stop.id];
       tx.set(privateRef, { ...actorState, ownerUid: uid });
     }
-    if (input.action === 'remove-stop') activities = activities.filter(stop => stop.id !== input.stopId);
-    if (input.action === 'append-saved') {
-      const selection = [...new Set(input.placeIds)];
-      await savedCheck(store, tx, uid, selection);
-      activities = [...activities, ...selection.map(placeId => placeStop(writeKey(placeId, input.operationId), placeId))];
+    if (input.action === 'remove-stop') {
+      if (!activities.some(stop => stop.id === input.stopId)) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
+      activities = activities.filter(stop => stop.id !== input.stopId);
+      tx.set(retired(input.stopId), { removed: true });
+    }
+    if (input.action === 'append-saved' || input.action === 'append-post') {
+      const { placeIds, days } = input;
+      if ((days && days.length !== placeIds.length) || new Set(placeIds).size !== placeIds.length) {
+        throw new ApiError(422, 'invalid-route');
+      }
+      await checkRoute(store, tx, uid, placeIds, input.action === 'append-post' ? input.postId : undefined);
+      const additions = placeIds.map((placeId, index) => {
+        if (activities.some(stop => stop.placeId === placeId)) throw new ApiError(409, 'conflict', { currentRevision: trip.revision });
+        const stop = placeStop(writeKey(placeId, input.operationId), placeId);
+        const day = days?.[index];
+        if (!day) return stop;
+        if (!summary.startDate) return { ...stop, dayIndex: day };
+        const date = offsetDate(summary.startDate, day - 1);
+        if (!date || (summary.endDate && date > summary.endDate)) throw new ApiError(422, 'activity-outside-trip');
+        return { ...stop, date };
+      });
+      activities = [...activities, ...additions];
     }
     if (input.action === 'check-in') {
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
-      if (stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(new Date())) {
+      if (!input.undoOf && stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(new Date())) {
         throw new ApiError(422, 'activity-in-future');
       }
       const entry = store.doc(`beta2Accounts/${uid}/memories/${writeKey(tripId, stop.id)}`);
       const priorMemory = await tx.get(entry);
-      if (!priorMemory.exists) tx.create(entry, { tripId, stopId: stop.id, title: stop.title, placeId: stop.placeId,
-        visitedAt: Date.now(), note: '', mediaIds: [] });
-      actorState.visited = [...new Set([...actorState.visited, stop.id])];
+      if (input.undoOf) {
+        // Only the exact, untouched check-in is reversible. Never discard
+        // a note, a photo, or a later visit recorded on another device.
+        const memory = priorMemory.data();
+        if (memory?.checkInId !== input.undoOf || memory.note || memory.mediaIds?.length || memory.revision)
+          throw new ApiError(409, 'memory-changed');
+        tx.delete(entry);
+        actorState.visited = actorState.visited.filter(id => id !== stop.id);
+      } else {
+        if (!priorMemory.exists) tx.create(entry, { tripId, stopId: stop.id, title: stop.title, placeId: stop.placeId,
+          checkInId: input.operationId, visitedAt: Date.now(), note: '', mediaIds: [] });
+        actorState.visited = [...new Set([...actorState.visited, stop.id])];
+      }
       tx.set(privateRef, { ...actorState, ownerUid: uid });
-    }
-    if (input.action === 'suggest') {
-      verifyPlaces([input.placeId]);
-      tx.create(ref.collection('suggestions').doc(writeKey(uid, input.operationId)), {
-        placeId: input.placeId, title: catalog.get(input.placeId)!.name, status: 'pending', uid,
-      });
     }
     if (input.action === 'accept-suggestion') {
       const suggestion = ref.collection('suggestions').doc(input.suggestionId);
       const row = (await tx.get(suggestion)).data();
       if (!row || row.status !== 'pending') throw new ApiError(404, 'unavailable');
-      activities = [...activities, placeStop(writeKey(uid, input.operationId), row.placeId)];
-      tx.update(suggestion, { status: 'accepted' });
+      if (input.time && !input.day) throw new ApiError(422, 'activity-day-required');
+      const date = input.day && summary.startDate ? offsetDate(summary.startDate, input.day - 1) : null;
+      if (input.day && summary.startDate && (!date || (summary.endDate && date > summary.endDate))) {
+        throw new ApiError(422, 'activity-outside-trip');
+      }
+      const stopId = writeKey(uid, input.operationId);
+      activities = [...activities, { id: stopId, title: row.title, placeId: row.placeId,
+        ...(row.photo && { photoSuggestionId:input.suggestionId }),
+        ...(!row.placeId && { location: row.title }), date, dayIndex: date ? null : input.day ?? null, time: input.time ?? null }];
+      tx.delete(ref.collection('pendingPlaces').doc(row.slotId ?? row.placeId));
+      tx.update(suggestion, { status: 'accepted', stopId });
     }
     if (input.action === 'state') summary.state = input.state;
     if (input.action === 'dates') {
@@ -116,10 +327,11 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
       summary.endDate = input.endDate;
     }
     if (activities.length > 250) throw new ApiError(422, 'trip-activity-limit');
-    const changesRevision = input.action !== 'check-in' && input.action !== 'suggest';
+    const changesRevision = !contribution;
     if (changesRevision) {
       summary.revision += 1;
-      tx.set(ref, { ...summary, ownerUid: access.ownerUid }, { merge: true });
+      tx.set(ref, { ...summary, ownerUid: access.ownerUid,
+        ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities);
     }
     const data = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: summary.revision });
@@ -128,7 +340,7 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
   });
 }
 
-export function registerTrips({ app, db, member }: ApiScope) {
+export function registerTrips({app,db,member}:ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips', middleware: [member] as const, security: bearer,
     request: { query: pageQuery },
@@ -137,39 +349,55 @@ export function registerTrips({ app, db, member }: ApiScope) {
     const uid = c.get('actor').uid;
     const store = db();
     const page = await readPage(store.collection(`beta2Accounts/${uid}/trips`), c.req.valid('query').cursor);
-    const items = await Promise.all(page.rows.map(row => store.runTransaction(async tx => {
-      const access = await resolveTripAccess(store, tx, uid, row.id);
-      const retainedTrip = access?.role === 'VIEWER'
-        ? (await tx.get(store.doc(`beta2Trips/${row.id}/projections/current`))).data() : null;
-      if (!access || (access.role === 'VIEWER' && retainedTrip?.revision !== access.trip.revision)) {
-        return { id: row.id, available: false as const };
-      }
-      const summary: TripSummary = tripSummary.parse({ ...(retainedTrip ? retainedTrip.trip : access.trip), id: row.id });
-      return { id: row.id, available: true as const, trip: summary, role: access.role };
-    }, { readOnly: true })));
+    const items = await store.runTransaction(transaction => {
+      const tx = pageReader(transaction);
+      return Promise.all(page.rows.map(async row => {
+        const access = await resolveTripAccess(store, tx, uid, row.id);
+        const retainedTrip = access?.role === 'VIEWER'
+          ? (await tx.get(store.doc(`beta2Trips/${row.id}/projections/current`))).data() : null;
+        if (!access || (access.role === 'VIEWER' && retainedTrip?.revision !== access.trip.revision)) {
+          return { id: row.id, available: false as const };
+        }
+        const summary: TripSummary = tripSummary.parse({ ...(retainedTrip ? retainedTrip.trip : access.trip), id: row.id });
+        return { id: row.id, available: true as const, trip: summary, role: access.role };
+      }));
+    }, { readOnly: true });
     return c.json({ items, nextCursor: page.nextCursor }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/trips', middleware: [member] as const, security: bearer,
     request: { body: jsonBody(tripCreate) },
-    responses: responses(created, 'Created trip'),
+    responses: responses(created.extend({ initial: tripReadResult.optional() }), 'Committed trip with its initial plan. Receipt replays return the ID only.'),
   }), async c => {
     const uid = c.get('actor').uid;
     const input = c.req.valid('json');
     const store = db();
     const id = writeKey(uid, input.operationId);
-    await store.runTransaction(async tx => {
+    const initial = await store.runTransaction(async tx => {
       const receipt = receiptRef(store, uid, input.operationId);
       if (checkReceipt((await tx.get(receipt)).data(), input)) return;
-      const places = [...new Set(input.savedPlaceIds)];
-      await savedCheck(store, tx, uid, places);
-      initializeTrip(store, tx, uid, {
+      const places = [...new Set(input.postPlaces?.placeIds ?? input.savedPlaceIds)];
+      await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
+      if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
+      const first: PlanStop | null = input.firstPlaceId ? placeStop(id, input.firstPlaceId)
+        : input.firstLocation ? { id, title: input.firstLocation, location: input.firstLocation, placeId: null, date: null, time: null } : null;
+      const plan = initializeTrip(store, tx, uid, {
         id, title: input.title, destination: input.destination, timezone: input.timezone,
-        startDate: input.startDate, endDate: input.endDate, activities: places.map(placeId => placeStop(id, placeId)),
+        startDate: input.startDate, endDate: input.endDate, activities: [
+          ...(first ? [{ ...first, date: input.startDate, dayIndex: input.startDate ? null : 1 }] : []),
+          ...places.filter(placeId => placeId !== input.firstPlaceId).map(placeId => {
+            const stop = placeStop(id, placeId);
+            const day = input.savedSchedule?.find(entry => entry.placeId === placeId)?.day;
+            if (!day) return stop;
+            if (!input.startDate) return { ...stop, dayIndex: day };
+            return { ...stop, date: offsetDate(input.startDate, day - 1) };
+          }),
+        ],
       });
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(input) });
+      return tripReadResult.parse(plan);
     });
-    return c.json({ id }, 200);
+    return c.json({ id, initial }, 200);
   });
   app.openapi(createRoute({
     method: 'delete', path: '/v1/trips/{tripId}', middleware: [member] as const, security: bearer,
@@ -237,7 +465,7 @@ export function registerTrips({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/private', middleware: [member] as const, security: bearer,
     request: { params: tripParams },
-    responses: responses(privateTrip, 'Notes and check-ins belonging to this actor'),
+    responses: responses(privateTrip, 'Private notes, reminders and check-ins belonging to this actor'),
   }), async c => {
     const uid = c.get('actor').uid;
     const { tripId } = c.req.valid('param');
@@ -246,22 +474,35 @@ export function registerTrips({ app, db, member }: ApiScope) {
       const role = await resolveTripAccess(store, tx, uid, tripId);
       if (!role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
       const row = (await tx.get(store.doc(`beta2Trips/${tripId}/private/${uid}`))).data();
-      return privateTrip.parse({ stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
+      return privateTrip.parse({ reminders: row?.reminders ?? [], stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
     }, { readOnly: true });
     return c.json(personal, 200);
   });
+  registerProposalPhoto({app,member,db});
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/suggestions', middleware: [member] as const, security: bearer,
-    request: { params: tripParams, query: pageQuery },
+    request: { params: tripParams, query: pageQuery.extend({ status: z.enum(['pending', 'accepted']).optional() }) },
     responses: responses(pageOf(suggestion), 'Member suggestions'),
   }), async c => {
     const uid = c.get('actor').uid;
     const { tripId } = c.req.valid('param');
     const store = db();
-    const access = await store.runTransaction(tx => resolveTripAccess(store, tx, uid, tripId), { readOnly: true });
-    if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
-    const page = await readPage(store.collection(`beta2Trips/${tripId}/suggestions`), c.req.valid('query').cursor);
-    return c.json({ items: page.rows.map(row => suggestion.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
+    const { cursor, status } = c.req.valid('query');
+    const result = await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
+      const suggestions = store.collection(`beta2Trips/${tripId}/suggestions`);
+      const page = await readPage(status ? suggestions.where('status', '==', status) : suggestions, cursor, undefined, tx);
+      const plan = page.rows.some(doc => doc.data().stopId)
+        ? (await tx.get(store.doc(`beta2Trips/${tripId}/plans/current`))).data() : undefined;
+      return { items: page.rows.map(doc => {
+        const row = doc.data();
+        const votes: string[] = row.votes ?? [];
+        const stop = plan?.activities.find((item: PlanStop) => item.id === row.stopId);
+        return suggestion.parse({ ...row, ...(row.photo && (!row.stopId || stop?.photoSuggestionId===doc.id) && {hasPhoto:true}), id: doc.id, votes: votes.length, supported: votes.includes(writeKey(uid, doc.id)), stop });
+      }), nextCursor: page.nextCursor };
+    }, { readOnly: true });
+    return c.json(result, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/memories', middleware: [member] as const, security: bearer,

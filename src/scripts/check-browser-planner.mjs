@@ -32,6 +32,7 @@ try {
   page.setDefaultTimeout(12000);
   const postedOperations = [];
   let simulateLostResponse = false;
+  await page.route('**/*', route => ['127.0.0.1', 'localhost'].includes(new URL(route.request().url()).hostname) ? route.continue() : route.abort());
   await page.route(port + '/v1/**', async route => {
     const request = route.request();
     const url = new URL(request.url());
@@ -54,32 +55,33 @@ try {
   await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await page.getByRole('heading', { name: trip.title }).waitFor({ timeout: 15000 });
   await page.getByRole('button', { name: /^Chi tiết/ }).click();
-  await page.getByLabel('Tên hoạt động').fill('Bản nháp giữ nguyên');
+  await page.getByRole('textbox', { name: 'Hoạt động', exact: true }).fill('Bản nháp giữ nguyên');
   for (const width of [1440, 1280, 1024, 1023, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    assert.equal(await page.getByLabel('Tên hoạt động').inputValue(), 'Bản nháp giữ nguyên');
+    assert.equal(await page.getByRole('textbox', { name: 'Hoạt động', exact: true }).inputValue(), 'Bản nháp giữ nguyên');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
   }
   const batch = admin.db.batch();
   batch.update(admin.db.doc(`beta2Trips/${tripId}`), { revision: 2 });
   batch.update(admin.db.doc(`beta2Trips/${tripId}/plans/current`), { revision: 2, activities: [{ ...stop, title: 'Bản máy chủ' }] });
   await batch.commit();
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await page.getByRole('button', { name: 'Lưu vào ý tưởng', exact: true }).click();
   await page.getByRole('heading', { name: 'Lịch trình đã thay đổi' }).waitFor();
-  await page.getByText('Bản máy chủ', { exact: true }).waitFor();
-  await page.getByText('Bản nháp giữ nguyên', { exact: true }).waitFor();
+  const conflict = page.getByRole('dialog');
+  await conflict.getByText('Bản máy chủ', { exact: true }).waitFor();
+  await conflict.getByText('Bản nháp giữ nguyên', { exact: true }).waitFor();
   if (process.env.TRIPMATE_TEST_SCREENSHOT) await page.screenshot({ path: process.env.TRIPMATE_TEST_SCREENSHOT });
   await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
   assert(await page.getByRole('dialog').evaluate(dialog => dialog.scrollWidth <= dialog.clientWidth));
   await page.getByRole('button', { name: 'Dùng bản mới làm mốc' }).click();
-  assert.equal(await page.getByLabel('Tên hoạt động').inputValue(), 'Bản nháp giữ nguyên');
+  assert.equal(await page.getByRole('textbox', { name: 'Hoạt động', exact: true }).inputValue(), 'Bản nháp giữ nguyên');
   simulateLostResponse = true;
-  await page.getByRole('button', { name: 'Áp dụng', exact: true }).click();
+  await page.getByRole('button', { name: 'Lưu vào ý tưởng', exact: true }).click();
   await page.getByRole('button', { name: 'Kiểm tra & thử lại', exact: true }).click();
   const ideasToggle = page.getByRole('button', { name: /^Ý tưởng chưa xếp lịch/ });
   if (await ideasToggle.isVisible() && await ideasToggle.getAttribute('aria-expanded') === 'false') await ideasToggle.click();
-  await page.getByText('Bản nháp giữ nguyên', { exact: true }).waitFor();
+  await page.getByRole('button', { name: /^Chi tiết Bản nháp giữ nguyên/ }).waitFor();
   const stored = (await admin.db.doc(`beta2Trips/${tripId}/plans/current`).get()).data();
   assert.equal(stored.revision, 3);
   assert.equal(stored.activities.length, 1);
@@ -90,27 +92,32 @@ try {
   await page.goto(port + '/community');
   await page.getByRole('button', { name: 'Bạn vừa đi đâu?', exact: true }).click();
   await page.getByLabel('Nội dung', { exact: true }).fill('Một bản nháp dùng để kiểm tra bố cục');
-  const placeTag = page.getByRole('button', { name: 'Phố cổ Hội An', exact: true });
-  if (!await placeTag.isVisible()) await page.locator('summary[aria-label="Gắn địa điểm"]').click();
-  await placeTag.click();
+  await page.getByRole('button', { name: 'Địa điểm', exact: true }).click();
+  await page.getByLabel('Tên nơi bạn đến hoặc địa chỉ').fill('Phố cổ Hội An');
+  await page.locator('.tm-place-match').filter({ hasText: 'Phố cổ Hội An' }).first().click();
+  const placeTag = page.getByRole('button', { name: /^Bỏ địa điểm Phố cổ Hội An/ });
+  await placeTag.waitFor();
   for (const width of [1440, 1280, 1024, 1023, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     assert.equal(await page.getByLabel('Nội dung', { exact: true }).inputValue(), 'Một bản nháp dùng để kiểm tra bố cục');
-    if (await placeTag.isVisible()) assert.equal(await placeTag.getAttribute('aria-pressed'), 'true');
-    else assert(await page.getByRole('button', { name: 'Bỏ địa điểm Phố cổ Hội An' }).isVisible());
+    assert(await placeTag.isVisible());
   }
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Lưu nháp', exact: true }).click();
   await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Khám phá' }).click();
-  await page.getByRole('combobox', { name: 'Điểm đến' }).selectOption('Hội An');
+  const destination = page.getByRole('combobox', { name: 'Điểm đến' });
+  if (!await destination.isVisible()) await page.locator('button[aria-controls="explore-filters"]').click();
+  await destination.selectOption('Hội An');
   await page.getByRole('searchbox').fill('Hội An');
   await page.getByRole('link', { name: /Phố cổ Hội An/ }).first().click();
   await page.goBack();
   assert.equal(await page.getByRole('searchbox').inputValue(), 'Hội An');
-  assert.equal(await page.getByRole('combobox', { name: 'Điểm đến' }).inputValue(), 'Hội An');
+  if (!await destination.isVisible()) await page.locator('button[aria-controls="explore-filters"]').click();
+  assert.equal(await destination.inputValue(), 'Hội An');
 
-  await admin.db.doc(`beta2Accounts/${user.uid}/saved/hoi-an`).set({ kind: 'place', collectionId: 'default' });
-  await page.getByRole('navigation', { name: 'Điều hướng chính' }).getByRole('link', { name: 'Đã lưu' }).click();
+  await page.getByRole('link', { name: /Phố cổ Hội An/ }).first().click();
+  await page.getByRole('button', { name: 'Lưu địa điểm', exact: true }).click();
+  await page.getByRole('link', { name: 'Đã lưu vào thư viện' }).click();
   await page.getByRole('button', { name: 'Chọn nhiều', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Phố cổ Hội An' }).check();
   await page.setViewportSize({ width: 1440, height: 900 });

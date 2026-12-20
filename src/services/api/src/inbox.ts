@@ -1,32 +1,41 @@
+import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
-import { attachment, attachmentResolution, chatInput, chatMemberChange, chatMessage, chatThread, messageInput } from '@tripmate/api-contract/connection';
-import { author, created, handle, pageOf } from '@tripmate/api-contract/social';
+import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
+import { messageHead, messageHeadRepresentation, inboxShortcut, shortcutRepresentation, attachment, attachmentResolution, chatInput, chatMemberChange, chatMessage, chatThread, messageInput } from '@tripmate/api-contract/connection';
+import { author, created, handle, pageOf, restorablePageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
-import { enabledAuthor, readPage } from './community.ts';
+import { enabledAuthors, readPage, readAttachedPost } from './community.ts';
 import { readGuide } from './guides.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked, resolveTripAccess } from './trip-access.ts';
+import { blockRefs, blocked, resolveTripAccess } from './trip-access.ts';
 
 const params = z.object({ threadId: entityId });
 type MessageInput = z.infer<typeof messageInput>;
 type Attachment = z.infer<typeof attachment>;
 
-export async function resolveChat(store: Firestore, tx: Transaction, threadId: string, uid: string, delivery = false) {
+async function chatMembers(store: Firestore, tx: PageReader, threadId: string, uid: string) {
   const row = (await tx.get(store.doc(`beta2Threads/${threadId}`))).data();
   if (!row || !row.people.includes(uid)) throw new ApiError(404, 'unavailable');
   const others = (row.people as string[]).filter(id => id !== uid);
-  // Message history validates each distinct sender. A notification only needs the pointer.
-  // Only writes fan out to recipients, so avoid re-reading every block and status on reads.
-  if (typeof row.tripId === 'string' && !delivery) return { kind: 'trip' as const, row, recipients: others, tripId: row.tripId };
+  return { row, others };
+}
+
+async function eligibleRecipients(store: Firestore, tx: PageReader, uid: string, others: string[]) {
   const allowed = await Promise.all(others.map(async id => {
-    const member = (await tx.get(store.doc(`members/${id}`))).data();
-    return member?.enabled === true && member.status !== 'disabling' && !await blocked(store, tx, uid, id);
+    const [account, ...blocks] = await tx.getAll(store.doc('members/' + id), ...blockRefs(store, uid, id));
+    const member = account.data();
+    return member?.enabled === true && member.status !== 'disabling' && blocks.every(block => !block.exists);
   }));
-  const recipients = others.filter((_, index) => allowed[index]);
-  if (typeof row.tripId === 'string') return { kind: 'trip' as const, row, recipients, tripId: row.tripId };
+  return others.filter((_, index) => allowed[index]);
+}
+
+export async function resolveChat(store: Firestore, tx: PageReader, threadId: string, uid: string) {
+  const {row, others} = await chatMembers(store, tx, threadId, uid);
+  // A group read needs the participant list, not delivery eligibility.
+  if (typeof row.tripId === 'string') return { kind: 'trip' as const, row, recipients: others, tripId: row.tripId };
+  const recipients = await eligibleRecipients(store, tx, uid, others);
   if (!recipients[0]) throw new ApiError(404, 'unavailable');
   return { kind: 'direct' as const, row, recipients, other: recipients[0] };
 }
@@ -44,21 +53,20 @@ async function startTripChat(store: Firestore, uid: string, tripId: string) {
   return id;
 }
 
-async function threadView(store: Firestore, id: string, uid: string) {
-  const { chat, trip } = await store.runTransaction(async tx => {
-    const chat = await resolveChat(store, tx, id, uid);
-    const trip = chat.kind === 'trip' ? await resolveTripAttachment(store, tx, uid, chat.tripId) : null;
-    return { chat, trip };
-  }, { readOnly: true });
-  if (chat.kind === 'direct') {
-    const person = await enabledAuthor(store, chat.other, uid);
+async function threadView(store: Firestore, tx: PageReader, id: string, uid: string) {
+  const {row, others} = await chatMembers(store, tx, id, uid);
+  if (typeof row.tripId !== 'string') {
+    if (others.length !== 1) throw new ApiError(404, 'unavailable');
+    const [person] = await enabledAuthors(store, others, uid, tx);
     if (!person) throw new ApiError(404, 'unavailable');
-    return chatThread.parse({ id, kind: chat.kind, participant: person, pending: Boolean(chat.row.pendingRecipient), canAccept: chat.row.pendingRecipient === uid });
+    return chatThread.parse({ id, kind: 'direct', participant: person, pending: Boolean(row.pendingRecipient), canAccept: row.pendingRecipient === uid });
   }
-  const members = await Promise.all([uid, ...chat.recipients].map(person => enabledAuthor(store, person, uid)));
-  const canManage = chat.row.startedBy === uid;
-  return chatThread.parse({ id, kind: chat.kind, title: trip?.available ? `Nhóm ${trip.title}` : 'Nhóm chuyến đi', members: members.filter(Boolean),
-    canManage, ...(chat.row.hasPosts === true && { hasPosts: true }), ...(trip?.available && { tripId: trip.id }), pending: false, canAccept: false });
+  const [members, trip] = await Promise.all([
+    enabledAuthors(store, [uid, ...others], uid, tx),
+    resolveTripAttachment(store, tx, uid, row.tripId),
+  ]);
+  return chatThread.parse({ id, kind: 'trip', title: trip?.available ? `Nhóm ${trip.title}` : 'Nhóm chuyến đi', members: members.filter(Boolean),
+    canManage: row.startedBy === uid, ...(row.hasPosts === true && { hasPosts: true }), ...(trip?.available && { tripId: trip.id }), pending: false, canAccept: false });
 }
 
 export async function startChat(store: Firestore, uid: string, other: string) {
@@ -80,20 +88,27 @@ export async function startChat(store: Firestore, uid: string, other: string) {
   return id;
 }
 
-async function resolveAttachment(store: Firestore, uid: string, value: Attachment): Promise<z.infer<typeof attachmentResolution>> {
+async function resolveAttachment(store: Firestore, uid: string, value: Attachment, reader = pageReader(store)): Promise<z.infer<typeof attachmentResolution>> {
   const missing = { available: false as const };
+  if (value.type === 'post') {
+    const item = await readAttachedPost(store, value.id, uid, reader, 'reference');
+    return item ? { ...value, available: true, title: 'Bài viết của ' + item.author.displayName, href: '/posts/' + value.id,
+      // Only an authorized public post may lend a preview. Never store the ID on the message.
+      ...(item.visibility === 'public' && !item.groupId && item.mediaIds[0] ? { previewId: item.mediaIds[0] } : {}),
+    } : missing;
+  }
   if (value.type === 'place') {
     const place = catalog.get(value.id);
     return place ? { ...value, available: true, title: place.name, href: `/places/${value.id}` } : missing;
   }
   if (value.type === 'guide') {
-    const guide = await readGuide(store, value.id, uid);
+    const guide = await readGuide(store, value.id, uid, undefined, reader);
     return guide ? { ...value, available: true, title: guide.data.title, href: `/guides/${value.id}` } : missing;
   }
   return store.runTransaction(tx => resolveTripAttachment(store, tx, uid, value.id), { readOnly: true });
 }
 
-async function resolveTripAttachment(store: Firestore, tx: Transaction, uid: string, id: string): Promise<z.infer<typeof attachmentResolution>> {
+async function resolveTripAttachment(store: Firestore, tx: PageReader, uid: string, id: string): Promise<z.infer<typeof attachmentResolution>> {
   const access = await resolveTripAccess(store, tx, uid, id);
   if (!access) return { available: false };
   const href = `/trips/${id}/planner`;
@@ -104,15 +119,36 @@ async function resolveTripAttachment(store: Firestore, tx: Transaction, uid: str
 }
 
 export async function sendMessage(store: Firestore, uid: string, threadId: string, input: MessageInput) {
-  if (input.attachment && !(await resolveAttachment(store, uid, input.attachment)).available) throw new ApiError(404, 'unavailable');
+  const attachment = input.attachment;
+  if (attachment && attachment.type !== 'post' && !(await resolveAttachment(store, uid, attachment)).available) {
+    throw new ApiError(404, 'unavailable');
+  }
   const now = Date.now();
   return store.runTransaction(async tx => {
-    const { row, recipients } = await resolveChat(store, tx, threadId, uid, true);
+    // Check the source before the room so losing both permissions also
+    // retires the post. A transaction retry must repeat both checks.
+    const reader = pageReader(tx);
+    const post = attachment?.type === 'post'
+      ? await readAttachedPost(store, attachment.id, uid, reader, 'reference') : null;
+    if (attachment?.type === 'post' && !post) throw new ApiError(404, 'post-unavailable');
+    const chat = await resolveChat(store, reader, threadId, uid);
+    const { row } = chat;
+    // Group posts stay in the source room or go directly to a current
+    // member who can also see the author. Never rely on the picker snapshot.
+    if (post?.groupId && threadId !== post.groupId &&
+      (chat.kind !== 'direct' || !await readAttachedPost(store, post.id, chat.other, reader, 'reference'))) {
+      throw new ApiError(404, 'recipient-unavailable');
+    }
     const base = store.doc(`beta2Threads/${threadId}`);
     const signature = digest(input);
     const receipt = base.collection('receipts').doc(writeKey(uid, input.operationId));
     const messageKey = base.collection('messageKeys').doc(writeKey(uid, input.messageId));
-    const [prior, existing] = await tx.getAll(receipt, messageKey);
+    // A disallowed destination must not trigger reads for every recipient.
+    // Once admitted, batch the per-member checks and both receipt keys.
+    const [recipients, [prior, existing]] = await Promise.all([
+      chat.kind === 'trip' ? eligibleRecipients(store, reader, uid, chat.recipients) : chat.recipients,
+      reader.getAll(receipt, messageKey),
+    ]);
     if (prior.exists || existing.exists) {
       const previous = (prior.exists ? prior : existing).data()!;
       if (previous.signature !== signature) throw new ApiError(409, 'changed-intent');
@@ -123,6 +159,7 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
     const ref = base.collection('messages').doc(id);
     tx.create(ref, {
       messageId: input.messageId, uid, text: input.text, attachment: input.attachment, createdAt: now,
+      ...(input.placeName && { placeName: input.placeName }),
     });
     tx.set(exportEntry(store, uid, 'messages', ref), { kind: 'messages', path: ref.path });
     tx.create(receipt, { id, signature });
@@ -137,25 +174,178 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
   });
 }
 
-export function registerInbox({ app, db, member }: ApiScope) {
-  app.openapi(createRoute({
-    method: 'get', path: '/v1/inbox', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional() }) },
-    responses: responses(pageOf(chatThread), 'Actor-scoped conversations or message requests'),
-  }), async c => {
-    const { cursor, box = 'main' } = c.req.valid('query');
-    const uid = c.get('actor').uid;
-    const store = db();
-    const page = await readPage(store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', box), cursor);
-    const rows = await Promise.all(page.rows.map(async doc => {
+type HistoryPage = Awaited<ReturnType<typeof readPage>>;
+
+// Scope sender visibility and trip grants to the same snapshot as the history.
+// Former participants may still have messages, so resolve by sender ID even
+// when the directory already has a filtered list of current members.
+async function visibleMessages(store: Firestore, uid: string, kind: 'trip' | 'direct', page: HistoryPage, tx: PageReader) {
+  const senders = new Map<string, z.infer<typeof author>>();
+  if (kind === 'trip') {
+    const authors = new Set<string>(page.rows.map(doc => doc.data().uid));
+    authors.delete(uid);
+    const ids = [...authors];
+    const people = await enabledAuthors(store, ids, uid, tx);
+    people.forEach((person, index) => { if (person) senders.set(ids[index], person); });
+  }
+  const rows = kind === 'trip' ? page.rows.filter(doc => doc.data().uid === uid || senders.has(doc.data().uid)) : page.rows;
+  return { rows, senders };
+}
+
+// Match the first visible item in the normal initial page. Never scan into older
+// pages or send text, attachments, sender identities or a filtered cursor.
+async function messagePointer(store: Firestore, uid: string, threadId: string, tx: Transaction) {
+  const chat = await resolveChat(store, tx, threadId, uid);
+  const query = store.collection(`beta2Threads/${threadId}/messages`).select('uid', 'createdAt');
+  const reader = pageReader(tx);
+  let cursor: string | undefined;
+  // Grow the window only when every sender so far was filtered.
+  for (let scanned = 0; scanned < pageSize;) {
+    const limit = Math.min(2 * scanned + 1, pageSize - scanned);
+    scanned += limit;
+    const page = await readPage(query, cursor, limit, tx);
+    const { rows } = await visibleMessages(store, uid, chat.kind, page, reader);
+    const first = rows[0];
+    if (first) return messageHead.parse({ items: [{ id: first.id, createdAt: first.data().createdAt }] });
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return { items: [] };
+}
+
+async function prepareHistory(store: Firestore, uid: string, kind: 'trip' | 'direct', page: HistoryPage, tx: PageReader) {
+  const { rows, senders } = await visibleMessages(store, uid, kind, page, tx);
+  const tripIds = new Set<string>();
+  for (const doc of rows) {
+    const link = doc.data().attachment;
+    if (link?.type === 'trip') tripIds.add(link.id);
+  }
+  const trips = new Map(await Promise.all([...tripIds].map(async id =>
+    [id, await resolveTripAttachment(store, tx, uid, id)] as const)));
+  return { rows, senders, trips, nextCursor: page.nextCursor };
+}
+
+async function presentMessages(store: Firestore, uid: string, page: Awaited<ReturnType<typeof prepareHistory>>) {
+  const { rows, senders, trips } = page;
+  const reader = pageReader(store);
+  const links = new Map<string, ReturnType<typeof resolveAttachment>>();
+  const resolveOnce = (value: Attachment) => {
+    if (value.type === 'trip') return trips.get(value.id) ?? { available: false };
+    const key = value.type + ':' + value.id;
+    const result = links.get(key) ?? resolveAttachment(store, uid, value, reader);
+    links.set(key, result);
+    return result;
+  };
+  const items = await Promise.all(rows.map(async doc => {
+    const row = doc.data();
+    return chatMessage.parse({
+      ...row, id: doc.id, mine: row.uid === uid,
+      clientMessageId: row.uid === uid ? entityId.safeParse(row.messageId).data : undefined,
+      sender: senders.get(row.uid),
+      attachment: row.attachment ? await resolveOnce(row.attachment) : null,
+    });
+  }));
+  return { items, nextCursor: page.nextCursor };
+}
+
+// The desktop shortcut needs neither trip details nor the whole membership
+// list. Follow directory order, checking the same snapshot for every avatar.
+async function shortcutView(store: Firestore, transaction: Transaction, uid: string) {
+  const tx = pageReader(transaction);
+  const query = store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', 'main');
+  const items = new Map<string, z.infer<typeof author>>();
+  let firstId: string | undefined;
+  let cursor: string | undefined;
+  for (let remaining = pageSize; remaining > 0 && items.size < 3;) {
+    const limit = Math.min(remaining, cursor ? 6 : 3);
+    const page = await readPage(query, cursor, limit, transaction);
+    remaining -= limit;
+    const threads = await Promise.all(page.rows.map(async doc => {
       try {
-        return await threadView(store, doc.id, uid);
+        const { row, others } = await chatMembers(store, tx, doc.id, uid);
+        const group = typeof row.tripId === 'string';
+        if (!group && others.length !== 1) return [];
+        return (group ? [uid, ...others] : others).map(person => ({ id: doc.id, person, group }));
       } catch (error) {
-        if (error instanceof ApiError && error.status === 404) return null;
+        if (error instanceof ApiError && error.status === 404) return [];
         throw error;
       }
     }));
-    return c.json({ items: rows.filter(row => row !== null), nextCursor: page.nextCursor }, 200);
+    const candidates = threads.flat();
+    for (let i = 0; i < candidates.length && items.size < 3;) {
+      const batch = candidates.slice(i, i + (i === 0 && candidates[0].group ? 4 : 3));
+      i += batch.length;
+      const people = await enabledAuthors(store, batch.map(candidate => candidate.person), uid, tx);
+      for (const [index, candidate] of batch.entries()) {
+        const person = people[index];
+        if (candidate.group || person) firstId ??= candidate.id;
+        if (person && candidate.person !== uid) items.set(person.handle, person);
+        if (items.size === 3) break;
+      }
+    }
+    if (!page.nextCursor) break;
+    cursor = page.nextCursor;
+  }
+  return inboxShortcut.parse({ firstId, items: [...items.values()] });
+}
+
+export function registerInbox({ app, db, member }: ApiScope) {
+  const directory = responses(pageOf(chatThread).extend({
+    opening: z.object({ threadId: entityId, messages: pageOf(chatMessage) }).optional(),
+  }), 'Actor-scoped conversations or message requests. Exact inbox-preview Accept returns only main shortcut avatars and an optional navigation hint.');
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/inbox', middleware: [member] as const, security: bearer,
+    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional() }) },
+    responses: { ...directory, 200: { ...directory[200], content: {
+      ...directory[200].content, [shortcutRepresentation]: { schema: inboxShortcut },
+    } } },
+  }), async c => {
+    const { cursor, box = 'main', openFirst, openThread } = c.req.valid('query');
+    const uid = c.get('actor').uid;
+    const store = db();
+    c.header('Vary', 'Origin, Accept');
+    if (c.req.header('accept') === shortcutRepresentation) {
+      const shortcut = await store.runTransaction(tx => shortcutView(store, tx, uid), { readOnly: true });
+      return c.json(shortcut, 200, { 'content-type': shortcutRepresentation });
+    }
+    const timing = c.get('readTiming');
+    const started = performance.now();
+    const directoryQuery = store.collection(`beta2Accounts/${uid}/threads`).where('box', '==', box);
+    const { page, listed, items, first, history, authorized, fetched } = await store.runTransaction(async transaction => {
+      const tx = pageReader(transaction);
+      // Overlap only the hinted membership document with the directory.
+      // threadView reuses that snapshot and still checks both block directions.
+      const [page] = await Promise.all([
+        readPage(directoryQuery, cursor, pageSize, transaction),
+        openThread && box === 'main' && !cursor ? tx.get(store.doc('beta2Threads/' + openThread)) : undefined,
+      ]);
+      const listed = performance.now();
+      const rows = await Promise.all(page.rows.map(async doc => {
+        try {
+          return await threadView(store, tx, doc.id, uid);
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) return null;
+          throw error;
+        }
+      }));
+      // Resolve a returning room against authorized rows in this snapshot.
+      // A missing or blocked room must never fall back to another history.
+      const items = rows.filter(row => row !== null);
+      const first = openThread ? items.find(item => item.id === openThread) : items[0];
+      const authorized = performance.now();
+      const messages = (openFirst || openThread) && box === 'main' && !cursor && first && !first.pending
+        ? await readPage(store.collection(`beta2Threads/${first.id}/messages`), undefined, pageSize, transaction)
+        : undefined;
+      const fetched = performance.now();
+      const history = messages && first ? await prepareHistory(store, uid, first.kind, messages, tx) : undefined;
+      return { page, listed, items, first, history, authorized, fetched };
+    }, { readOnly: true });
+    const opening = history && first ? {
+      threadId: first.id, messages: await presentMessages(store, uid, history),
+    } : undefined;
+    if (timing) c.set('readTiming', timing +
+      `, directory;dur=${Math.round(listed - started)}, access;dur=${Math.round(authorized - listed)}, history;dur=${Math.round(fetched - authorized)}, enrich;dur=${Math.round(performance.now() - fetched)}`);
+    return c.json({ items, nextCursor: page.nextCursor, ...(opening && { opening }) }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/inbox', middleware: [member] as const, security: bearer,
@@ -208,7 +398,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
     const { threadId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
-    return c.json(await threadView(store, threadId, uid), 200);
+    return c.json(await store.runTransaction(tx => threadView(store, tx, threadId, uid), { readOnly: true }), 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/inbox/{threadId}/accept', middleware: [member] as const, security: bearer,
@@ -227,45 +417,37 @@ export function registerInbox({ app, db, member }: ApiScope) {
     });
     return c.json({ ok: true as const }, 200);
   });
+  const historyResponse = responses(restorablePageOf(chatMessage), 'Messages with resolved attachments or the newest visible message ID and time for a head check');
   app.openapi(createRoute({
     method: 'get', path: '/v1/inbox/{threadId}/messages', middleware: [member] as const, security: bearer,
-    request: { params, query: pageQuery },
-    responses: responses(pageOf(chatMessage), 'Messages and attachments resolved for the requesting actor'),
+    request: { params, query: resumeQuery },
+    responses: { ...historyResponse, 200: { ...historyResponse[200], content: {
+      ...historyResponse[200].content, [messageHeadRepresentation]: { schema: messageHead },
+    } } },
   }), async c => {
     const { threadId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
-    const { chat, page } = await store.runTransaction(async tx => ({
-      chat: await resolveChat(store, tx, threadId, uid),
-      page: await readPage(store.collection(`beta2Threads/${threadId}/messages`), c.req.valid('query').cursor, pageSize, tx),
-    }), { readOnly: true });
-    const senders = new Map<string, z.infer<typeof author>>();
-    if (chat.kind === 'trip') {
-      const authors = new Set<string>(page.rows.map(doc => doc.data().uid));
-      authors.delete(uid);
-      await Promise.all([...authors].map(async id => {
-        const person = await enabledAuthor(store, id, uid);
-        if (person) senders.set(id, person);
-      }));
+    const { cursor, restore } = c.req.valid('query');
+    c.header('Vary', 'Origin, Accept');
+    if (!cursor && !restore && c.req.header('accept') === messageHeadRepresentation) {
+      const result = await store.runTransaction(tx => messagePointer(store, uid, threadId, tx), { readOnly: true });
+      return c.json(result, 200, { 'content-type': messageHeadRepresentation });
     }
-    const rows = chat.kind === 'trip' ? page.rows.filter(doc => doc.data().uid === uid || senders.has(doc.data().uid)) : page.rows;
-    // Never share a resolved link across requests, users, or permission changes.
-    const links = new Map<string, ReturnType<typeof resolveAttachment>>();
-    const resolveOnce = (value: Attachment) => {
-      const key = value.type + ':' + value.id;
-      const result = links.get(key) ?? resolveAttachment(store, uid, value);
-      links.set(key, result);
-      return result;
-    };
-    const items = await Promise.all(rows.map(async doc => {
-      const row = doc.data();
-      return chatMessage.parse({
-        ...row, id: doc.id, mine: row.uid === uid,
-        sender: senders.get(row.uid),
-        attachment: row.attachment ? await resolveOnce(row.attachment) : null,
-      });
-    }));
-    return c.json({ items, nextCursor: page.nextCursor }, 200);
+    const extra = cursor ? 0 : Number(restore ?? 0);
+    const timing = c.get('readTiming');
+    const started = performance.now();
+    const { page, authorized, fetched } = await store.runTransaction(async tx => {
+      const chat = await resolveChat(store, tx, threadId, uid);
+      const authorized = performance.now();
+      const page = await readPage(store.collection(`beta2Threads/${threadId}/messages`), cursor, pageSize * (1 + extra), tx);
+      return { fetched: performance.now(), page: await prepareHistory(store, uid, chat.kind, page, pageReader(tx)), authorized };
+    }, { readOnly: true });
+    const history = await presentMessages(store, uid, page);
+    if (timing) c.set('readTiming', timing +
+      `, access;dur=${Math.round(authorized - started)}, history;dur=${Math.round(fetched - authorized)}, enrich;dur=${Math.round(performance.now() - fetched)}`);
+    // Never reveal counts of filtered senders. Acknowledge only the requested window.
+    return c.json(extra ? { ...history, restoredPages: extra } : history, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/inbox/{threadId}/messages', middleware: [member] as const, security: bearer,

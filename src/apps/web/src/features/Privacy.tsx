@@ -1,10 +1,11 @@
+import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useState } from 'react';
 import { Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { exportGroups } from '@tripmate/api-contract/social';
-import { Message, Modal } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, More, Message, Modal } from '@/components/tripmate/Controls';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
-import { api, endpoint, operationKey, useMutation, useResource, type Page } from '@/lib/api';
+import { api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
 type DeletionState = 'none' | 'requested' | 'processing' | 'completed';
@@ -21,13 +22,47 @@ function download(data: unknown) {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+type BlockEntry = { id: string; since: number; handle?: string };
+
+function BlockList({ expanded }: { expanded: boolean }) {
+  const t = useTranslate();
+  const [open,setOpen] = useState(expanded);
+  const [target,choose] = useState<BlockEntry>();
+  const blocks = usePaged<BlockEntry>(open ? '/v1/account/export?group=blocks' : null);
+  const remove = useMutation(({id,since}: BlockEntry) => api('/v1/account/unblock', {
+    method: 'POST', body: {id,since},
+  }));
+  const label = (entry: BlockEntry) => (entry.handle ? '@' + entry.handle : t('Tài khoản đã chặn'))
+    + ' · ' + new Date(entry.since).toLocaleString(document.documentElement.lang);
+  return <section className="tm-stack tm-block-list" id="blocks">
+    <button className="tm-button" type="button" aria-expanded={open}
+      onClick={()=>setOpen(!open)}>{t('Danh sách đã chặn')}</button>
+    {open && <>
+      <Message loading={blocks.loading} error={blocks.error} retry={blocks.refresh}/>
+      {blocks.data && !blocks.items.length && <p role="status">{t('Bạn chưa chặn ai.')}</p>}
+      {blocks.items.map(entry=><div className="tm-actions tm-block-entry" key={entry.id}>
+        <span>{label(entry)}</span>
+        <button type="button" className="tm-inline-action" onClick={()=>choose(entry)}>{t('Bỏ chặn')}</button>
+      </div>)}
+      <Message error={blocks.more.error}/>
+      <More pending={blocks.more.pending} cursor={blocks.cursor} onMore={()=>void blocks.more.run(undefined)}/>
+    </>}
+    {target && <ConfirmRemoval title={t('Bỏ chặn tài khoản này?')} label={t('Bỏ chặn')} progress={t('Đang bỏ chặn…')} keep={t('Hủy')}
+      error={remove.error} pending={remove.pending} cancel={()=>{choose(undefined);blocks.refresh();}}
+      confirm={async ()=>{
+        if (await remove.run(target)) { choose(undefined); blocks.refresh(); }
+      }}>{label(target)}</ConfirmRemoval>}
+  </section>;
+}
+
 export function PrivacyPage() {
+  const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const ready = user !== null;
   const { hash, key, search } = useLocation();
   const post = new URLSearchParams(search).get('post') ?? '';
   useEffect(() => {
-    if (hash === '#reports') document.getElementById('reports')?.scrollIntoView();
+    if (hash === '#reports' || hash === '#blocks') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState(false);
@@ -38,10 +73,10 @@ export function PrivacyPage() {
   const [receiptId, setReceiptId] = useState('');
   const [receiptInput, setReceiptInput] = useState('');
   const sendCode = useMutation(async () => api('/v1/auth/otp/request-data-deletion', {
-    method: 'POST', auth: 'never', body: { email: user?.email, locale: 'vi' },
+    method: 'POST', auth: 'never', body: { email: user?.email, locale: useLanguage.getState().language },
   }));
   const confirmCode = useMutation(async () => api<{ receiptId?: string }>('/v1/auth/otp/confirm-data-deletion', {
-    method: 'POST', auth: 'never', body: { email: user?.email, code, locale: 'vi' },
+    method: 'POST', auth: 'never', body: { email: user?.email, code, locale: useLanguage.getState().language },
   }));
   const checkReceipt = useMutation(async () => api<{ status: DeletionState }>('/v1/account/deletion-status', {
     method: 'POST', auth: 'never', body: { receiptId: receiptInput.trim() },
@@ -65,73 +100,74 @@ export function PrivacyPage() {
     }
     if (useSession.getState().generation === generation) download(result);
   });
-  return <SettingsLayout title="Quyền riêng tư & Dữ liệu">
+  return <SettingsLayout title={t("Quyền riêng tư & Dữ liệu")}>
     <div className="tm-stack tm-privacy-sections">
-      <p className="tm-muted">Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.</p>
+      <p className="tm-muted">{t("Xem quy tắc hiển thị, quản lý giao diện và dữ liệu cá nhân của bạn.")}</p>
       <section className="tm-stack">
-        <h2>Hiển thị mặc định</h2>
+        <h2>{t("Hiển thị mặc định")}</h2>
         <div className="tm-card tm-privacy-defaults">
-          <div><LockKeyhole size={19} /><p><strong>Kỷ niệm chuyến đi riêng tư mặc định</strong><small>Kỷ niệm cá nhân nằm trong album riêng tư của bạn.</small></p></div>
-          <div><MessageCircle size={19} /><p><strong>Tin nhắn chờ từ người bạn chưa theo dõi</strong><small>Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.</small></p></div>
-          <div><Globe2 size={19} /><p><strong>Hiển thị gu du lịch trên hồ sơ</strong><small>Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.</small></p></div>
+          <div><LockKeyhole size={19} /><p><strong>{t("Kỷ niệm chuyến đi riêng tư mặc định")}</strong><small>{t("Kỷ niệm cá nhân nằm trong album riêng tư của bạn.")}</small></p></div>
+          <div><MessageCircle size={19} /><p><strong>{t("Tin nhắn chờ từ người bạn chưa theo dõi")}</strong><small>{t("Tin nhắn đầu tiên từ người bạn chưa theo dõi cần được chấp nhận.")}</small></p></div>
+          <div><Globe2 size={19} /><p><strong>{t("Hiển thị gu du lịch trên hồ sơ")}</strong><small>{t("Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.")}</small></p></div>
         </div>
       </section>
+      {user && <BlockList key={user.uid+hash} expanded={hash === '#blocks'}/>}
       <section className="tm-stack">
-        <h2>Giao diện nhanh</h2><ThemePicker />
+        <h2>{t("Giao diện nhanh")}</h2><ThemePicker />
       </section>
       <section className="tm-stack">
-        <h2>Dữ liệu cá nhân &amp; Xóa tài khoản</h2>
+        <h2>{t("Dữ liệu cá nhân & Xóa tài khoản")}</h2>
         <div className="tm-card tm-stack tm-privacy-actions">
         <div className="tm-actions">
         {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
-          <Download size={16} />{exportData.pending ? 'Đang xuất dữ liệu…' : 'Xuất dữ liệu cá nhân'}
-        </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập</Link>}
+          <Download size={16} />{exportData.pending ? t("Đang xuất dữ liệu…") : t("Xuất dữ liệu cá nhân")}
+        </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>{t("Đăng nhập")}</Link>}
         {user ? <button className="tm-button tm-danger-outline" type="button" disabled={state.data?.status === 'processing' || state.data?.status === 'completed'}
-          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />Yêu cầu xóa tài khoản (OTP)</button>
-          : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>Đăng nhập để yêu cầu xóa tài khoản</Link>}
+          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />{t("Yêu cầu xóa tài khoản (OTP)")}</button>
+          : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>{t("Đăng nhập để yêu cầu xóa tài khoản")}</Link>}
         </div>
         <Message error={exportData.error} />
         <Message loading={state.loading} error={state.error} retry={state.refresh} />
-        <ol className="tm-deletion-steps" aria-label="Các bước xóa tài khoản">
+        <ol className="tm-deletion-steps" aria-label={t("Các bước xóa tài khoản")}>
           {(['requested', 'processing', 'completed'] as const).map((status, index, steps) => <li key={status}
             data-complete={index < steps.indexOf(state.data?.status as typeof status)}
-            aria-current={state.data?.status === status ? 'step' : undefined}><span aria-hidden="true" />{deletionLabels[status]}</li>)}
+            aria-current={state.data?.status === status ? 'step' : undefined}><span aria-hidden="true" />{t(deletionLabels[status])}</li>)}
         </ol>
-        {state.data && <p className="tm-muted" role="status">{deletionLabels[state.data.status]} · Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.</p>}
-        {receiptId && <p role="status">Lưu mã để theo dõi sau khi đăng xuất <code>{receiptId}</code></p>}
+        {state.data && <p className="tm-muted" role="status">{t(deletionLabels[state.data.status])} {t("· Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.")}</p>}
+        {receiptId && <p role="status">{t("Lưu mã để theo dõi sau khi đăng xuất")} <code>{receiptId}</code></p>}
         </div>
-        <details className="tm-privacy-receipt"><summary>Tra cứu theo mã</summary>
+        <details className="tm-privacy-receipt"><summary>{t("Tra cứu theo mã")}</summary>
         <form className="tm-form" onSubmit={async event => {
           event.preventDefault();
           const result = await checkReceipt.run(undefined);
           setReceiptStatus(result?.status ?? null);
         }}>
-          <label>Mã theo dõi<input value={receiptInput} onChange={event => { setReceiptInput(event.target.value); setReceiptStatus(null); }}
+          <label>{t("Mã theo dõi")}<input value={receiptInput} onChange={event => { setReceiptInput(event.target.value); setReceiptStatus(null); }}
             maxLength={36} required /></label>
-          <button className="tm-button" disabled={checkReceipt.pending}>Kiểm tra yêu cầu</button>
+          <button className="tm-button" disabled={checkReceipt.pending}>{t("Kiểm tra yêu cầu")}</button>
           <Message error={checkReceipt.error} />
-          {receiptStatus && <p role="status">{deletionLabels[receiptStatus]}</p>}
+          {receiptStatus && <p role="status">{t(deletionLabels[receiptStatus])}</p>}
         </form>
         </details>
       </section>
       {ready && <section className="tm-card">
-        <h2 id="reports">Báo cáo vi phạm</h2>
+        <h2 id="reports">{t("Báo cáo vi phạm")}</h2>
         <form className="tm-form" onSubmit={async event => {
           event.preventDefault();
           const form = event.currentTarget;
           if (await report.run(new FormData(form))) { setReported(true); form.reset(); setOperationId(operationKey()); }
         }}>
-          <label>Loại nội dung<select name="type"><option value="post">Bài viết</option>
-            <option value="profile">Hồ sơ</option><option value="guide">Living Guide</option></select></label>
-          <label>Mã nội dung<input name="targetId" key={post} defaultValue={post} maxLength={128} required /></label>
-          <label>Lý do<textarea name="reason" minLength={10} maxLength={1000} required rows={3} /></label>
+          <label>{t("Loại nội dung")}<select name="type"><option value="post">{t("Bài viết")}</option>
+            <option value="profile">{t("Hồ sơ")}</option><option value="guide">{t("Cẩm nang")}</option></select></label>
+          <label>{t("Mã nội dung")}<input name="targetId" key={post} defaultValue={post} maxLength={128} required /></label>
+          <label>{t("Lý do")}<textarea name="reason" minLength={10} maxLength={1000} required rows={3} /></label>
           <Message error={report.error} />
-          {reported && <p role="status">Đã gửi báo cáo.</p>}
-          <button className="tm-button tm-primary" disabled={report.pending}>Gửi báo cáo</button>
+          {reported && <p role="status">{t("Đã gửi báo cáo.")}</p>}
+          <button className="tm-button tm-primary" disabled={report.pending}>{t("Gửi báo cáo")}</button>
         </form>
       </section>}
     </div>
-    {deleteOpen && <Modal title="Yêu cầu xóa tài khoản" close={() => setDeleteOpen(false)}>
+    {deleteOpen && <Modal title={t("Yêu cầu xóa tài khoản")} close={() => setDeleteOpen(false)}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
         if (!sent) {
@@ -143,12 +179,12 @@ export function PrivacyPage() {
           }
         }
       }}>
-        <p>Mã xác minh được gửi tới {user?.email}. TripMate sẽ hiển thị tiến độ xử lý sau khi bạn xác nhận.</p>
-        {sent && <label>Mã xác minh<input value={code} maxLength={6} inputMode="numeric" autoComplete="one-time-code"
+        <p>{t("Mã xác minh được gửi tới")} {user?.email}{t(". TripMate sẽ hiển thị tiến độ xử lý sau khi bạn xác nhận.")}</p>
+        {sent && <label>{t("Mã xác minh")}<input value={code} maxLength={6} inputMode="numeric" autoComplete="one-time-code"
           onChange={event => setCode(event.target.value.replace(/\D/g, ''))} required /></label>}
         <Message error={sendCode.error ?? confirmCode.error} />
         <button className="tm-button tm-primary" disabled={sendCode.pending || confirmCode.pending || (sent && code.length !== 6)}>
-          {sent ? 'Xác nhận yêu cầu xóa' : 'Gửi mã'}
+          {sent ? t("Xác nhận yêu cầu xóa") : t("Gửi mã")}
         </button>
       </form>
     </Modal>}

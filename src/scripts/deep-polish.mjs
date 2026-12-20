@@ -126,9 +126,9 @@ try {
     await go("/guides/new");
     await l("[name=title]").fill("Dạo quanh phố cổ");
     await l("[name=destination]").fill("Hội An");
-    await l(".tm-placement button").first().click();
-    await click("Xuất bản Living Guide");
-    await click("Thu hồi Living Guide");
+    await l(".tm-stop-matches button").first().click();
+    await click("Xuất bản cẩm nang");
+    await click("Thu hồi cẩm nang");
     await click("Xác nhận thu hồi");
     await txt("Đã thu hồi hướng dẫn.").waitFor();
   });
@@ -152,6 +152,7 @@ try {
   await p.setViewportSize({width:375,height:812});
   await step("blocked", async () => {
     await go("/u/demo-ux9");
+    await l('summary[aria-label="Tùy chọn hồ sơ"]').click();
     await click("Chặn");
     await l("dialog")
       .getByRole("button", { name: "Chặn", exact: true })

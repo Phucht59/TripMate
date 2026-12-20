@@ -32,12 +32,36 @@ try{
  await p.getByLabel('Mật khẩu').fill(fixture.password);
  await button('Đăng nhập').click();
  await p.locator('.tm-shell').waitFor();
+ if(run.includes('P')){
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:8080');
+  assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:9099');
+  await mobile();
+  await p.goto('/places/hoi-an');
+  await button('Đánh giá').click();
+  for(const [stars,text,label] of [[4,'Đi bộ dọc sông Hoài vào buổi sáng.','Gửi đánh giá'],[5,'Mình đi bộ dọc sông Hoài từ 7 giờ, khoảng 45 phút.','Cập nhật đánh giá']]){
+   await p.locator('.tm-rating input[value="'+stars+'"]').check();
+   await p.locator('textarea[name=text]').fill(text);
+   const [response]=await Promise.all([p.waitForResponse(r=>r.url().endsWith('/places/hoi-an/review')&&r.request().method()==='PUT'),button(label).click()]);
+   assert.equal(response.status(),200);
+   await p.locator('.tm-place-review').getByText(text,{exact:true}).waitFor();
+   await p.reload();
+   await p.locator('.tm-place-insight').getByText(text,{exact:true}).waitFor();
+   await shot('P-place-'+stars);
+   await button('Đọc đánh giá').click();
+   await button('Cập nhật đánh giá').waitFor();
+   assert.equal(await p.locator('.tm-place-review').count(),1);
+   assert.equal(await p.locator('textarea[name=text]').inputValue(),text);
+   assert(await p.locator('.tm-rating input[value="'+stars+'"]').isChecked());
+  }
+  await p.locator('.tm-review-editor').evaluate(el=>el.scrollIntoView({block:'center'}));
+  await shot('P-review');
+ }
  if(run.includes('C')||run.includes('D')){
   await p.goto('/trips/'+fixture.tripId+'/planner');
   await p.locator('.tm-plan-timeline').waitFor();
   if(run.includes('C')){
    await p.locator('.tm-desktop-nav a[href="/today"]').click();
-   await p.locator('.tm-today-hero').waitFor();
+   await p.locator('[data-today-backdrop]').waitFor();
    await mobile();
    await shot('C-next');
    await button('Đã ghé').click();
@@ -46,18 +70,20 @@ try{
    await shot('C-memory');
   }else await p.locator('a[href$="/memories"]').first().click();
   if(run.includes('D')){
-   await button('Biến thành Living Guide').click();
+   await button('Biến thành cẩm nang').click();
    await p.locator('.tm-publish-allowlist').waitFor();
    assert(await p.locator('.tm-publish-preview-intro').count());
    await shot('D-preview');
    await desktop();
-   await p.locator('.tm-publish-details summary').click();
+   await p.locator('textarea[name=summary]').waitFor();
    await p.locator('textarea[name=summary]').fill('Đi dạo bên hồ và ghé những điểm dọc đường.');
    await p.locator('textarea[name=tips]').fill('Dành thêm thời gian để đi bộ.');
    await p.locator('select[name=visibility]').selectOption('public');
-   await button('Xác nhận xuất bản').click();
+   await button('Xem trước').click();
+   await p.locator('.tm-guide-story').getByText('Dành thêm thời gian để đi bộ.').waitFor();
+   await button('Đăng công khai').click();
    await p.waitForURL('**/guides/*');
-   await button('Dùng làm chuyến đi').waitFor();
+   await button('Tạo chuyến riêng').waitFor();
    await shot('D-guide');
   }
  }
@@ -132,10 +158,10 @@ try{
   await desktop();
   await p.goto('/explore');
   await p.locator('.tm-guide-featured .tm-photo-action').click();
-  await button('Dùng làm chuyến đi').click();
+  await button('Tạo chuyến riêng').click();
   await mobile();
   await shot('B-fork');
-  await p.locator('dialog').getByText('Tạo chuyến đi',{exact:true}).click();
+  await p.locator('dialog').getByRole('button',{name:'Tạo chuyến riêng',exact:true}).click();
   await p.waitForURL('**/planner');
   assert(!p.url().includes(fixture.tripId));
   await p.locator('.tm-plan-timeline').waitFor();

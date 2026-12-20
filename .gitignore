@@ -57,3 +57,10 @@ src/firebase/hosting-public/
 /report/deep/
 /report/deep-after/
 /report/experience/
+
+# Keep automated captures local. Stage only selected, reviewed release evidence.
+/docs/refinement/**/*.png
+/docs/refinement/**/*.webm
+/docs/refinement/**/*.mp4
+/docs/refinement/**/*.zip
+/docs/refinement/**/*.trace.json

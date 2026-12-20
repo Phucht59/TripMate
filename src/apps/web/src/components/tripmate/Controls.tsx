@@ -1,17 +1,20 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
+import { expandGlass, foldGlass } from './glassMotion';
+import { useTranslate } from '@/lib/language';
+import { useEffect, useId, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { TripMateError } from '@/lib/api';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 
 export function Message({ error, loading, retry }: { error?: Error; loading?: boolean; retry?: () => void }) {
-  if (loading) return <p role="status" className="tm-muted tm-loading">Đang tải…</p>;
+  const t = useTranslate();
+  if (loading) return <p role="status" className="tm-muted tm-loading">{t("Đang tải…")}</p>;
   if (!error) return null;
   return <div role="alert" className="tm-message">
-    <p>{error.message}</p>
+    <p>{t(error.message)}</p>
     {error instanceof TripMateError && error.status === 401
-      ? <Link className="tm-button" to="/auth">Đăng nhập</Link>
-      : retry && <button className="tm-button" type="button" onClick={retry}>Kiểm tra & thử lại</button>}
+      ? <Link className="tm-button" to="/auth">{t("Đăng nhập")}</Link>
+      : retry && <button className="tm-button" type="button" onClick={retry}>{t("Kiểm tra & thử lại")}</button>}
   </div>;
 }
 
@@ -19,27 +22,42 @@ export function Empty({ children }: { children: ReactNode }) {
   return <p className="tm-empty">{children}</p>;
 }
 
-export function Modal({ title, emblem, children, close, footer, className = '', preset = 'modal-surface', wide = false, alert = false, busy = false, sheet = false, drawer = false }: {
-  title: string; emblem?: ReactNode; children: ReactNode; close: () => void; footer?: ReactNode; className?: string;
+// React reconnects effects inside out when an Activity resumes. Native
+// dialogs stack in showModal order, so give each closed ancestor its turn
+// first. Walk up the DOM once, without polling or delaying a paint.
+function queueDialogOpen(dialog: HTMLDialogElement, show: () => void) {
+  const parent = dialog.parentElement?.closest<HTMLDialogElement>('dialog.tm-dialog:not([open])');
+  if (parent) queueMicrotask(() => queueDialogOpen(parent, show));
+  else queueMicrotask(show);
+}
+
+export function Modal({ onKeyDown, title, emblem, headerAction, children, close, footer, className = '', preset = 'modal-surface', wide = false, alert = false, busy = false, sheet = false, drawer = false }: {
+  onKeyDown?: KeyboardEventHandler<HTMLDialogElement>;
+  title: string; emblem?: ReactNode; headerAction?: ReactNode; children: ReactNode; close: () => void; footer?: ReactNode; className?: string;
   preset?: 'modal-surface' | 'inspector-panel'; wide?: boolean;
   alert?: boolean; busy?: boolean; sheet?: boolean; drawer?: boolean;
 }) {
+  const t = useTranslate();
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useViewportSpace(ref);
   const leaving = useRef(false);
+  const startedInside = useRef(false);
   function dismiss() {
     if (busy) return;
     const dialog = ref.current;
     if (!dialog || matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
+    if (className === 'tm-create-sheet' || (className === 'tm-attachment-sheet' && matchMedia('(max-width:767px)').matches)) return foldGlass(dialog, () => { if (dialog.open && dialog === ref.current) close(); });
     if (leaving.current) return;
     leaving.current = true;
+    dialog.dataset.closing = "true";
     const offset = drawer ? '-12px 0' : sheet && matchMedia('(width < 768px)').matches ? '0 24px' : '0 6px';
     const animation = dialog.animate([{ opacity: 1 }, { opacity: 0, translate: offset }], {
       duration: 130, easing: 'ease-in',
     });
     const finish = () => {
       leaving.current = false;
+      delete dialog.dataset.closing;
       if (dialog.open && dialog === ref.current) close();
     };
     animation.onfinish = animation.oncancel = finish;
@@ -47,15 +65,24 @@ export function Modal({ title, emblem, children, close, footer, className = '', 
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    let previous: HTMLElement | null = null;
     // Skip a transient mount before forcing layout and native focus.
     let active = true;
-    queueMicrotask(() => {
+    queueDialogOpen(dialog, () => {
       if (!active || !dialog.isConnected) return;
+      previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       const initial = dialog.querySelector<HTMLElement>('[data-cancel], [data-initial-focus]');
       // Let showModal resolve focus once, without first focusing the close button.
+      const heading = dialog.querySelector<HTMLElement>('.tm-dialog-header h2');
       if (initial) initial.autofocus = true;
+      else if (heading) heading.autofocus = true;
       dialog.showModal();
+      const create = dialog.classList.contains('tm-create-sheet');
+      if (create || (dialog.classList.contains('tm-attachment-sheet') && matchMedia('(max-width:767px)').matches)) {
+        const anchor = document.querySelector<HTMLElement>(create ? '.tm-mobile-bottom nav' : '.tm-inbox-thread .tm-chat-input');
+        if (anchor) expandGlass(dialog, anchor);
+      }
+      if (!initial && heading) heading.focus({preventScroll:true});
       if (initial && document.activeElement !== initial) initial.focus({ preventScroll: true });
     });
     return () => {
@@ -65,17 +92,28 @@ export function Modal({ title, emblem, children, close, footer, className = '', 
       previous?.focus({ preventScroll: true });
     };
   }, []);
-  return <dialog ref={ref} onClick={event => {
-    if (event.target !== event.currentTarget || alert || busy || !(drawer || className === 'tm-dialog-composer')) return;
+  return <dialog ref={ref} onKeyDown={onKeyDown} onPointerDownCapture={event => {
+    // Dragging an attachment choice onto the backdrop also fires a click
+    // on the dialog. Keep the query when the press started on the panel.
+    if (event.isPrimary) startedInside.current = event.target !== event.currentTarget;
+  }} onClick={event => {
+    if (className === 'tm-attachment-sheet' && startedInside.current && event.detail > 0) return;
+    if (event.target !== event.currentTarget || alert || busy || !(drawer || className === 'tm-dialog-composer' || className === 'tm-create-sheet' || className === 'tm-attachment-sheet')) return;
     const box = event.currentTarget.getBoundingClientRect();
     if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dismiss();
   }} className={`tm-dialog ${wide ? 'tm-dialog-wide' : ''} ${sheet ? 'tm-dialog-sheet' : ''} ${drawer ? 'tm-dialog-drawer' : ''} ${className}`} aria-labelledby={id} role={alert ? 'alertdialog' : undefined}
     aria-describedby={alert ? id + '-body' : undefined} aria-busy={busy || undefined}
-    onCancel={event => { event.preventDefault(); dismiss(); }}>
+    onCancel={event => {
+      // A nested portal also dispatches its React cancel event to this dialog.
+      if (event.target !== event.currentTarget) return;
+      event.preventDefault();
+      dismiss();
+    }}>
     <div className={`tm-dialog-panel tm-dialog-panel--${preset}`}>
       <header className="tm-dialog-header">
-        <h2 id={id}>{emblem}{title}</h2>
-        {!alert && <button type="button" aria-label="Đóng" disabled={busy} className="tm-icon-button" onClick={dismiss}><X size={20} /></button>}
+        <h2 tabIndex={-1} id={id}>{emblem}{title}</h2>
+        {headerAction}
+        {!alert && <button type="button" aria-label={t("Đóng")} disabled={busy} className="tm-icon-button" onClick={dismiss}><X size={20} /></button>}
       </header>
       <div id={id + '-body'} className="tm-dialog-body">{children}</div>
       {footer && <footer className="tm-dialog-footer">{footer}</footer>}
@@ -87,10 +125,11 @@ export function ConfirmRemoval({ sheet = false, title, children, pending, error,
   sheet?: boolean; title: string; children: ReactNode; pending: boolean; error?: Error; cancel: () => void;
   confirm: () => void; label?: string; keep?: string; progress?: string;
 }) {
+  const t = useTranslate();
   return <Modal title={title} sheet={sheet} alert busy={pending} close={cancel} className="tm-confirm-removal" footer={<>
-    <button type="button" data-cancel className="tm-button" disabled={pending} onClick={cancel}>{keep}</button>
+    <button type="button" data-cancel className="tm-button" disabled={pending} onClick={cancel}>{t(keep)}</button>
     <button type="button" className="tm-button tm-destructive" disabled={pending} onClick={confirm}>
-      {pending ? progress : label}
+      {t(pending ? progress : label)}
     </button>
   </>}>
     <p>{children}</p>
@@ -99,5 +138,6 @@ export function ConfirmRemoval({ sheet = false, title, children, pending, error,
 }
 
 export function More({ cursor, pending, onMore }: { cursor?: string | null; pending?: boolean; onMore: () => void }) {
-  return cursor && <button type="button" className="tm-button" disabled={pending} onClick={onMore}>Tải thêm</button>;
+  const t = useTranslate();
+  return cursor && <button type="button" className="tm-button" disabled={pending} onClick={onMore}>{t("Tải thêm")}</button>;
 }

@@ -1,253 +1,634 @@
-import { useId, useState } from 'react';
+import { visitedDraft } from '@/lib/guideDraft';
+import { useWorkspace } from '@/state/workspace';
+import { publicationExpiry, type PublicationDraft } from '@/state/guideRecovery';
+import { isTripDenial, useTripDenial } from './useTripDenial';
+import { hasCoordinates } from '@/lib/placeCoordinates';
+import { useTranslate } from '@/lib/language';
+import { GuideArticle } from './GuideArticle';
+import { Activity, useEffect, useId, useState, useRef, useLayoutEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { Check, LockKeyhole, MapPin } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, MapPinned, ChevronDown, Check, LockKeyhole, MapPin, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { guidePreview, memory } from '@tripmate/api-contract/journey';
-import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
+import { More, Empty, Message, Modal, ConfirmRemoval } from '@/components/tripmate/Controls';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
-import { useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { TripMateError, useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
+import { PhotoPreview } from './PhotoPreview';
+import { useUploadSlots } from '@/state/postOutbox';
 import { uploadPhoto } from '@/lib/media';
+import { usePageVisibility } from '@/lib/pageVisibility';
+import { useTripGrantSignal } from '@/lib/chatSignal';
 import { useSession } from '@/lib/session';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
+import { PostCard, type Post } from './PostCard';
 import { useTrip } from './Trips';
-import { localDate, mapEmbed, type TripEntry, type TripResult } from './journey';
+import { TravelMap } from './TravelMap';
+import { localDate, type TripEntry, type TripResult } from './journey';
 
 type Memory = z.infer<typeof memory>;
 type Preview = z.infer<typeof guidePreview>;
 type Pin = CatalogPlace & { coordinates?: [number, number] | null };
 
 function EditMemory({ item, close, saved }: { item: Memory; close: () => void; saved: () => void }) {
-  const [files, setFiles] = useState<File[]>([]);
+  const t = useTranslate();
+  const [files, setFiles] = useState<{ key: string; file: File }[]>([]);
+  const [overflow, setOverflow] = useState(false);
+  const addButton = useRef<HTMLButtonElement>(null);
   const [note, setNote] = useState(item.note);
+  const [base, setBase] = useState(item);
+  const [latest, setLatest] = useState<Memory>();
+  const slots = useUploadSlots();
+  const picker = useRef<HTMLInputElement>(null);
+  const nextSlot = useRef(0);
+  const uploaded = useRef(new WeakMap<File, string>());
+  const path = '/v1/memories/' + item.id;
+  const formId = useId();
+  const noteField = useRef<HTMLTextAreaElement>(null);
+  const capacity = 20 - base.mediaIds.length;
+  const tooMany = files.length > capacity;
+  const revoke = (error: unknown) => {
+    if (error instanceof TripMateError && [403,404,410].includes(error.status)) {
+      slots.finish();
+      close();
+      saved();
+    }
+    throw error;
+  };
+  const read = useMutation(async () => api<Memory>(path).catch(revoke), base);
   const write = useMutation(async () => {
     const generation = useSession.getState().generation;
-    const mediaIds = [...item.mediaIds];
-    for (const file of files) {
-      const id = await uploadPhoto(file, 'trip', item.tripId, 0, generation);
+    const mediaIds = [...base.mediaIds];
+    for (const { file } of files) {
+      // A committed upload cannot reserve the same slot again. Reuse its ID
+      // only for this file in this editor, including after a lost PUT reply.
+      let id = uploaded.current.get(file);
+      if (!id) {
+        // Skip occupied trip slots only after a confirmed transfer. If a
+        // response is lost, retry the same slot so the API checks its hash.
+        let reserved = nextSlot.current;
+        id = await uploadPhoto(file, 'trip', item.tripId, reserved, generation, undefined, (key, slot) => {
+          slots.reserve(key);
+          reserved = slot;
+        });
+        slots.confirm(id);
+        uploaded.current.set(file, id);
+        nextSlot.current = reserved + 1;
+      }
       if (!mediaIds.includes(id)) mediaIds.push(id);
     }
-    return api<Memory>(`/v1/memories/${item.id}`, { method: 'PUT', generation, body: { note, mediaIds } });
-  });
-  return <Modal title="Lưu kỷ niệm" close={() => { if (!write.pending) close(); }}>
-    <form className="tm-form" onSubmit={async event => {
+    return api<Memory>(path, { method: 'PUT', generation,
+      body: { note, mediaIds, baseRevision: base.revision ?? 1 } }).catch(revoke);
+  }, base);
+  const conflict = write.error instanceof TripMateError && write.error.code === 'conflict';
+  const busy = write.pending || read.pending;
+  function resolve(useLatest: boolean) {
+    if (!latest) return;
+    if (useLatest) setNote(latest.note);
+    // A lost response may have committed some of our files before
+    // another device saved. Count those only in the new album.
+    setFiles(current => current.filter(({ file }) => {
+      const id = uploaded.current.get(file);
+      return !id || !latest.mediaIds.includes(id);
+    }));
+    setOverflow(false);
+    setBase(latest);
+    setLatest(undefined);
+    noteField.current?.focus();
+  }
+  return <Modal title={t("Lưu kỷ niệm")} busy={busy} close={() => { slots.finish(); close(); }}
+    footer={!conflict && <button className="tm-button tm-primary" type="submit" form={formId} disabled={busy || tooMany}>
+      {write.pending ? t("Đang lưu…") : t("Lưu kỷ niệm")}
+    </button>}>
+    <form id={formId} className="tm-form" onSubmit={async event => {
       event.preventDefault();
-      if (await write.run(undefined)) { close(); saved(); }
+      if (busy || conflict || tooMany) return;
+      const result = await write.run(undefined);
+      if (result) { slots.finish(result.mediaIds); close(); saved(); }
     }}>
       <p>{item.title}</p>
-      <label>Ghi chú riêng<textarea value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={4} /></label>
-      <label>Ảnh<input type="file" multiple accept="image/*" disabled={write.pending}
-        onChange={event => setFiles(Array.from(event.target.files ?? []).slice(0, 20 - item.mediaIds.length))} /></label>
-      <Message error={write.error} />
-      <button className="tm-button tm-primary" disabled={write.pending}>Lưu kỷ niệm</button>
+      <label>{t("Ghi chú riêng")}<textarea ref={noteField} disabled={busy} value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={4} /></label>
+      {conflict ? <div className="tm-message" role="alert">
+        {!latest ? <>
+          <p>{t("Kỷ niệm này đã thay đổi. Xem bản mới để giữ ảnh và chọn ghi chú muốn lưu.")}</p>
+          <button className="tm-button" type="button" disabled={busy} onClick={async () => {
+            const result = await read.run(undefined);
+            if (result) setLatest(result);
+          }}>{read.pending ? t("Đang tải…") : t("Xem bản mới")}</button>
+          <Message error={read.error} />
+        </> : <>
+          <strong>{t("Bản mới")} · {t("Ảnh")} ({latest.mediaIds.length})</strong>
+          <p className="tm-journal-note">{latest.note || t("Chưa có ghi chú")}</p>
+          <div className="tm-actions">
+            <button className="tm-button" type="button" onClick={() => resolve(true)}>{t("Dùng ghi chú mới")}</button>
+            <button className="tm-button" type="button" onClick={() => resolve(false)}>{t("Giữ nháp của tôi")}</button>
+          </div>
+        </>}
+      </div> : <Message error={write.error} />}
+      <small className="tm-muted" role="status">{t("Đã lưu {saved} ảnh · Đang chọn {selected}").replace('{saved}',String(base.mediaIds.length)).replace('{selected}',String(files.length))}</small>
+      {files.length > 0 && <div className="tm-memory-selection">
+        {files.map(({ file, key }, i) => <figure key={key}>
+          <PhotoPreview file={file} alt={t("Ảnh {n} trên {total}").replace('{n}',String(i+1)).replace('{total}',String(files.length))} />
+          <button type="button" className="tm-icon-button" disabled={busy || conflict} aria-label={t('Bỏ ảnh') + ' ' + (i+1)}
+            onClick={event => {
+              const tile = event.currentTarget.parentElement;
+              const neighbor = tile?.nextElementSibling ?? tile?.previousElementSibling;
+              (neighbor?.querySelector('button') ?? addButton.current ?? noteField.current)?.focus();
+              setOverflow(false);
+              setFiles(current => current.filter(item => item.key !== key));
+            }}><X size={16}/></button>
+        </figure>)}
+      </div>}
+      <input ref={picker} type="file" hidden multiple accept="image/*" disabled={busy || conflict}
+        onChange={event => {
+          const chosen = Array.from(event.target.files ?? []);
+          event.target.value = '';
+          if (!chosen.length) return;
+          const exceeds = files.length + chosen.length > capacity;
+          setOverflow(exceeds);
+          if (!exceeds) setFiles([...files, ...chosen.map(file => ({ key: operationKey(), file }))]);
+        }} />
+      {overflow && <p role="alert">{t("Chưa thêm ảnh. Bạn có thể chọn thêm tối đa {n} ảnh.").replace('{n}',String(capacity-files.length))}</p>}
+      {tooMany && <p role="alert">{t("Kỷ niệm có tối đa 20 ảnh. Chọn lại hoặc bỏ ảnh vừa chọn.")}</p>}
+      {!conflict && files.length < capacity && <button ref={addButton} className="tm-button" type="button" disabled={busy} onClick={() => picker.current?.click()}>
+        {files.length ? t("Thêm ảnh") : t("Chọn ảnh")}
+      </button>}
+      {files.length > 1 && !conflict && <button className="tm-inline-action" type="button" disabled={busy} onClick={() => {
+        setOverflow(false);
+        setFiles([]);
+        (addButton.current ?? noteField.current)?.focus();
+      }}>{t("Bỏ ảnh vừa chọn")}</button>}
     </form>
   </Modal>;
+}
+
+function CatalogCover({ src, caption }: { src: string; caption?: string }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  const image = <img src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return caption ? <figure>{image}<figcaption>{caption}</figcaption></figure> : image;
+}
+
+function MemoryPhotos({ item, onDenied }: { item: Memory; onDenied: () => void }) {
+  const t = useTranslate();
+  const [selected, setSelected] = useState('');
+  const path = (id: string) => `/v1/memories/${item.id}/media/${id}`;
+  const label = (index: number) => t("Ảnh {n} trên {total}").replace('{n}', String(index + 1))
+    .replace('{total}', String(item.mediaIds.length)) + ' · ' + item.title;
+  const index = item.mediaIds.indexOf(selected);
+  return <>
+    <div className="tm-media-grid">
+      {item.mediaIds.map((id, i) => <PrivatePhoto retryable onDenied={onDenied} key={id} path={path(id)} alt={label(i)} onOpen={() => setSelected(id)} />)}
+    </div>
+    {index >= 0 && <Modal title={label(index)} close={() => setSelected('')} wide>
+      <div className="tm-memory-view"><PrivatePhoto retryable onDenied={onDenied} path={path(selected)} alt={label(index)} /></div>
+    </Modal>}
+  </>;
 }
 
 function TripAlbum({ title, date, cover, count, photos, partial, open, guidePath }: {
   title: string; date: string; cover?: string; count: number; photos: number; partial: boolean; open: () => void; guidePath?: string;
 }) {
+  const t = useTranslate();
   const suffix = partial ? '+' : '';
   return <article className="tm-trip-album">
-    {cover && <img src={cover} alt="" loading="lazy" />}
+    {cover && <CatalogCover key={cover} src={cover} />}
     <div className="tm-trip-album-caption">
-      <button type="button" className="tm-album-open" onClick={open} aria-label={'Mở album ' + title}>
-        <strong>{title} · <time>Th{date.slice(5, 7)}/{date.slice(0, 4)}</time></strong>
+      <button type="button" className="tm-album-open" onClick={open} aria-label={t('Mở album')+' ' + title}>
+        <strong>{title} · <time>{t("Th")}{date.slice(5, 7)}/{date.slice(0, 4)}</time></strong>
       </button>
-      <small>{count}{suffix} điểm đã ghé · {photos}{suffix} ảnh · <span className="tm-album-private">
-        <LockKeyhole size={13} aria-hidden="true" /> Riêng tư</span></small>
+      <small>{count}{suffix} {t("điểm đã ghé ·")} {photos}{suffix} {t("ảnh ·")} <span className="tm-album-private">
+        <LockKeyhole size={13} aria-hidden="true" /> {t("Riêng tư")}</span></small>
     </div>
     {guidePath && <div className="tm-trip-album-actions tm-actions">
-      <Link className="tm-button" to={guidePath}>Biến thành Living Guide</Link>
+      <Link className="tm-button" to={guidePath}>{t("Biến thành cẩm nang")}</Link>
     </div>}
   </article>;
 }
 
-export function MemoryAlbum({ tripId, footprint = false, showMap }: { tripId?: string; footprint?: boolean; showMap?: () => void }) {
-  const entries = usePaged<Memory>(endpoint('/v1/memories', { tripId }));
+export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
+  tripId?: string; footprint?: boolean; showMap?: () => void; onRevoked?: () => void;
+}) {
+  const t = useTranslate();
+  const navigate = useNavigate();
+  const [picked,pick] = useState<string[]>([]);
+  const selectionPanel = useRef<HTMLElement>(null);
+  const hasGuide = useWorkspace(state=>!!state.guideDraft);
+  const posts = usePaged<Post>(tripId && !footprint ? endpoint('/v1/community', { albumTripId: tripId }) : null);
   const places = useCatalog<Pin>();
-  const trips = useResource<Page<TripEntry>>(!tripId && !footprint ? '/v1/trips' : null);
   const [editing, setEditing] = useState<Memory | null>(null);
-  const [openAlbum, setOpenAlbum] = useState<{ id: string; title: string } | null>(null);
+  const [openAlbum, setOpenAlbum] = useState<{ id: string; title: string; role?: string; visit: number } | null>(null);
+  // The profile is outside TripWorkspace. Suspend the summary and any open
+  // editor together, including a persisted pagehide without visibilitychange.
+  const [hidden, setHidden] = useState(() => !tripId && !!globalThis.document?.hidden);
+  const uid = useSession(state => state.user?.uid);
+  function recheckAlbum() {
+    setOpenAlbum(album => album && { ...album, visit: album.visit + 1 });
+  }
+  usePageVisibility(value => {
+    if (tripId) return;
+    setHidden(value);
+    if (!value) recheckAlbum();
+  });
+  const active = hidden ? null : openAlbum;
+  const grant = useResource<TripResult>(active && (!active.role || active.visit)
+    ? '/v1/trips/' + active.id : null, undefined, false, active?.visit);
+  const role = grant.data?.role ?? active?.role;
+  useTripGrantSignal(active?.id, role, uid, recheckAlbum);
+  const lost = isTripDenial(grant.error)
+    || !!grant.data && (grant.data.trip.id !== active?.id || !['OWNER','EDITOR','COMPANION'].includes(grant.data.role));
+  // Disable previous projections while suspended. Re-open the summary
+  // only once the check settles, even if the album has to be closed.
+  const suspended = hidden || lost || grant.loading || !!grant.error;
+  const entries = usePaged<Memory>(suspended ? null : endpoint('/v1/memories', { tripId }));
+  const trips = useResource<Page<TripEntry>>(!suspended && !tripId && !footprint ? '/v1/trips' : null);
+  function closeRevokedAlbum() {
+    setOpenAlbum(null);
+    entries.refresh();
+    trips.refresh();
+  }
+  if (lost && openAlbum) setOpenAlbum(null);
   const [selectedPin, setSelectedPin] = useState('');
+  const mapPanel = useRef<HTMLDivElement>(null);
+  // A media denial may be a missing file or a lost trip grant. Check the
+  // private entry itself, which requires the same contribution permission.
+  // The revision stops an older success from revealing a later denial.
+  const [check, setCheck] = useState<{ id: string; revision: number }>();
+  const [dismissed, setDismissed] = useState(false);
+  const [discard, setDiscard] = useState(false);
+  const proof = useResource<Memory>(check ? '/v1/memories/' + check.id : null, undefined, false, check?.revision);
+  const mismatch = proof.data && (proof.data.id !== check?.id || proof.data.tripId !== tripId);
+  const refusal = [proof.error, entries.error, entries.more.error, posts.error, posts.more.error, trips.error]
+    .find(isTripDenial)
+    ?? (mismatch ? new TripMateError(404, 'unavailable') : undefined);
+  const revoked = useTripDenial(onRevoked, refusal, proof.loading || entries.loading || posts.loading || trips.loading);
+  function verify(id: string) {
+    setDismissed(false);
+    setDiscard(false);
+    setCheck(previous => ({ id, revision: (previous?.revision ?? 0) + 1 }));
+  }
+  const checking = proof.loading || !!proof.error;
+  if (revoked || dismissed) return <Message error={refusal ?? proof.error ?? new TripMateError(404, 'unavailable')}
+    retry={() => { setDismissed(false); setEditing(null); setCheck(undefined); setOpenAlbum(null);
+      entries.refresh(); posts.refresh(); trips.refresh(); }} />;
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const visited = new Set(entries.items.map(item => item.placeId));
-  const pins = [...catalog.values()].filter((place): place is Pin & { coordinates: [number, number] } => (
-    visited.has(place.id) && Boolean(place.coordinates?.some(value => value !== 0))
-  ));
+  // The album is ordered by visit, while catalog order is unrelated to this itinerary.
+  const pins = [...visited].map(id => id ? catalog.get(id) : undefined)
+    .filter((place): place is Pin & { coordinates: [number, number] } => !!place && hasCoordinates(place.coordinates));
   const pin = pins.find(place => place.id === selectedPin) ?? pins[0];
+  const selectedVisits = footprint && pin ? entries.items.filter(row => row.placeId === pin.id) : [];
+  const displayed = selectedVisits.length
+    ? [...selectedVisits, ...entries.items.filter(row => row.placeId !== pin?.id)]
+    : entries.items;
+  const chosen = picked.flatMap(id=>entries.items.filter(row=>row.id===id && row.tripId===tripId))
+    .map(item=>({id:item.id,title:item.title,placeId:item.placeId,day:localDate(item.timezone,new Date(item.visitedAt))}))
+    .sort((a,b)=>a.day.localeCompare(b.day));
+  function moveVisit(index:number,step:number) {
+    const next=[...chosen];
+    const target=index+step;
+    if (next[index].day!==next[target]?.day) return;
+    [next[index],next[target]]=[next[target],next[index]];
+    pick(next.map(row=>row.id));
+  }
+  const fullDay = chosen.find(item=>chosen.filter(row=>row.day===item.day).length>12);
+  const tooMany = new Set(chosen.map(item=>item.day)).size>14;
   const grouped = new Map<string, Memory[]>();
   for (const item of entries.items) {
     const group = grouped.get(item.tripId) ?? [];
     group.push(item);
     grouped.set(item.tripId, group);
   }
-  return <div className="tm-stack">
+  return <>
+    {checking && <Modal className="tm-memory-check" title={t("Kỷ niệm")} busy={proof.loading}
+      close={() => editing ? setDiscard(true) : setDismissed(true)}>
+      <Message error={proof.error} loading={proof.loading} retry={proof.refresh} />
+      {discard && <ConfirmRemoval title={t("Bỏ bản nháp")} pending={false} label="Bỏ nháp"
+        cancel={() => setDiscard(false)} confirm={() => { setDiscard(false); setDismissed(true); setEditing(null); }}>
+        {t("Đóng lúc này sẽ bỏ ghi chú và ảnh chưa lưu.")}
+      </ConfirmRemoval>}
+    </Modal>}
+    {!lost && <Message loading={grant.loading} error={grant.error} retry={grant.refresh} />}
+    <Activity mode={suspended ? 'hidden' : 'visible'}>
+    <div className="tm-stack" inert={checking} style={checking ? { display: 'none' } : undefined}>
     <Message error={entries.error ?? entries.more.error} loading={entries.loading} retry={entries.refresh} />
-    {entries.data && !entries.items.length && <Empty>Chưa có kỷ niệm. Đánh dấu Đã ghé trong Hôm nay để tạo album.</Empty>}
+    {tripId && !footprint && <>
+      <Message error={posts.error ?? posts.more.error} loading={posts.loading} retry={posts.refresh} />
+      {Boolean(posts.items.length || posts.cursor) && <section className="tm-stack tm-trip-posts">
+        <h3>{t("Ảnh bạn đăng trong chuyến")}</h3>
+        {posts.items.map(item => <PostCard key={item.id} item={item} places={places.data?.items ?? []} />)}
+        <More cursor={posts.cursor} pending={posts.more.pending} onMore={() => void posts.more.run(undefined)} />
+      </section>}
+    </>}
+    {entries.data && !entries.items.length && (footprint || !tripId || (posts.data && !posts.items.length && !posts.cursor)) &&
+      <Empty>{footprint ? t("Đánh dấu Đã ghé trong Hôm nay để xem các điểm dừng trên bản đồ.") :
+        tripId ? t("Đăng ảnh kèm chuyến đi hoặc đánh dấu Đã ghé để lưu kỷ niệm ở đây.") : t("Đánh dấu Đã ghé trong Hôm nay để tạo album.")}
+        {' '}<Link className="tm-inline-action" to={tripId ? '/trips/'+tripId+'/planner' : '/today'}>{tripId ? t("Xem lịch trình") : t("Hôm nay")}</Link></Empty>}
     {showMap && !footprint && entries.items.length > 0 && <div className="tm-footprint-summary tm-static-panel">
-      <strong><MapPin size={17} /> Dấu chân hành trình</strong>
-      <span className="tm-muted">{visited.size - Number(visited.has(null))}{entries.cursor ? '+' : ''} địa điểm đã ghé</span>
-      <button type="button" className="tm-button" onClick={showMap}>Mở bản đồ dấu chân</button>
+      <strong><MapPin size={17} /> {t("Dấu chân hành trình")}</strong>
+      <span className="tm-muted">{visited.size - Number(visited.has(null))}{entries.cursor ? '+' : ''} {t("địa điểm đã ghé")}</span>
+      <button type="button" className="tm-button" onClick={showMap}>{t("Mở bản đồ dấu chân")}</button>
     </div>}
-    {footprint && pin && <div className="tm-card tm-stack">
-      <label>Điểm đã ghé <select value={pin.id} onChange={event => setSelectedPin(event.target.value)}>
-        {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
-      </select></label>
-      <iframe className="tm-map" title={`Bản đồ dấu chân tại ${pin.name}`} referrerPolicy="no-referrer" loading="lazy" src={mapEmbed(pin.coordinates)} />
+    {footprint && <Message loading={places.loading} error={places.error} retry={places.refresh}/>}
+    {footprint && !pin && entries.items.length > 0 && !places.loading && !places.error &&
+      <Empty>{t('Các lần ghé đã tải chưa có tọa độ. Bạn vẫn có thể xem danh sách bên dưới.')}</Empty>}
+    {footprint && pin && <div ref={mapPanel} className="tm-footprint-map">
+      <div className="tm-footprint-heading">
+        <span><LockKeyhole size={15}/> {t("Chỉ mình tôi")}</span>
+        <label><span className="sr-only">{t("Điểm đã ghé")}</span>
+          <select value={pin.id} onChange={event => setSelectedPin(event.target.value)}>
+            {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
+          </select>
+          <ChevronDown aria-hidden="true" size={16}/>
+        </label>
+      </div>
+      <TravelMap places={pins} selected={pin.id} choose={setSelectedPin} localOnly/>
+      <p className="tm-visit-caption" role="status">
+        <MapPinned size={18} aria-hidden="true"/>
+        <span>{t('{count} lần ghé tại {place}').replace('{count}',String(selectedVisits.length)).replace('{place}',pin.name)}
+          {entries.cursor && <small>{t('Chỉ hiện những điểm đã tải có tọa độ.')}</small>}
+        </span>
+      </p>
     </div>}
-    <div className="tm-memory-grid" data-journal={tripId && !footprint ? true : undefined}>{!tripId && !footprint ? [...grouped].map(([id, group]) => {
+    {tripId && !footprint && entries.items.length>0 && <section className="tm-stack tm-journal-selection" ref={selectionPanel} tabIndex={-1} aria-label={t('Kể lại những điểm đã ghé')}>
+      <strong>{t('Kể lại những điểm đã ghé')}</strong>
+      {!hasGuide && !chosen.length && <span>{t('Chọn điểm ở album bên dưới để viết cẩm nang.')}</span>}
+      <small>{t('Chỉ lấy tên và điểm danh mục theo ngày đã ghé. Ảnh, giờ thực tế và ghi chú vẫn riêng tư.')}</small>
+      {!hasGuide && chosen.length>0 && <ol className="tm-visit-order" aria-label={t('Điểm đã ghé')}>
+        {chosen.map((row,index)=>{
+          const first=chosen[index-1]?.day!==row.day;
+          const last=chosen[index+1]?.day!==row.day;
+          return <li key={row.id}>
+            {first && <time dateTime={row.day}>{new Date(row.day).toLocaleDateString(document.documentElement.lang,{timeZone:'UTC',dateStyle:'medium'})}</time>}
+            <span>{row.title}</span>
+            {(!first || !last) && <>
+              <button type="button" className="tm-icon-button" aria-label={t('Đưa lên')+' · '+row.title}
+                aria-disabled={first} onClick={()=>moveVisit(index,-1)}><ArrowUp size={18}/></button>
+              <button type="button" className="tm-icon-button" aria-label={t('Đưa xuống')+' · '+row.title}
+                aria-disabled={last} onClick={()=>moveVisit(index,1)}><ArrowDown size={18}/></button>
+            </>}
+            <button type="button" className="tm-icon-button" aria-label={t('Bỏ chọn')+' · '+row.title}
+              onClick={()=>pick(picked.filter(id=>id!==row.id))}><X size={18}/></button>
+          </li>;
+        })}
+      </ol>}
+      {hasGuide ? <Link className="tm-inline-action" to="/guides/new">{t('Mở bản nháp hiện có')}</Link> :
+        <button type="button" className="tm-button" hidden={!chosen.length} disabled={!chosen.length || tooMany || !!fullDay || !!entries.error || entries.loading}
+          onClick={()=>{
+            const state=useWorkspace.getState();
+            if (state.guideDraft || !uid || state.actor!==uid || !chosen.length) return;
+            state.setGuide(visitedDraft(chosen));
+            navigate('/guides/new');
+          }}>{t('Sắp xếp và viết cẩm nang')} · {chosen.length}</button>}
+      {tooMany && <small role="alert">{t('Chọn tối đa 14 ngày, hoặc tách cẩm nang.')}</small>}
+      {fullDay && <small role="alert">{fullDay.day} · {t('Chọn tối đa 12 điểm trong ngày này.')}</small>}
+    </section>}
+    <div className="tm-memory-grid" data-footprint={footprint || undefined} data-journal={tripId && !footprint ? true : undefined}>{!tripId && !footprint ? [...grouped].map(([id, group]) => {
       const trip = trips.data?.items.find(entry => entry.id === id);
       const summary = trip?.available ? trip.trip : null;
-      const title = summary?.title ?? 'Kỷ niệm chuyến đi';
+      const title = summary?.title ?? t('Kỷ niệm chuyến đi');
       const placesVisited = new Set(group.flatMap(item => item.placeId ? [item.placeId] : []));
       const photos = group.reduce((count, item) => count + item.mediaIds.length, 0);
       const latest = group.reduce((a, b) => a.visitedAt > b.visitedAt ? a : b);
       const date = summary?.startDate ?? localDate(latest.timezone, new Date(latest.visitedAt));
       const cover = [...placesVisited].map(placeId => catalog.get(placeId)?.photo).find(Boolean);
       return <TripAlbum key={id} title={title} date={date} cover={cover} count={placesVisited.size}
-        photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title })}
+        photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title, role: trip?.available && trip.role !== 'VIEWER' ? trip.role : undefined, visit: 0 })}
         guidePath={trip?.available && trip.role === 'OWNER' ? '/trips/' + id + '/memories' : undefined} />;
-    }) : entries.items.map(item => {
+    }) : displayed.map(item => {
       const place = item.placeId ? catalog.get(item.placeId) : undefined;
-      return <article className="tm-card tm-stack tm-memory-card" key={item.id}>
-        {!footprint && place && item.mediaIds.length === 0 && <figure>
-          <img src={place.photo} alt="" /><figcaption>Ảnh địa điểm · {place.name}</figcaption>
-        </figure>}
-        <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3><span className="tm-muted"><LockKeyhole size={15} /> Chỉ mình tôi</span></div>
-        <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString('vi', { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
-        {footprint ? <>
-          {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={17} /> {place.name}</Link>}
-          {place?.coordinates?.some(value => value !== 0) ? <a className="tm-button" href={`https://www.openstreetmap.org/?mlat=${place.coordinates[0]}&mlon=${place.coordinates[1]}`}>Xem bản đồ</a>
-            : <span className="tm-muted">Chưa có tọa độ.</span>}
-        </> : <>
+      return <article className="tm-card tm-stack tm-memory-card" data-selected={footprint && !!pin && item.placeId === pin.id || undefined} key={item.id}>
+        {!footprint && place?.photo && item.mediaIds.length === 0 &&
+          <CatalogCover key={place.photo} src={place.photo} caption={t("Ảnh địa điểm ·") + ' ' + place.name} />}
+        <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {t("Chỉ mình tôi")}</span>}</div>
+        <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString(document.documentElement.lang, { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
+        {footprint ? <div className="tm-visit-links">
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={16} /> {place.name}</Link>}
-          {item.note && <p className="tm-journal-note">{item.note}</p>}
-          {item.mediaIds.length > 0 && <div className="tm-media-grid">
-            {item.mediaIds.map(id => <PrivatePhoto key={id} path={`/v1/memories/${item.id}/media/${id}`} alt={`Kỷ niệm tại ${item.title}`} />)}
+          {place && hasCoordinates(place.coordinates) ? <>
+            <button type="button" className="tm-visit-locate" onClick={() => {
+              setSelectedPin(place.id);
+              mapPanel.current?.querySelector('select')?.focus({preventScroll:true});
+              mapPanel.current?.scrollIntoView({block:'center'});
+            }}>{t("Xem trên bản đồ")}</button>
+            <a target="_blank" rel="noreferrer" href={`https://www.openstreetmap.org/?mlat=${place.coordinates[0]}&mlon=${place.coordinates[1]}`}>
+              {t("Mở OpenStreetMap")}<ArrowUpRight size={16}/>
+            </a>
+          </> : !places.loading && !places.error && <span className="tm-muted">{t("Chưa có tọa độ.")}</span>}
+        </div> : <>
+          {tripId && !hasGuide && <div className="tm-journal-pick"><label className="tm-check"><input type="checkbox" checked={picked.includes(item.id)}
+            onChange={event=>pick(event.target.checked ? [...picked,item.id] : picked.filter(id=>id!==item.id))}/>
+            {t('Chọn cho cẩm nang')}<span className="sr-only"> · {item.title}</span></label>
+            {picked.includes(item.id) && <button type="button" className="tm-inline-action" onClick={()=>{
+              selectionPanel.current?.focus({preventScroll:true});
+              selectionPanel.current?.scrollIntoView({block:'center'});
+            }}>{t("Đã chọn")} · {chosen.length}<ArrowUp size={16}/></button>}
           </div>}
-          <button className="tm-button" type="button" onClick={() => setEditing(item)}>Thêm ảnh hoặc ghi chú</button>
+          {item.note && <p className="tm-journal-note">{item.note}</p>}
+          {item.mediaIds.length > 0 && <MemoryPhotos item={item} onDenied={() => verify(item.id)} />}
+          <button className="tm-button" type="button" onClick={() => setEditing(item)}>{t("Thêm ảnh hoặc ghi chú")}</button>
         </>}
       </article>;
     })}</div>
     <More cursor={entries.cursor} pending={entries.more.pending} onMore={() => void entries.more.run(undefined)} />
     {editing && <EditMemory item={editing} close={() => setEditing(null)} saved={entries.refresh} />}
-    {openAlbum && <Modal title={openAlbum.title} close={() => setOpenAlbum(null)} sheet wide>
-      <MemoryAlbum tripId={openAlbum.id} />
+    {openAlbum && <Modal title={grant.data?.trip.title ?? openAlbum.title} close={() => setOpenAlbum(null)} sheet wide>
+      <MemoryAlbum tripId={openAlbum.id} onRevoked={closeRevokedAlbum} />
     </Modal>}
-  </div>;
+    </div>
+    </Activity>
+  </>;
 }
 
 export function MemoriesPage() {
-  const { data, share } = useTrip();
+  const t = useTranslate();
+  const { data, share, recheck } = useTrip();
   const [map, setMap] = useState(false);
-  if (data.role === 'VIEWER') return <Empty>Kỷ niệm không khả dụng trong chế độ Chỉ xem.</Empty>;
-  return <div className="tm-stack">
+  if (data.role === 'VIEWER') return <Empty>{t("Kỷ niệm không khả dụng trong chế độ Chỉ xem.")}</Empty>;
+  return <div className="tm-stack tm-memory-home">
     <header className="tm-actions tm-page-with-actions">
-      <h2>Kỷ niệm</h2>
-      {data.role === 'OWNER' && <button type="button" className="tm-button tm-primary" onClick={share}>Biến thành Living Guide</button>}
+      <h2>{data.role==='OWNER' ? t("Cả lịch trình") : t("Kỷ niệm")}</h2>
+      {data.role === 'OWNER' && <button type="button" className="tm-button tm-primary" onClick={share}>{t("Biến thành cẩm nang")}</button>}
     </header>
-    <div className="tm-page-tabs" role="group" aria-label="Chế độ xem kỷ niệm">
+    <div className="tm-page-tabs" role="group" aria-label={t("Chế độ xem kỷ niệm")}>
       <button type="button" aria-pressed={!map} onClick={() => setMap(false)}>Album</button>
-      <button type="button" aria-pressed={map} onClick={() => setMap(true)}>Bản đồ dấu chân</button>
+      <button type="button" aria-pressed={map} onClick={() => setMap(true)}>{t("Bản đồ dấu chân")}</button>
     </div>
-    <MemoryAlbum tripId={data.trip.id} footprint={map} />
+    <MemoryAlbum key={data.trip.id} tripId={data.trip.id} footprint={map} onRevoked={recheck} />
   </div>;
 }
 
 export function ShareTrip({ data, close, initialTab }: { data: TripResult; close: () => void; initialTab: 'dm' | 'guide' }) {
+  const t = useTranslate();
   const navigate = useNavigate();
   const publishForm = useId();
   const [params] = useSearchParams();
   const [tab, setTab] = useState<'dm' | 'invite' | 'guide'>(data.role === 'OWNER' ? initialTab : 'dm');
-  const [monthOverride, setTravelMonth] = useState<string | null>(null);
-  const [operationId, setOperationId] = useState(operationKey);
-  const [description, setDescription] = useState({ summary: '', tips: '', visibility: 'members' });
+  const tripId = data.trip.id;
+  const saved = useWorkspace(state => state.publications.get(tripId));
+  const [opened] = useState(Date.now);
+  const stored = saved && saved.expires>opened ? saved : undefined;
+  const persisted = useWorkspace(state => state.publicationsSaved);
+  const setPublication = useWorkspace(state => state.setPublication);
+  const [discard, setDiscard] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [attempted, setAttempted] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
   const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview?schedule=1` : null);
-  const travelMonth = monthOverride ?? preview.data?.travelMonth ?? '';
+  const activityCount = preview.data?.itinerary.reduce((n, day) => n + (day.stops?.length ?? day.placeIds.length), 0) ?? 0;
+  const description = stored ?? { summary:'', tips:'', visibility:'members' as const };
+  const travelMonth = stored?.travelMonth ?? preview.data?.travelMonth ?? '';
+  function edit(patch: Partial<Pick<PublicationDraft,'summary'|'tips'|'visibility'|'travelMonth'>>) {
+    if (!preview.data) return;
+    setPublication(tripId, {
+      summary:description.summary, tips:description.tips, visibility:description.visibility,
+      travelMonth, revision:preview.data.revision, expires:publicationExpiry(), ...patch,
+    });
+  }
   const places = useCatalog<CatalogPlace>();
-  const names = new Map(places.data?.items.map(place => [place.id, place.name]));
   const group = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { tripId: data.trip.id } }));
-  const publish = useMutation(async (form: FormData) => api<{ id: string }>(`/v1/trips/${data.trip.id}/share/guide`, {
-    method: 'POST', body: {
-      operationId, includeSchedule: true, baseRevision: preview.data?.revision, summary: form.get('summary'), tips: form.get('tips'), visibility: form.get('visibility'),
-      travelMonth: travelMonth || undefined,
-    },
-  }));
-  return <Modal title="Chia sẻ chuyến đi" close={close} wide sheet className="tm-dialog-publish" footer={tab === 'guide' && preview.data && <>
-    <button className="tm-button" onClick={close} type="button">Hủy</button>
+  const catalog = new Map(places.data?.items.map(place => [place.id, place]));
+  const release = {
+    summary: description.summary.trim(), tips: description.tips.trim(), visibility: description.visibility,
+    travelMonth: travelMonth || undefined,
+  };
+  const publish = useMutation(async () => {
+    if (!preview.data || !reading || !activityCount) return;
+    const body = { includeSchedule: true, baseRevision: preview.data.revision, ...release };
+    const intent = {
+      ...description, travelMonth, revision:body.baseRevision, expires:publicationExpiry(),
+      operationId:(stored?.revision===body.baseRevision && stored.operationId) || operationKey(),
+    };
+    setPublication(tripId,intent);
+    setAttempted(true);
+    try {
+      const result = await api<{ id: string }>(`/v1/trips/${tripId}/share/guide`, {
+        method:'POST', body:{ ...body, operationId:intent.operationId },
+      });
+      if (useWorkspace.getState().publications.get(tripId)!==intent) return;
+      setPublication(tripId,null);
+      return result;
+    } catch (error) {
+      if (useWorkspace.getState().publications.get(tripId)===intent && error instanceof TripMateError) {
+        if (isTripDenial(error) && error.status!==401) setPublication(tripId,null);
+        else if ([400,409,413,422].includes(error.status)) setPublication(tripId,{...intent,operationId:undefined});
+      }
+      throw error;
+    }
+  });
+  const failure = attempted ? publish.error : undefined;
+  const denied = isTripDenial(failure) || isTripDenial(preview.error);
+  useLayoutEffect(() => {
+    if ((saved && !stored) || (isTripDenial(preview.error) && preview.error.status!==401)) setPublication(tripId,null);
+  }, [preview.error, tripId, setPublication, saved, stored]);
+  const conflict = failure instanceof TripMateError && failure.status === 409;
+  // Preview and publish occupy the same space. A second tap, including
+  // after a schedule refresh, must not confirm a newly displayed edition.
+  const reviewing = reading && !conflict && !denied ? preview.data : undefined;
+  const [ready, setReady] = useState<Preview>();
+  if (ready && ready !== reviewing) setReady(undefined);
+  useEffect(() => {
+    if (!reviewing) return;
+    const timer = window.setTimeout(() => setReady(reviewing), 400);
+    return () => window.clearTimeout(timer);
+  }, [reviewing]);
+  const canConfirm = !!reviewing && ready === reviewing;
+  const action = description.visibility === 'public' ? t("Đăng công khai") : t("Đăng cho thành viên");
+  useLayoutEffect(() => {
+    const body = form.current?.closest('.tm-dialog-body');
+    if (body && (reading || failure || body.scrollTop)) {
+      body.scrollTop = 0;
+      form.current?.focus({ preventScroll: true });
+    }
+  }, [reading, preview.data, failure]);
+  return <Modal title={t("Chia sẻ chuyến đi")} busy={publish.pending} close={close} wide sheet className="tm-dialog-publish" footer={tab === 'guide' && !denied && preview.data && <>
+    {!activityCount ? <Link className="tm-button tm-primary" onClick={close} to={`/trips/${data.trip.id}/planner`}>{t("Xem lịch trình")}</Link> : <>
+    <button className="tm-button" disabled={publish.pending} onClick={reading && !conflict ? () => { setAttempted(false); setReading(false); } : close} type="button">{reading && !conflict ? t("Sửa nội dung") : stored ? t("Đóng") : t("Hủy")}</button>
+    {conflict ? <button className="tm-button tm-primary" onClick={() => {
+      setAttempted(false); setReading(true); preview.refresh();
+    }}>{t("Tải lại lịch trình")}</button> :
     <button className="tm-button tm-primary" form={publishForm} type="submit"
-      disabled={publish.pending || !preview.data.itinerary.length}>Xác nhận xuất bản</button>
+      disabled={publish.pending || !activityCount || (reading && !canConfirm)}>{reading ? action : t("Xem trước")}</button>}
+    </>}
   </>}>
-    <div className="tm-segments tm-theme-options" role="group" aria-label="Cách chia sẻ">
-      {([['dm', 'Gửi tin nhắn', 'Gửi tin'], ['invite', 'Mời thành viên', 'Mời nhóm'], ['guide', 'Xuất bản Living Guide', 'Xuất bản']] as const)
-        .map(([id, label, short]) => <button type="button" key={id} aria-label={label} aria-pressed={tab === id}
-          disabled={id !== 'dm' && data.role !== 'OWNER'} onClick={() => setTab(id)}>
-          <span className="tm-share-label">{label}</span><span className="tm-share-label-short">{short}</span>
+    <div className="tm-segments tm-theme-options" role="group" aria-label={t("Cách chia sẻ")}>
+      {([['dm', 'Gửi tin nhắn', 'Gửi tin'], ['invite', 'Mời thành viên', 'Mời nhóm'], ['guide', 'Xuất bản cẩm nang', 'Xuất bản']] as const)
+        .map(([id, label, short]) => <button type="button" key={id} aria-label={t(label)} aria-pressed={tab === id}
+          disabled={publish.pending || (id !== 'dm' && data.role !== 'OWNER')} onClick={() => setTab(id)}>
+          <span className="tm-share-label">{t(label)}</span><span className="tm-share-label-short">{t(short)}</span>
         </button>)}
     </div>
-    {tab === 'dm' && <div className="tm-stack"><p>Người nhận chỉ mở được chuyến đi khi có quyền truy cập.</p>
-      <Link className="tm-button tm-primary" to={`/inbox?trip=${data.trip.id}`}>Chọn cuộc trò chuyện</Link>
+    {tab === 'dm' && <div className="tm-stack"><p>{t("Người nhận chỉ mở được chuyến đi khi có quyền truy cập.")}</p>
+      <Link className="tm-button tm-primary" to={`/inbox?trip=${data.trip.id}`}>{t("Chọn cuộc trò chuyện")}</Link>
       {data.role === 'OWNER' && <button type="button" className="tm-button" disabled={group.pending} onClick={async () => {
         const result = await group.run(undefined);
         if (result) { close(); navigate(`/inbox/${result.id}?trip=${data.trip.id}`); }
-      }}>Mở nhóm chuyến đi</button>}
+      }}>{t("Mở nhóm chuyến đi")}</button>}
       <Message error={group.error} />
     </div>}
-    {tab === 'invite' && <div className="tm-stack"><p>Chọn người nhận và vai trò dành cho chuyến đi này.</p>
-      <Link className="tm-button tm-primary" to={`/trips/${data.trip.id}/members?${params}`} onClick={close}>Mời thành viên</Link>
+    {tab === 'invite' && <div className="tm-stack"><p>{t("Chọn người nhận và vai trò dành cho chuyến đi này.")}</p>
+      {data.trip.state === 'OPEN' ? <Link className="tm-button tm-primary" to={`/trips/${data.trip.id}/members?${params}`} state={{inviteHandle:''}} onClick={close}>{t("Mời bạn đồng hành")}</Link> : <p>{t("Chuyến đi đã đóng.")}</p>}
     </div>}
     {tab === 'guide' && <>
-      <Message error={preview.error} loading={preview.loading} retry={preview.refresh} />
-      {preview.data && <form className="tm-form tm-share-preview" id={publishForm} onSubmit={async event => {
+      <Message error={preview.error ?? (denied ? failure : undefined)} loading={preview.loading} retry={preview.refresh} />
+      {!denied && preview.data && <form ref={form} tabIndex={-1} aria-label={reading ? t("Xem trước") : t("Viết cẩm nang")} className="tm-form tm-share-preview" id={publishForm} onSubmit={async event => {
         event.preventDefault();
-        const result = await publish.run(new FormData(event.currentTarget));
-        if (result) { close(); navigate(`/guides/${result.id}`); }
+        if (conflict || !activityCount || publish.pending) return;
+        if (!reading) { setReading(true); return; }
+        if (!canConfirm) return;
+        const result = await publish.run(undefined);
+        if (result && form.current?.isConnected) { close(); navigate(`/guides/${result.id}`); }
       }}>
-        <h3>Xem trước: Người khác sẽ thấy gì</h3>
-        <div className="tm-conflict-columns">
-          <section className="tm-card tm-stack tm-publish-guide">
-            <p className="tm-preview-heading">Bản xem trước</p>
-            <div className="tm-publish-preview-intro">
-              {preview.data.cover && <img className="tm-preview-cover" src={preview.data.cover} alt="" />}
-              <div><h4>{preview.data.title}</h4><p className="tm-muted">{preview.data.destination}</p>
-                <GuideFacts travelMonth={travelMonth || undefined} costRange={preview.data.costRange} /></div>
-            </div>
-            {preview.data.itinerary.map(day => <p key={day.label}><strong>{day.label}</strong> · {day.stops ? day.stops.map(stop => [stop.time, stop.title].filter(Boolean).join(' ')).join(' · ') || 'Ngày tự do' : day.placeIds.map(id => names.get(id) ?? id).join(' · ')}</p>)}
-            {!preview.data.itinerary.length && <Empty>Hãy xếp ít nhất một địa điểm vào lịch trình.</Empty>}
+        <Message error={failure} />
+        {!activityCount ? <Empty>{t("Hãy xếp ít nhất một địa điểm vào lịch trình.")}</Empty> : <div className="tm-conflict-columns">
+          <section className="tm-stack tm-publish-guide">
+            {reading ? <article className="tm-guide-story">
+              {stored && stored.revision!==preview.data.revision && <p role="status">{t("Lịch trình đã thay đổi. Hãy kiểm tra lại trước khi đăng.")}</p>}
+              <GuideArticle catalog={catalog} guide={{ ...preview.data, ...release }}>
+                <p className="tm-publish-safety"><LockKeyhole size={15} aria-hidden="true" />{t("Tên và giờ hoạt động sẽ hiển thị. Hãy kiểm tra số điện thoại và mã đặt chỗ trước khi đăng.")}</p>
+              </GuideArticle>
+            </article> : <>
+              {stored?.operationId && <p role="status">{t("Chưa xác nhận được kết quả. Thử lại với nội dung cũ để tránh đăng trùng.")}</p>}
+              {stored && stored.revision!==preview.data.revision && <p role="status">{t("Lịch trình đã thay đổi trên máy chủ.")}</p>}
+              <div className="tm-publish-preview-intro">
+                {preview.data.cover && <img key={preview.data.cover} className="tm-preview-cover" src={preview.data.cover} alt="" onError={e => { e.currentTarget.hidden = true; }} />}
+                <div><h3>{preview.data.title}</h3><p className="tm-muted">{preview.data.destination}</p>
+                  <GuideFacts travelMonth={travelMonth || undefined} costRange={preview.data.costRange} /></div>
+              </div>
+              <label>{t("Giới thiệu")}<textarea rows={2} name="summary" maxLength={1200} placeholder={t("Chuyến đi này hợp với ai?")}
+                value={description.summary} onChange={event => edit({ summary: event.target.value })} /></label>
+              <label>{t("Kinh nghiệm")}<textarea rows={3} name="tips" maxLength={1200} placeholder={t("Vì sao bạn dừng ở đây? Nên ghé vào lúc nào?")}
+                value={description.tips} onChange={event => edit({ tips: event.target.value })} /></label>
+              <label>{t("Tháng trải nghiệm (tùy chọn)")}<input type="month" value={travelMonth} min="1000-01" max="9999-12"
+                onChange={event => edit({ travelMonth:event.target.value })} /></label>
+              {stored && <div className="tm-actions">
+                <small className="tm-muted">{persisted ? t("Nháp được giữ trong tab này tối đa 24 giờ.") : t("Không thể lưu nháp trong tab. Tải lại sẽ mất nội dung.")}</small>
+                <button type="button" className="tm-text-button" onClick={()=>setDiscard(true)}>{t("Xóa nháp")}</button>
+              </div>}
+            </>}
           </section>
           <section className="tm-card tm-stack tm-publish-allowlist">
-            <h4>Thông tin sẽ xuất bản</h4>
-            <p className="tm-muted">{description.visibility === 'public' ? 'Ai cũng có thể xem khi tính năng duyệt công khai được bật.' : 'Thành viên đã đăng nhập có thể xem.'}</p>
-            <p><Check size={15} /> {preview.data.itinerary.length} ngày · {preview.data.itinerary.reduce((n,d) => n + (d.stops?.length ?? d.placeIds.length), 0)} hoạt động, gồm tên và giờ</p>
-            {!!preview.data.unscheduled && <p>{preview.data.unscheduled} ý tưởng chưa xếp lịch sẽ không được chia sẻ.</p>}
-            <p className="tm-muted">Kiểm tra tên hoạt động để tránh chia sẻ số điện thoại hoặc mã đặt chỗ.</p>
-            {travelMonth && <p><Check size={15} /> Tháng trải nghiệm đã chọn</p>}
-            {preview.data.costRange && <p><Check size={15} /> Khoảng chi phí tham khảo ẩn danh</p>}
-            <h4>Dữ liệu được giữ riêng tư</h4>
-            <p><LockKeyhole size={15} /> Ghi chú riêng</p>
-            <p><LockKeyhole size={15} /> Sổ chi phí chi tiết và bảng nợ nhóm</p>
-            <p><LockKeyhole size={15} /> Ngày đi cụ thể và ghi chú chung</p>
+            {!reading && <label>{t("Ai có thể xem")}<select name="visibility" value={description.visibility} onChange={event => edit({ visibility: event.target.value==='public'?'public':'members' })}>
+              <option value="members">{t("Thành viên TripMate")}</option><option value="public">{t("Công khai")}</option>
+            </select></label>}
+            <h4>{t("Thông tin sẽ xuất bản")}</h4>
+            <p className="tm-muted">{description.visibility === 'public' ? t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.") : t("Thành viên đã đăng nhập có thể xem.")}</p>
+            <p><Check size={15} /> {preview.data.itinerary.length} {t("ngày", preview.data.itinerary.length)} · {activityCount} {t("hoạt động, gồm tên và giờ", activityCount)}</p>
+            {!!preview.data.unscheduled && <p>{preview.data.unscheduled} {t("ý tưởng chưa xếp lịch sẽ không được chia sẻ.")}</p>}
+            {!reading && <p className="tm-muted">{t("Kiểm tra tên hoạt động để tránh chia sẻ số điện thoại hoặc mã đặt chỗ.")}</p>}
+            {travelMonth && <p><Check size={15} /> {t("Tháng trải nghiệm đã chọn")}</p>}
+            {preview.data.costRange && <p><Check size={15} /> {t("Khoảng chi phí tham khảo ẩn danh")}</p>}
+            <h4>{t("Dữ liệu được giữ riêng tư")}</h4>
+            <p><LockKeyhole size={15} /> {t("Ghi chú riêng")}</p>
+            <p><LockKeyhole size={15} /> {t("Sổ chi phí chi tiết và bảng nợ nhóm")}</p>
+            <p><LockKeyhole size={15} /> {t("Ngày đi cụ thể và ghi chú chung")}</p>
+            <p className="tm-muted">{t("Để xuất hiện trong Khám phá, cần có giới thiệu, kinh nghiệm, hoạt động mỗi ngày và ít nhất 3 điểm dừng khác nhau. Quyền xem vẫn giữ như bạn chọn.")}</p>
           </section>
-        </div>
-        <label>Tháng trải nghiệm (tùy chọn)<input type="month" value={travelMonth} min="1000-01" max="9999-12"
-          onChange={event => setTravelMonth(event.target.value)} /></label>
-        <details className="tm-publish-details">
-          <summary>Tóm tắt, kinh nghiệm và phạm vi xem</summary>
-          <div className="tm-form-grid">
-            <label>Tóm tắt công khai<textarea rows={2} name="summary" maxLength={1200}
-              value={description.summary} onChange={event => setDescription({ ...description, summary: event.target.value })} /></label>
-            <label>Kinh nghiệm công khai<textarea rows={2} name="tips" maxLength={1200}
-              value={description.tips} onChange={event => setDescription({ ...description, tips: event.target.value })} /></label>
-          </div>
-          <label>Ai có thể xem<select name="visibility" value={description.visibility} onChange={event => setDescription({ ...description, visibility: event.target.value })}>
-            <option value="members">Thành viên</option><option value="public">Công khai</option>
-          </select></label>
-        </details>
-        {description.summary.trim() && <p><strong>Tóm tắt</strong> · {description.summary}</p>}
-        {description.tips.trim() && <p><strong>Kinh nghiệm</strong> · {description.tips}</p>}
-        <Message error={publish.error} retry={() => { setOperationId(operationKey()); preview.refresh(); }} />
+        </div>}
       </form>}
     </>}
+    {discard && <ConfirmRemoval title={t("Xóa bản nháp?")} label="Xóa nháp" pending={false}
+      cancel={()=>setDiscard(false)} confirm={()=>{ setPublication(tripId,null); setDiscard(false); setAttempted(false); }}>
+      {t("Xóa nháp không gỡ cẩm nang nếu đã xuất bản.")}
+    </ConfirmRemoval>}
   </Modal>;
 }

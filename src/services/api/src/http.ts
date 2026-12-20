@@ -5,7 +5,7 @@ import type { OpenAPIHono } from '@hono/zod-openapi';
 import { errorEnvelope } from '@tripmate/api-contract';
 import type { ZodType } from 'zod';
 
-export type ApiEnv = { Variables: { requestId: string; actor: DecodedIdToken } };
+export type ApiEnv = { Variables: { requestId: string; actor: DecodedIdToken; activeMember?: boolean; accountSnapshot?: FirebaseFirestore.DocumentSnapshot; postSnapshot?: FirebaseFirestore.DocumentSnapshot; postReader?: import("./page-reader.ts").PageReader; readTiming?: string } };
 export type ApiScope = {
   app: OpenAPIHono<ApiEnv>;
   db: () => Firestore;

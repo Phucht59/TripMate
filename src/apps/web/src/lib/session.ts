@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { browserLocalPersistence, connectAuthEmulator, indexedDBLocalPersistence, initializeAuth, onIdTokenChanged, type User } from 'firebase/auth';
 import { create } from 'zustand';
+import { pendingCopies } from './copyIntent';
 import { useWorkspace } from '@/state/workspace';
 
 const projectId = import.meta.env.VITE_FIREBASE_PROJECT_ID;
@@ -22,6 +23,12 @@ if (firebaseAuth && localMode) connectAuthEmulator(firebaseAuth, emulator, { dis
 export const useSession = create<{ user: User | null; verified: boolean; ready: boolean; generation: number }>(() => ({
   user: null, verified: false, ready: !firebaseAuth, generation: 0,
 }));
+
+useSession.subscribe((state, previous) => {
+  if (state.ready && (!previous.ready || state.user?.uid !== previous.user?.uid)) {
+    pendingCopies.select(state.user?.uid ?? null);
+  }
+});
 
 if (firebaseAuth) {
   onIdTokenChanged(firebaseAuth, user => {

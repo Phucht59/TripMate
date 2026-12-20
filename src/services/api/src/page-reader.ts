@@ -1,0 +1,35 @@
+import type { DocumentReference, DocumentSnapshot } from 'firebase-admin/firestore';
+
+export type BatchReader = { getAll(...refs: DocumentReference[]): Promise<DocumentSnapshot[]> };
+export type PageReader = BatchReader & { get(ref: DocumentReference): Promise<DocumentSnapshot> };
+
+// One reader, one visitor, one page. Coalesce independent
+// lookups at each step of the existing access checks, never across requests.
+export function pageReader(tx: BatchReader): PageReader {
+  const reads = new Map<string, Promise<DocumentSnapshot>>();
+  const queue: { ref: DocumentReference; resolve: (doc: DocumentSnapshot) => void; reject: (cause: unknown) => void }[] = [];
+  async function flush() {
+    const batch = queue.splice(0);
+    try {
+      const docs = await tx.getAll(...batch.map(item => item.ref));
+      const found = new Map(docs.map(doc => [doc.ref.path, doc]));
+      // A missing document has its own snapshot with exists=false. A missing
+      // response is a failed read, never evidence that a block is absent.
+      if (batch.some(item => !found.has(item.ref.path))) throw new Error('Incomplete Firestore batch');
+      for (const item of batch) item.resolve(found.get(item.ref.path)!);
+    } catch (error) {
+      for (const item of batch) item.reject(error);
+    }
+  }
+  function get(ref: DocumentReference) {
+    const prior = reads.get(ref.path);
+    if (prior) return prior;
+    const read = new Promise<DocumentSnapshot>((resolve, reject) => {
+      queue.push({ ref, resolve, reject });
+      if (queue.length === 1) queueMicrotask(flush);
+    });
+    reads.set(ref.path, read);
+    return read;
+  }
+  return { get, getAll: (...refs) => Promise.all(refs.map(get)) };
+}

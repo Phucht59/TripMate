@@ -1,25 +1,45 @@
+import { useNearTile } from '@/lib/useNearTile';
+import { useTranslate } from '@/lib/language';
 import type { z } from 'zod';
-import type { savedItem, savedKind } from '@tripmate/api-contract/social';
-import { api, useMutation, useResource } from '@/lib/api';
+import type { savedKind } from '@tripmate/api-contract/social';
+import { useSavedAction } from '@/lib/useSharedAction';
 import { useSession } from '@/lib/session';
 import { BrandIcon } from './Brand';
+import { TripMateError } from '@/lib/api';
+import { RefreshCw } from 'lucide-react';
 import { Message } from './Controls';
 
 type Kind = z.infer<typeof savedKind>;
-const labels: Record<Kind, string> = { place: 'Lưu địa điểm', guide: 'Lưu Living Guide', post: 'Lưu bài viết' };
+const labels: Record<Kind, string> = { place: 'Lưu địa điểm', guide: 'Lưu cẩm nang', post: 'Lưu bài viết' };
 
-export function SaveButton({ kind, id, compact = false, short = false }: { kind: Kind; id: string; compact?: boolean; short?: boolean }) {
+export function SaveButton({ kind, id, compact = false, short = false, onMap = false }: { kind: Kind; id: string; compact?: boolean; short?: boolean; onMap?: boolean }) {
+  const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const path = `/v1/saved/${kind}/${id}`;
-  const saved = useResource<z.infer<typeof savedItem> | null>(user ? path : null);
-  const toggle = useMutation(async () => api(path, { method: 'PUT', body: { enabled: !saved.data } }));
+  // A compact action can belong to a long feed, message thread or plan.
+  // Admit it just ahead of scrolling or keyboard focus, once per mount.
+  const defer = compact && typeof IntersectionObserver !== 'undefined';
+  const { tile, visible } = useNearTile<HTMLButtonElement>(Boolean(user) && defer);
+  const ready = !defer || visible;
+  const saved = useSavedAction(path, Boolean(user) && ready);
   if (!user) return null;
-  const label = saved.data ? 'Bỏ lưu' : labels[kind];
+  const waiting = saved.value === undefined && !saved.error;
+  const unavailable = !ready || waiting || saved.pending || Boolean(saved.error);
+  const label = t(saved.value ? 'Bỏ lưu' : labels[kind]);
   return <>
-    <button type="button" className={compact ? 'tm-icon-button tm-post-action-icon' : 'tm-button'} aria-pressed={Boolean(saved.data)}
-      aria-label={label} title={compact ? label : undefined} disabled={saved.loading || toggle.pending || Boolean(saved.error)} onClick={async () => {
-      if (await toggle.run(undefined)) saved.refresh();
-    }}><BrandIcon name="bookmark" />{!compact && (short ? saved.data ? 'Bỏ lưu' : 'Lưu' : label)}</button>
-    <Message error={saved.error ?? toggle.error} retry={saved.refresh} />
+    <button ref={tile} type="button" className={compact ? 'tm-icon-button tm-post-action-icon tm-save-action' : 'tm-button'} aria-pressed={waiting || saved.error ? undefined : Boolean(saved.value)}
+      aria-busy={waiting || saved.pending} aria-disabled={unavailable}
+      aria-label={label} title={compact ? label : undefined} onClick={saved.toggle}><BrandIcon name="bookmark" />{!compact && (short ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
+    {onMap && saved.error && !(saved.error instanceof TripMateError && saved.error.status === 401)
+      ? <div className="tm-pin-problem" role="alert">
+          <span>{saved.error instanceof TripMateError && [403, 404, 410].includes(saved.error.status)
+            ? t('Địa điểm không còn khả dụng.') : t('Chưa xác nhận trạng thái lưu.')}</span>
+          <button type="button" disabled={saved.pending} onClick={() => {
+            // Re-read the bookmark only. A missing acknowledgement is not a failed write.
+            tile.current?.focus({ preventScroll: true });
+            void saved.refresh();
+          }}><RefreshCw size={15} aria-hidden="true"/>{t('Kiểm tra lại')}</button>
+        </div>
+      : <Message error={saved.error} retry={saved.refresh} />}
   </>;
 }

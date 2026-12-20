@@ -1,26 +1,115 @@
+import { restoreReviews, saveReviews, type ReviewDraft } from './reviewRecovery';
+import { restoreComments, saveComments, type CommentDrafts } from './commentRecovery';
+import { restoreChat, saveChat, type Deliveries } from './chatRecovery';
+import { restoreForwards, storeForwards, type Forwards } from './forwardRecovery';
+import { restoreCreation, saveCreation, type Creation } from './createRecovery';
+import { restoreStops, storeStops, type PendingStops } from './stopRecovery';
+import { restoreGuide, saveGuide, restorePublications, savePublications, type PublicationDraft } from './guideRecovery';
+import { restoreExpenses, storeExpenses, type PendingExpenses } from './expenseRecovery';
+import type { GuideDraft } from '@/lib/guideDraft';
+import { clearDrafts, readDrafts } from './postDrafts';
+import { rememberPhoto } from '@/lib/photoCodec';
 import { create } from 'zustand';
 import type { z } from 'zod';
 import type { postVisibility } from '@tripmate/api-contract/social';
-import type { attachment } from '@tripmate/api-contract/connection';
+import type { messageInput } from '@tripmate/api-contract/connection';
 
 export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
+export type PostDraft = ReturnType<typeof blankPost>;
+export const blankPost = () => ({ photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
+    visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' });
+export type PhotoJob = {
+  queuedAt?: number;
+  post: PostDraft;
+  state: 'queued' | 'checking' | 'uploading' | 'publishing' | 'failed' | 'paused' | 'sent';
+  done: number;
+  stages?: ('prepare'|'send'|'done'|'wait')[];
+  saved?: boolean;
+  slotsUnsaved?: boolean;
+  draftScope?: string;
+  reserved?: string[];
+  partial?: ReadonlyMap<number,string>;
+  mediaIds?: string[];
+  id?: string;
+  reason?: string;
+};
+export type ChatDraft = z.infer<typeof messageInput>;
+
+export type PlannerFields = {
+    visit?:import('@tripmate/api-contract').VisitPlan;
+    title: string; time: string; date: string; dayIndex: string; placeId: string; location?: string; coordinates?: [number,number];
+    privateNote: string; sharedNote: string;
+};
+export type PlannerDraft = PlannerFields & {
+    tripId: string; activityId: string; operationId: string; baseRevision: number;
+    base?: PlannerFields;
+    personal?: boolean;
+};
+type PlannerView = { day?: string; ideasOpen?: boolean; inspector?: PlannerDraft };
+
+export type TripDraft = {
+  selection: string[]; choice: string; includeFirst: boolean; undated: boolean; inviteAfter?: boolean;
+  title?: string; destination?: string; start: string; end: string; timezone: string;
+  planning: boolean; duration?: number; moves: Record<string, number>;
+  mergeDays: Record<string, number>;
+};
+
 const drafts = () => ({
-  composer: { kind: 'status' as PostKind, body: '', placeIds: [] as string[], tripId: '', files: [] as File[],
-    visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' },
+  outbox: [] as PhotoJob[],
+  composer: blankPost(),
+  creatingTrip: null as Creation | null,
+  pendingStops: {} as PendingStops,
+  pendingExpenses: {} as PendingExpenses,
+  scopedPosts: {} as Record<string,PostDraft>,
+  restoringPosts: false,
+  reminderDrafts: new Map<string, { text: string; operationId?: string }>(),
+  ideaDrafts: new Map<string, {location: string; slots: Record<string, {day: string; time: string; start: string | null}>}>(),
+  readSchedules: new Map<string,number>(),
+  lastChat: '',
+  inboxList: { box: 'main' as 'main' | 'waiting', query: '', depth: 0, top: 0 },
+  inboxSelection: { key: '', thread: '' },
+  chatViews: [] as { thread: string; atEnd: boolean; id: string; top: number; latest: string; depth: number }[],
+  todayTrip: '',
+  profileTab: '',
+  profileViews: [] as { key: string; id: string; nextId?: string; previousId?: string; offset: number; depth: number; atEnd: boolean }[],
+  tripList: { depth: 0, top: 0 },
+  savedRoot: { query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
+  feedViews: [] as { key: string; atEnd: boolean; id: string; nextId?: string; previousId?: string; offset: number; depth: number }[],
+  storyLayout: null as 'row' | 'create' | 'hidden' | null,
+  publications: new Map<string,PublicationDraft>(), publicationsSaved: true,
+  guideDraft: null as GuideDraft | null,
+  guideUncertain: false, guideSaved: false,
+  checkingPosts: [] as string[],
+  pausedPosts: [] as string[],
   withdrawnPosts: [] as string[],
+  placeView: { key: '', tab: '', scrollTop: 0, guideDepth: 0, postDepth: 0, reviewDepth: 0 },
+  reviewDrafts: new Map<string, ReviewDraft>(),
+  savedView: { key: '', query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
   savedSelection: [] as string[],
-  messages: {} as Record<string, { text: string; attachment: z.infer<typeof attachment> | null; operationId: string; messageId: string }>,
-  explore: { query: '', destination: '', filter: '', scrollTop: 0 },
-  inspector: null as {
-    tripId: string; activityId: string; title: string; time: string; date: string; dayIndex: string; placeId: string;
-    privateNote: string; sharedNote: string; operationId: string; baseRevision: number;
-  } | null,
+  postPhotos: {} as Record<string, string>,
+  resumingSlide: null as { postId: string; mediaId: string } | null,
+  comments: {} as CommentDrafts,
+  messages: {} as Record<string, ChatDraft>,
+  forwards: new Map() as Forwards,
+  deliveries: new Map() as Deliveries,
+  exploreDepth: { key: '', places: 0, guides: 0, posts: 0 },
+  explorePin: null as {entry:string;id:string;open:boolean} | null,
+  explore: { query: '', destination: '', filter: '', filtersLeft: 0, placesLeft: 0, scrollTop: 0 },
+  tripDrafts: new Map<string, TripDraft>(),
+  // History holds only a random reference to a manual first stop.
+  manualStarts: new Map<string, { name: string; destination: string }>(),
+  // A conflict has no receipt ID. Keep only the last lookup in this actor's tab.
+  proposalLookup: null as { key: string; tripId: string; placeId?: string; label?: string } | null,
+  plannerViews: new Map<string, PlannerView>(),
 });
 
 type Drafts = ReturnType<typeof drafts>;
 type Workspace = Drafts & {
+  setPlanner: (tripId: string, patch: Partial<PlannerView> | null, expectedOperation?: string) => void;
+  setPublication: (tripId:string, draft:PublicationDraft|null) => void;
+  setGuide: (draft: GuideDraft | null, uncertain?: boolean) => void;
   actor: string | null;
   setActor: (actor: string | null) => void;
   update: <K extends keyof Drafts>(key: K, value: Drafts[K]) => void;
@@ -36,8 +125,9 @@ function restore(uid: string | null) {
     if (!(saved.until > Date.now())) { localStorage.removeItem(draftKey(uid)); return empty; }
     if (!['status','photo','trip'].includes(saved.kind) || !['public','followers','private'].includes(saved.visibility)
       || typeof saved.body !== 'string' || !Array.isArray(saved.placeIds) || typeof saved.tripId !== 'string') return empty;
-    return { ...empty, kind: saved.kind, visibility: saved.visibility, body: saved.body, placeIds: saved.placeIds,
-      tripId: saved.tripId, operationId: saved.kind === 'photo' ? '' : saved.operationId ?? '' } as Drafts['composer'];
+    return { ...empty, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
+      photoKey:typeof saved.photoKey==='string'?saved.photoKey:'', groupId: typeof saved.groupId==='string'?saved.groupId:'', kind: saved.kind, visibility: saved.visibility, body: saved.body, location: typeof saved.location === 'string' ? saved.location : '', placeIds: saved.placeIds,
+      tripId: saved.tripId, operationId: saved.kind === 'photo' && !saved.photoKey ? '' : saved.operationId ?? '' } as Drafts['composer'];
   } catch { return empty; }
 }
 
@@ -45,21 +135,85 @@ export const useWorkspace = create<Workspace>(set => ({
   actor: null,
   ...drafts(),
   setActor: actor => set(state => {
-    if (state.actor === actor) return state;
+    if (state.actor === actor) {
+      if (!actor) { saveReviews(null,new Map()); savePublications(null,new Map()); saveComments(null, {}); saveChat(null, {}, new Map()); saveCreation(null, null); storeStops(null, {}); storeExpenses(null, {}); storeForwards(null, new Map()); saveGuide(null,null,false); }
+      return state;
+    }
     if (state.actor) {
+      void clearDrafts(state.actor).catch(()=>{});
       try { localStorage.removeItem(draftKey(state.actor)); } catch { /* storage disabled */ }
     }
-    return { ...drafts(), actor, composer: restore(actor) };
+    return { ...drafts(), reviewDrafts: restoreReviews(actor), ...restoreGuide(actor), publications: restorePublications(actor), ...restoreChat(actor), comments: restoreComments(actor), actor, creatingTrip: restoreCreation(actor), pendingStops: restoreStops(actor), pendingExpenses: restoreExpenses(actor), forwards: restoreForwards(actor), restoringPosts: Boolean(actor && typeof indexedDB !== 'undefined'), composer: restore(actor) };
+  }),
+  setPublication: (id,draft) => set(state => {
+    if (!draft && !state.publications.has(id)) return state;
+    const publications = new Map(state.publications);
+    if (draft) publications.set(id,draft);
+    else publications.delete(id);
+    return { publications, publicationsSaved: savePublications(state.actor,publications) };
+  }),
+  setGuide: (draft, uncertain = false) => set(state => ({
+    guideDraft:draft, guideUncertain:uncertain, guideSaved:saveGuide(state.actor,draft,uncertain),
+  })),
+  setPlanner: (tripId, patch, expectedOperation) => set(state => {
+    const previous = state.plannerViews.get(tripId);
+    if (expectedOperation && previous?.inspector?.operationId !== expectedOperation) return state;
+    if (!patch && !previous) return state;
+    const plannerViews = new Map(state.plannerViews);
+    plannerViews.delete(tripId);
+    if (patch) plannerViews.set(tripId, { ...previous, ...patch });
+    // Evict navigation history only. Unsaved work lives until dismissal or sign-out.
+    if (plannerViews.size > 24) {
+      for (const [id, view] of plannerViews) {
+        if (!view.inspector && id !== tripId) plannerViews.delete(id);
+        if (plannerViews.size <= 24) break;
+      }
+    }
+    return { plannerViews };
   }),
   update: (key, value) => set(() => ({ [key]: value })),
 }));
 
+let session = 0;
 useWorkspace.subscribe((state, previous) => {
-  if (!state.actor || previous.actor !== state.actor || previous.composer === state.composer) return;
-  const { body, tripId, placeIds, visibility, kind, operationId } = state.composer;
+  if (previous.actor !== state.actor) {
+    const token = ++session;
+    if (!state.actor || !state.restoringPosts) return;
+    void readDrafts(state.actor).then(rows => {
+      const live = useWorkspace.getState();
+      if (session !== token) return;
+      const scopedPosts = {...live.scopedPosts};
+      let composer = live.composer;
+      const outbox = [...live.outbox];
+      for (const {scope,post,mediaIds,reserved,queuedAt} of rows) {
+        post.files.forEach(rememberPhoto);
+        if (scope.startsWith('outbox:')) {
+          outbox.push({post,mediaIds,reserved,queuedAt,state:'paused',done:mediaIds?.length ?? 0,saved:true});
+        } else if (scope !== 'main') scopedPosts[scope] ??= post;
+        else if (live.composer === state.composer) {
+          if (composer.photoKey && composer.photoKey === post.photoKey) composer = {...composer,files:post.files,photoDescriptions:post.photoDescriptions ?? []};
+          else if (!composer.body && !composer.location && !composer.tripId && !composer.placeIds.length && composer.kind !== 'photo') composer = post;
+        }
+      }
+      useWorkspace.setState({outbox,scopedPosts,composer,restoringPosts:false});
+    }).catch(()=>{ if (session === token) useWorkspace.setState({restoringPosts:false}); });
+    return;
+  }
+  if (state.actor && previous.reviewDrafts !== state.reviewDrafts) saveReviews(state.actor, state.reviewDrafts);
+  if (state.actor && previous.comments !== state.comments) saveComments(state.actor, state.comments);
+  if (state.actor && (previous.messages !== state.messages || previous.deliveries !== state.deliveries))
+    saveChat(state.actor, state.messages, state.deliveries);
+  if (state.actor && previous.creatingTrip !== state.creatingTrip) saveCreation(state.actor, state.creatingTrip);
+  if (state.actor && previous.pendingStops !== state.pendingStops) storeStops(state.actor, state.pendingStops);
+  if (state.actor && previous.forwards !== state.forwards) storeForwards(state.actor, state.forwards);
+  if (state.actor && previous.pendingExpenses !== state.pendingExpenses) {
+    storeExpenses(state.actor, state.pendingExpenses);
+  }
+  if (!state.actor || previous.composer === state.composer || previous.restoringPosts) return;
+  const { photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, operationId } = state.composer;
   try {
-    if (!body && !tripId && !placeIds.length) localStorage.removeItem(draftKey(state.actor));
-    else localStorage.setItem(draftKey(state.actor), JSON.stringify({ body, tripId, placeIds, visibility, kind, operationId,
+    if (!photoKey && !body && !location && !tripId && !placeIds.length) localStorage.removeItem(draftKey(state.actor));
+    else localStorage.setItem(draftKey(state.actor), JSON.stringify({ photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, operationId,
       until: Date.now() + 7 * 86400000 }));
   } catch { /* in-memory draft remains available */ }
 });
@@ -67,7 +221,7 @@ useWorkspace.subscribe((state, previous) => {
 function initialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';
   const stored = localStorage.getItem('tripmate.theme');
-  return stored === 'light' || stored === 'system' ? stored : 'dark';
+  return stored === 'light' || stored === 'dark' ? stored : 'system';
 }
 
 export const usePreferences = create<{ theme: Theme; setTheme: (theme: Theme) => void }>(set => ({

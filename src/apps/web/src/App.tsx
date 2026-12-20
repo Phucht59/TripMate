@@ -1,45 +1,86 @@
-import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react';
-import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { LanguagePicker } from '@/components/tripmate/LanguagePicker';
+import { useTranslate } from '@/lib/language';
+import { prepareNavigation, routeCode } from '@/lib/routeCode';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState, type ComponentType, type ReactNode } from 'react';
+import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation, useMatch } from 'react-router-dom';
+import { PostOutbox } from '@/components/tripmate/PostOutbox';
+import { CommunityRoute, OpeningFeed, createFeedEntry, type FirstFeed } from '@/features/CommunityRoute';
+import { SavedRoute } from '@/features/SavedRoute';
 import { NotificationsPage } from '@/features/Notifications';
-import { AdaptiveShell } from '@/components/tripmate/AdaptiveShell';
+import { AdaptiveShell, CreateLinks } from '@/components/tripmate/AdaptiveShell';
 import { SettingsLayout, ThemePicker } from '@/components/tripmate/SettingsLayout';
-import { usePreferences } from '@/state/workspace';
+import { usePreferences, useWorkspace } from '@/state/workspace';
 import { Message } from '@/components/tripmate/Controls';
 import { api, useResource } from '@/lib/api';
+import { prepareDirectPost } from '@/lib/postOpen';
 import { useSession } from '@/lib/session';
+import { OpeningProfile, ProfilePostOverlay, type DisplayProfile } from '@/lib/openingProfile';
 import { useDesktop } from '@/lib/useDesktop';
 import { AuthPage, OTPPage, ResetPage, signOutAccount } from '@/features/Account';
 
-const CommunityPage = routePage(() => import('@/features/Community').then(m => m.CommunityPage));
-const PostDetailPage = routePage(() => import('@/features/Community').then(m => m.PostDetailPage));
-const ExplorePage = routePage(() => import('@/features/Explore').then(m => m.ExplorePage));
-const GuideEditorPage = routePage(() => import('@/features/Explore').then(m => m.GuideEditorPage));
-const GuidePage = routePage(() => import('@/features/Explore').then(m => m.GuidePage));
-const PlacePage = routePage(() => import('@/features/Explore').then(m => m.PlacePage));
-function routePage(load: () => Promise<ComponentType>) {
-  const Page = lazy<ComponentType>(() => load().then(component => ({ default: component }), () => ({
-    default: () => <div role="alert" className="tm-message">Không tải được trang.
-      <button type="button" className="tm-button" onClick={() => window.location.reload()}>Tải lại</button>
-    </div>,
-  })));
-  return function DeferredPage() {
-    return <Suspense fallback={<Message loading />}><Page /></Suspense>;
-  };
+function PageLoadError() {
+  const t = useTranslate();
+  return <div role="alert" className="tm-message">{t("Không tải được trang.")}
+    <button type="button" className="tm-button" onClick={() => window.location.reload()}>{t("Tải lại")}</button>
+  </div>;
+}
+// Resolve each code chunk once. A sibling route can render immediately
+// without retaining the previous component, actor data or permission state.
+function routeGroup<K extends string>(load: () => Promise<Record<K, ComponentType>>) {
+  const code = routeCode(load);
+  function route(name: K) {
+    const Boundary = lazy(async () => {
+      try {
+        return { default: (await code.prepare())[name] as ComponentType };
+      } catch {
+        return { default: PageLoadError };
+      }
+    });
+    return function DeferredPage() {
+      // Keep the same component identity throughout edits and shell rerenders.
+      const [Page] = useState<ComponentType>(() => code.current()?.[name] ?? Boundary);
+      return <Suspense fallback={<Message loading />}><Page /></Suspense>;
+    };
+  }
+  return Object.assign(route, { prepare: code.prepare, current: code.current });
 }
 
-const ProfilePage = routePage(() => import('@/features/Library').then(m => m.ProfilePage));
-const SavedPage = routePage(() => import('@/features/Library').then(m => m.SavedPage));
-const PrivacyPage = routePage(() => import('@/features/Privacy').then(m => m.PrivacyPage));
-const TodayPage = routePage(() => import('@/features/Trips').then(m => m.TodayPage));
-const TripCreatePage = routePage(() => import('@/features/Trips').then(m => m.TripCreatePage));
-const TripsPage = routePage(() => import('@/features/Trips').then(m => m.TripsPage));
-const TripWorkspace = routePage(() => import('@/features/Trips').then(m => m.TripWorkspace));
-const PlannerPage = routePage(() => import('@/features/Planner').then(m => m.PlannerPage));
-const ExpensesPage = routePage(() => import('@/features/Expenses').then(m => m.ExpensesPage));
-const MemoriesPage = routePage(() => import('@/features/TripMemories').then(m => m.MemoriesPage));
-const InboxPage = routePage(() => import('@/features/Connections').then(m => m.InboxPage));
-const InvitePage = routePage(() => import('@/features/Connections').then(m => m.InvitePage));
-const MembersPage = routePage(() => import('@/features/Connections').then(m => m.MembersPage));
+const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => import('@/features/Community'));
+const CommunityPage = communityRoute('CommunityPage');
+const PostDetailPage = communityRoute('PostDetailPage');
+const exploreRoute = routeGroup<'ExplorePage' | 'GuideEditorPage' | 'GuidePage' | 'PlacePage'>(() => import('@/features/Explore'));
+const ExplorePage = exploreRoute('ExplorePage');
+const GuideEditorPage = exploreRoute('GuideEditorPage');
+const GuidePage = exploreRoute('GuidePage');
+const PlacePage = exploreRoute('PlacePage');
+const libraryRoute = routeGroup<'ProfilePage' | 'SavedPage'>(() => import('@/features/Library'));
+const ProfilePage = libraryRoute('ProfilePage');
+const SavedPage = libraryRoute('SavedPage');
+const privacyRoute = routeGroup<'PrivacyPage'>(() => import('@/features/Privacy'));
+const PrivacyPage = privacyRoute('PrivacyPage');
+const tripsRoute = routeGroup<'TodayPage' | 'TripCreatePage' | 'TripsPage' | 'TripWorkspace'>(() => import('@/features/Trips'));
+const TodayPage = tripsRoute('TodayPage');
+const TripCreatePage = tripsRoute('TripCreatePage');
+const TripsPage = tripsRoute('TripsPage');
+const TripWorkspace = tripsRoute('TripWorkspace');
+const plannerRoute = routeGroup<'PlannerPage'>(() => import('@/features/Planner'));
+const PlannerPage = plannerRoute('PlannerPage');
+
+// Trip creation always leads to the planner. Fetch only its code during
+// form entry so that even a cached module needn't suspend after confirmation.
+function TripCreationRoute() {
+  useEffect(() => prepareNavigation([plannerRoute.prepare]), []);
+  return <TripCreatePage />;
+}
+
+const expensesRoute = routeGroup<'ExpensesPage'>(() => import('@/features/Expenses'));
+const ExpensesPage = expensesRoute('ExpensesPage');
+const tripmemoriesRoute = routeGroup<'MemoriesPage'>(() => import('@/features/TripMemories'));
+const MemoriesPage = tripmemoriesRoute('MemoriesPage');
+const connectionsRoute = routeGroup<'InboxPage' | 'InvitePage' | 'MembersPage'>(() => import('@/features/Connections'));
+const InboxPage = connectionsRoute('InboxPage');
+const InvitePage = connectionsRoute('InvitePage');
+const MembersPage = connectionsRoute('MembersPage');
 
 function ThemeSync() {
   const theme = usePreferences(state => state.theme);
@@ -61,34 +102,101 @@ export function Screen({ title, children }: { title: string; children?: ReactNod
 }
 
 function Settings() {
+  const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
-  return <SettingsLayout title="Cài đặt">
+  return <SettingsLayout title={t("Cài đặt")}>
     <div className="tm-settings-grid">
-      <section className="tm-card">
-        <h2>Giao diện</h2>
+      <section className="tm-stack">
+        <h2>{t("Giao diện")}</h2>
         <ThemePicker />
+        <h2>{t("Ngôn ngữ")}</h2>
+        <LanguagePicker />
       </section>
-      <section className="tm-card tm-stack">
-        <h2>Tài khoản và quyền riêng tư</h2>
-        <Link to="/settings/privacy" className="tm-button">Quyền riêng tư</Link>
-        {user ? <button className="tm-button" type="button" onClick={() => void signOutAccount()}>Đăng xuất</button>
-          : <Link to="/auth" className="tm-button">Đăng nhập</Link>}
+      <section className="tm-stack">
+        <h2>{t("Tài khoản")}</h2>
+        {user ? <button className="tm-button" type="button" onClick={() => void signOutAccount()}>{t("Đăng xuất")}</button>
+          : <Link to="/auth" className="tm-button">{t("Đăng nhập")}</Link>}
       </section>
     </div>
   </SettingsLayout>;
 }
 
-async function loadAccount(path: string, signal: AbortSignal) {
-  const account = await api<{ profile: unknown }>(path, { signal });
-  if (account.profile !== null) return account;
-  const profile = await api('/v1/account/onboarding', { method: 'POST', body: { automatic: true }, signal });
+async function loadAccount(path: string, signal: AbortSignal, entry?: ReturnType<typeof createFeedEntry>) {
+  const generation = useSession.getState().generation;
+  const offer = entry?.start();
+  const { profile: current, openingFeed } = await api<{ profile: DisplayProfile | null; openingFeed?: FirstFeed }>(
+    entry ? path + '?feed=for-you' : path, { signal, generation });
+  if (current !== null) {
+    if (!signal.aborted) offer?.(openingFeed);
+    return { profile: current };
+  }
+  const profile = await api<DisplayProfile>('/v1/account/onboarding', { method: 'POST', body: { automatic: true }, signal });
   return { profile };
 }
 
+// Once the reader leaves the feed, profile edits or a later Back visit must
+// not reuse this identity. No email, permissions or media enter the provider.
+function AccountOutlet({ profile }: { profile: DisplayProfile | null }) {
+  const { pathname } = useLocation();
+  const [opening, setOpening] = useState(() => profile && {
+    handle: profile.handle, displayName: profile.displayName, tastes: profile.tastes,
+  });
+  if (opening && pathname !== '/' && pathname !== '/community') setOpening(null);
+  return <OpeningProfile.Provider value={opening}><Outlet /></OpeningProfile.Provider>;
+}
+
+function prepareEntry(path: string) {
+  if (path === '/' || path === '/community' || path.startsWith('/posts/')) return communityRoute.prepare();
+  if (/^\/(inbox|invites)(\/|$)/.test(path)) return connectionsRoute.prepare();
+  if (/^\/(profile|saved|u)(\/|$)/.test(path)) return libraryRoute.prepare();
+  if (/^\/(explore|search|places|guides)(\/|$)/.test(path)) return exploreRoute.prepare();
+  if (path === '/today' || path === '/trips' || path.startsWith('/trips/')) {
+    const child = path.split('/')[3];
+    const module = child === 'planner' ? plannerRoute : child === 'expenses' ? expensesRoute
+      : child === 'members' ? connectionsRoute : child === 'memories' ? tripmemoriesRoute : null;
+    return Promise.all([tripsRoute.prepare(), module?.prepare()]);
+  }
+}
+
 function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
+  const t = useTranslate();
   const { user, ready, verified, generation } = useSession();
-  const { pathname, search } = useLocation();
-  const account = useResource<{ profile: unknown }>(ready && user && verified && !requireUser ? '/v1/account' : null, loadAccount);
+  const { pathname, search, key: visit } = useLocation();
+  const [entry] = useState(createFeedEntry);
+  const load = useCallback((path: string, signal: AbortSignal) => {
+    // A multi-page restore needs its own authorized batch. It cannot use
+    // the first page supplied with the account.
+    const start = window.location.pathname === '/community' && !window.location.search && !document.hidden
+      && !useWorkspace.getState().feedViews.some(view => view.key === '/community' && view.depth > 0);
+    entry.discard();
+    return loadAccount(path, signal, start ? entry : undefined);
+  }, [entry]);
+  useLayoutEffect(() => {
+    const { discard } = entry;
+    document.addEventListener('visibilitychange', discard);
+    window.addEventListener('pagehide', discard);
+    window.addEventListener('tripmate:following', discard);
+    window.addEventListener('popstate', discard);
+    return () => {
+      discard();
+      document.removeEventListener('visibilitychange', discard);
+      window.removeEventListener('pagehide', discard);
+      window.removeEventListener('tripmate:following', discard);
+      window.removeEventListener('popstate', discard);
+    };
+  }, [entry, visit]);
+  const account = useResource<{ profile: DisplayProfile | null }>(ready && user && verified && !requireUser ? '/v1/account' : null, load);
+  // Only download the requested code. Keep data hooks behind the gate.
+  useEffect(() => {
+    if (!ready && pathname === '/community') void communityRoute.prepare().catch(() => {});
+    else if (account.loading) void prepareEntry(pathname)?.catch(() => {});
+  }, [ready, account.loading, pathname]);
+  const warm = !requireUser && ready && user && verified && !!account.data && !account.error;
+  useEffect(() => {
+    if (!warm) return;
+    return prepareNavigation([communityRoute.prepare, connectionsRoute.prepare,
+      tripsRoute.prepare, exploreRoute.prepare, libraryRoute.prepare]);
+  }, [warm, generation]);
   const state = { returnTo: pathname + search };
   if (!ready) return <Screen title="TripMate"><Message loading /></Screen>;
   if (requireUser && user && !verified) return <Navigate to="/auth/otp" state={state} replace />;
@@ -96,45 +204,74 @@ function SessionGate({ requireUser = false }: { requireUser?: boolean }) {
   if (account.loading) return <Screen title="TripMate"><Message loading /></Screen>;
   if (account.error && pathname !== '/settings/privacy') return <Screen title="TripMate">
     <Message error={account.error} retry={account.refresh} />
-    <button type="button" className="tm-button" onClick={() => void signOutAccount()}>Đổi tài khoản</button>
+    <button type="button" className="tm-button" onClick={() => void signOutAccount()}>{t("Đổi tài khoản")}</button>
   </Screen>;
-  return <Outlet key={generation} />;
+  return requireUser ? <Outlet key={generation} />
+    : <OpeningFeed value={entry}><AccountOutlet key={generation} profile={account.data?.profile ?? null} /></OpeningFeed>;
 }
 
 export function WorkspaceRoutes() {
+  const t = useTranslate();
   const location = useLocation();
   const desktop = useDesktop();
   const user = useSession(state => state.verified ? state.user : null);
   const verified = useSession(state => state.verified);
   const notices = desktop && location.pathname === '/notifications' && user && verified;
-  const detail = /^\/posts\/[^/]+$/.test(location.pathname);
-  const background = notices || detail ? location.state?.background : undefined;
+  const sessionReady = useSession(state => state.ready);
+  const detail = useMatch('/posts/:postId');
+  // A cold direct link has no originating click. Once the session is
+  // resolved, overlap its reads with the remaining route download.
+  // On reload the router restores the background (e.g. Saved) and click
+  // metadata, but the original in-memory request no longer exists.
+  const [initialKey] = useState(location.key);
+  const direct = !location.state || initialKey === location.key ? detail?.params.postId : undefined;
+  const opening = location.state?.opening;
+  const photoOnly = Boolean(location.state?.photoId);
+  useEffect(() => {
+    if (!direct || communityRoute.current()) return;
+    if (!sessionReady) {
+      void communityRoute.prepare().catch(() => {});
+      return;
+    }
+    return prepareDirectPost(direct, location.key, opening, photoOnly);
+  }, [direct, location.key, opening, photoOnly, sessionReady]);
+  const profile = <ProfilePostOverlay value={detail?.params.postId}><ProfilePage /></ProfilePostOverlay>;
+  // Only a desktop notice drawer has a mounted page to keep behind the post.
+  const keepPage = notices || (detail && (!location.state?.fromNotices || desktop));
+  const background = keepPage ? location.state?.background : undefined;
+  // Preserve the real source of an overlay. A standalone post link has
+  // no feed to restore. Keep the shell while the dialog reads the post
+  // independently of the profile, once the active session is known.
   const underlay = (notices || detail) && (background?.pathname?.startsWith('/') && !/^\/(notifications|posts)(\/|$)/.test(background.pathname)
-    ? background : '/community');
+    ? background : notices ? '/community' : undefined);
   return <>
+  {user && <PostOutbox />}
   <Routes location={underlay || location}>
     <Route path="/auth" element={<AuthPage />} />
     <Route path="/auth/otp" element={<OTPPage />} />
     <Route path="/auth/reset" element={<ResetPage />} />
     <Route path="/onboarding" element={<Navigate to="/" replace />} />
+    {/* Resolve the destination before asking its gate for the signed-in first page. */}
+    <Route index element={sessionReady
+      ? <Navigate to={user && verified ? "/community" : "/auth"} replace />
+      : <Screen title="TripMate"><Message loading /></Screen>} />
     <Route element={<SessionGate />}>
       <Route element={<AdaptiveShell overlay={notices ? 'notifications' : undefined} />}>
-        <Route index element={<Navigate to={user && verified ? "/community" : "/auth"} replace />} />
-        <Route path="/community" element={<CommunityPage />} />
+        <Route path="/community" element={<CommunityRoute photoPost={location.state?.photoId ? detail?.params.postId : undefined}><CommunityPage /></CommunityRoute>} />
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/search" element={<ExplorePage />} />
         <Route path="/places/:placeId" element={<PlacePage />} />
         <Route path="/guides/:guideId" element={<GuidePage />} />
-        <Route path="/posts/:postId" element={<PostDetailPage />} />
-        <Route path="/u/:handle" element={<ProfilePage />} />
+        <Route path="/posts/:postId" element={null} />
+        <Route path="/u/:handle" element={profile} />
         <Route path="/settings" element={<Settings />} />
         <Route path="/settings/privacy" element={<PrivacyPage />} />
         <Route element={<SessionGate requireUser />}>
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/saved/:collectionId?" element={<SavedPage />} />
+          <Route path="/profile" element={profile} />
+          <Route path="/saved/:collectionId?" element={<SavedRoute><ProfilePostOverlay value={detail?.params.postId}><SavedPage /></ProfilePostOverlay></SavedRoute>} />
           <Route path="/today" element={<TodayPage />} />
           <Route path="/trips" element={<TripsPage />} />
-          <Route path="/trips/new" element={<TripCreatePage />} />
+          <Route path="/trips/new" element={<TripCreationRoute />} />
           <Route path="/trips/:tripId" element={<TripWorkspace />}>
             <Route index element={<Navigate to="planner" replace />} />
             <Route path="planner" element={<PlannerPage />} />
@@ -143,22 +280,18 @@ export function WorkspaceRoutes() {
             <Route path="members" element={<MembersPage />} />
           </Route>
           <Route path="/guides/new" element={<GuideEditorPage />} />
-          <Route path="/create" element={<Screen title="Tạo">
-            <div className="tm-card tm-create-links">
-              <Link to="/community?create=post">Viết bài</Link>
-              <Link to="/trips/new">Tạo chuyến đi</Link>
-              <Link to="/guides/new">Tạo Living Guide</Link>
-            </div>
+          <Route path="/create" element={<Screen title={t("Tạo nội dung")}>
+            <nav className="tm-create-options" aria-label={t("Tạo nội dung")}><CreateLinks /></nav>
           </Screen>} />
           <Route path="/inbox/:threadId?" element={<InboxPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/invites/:token" element={<InvitePage />} />
         </Route>
-        <Route path="*" element={<Screen title="Không tìm thấy trang"><Link to="/community">Về Cộng đồng</Link></Screen>} />
+        <Route path="*" element={<Screen title={t("Không tìm thấy trang")}><Link to="/community">{t("Về Cộng đồng")}</Link></Screen>} />
       </Route>
     </Route>
   </Routes>
-  {(notices || detail) && <Routes>
+  {(notices || (detail && sessionReady)) && <Routes>
     <Route path="/notifications" element={<NotificationsPage />} />
     <Route path="/posts/:postId" element={<PostDetailPage />} />
   </Routes>}
@@ -167,7 +300,9 @@ export function WorkspaceRoutes() {
 
 export function App() {
   return (
-    <BrowserRouter>
+    // Commit navigation on the click. Deferring a loaded route also delays
+    // mounting the photo dialog and attaching to its in-flight permission check.
+    <BrowserRouter useTransitions={false}>
       <ThemeSync />
       <WorkspaceRoutes />
     </BrowserRouter>

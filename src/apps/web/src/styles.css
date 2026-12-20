@@ -739,6 +739,7 @@ input::placeholder, textarea::placeholder { color: var(--tm-ink-muted); opacity:
   background: rgb(28 33 44 / 90%);
   border-color: rgb(255 255 255 / 23%);
 }
+.tm-filter-toggle { display: none; }
 .tm-explore-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1rem; }
 .tm-explore-header .tm-explore-search { flex: 1 1 32rem; justify-content: end; }
 .tm-explore-header .tm-search-field { flex: 1 1 15rem; max-width: 32rem; }
@@ -1120,6 +1121,11 @@ input::placeholder, textarea::placeholder { color: var(--tm-ink-muted); opacity:
   .tm-feed .tm-trip-card .tm-actions .tm-button { padding-inline: .4rem; font-size: .75rem; min-height: 44px; }
   .tm-feed .tm-trip-card .tm-muted, .tm-guide-days { font-size: .6875rem; }
   .tm-feed .tm-post-actions { gap: .4rem; }
+  .tm-filter-bar { display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: start; gap: .25rem; }
+  .tm-filter-toggle { display: grid; place-items: center; grid-area: 1 / 2; width: 44px; height: 44px; border-radius: 50%; color: var(--tm-accent-ink); }
+  .tm-filter-bar[data-expanded=true] .tm-filter-toggle svg { transform: rotate(180deg); }
+  .tm-filter-bar[data-expanded=true] .tm-explore-filters { flex-wrap: wrap; overflow: visible; }
+  .tm-explore-filters .tm-chip:focus-visible { outline-offset: -2px; }
   .tm-explore-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .tm-explore-filters .tm-chip { flex: none; }
   .tm-trip-groups { grid-template-columns: minmax(0, 1fr); }

@@ -18,10 +18,10 @@ it('clears private drafts when the actor changes', () => {
   const { setActor, update } = useWorkspace.getState();
   setActor('first');
   update('savedSelection', ['place']);
-  update('explore', { query: 'Hội An', destination: 'quang-nam', filter: 'guide', scrollTop: 120 });
+  update('explore', { query: 'Hội An', destination: 'quang-nam', filter: 'guide', filtersLeft: 52, placesLeft: 210, scrollTop: 120 });
   setActor('first');
   expect(useWorkspace.getState().savedSelection).toEqual(['place']);
   setActor('second');
   expect(useWorkspace.getState().savedSelection).toEqual([]);
-  expect(useWorkspace.getState().explore.query).toBe('');
+  expect(useWorkspace.getState().explore).toMatchObject({ query: '', filtersLeft: 0, placesLeft: 0, scrollTop: 0 });
 });

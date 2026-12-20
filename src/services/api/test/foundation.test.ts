@@ -37,6 +37,14 @@ describe('Hono public contract', () => {
     expect(errorEnvelope.parse(await validation.json()).code).toBe('invalid-request');
   });
 
+  it('rejects a lowercase initial even if the password contains a capital later', async () => {
+    const result = await app.request('/v1/auth/otp/confirm-password-reset', {
+      method:'POST',headers:{'content-type':'application/json'},
+      body:JSON.stringify({email:'guest@example.test',code:'123456',newPassword:'exampleA'}),
+    });
+    expect(result.status).toBe(422);
+  });
+
   it('keeps member management and publishing owner-only', () => {
     expect(tripPermissions.manage('OWNER')).toBe(true);
     expect(tripPermissions.manage('EDITOR')).toBe(false);

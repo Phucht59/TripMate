@@ -303,14 +303,14 @@ try {
       if (i === 1)
         await step("preview", async () => {
           await go(trip + "memories");
-          await c("Biến thành Living Guide");
+          await c("Biến thành cẩm nang");
           await l("dialog").waitFor();
           await pause(750);
         });
       if (i === 8) {
         await step("guide", async () => {
           await go("/guides/" + s.guide);
-          await btn("Dùng làm chuyến đi").waitFor();
+          await btn("Tạo chuyến riêng").waitFor();
         });
         for (const id of ["copyTrip", "copyGuide"])
           await step(id, async (a) => {

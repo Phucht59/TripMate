@@ -47,3 +47,14 @@ https://github.com/google/fonts/tree/main/ofl/notoemoji
 fonts/NotoSansSymbols2-Regular.ttf — Noto Sans Symbols 2 from Google Fonts.
 SIL Open Font License 1.1.
 https://github.com/google/fonts/tree/main/ofl/notosanssymbols2
+
+vn-map.json — Made with Natural Earth. Public domain, 1:10m land, rivers and roads.
+https://www.naturalearthdata.com/ — simplified for the Vietnam catalog, with surrounding coastline for context.
+Street tiles and road data © OpenStreetMap contributors, https://www.openstreetmap.org/copyright
+Driving routes computed with OSRM (https://project-osrm.org/) via router.project-osrm.org.
+The derived road dataset in /assets/routes/ is distributed under the Open Database License 1.0:
+https://opendatacommons.org/licenses/odbl/1-0/
+The JSON files contain origin/destination coordinates [lat, lon], road distances and offsets in meters,
+estimated driving times in seconds and a sequence of [lon, lat] integer deltas in 1e-5 degrees.
+The first point is relative to [0, 0]. Generate with scripts/build-driving-routes.mjs.
+These are estimates to nearby roads, not live navigation or verified entrances.

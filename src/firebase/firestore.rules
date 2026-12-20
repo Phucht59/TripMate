@@ -1047,6 +1047,13 @@ service cloud.firestore {
     }
     match /beta2Accounts/{uid} {
       allow get: if beta2Member() && request.auth.uid == uid;
+      // A removed member can observe deletion of their own directory
+      // pointer. Never expose thread content, other fields or a list.
+      match /threads/{key} {
+        allow get: if beta2Member() && request.auth.uid == uid &&
+          key.matches('^[a-f0-9]{32}$') && (resource == null ||
+            (resource.data.keys().hasOnly(['box']) && resource.data.box == 'main'));
+      }
       // Realtime wakeup only. Chat bodies and attachments still require API authorization.
       match /notifications/{key} {
         allow get: if beta2Member() && request.auth.uid == uid &&

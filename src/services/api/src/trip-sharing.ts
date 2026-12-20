@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId } from '@tripmate/api-contract';
@@ -57,6 +58,13 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
 
 const memoryParams = z.object({ memoryId: entityId });
 
+async function readMemory(store: Firestore, tx: Transaction, uid: string, id: string) {
+  const row = (await tx.get(store.doc(`beta2Accounts/${uid}/memories/${id}`))).data();
+  const role = row && await resolveTripAccess(store, tx, uid, row.tripId);
+  if (!row || !role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
+  return memory.parse({ ...row, id, timezone: role.trip.timezone });
+}
+
 export function registerTripSharing({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/share/preview', middleware: [member] as const, security: bearer,
@@ -100,16 +108,32 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       const prior = (await tx.get(root)).data();
       const version = (prior?.version ?? 0) + 1;
       const release = {
-        ...data, version, ownerUid: uid, cover: preview.cover, criteria,
+        ...data, version, publishedAt: Date.now(), ownerUid: uid, cover: preview.cover, criteria,
         withdrawn: false, placeIds: [...new Set(data.itinerary.flatMap(day => day.placeIds))],
         tier: criteria.every(item => item.met) ? 'explore' : 'personal',
         ...(preview.costRange && { costRange: preview.costRange }),
       };
-      tx.set(root, release);
-      tx.create(root.collection('versions').doc(String(version)), release);
+      // A lost response followed by reload or a second tab can mint a new
+      // operation ID. Compare the complete authorized release, ignoring only
+      // publication metadata. Record each receipt even when reusing a version.
+      if (!prior || !isDeepStrictEqual(prior, { ...release, version: prior.version, publishedAt: prior.publishedAt })) {
+        tx.set(root, release);
+        tx.create(root.collection('versions').doc(String(version)), release);
+      }
       tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(key) });
     });
     return c.json({ id }, 200);
+  });
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/memories/{memoryId}', middleware: [member] as const, security: bearer,
+    request: { params: memoryParams },
+    responses: responses(memory, 'Current private entry for resolving a concurrent edit'),
+  }), async c => {
+    const store = db();
+    const uid = c.get('actor').uid;
+    const { memoryId } = c.req.valid('param');
+    const current = await store.runTransaction(tx => readMemory(store, tx, uid, memoryId), { readOnly: true });
+    return c.json(current, 200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/memories/{memoryId}', middleware: [member] as const, security: bearer,
@@ -121,28 +145,49 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const uid = c.get('actor').uid;
     const store = db();
     const ref = store.doc(`beta2Accounts/${uid}/memories/${memoryId}`);
-    const initial = (await ref.get()).data();
-    if (!initial) throw new ApiError(404, 'unavailable');
+    // A lost PUT response may be replayed. An old editor must never
+    // replace a newer note or silently remove photos added by another tab.
+    const check = (row: z.infer<typeof memory>) => {
+      if (row.note === input.note && row.mediaIds.length === input.mediaIds.length &&
+          row.mediaIds.every((id, i) => id === input.mediaIds[i])) return true;
+      if ((input.baseRevision ?? 1) !== row.revision) {
+        throw new ApiError(409, 'conflict', { currentRevision: row.revision });
+      }
+      return false;
+    };
+    if (new Set(input.mediaIds).size !== input.mediaIds.length) throw new ApiError(422, 'media-format');
+    const verified = new Map<string, {bytes: number; sha256: string}>();
     if (input.mediaIds.length) {
-      const ids = [...new Set(input.mediaIds)];
-      if (ids.length !== input.mediaIds.length) throw new ApiError(422, 'media-format');
-      const photos = await store.getAll(...ids.map(id => store.doc(`beta2Media/${id}`)));
+      const initial = await store.runTransaction(tx => readMemory(store, tx, uid, memoryId), {readOnly:true});
+      if (check(initial)) return c.json(initial, 200);
+      const added = input.mediaIds.filter(id => !initial.mediaIds.includes(id));
+      const photos = added.length ? await store.getAll(...added.map(id => store.doc(`beta2Media/${id}`))) : [];
       await Promise.all(photos.map(async photo => {
         const row = photo.data();
-        if (!row || row.uid !== uid || row.scope !== 'trip' || row.targetId !== initial.tripId ||
+        if (!row || row.retiring || row.removedAt || row.uid !== uid || row.scope !== 'trip' || row.targetId !== initial.tripId ||
           (row.memoryId && row.memoryId !== memoryId)) throw new ApiError(422, 'media-unavailable');
-        if (!matchesAsset(await readObject(photo.id), { bytes: row.bytes, sha256: row.sha256 })) throw new ApiError(422, 'media-format');
+        const identity = { bytes: row.bytes, sha256: row.sha256 };
+        if (!matchesAsset(await readObject(photo.id), identity)) throw new ApiError(422, 'media-format');
+        verified.set(photo.id, identity);
       }));
     }
     const result = await store.runTransaction(async tx => {
-      const row = (await tx.get(ref)).data();
-      const role = row && await resolveTripAccess(store, tx, uid, row.tripId);
-      if (!row || !role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
+      const row = await readMemory(store, tx, uid, memoryId);
+      if (check(row)) return row;
       const photos = await Promise.all(input.mediaIds.map(id => tx.get(store.doc(`beta2Media/${id}`))));
-      if (photos.some(photo => !photo.exists || photo.data()?.retiring || (photo.data()?.memoryId && photo.data()?.memoryId !== memoryId))) throw new ApiError(409, 'media-slot-in-use');
-      for (const photo of photos) tx.update(photo.ref, { memoryId });
-      tx.update(ref, input);
-      return memory.parse({ ...row, ...input, id: memoryId, timezone: role.trip.timezone });
+      for (const photo of photos) {
+        const file = photo.data();
+        const identity = verified.get(photo.id);
+        if (!file || file.uid !== uid || file.scope !== 'trip' || file.targetId !== row.tripId ||
+          file.retiring || file.removedAt || (file.memoryId && file.memoryId !== memoryId) ||
+          (identity ? (file.bytes !== identity.bytes || file.sha256 !== identity.sha256) : file.memoryId !== memoryId)) {
+          throw new ApiError(409, 'media-slot-in-use');
+        }
+        if (!file.memoryId) tx.update(photo.ref, { memoryId });
+      }
+      const update = { revision: row.revision + 1, note: input.note, mediaIds: input.mediaIds };
+      tx.update(ref, update);
+      return { ...row, ...update };
     });
     return c.json(result, 200);
   });
@@ -154,17 +199,23 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const { memoryId, mediaId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
-    const media = await store.runTransaction(async tx => {
+    const authorize = () => store.runTransaction(async tx => {
       const [record, asset] = await tx.getAll(store.doc(`beta2Accounts/${uid}/memories/${memoryId}`), store.doc(`beta2Media/${mediaId}`));
       const row = record.data();
       const file = asset.data();
-      if (!row?.mediaIds.includes(mediaId) || !file || file.uid !== uid || file.memoryId !== memoryId) throw new ApiError(404, 'unavailable');
+      if (!row?.mediaIds.includes(mediaId) || !file || file.uid !== uid || file.memoryId !== memoryId ||
+        file.retiring || file.removedAt || file.scope !== 'trip' || file.targetId !== row.tripId) throw new ApiError(404, 'unavailable');
       const access = await resolveTripAccess(store, tx, uid, row.tripId);
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
       return { bytes: file.bytes, sha256: file.sha256 };
     }, { readOnly: true });
+    // Nothing is streamed to the client until the attachment and live grant have
+    // been checked again. Membership can change during an object-store download.
+    const media = await authorize();
     const bytes = await readObject(mediaId);
     if (!matchesAsset(bytes, media)) throw new ApiError(422, 'media-format');
+    const current = await authorize();
+    if (current.bytes !== media.bytes || current.sha256 !== media.sha256) throw new ApiError(404, 'unavailable');
     return c.body(bytes, 200, { 'content-type': 'image/webp' });
   });
 }

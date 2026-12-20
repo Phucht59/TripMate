@@ -1,85 +1,408 @@
-import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Plus } from 'lucide-react';
+import { useNearTile } from '@/lib/useNearTile';
+import { usePageVisibility } from '@/lib/pageVisibility';
+import { useCommunityProfile } from '@/lib/openingProfile';
+import { useTranslate } from '@/lib/language';
+import { useCallback, useEffect, useLayoutEffect, useId, useImperativeHandle, type Ref, useRef, useState, type CSSProperties } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight, Ellipsis, Pause, Play, Plus, Send } from 'lucide-react';
 import type { z } from 'zod';
 import type { capabilities, story } from '@tripmate/api-contract/connection';
 import { More, Message, Modal } from '@/components/tripmate/Controls';
+import { Avatar } from '@/components/tripmate/Avatar';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
-import { api, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
+import { api, TripMateError, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
+import { PhotoPreview } from './PhotoPreview';
+import { useUploadSlots } from '@/state/postOutbox';
 import { uploadPhoto } from '@/lib/media';
+import { useWorkspace } from '@/state/workspace';
 import { useSession } from '@/lib/session';
 
 type Story = z.infer<typeof story>;
 type Capabilities = z.infer<typeof capabilities>;
 
-export function StoryStrip() {
+type Draft = { text: string; replyId: string; messageId: string };
+function StoryView({ item, index, count, mine, move, draft, update, denied, deleted }: {
+  item: Story; index: number; count: number; mine?: boolean;
+  move: (step: number) => void; draft?: Draft; update: (draft: Draft) => void; denied: () => void; deleted: () => void;
+}) {
+  const t = useTranslate();
+  const navigate = useNavigate();
+  const [paused, pause] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useEffect(() => {
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const changed = () => { if (preference.matches) pause(true); };
+    preference.addEventListener('change', changed);
+    return () => preference.removeEventListener('change', changed);
+  }, []);
+  const [held, hold] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [hidden, setHidden] = useState(document.hidden);
+  const [visit, setVisit] = useState(0);
+  const [typing, setTyping] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [removing, setRemoving] = useState(false);
+  const start = useRef<{x:number;y:number} | null>(null);
+  const withdraw = useMutation(() => api('/v1/stories/'+item.id, { method:'DELETE' }));
+  const send = useMutation(async () => {
+    if (!draft || !ready || document.hidden || item.expiresAt <= Date.now()) return;
+    return api<{ id: string }>(`/v1/stories/${item.id}/reply`, {
+      method: 'POST', body: { text: draft.text, operationId: draft.replyId, messageId: draft.messageId },
+    });
+  });
+  const busy = send.pending || withdraw.pending;
+  const stopped = paused || !ready || held || hidden || typing || menu || busy || Boolean(draft?.text);
+  usePageVisibility(background => {
+    setHidden(background || item.expiresAt <= Date.now());
+    if (!background) return;
+    setVisit(value => value + 1);
+    setReady(false);
+    setTyping(false);
+    hold(false);
+    start.current = null;
+    setMenu(false);
+    setRemoving(false);
+  });
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (busy || event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+        event.preventDefault();
+        move(event.key === 'ArrowRight' ? 1 : -1);
+      } else if (event.key === ' ' && !(event.target instanceof HTMLButtonElement)) {
+        event.preventDefault();
+        if (!event.repeat) pause(value => !value);
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [busy, move, item.expiresAt]);
+  return <>
+    <div className="tm-story-frame" onPointerDown={event => {
+      if ((event.target as Element).closest('a,button,p') || !event.isPrimary || busy) return;
+      event.currentTarget.setPointerCapture(event.pointerId);
+      start.current = {x:event.clientX,y:event.clientY};
+      hold(true);
+    }} onLostPointerCapture={() => { start.current = null; hold(false); }}
+    onPointerUp={event => {
+      if (!start.current || !event.isPrimary) return;
+      const dx = event.clientX - start.current.x;
+      const dy = event.clientY - start.current.y;
+      start.current = null;
+      hold(false);
+      if (Math.abs(dx)>40 && Math.abs(dx)>Math.abs(dy)*1.4) move(dx<0 ? 1 : -1);
+    }}>
+      {!hidden && <PrivatePhoto key={visit} path={`/v1/stories/${item.id}/photo`}
+        alt={item.caption || t("Ảnh Story du lịch")} onReady={() => setReady(true)} onDenied={denied} retryable />}
+      <div className="tm-story-meter" aria-hidden="true"><span style={{'--play':stopped?'paused':'running'} as CSSProperties}
+        onAnimationEnd={() => { if (!stopped) move(1); }} /></div>
+      <div className="tm-story-byline">
+        <Link to={'/u/'+item.author.handle}><strong>{item.author.displayName}</strong><small>@{item.author.handle}</small></Link>
+        <small>{index+1}/{count}</small>
+        <button type="button" className="tm-icon-button" aria-label={paused?t("Tiếp tục"):t("Tạm dừng")} onClick={() => pause(!paused)}>
+          {paused?<Play size={18}/>:<Pause size={18}/>}
+        </button>
+        {mine && <button type="button" className="tm-icon-button" aria-label={t("Tùy chọn tin")} aria-expanded={menu}
+          onClick={() => { setMenu(!menu); setRemoving(false); }}><Ellipsis size={19}/></button>}
+      </div>
+      {index>0 && <button type="button" disabled={busy} className="tm-story-prev" aria-label={t("Tin trước")} onClick={() => move(-1)}><ChevronLeft/></button>}
+      {index+1<count && <button type="button" disabled={busy} className="tm-story-next" aria-label={t("Tin tiếp theo")} onClick={() => move(1)}><ChevronRight/></button>}
+      {ready && item.caption && <p>{item.caption}</p>}
+    </div>
+    {mine && menu && <div className="tm-actions">
+      <button type="button" className="tm-text-button tm-danger-action" disabled={withdraw.pending} onClick={async () => {
+        if (!removing) return setRemoving(true);
+        if (await withdraw.run(undefined)) deleted();
+      }}>{removing ? t("Xác nhận xóa tin") : t("Xóa tin")}</button>
+      <button type="button" className="tm-text-button" onClick={() => { setRemoving(false); setMenu(false); }}>{t("Giữ lại")}</button>
+      <Message error={withdraw.error}/>
+    </div>}
+    {mine === false && !ready && <div className="tm-story-reply-space" aria-hidden="true" />}
+    {mine === false && ready && <form className="tm-story-reply" onSubmit={async event => {
+      event.preventDefault();
+      const thread = await send.run(undefined);
+      if (thread) navigate(`/inbox/${thread.id}`);
+    }}>
+      <input aria-label={t("Trả lời qua tin nhắn")} placeholder={t("Trả lời qua tin nhắn…")} value={draft?.text ?? ''} disabled={busy}
+        onFocus={() => setTyping(true)} onBlur={() => setTyping(false)}
+        onChange={event => update({text:event.target.value,replyId:operationKey(),messageId:operationKey()})} maxLength={4000} required />
+      <button type="submit" className="tm-icon-button" aria-label={t("Gửi trả lời")} disabled={busy || !draft?.text.trim()}><Send size={19}/></button>
+      <Message error={send.error} />
+    </form>}
+  </>;
+}
+
+type Recovery = { retryFailed?: Ref<() => void>; feedUnavailable?: boolean };
+
+export function StoryStrip(props: Recovery) {
+  const generation = useSession(state => state.generation);
+  return <StorySession key={generation} {...props} />;
+}
+
+function revealStory(strip: HTMLDivElement) {
+  const chip = strip.querySelector('.tm-story-chip:focus-visible');
+  if (!chip) return;
+  const bounds = strip.getBoundingClientRect();
+  const rect = chip.getBoundingClientRect();
+  if (rect.left < bounds.left || rect.right > bounds.right) {
+    strip.scrollLeft += rect.left - bounds.left + (rect.width - bounds.width) / 2;
+  }
+}
+
+// The navigation rail animates across desktop breakpoints after focus has moved.
+function watchStoryWidth(strip: HTMLDivElement | null) {
+  if (!strip) return;
+  const observer = new ResizeObserver(() => revealStory(strip));
+  observer.observe(strip);
+  return () => observer.disconnect();
+}
+
+// Keep the full strip navigable. The scrolling container clips offscreen
+// buttons, so their private photos need no request until scroll or focus.
+function StoryChip({ item, open, denied }: {
+  item: Story; open: () => void; denied: () => void;
+}) {
+  const { tile, visible } = useNearTile<HTMLButtonElement>(true);
+  return <button ref={tile} data-story-id={item.id} type="button" className="tm-story-chip"
+    title={item.author.displayName} aria-label={item.author.displayName} onClick={open}>
+    <span className="tm-story-portrait">
+      {visible && <PrivatePhoto storyPortrait path={`/v1/stories/${item.id}/photo`} alt="" feedPriority="low" onDenied={denied}/>}
+      <Avatar handle={item.author.handle} name={item.author.displayName}/>
+    </span>
+    <span className="tm-story-name">{item.author.displayName}</span>
+  </button>;
+}
+
+function StorySession({ retryFailed, feedUnavailable }: Recovery) {
+  const t = useTranslate();
   const session = useSession();
   const capability = useResource<Capabilities>(session.verified ? '/v1/capabilities' : null);
-  const stories = usePaged<Story>(capability.data?.stories ? '/v1/stories' : null);
   const [open, setOpen] = useState<Story | null>(null);
+  const [strip, setStrip] = useState<'hidden' | 'viewer' | 'visible'>(() => globalThis.document?.hidden ? 'hidden' : 'visible');
+  // The open viewer reauthorizes its own photo on return. Keep its place
+  // and reply draft while dropping every portrait behind it. Re-read the
+  // list before showing any chip, including when the viewer expires.
+  const [resumeDepth, setResumeDepth] = useState(0);
+  const stories = usePaged<Story>(capability.data?.stories && (open || strip !== 'hidden') ? '/v1/stories' : null,
+    false, resumeDepth);
+  if (strip === 'viewer' && !open) {
+    setStrip('visible');
+    setResumeDepth(stories.depth);
+    stories.refresh();
+  }
   const [compose, setCompose] = useState(false);
   const [file, setFile] = useState<File | null>(null);
   const [caption, setCaption] = useState('');
-  const [text, setText] = useState('');
-  const [publicationId, setPublicationId] = useState(operationKey);
-  const [replyId, setReplyId] = useState(operationKey);
-  const [messageId, setMessageId] = useState(operationKey);
-  const navigate = useNavigate();
+  const [focus, setFocus] = useState(50);
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  const [attempt, setAttempt] = useState(() => ({ id: operationKey() }));
+  const publicationId = attempt.id;
+  const slots = useUploadSlots();
+  const [uploaded, setUploaded] = useState<{ operationId: string; photoId: string }>();
+  const formId = useId();
+  const pendingPhoto = uploaded?.operationId === publicationId ? uploaded.photoId : undefined;
+  function closeComposer(confirmed?: string) {
+    slots.finish(confirmed ? [confirmed] : []);
+    setCompose(false);
+    setFile(null);
+    setCaption('');
+    setUploaded(undefined);
+    setAttempt({ id: operationKey() });
+    if (uploaded || confirmed) stories.refresh();
+  }
   const publish = useMutation(async () => {
     if (!file) return;
     const generation = useSession.getState().generation;
-    const photoId = await uploadPhoto(file, 'post', publicationId, 0, generation);
-    return api('/v1/stories', { method: 'POST', generation, body: { operationId: publicationId, photoId, caption } });
+    // A lost response can leave the slot attached. Replay the exact publish
+    // command to resolve its receipt without reserving or uploading again.
+    const photoId = pendingPhoto ?? await uploadPhoto(file, 'post', publicationId, 0, generation, focus, slots.reserve);
+    if (generation !== useSession.getState().generation) return;
+    slots.confirm(photoId);
+    setUploaded({ operationId: publicationId, photoId });
+    await api('/v1/stories', { method: 'POST', generation, body: { operationId: publicationId, photoId, caption } });
+    return photoId;
+  }, attempt);
+  const uncertain = !!pendingPhoto && !!publish.error &&
+    (!(publish.error instanceof TripMateError) || publish.error.status >= 500 || publish.error.status === 408);
+  const locked = publish.pending || uncertain;
+  const refresh = stories.refresh;
+  const [now, tick] = useState(Date.now);
+  const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set());
+  const live = stories.items.filter(item => item.expiresAt > now && !unavailable.has(item.id));
+  function hideStory(id: string) {
+    setUnavailable(previous => new Set(previous).add(id));
+  }
+  const index = live.findIndex(item => item.id === open?.id);
+  const rail = useRef<HTMLDivElement | null>(null);
+  const watchRail = useCallback((node: HTMLDivElement | null) => {
+    rail.current = node;
+    const stop = watchStoryWidth(node);
+    return () => {
+      stop?.();
+      rail.current = null;
+    };
+  }, []);
+  const anchor = useRef<{ id: string; offset: number; focus: boolean } | null>(null);
+  usePageVisibility(background => {
+    const row = rail.current;
+    // Remember only how far the reader got. Replay from page one with
+    // new cursors, never a cursor or a grant from before suspension.
+    if (background && !open && !stories.loading && stories.data) setResumeDepth(stories.depth);
+    if (background && row && strip === 'visible' && !stories.loading) {
+      const chips = Array.from(row.querySelectorAll<HTMLButtonElement>('[data-story-id]'));
+      const selected = chips.find(chip => open ? chip.dataset.storyId === open.id : chip === document.activeElement);
+      const left = row.getBoundingClientRect().left;
+      const chip = selected ?? chips.find(el => el.getBoundingClientRect().right > left);
+      anchor.current = chip && chip.dataset.storyId ? {
+        id: chip.dataset.storyId, offset: chip.getBoundingClientRect().left - left, focus: !!selected,
+      } : null;
+    }
+    setStrip(background ? 'hidden' : open ? 'viewer' : 'visible');
+    if (!background) {
+      tick(Date.now());
+      if (open && open.expiresAt <= Date.now()) setOpen(null);
+    }
   });
-  const send = useMutation(async () => {
-    if (!open) return;
-    return api<{ id: string }>(`/v1/stories/${open.id}/reply`, {
-      method: 'POST', body: { text, operationId: replyId, messageId },
-    });
-  });
+  // Only restore a button from the new authorized page. Never override
+  // another control the reader has focused while the list was loading.
+  useLayoutEffect(() => {
+    const saved = anchor.current;
+    const row = rail.current;
+    if (!saved || strip !== 'visible' || !stories.data) return;
+    anchor.current = null;
+    if (!row) return;
+    const target = Array.from(row.querySelectorAll<HTMLButtonElement>('[data-story-id]'))
+      .find(el => el.dataset.storyId === saved.id);
+    if (!target) return;
+    // WebKit can move focus to the containing main when Retry disappears.
+    const active = document.activeElement;
+    if (saved.focus && (active === document.body || active === row.closest('main'))) {
+      target.focus({ preventScroll: true });
+    }
+    row.scrollLeft += target.getBoundingClientRect().left - row.getBoundingClientRect().left - saved.offset;
+  }, [strip, stories.data]);
+  const expires = Math.min(...live.map(item => item.expiresAt));
   useEffect(() => {
-    if (!open) return;
-    const timer = window.setTimeout(() => setOpen(null), Math.max(0, open.expiresAt - Date.now()));
-    return () => window.clearTimeout(timer);
-  }, [open]);
-  if (!capability.data?.stories) return null;
-  return <section aria-label="Story 24 giờ" className="tm-stack">
-    <div className="tm-story-strip">
-      {capability.data.media && <button className="tm-button" type="button" onClick={() => setCompose(true)}><Plus size={17} /> Tạo Story</button>}
-      {stories.items.map(item => <button key={item.id} type="button" className="tm-chip" onClick={() => {
-        if (Date.now() >= item.expiresAt) return stories.refresh();
-        setText(''); setReplyId(operationKey()); setMessageId(operationKey()); setOpen(item);
-      }}>@{item.author.handle}</button>)}
-      <More cursor={stories.cursor} pending={stories.more.pending} onMore={() => void stories.more.run(undefined)} />
+    if (!Number.isFinite(expires)) return;
+    const expire = () => {
+      if (Date.now() < expires) return;
+      tick(Date.now());
+      if (open && open.expiresAt <= Date.now()) setOpen(null);
+    };
+    const timer = window.setTimeout(expire, Math.max(0, expires - Date.now()+1));
+    return () => clearTimeout(timer);
+  }, [expires, open]);
+  const account = useCommunityProfile(!!capability.data?.stories);
+  // A feed retry must not remount the viewer or replay any writes.
+  const retryable = (error?: Error) => error instanceof TripMateError && error.status === 503;
+  useImperativeHandle(retryFailed, () => () => {
+    if (retryable(capability.error)) capability.refresh();
+    if (retryable(stories.error)) stories.refresh();
+    if (retryable(account.error)) account.refresh();
+  });
+  // Reserve the row before either request completes, without retaining any author data.
+  const waiting = strip !== 'visible' || capability.loading || stories.loading;
+  const lastLayout = useWorkspace(state => state.storyLayout);
+  const layout = !capability.data?.stories ? 'hidden'
+    : live.length || stories.cursor || stories.error ? 'row'
+    : capability.data.media ? 'create' : 'hidden';
+  useEffect(() => {
+    // Keep only the footprint on Back. Never use it to grant access or recover content.
+    if (!waiting && session.verified && !capability.error && !stories.error && layout !== lastLayout) {
+      useWorkspace.getState().update('storyLayout', layout);
+    }
+  }, [waiting, session.verified, capability.error, stories.error, layout, lastLayout]);
+  const combined = feedUnavailable && retryable(stories.error);
+  const planned: NonNullable<typeof lastLayout> = combined && !live.length ? (capability.data?.media ? 'create' : 'hidden')
+    : waiting ? lastLayout ?? 'row' : layout;
+  // If Story availability resolves during a press below the strip, keep
+  // only its placeholder geometry until release. Never pin author data.
+  const [press, setPress] = useState<{ id: number; layout: typeof planned } | null>(null);
+  useLayoutEffect(() => {
+    if (press) {
+      const release = () => setPress(null);
+      const end = (event: PointerEvent) => {
+        if (event.pointerId === press.id) release();
+      };
+      window.addEventListener('pointerup', end, true);
+      window.addEventListener('pointercancel', end, true);
+      window.addEventListener('blur', release);
+      return () => {
+        window.removeEventListener('pointerup', end, true);
+        window.removeEventListener('pointercancel', end, true);
+        window.removeEventListener('blur', release);
+      };
+    }
+    if (!waiting || strip !== 'visible') return;
+    const start = (event: PointerEvent) => {
+      if (event.isPrimary && event.button === 0 && event.target instanceof Element &&
+        event.target.closest('.tm-community .tm-feed') && !event.target.closest('.tm-story-row')) {
+        setPress({ id: event.pointerId, layout: planned });
+      }
+    };
+    window.addEventListener('pointerdown', start, true);
+    return () => window.removeEventListener('pointerdown', start, true);
+  }, [press, waiting, strip, planned]);
+  const footprint = press?.layout ?? planned;
+  if (footprint === 'hidden') return null;
+  const compact = footprint === 'create';
+  const canCreate = !press && capability.data?.stories && capability.data.media;
+  return <section aria-label={t("Story 24 giờ")} className="tm-stack tm-story-row"
+    data-compact={compact} aria-busy={waiting || !!press}>
+    <div className="tm-story-strip" ref={watchRail} onFocus={event => revealStory(event.currentTarget)}>
+      {canCreate && <button className="tm-new-story" aria-label={t("Tạo Story")} type="button" onClick={() => setCompose(true)}>
+        <span className="tm-story-self" aria-hidden="true">
+          {account.data?.profile && <Avatar handle={account.data.profile.handle} name={account.data.profile.displayName}/>}
+          <Plus size={17} />
+        </span>
+        {compact ? "Story" : t("Tạo Story")}</button>}
+      {compact && !canCreate && <button type="button" disabled className="tm-story-reserve" aria-hidden="true"><Plus size={17}/>Story</button>}
+      {(waiting || press) && !compact && <div className="tm-story-wait" aria-hidden="true">
+        {Array.from({length: 10}, (_, i) => <span key={i} />)}
+      </div>}
+      {!press && strip === 'visible' && live.map(item => <StoryChip key={item.id} item={item}
+        denied={() => hideStory(item.id)}
+        open={() => {
+          if (Date.now() >= item.expiresAt) return stories.refresh();
+          setOpen(item);
+        }} />)}
+      {!press && strip === 'visible' && <More cursor={stories.cursor} pending={stories.more.pending} onMore={() => void stories.more.run(undefined)} />}
     </div>
-    <Message error={stories.error} retry={stories.refresh} />
-    {open && <Modal title={`Story của @${open.author.handle}`} close={() => setOpen(null)}>
-      <div className="tm-story-frame">
-        <PrivatePhoto path={`/v1/stories/${open.id}/photo`} alt={open.caption || 'Ảnh Story du lịch'} />
-        {open.caption && <p>{open.caption}</p>}
-      </div>
-      <form className="tm-form" onSubmit={async event => {
-        event.preventDefault();
-        const thread = await send.run(undefined);
-        if (thread) navigate(`/inbox/${thread.id}`);
-      }}>
-        <label>Trả lời qua tin nhắn<input value={text} onChange={event => setText(event.target.value)} maxLength={4000} required /></label>
-        <Message error={send.error} />
-        <button className="tm-button tm-primary" disabled={send.pending || !text.trim()}>Gửi trả lời</button>
-      </form>
+    {!press && !combined && <Message error={stories.error} retry={stories.refresh} />}
+    {open && unavailable.has(open.id) && <Modal title="Story" close={() => setOpen(null)}>
+      <p role="status">{t("Tin này không còn khả dụng.")}</p>
     </Modal>}
-    {compose && <Modal title="Tạo Story" close={() => { if (!publish.pending) setCompose(false); }}>
-      <form className="tm-form" onSubmit={async event => {
+    {open && index >= 0 && <Modal className="tm-story-viewer" title={`${t('Story của')} @${open.author.handle}`} close={() => setOpen(null)}>
+      <StoryView key={open.id} item={open} index={index} count={live.length}
+        mine={account.data?.profile ? open.author.handle === account.data.profile.handle : undefined}
+        draft={drafts[open.id]} update={draft => setDrafts(previous => ({...previous,[open.id]:draft}))}
+        denied={() => hideStory(open.id)}
+        deleted={() => { setOpen(null); refresh(); }}
+        move={step => { if (index+step < 0) return;
+          const target = live[index+step];
+          setOpen(target && target.expiresAt > Date.now() ? target : null); }} />
+    </Modal>}
+    {compose && <Modal title={t("Tạo Story")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
+      footer={<>
+        {uncertain ? <p role="alert">{t("Chưa xác nhận được Story. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>
+          : <p className="tm-muted">{t("Thành viên TripMate có thể xem tin trong 24 giờ.")}</p>}
+        <button form={formId} type="submit" className="tm-button tm-primary" disabled={publish.pending || !file}>
+          {publish.pending ? t("Đang đăng ảnh…") : uncertain ? t("Thử lại") : t("Đăng Story")}
+        </button>
+      </>}>
+      <form id={formId} className="tm-form" onSubmit={async event => {
         event.preventDefault();
-        if (await publish.run(undefined)) {
-          setCompose(false); setFile(null); setCaption(''); setPublicationId(operationKey()); stories.refresh();
-        }
+        const confirmed = await publish.run(undefined);
+        if (confirmed) closeComposer(confirmed);
       }}>
-        <label>Ảnh<input type="file" accept="image/*" onChange={event => setFile(event.target.files?.[0] ?? null)} required /></label>
-        <label>Chú thích<input value={caption} maxLength={200} onChange={event => setCaption(event.target.value)} /></label>
-        <p className="tm-muted">Story hiển thị trong 24 giờ.</p>
-        <Message error={publish.error} />
-        <button className="tm-button tm-primary" disabled={publish.pending || !file}>Đăng Story</button>
+        <label className="tm-story-preview" style={{objectPosition:focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event => {setFocus(50);setAttempt({ id: operationKey() });setFile(event.target.files?.[0] ?? null);}} required /></label>
+        {file && <label className="tm-story-focus">{t("Vùng ảnh")}
+          <input type="range" min="0" max="100" value={focus} disabled={locked}
+            onChange={event => { setFocus(Number(event.target.value)); setAttempt({ id: operationKey() }); }} />
+        </label>}
+        <label>{t("Chú thích")}<input disabled={locked} value={caption} maxLength={200} onChange={event => {setCaption(event.target.value);setAttempt({ id: operationKey() });}} /></label>
+        {!uncertain && <Message error={publish.error} />}
       </form>
     </Modal>}
   </section>;

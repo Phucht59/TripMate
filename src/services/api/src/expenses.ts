@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
-import { budget, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -15,8 +15,7 @@ type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
 export function currencyFactor(currency: string) {
-  const digits = new Intl.NumberFormat('en', { style: 'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-  return 10 ** digits;
+  return 10 ** currencyDigits(currency);
 }
 
 function minor(amount: number, currency: string) {
@@ -128,6 +127,27 @@ export function registerExpenses({ app, db, member }: ApiScope) {
     const page = await readPage(expenseCollection(store, tripId, uid, visibility === 'private'), cursor);
     return c.json({ items: page.rows.map(row => expense.parse({ ...row.data(), id: row.id })), nextCursor: page.nextCursor }, 200);
   });
+  // Read the edit target and trip revision from the same authorization snapshot.
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/trips/{tripId}/expenses/{expenseId}', middleware: [member] as const, security: bearer,
+    request: { params: tripParams.extend({expenseId:entityId}), query:z.object({visibility:z.enum(['shared','private'])}) },
+    responses: responses(z.object({revision:z.number().int().positive(),expense}), 'Latest editable expense and trip revision'),
+  }), async c => {
+    const uid = c.get('actor').uid;
+    const {tripId,expenseId} = c.req.valid('param');
+    const {visibility} = c.req.valid('query');
+    const store = db();
+    const result = await store.runTransaction(async tx => {
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access || !tripPermissions.contribute(access.role) || access.trip.state === 'CLOSED') throw new ApiError(404,'unavailable');
+      const ref = expenseCollection(store,tripId,uid,visibility === 'private').doc(expenseId);
+      const row = (await tx.get(ref)).data();
+      if (!row || row.visibility !== visibility || (row.ownerUid !== uid &&
+          (visibility === 'private' || !tripPermissions.editPlan(access.role)))) throw new ApiError(404,'unavailable');
+      return { revision:access.trip.revision, expense:expense.parse({...row,id:expenseId}) };
+    },{readOnly:true});
+    return c.json(result,200);
+  });
   app.openapi(createRoute({
     method: 'post', path: '/v1/trips/{tripId}/expenses', middleware: [member] as const, security: bearer,
     request: { params: tripParams, body: jsonBody(expenseInput) },
@@ -145,6 +165,8 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const receipt = receiptRef(store, uid, input.operationId);
       if (checkReceipt((await tx.get(receipt)).data(), fingerprint)) return;
       if (access.trip.state === 'CLOSED') throw new ApiError(403, 'trip-closed');
+      // Keep existing receipts replayable and legacy ledger rows reversible.
+      if (!fitsCurrency(input.originalAmount,input.currency)) throw new ApiError(422,'invalid-currency-amount');
       const isPrivate = input.visibility === 'private';
       const ref = expenseCollection(store, tripId, uid, isPrivate).doc(id);
       const totalRef = store.doc(isPrivate ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
@@ -153,12 +175,15 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       if (input.expenseId && (!previous || (previous.ownerUid !== uid && !tripPermissions.editPlan(access.role)))) {
         throw new ApiError(404, 'unavailable');
       }
+      if (previous && (input.expectedVersion ?? 1) !== (previous.version ?? 1)) {
+        throw new ApiError(409,'conflict',{currentRevision:access.trip.revision});
+      }
       const team = isPrivate ? [uid] : await participants(store, tx, tripId, access.ownerUid);
       const payer = isPrivate ? uid : input.payerUid ?? previous?.payerUid ?? uid;
       const people = isPrivate ? [uid] : input.splitWith.length ? input.splitWith : team;
       if ((payer !== uid && !tripPermissions.editPlan(access.role)) ||
         ![payer, ...people].every(memberUid => team.includes(memberUid))) throw new ApiError(422, 'invalid-expense-members');
-      const next = expense.parse({ ...input, id, ownerUid: previous?.ownerUid ?? uid,
+      const next = expense.parse({ ...input, id, version:(previous?.version ?? (previous ? 1 : 0)) + 1, ownerUid: previous?.ownerUid ?? uid,
         payerUid: payer, splitWith: people, createdAt: previous?.createdAt ?? Date.now() });
       const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
       const totals = actualTotals.parse(accounting.data()?.actual);
@@ -177,6 +202,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
     method: 'delete', path: '/v1/trips/{tripId}/expenses/{expenseId}', middleware: [member] as const, security: bearer,
     request: { params: tripParams.extend({ expenseId: entityId }), body: jsonBody(z.object({
       operationId, baseRevision: z.number().int().positive(), visibility: z.enum(['shared', 'private']),
+      expectedVersion: z.number().int().positive().optional(),
     }).strict()) },
     responses: responses(operationReceipt, 'Removed an expense and reconciled the ledger'),
   }), async c => {
@@ -198,6 +224,10 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const [existing, ledger] = await tx.getAll(ref, totalRef);
       const row = existing.data();
       if (!row || (row.ownerUid !== uid && !tripPermissions.editPlan(access.role))) throw new ApiError(404, 'unavailable');
+      // A restored tab can have a current trip revision and an older confirmation.
+      if ((input.expectedVersion ?? 1) !== (row.version ?? 1)) {
+        throw new ApiError(409,'conflict',{currentRevision:access.trip.revision});
+      }
       const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
       const totals = actualTotals.parse(ledger.data()?.actual);
       const balances: Balances = ledger.data()?.balances ?? {};
@@ -229,7 +259,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       if (checkReceipt((await tx.get(receipt)).data(), key)) return;
       if (access.trip.state === 'CLOSED') throw new ApiError(403, 'trip-closed');
       const value = budget.parse({ amount: input.amount, currency: input.currency });
-      minor(value.amount, value.currency);
+      if (!fitsCurrency(value.amount,value.currency)) throw new ApiError(422,'invalid-currency-amount');
       const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
       advance();
       tx.set(store.doc(`beta2Trips/${tripId}/financial/current`), { budget: value }, { merge: true });

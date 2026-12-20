@@ -113,8 +113,10 @@ try {
  await page.locator('.tm-post').first().waitFor();
  assert.equal(await own.count(),0);
  console.log('Post receipt, cancel, timeout, 503, retry and reload OK',calls);
- await page.locator('.tm-composer-trigger [aria-label="Gắn địa điểm"]').click();
- await page.locator('.tm-compose-places[open] button').first().click();
+ await page.locator('.tm-composer-trigger button').first().click();
+ await page.locator('.tm-compose-tools [aria-expanded=false]').click();
+ await page.locator('.tm-location-field input').fill('Hội An');
+ await page.locator('.tm-composer-form .tm-place-match').first().click();
  await page.locator('.tm-composer-form .tm-chip').waitFor();
  await page.goto('/trips/'+fixture.tripId+'/planner');
  await resize(1440);

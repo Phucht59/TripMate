@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { operationReceipt, tripReadResult } from '@tripmate/api-contract';
 import type { mutation, privateTrip, tripListEntry } from '@tripmate/api-contract/journey';
+import { useSession } from '@/lib/session';
 import { api, TripMateError } from '@/lib/api';
 
 export type TripResult = z.infer<typeof tripReadResult>;
@@ -41,13 +42,17 @@ export function mapEmbed([lat, lon]: [number, number]) {
 }
 
 export async function applyTrip(tripId: string, input: TripMutation, retry = false) {
+  // Bind the receipt and any resulting write to the same actor.
+  const generation = useSession.getState().generation;
   if (retry) {
     try {
-      const receipt = await api<Receipt>(`/v1/operations/${input.operationId}`);
-      if (receipt.status === 'confirmed') return receipt;
+      const receipt = await api<Receipt>(`/v1/operations/${input.operationId}`, { generation });
+      if (receipt.operationId === input.operationId && receipt.status === 'confirmed') return receipt;
+      // Only a missing receipt can justify sending the same operation again.
+      throw new TripMateError(503, 'authority-unavailable');
     } catch (error) {
       if (!(error instanceof TripMateError) || error.status !== 404) throw error;
     }
   }
-  return api<Receipt>(`/v1/trips/${tripId}/apply`, { method: 'POST', body: input });
+  return api<Receipt>(`/v1/trips/${tripId}/apply`, { method: 'POST', body: input, generation });
 }

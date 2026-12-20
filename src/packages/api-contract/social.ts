@@ -6,19 +6,25 @@ export const travelTastes = [
 ] as const;
 const taste = z.enum(travelTastes);
 export const handle = z.string().trim().toLowerCase().regex(/^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$/);
+export const mentions = () => /(?<![\p{L}\p{M}\d_@])(@[a-z0-9][a-z0-9_-]{1,28}[a-z0-9])(?![\p{L}\p{M}\d_-])/giu;
 export const profile = z.object({
   handle,
   displayName: z.string().trim().min(1).max(80),
   tastes: z.array(taste).max(5),
+  bio: z.string().trim().max(160).optional(),
+  coverId: entityId.nullable().optional(),
 });
 export const profileView = profile.extend({ following: z.boolean(), groupId: entityId.optional() });
 export const onboarding = profile.strict().refine(({ tastes }) => (
-  (tastes.length === 0 || tastes.length >= 3) && new Set(tastes).size === tastes.length
-), { path: ['tastes'], message: 'Choose 3–5 distinct interests or skip.' });
+  new Set(tastes).size === tastes.length
+), { path: ['tastes'], message: 'Choose up to 5 distinct interests.' });
 export const profileSetup = z.union([onboarding, z.object({ automatic: z.literal(true) }).strict()]);
 export const account = z.object({ profile: profile.nullable(), canChooseHandle: z.boolean().optional(), email: z.string().nullable() });
 
-export const placeReviewInput = z.object({ stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
+export const visitLengths = ['under30m', '30mTo1h', '1to2h', '2to4h', 'over4h'] as const;
+export const placeReviewInput = z.object({
+  visitLength: z.enum(visitLengths).nullable().optional(),
+  stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
 export const reportInput = z.object({
   operationId, type: z.enum(['post', 'profile', 'guide']), targetId: entityId,
   reason: z.string().trim().min(10).max(1000),
@@ -29,21 +35,32 @@ export const exportGroups = [
   'expenses', 'memories', 'following', 'blocks', 'messages',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
+export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
+export const reviewChange = placeReviewInput.extend({ baseUpdatedAt: z.number().int().nonnegative().nullable().optional() });
 export const placeReview = placeReviewInput.extend({ author, id: entityId, updatedAt: z.number().int() });
 export const audience = z.enum(['public', 'members']);
 export const postVisibility = z.enum(['public', 'followers', 'private']);
 export const travelMonth = z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/);
 export const guideCostRange = z.object({ currency: z.literal('VND'), min: z.number().int().nonnegative(), max: z.number().int().positive() });
+export const heartState = z.object({ hearted: z.boolean(), heartCount: z.number().int().nonnegative() });
+const photoDescriptions = z.array(z.string().trim().max(500)).max(5).optional();
 export const postBody = z.object({
+  albumTripId: entityId.optional(),
+  groupId: entityId.optional(),
   operationId,
   kind: z.enum(['status', 'photo', 'trip']),
-  body: z.string().trim().min(1).max(4000),
+  body: z.string().trim().max(4000),
+  location: z.string().trim().min(1).max(120).optional(),
   visibility: postVisibility,
   placeIds: z.array(entityId).max(8),
-  mediaIds: z.array(entityId).max(5),
+  mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
 }).strict().refine(post => (
+  (!post.albumTripId || post.kind==='photo') &&
+  (!post.groupId || post.visibility === 'private') &&
+  (post.kind !== 'status' || post.body.length > 0) &&
   new Set(post.placeIds).size === post.placeIds.length &&
+  (!post.photoDescriptions || (post.kind === 'photo' && post.photoDescriptions.length === post.mediaIds.length)) &&
   new Set(post.mediaIds).size === post.mediaIds.length &&
   (post.kind === 'photo' ? post.mediaIds.length > 0 : post.mediaIds.length === 0) &&
   (post.kind === 'trip' ? post.guideId !== null : post.guideId === null)
@@ -54,25 +71,41 @@ export const guideCard = z.object({
   cover: z.string().nullable(),
   travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
-export const post = z.object({
+export const post = heartState.extend({
   id: entityId, groupId: entityId.optional(), author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),
-  body: z.string(), createdAt: z.number().int(), visibility: postVisibility,
-  placeIds: z.array(entityId), mediaIds: z.array(entityId),
+  location: z.string().optional(), body: z.string(), createdAt: z.number().int(), visibility: postVisibility,
+  placeIds: z.array(entityId), mediaIds: z.array(entityId), photoDescriptions,
+  photoSize: z.object({ width: z.number().int().min(1).max(1600), height: z.number().int().min(1).max(1600) }).optional(),
   trip: guideCard.nullable(),
 });
+// A typed meeting point belongs only to its conversation, never to the public catalog.
+export const meetingPoint = z.string().trim().min(1).max(120).regex(/^[^\r\n]+$/);
+const commentPlaces = z.array(meetingPoint).max(4).optional();
 export const commentBody = z.object({
-  operationId, body: z.string().trim().min(1).max(1500), placeIds: z.array(entityId).max(4),
-}).strict();
+  operationId, body: z.string().trim().max(1500), placeIds: z.array(entityId).max(4),
+  placeNames: commentPlaces,
+}).strict().refine(({body, placeIds, placeNames = []}) => Boolean(body || placeIds.length || placeNames.length) &&
+  placeIds.length + placeNames.length <= 4 && new Set(placeIds).size === placeIds.length &&
+  new Set(placeNames.map(name => name.normalize('NFC').toLowerCase())).size === placeNames.length);
 export const comment = z.object({
-  id: entityId, author, body: z.string(), createdAt: z.number().int(), placeIds: z.array(entityId),
+  id: entityId, author, body: z.string(), createdAt: z.number().int(), placeIds: z.array(entityId), placeNames: commentPlaces,
 });
 export const collectionId = entityId;
 export const savedPlace = z.object({ kind: z.literal('place'), id: entityId, collectionId });
+export const bookmarkRepresentation = 'application/vnd.tripmate.bookmark+json';
 export const savedKind = z.enum(['place', 'guide', 'post']);
 const savedEntry = z.object({ kind: savedKind, id: entityId, collectionId });
 export const savedItem = z.discriminatedUnion('available', [
   savedEntry.extend({ available: z.literal(false) }),
-  savedEntry.extend({ available: z.literal(true), title: z.string() }),
+  savedEntry.extend({
+    available: z.literal(true), title: z.string(),
+    guidePreview: z.object({ handle, version: z.number().int().positive(), cover: z.string().nullable() }).optional(),
+    postPreview: z.object({
+      author, placeId: entityId.optional(), cover: z.string().nullable(),
+      photo: z.object({ id: entityId, count: z.number().int().positive(), description: z.string().optional(),
+        location: z.string().optional(), publicPost: z.boolean() }).optional(),
+    }).optional(),
+  }),
 ]);
 export const savedCollection = z.object({ id: collectionId, title: z.string().trim().min(1).max(80) });
 export const savedCollectionInput = z.object({ operationId, title: savedCollection.shape.title }).strict();
@@ -80,6 +113,10 @@ export const created = z.object({ id: entityId });
 export const toggle = z.object({ enabled: z.boolean() }).strict();
 export const pageOf = <S extends z.ZodType>(schema: S) => z.object({
   items: z.array(schema), nextCursor: entityId.nullable(),
+});
+
+export const restorablePageOf = <S extends z.ZodType>(schema: S) => pageOf(schema).extend({
+  restoredPages: z.number().int().min(0).max(4).optional(),
 });
 
 export const guideDay = z.object({
@@ -100,13 +137,24 @@ export const guideDescription = z.object({
   visibility: audience,
   travelMonth: travelMonth.optional(),
 });
-export const guideInput = guideDescription.extend({ operationId, guideId: entityId.optional() }).strict();
+const authoredDay = guideDay.extend({
+  placeIds: z.array(entityId).max(12),
+  stops: publishedDay.shape.stops.unwrap().min(1).max(12).optional(),
+}).refine(day => day.stops ? JSON.stringify(day.stops.flatMap(stop => stop.placeId ? [stop.placeId] : [])) === JSON.stringify(day.placeIds) : day.placeIds.length > 0);
+export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional() }).strict();
 export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(365) });
 export const guideDetail = publishedGuide.extend({
+  publishedAt: z.number().int().positive().optional(),
   id: entityId, version: z.number().int().positive(), author, cover: z.string().nullable(),
   criteria: z.array(z.object({ name: z.string(), met: z.boolean() })).length(4),
   tier: z.enum(['personal', 'explore']),
   costRange: guideCostRange.optional(),
+});
+export const shelfRepresentation = 'application/vnd.tripmate.guide-shelf+json';
+export const guideShelf = z.object({
+  items: z.array(guideDetail.pick({ id: true, title: true, cover: true }).extend({
+    days: z.number().int().positive(), handle,
+  })).max(4),
 });
 export const guideCopy = z.object({
   operationId, guideId: entityId, version: z.number().int().positive(), startDate: z.iso.date().nullable(),
@@ -120,3 +168,15 @@ export const mediaIntent = z.object({
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
 }).strict();
 export const mediaTicket = z.object({ id: entityId, uploadUrl: z.url().nullable(), expiresInSeconds: z.number().int() });
+
+export const postRepresentation = 'application/vnd.tripmate.post+json';
+
+export const feedPhotoRepresentation = 'image/webp;variant=feed';
+export const photoCheckRepresentation = 'application/vnd.tripmate.photo-check+json';
+export const photoCheck = z.object({
+  bytes: z.number().int().positive(),
+  sha256: z.string().regex(/^[a-f0-9]{64}$/),
+});
+
+export const openingRepresentation = 'application/vnd.tripmate.photo-opening+json';
+export const photoOpening = z.object({ post, mediaId: entityId, photo: photoCheck });

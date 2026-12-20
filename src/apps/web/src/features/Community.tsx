@@ -1,18 +1,51 @@
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useVerticalPull } from '@/lib/useVerticalPull';
+import { InvitePlace } from './InvitePlace';
+import { useGroupSignal, useTripGrantSignal } from '@/lib/chatSignal';
+import { useFollow } from './useFollow';
+import { useAddressField } from './useAddressField';
+import { signalKey } from '@/lib/signalKey';
+import { needsDestination, placeKey, placeLabel } from '@/lib/placeLabels';
+import { MeetingSearchField } from './MeetingSearchField';
+import { useHeldDirectory, useHeldPinLabels, useMeetingSearch } from './useMeetingSearch';
+import { useCommunityFeed } from './CommunityRoute';
+import { AreaMatches } from '@/components/tripmate/DestinationMatches';
+import { createPortal } from 'react-dom';
+import { AddPlaceToTrip, type StopDraft } from './AddPlaceToTrip';
+import { MeetingPointLink } from '@/components/tripmate/MeetingPointLink';
+import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
+import { useCommunityProfile } from '@/lib/openingProfile';
+import { useNearTile } from '@/lib/useNearTile';
+import { useCommunityRail } from '@/lib/useDesktop';
+import { ReadingPosition } from './ReadingPosition';
+import { useTranslate } from '@/lib/language';
+import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
+import { searchText } from '@tripmate/api-contract/search';
+import { usePostReading, useThreadPosition } from '@/lib/postReading';
+import { directOpening, hasLiveTile, readOpeningReplies, readPostOpen, takeOpeningPhoto } from '@/lib/postOpen';
+import { Component, createRef, type ReactNode, type Ref, useImperativeHandle, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
+import { Check, Pencil, Text, CalendarPlus, AtSign, Users, Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
 import type { z } from 'zod';
-import type { account as accountSchema, comment, guideDetail, profileView } from '@tripmate/api-contract/social';
+import type { comment, guideDetail, guideShelf, profileView } from '@tripmate/api-contract/social';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
+import { RotateCw } from 'lucide-react';
 import { More, Empty, Message, Modal } from '@/components/tripmate/Controls';
-import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
-import { useCatalog, api, endpoint, operationKey, useMutation, usePaged, useResource, type Page } from '@/lib/api';
-import { uploadPhoto } from '@/lib/media';
+import { PostActions, photoCaption, photoLabel } from './PostCard';
+import { TripMateError, writePost } from '@/lib/api';
+import { PrivatePhoto, usePhotoAlbum } from '@/components/tripmate/PrivatePhoto';
+import { fetchCatalog, useCatalog, api, endpoint, operationKey, useMutation, usePaged, useVisiblePages, useResource, type Page } from '@/lib/api';
+import { clearDrafts, putDraft } from '@/state/postDrafts';
+import { isDraftPhoto, prepareDraftPhotos, warmPhotos } from '@/lib/photoCodec';
+import { enqueue } from '@/state/postOutbox';
 import { useSession } from '@/lib/session';
-import { useWorkspace, type PostKind } from '@/state/workspace';
-import { GuideCopyDialog } from '@/components/tripmate/GuideCopyDialog';
+import { LocationHint, NearbySearch } from './LocationHint';
+import { phase, type TripEntry } from './journey';
+import { groupHints, TaggedText,type Contact } from './PostInteraction';
+import { captureStops } from '@/lib/captureStop';
+import { blankPost, useWorkspace, type PostKind } from '@/state/workspace';
+import { PhotoPreview } from './PhotoPreview';
 import { StoryStrip } from './Stories';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { PostCard, GuideAttachment, PlaceTags, audiences, audienceIcons, elapsed, type Post } from './PostCard';
@@ -20,144 +53,543 @@ import { PostCard, GuideAttachment, PlaceTags, audiences, audienceIcons, elapsed
 type Comment = z.infer<typeof comment>;
 type Guide = z.infer<typeof guideDetail>;
 
-const postKinds = [
-  ['status', 'Trạng thái'], ['photo', 'Ảnh & Trải nghiệm'], ['trip', 'Chia sẻ chuyến đi'],
-] as const;
+type Shelf = z.infer<typeof guideShelf>;
+async function loadShelf(path: string, signal: AbortSignal): Promise<Shelf> {
+  const result = await api<Shelf | Page<Guide>>(path, { signal, guidePreview: true });
+  // During a rolling upgrade the previous API can still serve full guides.
+  return { items: result.items.slice(0, 4).map(item => 'itinerary' in item
+    ? { id: item.id, title: item.title, cover: item.cover, days: item.itinerary.length, handle: item.author.handle }
+    : item) };
+}
 
-function GuideTeaser({ guide }: { guide: Guide }) {
-  return <Link to={`/guides/${guide.id}`} className="tm-guide-teaser">
-    {guide.cover && <img alt="" src={guide.cover} loading="lazy" />}
+// Only these catalog covers ship paired files. Keep the original on
+// high-density displays and for any unfamiliar URL.
+const catalogWidths: Record<string, number> = {
+  'hoi-an':640, 'hoi-an-evening':640, 'da-lat':640, 'son-tra':640, 'ha-long':640,
+  'dai-noi':300, 'thien-mu':300,
+};
+
+function catalogPreview(cover: string, slot: 'pocket' | 'rail') {
+  const slug = cover.match(/^\/assets\/catalog\/([a-z-]+)\.webp$/)?.[1];
+  if (!slug || !Object.hasOwn(catalogWidths, slug)) return cover;
+  // Rail icons are square (2.125rem). Even the shortest thumbnail side
+  // is 225px. Allow 64 CSS pixels to accommodate enlarged text.
+  const fits = slot === 'rail' ? window.devicePixelRatio * 64 <= 225
+    : window.devicePixelRatio * 272 <= catalogWidths[slug];
+  return fits ? '/assets/catalog/' + slug + '-thumb.webp' : cover;
+}
+
+function GuideTeaser({ guide, pocket = false }: { guide: Shelf['items'][number]; pocket?: boolean }) {
+  const t = useTranslate();
+  // Native lazy loading can fetch the whole carousel several screens early.
+  const defer = pocket && !!guide.cover && typeof IntersectionObserver !== 'undefined';
+  const { tile, visible } = useNearTile(defer);
+  const cover = !defer || visible ? guide.cover : null;
+  const preview = pocket && cover ? catalogPreview(cover, 'pocket') : cover;
+  return <Link ref={tile} to={`/guides/${guide.id}`} className="tm-guide-teaser">
+    {guide.cover && <img alt="" src={preview ?? undefined} loading={pocket ? 'eager' : 'lazy'} />}
     <div><strong>{guide.title}</strong>
-      <small>{guide.itinerary.length} ngày · @{guide.author.handle}</small>
+      <small>{guide.days} {t("ngày", guide.days)} · @{guide.handle}</small>
     </div>
   </Link>;
 }
 
-function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] }) {
-  const person = useResource<z.infer<typeof profileView>>('/v1/profiles/' + handle);
-  const follow = useMutation(async () => api('/v1/profiles/' + handle + '/follow', { method: 'PUT', body: { enabled: !person.data?.following } }));
-  const sharedTaste = person.data?.tastes.find(taste => tastes.includes(taste));
-  if (!person.data || !sharedTaste) return null;
-  return <div className="tm-rail-person">
-    <Link to={'/u/' + handle}><Avatar handle={handle} name={person.data.displayName} />
-      <div><strong>@{handle}</strong><small>Cùng gu: {sharedTaste}</small></div>
+const dailyQuestions = [
+  'Bạn muốn quay lại nơi nào nhất?',
+  'Món ăn nào khiến bạn nhớ cả chuyến đi?',
+  'Bạn có mẹo nào để đi chơi tiết kiệm hơn?',
+  'Chỗ ngắm hoàng hôn bạn thích nhất ở đâu?',
+  'Có quán nhỏ nào bạn muốn giới thiệu?',
+  'Nếu chỉ có một ngày rảnh, bạn sẽ đi đâu?',
+  'Điều gì làm bạn bất ngờ trong chuyến đi gần nhất?',
+];
+
+function SuggestedAuthor({ post }: { post: Post }) {
+  const t = useTranslate();
+  const { handle, displayName } = post.author;
+  const follow = useFollow(handle, false);
+  return <article>
+    <Link to={'/u/'+handle}><Avatar handle={handle} name={displayName}/>
+      <span><strong>{displayName || '@'+handle}</strong><small>@{handle}</small></span>
     </Link>
-    <button type="button" className="tm-button" disabled={follow.pending} onClick={async () => {
-      if (await follow.run(undefined)) person.refresh();
-    }}>{person.data.following ? 'Đang theo dõi' : 'Theo dõi'}</button>
-  </div>;
+    <button type="button" className="tm-button" disabled={follow.pending}
+      aria-label={t('Theo dõi')+' @'+handle} onClick={()=>void follow.run(undefined)}>
+      <Plus size={16} aria-hidden="true"/>{t('Theo dõi')}
+    </button>
+    <Link to={'/posts/'+post.id}>{photoCaption(post).text.trim() || post.location || t('Mở bài viết')}</Link>
+    <Message error={follow.error}/>
+  </article>;
 }
 
-function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; places: CatalogPlace[]; close: () => void; posted: () => void }) {
+function DiscoverAuthors() {
+  const t = useTranslate();
+  const publicFeed = useResource<Page<Post>>('/v1/community?mode=for-you');
+  const withdrawn = useWorkspace(state => state.withdrawnPosts);
+  const paused = useWorkspace(state => state.pausedPosts);
+  const checking = useWorkspace(state => state.checkingPosts);
+  const authors = new Map<string,Post>();
+  for (const item of publicFeed.data?.items ?? []) {
+    if (item.canDelete || item.groupId || item.visibility !== 'public' || authors.has(item.author.handle)
+      || withdrawn.includes(item.id) || paused.includes(item.id) || checking.includes(item.id)) continue;
+    authors.set(item.author.handle,item);
+    if (authors.size === 3) break;
+  }
+  return <section className="tm-discover-authors">
+    <h2>{t('Tìm bạn đường')}</h2>
+    <p>{t('Chưa có bài viết từ người bạn theo dõi.')}</p>
+    <Message loading={publicFeed.loading} error={publicFeed.error} retry={publicFeed.refresh}/>
+    {Array.from(authors.values(),post=><SuggestedAuthor key={post.author.handle} post={post}/>)}
+    <div className="tm-actions">
+      <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
+      <Link className="tm-inline-action" to="/community?feed=groups">{t('Xem bài trong nhóm')}</Link>
+      <Link className="tm-inline-action" to="/explore">{t('Khám phá địa điểm')}</Link>
+    </div>
+  </section>;
+}
+
+function SimilarTraveler({ handle, tastes }: { handle: string; tastes: string[] }) {
+  const t = useTranslate();
+  const person = useResource<z.infer<typeof profileView>>('/v1/profiles/' + handle);
+  const follow = useFollow(handle, !!person.data?.following);
+  const sharedTaste = person.data?.tastes.find(taste => tastes.includes(taste));
+  if (!person.data || !sharedTaste) return null;
+  return <>
+    <div className="tm-rail-person">
+      <Link to={'/u/' + handle}><Avatar handle={handle} name={person.data.displayName} />
+        <div><strong>@{handle}</strong><small>{t("Cùng gu:")} {sharedTaste}</small></div>
+      </Link>
+      <button type="button" className="tm-button" disabled={follow.pending}
+        aria-label={person.data.following ? t("Bỏ theo dõi") : t("Theo dõi")}
+        onClick={() => void follow.run(undefined)}>{person.data.following ? t("Đang theo dõi") : t("Theo dõi")}</button>
+    </div>
+    <Message error={follow.error} />
+  </>;
+}
+
+type ComposerProps = {
+  prompt?: string;
+  board?: string;
+  contact?: Contact;
+  pickPlace: boolean;
+  close: () => void;
+  posted: (id: string) => void;
+};
+
+function BoardComposer({ ready, ...props }: ComposerProps & { ready: boolean }) {
+  // A native photo picker can background the page. Keep its input connected
+  // after the first grant, but withhold group details until both reads pass.
+  const [opened, setOpened] = useState(ready);
+  if (ready && !opened) setOpened(true);
+  return opened ? <Composer {...props} contact={ready ? props.contact : undefined} /> : null;
+}
+
+function MentionChoices({people, body, query, choose}: {
+  people: {handle:string; displayName:string}[]; body:string; query?:string; choose:(value:string)=>void;
+}) {
+  const t = useTranslate();
+  const [filter,setFilter] = useState('');
+  const searchable = people.length > 6;
+  const term = searchText((searchable && filter || query || '').replace(/^@/, ''));
+  const matches = people.filter(person => !term || person.handle.startsWith(term) || searchText(person.displayName).includes(term));
+  // Replace only the unfinished handle, keeping paragraph breaks and spacing.
+  const prefix = query === undefined ? body + (body && !/\s$/.test(body) ? ' ' : '') : body.slice(0,-query.length-1);
+  const choices = matches.map(person => ({ person, text:prefix+'@'+person.handle }));
+  const prompt = t('Tìm theo tên hoặc @tài khoản');
+  return <>
+    {searchable && <input type="search" autoComplete="off" aria-label={prompt} placeholder={prompt}
+      value={filter} onChange={event=>setFilter(event.target.value)}
+      onKeyDown={event=>{if(event.key==='Enter' && !event.nativeEvent.isComposing)event.preventDefault();}}/>}
+    {term && !matches.length && <small role="status">{t("Chưa tìm thấy người phù hợp.")}</small>}
+    {choices.some(item=>item.text.length>4000) && <small role="status">{t("Hãy rút gọn bài viết để có thể gắn thêm thẻ.")}</small>}
+    <div className="tm-mention-options">
+      {choices.map(({person,text})=><button key={person.handle} type="button" disabled={text.length>4000}
+        onClick={()=>choose(text.length===4000?text:text+' ')}>
+        {person.displayName} <small>@{person.handle}</small></button>)}
+    </div>
+  </>;
+}
+
+function Composer({ prompt, close, posted, pickPlace, board, contact }: ComposerProps) {
+  const t = useTranslate();
   const composeForm = useId();
+  const addressId = useId();
+  const addressInput = useRef<HTMLInputElement>(null);
+  const [locating, setLocating] = useState(pickPlace);
+  const [fileError, setFileError] = useState('');
+  const origin = useLocation().state;
+  const captureTrip = origin?.captureTrip;
+  const scope = board ? 'group:'+board : captureTrip ? 'trip:'+captureTrip : 'main';
+  const draft = useWorkspace(state => scope==='main' ? state.composer : state.scopedPosts[scope]) ?? blankPost();
+  const [tagging,setTagging]=useState(false);
+  const query = draft.body.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/)?.[1];
+  const [showAudience, setShowAudience] = useState(false);
+  const needContacts = !board && (showAudience || tagging || query !== undefined || draft.groupId || (draft.kind === 'photo' && draft.files.length > 0));
+  const contacts = usePaged<Contact>(needContacts ? '/v1/inbox?box=main' : null);
+  const groups = contacts.items.filter(c=>c.kind==='trip');
+  const hints = groupHints(groups);
+  const audienceError = contacts.error ?? contacts.more.error;
+  const audienceLoading = contacts.loading || contacts.more.pending;
+  const audiencePage = useRef<{menu: HTMLDetailsElement; start: number} | null>(null);
+  useLayoutEffect(() => {
+    const page = audiencePage.current;
+    if (!page || audienceLoading) return;
+    audiencePage.current = null;
+    // A keyboard user may have moved back to an audience while loading.
+    if (!page.menu.open || (page.menu.contains(document.activeElement) &&
+      !document.activeElement?.matches('[data-find-groups]'))) return;
+    const options = page.menu.querySelectorAll<HTMLButtonElement>('[data-audience-group]');
+    const target = options[page.start] ?? page.menu.querySelector<HTMLElement>('[data-find-groups]') ?? page.menu.querySelector('summary');
+    target?.focus();
+  }, [audienceLoading, contacts.data, contacts.depth, audienceError]);
+  const groupId = board || draft.groupId;
+  const current = groups.find(c=>c.id===groupId);
+  const thread = useResource<Contact>(!board && groupId && !current ? '/v1/inbox/'+encodeURIComponent(groupId) : null);
+  const candidate = board ? contact : current ?? thread.data;
+  const group = candidate?.kind === 'trip' && candidate.id === groupId ? candidate : undefined;
+  const uid = useSession(state => state.user?.uid);
+  // Preserve the draft without silently falling back to another audience.
+  // Either the inbox page or the individual thread can supply the tag list.
+  function recheckAudience() {
+    contacts.refresh();
+    if (!current) thread.refresh();
+  }
+  useGroupSignal(uid, board ? undefined : group?.id, recheckAudience);
+  const [describePhotos, setDescribePhotos] = useState(false);
+  const descriptions = draft.files.map((_, i) => draft.photoDescriptions?.[i] ?? '');
+  const hasPhotos = draft.kind==='photo' && draft.files.length>0;
   useEffect(() => {
-    if (!pickPlace) return;
-    const frame = requestAnimationFrame(() => {
-      const menu = document.getElementById(composeForm)?.querySelector<HTMLDetailsElement>('.tm-compose-places');
-      if (menu) {
-        menu.open = true;
-        menu.querySelector<HTMLElement>('button:enabled, summary')?.focus();
-      }
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [composeForm, pickPlace]);
-  const draft = useWorkspace(state => state.composer);
-  const update = useWorkspace(state => state.update);
-  const user = useResource<z.infer<typeof accountSchema>>('/v1/account');
-  const guides = useResource<Page<Guide>>(user.data?.profile ? endpoint('/v1/guides', { handle: user.data.profile.handle }) : null);
-  const guide = guides.data?.items.find(item => item.id === draft.tripId);
+    if (!hasPhotos) return;
+    const controller = new AbortController();
+    void warmPhotos(draft.files, controller.signal);
+    return () => controller.abort();
+  },[draft.files,hasPhotos]);
+  // A saved album belongs to the author even if the chat becomes unavailable.
+  const trips = useResource(hasPhotos && (!groupId || group?.tripId || draft.albumTripId) ? '/v1/trips' : null, fetchCatalog<TripEntry>);
+  const intendedTrip = groupId ? group?.tripId : captureTrip;
+  const active = (trips.data?.items ?? []).filter(entry=>(!intendedTrip||entry.id===intendedTrip) && entry.available && entry.role!=='VIEWER' && entry.trip.state==='OPEN' && phase(entry.trip)==='active');
+  const albumId = draft.kind==='photo' && draft.files.length ? draft.albumTripId ?? (active.length===1 && (!groupId || intendedTrip) ? active[0].id : '') : '';
+  const album = trips.data?.items.find(t=>t.id===albumId);
+  const unavailable = !!albumId && !!trips.data && (!album?.available || album.role==='VIEWER' || album.trip.state!=='OPEN');
+  const albumUnchecked = !!albumId && !trips.data;
+  // Keep the same subscription through a recheck. A transport error must
+  // not start a new subscription on every retrieval of the same grant.
+  const [checkingAlbum, setCheckingAlbum] = useState<{id:string; role:string}>();
+  // An unlinked group album still exposes its trip title as an option.
+  // Keep the existing grant listener while that option is visible.
+  const watchedId = albumId || (hasPhotos && groupId ? group?.tripId : undefined);
+  const watched = album ?? active.find(entry => entry.id === watchedId);
+  const role = watched?.available ? watched.role : trips.loading && checkingAlbum && checkingAlbum.id === watchedId ? checkingAlbum.role : undefined;
+  useTripGrantSignal(watchedId, role, uid, () => {
+    if (!role || !watchedId || !watched?.available) return;
+    setCheckingAlbum({id:watchedId, role});
+    // Never silently replace an automatically suggested album with another
+    // trip while the original grant is being checked.
+    if (albumId && draft.albumTripId === undefined) saveDraft({...draft, albumTripId:albumId});
+    trips.refresh();
+  });
+  const firstPhoto = hasPhotos ? draft.files[0] : undefined;
+  const companions = groups.find(chat => albumId && chat.tripId === albumId)?.members ?? [];
+  const direct = contacts.items.flatMap(chat=>chat.kind==='direct' && !chat.pending ? [chat.participant] : []);
+  const people = groupId ? group?.members ?? [] : [...direct].sort((a,b) =>
+    Number(companions.some(p => p.handle === b.handle)) - Number(companions.some(p => p.handle === a.handle)));
+  const [dismissedStop, setDismissedStop] = useState(false);
+  const photo = draft.files.at(-1);
+  const suggestion = photo && albumId && albumId === captureTrip && !board && !groupId
+    && !dismissedStop && !unavailable && !trips.refreshing && !trips.error
+    ? captureStops.get(photo) : undefined;
+  const stop = suggestion && album?.available && suggestion.tripId === albumId && suggestion.revision === album.trip.revision
+    ? suggestion : undefined;
+  const directory = useCatalog<CatalogPlace>(locating || !!draft.placeIds.length || !!stop?.placeId);
+  const places = directory.data?.items ?? [];
+  const { strip, labels } = useHeldPinLabels(directory.data?.items, !!draft.placeIds.length);
+  const attached = draft.placeIds.map(id => labels.find(place => place.id === id));
+  const unresolved = attached.some(place => !place);
+  const retryNames = directory.error || !places.length;
+  const itineraryPlace = stop?.placeId ? places.find(item => item.id === stop.placeId) : undefined;
+  const itineraryLabel = itineraryPlace?.name ?? stop?.location?.trim();
+  const writer = useRef<HTMLTextAreaElement>(null);
+  function saveDraft(value:ReturnType<typeof blankPost>){
+    const state=useWorkspace.getState();
+    if(scope!=='main') state.update('scopedPosts',{...state.scopedPosts,[scope]:value});
+    else state.update('composer',value);
+  }
+  const user = useCommunityProfile(true);
+  const guides = usePaged<Guide>(draft.kind === 'trip' && user.data?.profile ? endpoint('/v1/guides', { handle: user.data.profile.handle }) : null);
+  const guide = guides.items.find(item => item.id === draft.tripId);
   const AudienceIcon = audienceIcons[draft.visibility];
+  const canTag = !groupId || !!group;
+  const selectedHint = group && hints.get(group.id);
+  const audience = groupId ? group?.title || (thread.error ? t('Chọn lại người xem') : t('Nhóm kín')) : t(audiences[draft.visibility]);
   const [confirmClose, setConfirmClose] = useState(false);
-  const edit = (value: Partial<typeof draft>) => update('composer', { ...draft, operationId: '', ...value });
+  const author = useRef<HTMLDivElement>(null);
+  const showAuthor = !confirmClose && Boolean(user.data?.profile);
+  const [authorClipped, setAuthorClipped] = useState(false);
+  useLayoutEffect(() => {
+    const row = author.current;
+    if (!row) return;
+    const observer = new IntersectionObserver(entries => {
+      setAuthorClipped(entries[entries.length - 1].intersectionRatio < .95);
+    }, { root: row.closest('.tm-dialog-body'), threshold: .95 });
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [showAuthor, board]);
+  const edit = (value: Partial<typeof draft>) => saveDraft({ ...draft, operationId: '', ...(value.files && {photoKey:''}), ...value });
+  const address = useAddressField(draft.location, location => edit({ location }));
+  const keep = useMutation(async () => {
+    const {actor} = useWorkspace.getState();
+    const generation = useSession.getState().generation;
+    const current = () => generation===useSession.getState().generation && useWorkspace.getState().actor===actor;
+    if (!actor) throw new Error('Phiên đăng nhập đã thay đổi.');
+    const snapshot = {...draft, files:await prepareDraftPhotos(draft.files), photoKey:operationKey(),
+      albumTripId:hasPhotos && (!groupId || group) ? albumId : draft.albumTripId};
+    await putDraft(actor,scope,snapshot,current);
+    if (current()) saveDraft(snapshot);
+    return true;
+  });
+  async function clear() {
+    const {actor} = useWorkspace.getState();
+    saveDraft(blankPost());
+    if (actor) await clearDrafts(actor,scope).catch(()=>{});
+  }
+  async function saveAndClose() {
+    if (await keep.run(undefined)) close();
+  }
   const write = useMutation(async () => {
     const generation = useSession.getState().generation;
     const operationId = draft.operationId || operationKey();
-    edit({ operationId });
-    const mediaIds = draft.kind === 'photo' ? await Promise.all(draft.files.map((file, index) => uploadPhoto(file, 'post', operationId, index, generation))) : [];
+    edit({ operationId,albumTripId:albumId });
     return api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
-      operationId, kind: draft.kind, body: draft.body, visibility: draft.visibility, placeIds: draft.placeIds,
-      guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds,
+      operationId, kind: draft.kind, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
+      guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
   });
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (await write.run(undefined)) {
-      update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'followers', operationId: '' });
-      posted();
+    if (busy || unresolved || address.excess || (groupId && !group)) return;
+    if (draft.kind === 'photo') {
+      if (!hasPhotos || albumUnchecked || unavailable) return;
+      enqueue({...draft, location:address.label, operationId:draft.operationId || operationKey(), albumTripId:albumId, groupId}, scope);
+      if (draft.photoKey) saveDraft(blankPost());
+      else void clear();
+      close();
+      return;
+    }
+    const result = await write.run(undefined);
+    if (result) {
+      void clear();
+      posted(result.id);
     }
   }
   function requestClose() {
-    if (write.pending) return;
-    if (draft.body || draft.files.length || draft.placeIds.length || draft.tripId) setConfirmClose(true);
+    if (write.pending || keep.pending) return;
+    if (confirmClose) return close();
+    if (draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId) setConfirmClose(true);
     else close();
   }
-  return <Modal title="Tạo bài viết mới" busy={write.pending} close={requestClose} className="tm-dialog-composer" sheet footer={!confirmClose && <>
-    <button type="button" className="tm-button" disabled={write.pending} onClick={close}>Lưu nháp</button>
-    <button className="tm-button tm-primary" aria-busy={write.pending} type="submit" form={composeForm} disabled={write.pending || !draft.body.trim() ||
+  const busy = write.pending || keep.pending;
+  const audienceLabel = t('Ai có thể xem') + ' · ' + audience;
+  const audienceBadge = <>{groupId ? <Users size={16}/> : <AudienceIcon size={16}/>}<span>{audience}</span></>;
+  const pinnedAudience = showAuthor && authorClipped && (board
+    ? <span className="tm-audience-return" title={audienceLabel}>{audienceBadge}</span>
+    : <button className="tm-audience-return" type="button" aria-label={audienceLabel} disabled={busy}
+        onClick={() => {
+          const picker = author.current?.querySelector<HTMLDetailsElement>('details');
+          if (!picker) return;
+          picker.closest('.tm-dialog-body')?.scrollTo({ top: 0, behavior: 'instant' });
+          picker.querySelector('summary')?.focus({ preventScroll: true });
+          picker.open = true;
+        }}>{audienceBadge}<ChevronDown size={16}/></button>);
+  const save = <button type="button" className="tm-button" disabled={busy || !(draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
+    {keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
+  const filePicker = <input type="file" accept="image/*" multiple onChange={event => {
+                const files = draft.files.concat(Array.from(event.target.files ?? []));
+                setFileError(files.length > 5 ? 'Mỗi bài có tối đa 5 ảnh. Bạn có thể thay ảnh bằng dấu ×.' : '');
+                edit({ files: files.slice(0, 5) });
+                event.target.value = '';
+              }}/>;
+  const saveError = keep.error && <small role="alert">{t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
+  return <Modal title={confirmClose ? t("Lưu bản nháp?") : t("Tạo bài viết mới")} busy={busy} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
+    {saveError}{save}
+    <button className="tm-button tm-primary" aria-busy={write.pending} type="submit" form={composeForm} disabled={busy || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) || (draft.kind === 'status' && !draft.body.trim()) ||
       (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId)}>
-      {write.pending ? 'Đang đăng…' : 'Đăng bài'}
+      {write.pending ? t("Đang đăng…") : t("Đăng bài")}
     </button>
   </>}>
     {confirmClose ? <div className="tm-stack">
-      <p>Giữ bản nháp bài viết này?</p>
+      <p className="tm-muted">{t("Bài và ảnh được giữ trên thiết bị này tối đa 7 ngày hoặc đến khi bạn đăng xuất.")}</p>
+      {saveError}
       <div className="tm-actions">
-        <button type="button" className="tm-button tm-primary" onClick={close}>Lưu nháp</button>
-        <button type="button" className="tm-button tm-danger-action" onClick={() => {
-          update('composer', { kind: 'status', body: '', placeIds: [], tripId: '', files: [], visibility: 'followers', operationId: '' });
+        {save}
+        <button type="button" className="tm-button tm-danger-action" disabled={busy} onClick={() => {
+          void clear();
           close();
-        }}>Hủy bỏ</button>
-        <button type="button" className="tm-text-button" onClick={() => setConfirmClose(false)}>Viết tiếp</button>
+        }}>{t("Hủy bỏ")}</button>
+        <button type="button" className="tm-text-button" disabled={busy} onClick={() => setConfirmClose(false)}>{t("Viết tiếp")}</button>
       </div>
-    </div> : <form className="tm-form tm-composer-form" id={composeForm} onSubmit={submit}>
-      <fieldset disabled={write.pending} className="tm-form">
-        <div className="tm-segments tm-theme-options" role="group" aria-label="Loại bài viết">
-          {postKinds.map(([kind, label]) => <button key={kind} type="button" aria-pressed={draft.kind === kind}
-            onClick={() => edit({ kind })}>
-            <span className="tm-kind-long">{label}</span>
-            <span className="tm-kind-short">{kind === 'status' ? 'Chữ' : kind === 'photo' ? 'Ảnh' : 'Lịch trình'}</span>
-          </button>)}
-        </div>
-        {user.data?.profile && <div className="tm-composer-author">
+    </div> : <form className="tm-form tm-composer-form" data-photo={draft.kind==='photo'} id={composeForm} onSubmit={submit}>
+      <fieldset disabled={busy} className="tm-form">
+        {user.data?.profile && <div ref={author} className="tm-composer-author">
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName} />
           <div><strong>{user.data.profile.displayName}</strong>
-            <ActionMenu label={'Ai có thể xem · ' + audiences[draft.visibility]} trigger={<><AudienceIcon size={14} />{audiences[draft.visibility]}<ChevronDown size={14} /></>}>
+            {board ? <small className="tm-inline-meta"><Users size={15}/> {group?.title ?? t("Đang tải…")}</small> :
+            <ActionMenu className="tm-audience-picker" onClose={()=>{ audiencePage.current=null; }} onOpen={() => setShowAudience(true)} label={audienceLabel} trigger={<>
+              {groupId ? <Users size={14}/> : <AudienceIcon size={14} />}{audience}<ChevronDown size={14} /></>}>
               {Object.entries(audiences).map(([value, label]) => <button type="button" key={value}
-                aria-pressed={draft.visibility === value} onClick={() => edit({ visibility: value as Post['visibility'] })}>{label}</button>)}
-            </ActionMenu>
+                aria-pressed={!groupId && draft.visibility === value} onClick={() => edit({ groupId:'',visibility: value as Post['visibility'] })}>{t(label)}</button>)}
+              {groups.map(chat=><button data-audience-group type="button" key={chat.id} aria-pressed={chat.id===groupId} onClick={()=>edit({groupId:chat.id,visibility:'private',albumTripId:draft.albumTripId===''?'':undefined})}><Users size={16}/><span>{chat.title}
+                {hints.has(chat.id) && <small className="tm-muted">{t("Có {people} trong nhóm").replace('{people}',hints.get(chat.id)!)}</small>}</span></button>)}
+              {audienceError && !audienceLoading && <small role="alert">{t("Chưa tải được nhóm.")}</small>}
+              {(audienceLoading || audienceError || contacts.cursor) && <button type="button" data-find-groups
+                aria-disabled={audienceLoading} onClick={event=>{
+                  event.stopPropagation();
+                  if (audienceLoading) return;
+                  const menu=event.currentTarget.closest('details');
+                  if (!menu) return;
+                  event.currentTarget.focus({preventScroll:true});
+                  audiencePage.current={menu,start:groups.length};
+                  if (contacts.error) contacts.refresh();
+                  else void contacts.more.run(undefined);
+                }}>{audienceLoading?t("Đang tải…"):audienceError?t("Thử lại"):t("Tìm thêm nhóm")}</button>}
+            </ActionMenu>}
+            {selectedHint && <small className="tm-muted tm-selected-group">{t("Có {people} trong nhóm").replace('{people}',selectedHint)}</small>}
           </div>
         </div>}
-        <label><span className="sr-only" id="tm-post-composer-body">Nội dung</span><textarea aria-labelledby="tm-post-composer-body"
-          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={3}
-          placeholder="Chia sẻ trải nghiệm, lịch trình hoặc hỏi kinh nghiệm du lịch…" maxLength={4000} required /></label>
-        <small className="tm-muted">Bản nháp lưu trên thiết bị này tối đa 7 ngày. Khi tải lại, hãy chọn lại ảnh.</small>
-        {draft.kind === 'photo' && <label>Ảnh (tối đa 5)
-          <input type="file" accept="image/*" multiple onChange={event => edit({ files: Array.from(event.target.files ?? []).slice(0, 5) })} />
-          {draft.files.length > 0 && <span className="tm-muted">{draft.files.map(file => file.name).join(', ')}</span>}
-        </label>}
+        {draft.kind==='photo' && <div className="tm-roll" data-single={draft.files.length===1}>
+            {draft.files.map((file, index) => <figure key={index}>
+              <PhotoPreview file={file}/>
+              <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
+                onClick={() => { setFileError(''); edit({files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>
+            </figure>)}
+          {!hasPhotos && <label className="tm-add-image"><Camera size={24}/>{t("Chọn ảnh")}
+            {filePicker}
+          </label>}
+        </div>}
+        {hasPhotos && <details className="tm-photo-descriptions" onToggle={event => setDescribePhotos(event.currentTarget.open)}>
+          <summary>{t('Mô tả ảnh')}{descriptions.some(s => s.trim()) && <small> · {descriptions.filter(s => s.trim()).length}/{descriptions.length}</small>}</summary>
+          {describePhotos && <p className="tm-muted">{t('Giúp người dùng trình đọc màn hình hình dung từng ảnh.')}</p>}
+          {describePhotos && draft.files.map((file, i) => <label key={i}>
+            <PhotoPreview file={file} alt=""/>
+            <span>{t('Ảnh {n} trên {total}').replace('{n}', String(i + 1)).replace('{total}', String(draft.files.length))}</span>
+            <textarea rows={2} maxLength={500} value={descriptions[i]} placeholder={t('Điều gì nổi bật trong ảnh này?')}
+              onChange={event => edit({photoDescriptions: descriptions.map((value, index) => index === i ? event.target.value : value)})}/>
+          </label>)}
+        </details>}
+        <label><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
+          value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
+          placeholder={prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
+        {groupId && !group && thread.error && (thread.error instanceof TripMateError && [403,404,410].includes(thread.error.status)
+          ? <div role="alert" className="tm-message">
+            <p>{t("Nhóm này không còn khả dụng. Chọn lại người xem hoặc lưu nháp.")}</p>
+            <button type="button" className="tm-button" onClick={recheckAudience}>{t("Thử lại")}</button>
+          </div>
+          : <Message error={thread.error} retry={recheckAudience}/>)}
+        {canTag && (tagging || query!==undefined) && <div className="tm-people-picker">
+          {!groupId && <Message loading={contacts.loading} error={contacts.error} retry={contacts.refresh}/>}
+          <MentionChoices key={JSON.stringify([groupId,query])} body={draft.body} query={query}
+            people={people.filter(person=>person.handle!==user.data?.profile?.handle)}
+            choose={body=>{edit({body});setTagging(false);writer.current?.focus();}}/>
+          <small>{!groupId && draft.visibility==='private' ? t("Chỉ mình bạn xem được bài này. Người được nhắc sẽ không nhận thông báo.") :
+            t("Gõ @ để nhắc bạn bè. Chỉ người có quyền xem mới nhận thông báo.")}</small>
+          {!groupId && <More cursor={contacts.cursor} pending={contacts.more.pending} onMore={()=>void contacts.more.run(undefined)}/>}
+        </div>}
+        <div className="tm-compose-tools" data-photograph={hasPhotos}>
+          {hasPhotos ? draft.files.length < 5 && <label className="tm-add-image">
+            <Plus size={19}/>{t("Thêm ảnh")}
+            {filePicker}
+          </label> :
+          <button type="button" aria-pressed={draft.kind === 'photo'} onClick={() => edit({kind: draft.kind === 'photo' ? 'status' : 'photo'})}><Camera size={20}/>{t("Ảnh")}</button>}
+          <button type="button" aria-expanded={locating} onClick={() => setLocating(!locating)}><MapPin size={20}/>{t("Địa điểm")}</button>
+          <button type="button" disabled={!canTag} aria-expanded={canTag && (tagging || query!==undefined)} onClick={()=>setTagging(!tagging)}><AtSign size={20}/>{t("Gắn thẻ")}</button>
+          {!hasPhotos && <button type="button" aria-pressed={draft.kind === 'trip'} onClick={() => edit({kind: draft.kind === 'trip' ? 'status' : 'trip'})}><RouteIcon size={20}/>{t("Lịch trình")}</button>}
+        </div>
+        {fileError && <small role="status">{t(fileError)}</small>}
         {draft.kind === 'trip' && <div className="tm-stack">
-          <ActionMenu label={'Lịch trình Living Guide của bạn · ' + (guide?.title ?? 'Chọn lịch trình')} trigger={<><RouteIcon size={16} />{guide?.title ?? 'Chọn lịch trình'}<ChevronDown size={14} /></>}>
-            {guides.data?.items.map(item => <button type="button" key={item.id} onClick={() => edit({ tripId: item.id })}>{item.title}</button>)}
-          </ActionMenu>
+          <Message loading={guides.loading} error={guides.error} retry={guides.refresh}/>
+          {guides.items.length > 0 && <label>{t("Cẩm nang đã xuất bản")}<select value={draft.tripId} onChange={event => edit({ tripId: event.target.value })}>
+            <option value="">{t("Chọn lịch trình")}</option>
+            {guides.items.map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+          </select></label>}
+          <More cursor={guides.cursor} pending={guides.more.pending} onMore={() => void guides.more.run(undefined)} />
           {guide && <GuideAttachment className="tm-composer-attachment" title={guide.title} cover={guide.cover} facts={<>
-            <p className="tm-muted">{guide.itinerary.length} ngày · {guide.destination}</p>
+            <p className="tm-muted">{guide.itinerary.length} {t("ngày", guide.itinerary.length)} · {guide.destination}</p>
             <GuideFacts compact travelMonth={guide.travelMonth} costRange={guide.costRange} />
           </>}>
-            <button type="button" aria-label="Bỏ đính kèm Living Guide" className="tm-icon-button" onClick={() => edit({ tripId: '' })}><X size={16} /></button>
+            <button type="button" aria-label={t("Bỏ đính kèm cẩm nang")} className="tm-icon-button" onClick={() => edit({ tripId: '' })}><X size={16} /></button>
           </GuideAttachment>}
-          {!guides.loading && !guides.data?.items.length && <Link to="/guides/new">Tạo Living Guide</Link>}
+          {!guide && <div className="tm-stack"><Link className="tm-inline-action" to="/guides/new">{t("Tạo cẩm nang mới")}</Link>
+            <Link className="tm-inline-action" to="/trips">{t("Chọn chuyến đi để xuất bản lịch trình")}</Link>
+            <small className="tm-muted">{t("Chỉ chia sẻ lịch trình đã duyệt. Chi tiêu và ghi chú riêng vẫn được giữ kín.")}</small></div>}
         </div>}
-        <div className="tm-actions">
-          {places.filter(place => draft.placeIds.includes(place.id)).map(place => <button className="tm-chip" type="button" key={place.id}
-            aria-label={'Bỏ địa điểm ' + place.name} onClick={() => edit({ placeIds: draft.placeIds.filter(id => id !== place.id) })}>
-            <MapPin size={15} />{place.name}<X size={13} />
-          </button>)}
-          <ActionMenu className="tm-compose-places" label="Gắn địa điểm" trigger={<><Plus size={16} />Gắn địa điểm</>}>
-            {places.map(place => <button key={place.id} type="button" aria-pressed={draft.placeIds.includes(place.id)}
-              disabled={draft.placeIds.length >= 8 && !draft.placeIds.includes(place.id)}
-              onClick={() => edit({ placeIds: draft.placeIds.includes(place.id) ? draft.placeIds.filter(id => id !== place.id) : [...draft.placeIds, place.id] })}>
-              <MapPin size={16} />{place.name}
+        {albumId && <div className="tm-trip-hint">
+          <small role="status"><RouteIcon size={16}/> {albumUnchecked
+            ? trips.error ? t('Chưa kiểm tra được chuyến đi. Thử lại hoặc gỡ liên kết để đăng.') : t('Đang kiểm tra chuyến đi…')
+            : unavailable ? t("Chuyến đã đóng hoặc bạn không còn quyền lưu. Gỡ liên kết để đăng.")
+            : t('Kỷ niệm')+' · '+(album?.available ? album.trip.title : t('Chuyến của bạn'))}</small>
+          {albumUnchecked && !!trips.error && <button type="button" aria-label={t('Kiểm tra lại chuyến đi')} onClick={trips.refresh}>{t('Thử lại')}</button>}
+          <button type="button" className="tm-icon-button" aria-label={t("Bỏ liên kết chuyến đi")} onClick={()=>edit({albumTripId:''})}><X size={16}/></button>
+        </div>}
+        {hasPhotos && active.map(entry=>{
+          // Relinking a memory must not require changing the audience.
+          // While the group is unresolved, never suggest another trip.
+          if(!entry.available || (groupId && group?.tripId!==entry.id)) return null;
+          const chat=!groupId && groups.find(c=>c.tripId===entry.id);
+          if(albumId===entry.id && !chat) return null;
+          return <div key={entry.id} className="tm-trip-hint">
+            {albumId!==entry.id && <button type="button" onClick={()=>edit({albumTripId:entry.id})}>{t("Gắn với")} {entry.trip.title}</button>}
+            {chat && <button type="button" onClick={()=>edit({groupId:chat.id,visibility:'private',albumTripId:albumId===''?'':entry.id})}><Users size={16}/> {t("Chọn")} {chat.title}</button>}
+          </div>;
+        })}
+        {itineraryLabel && !draft.location && !draft.placeIds.length &&
+          <div className="tm-location-hint">
+            <button type="button" className="tm-trip-hint tm-inline-action" onClick={()=>edit(itineraryPlace ? {placeIds:[itineraryPlace.id]} : {location:itineraryLabel})}>
+              <MapPin size={17}/><span><small>{t('Từ lịch hôm nay')} {t('· Chạm để thêm')}</small>{itineraryLabel}</span>
+            </button>
+            <button type="button" className="tm-icon-button" aria-label={t('Bỏ gợi ý vị trí')} onClick={()=>setDismissedStop(true)}><X size={16}/></button>
+          </div>}
+        {(locating || (draft.kind==='photo' && draft.files.length>0)) && !draft.location && !draft.placeIds.length &&
+          <LocationHint key={draft.kind+':'+(draft.files[0]?.name??'')+draft.files[0]?.lastModified}
+            photo={firstPhoto && !isDraftPhoto(firstPhoto) ? firstPhoto : undefined} choose={location=>{edit({location});setLocating(false);}}/>}
+        <div className="tm-actions" ref={strip}>
+          {draft.placeIds.map((id,index) => {
+            const place = attached[index];
+            const name = place ? placeLabel(place, labels) : t('Địa điểm {n}').replace('{n}', String(index+1));
+            return <button className="tm-chip" data-post-pin type="button" key={id}
+              aria-label={t('Bỏ địa điểm')+' '+name} onClick={() => edit({ placeIds: draft.placeIds.filter(value => value !== id) })}>
+              <MapPin size={15} />{name}<X size={13} />
+            </button>;
+          })}
+          {unresolved && <small role="status">{directory.loading ? t('Đang tải tên địa điểm…') : retryNames
+            ? t('Chưa xác nhận được địa điểm. Tải lại tên hoặc bỏ điểm trước khi đăng.')
+            : t('Không tìm thấy địa điểm đã ghim. Hãy bỏ điểm đó trước khi đăng.')}</small>}
+          {unresolved && !directory.loading && retryNames &&
+            <button type="button" className="tm-inline-action" onClick={directory.refresh}>{t('Tải lại tên địa điểm')}</button>}
+          {(locating || draft.location) && <div className="tm-location-field">
+            <label htmlFor={addressId}>{t("Tên nơi bạn đến hoặc địa chỉ")}</label>
+            <input {...address.input} id={addressId} ref={addressInput} enterKeyHint="done"
+              onFocus={()=>setLocating(true)} placeholder={t("Ví dụ, Chợ đêm Sơn Trà, Đà Nẵng")}
+              onKeyDown={event=>{
+                // Completing an address must never submit the enclosing post.
+                if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (address.excess) return;
+                setLocating(false);
+                event.currentTarget.blur();
+              }}/>
+            {draft.location && <button type="button" className="tm-icon-button" aria-label={t("Xóa địa chỉ")}
+              onClick={()=>{
+                edit({location:''});
+                setLocating(true);
+                addressInput.current?.focus();
+              }}><X size={16}/></button>}
+          </div>}
+          {address.notice}
+          {address.label && <small className="tm-muted">{t("Bài viết chỉ hiển thị tên này, không gắn tọa độ.")}</small>}
+          {locating && address.label.length>=2 && places.filter(place => !draft.placeIds.includes(place.id) && searchText(place.name+' '+place.destination).includes(searchText(address.label))).slice(0,4).map(place =>
+            <button key={place.id} type="button" className="tm-place-match" disabled={draft.placeIds.length >= 8}
+              onClick={() => {edit({placeIds:[...draft.placeIds,place.id],location:''}); setLocating(false);}}>
+              <img src={place.photo} alt=""/>{placeLabel(place, places)}
             </button>)}
-          </ActionMenu>
+          {locating && <DestinationMatches query={address.label} pick={location=>{edit({location});setLocating(false);}}/>}
         </div>
       </fieldset>
       <Message error={write.error} />
@@ -165,186 +597,951 @@ function Composer({ places, close, posted, pickPlace }: { pickPlace: boolean; pl
   </Modal>;
 }
 
+// Inbox filtering and post visibility checks can leave empty pages with a cursor.
+function GroupBoards() {
+  const t = useTranslate();
+  const threads = usePaged<Contact>('/v1/inbox?box=main');
+  const groups = threads.items.filter(thread => thread.kind === 'trip');
+  const pages = useVisiblePages(threads, !groups.length);
+  return <section className="tm-group-boards" aria-label={t("Nhóm của bạn")}>
+    <Message loading={threads.loading || pages.searching} error={pages.failure} retry={pages.retry} />
+    {!pages.denied && groups.map(group => <Link key={group.id} to={endpoint('/community', { groupId: group.id })}>
+      <Users size={21} aria-hidden="true"/>
+      <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên · Bài viết nhóm")}</small></span>
+      <ChevronRight size={18} aria-hidden="true"/>
+    </Link>)}
+    {threads.data && !groups.length && !threads.cursor && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{t("Mở chuyến đi")}</Link></Empty>}
+    {threads.cursor && !groups.length && !pages.searching && !pages.failure && <p className="tm-muted">{t("Chưa thấy nhóm trong các hội thoại đã tải.")}</p>}
+    {!pages.searching && !pages.failure && <More cursor={threads.cursor} pending={threads.more.pending} onMore={pages.next}/>}
+  </section>;
+}
+
+// Keyed separately from the page so a tab change captures the departing
+// list without restarting the story strip, account or catalog requests.
+type FeedProps = { children: ReactNode; shelf: boolean };
+type FeedAnchor = { row: Element; top: number } | null;
+
+// Recommendations can arrive after the reader has already scrolled past
+// post two. Measure at commit, not at navigation or when the fetch started.
+class CommunityFeed extends Component<FeedProps, unknown, FeedAnchor> {
+  private root = createRef<HTMLDivElement>();
+
+  getSnapshotBeforeUpdate(previous: FeedProps): FeedAnchor {
+    if (previous.shelf === this.props.shelf || !window.scrollY) return null;
+    const row = this.root.current?.querySelectorAll(':scope > .tm-feed-entry')[2];
+    if (!row) return null;
+    const top = row.getBoundingClientRect().top;
+    return top <= 120 ? { row, top } : null;
+  }
+
+  componentDidUpdate(_previous: FeedProps, _state: unknown, anchor: FeedAnchor) {
+    if (!anchor?.row.isConnected) return;
+    const delta = anchor.row.getBoundingClientRect().top - anchor.top;
+    if (delta) window.scrollBy({ top: delta, behavior: 'instant' });
+  }
+
+  render() {
+    return <div className="tm-feed tm-stack" ref={this.root}>{this.props.children}</div>;
+  }
+}
+
 export function CommunityPage() {
+  const t = useTranslate();
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
-  const groupId = params.get('groupId');
+  const { groupId, groups, mode, feedKey, feed, photoPost, hidden } = useCommunityFeed();
   const user = useSession(state => state.verified ? state.user : null);
-  const mode = user && params.get('feed') === 'following' ? 'following' : 'for-you';
-  const places = useCatalog<CatalogPlace>();
-  const guides = useResource<Page<Guide>>('/v1/guides');
-  const account = useResource<z.infer<typeof accountSchema>>(user ? '/v1/account' : null);
-  const feed = usePaged<Post>(endpoint('/v1/community', groupId ? { groupId } : { mode }));
+  const wide = useCommunityRail();
+  const rail = wide && !groups && !groupId;
+  // The mobile feed needs the public directory only for tags
+  // or destination cards after the last empty page.
+  const inspiration = !groups && !groupId && mode === 'for-you' && !!feed.data && !feed.items.length && !feed.cursor;
+  const places = useCatalog<CatalogPlace>(rail || inspiration ||
+    feed.items.some(item => item.placeIds.length > 0));
+  const shelf = !wide && !groups && !groupId && mode === 'for-you';
+  const guides = useResource(!hidden && (rail || shelf) ? '/v1/guides' : null, loadShelf);
+  const account = useCommunityProfile(rail && !!user);
+  const generation = useSession(state => state.generation);
+  const pages = useVisiblePages(feed, !feed.items.length && (!groupId || Boolean(user)));
+  // Empty pages have no reading position to restore. Replaying their depth
+  // can hide a newly visible post behind an unrelated later-page denial.
+  const bookmark = !hidden && <ReadingPosition scope="feedViews" key={generation + ':' + feedKey} feedKey={feedKey} ready={groups || Boolean(feed.data)} depth={feed.items.length && !pages.denied ? feed.depth : 0} atEnd={!feed.cursor} />;
+  const board = useResource<Contact>(!hidden && groupId && user ? '/v1/inbox/' + encodeURIComponent(groupId) : null);
+  const [checkingBoard, setCheckingBoard] = useState<string>();
+  if (checkingBoard && (checkingBoard !== groupId || (board.data && feed.data))) setCheckingBoard(undefined);
+  useGroupSignal(user?.uid, !hidden && board.data?.kind === 'trip' ? board.data.id : undefined, () => {
+    setCheckingBoard(groupId || undefined);
+    feed.discard();
+    feed.refresh();
+    board.refresh();
+  });
+  const {refresh} = feed;
+  const firstPage = !feed.more.pending && feed.depth === 0;
+  useEffect(() => {
+    function published(event:Event) {
+      // Never replace a paginated feed or pull a reader back to the top.
+      if (firstPage && window.scrollY < 2 && (event as CustomEvent).detail === (groupId || '') && (groupId || mode === 'for-you')) refresh();
+    }
+    window.addEventListener('tripmate:photo-published',published);
+    return () => window.removeEventListener('tripmate:photo-published',published);
+  },[firstPage,groupId,mode,refresh]);
   const update = useWorkspace(state => state.update);
   const composer = useWorkspace(state => state.composer);
+  const restoring = useWorkspace(state=>state.restoringPosts);
+  const boardDraft = useWorkspace(state=>groupId ? state.scopedPosts['group:'+groupId] : undefined);
   const navigate = useNavigate();
   const guideId = params.get('guide');
   const own = account.data?.profile;
-  const hasDraft = Boolean(composer.body || composer.placeIds.length || composer.files.length || composer.tripId);
-  const people = [...new Set(feed.items.map(item => item.author.handle))].filter(handle => handle !== own?.handle).slice(0, 3);
+  const hasDraft = Boolean(composer.body || composer.location || composer.placeIds.length || composer.files.length || composer.tripId);
+  const people = pages.denied ? [] : [...new Set(feed.items.map(item => item.author.handle))].filter(handle => handle !== own?.handle).slice(0, 3);
 
-  function open(kind: PostKind, pickPlace = false) {
+  const guideShelf = shelf && guides.data?.items.length ? (
+    <section className="tm-pocket-guides" aria-label={t("Gợi ý cẩm nang")}>
+      <Link className="tm-guide-more" to="/explore" onClick={() => {
+        update('explore', { ...useWorkspace.getState().explore, query: '', destination: '', filter: 'Cẩm nang', scrollTop: 0 });
+      }}>{t("Cẩm nang từ cộng đồng")} <ChevronRight size={18} /></Link>
+      <div>{guides.data.items.slice(0, 4).map(guide => <GuideTeaser pocket key={guide.id} guide={guide} />)}</div>
+    </section>
+  ) : null;
+  const question = t(dailyQuestions[new Date().getDay()]);
+  function open(kind: PostKind, pickPlace = false, daily = false) {
     if (!user) return navigate('/auth', { state: { returnTo: '/community?create=post' } });
     update('composer', { ...composer, kind });
-    setParams(current => { current.set('create', 'post'); if (pickPlace) current.set('pick', 'place'); return current; });
+    setParams(current => { current.set('create', 'post'); if (pickPlace) current.set('pick', 'place'); if (daily) current.set('daily','1'); return current; });
   }
-  const close = () => setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); return current; }, { replace: true });
+  const close = () => state?.captureTrip ? navigate('/today',{replace:true,state:{todayTrip:state.captureTrip}}) : setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); current.delete('daily'); return current; }, { replace: true });
   useEffect(() => {
-    if (params.get('create') === 'post' && guideId) {
+    if (!restoring && params.get('create') === 'post' && guideId) {
       const state = useWorkspace.getState();
       state.update('composer', { ...state.composer, kind: 'trip', tripId: guideId });
     }
-  }, [guideId, params]);
+  }, [guideId, params, restoring]);
 
+  const retryStories = useRef<() => void>(null);
+  const unavailable = feed.error instanceof TripMateError && feed.error.status === 503;
+  function retryFeed() {
+    if (feed.refreshing) return;
+    feed.refresh();
+    if (!unavailable) return;
+    window.dispatchEvent(new Event('tripmate:retry-feed'));
+    retryStories.current?.();
+    for (const resource of [guides, account, places, board]) {
+      if (resource.error instanceof TripMateError && resource.error.status === 503) resource.refresh();
+    }
+  }
+  const firstAlbum = feed.items.find(item => item.mediaIds.length)?.id;
+  const accessError = pages.denied ? pages.failure : board.error;
+  if (groupId && accessError instanceof TripMateError && [401, 403, 404].includes(accessError.status)) {
+    // Keep the bookmark mounted at the same position. Unmounting here
+    // would save the denied page depth and trigger a second feed read.
+    return <section className="tm-screen">
+      {bookmark}
+      <div className="tm-group-boards tm-stack">
+        <Link className="tm-inline-action" to="/community?feed=groups">{t("← Nhóm")}</Link>
+        {accessError.status === 401 ? <Message error={accessError} /> : <div role="alert" className="tm-message">
+          <p>{t("Nhóm này không còn khả dụng.")}</p>
+          <button className="tm-button" type="button" onClick={() => { board.refresh(); feed.refresh(); }}>{t("Thử lại")}</button>
+        </div>}
+      </div>
+    </section>;
+  }
   if (groupId) return <section className="tm-screen">
+    {bookmark}
     <div className="tm-feed tm-stack" style={{ maxWidth: '44rem', marginInline: 'auto' }}>
-      <Link className="tm-inline-action" to={'/inbox/' + encodeURIComponent(groupId)}>← Hội thoại</Link>
-      <h1>Bài viết nhóm</h1>
-      <Message loading={feed.loading} error={feed.error ?? feed.more.error} retry={feed.refresh} />
-      {feed.data && !feed.items.length && <Empty>Nhóm chưa có bài viết.</Empty>}
-      {feed.items.map(item => <PostCard key={item.id} item={item} places={places.data?.items ?? []} />)}
-      <More cursor={feed.cursor} pending={feed.more.pending} onMore={() => void feed.more.run(undefined)} />
+      <div className="tm-actions tm-page-with-actions">
+        <Link className="tm-inline-action" to="/community?feed=groups">{t("← Nhóm")}</Link>
+        <Link className="tm-inline-action" to={'/inbox/' + encodeURIComponent(groupId)}>{t("Hội thoại")}</Link>
+      </div>
+      <h1 style={{overflowWrap:'anywhere'}}>{board.data?.kind === 'trip' && board.data.id === groupId
+        ? board.data.title : t("Bài viết nhóm")}</h1>
+      {feed.data && board.data && user && !restoring && <button type="button" className="tm-inline-action" onClick={()=>setParams({groupId,create:'post'})}><Camera size={18}/> {boardDraft && (boardDraft.body||boardDraft.files.length||boardDraft.location||boardDraft.placeIds.length||boardDraft.tripId) ? t("Viết tiếp bản nháp"):t("Chia sẻ với nhóm")}</button>}
+      {user && !restoring && !checkingBoard && !board.error && !feed.error && params.get('create')==='post' && <BoardComposer key={generation + ':' + groupId} board={groupId}
+        ready={!!feed.data && !!board.data} contact={board.data} pickPlace={false} close={close}
+        posted={()=>{close();feed.refresh();}}/>}
+      <Message loading={board.loading && !!feed.data} error={board.error} retry={board.refresh} />
+      <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)} error={feed.error} retry={retryFeed} />
+      {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty>{feed.cursor
+        ? t("Chưa có bài phù hợp trên trang này.") : t("Nhóm chưa có bài viết.")}</Empty>}
+      {feed.items.map(item => <PostCard key={item.id} item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
+      <Message error={feed.more.error} retry={pages.retry} />
+      {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
   </section>;
   return <section className="tm-screen">
     <header className="tm-page-header tm-community-header">
-      <h1>Cộng đồng</h1>{state?.blocked && <p role="status">Đã chặn người dùng.</p>}
-      <div className="tm-page-tabs" role="group" aria-label="Nguồn bài viết">
+      <h1>{t("Cộng đồng")}</h1>{state?.blocked && <p role="status">{t("Đã chặn người dùng.")} <Link to="/settings/privacy#blocks">{t('Danh sách đã chặn')}</Link></p>}
+      <div className="tm-page-tabs" role="group" aria-label={t("Nguồn bài viết")} data-source={groups ? 2 : mode==='following' ? 1 : 0}>
         {([['for-you', 'Dành cho bạn'], ['following', 'Đang theo dõi']] as const).map(([id, label]) =>
-          <button key={id} type="button" aria-pressed={mode === id} onClick={() => !user && id === 'following' ? navigate('/auth', { state: { returnTo: '/community?feed=following' } }) : setParams({ feed: id })}>{label}</button>)}
+          <button key={id} type="button" aria-pressed={!groups && mode === id} onClick={() => !user && id === 'following' ? navigate('/auth', { state: { returnTo: '/community?feed=following' } }) : setParams({ feed: id })}>{t(label)}</button>)}
+        {user && <button type="button" aria-pressed={groups} onClick={() => setParams({ feed: 'groups' })}>{t("Nhóm")}</button>}
       </div>
     </header>
-    <div className="tm-community">
-      <div className="tm-feed tm-stack">
-        <StoryStrip />
-        <div className="tm-composer-trigger tm-card">
-          <button type="button" onClick={() => open(hasDraft ? composer.kind : 'status')}>
-            {hasDraft ? 'Viết tiếp bản nháp' : 'Bạn vừa đi đâu?'}
+    {bookmark}
+    {groups ? !hidden && <GroupBoards/> : <div className="tm-community">
+      <CommunityFeed shelf={Boolean(guideShelf)}>
+        <div className="tm-feed-tools">
+          <StoryStrip retryFailed={retryStories} feedUnavailable={unavailable} />
+          <div className="tm-composer-trigger">
+          <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? composer.kind : 'status')}>
+            {hasDraft ? t("Viết tiếp bản nháp") : t("Bạn vừa đi đâu?")}
           </button>
-          <button type="button" className="tm-icon-button" aria-label="Chia sẻ ảnh" onClick={() => open('photo')}><Camera size={21} /></button>
-          <button type="button" className="tm-icon-button" aria-label="Chia sẻ chuyến đi" onClick={() => open('trip')}><RouteIcon size={21} /></button>
-          <button type="button" className="tm-icon-button" aria-label="Gắn địa điểm" onClick={() => open('status', true)}><MapPin size={21} /></button>
+          <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
+          </div>
         </div>
-        <Message loading={feed.loading} error={feed.error ?? feed.more.error} retry={feed.refresh} />
-        {feed.data && !feed.items.length && <Empty>{feed.cursor ? 'Chưa có bài phù hợp trên trang này.' :
-          mode === 'following' ? 'Chưa có bài viết từ người bạn theo dõi.' : 'Chưa có bài viết để hiển thị.'}
-          {!feed.cursor && <><br/><Link className="tm-inline-action" to="/explore">Khám phá địa điểm</Link></>}</Empty>}
-        {feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <PostCard item={item} places={places.data?.items ?? []} />
-          {index === 1 && mode === 'for-you' && !!guides.data?.items.length &&
-            <section className="tm-pocket-guides" aria-label="Gợi ý cẩm nang">
-              <Link className="tm-guide-more" to="/explore">Khám phá cẩm nang <ChevronRight size={18} /></Link>
-              <div>{guides.data.items.slice(0, 4).map(guide => <GuideTeaser key={guide.id} guide={guide} />)}</div>
-            </section>}
+        {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
+          <p>{t("Chưa tải được bảng tin.")}</p>
+          <button type="button" className="tm-inline-action" onClick={retryFeed}>
+            <RotateCw size={16} aria-hidden />{t("Kiểm tra & thử lại")}
+          </button>
+        </div> : <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)}
+          error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
+        {user && !hidden && mode === 'following' && feed.data && !feed.items.length && !feed.cursor &&
+          !feed.refreshing && !pages.failure && <DiscoverAuthors/>}
+        {feed.data && !feed.items.length && !pages.searching && !pages.failure && (feed.cursor || (mode !== 'following' && !places.loading && !places.data?.items.length)) && <Empty>{feed.cursor ? t("Chưa có bài phù hợp trên trang này.") :
+          t("Bạn có thể là người đầu tiên kể về chuyến đi của mình.")}
+          {!feed.cursor && <><br/><Link className="tm-inline-action" to="/explore">{t("Khám phá địa điểm")}</Link></>}</Empty>}
+        {feed.data && !feed.items.length && !feed.cursor && guideShelf}
+        {feed.data && !feed.items.length && !feed.cursor && mode === 'for-you' && !!places.data?.items.length &&
+          <section className="tm-inspiration tm-postcards" aria-label={t("Gợi ý điểm đến")}>
+            <header><h2>{t("Đi đâu tiếp theo?")}</h2><Link to="/explore">{t("Khám phá")} <ChevronRight size={16}/></Link></header>
+            <ol>{places.data.items.slice(0,6).map((place,index) => <li key={place.id}>
+              <Link className="tm-postcard" to={'/places/'+place.id}>
+                <img src={place.photo} alt="" loading={index ? 'lazy' : 'eager'}/>
+                <span><small><MapPin size={15}/>{place.destination}</small>{place.name}</span>
+              </Link>
+              <Link className="tm-route-start" to={user ? '/trips/new' : '/places/'+place.id} state={user ? {place} : undefined}>
+                {user ? <><RouteIcon size={18}/> {t("Bắt đầu chuyến đi tại đây")}</> : t("Xem địa điểm")}<ChevronRight size={18}/>
+              </Link>
+            </li>)}</ol>
+          </section>}
+        {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
+          <PostCard item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          {index === 0 && user && !hasDraft && !restoring && !composer.groupId &&
+            <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
+              <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
+              <Pencil size={19} aria-hidden="true"/>
+            </button>}
+          {index === Math.min(1, feed.items.length - 1) && guideShelf}
         </div>)}
-        <More cursor={feed.cursor} pending={feed.more.pending} onMore={() => void feed.more.run(undefined)} />
-      </div>
-      <aside className="tm-community-rail">
+        {!pages.denied && !pages.searching && feed.cursor && <div className="tm-result-next"
+          role={feed.more.error ? "alert" : undefined}>
+          {feed.more.error && <span>{t("Chưa tải thêm được kết quả.")}</span>}
+          <button type="button" className="tm-inline-action" aria-disabled={feed.more.pending}
+            onClick={() => { if (!feed.more.pending) pages.next(); }}>
+            {feed.more.pending ? t("Đang tải…") : feed.more.error ? t("Thử lại") : t("Tải thêm")}
+          </button>
+        </div>}
+      </CommunityFeed>
+      {rail && <aside className="tm-community-rail">
+        {!guides.data?.items.length && !places.data?.items.length && !(own?.tastes.length && people.length) &&
+          <section className="tm-discovery-invite">
+            <Link to="/explore">
+              <img src="/assets/catalog/ha-long.webp" alt=""/>
+              <strong>{t('Khám phá điểm đến')} <ChevronRight size={20}/></strong>
+            </Link>
+            {user && <Link to="/trips/new">{t('Tạo chuyến đi')} <ChevronRight size={18}/></Link>}
+          </section>}
         {guides.data?.items.length ? <section>
-          <h2>Cẩm nang truyền cảm hứng</h2>
+          <h2>{t("Cẩm nang truyền cảm hứng")}</h2>
           {guides.data.items.slice(0, 3).map(guide => <GuideTeaser key={guide.id} guide={guide} />)}
-          <Link className="tm-guide-more" to="/explore">Khám phá thêm <ChevronRight size={16} /></Link>
+          <Link className="tm-guide-more" to="/explore">{t("Khám phá thêm")} <ChevronRight size={16} /></Link>
         </section> : null}
-        {own?.tastes.length && people.length ? <section><h2>Người cùng gu du lịch</h2>
+        {own?.tastes.length && people.length ? <section><h2>{t("Người cùng gu du lịch")}</h2>
           {people.map(handle => <SimilarTraveler key={handle} handle={handle} tastes={own.tastes} />)}
-        </section> : places.data?.items.length ? <section><h2>Khám phá điểm đến</h2>
-          {places.data.items.map(place => <Link to={`/places/${place.id}`} key={place.id}>
-            <img className="tm-rail-thumb" src={place.photo} alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {place.category}</small></div>
+        </section> : places.data?.items.length ? <section><h2>{t("Khám phá điểm đến")}</h2>
+          {places.data.items.filter((place,_,all)=>{
+            const covers=guides.data?.items.slice(0,3).map(guide=>guide.cover);
+            return !covers?.includes(place.photo) || all.every(item=>covers.includes(item.photo));
+          }).map(place => <Link to={`/places/${place.id}`} key={place.id}>
+            <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
           </Link>)}
         </section> : null}
-      </aside>
-    </div>
-    {user && params.get('create') === 'post' && <Composer pickPlace={params.get('pick') === 'place'} places={places.data?.items ?? []} close={close} posted={() => { close(); feed.refresh(); }} />}
+      </aside>}
+    </div>}
+    {user && !restoring && params.get('create') === 'post' && <Composer prompt={params.has('daily') ? question : undefined} pickPlace={params.get('pick') === 'place'} close={close} posted={id => navigate('/posts/' + id, { replace: true })} />}
   </section>;
 }
 
-function PostMediaViewer({ post, children }: { post: Post; children: ReactNode }) {
-  const [index, select] = useState(0);
+function ThreadGrip({up=false,activate,place,position}:{up?:boolean;activate:()=>void;place?:string;position?:string}) {
+  const t=useTranslate();
+  const pull=useVerticalPull(up,activate);
+  return <button type="button" className={up?'tm-thread-pull':'tm-thread-collapse'} onClick={event=>{
+      // The grip itself unmounts when switching modes. Preserve keyboard focus.
+      const dialog=event.currentTarget.closest('dialog');
+      activate();
+      if (!event.detail) requestAnimationFrame(()=>{
+        if (!dialog?.open) return;
+        const target=dialog.querySelector<HTMLElement>('.tm-thread-pull,.tm-thread-collapse');
+        (target?.getClientRects().length ? target : dialog.querySelector<HTMLElement>('.tm-view-toggle'))?.focus();
+      });
+    }}
+    {...pull}>{up?<><MessageCircle size={20} aria-hidden="true"/>{t('Bình luận')}</>:<>
+      <span className="tm-thread-place">{place || t('Ảnh bài viết')}</span>
+      <span>{position && position!=='1 / 1' && position+' · '}{t('Trở lại ảnh')} <ChevronDown aria-hidden="true" size={16}/></span>
+    </>}</button>;
+}
+
+function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied, retry, reading, viewing }: {
+  discuss:()=>void; showPhoto:()=>void; viewing: boolean;
+  reading: ReturnType<typeof usePostReading>;
+  post: Post; initial?: string; missing?: string; onDenied: (id: string) => void; retry: () => void;
+}) {
+  const t = useTranslate();
+  const [selected, setSelected] = useState(() => initial ?? useWorkspace.getState().postPhotos[post.id]);
+  const viewer = useRef<HTMLElement>(null);
+  const [loaded, setLoaded] = useState<string>();
+  // Reuse the authorized slide for the phone thread and desktop column.
+  const [revealed, setRevealed] = useState(viewing);
+  if (viewing && !revealed) setRevealed(true);
+  useLayoutEffect(() => {
+    const column = viewer.current;
+    if (revealed || !column) return;
+    if (column.getClientRects().length) {
+      setRevealed(true);
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      if (column.getClientRects().length) setRevealed(true);
+    });
+    observer.observe(column);
+    return () => observer.disconnect();
+  }, [revealed]);
   const count = post.mediaIds.length;
-  const current = Math.min(index, count - 1);
-  return <section className="tm-detail-photo" aria-label="Ảnh bài viết">
-    <div className="tm-media-grid">
-      <PrivatePhoto key={post.mediaIds[current]} path={`/v1/posts/${post.id}/media/${post.mediaIds[current]}`} alt="Ảnh chuyến đi" />
+  const current = Math.max(0, post.mediaIds.indexOf(selected));
+  const activeId = post.mediaIds[current];
+  // After suspension both the feed and viewer lost their files. Let the
+  // matching public tile join the viewer, but wait to restart its siblings.
+  const [resumeId] = useState(() => viewing && count > 1 && post.visibility === 'public' &&
+    !post.groupId && useWorkspace.getState().pausedPosts.includes(post.id) ? activeId : undefined);
+  const resuming = viewing && !loaded && !missing && resumeId === activeId;
+  useLayoutEffect(() => {
+    if (!resuming) return;
+    const slide = { postId: post.id, mediaId: activeId };
+    useWorkspace.setState({ resumingSlide: slide });
+    return () => {
+      if (useWorkspace.getState().resumingSlide === slide) useWorkspace.setState({ resumingSlide: null });
+    };
+  }, [resuming, post.id, activeId]);
+  const next = post.mediaIds[current + 1];
+  const album = usePhotoAlbum(viewing && loaded === activeId && next && next !== missing &&
+    post.visibility === 'public' && !post.groupId ? `/v1/posts/${post.id}/media/${next}` : undefined, onDenied);
+  const select = (index: number) => setSelected(post.mediaIds[index]);
+  useEffect(() => {
+    reading.save({ photo: activeId });
+    useWorkspace.setState(state => ({ postPhotos: { ...state.postPhotos, [post.id]: activeId } }));
+  }, [post.id, activeId, reading]);
+  // The heading can already have keyboard focus when the viewer mounts.
+  // Accept the first arrow key as soon as the controls are present.
+  useLayoutEffect(() => {
+    if (count < 2) return;
+    function arrow(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey ||
+        !(event.target instanceof Element) || !event.target.closest('.tm-dialog-post-detail') ||
+        event.target.closest('input,textarea,select,[contenteditable],.tm-detail-discussion')) return;
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      // On small screens the thread keeps its album mounted but invisible.
+      if (!viewer.current?.querySelector('.tm-gallery-nav')?.getClientRects().length) return;
+      event.preventDefault();
+      setSelected(post.mediaIds[(current + count + (event.key === 'ArrowLeft' ? -1 : 1)) % count]);
+    }
+    document.addEventListener('keydown', arrow);
+    return () => document.removeEventListener('keydown', arrow);
+  }, [current, count, post.mediaIds]);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const directory = useCatalog<CatalogPlace>(!!post.placeIds.length);
+  const place = directory.data?.items.find(item=>item.id===post.placeIds[0]);
+  const name = place ? placeLabel(place,directory.data!.items) : post.placeIds.length ? undefined : post.location;
+  const user = useSession(state=>state.verified && state.user);
+  const [quiet,setQuiet] = useState(false);
+  const order:string[] = location.state?.albumOrder ?? [];
+  const position = order.indexOf(post.id);
+  const neighbors = position<0 ? [] : [order[position-1],order[position+1]];
+  const jump = (id:string) => {
+    const link = document.querySelector<HTMLElement>('[data-feed-id="'+CSS.escape(id)+'"] .tm-photo-story a');
+    if (link?.dataset.slideId) navigate('/posts/'+id,{replace:true,state:{background:location.state.background,from:location.state.from,albumOrder:order,photoId:useWorkspace.getState().postPhotos[id] ?? link.dataset.slideId}});
+  };
+  const drag = useRef<{id:number;x:number;y:number;axis?:'x'|'y'} | null>(null);
+  const zoomed = () => (window.visualViewport?.scale ?? 1)>1.01;
+  const reset = (el:HTMLElement) => {
+    drag.current=null;
+    el.style.removeProperty('--photo-drag');
+    el.removeAttribute('data-drag');
+  };
+  return <section ref={viewer} className="tm-detail-photo" data-quiet={quiet && viewing} aria-label={t("Ảnh bài viết")}>
+    <div className="tm-media-grid" onClick={e=>{
+      if (viewing && !zoomed() && e.target instanceof HTMLImageElement) setQuiet(value=>!value);
+    }} onTouchStart={e=>{
+      const finger=e.touches[0];
+      reset(e.currentTarget);
+      if (e.touches.length===1 && !zoomed() && finger.clientX>22 && finger.clientX<innerWidth-22)
+        drag.current={id:finger.identifier,x:finger.clientX,y:finger.clientY};
+    }} onTouchMove={e=>{
+      const start=drag.current, finger=e.touches[0];
+      if (!start || zoomed() || e.touches.length!==1) return reset(e.currentTarget);
+      const x=finger.clientX-start.x,y=finger.clientY-start.y;
+      if (!start.axis && Math.max(Math.abs(x),Math.abs(y))>10) {
+        if (Math.abs(x)>1.5*Math.abs(y)) start.axis='x';
+        if (Math.abs(y)>1.5*Math.abs(x)) start.axis='y';
+      }
+      if (!start.axis) return;
+      e.currentTarget.dataset.drag='true';
+      // The touch surface stays under the next finger while the image settles.
+      e.currentTarget.style.setProperty('--photo-drag',start.axis==='x' ? x+'px 0' : '0 '+y+'px');
+    }} onTouchCancel={e=>reset(e.currentTarget)} onTouchEnd={e=>{
+      const start=drag.current, end=e.changedTouches[0];
+      reset(e.currentTarget);
+      if (!start || zoomed() || e.touches.length || end?.identifier!==start.id) return;
+      const x=end.clientX-start.x,y=end.clientY-start.y;
+      if (start.axis!=='y' && count>1 && Math.abs(x)>48 && Math.abs(x)>Math.abs(y)*1.5)
+        select((current+count+(x<0 ? 1 : -1))%count);
+      const target=neighbors[y>0?0:1];
+      if (viewing && target && start.axis!=='x' && Math.abs(y)>64 && Math.abs(y)>Math.abs(x)*1.5) jump(target);
+    }}>
+      {!revealed ? null : missing === activeId ? <span className="tm-photo-status tm-photo-retry">
+        <span role="status">{t("Ảnh không còn khả dụng.")}</span>
+        <button type="button" className="tm-inline-action" onClick={retry}>{t("Tải lại ảnh")}</button>
+      </span> : <PrivatePhoto ambient openingFile={(path, generation) => takeOpeningPhoto(post, path, generation)} retryable onReady={() => {
+        setLoaded(activeId);
+        if (count > 1) {
+          window.dispatchEvent(new CustomEvent('tripmate:slide-ready', { detail: post.id }));
+        }
+      }} album={count > 1 ? album : undefined} publicPost={post.visibility === 'public' && !post.groupId}
+        key={activeId} path={`/v1/posts/${post.id}/media/${activeId}`} alt={photoLabel(post, current, t)}
+        onDenied={() => onDenied(activeId)} />}
     </div>
-    {count > 1 && <div className="tm-gallery-nav">
-      <button type="button" className="tm-icon-button" aria-label="Ảnh trước" onClick={() => select((current + count - 1) % count)}><ChevronLeft /></button>
-      <span aria-live="polite">{current + 1} / {count}</span>
-      <button type="button" className="tm-icon-button" aria-label="Ảnh tiếp theo" onClick={() => select((current + 1) % count)}><ChevronRight /></button>
+    {!viewing && <ThreadGrip activate={showPhoto} place={name ?? undefined} position={(current+1)+' / '+count}/>}
+    {viewing && <div className="tm-photo-context">
+      <div className="tm-view-author"><Avatar name={post.author.displayName} handle={post.author.handle}/>
+        <strong>{post.author.displayName}</strong></div>
+      <small>{t(post.groupId ? 'Nhóm kín' : audiences[post.visibility])}
+      </small>
+      {name && (!user ? <Link className="tm-photo-pin" to="/auth"
+        state={{returnTo:location.pathname+'?photo='+(current+1)}}>
+        <MapPin size={20}/><span>{name}</span>{t('Đăng nhập để rủ nhóm')}
+      </Link> : post.visibility==='public' && !post.groupId
+        ? <InvitePlace key={activeId} photo image={{postId:post.id,mediaId:activeId}} name={name} id={place?.id} source={t('Bài viết')+' · '+post.author.displayName+' · '+(current+1)+'/'+count}/>
+        : <strong>{name}</strong>)}
+      <ThreadGrip up activate={discuss}/>
     </div>}
-    {children}
+    {viewing && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
+      aria-label={t(i?'Bài tiếp theo':'Bài trước')} onClick={()=>jump(id)}>{i?'↓':'↑'}</button>)}</div>}
+    {count > 1 && <div className="tm-gallery-nav">
+      <button type="button" className="tm-icon-button" aria-label={t("Ảnh trước")} onClick={() => select((current + count - 1) % count)}><ChevronLeft /></button>
+      <span aria-live="polite">{current + 1} / {count}</span>
+      <button type="button" className="tm-icon-button" aria-label={t("Ảnh tiếp theo")} onClick={() => select((current + 1) % count)}><ChevronRight /></button>
+    </div>}
   </section>;
+}
+
+// Native dialogs can pass Tab to browser chrome. Build the cycle at key time
+// so hidden photo controls, open menus and newly loaded replies are reflected.
+function cyclePostFocus(event: React.KeyboardEvent<HTMLDialogElement>) {
+  if (event.key !== 'Tab' || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+  const dialog = event.currentTarget;
+  if (!(event.target instanceof Element) || event.target.closest('dialog') !== dialog) return;
+  const items = Array.from(dialog.querySelectorAll<HTMLElement>(
+    'button, a[href], summary, input, textarea, select, [tabindex], [contenteditable=true]'
+  )).filter(el => el.closest('dialog') === dialog && el.tabIndex >= 0 &&
+    !el.matches(':disabled') && !el.closest('[inert], [hidden]') &&
+    (!el.closest('details:not([open])') || el.matches('details:not([open]) > summary')) &&
+    el.getClientRects().length && getComputedStyle(el).visibility === 'visible');
+  if (!items.length) return;
+  const index = items.findIndex(el => el === document.activeElement);
+  const next = event.shiftKey ? (index <= 0 ? items.length - 1 : index - 1) : (index + 1) % items.length;
+  event.preventDefault();
+  items[next].focus();
 }
 
 export function PostDetailPage() {
   const { postId } = useParams();
+  const generation = useSession(state => state.generation);
+  const location = useLocation();
+  return postId ? <PostDetail key={generation + ':' + location.key + ':' + postId} postId={postId} /> : null;
+}
+
+function PostDetail({ postId }: { postId: string }) {
+  const t = useTranslate();
   const navigate = useNavigate();
   const location = useLocation();
-  const post = useResource<Post>(`/v1/posts/${postId}`);
-  const replies = usePaged<Comment>(`/v1/posts/${postId}/comments`);
-  const places = useCatalog<CatalogPlace>();
-  const user = useSession(state => state.verified ? state.user : null);
-  const [body, setBody] = useState('');
-  const [placeIds, setPlaces] = useState<string[]>([]);
-  const [operationId, setOperationId] = useState(operationKey);
-  const [copy, setCopy] = useState(false);
+  const [visit, setVisit] = useState({ hidden: document.hidden, revision: 0, resume: false });
+  const [missing, setMissing] = useState<string>();
+  const [threadDenial, setThreadDenial] = useState<TripMateError>();
+  const pause = useCallback(() => {
+    useWorkspace.setState(state => state.pausedPosts.includes(postId) || state.withdrawnPosts.includes(postId)
+      ? state : { pausedPosts: [...state.pausedPosts, postId] });
+  }, [postId]);
+  const checkAccess = useCallback((mediaId: string) => {
+    // A media denial can mean either one missing file or revoked access to the whole post.
+    // Drop the detail and source tile while rechecking. Don't refetch the same missing file in a loop.
+    pause();
+    setMissing(mediaId);
+    setVisit(previous => ({ ...previous, revision: previous.revision + 1, resume: false }));
+  }, [pause]);
+  useEffect(() => {
+    const onDenied = (event: Event) => {
+      const detail = (event as CustomEvent<{ postId: string; mediaId: string }>).detail;
+      if (detail.postId === postId) checkAccess(detail.mediaId);
+    };
+    const onWriteDenied = (event: Event) => {
+      const detail = (event as CustomEvent<{ postId: string; error: TripMateError }>).detail;
+      if (detail.postId === postId) setThreadDenial(detail.error);
+    };
+    window.addEventListener('tripmate:post-media-denied', onDenied);
+    window.addEventListener('tripmate:post-write-denied', onWriteDenied);
+    return () => {
+      window.removeEventListener('tripmate:post-media-denied', onDenied);
+      window.removeEventListener('tripmate:post-write-denied', onWriteDenied);
+    };
+  }, [checkAccess, postId]);
+  usePageVisibility(hidden => {
+    if (hidden) pause();
+    setVisit(previous => ({ hidden, revision: previous.revision + (hidden ? 1 : 0), resume: !hidden }));
+  });
+  const disconnected=useDisconnected(()=>{
+    setVisit(previous=>({...previous,revision:previous.revision+1,resume:true}));
+  });
+  const opening = visit.revision ? undefined : location.state?.opening ?? directOpening(location.key);
+  const [fromTile] = useState(() => hasLiveTile(opening, postId));
+  const load = useCallback((path: string, signal: AbortSignal) => readPostOpen(path, signal, opening), [opening]);
+  const [meeting, setMeeting] = useState<MeetingDraft>();
+  const detail = useResource<Post>(disconnected || visit.hidden || threadDenial ? null : `/v1/posts/${postId}`, load, true, visit.revision);
+  // A comment request also checks the parent. A denial supersedes an older
+  // successful detail response, even if that response finishes later.
+  const post = threadDenial ? {
+    data: undefined, loading: false, error: threadDenial, refresh: () => {
+      setThreadDenial(undefined);
+      setVisit(previous => ({ ...previous, revision: previous.revision + 1, resume: false }));
+    },
+  } : detail;
+  const uid = useSession(state => state.user?.uid);
+  useGroupSignal(uid, post.data?.groupId, () => {
+    pause();
+    setVisit(previous => ({ ...previous, revision: previous.revision + 1, resume: false }));
+  });
+  const denied = post.error instanceof TripMateError && [401,403,404,410].includes(post.error.status);
+  // Only this visit survives the visibility gate. An unfinished search
+  // must never enter comment recovery, a submission or a different post.
+  const pinSearchRef = useRef<PinSearch | null>(null);
+  useLayoutEffect(() => { if (denied) pinSearchRef.current = null; }, [denied]);
+  if (meeting && denied) setMeeting(undefined);
+  useEffect(() => {
+    if (!post.data && !denied) return;
+    useWorkspace.setState(state => {
+      const paused = state.pausedPosts.includes(postId);
+      const removed = state.withdrawnPosts.includes(postId);
+      if (!paused && removed === denied) return state;
+      return {
+        pausedPosts: state.pausedPosts.filter(id => id !== postId),
+        withdrawnPosts: denied ? [...new Set([...state.withdrawnPosts, postId])]
+          : state.withdrawnPosts.filter(id => id !== postId),
+      };
+    });
+  }, [postId, denied, post.data]);
+  // Open the conversation on demand, then keep its scroll, draft and
+  // pending mutations mounted while browsing the album.
+  const params = new URLSearchParams(location.search);
+  const ordinal = Number(params.get('photo'));
+  const requested = Number.isInteger(ordinal) && ordinal>=1 && ordinal<=5;
+  const reading = usePostReading(postId, location.key, location.state?.photoId);
+  const [mode, setMode] = useState<'photo' | 'thread'>(reading.initial?.mode ?? (location.state?.photoId || (requested && !params.has('discussion')) ? 'photo' : 'thread'));
+  useLayoutEffect(() => reading.save({ mode }), [mode, reading]);
+  const viewing = mode !== 'thread';
   const photo = Boolean(post.data?.mediaIds.length);
-  const send = useMutation(async () => api<{ id: string }>(`/v1/posts/${postId}/comments`, {
-    method: 'POST', body: { body, placeIds, operationId },
+  const openingPhoto = viewing && post.loading;
+  const keepSource = fromTile && openingPhoto && !visit.revision && !post.data && !post.error;
+  // Both reads authorize independently. Only fetch replies for an explicit
+  // discussion view. DiscussionRead renders nothing until the post is allowed.
+  // A returning reader needs both fresh checks. Key the discussion by visit
+  // even when a browser batches hide and show into a single render.
+  const openingThread = post.loading && (!visit.revision || visit.resume) && mode === 'thread';
+  return <Modal onKeyDown={cyclePostFocus} title={keepSource ? t("Đang tải ảnh…") : photo && viewing ? '@' + post.data?.author.handle : openingPhoto ? t("Ảnh bài viết") : t("Bình luận")} wide sheet
+    headerAction={photo && <button type="button" className="tm-inline-action tm-view-toggle" onClick={() => setMode(viewing ? 'thread' : 'photo')}>
+      {viewing ? t("Thảo luận") : t("Xem ảnh")}
+    </button>}
+    className={'tm-dialog-post-detail' + (keepSource ? ' tm-opening-tile' : '') + (viewing && (photo || openingPhoto) ? ' tm-viewing' : '')} close={() => {
+    if ((location.state?.background || location.state?.fromNotices) && window.history.state?.idx > 0) navigate(-1);
+    else navigate(location.state?.from ?? '/community', { replace: true });
+  }}>
+    {disconnected && <p role="status">{t('Mất kết nối')}</p>}
+    {openingPhoto ? <div className="tm-post-detail" data-photo="true" aria-busy="true">
+      <div className="tm-opening-photo" role="status">{t("Đang tải ảnh…")}</div>
+    </div> : <Message error={post.error} loading={post.loading} retry={post.refresh} />}
+    {(post.data || openingThread) && <div className="tm-post-detail" style={post.data ? undefined : { display: "none" }} data-photo={photo}>
+      {photo && post.data && <PostMediaViewer showPhoto={()=>setMode('photo')} discuss={()=>setMode('thread')} viewing={viewing} reading={reading} initial={reading.currentPhoto() ?? (requested ? post.data.mediaIds[ordinal-1] : undefined)} post={post.data}
+        missing={missing} onDenied={checkAccess} retry={() => setMissing(undefined)} key={post.data.id} />}
+      <DiscussionVisit pinSearchRef={pinSearchRef} key={visit.revision} meeting={meeting} setMeeting={setMeeting} opening={opening} onDenied={setThreadDenial} post={post.data} postId={postId} reading={reading} visible={!viewing || !photo} />
+    </div>}
+  </Modal>;
+}
+
+type MeetingDraft = { replyId: string; name: string; placeId?: string; draft: StopDraft };
+type PinSearch = { query: string; name?: string; id?: string };
+type DiscussionContext = {
+  pinSearchRef: { current: PinSearch | null };
+  meeting?: MeetingDraft; setMeeting: (value?: MeetingDraft) => void;
+  postId: string; reading: ReturnType<typeof usePostReading>; visible: boolean;
+};
+
+type DiscussionProps = DiscussionContext & {
+  opening?: string; post?: Post; onDenied: (failure: TripMateError) => void;
+};
+
+// Only retain a discussion that was opened in this authorized visit.
+// History and tab restoration resume the visible mode, not hidden reads.
+function DiscussionVisit(props: DiscussionProps) {
+  const [opened, setOpened] = useState(props.visible);
+  if (!opened && props.visible) setOpened(true);
+  return opened ? <DiscussionRead {...props} /> : null;
+}
+
+function DiscussionRead({ post, opening, onDenied, ...context }: DiscussionProps) {
+  // Freeze the bookmark for this visit. Scrolling must not trigger another read.
+  const [resume] = useState(() => {
+    const position = context.reading.currentPosition();
+    if (!position) return;
+    return { id: position.anchor ?? '', nextId: position.nextId, depth: position.depth, atEnd: position.atEnd };
+  });
+  const load = useCallback((path: string, signal: AbortSignal, depth?: number) =>
+    readOpeningReplies(path, signal, depth, opening), [opening]);
+  const replies = usePaged<Comment>(`/v1/posts/${context.postId}/comments`, true, resume?.depth, load, resume);
+  const failure = replies.error ?? replies.more.error;
+  useLayoutEffect(() => {
+    if (failure instanceof TripMateError && [401, 403, 404, 410].includes(failure.status)) onDenied(failure);
+  }, [failure, onDenied]);
+  return post ? <PostDiscussion {...context} post={post} replies={replies} /> : null;
+}
+
+function CommentPlan({name,place,draft,onSuspend}: {
+  name:string;place?:CatalogPlace;draft?:StopDraft;onSuspend:(value:StopDraft)=>void;
+}) {
+  const t = useTranslate();
+  const [open,setOpen] = useState(!!draft);
+  return <>
+    <button type="button" className="tm-icon-button" aria-haspopup="dialog"
+      aria-label={t('Thêm {place} vào lịch').replace('{place}', () => name)}
+      title={t('Thêm vào chuyến đi')} onClick={() => setOpen(true)}>
+      <CalendarPlus size={18}/><span className="tm-plan-label">{t('Thêm vào lịch')}</span>
+    </button>
+    {open && createPortal(<AddPlaceToTrip fromComment draft={draft} onSuspend={onSuspend} place={place ?? {name,destination:''}}
+      close={() => setOpen(false)}/>,document.body)}
+  </>;
+}
+
+function CommentPin({name, edit, remove, catalog}: {catalog?:boolean;name: string; edit?: () => void; remove: () => void}) {
+  const t = useTranslate();
+  return <div className="tm-chip tm-custom-address">
+    {edit && <button type="button" aria-label={t('Sửa địa điểm')+' '+name} onClick={edit}>
+      <Pencil size={14}/><small>{t(catalog?'Danh mục':'Nhập tay')}</small><span>{name}</span>
+    </button>}
+    <button type="button" aria-label={t('Bỏ địa điểm')+' '+name} onClick={remove}>
+      {!edit && <span>{name}</span>}<X size={15}/>
+    </button>
+  </div>;
+}
+
+function CommentPlaces({ pinSearchRef, catalog: incoming, requestCatalog, suggested, location, ids, names, change, edit }: {
+  pinSearchRef: DiscussionContext['pinSearchRef'];
+  requestCatalog: () => void; edit: Ref<(name: string, id?: string) => void>;
+  catalog: ReturnType<typeof useCatalog<CatalogPlace>>; suggested: string[]; location?: string; ids: string[]; names: string[];
+  change: (patch: { placeIds?: string[]; placeNames?: string[] }) => void;
+}) {
+  const t = useTranslate();
+  const [pickerOpen, setPickerOpen] = useState(false);
+  const [browse, setBrowse] = useState(false);
+  const meeting = useMeetingSearch();
+  const { search, query, setQuery, suggest, label, term } = meeting;
+  const [target, setTarget] = useState<{ name: string; id?: string }>();
+  const editing = target?.name ?? '';
+  const editingId = target?.id;
+  const { lookup, matchingVenues, nearby, catalog } = useHeldDirectory(meeting, pickerOpen, incoming);
+  // A pin opens an address field. Only fetch unrelated venues for a search
+  // or an explicit browse, including when the search came from a GPS hint.
+  useEffect(() => {
+    if (pickerOpen && (browse || term)) requestCatalog();
+  }, [pickerOpen, browse, term, requestCatalog]);
+  useImperativeHandle(edit, () => (name, id) => {
+    const input = search.current;
+    const picker = input?.closest('details');
+    if (!input || !picker) return;
+    setTarget({ name, id });
+    const saved = pinSearchRef.current;
+    setQuery(saved?.name === name && saved.id === id ? saved.query : name);
+    picker.open = true;
+    input.focus({preventScroll:true});
+  });
+  const full = !editing && ids.length + names.length >= 4;
+  const directory = catalog.data?.items ?? [];
+  const original = editingId && directory.find(place => place.id === editingId);
+  const replacing = original ? placeLabel(original, directory) : editing;
+  const matches = matchingVenues(directory);
+  const tagged = matches.filter(place => suggested.includes(place.id));
+  const other = matches.filter(place => !suggested.includes(place.id));
+  const address = location?.trim().replace(/\s+/g, ' ');
+  const addressTerm = searchText(address ?? '');
+  const key = placeKey(label);
+  const addressKey = placeKey(address ?? '');
+  // Keep an author's free-form address as text. A similar catalogue
+  // entry is not proof that the author meant that specific venue.
+  const showAddress = !editing && !full && address && address.length <= 120 &&
+    addressKey !== key && addressTerm.includes(term) &&
+    !names.some(name => placeKey(name) === addressKey) &&
+    !matches.some(place => (ids.includes(place.id) || suggested.includes(place.id)) &&
+      placeKey(place.name) === addressKey);
+  const selected = names.some(name => (editingId || name !== editing) && placeKey(name) === key);
+  const attached = matches.some(place => (selected || ids.includes(place.id)) && placeKey(place.name) === key);
+  function placeButton(place: CatalogPlace) {
+    const active = ids.includes(place.id);
+    const qualify = needsDestination(place, directory) || term === searchText(place.name) || (showAddress && addressTerm === searchText(place.name));
+    // A manual label may predate the directory response. Only an explicit
+    // choice can replace it, including when all four slots are occupied.
+    const exact = placeKey(place.name);
+    const folded = searchText(place.name);
+    // Keep an explicit upgrade for an unaccented draft such as "chua cau".
+    // Never treat two differently accented names as the same manual pin.
+    const matchingName = names.find(name => placeKey(name) === exact) ??
+      names.find(name => placeKey(name) === folded);
+    const typed = !active && (replacing || matchingName);
+    const duplicate = editing && (active || (matchingName && (editingId || matchingName !== editing)));
+    return <button type="button" key={place.id} data-meeting-venue aria-pressed={active} disabled={!!duplicate || (full && !active && !typed)}
+      className={typed ? 'tm-comment-replace' : undefined}
+      onClick={() => change({
+        placeIds: editingId ? ids.map(id => id === editingId ? place.id : id)
+          : active ? ids.filter(id => id !== place.id) : [...ids,place.id],
+        ...(!editingId && typed && { placeNames: names.filter(name => name !== typed) }),
+      })}>
+      <MapPin size={16}/>{typed ? <span>{t("Thay “{name}” bằng").replace('{name}', () => typed)}
+        <strong>{place.name}{place.destination && ' · ' + place.destination}</strong>
+      </span> : <span>{place.name}{qualify && place.destination &&
+        <span className="tm-muted"> · {place.destination}</span>}{nearby.has(place.id) && <small className="tm-near-venue">{t("Gần bạn")}</small>}</span>}
+    </button>;
+  }
+  return <ActionMenu label={t("Gắn địa điểm vào bình luận")} trigger={<><MapPin size={17} /><small>{t("Gắn điểm")}</small></>}
+    className="tm-discussion-picker" onOpen={() => {
+      setPickerOpen(true);
+      const saved = pinSearchRef.current;
+      if (!target && saved && !saved.name) setQuery(saved.query);
+    }} onClose={outside => {
+      // A reader may need to check the photo for the address. Resume only
+      // typed text when they explicitly reopen the same pin in this post.
+      if (!outside?.closest('.tm-view-toggle')) pinSearchRef.current = null;
+      setPickerOpen(false);
+      setBrowse(false);
+      setTarget(undefined);
+      setQuery('');
+    }}>
+    <MeetingSearchField meeting={meeting} change={value => {
+      pinSearchRef.current = { ...target, query: value };
+      setBrowse(false);
+      setQuery(value);
+    }}/>
+    {!meeting.excess && <>
+    {pickerOpen && !full && !query && <NearbySearch key={browse ? 'directory' : 'search'} suggest={suggest}/>}
+    {full && <small role="status">{t("Đã chọn 4 nơi.")}</small>}
+    {label && !attached && <button type="button" className="tm-comment-custom" disabled={full || selected || label === editing}
+      onClick={() => change({
+        ...(editingId && {placeIds: ids.filter(id => id !== editingId)}),
+        placeNames: editing && !editingId ? names.map(name => name === editing ? label : name) : [...names,label],
+      })}>
+      {editing ? <Check size={16}/> : <Plus size={16}/>}
+      <span>{selected ? t("Đã chọn") : editingId ? t("Thay “{name}” bằng").replace('{name}', () => replacing)
+        : editing ? t("Cập nhật địa điểm") : t("Gắn tên hoặc địa chỉ")}<strong>{label}</strong></span>
+    </button>}
+    {!full && <AreaMatches venues={directory} lookup={lookup} query={label} hasPlaces={matches.length>0} suggest={suggest}/>}
+    {(showAddress || tagged.length > 0) && <small>{t("Trong bài viết")}</small>}
+    {showAddress && <button type="button" className="tm-comment-address"
+      onClick={() => change({placeNames:[...names,address]})}>
+      <Text size={16} aria-hidden="true"/><span>{address}</span>
+    </button>}
+    {tagged.map(placeButton)}
+    {!term && <button type="button" className="tm-browse-places" aria-expanded={browse}
+      onClick={event => {
+        event.stopPropagation();
+        // WebKit may leave focus on the dialog, routing Escape past this menu.
+        event.currentTarget.focus({preventScroll:true});
+        setBrowse(!browse);
+      }}>
+      <ChevronDown size={16} aria-hidden="true"/>{browse ? t("Thu gọn danh mục") : t("Xem danh mục địa điểm")}
+    </button>}
+    {(browse || term || suggested.length > 0) && catalog.loading && <small role="status" className="tm-comment-loading">{t("Đang tải gợi ý…")}</small>}
+    {(browse || term || suggested.length > 0) && catalog.error && <>
+      {!full && <small role="status">{t("Chưa tải được gợi ý. Bạn vẫn có thể nhập địa chỉ.")}</small>}
+      <button type="button" onClick={event => {
+        event.stopPropagation();
+        search.current?.focus();
+        catalog.refresh();
+      }}><RotateCw size={16}/>{t("Tải lại gợi ý")}</button>
+    </>}
+    {(browse || term) && other.map(placeButton)}
+    </>}
+  </ActionMenu>;
+}
+
+function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies, meeting, setMeeting }: DiscussionContext & {
+  post: Post; replies: ReturnType<typeof usePaged<Comment>>;
+}) {
+  const t = useTranslate();
+  const location = useLocation();
+  const thread = useThreadPosition(reading, Boolean(replies.data), replies.depth, visible, !replies.cursor);
+  const sent = useRef<string | null>(null);
+  // Keep a just-sent reply in view through reflow until the reader takes over.
+  useLayoutEffect(() => {
+    const panel = thread.current;
+    if (!panel || !sent.current) return;
+    const reply = Array.from(panel.querySelectorAll<HTMLElement>('[data-reply-id]'))
+      .find(element => element.dataset.replyId === sent.current);
+    if (!reply) return;
+    sent.current = null;
+    function reveal() {
+      if (!panel || !reply?.isConnected || !panel.clientHeight) return;
+      const bounds = panel.getBoundingClientRect();
+      const line = reply.getBoundingClientRect();
+      if (line.top < bounds.top || line.height > bounds.height) panel.scrollBy({ top: line.top - bounds.top, behavior: "instant" });
+      else if (line.bottom > bounds.bottom) panel.scrollBy({ top: line.bottom - bounds.bottom + 1, behavior: "instant" });
+    }
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(panel);
+    observer.observe(reply);
+    if (panel.firstElementChild) observer.observe(panel.firstElementChild);
+    const intent = ['wheel', 'pointerdown', 'keydown', 'focusin'];
+    const release = () => {
+      observer.disconnect();
+      for (const type of intent) panel.removeEventListener(type, release);
+    };
+    for (const type of intent) panel.addEventListener(type, release, { passive: true });
+    return release;
+  }, [thread, replies.data]);
+  const user = useSession(state => state.verified ? state.user : null);
+  const editPlace = useRef<(name: string, id?: string) => void>(null);
+  const draft = useWorkspace(state => state.comments[postId]);
+  const { body = '', placeIds = [], placeNames = [], operationId } = draft ?? {};
+  // Reading or writing plain text needs no directory. Restore linked names
+  // immediately, including drafts reopened without touching the picker.
+  const [pickerPost, setPickerPost] = useState<string>();
+  const requestCatalog = useCallback(() => setPickerPost(postId), [postId]);
+  const places = useCatalog<CatalogPlace>(pickerPost === postId || placeIds.length > 0 ||
+    post.placeIds.length > 0 || replies.items.some(reply => reply.placeIds.length > 0));
+  // Consume a suspended sheet only after the fresh reply and, for a linked
+  // venue, the directory are available. Never substitute a same-name pin.
+  useLayoutEffect(() => {
+    if (!meeting || !replies.data) return;
+    if (meeting.placeId && !places.data && !places.error &&
+        replies.items.some(reply => reply.id === meeting.replyId && reply.placeIds.includes(meeting.placeId!))) return;
+    setMeeting();
+  }, [meeting, replies.data, replies.items, places.data, places.error, setMeeting]);
+  function plan(replyId: string, name: string, place?: CatalogPlace) {
+    const draft = meeting?.replyId === replyId && meeting.placeId === place?.id && meeting.name === name
+      ? meeting.draft : undefined;
+    const mediaId=reading.currentPhoto();
+    return <>{post.visibility==='public' && !post.groupId && <InvitePlace name={name} id={place?.id}
+      image={mediaId && post.mediaIds.includes(mediaId) ? {postId:post.id,mediaId,commentId:replyId} : undefined} source={t('Bình luận')+' · '+t(place?'Danh mục':'Nhập tay')}/>}
+      <CommentPlan name={name} place={place} draft={draft}
+      onSuspend={draft => setMeeting({replyId,name,placeId:place?.id,draft})}/></>;
+  }
+  const showPins = placeIds.length + placeNames.length > 0;
+  const { strip, labels } = useHeldPinLabels(places.data?.items, !!user && showPins);
+  const attached = placeIds.map(id => labels.find(place => place.id === id));
+  const unresolved = placeIds.some(id => !places.data?.items.some(place => place.id === id));
+  const canSend = !unresolved && !!(body.trim() || placeIds.length || placeNames.length);
+  function editComment(patch: { body?: string; placeIds?: string[]; placeNames?: string[] }) {
+    if (patch.placeNames || patch.placeIds) pinSearchRef.current = null;
+    useWorkspace.setState(state => ({ comments: { ...state.comments,
+      [postId]: { body, placeIds, placeNames, ...patch, operationId: operationKey() } } }));
+  }
+  const send = useMutation(() => writePost<{ id: string }>(postId, `/v1/posts/${postId}/comments`, {
+    method: 'POST', generation: useSession.getState().generation,
+    body: { body, placeIds, operationId, ...(placeNames.length && {placeNames}) },
   }));
+  // Reconcile a lost acknowledgement only against freshly authorized
+  // replies. The suffix of orderedId is writeKey(uid, operationId).
+  const [receipt, setReceipt] = useState<{ operationId: string; suffix: string }>();
+  useEffect(() => {
+    if (!user || !draft?.submitted || send.pending) return;
+    let active = true;
+    void signalKey(user.uid, draft.operationId).then(key => {
+      if (active) setReceipt({ operationId: draft.operationId, suffix: '-' + key });
+    }, () => { /* Keep the same operation ID for an explicit retry. */ });
+    return () => { active = false; };
+  }, [user, draft, send.pending]);
+  useLayoutEffect(() => {
+    if (!draft?.submitted || receipt?.operationId !== draft.operationId ||
+        !replies.items.some(reply => reply.id.endsWith(receipt.suffix))) return;
+    useWorkspace.setState(state => {
+      if (state.comments[postId] !== draft) return state;
+      const comments = { ...state.comments };
+      delete comments[postId];
+      return { comments };
+    });
+  }, [receipt, draft, replies.items, postId]);
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (await send.run(undefined)) { setBody(''); setPlaces([]); setOperationId(operationKey()); replies.refresh(); }
+    if (!draft || !canSend || send.pending) return;
+    pinSearchRef.current = null;
+    if (!draft.submitted) useWorkspace.setState(state => ({ comments: {
+      ...state.comments, [postId]: { ...draft, submitted: true },
+    } }));
+    const published = await send.run(undefined);
+    if (published) {
+      sent.current = published.id;
+      useWorkspace.setState(state => {
+        if (state.comments[postId]?.operationId !== operationId) return state;
+        const comments = { ...state.comments };
+        delete comments[postId];
+        return { comments };
+      });
+      replies.refresh();
+    }
   }
-  return <Modal title="Chi tiết bài viết" wide sheet className="tm-dialog-post-detail" close={() => navigate(location.state?.from ?? '/community', { replace: true })}>
-    <Message error={post.error} loading={post.loading} retry={post.refresh} />
-    {post.data && <div className="tm-post-detail" data-photo={photo}>
-      {photo && <PostMediaViewer post={post.data} key={post.data.id}>
-        {(post.data.placeIds.length > 0 || post.data.trip) && <div className="tm-detail-media-meta">
-          {post.data.placeIds.map(id => {
-            const place = places.data?.items.find(entry => entry.id === id);
-            return place && <Link key={id} className="tm-photo-place" to={'/places/' + id} state={{ fromPostId: postId }}>
-              <MapPin size={21} aria-hidden="true" />{place.name}<span>· Xem địa điểm</span><ChevronRight size={18} aria-hidden="true" />
-            </Link>;
-          })}
-          {post.data.trip && user && <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>Dùng làm chuyến đi</button>}
-        </div>}
-      </PostMediaViewer>}
-      <section className="tm-detail-discussion">
-        <PostCard item={post.data} places={places.data?.items ?? []} detail hideMedia={photo} />
-        <div className="tm-detail-thread-list" aria-label="Danh sách bình luận" data-scroll-region>
-        <h3 className="sr-only">Thảo luận</h3>
-        <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
-        {replies.data && !replies.items.length && <Empty>Chưa có bình luận.</Empty>}
-        {replies.items.map(reply => <article className="tm-reply" key={reply.id}>
-          <Avatar handle={reply.author.handle} name={reply.author.displayName} />
-          <div className="tm-reply-copy">
-            <header><Link to={`/u/${reply.author.handle}`}><strong>@{reply.author.handle}</strong></Link>
-              <time dateTime={new Date(reply.createdAt).toISOString()}>· {elapsed(reply.createdAt)}</time>
-              {reply.author.handle === post.data?.author.handle && <span className="tm-author-tag">Tác giả</span>}</header>
-            <p>{reply.body}</p><PlaceTags ids={reply.placeIds} places={places.data?.items ?? []} postId={postId} />
-          </div>
-        </article>)}
-        <More cursor={replies.cursor} pending={replies.more.pending} onMore={() => void replies.more.run(undefined)} />
+  return <section className="tm-detail-discussion">
+    <div ref={thread} className="tm-discussion-scroll" role="region" aria-label={t("Nội dung và bình luận")} tabIndex={0} data-scroll-region>
+    <PostCard item={post} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
+    <div className="tm-detail-thread-list" aria-label={t("Danh sách bình luận")}>
+    <h3 className="sr-only">{t("Thảo luận")}</h3>
+    <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
+    {replies.data && !replies.items.length && (post.canDelete
+      ? <div className="tm-first-comment tm-stack">
+          <p className="tm-muted">{t('Chưa có bình luận. Khi có người phản hồi, bạn sẽ thấy trong Thông báo.')}</p>
+          <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
         </div>
-        {user ? <form aria-busy={send.pending} className="tm-form tm-discussion-compose" onSubmit={submit}>
-          <ActionMenu label="Gắn địa điểm vào bình luận" trigger={<MapPin size={19} />} className="tm-discussion-picker">
-            {places.data?.items.map(place => <button type="button" key={place.id} aria-pressed={placeIds.includes(place.id)}
-              disabled={placeIds.length >= 4 && !placeIds.includes(place.id)}
-              onClick={() => setPlaces(placeIds.includes(place.id) ? placeIds.filter(id => id !== place.id) : [...placeIds, place.id])}>
-              {place.name}
-            </button>)}
-          </ActionMenu>
-          <div className="tm-comment-field"><label><span className="sr-only">Bình luận</span><textarea required maxLength={1500} rows={1}
-            placeholder="Bình luận…" value={body} onChange={event => setBody(event.target.value)} /></label>
-          <button className="tm-button tm-primary tm-attachment-trigger" aria-label="Gửi bình luận" disabled={send.pending || !body.trim()}><Send size={20} /></button></div>
-          {placeIds.length > 0 && <div className="tm-actions tm-comment-chips">
-            {places.data?.items.filter(place => placeIds.includes(place.id)).map(place => <button className="tm-chip" type="button" key={place.id}
-              onClick={() => setPlaces(placeIds.filter(id => id !== place.id))}>{place.name}<X size={13} /></button>)}
-          </div>}
-          <Message error={send.error} />
-        </form> : <Link to="/auth" state={{ returnTo: location.pathname }}>Đăng nhập để bình luận</Link>}
-      </section>
-    </div>}
-    {copy && post.data?.trip && <GuideCopyDialog guide={post.data.trip} close={() => setCopy(false)} />}
-  </Modal>;
+      : <p className="tm-muted tm-first-comment">{t("Bạn muốn hỏi")} {post.author.displayName} {t("điều gì về chuyến đi?")}</p>)}
+    {replies.items.map(reply => <article className="tm-reply" key={reply.id} data-reply-id={reply.id}>
+      <Avatar handle={reply.author.handle} name={reply.author.displayName} />
+      <div className="tm-reply-copy">
+        <header><Link to={`/u/${reply.author.handle}`}><strong>@{reply.author.handle}</strong></Link>
+          <time dateTime={new Date(reply.createdAt).toISOString()}>· {elapsed(reply.createdAt)}</time>
+          {reply.author.handle === post.author.handle && <span className="tm-author-tag">{t("Tác giả")}</span>}</header>
+        {reply.body && <p><TaggedText text={reply.body}/></p>}
+        <PlaceTags ids={reply.placeIds} places={places.data?.items ?? []} postId={postId}
+          action={user ? (place,label) => plan(reply.id,label,place) : undefined}/>
+        {reply.placeNames?.map(name => <div className="tm-reply-meeting" key={name}>
+          <MeetingPointLink name={name}/>
+          {user && plan(reply.id,name)}
+        </div>)}
+      </div>
+    </article>)}
+    <More cursor={replies.cursor} pending={replies.more.pending} onMore={() => void replies.more.run(undefined)} />
+    </div>
+    </div>
+    <PostActions item={post} detail />
+    {user ? <form aria-busy={send.pending} className="tm-form tm-discussion-compose" onSubmit={submit}>
+      <CommentPlaces pinSearchRef={pinSearchRef} edit={editPlace} requestCatalog={requestCatalog} catalog={places} suggested={post.placeIds} location={post.location} ids={placeIds} names={placeNames} change={editComment}/>
+      <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
+        placeholder={t("Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
+      <button className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}><Send size={20} /></button></div>
+      {showPins && <div ref={strip} className="tm-actions tm-comment-chips">
+        {placeIds.map((id,index) => {
+          const name = attached[index] ? placeLabel(attached[index], labels) : t('Địa điểm {n}').replace('{n}', String(index+1));
+          const place = attached[index];
+          return <CommentPin catalog key={id} name={name} edit={place ? () => editPlace.current?.(place.name, id) : undefined}
+            remove={() => editComment({placeIds:placeIds.filter(value => value !== id)})}/>;
+        })}
+        {unresolved && !places.loading && <button type="button" className="tm-inline-action" onClick={places.refresh}>{t('Tải lại tên địa điểm')}</button>}
+        {placeNames.map(name => <CommentPin key={name} name={name} edit={() => editPlace.current?.(name)}
+          remove={() => editComment({placeNames:placeNames.filter(value => value !== name)})}/>)}
+      </div>}
+      <Message error={send.error} />
+    </form> : <Link to="/auth" state={{ returnTo: location.pathname+(reading.currentPhoto()
+      ? '?discussion=1&photo='+(post.mediaIds.indexOf(reading.currentPhoto()!)+1) : '') }}>{t("Đăng nhập để bình luận")}</Link>}
+  </section>;
 }

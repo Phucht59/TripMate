@@ -1,4 +1,5 @@
 import { readFile, writeFile, readdir, access, mkdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
 import { build } from 'vite';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
@@ -6,6 +7,7 @@ import assert from 'node:assert/strict';
 const tier = process.argv[2];
 assert(['stg','prod'].includes(tier));
 const staging = tier === 'stg';
+const existingPolicy = process.argv.includes('--existing-policy');
 const project = staging ? 'tripmate-stg-518b6' : 'tripmate-518b6';
 const web = staging ? 'https://tripmate-stg-518b6.web.app' : 'https://heytripmate.me';
 const api = staging ? 'https://tripmate-stg-api-518b6.vercel.app' : 'https://api.heytripmate.me';
@@ -18,15 +20,49 @@ const sdk = JSON.parse(await readFile('.local/launch/'+tier+'-sdk.json','utf8'))
 assert.equal(sdk.projectId, project);
 assert.equal(sdk.authDomain, project + '.firebaseapp.com');
 assert(sdk.apiKey && sdk.appId);
-const base = resolve('.local/launch/hosting-' + tier);
+const probe = process.argv.includes('--probe');
+if (probe) assert(staging);
+const base = resolve('.local/launch/' + (probe ? 'probe-' : '') + 'hosting-' + tier);
 await mkdir(base, {recursive:true});
 const out = join(base, 'public');
 Object.assign(process.env, {
   VITE_FIREBASE_PROJECT_ID: project, VITE_API_BASE_URL: api,
   VITE_FIREBASE_AUTH_DOMAIN: sdk.authDomain, VITE_FIREBASE_APP_ID: sdk.appId, VITE_FIREBASE_API_KEY: sdk.apiKey,
   VITE_FIREBASE_AUTH_EMULATOR_URL: '',
+  VITE_MAP_SERVICES: existingPolicy ? 'local' : 'online',
+  VITE_GROUP_POINTER: existingPolicy ? 'off' : 'on',
 });
-await build({root:resolve('apps/web'),mode:'production',envFile:false,build:{outDir:out,emptyOutDir:true}});
+const bundle = await build({root:resolve('apps/web'),mode:'production',envDir:false,build:{outDir:out,emptyOutDir:true}});
+// Open the connection while the shell downloads. No credentials or data are requested.
+const entry = join(out, 'index.html');
+const html = await readFile(entry,'utf8');
+assert(html.includes('<head>'));
+// Start the optional dictionary alongside the app only for a saved English
+// preference. Authorize this exact hint, leaving the default CSP intact.
+assert(!Array.isArray(bundle));
+const dictionary = bundle.output.find(file => file.type === 'chunk' && file.facadeModuleId?.replaceAll('\\','/').endsWith('/lib/english.ts'));
+assert(dictionary && /^assets\/english-[\w-]+\.js$/.test(dictionary.fileName));
+const hint = `try{if(localStorage.getItem("tripmate.language")==="en"){const l=document.createElement("link");l.rel="modulepreload";l.crossOrigin="anonymous";l.href="/${dictionary.fileName}";document.head.append(l)}}catch{}`;
+const hintHash = createHash('sha256').update(hint).digest('base64');
+const hintPath = 'assets/language-' + createHash('sha256').update(hint).digest('hex').slice(0,16) + '.js';
+if (existingPolicy) await writeFile(join(out,hintPath),hint);
+const preload = existingPolicy ? `<script async src="/${hintPath}"></script>` : `<script>${hint}</script>`;
+const shell = html.replace('<head>',`<head>\n    ${preload}\n    <link rel="preconnect" href="${api}" crossorigin>`);
+await writeFile(entry,shell);
+// Hosting cleanUrls serves community.html at /community. Load only its static
+// module graph, without running it or fetching posts ahead of authentication.
+const chunks = new Map(bundle.output.filter(file => file.type === 'chunk').map(file => [file.fileName,file]));
+const community = [...chunks.values()].find(file => file.facadeModuleId?.replaceAll('\\','/').endsWith('/features/Community.tsx'));
+assert(community);
+const modules = new Set();
+function collect(file) {
+  if (modules.has(file) || shell.includes(`"/${file}"`)) return;
+  modules.add(file);
+  for (const dependency of chunks.get(file).imports) collect(dependency);
+}
+collect(community.fileName);
+const hints = [...modules].map(file => `<link rel="modulepreload" crossorigin href="/${file}">`).join('\n    ');
+await writeFile(join(out,'community.html'),shell.replace('</head>',`  ${hints}\n  </head>`));
 for (const path of ['privacy.html','data-deletion.html','data-deletion.js']) {
   const file = join(out,path);
   await writeFile(file,(await readFile(file,'utf8')).replaceAll('https://api.heytripmate.me',api).replaceAll('https://heytripmate.me',web));
@@ -34,6 +70,31 @@ for (const path of ['privacy.html','data-deletion.html','data-deletion.js']) {
 const config = JSON.parse(await readFile('firebase/firebase.json','utf8'));
 const hosting = JSON.parse(JSON.stringify(config.hosting).replaceAll('https://api.heytripmate.me',api)
   .replaceAll('tripmate-518b6.firebaseapp.com',sdk.authDomain));
+assert.equal(hosting.cleanUrls,true);
+// Only Vite's content-addressed output is safe to reuse across deployments.
+// Catalog, brand, routes, HTML and release metadata retain their own TTLs.
+const generated = (await readdir(join(out,'assets'),{withFileTypes:true})).filter(entry=>entry.isFile());
+assert(generated.length && generated.every(entry=>/-[\w-]{8,16}\.(js|css|woff2|ttf|wasm)$/.test(entry.name)));
+hosting.headers.push({
+  source:'/assets/*.{js,css,woff2,ttf,wasm}',
+  headers:[{key:'Cache-Control',value:'public, max-age=31536000, immutable'}],
+});
+// A direct post link uses the same static module graph as Community.
+// Preserve the requested URL and the existing session and data gates.
+hosting.rewrites.unshift({source:'/posts/*', destination:'/community.html'});
+const csp = hosting.headers.find(rule=>rule.source==='**').headers.find(h=>h.key==='Content-Security-Policy');
+assert(csp.value.includes("script-src 'self'"));
+if (existingPolicy) {
+  csp.value = csp.value.replace(' https://tile.openstreetmap.org','')
+    .replace(' https://valhalla1.openstreetmap.de https://photon.komoot.io','');
+  // Preserve the exact staging policy, including its old language hint hash.
+  if (staging) csp.value = csp.value.replace("script-src 'self'", "script-src 'self' 'sha256-FYGkxchcikg31XJxjG1c2qfgZRfMPwH0xD/E9wJaB3A='");
+  const live = await fetch(web, {method:'HEAD',redirect:'error',signal:AbortSignal.timeout(15000)});
+  assert(live.ok);
+  assert.equal(csp.value,live.headers.get('content-security-policy'));
+} else {
+  csp.value=csp.value.replace("script-src 'self'",`script-src 'self' 'sha256-${hintHash}'`);
+}
 hosting.site = project;
 hosting.public = 'public';
 if (staging) hosting.headers[0].headers.push({key:'X-Robots-Tag',value:'noindex, nofollow, noarchive'});

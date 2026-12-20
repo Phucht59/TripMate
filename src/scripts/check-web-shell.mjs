@@ -8,7 +8,8 @@ try {
   const page = await desktop.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   page.on('pageerror', error => errors.push(error.message));
   await page.goto(url);
-  await page.waitForURL('**/community');
+  await page.waitForURL('**/auth');
+  await page.locator('.tm-guest-entry').click();
   await page.getByRole('heading', { name: 'Cộng đồng' }).waitFor();
   await page.getByRole('button', { name: 'Thu gọn thanh bên' }).click();
   assert.equal(await page.locator('.tm-sidebar').evaluate(el => el.clientWidth), 71);
@@ -69,9 +70,10 @@ try {
     bottom: getComputedStyle(el).bottom, backdrop: getComputedStyle(el).backdropFilter,
     fits: el.getBoundingClientRect().right <= window.innerWidth,
   }));
-  assert(position.fits && parseFloat(position.bottom) >= 12);
-  assert.match(position.backdrop, /blur\(14px\)/);
-  console.log('Mobile WebKit: viewport-fit, bottom capsule and 14 px blur CSS fallback verified');
+  assert(position.fits && parseFloat(position.bottom) === 0);
+  assert.equal(position.backdrop,'none');
+  assert.deepEqual(await capsule.locator('.tm-nav-label').allTextContents(), ['Cộng đồng','Khám phá','Tạo','Chuyến đi','Hồ sơ']);
+  console.log('Mobile WebKit: viewport-fit, anchored navigation and labels verified');
 } finally {
   await mobile.close();
 }

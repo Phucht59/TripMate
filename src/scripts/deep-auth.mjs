@@ -25,7 +25,7 @@ const app = createAuthority({
 });
 const email = "qa" + randomBytes(5).toString("hex") + "@example.test";
 const password = randomBytes(18).toString("hex") + "T1!",
-  newPassword = randomBytes(18).toString("hex") + "X7!";
+  newPassword = "T" + randomBytes(4).toString("hex").slice(0, 7);
 const user = await admin.auth.createUser({
   email,
   password,
