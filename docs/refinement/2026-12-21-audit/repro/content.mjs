@@ -1,0 +1,17 @@
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const web='https://heytripmate.me', api='https://api.heytripmate.me';
+const base='.local/launch/hosting-prod/public/';
+const get=async url=>{const r=await fetch(url,{headers:{origin:web}});assert.equal(r.status,200);return r};
+const pkg=JSON.parse(await readFile(base+'release.json'));
+const remote=await (await get(web+'/release.json')).json();
+assert.equal(pkg.release,remote.release);
+const html=await (await get(web+'/')).text();
+const script=html.match(/src="(\/assets\/[^"]+\.js)"/)[1];
+const js=Buffer.from(await (await get(web+script)).arrayBuffer());
+assert(js.equals(await readFile(base+script.slice(1))));
+const cats=await (await get(api+'/v1/places')).json();
+const privacy=await (await get(web+'/privacy')).text();
+const counts={};
+for(const q of ['ha noi','ho chi minh','phu quoc','hoi an','da lat'])counts[q]=(await (await get(api+'/v1/places?query='+encodeURIComponent(q))).json()).items.length;
+console.log(JSON.stringify({release:pkg.release,entryMatches:true,places:cats.items.length,more:!!cats.nextCursor,destinations:new Set(cats.items.map(p=>p.destination)).size,hours:cats.items.filter(p=>p.hours!=null).length,tickets:cats.items.filter(p=>p.admission!=null).length,checked:cats.items.filter(p=>p.checkedAt!=null).length,queries:counts,privacy:{supabase:/supabase/i.test(privacy),photon:/photon/i.test(privacy),valhalla:/valhalla/i.test(privacy),resend:/resend/i.test(privacy)}}));

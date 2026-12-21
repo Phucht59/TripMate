@@ -1,0 +1,9 @@
+{"engine":"chromium","mode":"normal","errors":[],"children":1,"actions":4,"guest":true}
+{"engine":"chromium","mode":"theme","errors":[["SecurityError","Denied test for theme"]],"children":0,"actions":0,"guest":false}
+{"engine":"chromium","mode":"storage","errors":[["SecurityError","Denied test for localStorage"]],"children":0,"actions":0,"guest":false}
+{"engine":"webkit","mode":"normal","errors":[],"children":1,"actions":4,"guest":true}
+{"engine":"webkit","mode":"theme","errors":[["SecurityError","Denied test for theme"]],"children":0,"actions":0,"guest":false}
+{"engine":"webkit","mode":"storage","errors":[["SecurityError","Denied test for localStorage"]],"children":0,"actions":0,"guest":false}
+{"engine":"firefox","mode":"normal","errors":[],"children":1,"actions":4,"guest":true}
+{"engine":"firefox","mode":"theme","errors":[["SecurityError","Denied test for theme"]],"children":0,"actions":0,"guest":false}
+{"engine":"firefox","mode":"storage","errors":[["SecurityError","Denied test for localStorage"]],"children":0,"actions":0,"guest":false}

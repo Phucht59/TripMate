@@ -1,0 +1,6 @@
+PASS chromium light
+PASS chromium dark
+PASS webkit light
+PASS webkit dark
+PASS firefox light
+PASS firefox dark

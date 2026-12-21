@@ -1,0 +1,6 @@
+PAGES 20 6
+HUB start {"cards":20,"pages":1,"finance":7,"unique":7,"failed":0,"errors":0}
+HUB scroll {"cards":20,"pages":1,"finance":20,"unique":20,"failed":0,"errors":0}
+HUB today {"cards":0,"pages":2,"finance":1,"unique":1,"failed":0,"errors":0}
+CLASH {"page":1,"date":"2027-05-03","start":"2027-05-03","end":"2027-05-03","alert":1}
+CLASH {"page":2,"date":"2027-05-04","start":"2027-05-04","end":"2027-05-04","alert":0}

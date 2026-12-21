@@ -1,0 +1,4 @@
+{"engine":"chromium","i":0,"metrics":{"result":1290,"post":1290,"overflow":0},"times":[],"errors":[],"gate":true}
+{"engine":"chromium","i":1,"metrics":{"result":882,"post":882,"overflow":0},"times":[],"errors":[],"gate":true}
+{"engine":"chromium","i":2,"metrics":{"result":900,"post":900,"overflow":0},"times":[],"errors":[],"gate":true}
+{"engine":"webkit","i":0,"metrics":{"result":1086,"post":1086,"overflow":0},"times":[],"errors":[],"gate":true}

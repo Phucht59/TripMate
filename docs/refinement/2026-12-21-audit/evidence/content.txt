@@ -1,0 +1,1 @@
+{"release":"f010a36bffc0400368f1a1e9771532ff6f81de59","entryMatches":true,"places":6,"more":false,"destinations":5,"hours":0,"tickets":0,"checked":0,"queries":{"ha noi":0,"ho chi minh":0,"phu quoc":0,"hoi an":1,"da lat":1},"privacy":{"supabase":false,"photon":true,"valhalla":true,"resend":true}}

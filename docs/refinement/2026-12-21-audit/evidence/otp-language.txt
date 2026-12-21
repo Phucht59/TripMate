@@ -1,0 +1,6 @@
+chromium vi 6
+chromium en 6
+webkit vi 6
+webkit en 6
+firefox vi 6
+firefox en 6

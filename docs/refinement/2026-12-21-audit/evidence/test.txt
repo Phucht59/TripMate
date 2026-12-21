@@ -1,0 +1,15 @@
+> tripmate@2.0.0-beta.2 test
+> npm run test --workspaces --if-present
+> test
+> vitest run
+ Test Files  24 passed (24)
+      Tests  93 passed (93)
+> @tripmate/api@1.0.0 test
+> node stage-vercel-workers.mjs && node --test test/*.test.mjs && vitest run
+ℹ tests 8
+ℹ pass 8
+ℹ fail 0
+ Test Files  6 passed (6)
+      Tests  40 passed (40)
+> test
+> node sync.mjs --check

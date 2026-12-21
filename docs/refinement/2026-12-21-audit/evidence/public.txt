@@ -1,0 +1,2 @@
+{"device":"Pixel 7","sample":{"post":1845,"posts":1,"grids":0,"imgs":0,"failed":0,"bytes":639390},"meta":[["guides",611,614],["community",1059,1067]],"errors":[]}
+{"device":"Desktop Edge","sample":{"post":1249,"posts":1,"grids":0,"imgs":0,"failed":0,"bytes":965010},"meta":[["places",463,464],["guides",545,546],["community",644,646]],"errors":[]}

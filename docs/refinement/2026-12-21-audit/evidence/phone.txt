@@ -1,0 +1,5 @@
+PASS trip-specific invitation, invalid origin, member, profile URL, role
+PASS keyboard focus, preview without writes, explicit stop, undo
+PASS private scope, transfer focus, journal select/remove
+PASS one-day creation, invite after creation, filter contacts
+PASS shared total despite a partial first page
