@@ -351,6 +351,25 @@ async function touchAudit() {
   for (const [name,path] of Object.entries(routes)) {
     await go(path);
     await capture(name);
+    if (name==='trips') {
+      await l('.tm-trip-preview[data-featured=true] .tm-hub-wallet .tm-amount, .tm-trip-preview[data-featured=true] .tm-hub-wallet strong').first().waitFor();
+      assert.equal(await p.evaluate(()=>performance.getEntriesByType('resource')
+        .filter(item=>new URL(item.name).pathname.endsWith('/expenses/overview')).length),0);
+    }
+    if (name==='chat') {
+      await l('.tm-inbox-conversation-heading h1').waitFor();
+      assert.equal(await p.getByRole('heading',{level:1}).count(),1);
+      assert(await l('.tm-group-posts-link').evaluate(el=>el.getBoundingClientRect().height>=44));
+    }
+    if (name==='notifications') {
+      const buttons = l('.tm-mark-read');
+      const labels = await buttons.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('aria-label')));
+      assert(labels.length>1 && labels.every(label=>label?.length>18) && new Set(labels).size===labels.length);
+      await buttons.first().focus();
+      await p.keyboard.press('Enter');
+      await p.waitForFunction(()=>document.activeElement?.closest('.tm-notice-row') && !document.activeElement.closest('.tm-mark-read'));
+      console.log('PASS named controls, focus after marking read, mobile room heading and batched totals');
+    }
     if (name==='members') {
       await b('Mời bạn đồng hành').tap();
       await l('.tm-invite-form input').fill('demo-ux4');

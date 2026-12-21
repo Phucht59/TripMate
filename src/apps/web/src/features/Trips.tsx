@@ -1,8 +1,10 @@
+import { maxTripDays } from '@tripmate/api-contract';
+import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
 import { ProposalPhoto } from './ProposalPhoto';
 import { SlotChange } from './SlotChange';
 import type { StopSource } from './AddPlaceToTrip';
-import { useDisconnected, usePageVisibility, usePageHidden } from '@/lib/pageVisibility';
+import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { useTripGrantSignal } from '@/lib/chatSignal';
 import { useSession } from '@/lib/session';
 import { RouteMerge } from './RouteMerge';
@@ -40,32 +42,17 @@ export function tripPhoto(places: CatalogPlace[], destination: string) {
 
 function TripHubCard({ entry, photo }: { entry: Extract<TripEntry, { available: true }>; photo?: string }) {
   const t = useTranslate();
-  const path = '/v1/trips/' + entry.id;
-  const card = useRef<HTMLElement>(null);
-  const [nearby, setNearby] = useState(false);
   const stage = phase(entry.trip);
   const planning = stage === 'undated' && entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role);
-  useEffect(() => {
-    if (!card.current || entry.role === 'VIEWER') return;
-    const observer = new IntersectionObserver(entries => {
-      if (entries.some(item => item.isIntersecting)) {
-        setNearby(true);
-        observer.disconnect();
-      }
-    }, { rootMargin: '200px' });
-    observer.observe(card.current);
-    return () => observer.disconnect();
-  }, [entry.role]);
-  const finances = useResource<z.infer<typeof expensesOverview>>(nearby && entry.role !== 'VIEWER' ? path + '/expenses/overview' : null);
-  const budget = finances.data?.budget;
-  const actual = Object.entries(finances.data?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true));
+  const budget = entry.finances?.budget;
+  const actual = Object.entries(entry.finances?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true));
   const active = stage==='active';
   const day = active && entry.trip.startDate
     ? (Date.parse(localDate(entry.trip.timezone))-Date.parse(entry.trip.startDate))/86_400_000+1 : 0;
   const invite = entry.role==='OWNER' && entry.trip.state==='OPEN';
   const memories = stage === 'past' && entry.role !== 'VIEWER';
   const next = planning ? 'planner?dates=1' : memories ? 'memories' : 'planner';
-  return <article ref={card} className="tm-trip-hub-card tm-trip-preview" data-phase={stage} data-featured={active}>
+  return <article className="tm-trip-hub-card tm-trip-preview" data-phase={stage} data-featured={active}>
     <Link className="tm-primary" to={`/trips/${entry.id}/${next}`}>
       {photo ? <img src={photo} alt="" loading="lazy" /> : <CalendarDays className="tm-trip-calendar" size={28} aria-hidden="true"/>}
       <div>
@@ -96,7 +83,7 @@ function TripHubCard({ entry, photo }: { entry: Extract<TripEntry, { available: 
 export function TripsPage() {
   const t = useTranslate();
   const [view] = useState(() => useWorkspace.getState().tripList);
-  const trips = usePaged<TripEntry>('/v1/trips', false, view.depth);
+  const trips = usePaged<TripEntry>('/v1/trips?totals=shared', false, view.depth);
   const depth = useRef(view.depth);
   const pendingTop = useRef(view.top);
   useLayoutEffect(() => {
@@ -298,13 +285,9 @@ function TripForm({ source }: { source?: RouteSource }) {
   const length = start && end && end >= start ? (Date.parse(end) - Date.parse(start))/86400000 + 1 : 0;
   const saved = useResource(mode === 'saved' ? '/v1/saved?kind=place' : null, fetchCatalog<{ id: string; available: boolean }>);
   const places = useResource(mode !== 'blank' ? '/v1/places' : null, fetchCatalog<CatalogPlace>);
-  const hidden = usePageHidden();
-  // A hint from the first page is useful, but creating a trip never waits on a full history scan.
-  const checkDates = mode === 'blank' && !hidden && !undated && length > 0;
-  const existing = usePaged<TripEntry>((mode !== 'blank' && !fromToday) || checkDates ? '/v1/trips' : null);
-  const clash = checkDates && existing.items.find(entry => entry.available && entry.role !== 'VIEWER' &&
-    entry.trip.state === 'OPEN' && entry.trip.startDate && entry.trip.startDate <= end &&
-    (entry.trip.endDate || entry.trip.startDate) >= start);
+  const tooLong = !target && !undated && length > maxTripDays;
+  const dates = useTripDates(!target && !undated && !tooLong ? start : '', end, mode !== 'blank' && !fromToday);
+  const { existing } = dates;
   const update = useWorkspace(state => state.update);
   const available = places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [];
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
@@ -332,7 +315,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     if (drafts.size > 24) drafts.delete(drafts.keys().next().value!);
   }, [drafts, key]);
   const autoDays = Math.max(1, new Set(chosen.map(place => place.destination)).size, Math.ceil(chosen.length / 3));
-  const span = undated ? duration ?? autoDays : Math.min(length, 365);
+  const span = undated ? duration ?? autoDays : Math.min(length, maxTripDays);
   const route = savedRoute(chosen, span).map(({ place, day }) => ({
     place, day: moves[place.id] ?? day,
   })).sort((a, b) => a.day - b.day);
@@ -373,7 +356,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   });
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (target) return;
+    if (target || tooLong) return;
     const form = event.currentTarget;
     const result = await write.run({form: new FormData(form), createdAt: Date.now()});
     if (result && form.isConnected) {
@@ -421,12 +404,8 @@ function TripForm({ source }: { source?: RouteSource }) {
           </p>}
           <DepartureDates timezone={timezone} start={start} end={end} flexible={undated} setFlexible={setUndated}
             change={range=>{setStart(range.start);setEnd(range.end);}} />
-          {clash && clash.available && <div className="tm-date-clash" role="status">
-            <CalendarDays size={18}/>
-            <div><small>{t("Bạn có chuyến trùng ngày")}</small>
-              <Link to={'/trips/' + clash.id + '/planner'}>{clash.trip.title} <ArrowRight size={15}/></Link>
-            </div>
-          </div>}
+          {tooLong && <small role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</small>}
+          <DateClash result={dates} />
   </>;
   return <section className="tm-screen" data-from-post={!!source}>
     <header className="tm-page-header tm-writing-header">{origin
@@ -530,7 +509,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         {target ? <RouteMerge key={target} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
-            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || invalidDay || (mode !== 'blank' && !complete)}>
+            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooLong || invalidDay || (mode !== 'blank' && !complete)}>
               {write.pending ? t("Đang tạo chuyến…") : inviteAfter && mode === 'blank' ? t("Tạo chuyến và chọn bạn") : t("Tạo chuyến đi")}<ArrowRight size={18}/>
             </button>
           </div>

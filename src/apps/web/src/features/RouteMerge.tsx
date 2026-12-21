@@ -1,3 +1,4 @@
+import { maxTripDays } from '@tripmate/api-contract';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Check, ChevronDown } from 'lucide-react';
@@ -26,8 +27,8 @@ export function RouteMerge({ target, places, postId, complete, showTitle, days, 
   const present = new Map(activities.flatMap(stop => stop.placeId ? [[stop.placeId,stop] as const] : []));
   const additions = places.filter(place => !present.has(place.id));
   const first = trip?.startDate;
-  const count = first ? Math.min(365, 1 + (Date.parse(trip?.endDate ?? first) - Date.parse(first))/86400000)
-    : Math.min(365, Math.max(1, ...activities.map(stop => stop.dayIndex ?? 0)) + 1);
+  const count = first ? Math.min(maxTripDays, 1 + (Date.parse(trip?.endDate ?? first) - Date.parse(first))/86400000)
+    : Math.min(maxTripDays, Math.max(1, ...activities.map(stop => stop.dayIndex ?? 0)) + 1);
   const date = (day:number) => first ? new Date(Date.parse(first) + (day - 1)*86400000).toISOString().slice(0,10) : null;
   const dayLabel = (day:number) => {
     if (!day) return t('Ý tưởng');

@@ -8,6 +8,16 @@ export const errorEnvelope = z.object({
 });
 export const entityId = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 export const operationId = z.string().regex(/^[A-Za-z0-9]{20}$/);
+// Inclusive of both endpoints, including leap-year trips.
+export const maxTripDays = 366;
+export function tripSpan(start?: string | null, end?: string | null) {
+  return start && end ? 1 + (Date.parse(end) - Date.parse(start)) / 86400000 : 0;
+}
+export function lastTripDate(first: string) {
+  const last = new Date(Date.parse(first) + (maxTripDays - 1) * 86400000).toISOString();
+  return last.startsWith('+') ? '9999-12-31' : last.slice(0, 10);
+}
+
 export const tripRoles = z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']);
 export type TripRole = z.infer<typeof tripRoles>;
 
@@ -20,6 +30,7 @@ export const tripSummary = z.object({
   state: z.enum(['OPEN', 'CLOSED']),
   startDate: z.iso.date().nullable(),
   endDate: z.iso.date().nullable(),
+  automaticEnd: z.literal(true).optional(),
   source: z.object({ guideId: entityId, version: z.number().int().positive(), title: z.string(), author: z.string() }).nullable().optional(),
 });
 

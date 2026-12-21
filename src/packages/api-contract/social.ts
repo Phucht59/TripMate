@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { entityId, operationId } from './schemas.ts';
+import { maxTripDays, entityId, operationId } from './schemas.ts';
 
 export const travelTastes = [
   'Ẩm thực', 'Cà phê', 'Đi tự túc', 'Thiên nhiên', 'Văn hóa', 'Nghỉ dưỡng', 'Nhiếp ảnh', 'Đi bộ',
@@ -31,7 +31,7 @@ export const reportInput = z.object({
 }).strict();
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
 export const exportGroups = [
-  'profile', 'posts', 'comments', 'reviews', 'saved', 'collections', 'guides', 'trips',
+  'profile', 'posts', 'comments', 'reviews', 'saved', 'collections', 'guides', 'trips', 'privateTrips',
   'expenses', 'memories', 'following', 'blocks', 'messages',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
@@ -142,7 +142,7 @@ const authoredDay = guideDay.extend({
   stops: publishedDay.shape.stops.unwrap().min(1).max(12).optional(),
 }).refine(day => day.stops ? JSON.stringify(day.stops.flatMap(stop => stop.placeId ? [stop.placeId] : [])) === JSON.stringify(day.placeIds) : day.placeIds.length > 0);
 export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional() }).strict();
-export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(365) });
+export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(maxTripDays) });
 export const guideDetail = publishedGuide.extend({
   publishedAt: z.number().int().positive().optional(),
   id: entityId, version: z.number().int().positive(), author, cover: z.string().nullable(),

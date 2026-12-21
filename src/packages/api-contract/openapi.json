@@ -1669,6 +1669,7 @@
                 "collections",
                 "guides",
                 "trips",
+                "privateTrips",
                 "expenses",
                 "memories",
                 "following",
@@ -2021,6 +2022,10 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "visitorSource": {
+                            "type": "string",
+                            "format": "uri"
                           }
                         },
                         "required": [
@@ -2193,6 +2198,10 @@
                         "string",
                         "null"
                       ]
+                    },
+                    "visitorSource": {
+                      "type": "string",
+                      "format": "uri"
                     }
                   },
                   "required": [
@@ -5470,7 +5479,7 @@
                             "additionalProperties": false
                           },
                           "minItems": 1,
-                          "maxItems": 365
+                          "maxItems": 366
                         },
                         "visibility": {
                           "type": "string",
@@ -5772,7 +5781,7 @@
                               "additionalProperties": false
                             },
                             "minItems": 1,
-                            "maxItems": 365
+                            "maxItems": 366
                           },
                           "visibility": {
                             "type": "string",
@@ -6281,7 +6290,7 @@
                         "additionalProperties": false
                       },
                       "minItems": 1,
-                      "maxItems": 365
+                      "maxItems": 366
                     },
                     "visibility": {
                       "type": "string",
@@ -6920,6 +6929,17 @@
             "required": false,
             "name": "cursor",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "shared"
+              ]
+            },
+            "required": false,
+            "name": "totals",
+            "in": "query"
           }
         ],
         "responses": {
@@ -7010,6 +7030,12 @@
                                     ],
                                     "format": "date"
                                   },
+                                  "automaticEnd": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
                                   "source": {
                                     "type": [
                                       "object",
@@ -7048,6 +7074,44 @@
                                   "state",
                                   "startDate",
                                   "endDate"
+                                ]
+                              },
+                              "finances": {
+                                "type": "object",
+                                "properties": {
+                                  "budget": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      },
+                                      "amount": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      }
+                                    },
+                                    "required": [
+                                      "currency",
+                                      "amount"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "sharedActual": {
+                                    "type": "object",
+                                    "additionalProperties": {
+                                      "type": "integer",
+                                      "minimum": 0
+                                    }
+                                  }
+                                },
+                                "required": [
+                                  "budget",
+                                  "sharedActual"
                                 ]
                               },
                               "role": {
@@ -7215,7 +7279,7 @@
                         "day": {
                           "type": "integer",
                           "minimum": 1,
-                          "maximum": 365
+                          "maximum": 366
                         }
                       },
                       "required": [
@@ -7308,6 +7372,12 @@
                                     "null"
                                   ],
                                   "format": "date"
+                                },
+                                "automaticEnd": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    true
+                                  ]
                                 },
                                 "source": {
                                   "type": [
@@ -7542,6 +7612,12 @@
                                     "null"
                                   ],
                                   "format": "date"
+                                },
+                                "automaticEnd": {
+                                  "type": "boolean",
+                                  "enum": [
+                                    true
+                                  ]
                                 },
                                 "source": {
                                   "type": [
@@ -8013,6 +8089,12 @@
                               ],
                               "format": "date"
                             },
+                            "automaticEnd": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
                             "source": {
                               "type": [
                                 "object",
@@ -8246,6 +8328,12 @@
                                 "null"
                               ],
                               "format": "date"
+                            },
+                            "automaticEnd": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
                             },
                             "source": {
                               "type": [
@@ -8936,7 +9024,7 @@
                               "null"
                             ],
                             "exclusiveMinimum": 0,
-                            "maximum": 365
+                            "maximum": 366
                           },
                           "sharedNote": {
                             "type": "string",
@@ -9031,7 +9119,7 @@
                             "null"
                           ],
                           "minimum": 1,
-                          "maximum": 365
+                          "maximum": 366
                         },
                         "minItems": 1,
                         "maxItems": 20
@@ -9083,7 +9171,7 @@
                             "null"
                           ],
                           "minimum": 1,
-                          "maximum": 365
+                          "maximum": 366
                         },
                         "minItems": 1,
                         "maxItems": 20
@@ -9323,7 +9411,7 @@
                       "day": {
                         "type": "integer",
                         "minimum": 1,
-                        "maximum": 365
+                        "maximum": 366
                       },
                       "time": {
                         "type": "string",
@@ -10002,6 +10090,25 @@
                           "to",
                           "currency",
                           "minorAmount"
+                        ]
+                      }
+                    },
+                    "former": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "uid": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "code": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "uid",
+                          "code"
                         ]
                       }
                     },

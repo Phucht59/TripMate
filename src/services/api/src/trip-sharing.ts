@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { bearer, entityId } from '@tripmate/api-contract';
+import { bearer, entityId, maxTripDays } from '@tripmate/api-contract';
 import { guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
 import { created, publishedGuide } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
@@ -38,7 +38,7 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
     buckets.set(n, [...(buckets.get(n) ?? []), stop]);
   }
   const span = Math.max(0, ...buckets.keys(), start && trip.endDate ? ordinal(trip.endDate) : 0);
-  if (detailed && span > 365) throw new ApiError(422, 'guide-itinerary-required');
+  if (detailed && span > maxTripDays) throw new ApiError(422, 'guide-itinerary-required');
   const itinerary = detailed ? Array.from({ length: buckets.size ? span : 0 }, (_, index) => {
     const items = (buckets.get(index + 1) ?? []).sort((a,b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
     return { label: 'Ngày ' + (index + 1), placeIds: [...new Set(items.flatMap(x => x.placeId ? [x.placeId] : []))],

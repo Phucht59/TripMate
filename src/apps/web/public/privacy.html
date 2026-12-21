@@ -19,7 +19,7 @@
   <main>
     <article id="tieng-viet" aria-labelledby="privacy-vi">
       <h1 id="privacy-vi">Chính sách quyền riêng tư</h1>
-      <p class="date">Cập nhật ngày <time datetime="2026-12-08">08/12/2026</time></p>
+      <p class="date">Cập nhật ngày <time datetime="2026-12-21">21/12/2026</time></p>
       <p>Trang này giải thích cách TripMate dùng dữ liệu để xác thực tài khoản, lưu kế hoạch du lịch và hỗ trợ các tính năng cộng đồng.</p>
       <h3>Dữ liệu tài khoản và đăng nhập</h3>
       <p>TripMate dùng Firebase Authentication để quản lý địa chỉ email, phương thức đăng nhập và phiên tài khoản. Nếu bạn chọn đăng nhập qua Facebook hoặc Google, Firebase nhận mã định danh tài khoản và thông tin hồ sơ mà nhà cung cấp chia sẻ, như tên và email. TripMate xác minh quyền truy cập hộp thư bằng OTP khi cần. TripMate không nhận mật khẩu Facebook hoặc Google.</p>
@@ -27,6 +27,7 @@
       <p>Tên hiển thị, tên người dùng, hồ sơ, chuyến đi, mục đã lưu và nội dung bạn chọn gửi được lưu để cung cấp các tính năng tương ứng. Người khác chỉ có thể truy cập những nội dung mà quyền của họ cho phép, như hồ sơ cộng đồng hoặc nội dung đã chia sẻ. Ghi chú riêng của chuyến đi dành cho tài khoản có quyền đọc.</p>
       <h3>Dịch vụ hỗ trợ TripMate</h3>
       <p>Google Firebase xử lý đăng nhập, lưu trữ dữ liệu ứng dụng và lưu trữ website. Vercel chạy API xác minh của TripMate. Resend xử lý địa chỉ người nhận và nội dung email để chuyển mã OTP. Khi dùng đăng nhập qua Meta hoặc Google, phiên cấp quyền cũng chịu chính sách của nhà cung cấp đó.</p>
+      <p>Khi bạn tải ảnh lên, API TripMate trên Vercel dùng Supabase để lưu và phục vụ tệp ảnh. Firebase lưu thông tin liên kết ảnh với tài khoản và nội dung. Ảnh có thể xuất hiện với người xem được nội dung theo phạm vi bạn chọn. Ảnh được giữ khi nội dung còn sử dụng ảnh đó. Khi gỡ ảnh không còn được sử dụng, TripMate yêu cầu xóa tệp. Quá trình này có thể cần thử lại nếu dịch vụ lưu trữ gián đoạn.</p>
       <p>Khi bạn phóng to hoặc mở bản đồ chi tiết, trình duyệt tải các ô bản đồ từ OpenStreetMap. Dịch vụ nhận địa chỉ IP và vùng bản đồ đang xem. Khi bạn chọn tìm tọa độ, Photon nhận nội dung tìm kiếm. Các ghim đã lưu được chia sẻ với người có quyền xem lịch trình. Khi mở bản đồ, các chặng ngoài tuyến ô tô tính sẵn gửi hai tọa độ và phương tiện đến Valhalla để tính đường. Khi bạn tối ưu tuyến, Valhalla nhận nhóm tọa độ và phương tiện cần so sánh, gồm cả điểm đầu ngày tiếp theo nếu có.</p>
       <h3>Lưu giữ và quyền kiểm soát</h3>
       <p>Mã OTP xác minh email có hiệu lực 10 phút. Dữ liệu tài khoản và nội dung được lưu để vận hành tài khoản và các tính năng bạn dùng. Khi bạn yêu cầu xóa, TripMate xem xét dữ liệu liên quan và giữ lại thông tin cần thiết để bảo mật, xử lý yêu cầu hoặc thực hiện nghĩa vụ áp dụng.</p>
@@ -34,7 +35,7 @@
     </article>
     <article id="english" lang="en" aria-labelledby="privacy-en">
       <h2 id="privacy-en">Privacy policy</h2>
-      <p class="date">Updated <time datetime="2026-12-08">December 8, 2026</time></p>
+      <p class="date">Updated <time datetime="2026-12-21">December 21, 2026</time></p>
       <p>This policy explains how TripMate uses data to authenticate accounts, save travel plans, and provide community features.</p>
       <h3>Account data and sign-in</h3>
       <p>TripMate uses Firebase Authentication to manage your email address, sign-in method, and account session. If you choose Facebook or Google sign-in, Firebase receives an account identifier and the profile information the provider shares, such as your name and email address. TripMate verifies access to your inbox with a one-time code when required. TripMate does not receive your Facebook or Google password.</p>
@@ -42,6 +43,7 @@
       <p>TripMate stores your display name, handle, profile, trips, bookmarks, and content you choose to submit to provide those features. Other people can access content their permissions allow, such as community profiles or shared content. Private trip notes are limited to accounts with read access.</p>
       <h3>Service providers</h3>
       <p>Google Firebase provides authentication, application data storage, and website hosting. Vercel runs the TripMate verification API. Resend processes the recipient address and email contents to deliver verification codes. Sign-in through Meta or Google also follows the provider's own policy.</p>
+      <p>When you upload a photo, the TripMate API on Vercel uses Supabase to store and serve the image file. Firebase stores its association with your account and content. People who can view that content may see the photo according to your sharing settings. Photos are retained while in use. When an unused photo is removed, TripMate requests file deletion. This may require a retry if storage is unavailable.</p>
       <p>Zooming in or opening the detailed map loads map tiles from OpenStreetMap. The service receives your IP address and the area in view. Photon receives your search text when you request coordinates. Saved pins are visible to people who can view the trip. Opening the map sends endpoint coordinates and travel modes to Valhalla for legs outside the precomputed driving routes. Route optimization sends groups of coordinates and travel modes to Valhalla for comparison, including the next day’s first pin when available.</p>
       <h3>Retention and choices</h3>
       <p>Email verification codes expire after 10 minutes. TripMate keeps account data and content to operate your account and the features you use. When you request deletion, TripMate reviews the associated data and retains information needed for security, request handling, or applicable obligations.</p>

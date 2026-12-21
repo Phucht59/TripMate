@@ -220,14 +220,16 @@ useWorkspace.subscribe((state, previous) => {
 
 function initialTheme(): Theme {
   if (typeof window === 'undefined') return 'dark';
-  const stored = localStorage.getItem('tripmate.theme');
-  return stored === 'light' || stored === 'dark' ? stored : 'system';
+  try {
+    const stored = localStorage.getItem('tripmate.theme');
+    return stored === 'light' || stored === 'dark' ? stored : 'system';
+  } catch { return 'system'; }
 }
 
 export const usePreferences = create<{ theme: Theme; setTheme: (theme: Theme) => void }>(set => ({
   theme: initialTheme(),
   setTheme: theme => {
-    localStorage.setItem('tripmate.theme', theme);
+    try { localStorage.setItem('tripmate.theme', theme); } catch { /* Keep this session usable. */ }
     set({ theme });
   },
 }));

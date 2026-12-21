@@ -1,3 +1,4 @@
+import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { signalKey } from '@/lib/signalKey';
@@ -137,7 +138,9 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
   const previous = trip ? attempts[key]?.body : undefined;
   const fields = previous?.action === 'save-stop' ? previous.fields : undefined;
   const changedMode = restored && schedule && Boolean(trip?.startDate) !== schedule.dated;
-  const outside = trip?.startDate && day && (day < trip.startDate || !!trip.endDate && day > trip.endDate);
+  const limit = trip?.startDate && (trip.automaticEnd || !trip.endDate)
+    ? [lastTripDate(trip.startDate), trip.endDate ?? ''].sort()[1] : trip?.endDate;
+  const outside = trip?.startDate && day && (day < trip.startDate || !!limit && day > limit);
   let previousDay = '';
   if (day && (changedMode || outside)) {
     const dated = schedule?.dated ?? !!trip?.startDate;
@@ -277,7 +280,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
         {add.error && <small>{t("Chưa thể xác nhận. Bạn có thể quay lại sau.")}</small>}
       </div>}
       {trip && !proposing && !previous && <div className="tm-calendar-pair">
-        <label>{trip.startDate ? t("Ngày đi") : t("Ngày thứ mấy")}<input disabled={add.pending} type={trip.startDate ? 'date' : 'number'} min={trip.startDate ?? 1} max={trip.endDate ?? (trip.startDate ? undefined : 365)} value={changedMode ? '' : day} onChange={e => changeDay(e.target.value)} /></label>
+        <label>{trip.startDate ? t("Ngày đi") : t("Ngày thứ mấy")}<input disabled={add.pending} type={trip.startDate ? 'date' : 'number'} min={trip.startDate ?? 1} max={limit ?? (trip.startDate ? undefined : maxTripDays)} value={changedMode ? '' : day} onChange={e => changeDay(e.target.value)} /></label>
         <label>{t("Giờ bắt đầu")}<input type="time" value={time} disabled={(!day && !time) || add.pending} onChange={e => setTime(e.target.value)}/></label>
       </div>}
       {needsDay && (previousDay ? <div className="tm-stack" role="alert">

@@ -3,7 +3,7 @@
   grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; margin-inline:auto;
 }
 .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link {
-  display:grid; grid-template-rows:28px auto; justify-items:center; align-content:start;
+  display:grid; grid-template-rows:28px auto; grid-template-columns:minmax(0,1fr); justify-items:center; align-content:start;
   gap:3px; min-width:0; padding:4px 0; align-items:center; min-height:52px;
 }
 .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-link svg {height:23px;width:23px}
@@ -11,8 +11,8 @@
   width:36px; height:27px; padding:2px; border-radius:10px; stroke-width:2;
 }
 .tm-shell .tm-mobile-bottom.tm-glass nav .tm-nav-label {
-  font-size:clamp(.65rem,2.95vw,.75rem); line-height:1.2; letter-spacing:-.022em; text-align:center;
-  text-wrap:balance; overflow-wrap:normal;
+  font-size:min(.75rem,4.8vw,21px); line-height:1.22; letter-spacing:-.022em; text-align:center;
+  min-width:0; max-width:100%; white-space:normal; text-wrap:balance; overflow-wrap:anywhere;
 }
 .tm-shell .tm-mobile-bottom nav:has([aria-current],[aria-expanded=true])::before {display:none}
 .tm-main .tm-trip-tabs nav.tm-page-tabs {
@@ -264,4 +264,24 @@
   .tm-main .tm-plan-timeline .tm-plan-node .tm-plan-row:active {background:var(--journey-foam)}
   .tm-main .tm-community .tm-feed .tm-photo-story img {animation:tm-photo-arrive .18s ease-out}
   @keyframes tm-photo-arrive {from{opacity:.7}to{opacity:1}}
+}
+
+.tm-mobile-utility > a[aria-label="TripMate"] {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px; min-width:44px;
+}
+.tm-inbox .tm-room-count::after {content:" · "}
+@media (width < 420px) {
+  .tm-inbox .tm-room-count {display:block; margin-top:2px}
+  .tm-inbox .tm-room-count::after {content:none}
+}
+.tm-inbox .tm-group-posts-link {
+  color:var(--tm-accent-ink); display:inline-flex; align-items:center; min-height:44px;
+}
+@media (width < 480px) {
+  .tm-shell .tm-mobile-utility {min-height:calc(min(3.5rem,68px) + env(safe-area-inset-top,0px));gap:0; padding-inline:max(8px, env(safe-area-inset-left)) max(8px, env(safe-area-inset-right))}
+  .tm-shell .tm-mobile-utility .tm-today-shortcut {font-size:min(.875rem,6vw);padding-inline:5px}
+  .tm-shell .tm-mobile-utility nav .tm-nav-link:not(.tm-today-shortcut) {width:44px; padding-inline:0}
+  .tm-shell .tm-mobile-utility .tm-brand-mark {inline-size:min(1.25rem,32px)}
+  .tm-shell .tm-mobile-utility .tm-wordmark {font-size:min(1.125rem,5vw)}
+  .tm-shell .tm-mobile-utility .tm-brand {gap:6px}
 }

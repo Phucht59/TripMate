@@ -1,7 +1,7 @@
 import { checkPhoto, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
+import { maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
@@ -9,8 +9,8 @@ import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
-import { resolveTripAccess, tripPermissions, notifySchedule } from './trip-access.ts';
-import { initializeTrip, offsetDate, writePlan, type PlanStop, type TripSummary } from './trip-write.ts';
+import { resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
+import { initializeTrip, offsetDate, writePlan, type PlanStop } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
 const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
@@ -227,6 +227,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if (date ? !summary.startDate || date < summary.startDate || (summary.endDate && date > summary.endDate)
         : summary.startDate && dayIndex != null) throw new ApiError(422, 'activity-outside-trip');
       const previous = activities.find(item=>item.id===input.stopId);
+      if (date && date !== previous?.date && tripSpan(summary.startDate, date) >
+          Math.max(maxTripDays, tripSpan(summary.startDate, summary.endDate))) throw new ApiError(422, 'activity-outside-trip');
       const stop:PlanStop = { ...input.fields, id: input.stopId };
       if(previous?.arrival)stop.arrival=previous.arrival;
       if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
@@ -315,6 +317,10 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if ((!input.startDate && input.endDate) || (input.startDate && input.endDate && input.endDate < input.startDate)) {
         throw new ApiError(422, 'invalid-trip-dates');
       }
+      // Permit a move or shortening of legacy long trips, but never extend the limit.
+      if (tripSpan(input.startDate, input.endDate) > Math.max(maxTripDays, tripSpan(summary.startDate, summary.endDate))) {
+        throw new ApiError(422, 'trip-day-limit');
+      }
       if (summary.startDate !== input.startDate) {
         const oldDate = summary.startDate;
         activities = activities.map(stop => {
@@ -343,12 +349,13 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
 export function registerTrips({app,db,member}:ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery },
+    request: { query: pageQuery.extend({ totals: z.literal('shared').optional() }) },
     responses: responses(pageOf(tripListEntry), 'Actor trip index with stale entries redacted'),
   }), async c => {
     const uid = c.get('actor').uid;
     const store = db();
-    const page = await readPage(store.collection(`beta2Accounts/${uid}/trips`), c.req.valid('query').cursor);
+    const { totals, cursor } = c.req.valid('query');
+    const page = await readPage(store.collection(`beta2Accounts/${uid}/trips`), cursor);
     const items = await store.runTransaction(transaction => {
       const tx = pageReader(transaction);
       return Promise.all(page.rows.map(async row => {
@@ -358,8 +365,15 @@ export function registerTrips({app,db,member}:ApiScope) {
         if (!access || (access.role === 'VIEWER' && retainedTrip?.revision !== access.trip.revision)) {
           return { id: row.id, available: false as const };
         }
-        const summary: TripSummary = tripSummary.parse({ ...(retainedTrip ? retainedTrip.trip : access.trip), id: row.id });
-        return { id: row.id, available: true as const, trip: summary, role: access.role };
+        const data = retainedTrip ? retainedTrip.trip : access.trip;
+        const flexible = data.startDate && !data.endDate;
+        const plan = retainedTrip ?? (flexible ? (await tx.get(store.doc(`beta2Trips/${row.id}/plans/current`))).data() : null);
+        if (flexible && plan?.revision !== access.trip.revision) throw new ApiError(503, 'authority-unavailable');
+        const summary = scheduledSummary({ ...data, id: row.id }, plan?.activities);
+        const shared = totals && tripPermissions.contribute(access.role)
+          ? (await tx.get(store.doc(`beta2Trips/${row.id}/financial/current`))).data() : null;
+        return { id: row.id, available: true as const, trip: summary, role: access.role,
+          ...(shared && { finances: { budget: shared.budget ?? null, sharedActual: shared.actual ?? {} } }) };
       }));
     }, { readOnly: true });
     return c.json({ items, nextCursor: page.nextCursor }, 200);

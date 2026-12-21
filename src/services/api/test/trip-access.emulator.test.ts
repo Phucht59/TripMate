@@ -2268,4 +2268,100 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await run('complete', 'local-erasure-proof');
     await check('completed');
   }, 30_000);
+
+  it('keeps active shares, historical debts and private exports separate across membership changes', async () => {
+    const [lead, member, newcomer] = await Promise.all([actor('ledger-owner'), actor('ledger-member'), actor('ledger-new')]);
+    const db = getFirebaseAdmin().db;
+    const operation = () => randomUUID().replaceAll('-', '').slice(0, 20);
+    async function call(client: Client, url: string, body?: object, status = 200) {
+      const response = await app.request(url, {
+        method: body ? 'POST' : 'GET', headers: { authorization: 'Bearer ' + client.token, 'content-type': 'application/json' },
+        body: body && JSON.stringify({ operationId: operation(), ...body }),
+      });
+      expect(response.status, await response.clone().text()).toBe(status);
+      return response.json();
+    }
+    const create = { title: 'Private title', destination: 'Hà Nội', timezone: 'Asia/Ho_Chi_Minh',
+      startDate: null, endDate: null, savedPlaceIds: [] };
+    const { id } = await call(lead, '/v1/trips', create);
+    const trip = db.doc('beta2Trips/' + id);
+    const ledger = '/v1/trips/' + id + '/expenses';
+    const overview = ledger + '/overview';
+    const grant = trip.collection('grants').doc(member.uid);
+    const join = async (person: Client, role: string) => {
+      await trip.collection('grants').doc(person.uid).set({ state: 'ACTIVE', role });
+      await db.doc('beta2Accounts/' + person.uid + '/trips/' + id).set({ id });
+    };
+    await join(member, 'COMPANION');
+    const grants = trip.collection('grants');
+    const seed = db.batch();
+    for (let i = 0; i < 19; i++) seed.set(grants.doc('!old' + i), { state: 'REVOKED', role: 'EDITOR' });
+    seed.set(grants.doc('expired'), { state: 'ACTIVE', role: 'COMPANION', expiresAt: new Date(0) });
+    await seed.commit();
+    for (let history = 19; history <= 21; history++) {
+      if (history > 19) await grants.doc('!old' + history).set({ state: 'REVOKED', role: 'COMPANION' });
+      expect((await call(lead, overview)).members).toMatchObject([{ uid: lead.uid }, { uid: member.uid }]);
+    }
+    const meal = { originalAmount: 200000, currency: 'VND', category: 'Ăn uống', visibility: 'shared', note: '', splitWith: [] };
+    await call(lead, ledger, { ...meal, baseRevision: 1 });
+    const due = { from: member.uid, to: lead.uid, currency: 'VND', minorAmount: 100000 };
+    expect((await call(member, overview)).split).toEqual([due]);
+    await call(member, ledger, { ...meal, baseRevision: 2, originalAmount: 49000, visibility: 'private' });
+    const cards = '/v1/trips?totals=shared';
+    const summary = { budget: null, sharedActual: { VND: 200000 } };
+    expect((await call(member, cards)).items[0].finances).toEqual(summary);
+    expect((await call(member, '/v1/trips')).items[0]).not.toHaveProperty('finances');
+    await call(member, '/v1/trips/' + id + '/apply', { baseRevision: 3, action: 'reminder', change: { kind: 'add', text: 'My own reminder' } });
+    await grant.update({ role: 'VIEWER' });
+    expect((await call(member, cards)).items[0]).not.toHaveProperty('finances');
+    await call(member, overview, undefined, 404);
+    expect((await call(lead, overview)).split).toEqual([due]);
+    await grant.update({ state: 'REVOKED' });
+    const after = await call(lead, overview);
+    expect(after.split).toEqual([due]);
+    expect(after.former).toEqual([{ uid: member.uid, code: expect.any(String) }]);
+    expect((await call(member, cards)).items).toEqual([{ id, available: false }]);
+    const download = '/v1/account/export?group=privateTrips';
+    const exported = await call(member, download);
+    expect(exported.items).toMatchObject([{ id, private: { reminders: [{ text: 'My own reminder' }] } }]);
+    expect(JSON.stringify(exported)).not.toContain(create.title);
+    expect((await call(lead, download)).items).toEqual([]);
+    await join(newcomer, 'COMPANION');
+    expect((await call(newcomer, download)).items).toEqual([]);
+    expect((await call(newcomer, overview)).split).toEqual([]);
+    expect((await call(lead, overview)).split).toEqual([due]);
+    await join(member, 'EDITOR');
+    expect(await call(lead, overview)).not.toHaveProperty('former');
+    await call(member, '/v1/trips/' + id + '/settlements', due);
+    await call(lead, '/v1/trips/' + id + '/settlements', due, 409);
+    expect((await call(lead, overview)).split).toEqual([]);
+  }, 60_000);
+
+  it('supports inclusive day 366, flexible ends, and consistent summaries after rescheduling', async () => {
+    const person = await actor('calendar');
+    const post = async (url: string, body: object, status = 200) => {
+      const response = await app.request(url, {
+        method: 'POST', headers: { authorization: 'Bearer ' + person.token, 'content-type': 'application/json' },
+        body: JSON.stringify({ operationId: randomUUID().replaceAll('-', '').slice(0, 20), ...body }),
+      });
+      expect(response.status, await response.clone().text()).toBe(status);
+      return response.json();
+    };
+    const get = async (path: string) => (await app.request(path, {headers:{authorization:'Bearer '+person.token}})).json();
+    const payload = { title: 'Calendar', destination: 'Huế', timezone: 'Asia/Ho_Chi_Minh',
+      startDate: '2028-01-01', endDate: '2028-12-31', savedPlaceIds: [] };
+    await post('/v1/trips', { ...payload, endDate: '2029-01-01' }, 422);
+    const { id } = await post('/v1/trips', payload);
+    const path = '/v1/trips/' + id;
+    await post(path + '/apply', { action: 'save-stop', baseRevision: 1, stopId: 'final', privateNote: '',
+      fields: { title: 'Dinner', date: payload.endDate, dayIndex: null, time: '19:00', placeId: null, sharedNote: '' } });
+    await post(path + '/apply', { action: 'dates', baseRevision: 2, startDate: '2028-01-02', endDate: null });
+    const plan = await get(path);
+    expect(plan.trip).toMatchObject({ startDate: '2028-01-02', endDate: '2029-01-01', automaticEnd: true });
+    expect(plan.activities[0].date).toBe(plan.trip.endDate);
+    expect((await get('/v1/trips')).items[0].trip).toEqual(plan.trip);
+    await post(path + '/apply', { action: 'dates', baseRevision: 3, startDate: '2028-01-02', endDate: '2029-01-02' }, 422);
+    await post(path + '/apply', { action: 'dates', baseRevision: 3, startDate: null, endDate: null });
+    expect((await get(path)).activities[0]).toMatchObject({ date: null, dayIndex: 366 });
+  }, 30_000);
 });

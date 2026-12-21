@@ -1,3 +1,4 @@
+import { maxTripDays } from '@tripmate/api-contract';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import type { TripResult } from './journey';
@@ -13,7 +14,7 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
   const t = useTranslate();
   const lang = useLanguage(state=>state.language);
   const { startDate:start,endDate:end } = data.trip;
-  const span = start && end ? Math.min(365,1+(Date.parse(end)-Date.parse(start))/86400000) : 365;
+  const span = start && end && !data.trip.automaticEnd ? Math.min(maxTripDays,1+(Date.parse(end)-Date.parse(start))/86400000) : maxTripDays;
   const date = (n:number) => start ? new Date(Date.parse(start)+(n-1)*86400000).toISOString().slice(0,10) : '';
   const format = new Intl.DateTimeFormat(lang==='vi'?'vi-VN':'en-US',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'});
   const [dates,showDates]=useState(false);

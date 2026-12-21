@@ -35,7 +35,7 @@ function useVisitLabels() {
 }
 type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
-  hours: string | null; admission: string | null; checkedAt: string | null; coordinates: [number, number] | null; coordinatesSource?: string;
+  hours: string | null; admission: string | null; checkedAt: string | null; visitorSource?: string; coordinates: [number, number] | null; coordinatesSource?: string;
 };
 import { searchText } from '@tripmate/api-contract/search';
 function revealFilter(row: HTMLElement, item: Element | null) {
@@ -595,6 +595,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               </>}
             {!hasMap && <div><dt><MapPin size={17} />{t("Vị trí bản đồ")}</dt><dd>{t("Chưa có tọa độ")}</dd></div>}
           </dl>
+          {place.data.visitorSource && <a className="tm-inline-action" target="_blank" rel="noopener noreferrer" href={place.data.visitorSource}>
+            {place.data.checkedAt ? t('Vé người lớn · Nguồn và ưu đãi') + ' · ' + place.data.checkedAt.split('-').reverse().join('/') : t('Thông tin du lịch chính thức')}
+          </a>}
           {(!place.data.hours?.trim() || !place.data.admission?.trim()) &&
             <a className="tm-inline-action" target="_blank" rel="noopener noreferrer"
               href={'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(place.data.name+' '+place.data.destination)}>
@@ -796,7 +799,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
     </div>
     {user && copyVersion !== undefined && !unavailable && <GuideCopyDialog
       context={linkedDay!==undefined && taggedId && catalog.has(taggedId)?t('Ngày')+' '+(linkedDay+1)+' · '+catalog.get(taggedId)?.name:undefined}
-      guide={{ id: guideId, version: copyVersion, title: guide.data?.version === copyVersion ? guide.data.title : undefined }}
+      guide={{ id: guideId, version: copyVersion, days: guide.data?.itinerary.length, title: guide.data?.version === copyVersion ? guide.data.title : undefined }}
       close={() => setCopyVersion(undefined)} />}
     {withdraw && guide.data && guide.data.author.handle === account.data?.profile?.handle && <ConfirmRemoval title={t("Thu hồi cẩm nang")} pending={deletion.pending} error={deletion.error}
       label={t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setWithdraw(false)} confirm={async () => {

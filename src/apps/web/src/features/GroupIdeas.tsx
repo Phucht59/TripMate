@@ -1,3 +1,4 @@
+import { maxTripDays } from '@tripmate/api-contract';
 import { ChevronDown } from 'lucide-react';
 import { PhotoOriginPreview, ProposalPhoto, type PhotoOrigin } from './ProposalPhoto';
 import { SlotChange } from './SlotChange';
@@ -245,7 +246,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
     }
     rows.refresh();
   };
-  const max = summary?.startDate && summary.endDate ? Math.min(365, 1+(Date.parse(summary.endDate)-Date.parse(summary.startDate))/86400000) : 365;
+  const max = summary?.startDate && summary.endDate ? Math.min(maxTripDays, 1+(Date.parse(summary.endDate)-Date.parse(summary.startDate))/86400000) : maxTripDays;
   function schedule(id: string,title:string) {
     const slot = draft?.slots[id];
     const day = slot?.day ?? '1';

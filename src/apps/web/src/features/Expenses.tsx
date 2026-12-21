@@ -636,7 +636,9 @@ function Ledger({visit}: {visit:string}) {
   }));
   if (data.role === 'VIEWER') return <Empty>{t("Chi phí không khả dụng trong chế độ Chỉ xem.")}</Empty>;
   const memberNames = new Map(overview.data?.members.map(member => [member.uid, member.name]));
-  const group = (overview.data?.members.length ?? 0) > 1;
+  const former = overview.data?.former ?? [];
+  for (const person of former) memberNames.set(person.uid, t('Thành viên cũ') + ' · ' + person.code);
+  const group = (overview.data?.members.length ?? 0) > 1 || former.length > 0;
   const open = data.trip.state === 'OPEN';
   const budget = overview.data?.budget;
   const transfers = overview.data?.split ?? [];
@@ -759,6 +761,7 @@ function Ledger({visit}: {visit:string}) {
             {canFilter && <button type="button" className="tm-text-button" aria-pressed={onlyMine}
               onClick={() => setOnlyMine(!onlyMine)}>{t("Liên quan đến tôi")} · {personal.length}</button>}
           </div>
+          {former.length > 0 && <p className="tm-muted">{t('Khoản của thành viên cũ vẫn cần đối soát. Mã bên cạnh tên chỉ dùng trong chuyến này.')}</p>}
           {shownTransfers.map(transfer => <TransferCard transfer={transfer} uid={uid} names={memberNames}
             key={JSON.stringify([transfer.currency,transfer.from,transfer.to])}>
             {(data.role !== 'COMPANION' || transfer.from === uid || transfer.to === uid) &&

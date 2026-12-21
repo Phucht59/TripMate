@@ -1,7 +1,7 @@
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { tripRoles, tripReadResult, type TripRole } from '@tripmate/api-contract';
+import { tripRoles, tripReadResult, tripSummary, type TripRole } from '@tripmate/api-contract';
 
 type TripAccess = {
   role: TripRole;
@@ -55,6 +55,20 @@ export async function resolveTripAccess(db: Firestore, tx: PageReader, uid: stri
   return { role: parsed.data, ownerUid: row.ownerUid, trip: row };
 }
 
+// A missing end date leaves a flexible trip open through its last scheduled stop.
+// Derive this at read time too, so pre-existing trips require no data migration.
+export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activities: { date?: string | null }[] = []) {
+  const summary = tripSummary.parse(trip);
+  if (summary.startDate && !summary.endDate) {
+    const last = activities.reduce((day, stop) => stop.date && stop.date > day ? stop.date : day, summary.startDate);
+    if (last > summary.startDate) {
+      summary.endDate = last;
+      summary.automaticEnd = true;
+    }
+  }
+  return summary;
+}
+
 export async function readTrip(db: Firestore, uid: string, id: string) {
   return db.runTransaction(async tx => {
     const access = await resolveTripAccess(db, tx, uid, id);
@@ -63,7 +77,7 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
     const plan = (await tx.get(db.doc(`beta2Trips/${id}/${path}/current`))).data();
     if (!plan || plan.revision !== access.trip.revision) return null;
     const trip = access.role === 'VIEWER' ? plan.trip : access.trip;
-    const result = tripReadResult.safeParse({ role: access.role, trip: { ...trip, id }, activities: plan.activities });
+    const result = tripReadResult.safeParse({ role: access.role, trip: scheduledSummary({ ...trip, id }, plan.activities), activities: plan.activities });
     return result.success ? result.data : null;
   }, { readOnly: true });
 }

@@ -1,3 +1,4 @@
+import { DateClash, useTripDates } from './DateClash';
 import { CalendarDays } from 'lucide-react';
 import { useTranslate } from '@/lib/language';
 import { useMemo, useState, type FormEvent } from 'react';
@@ -7,7 +8,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Message, Modal } from './Controls';
 import { api, operationKey, TripMateError, useMutation } from '@/lib/api';
 
-export function GuideCopyDialog({ guide, close, context }: { context?:string; guide: { id: string; title?: string; version: number }; close: () => void }) {
+export function GuideCopyDialog({ guide, close, context }: { context?:string; guide: { id: string; title?: string; version: number; days?: number; itinerary?: unknown[] }; close: () => void }) {
   const generation = useSession(state => state.generation);
   return <CopyForm key={JSON.stringify([generation, guide.id, guide.version])} guide={guide} close={close} context={context} />;
 }
@@ -17,6 +18,9 @@ function CopyForm({guide,close,context}: Parameters<typeof GuideCopyDialog>[0]) 
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [date, setDate] = useState(() => pendingCopies.find(guide)?.startDate ?? '');
+  const days = guide.itinerary?.length || guide.days || 1;
+  const end = date && new Date(Date.parse(date) + (days - 1) * 86400000).toISOString().slice(0, 10);
+  const dates = useTripDates(guide.title ? date : '', end);
   const retry = pendingCopies.find(guide, date);
   const scope = useMemo(() => ({ date }), [date]);
   const copy = useMutation(async ({ startDate, operationId }: { startDate: string | null; operationId: string }) => {
@@ -52,6 +56,7 @@ function CopyForm({guide,close,context}: Parameters<typeof GuideCopyDialog>[0]) 
         <input name="startDate" type="date" value={date} onChange={event => setDate(event.target.value)} disabled={copy.pending} />
       </span></label>
       <p className="tm-muted">{t("Để trống nếu chưa chốt ngày.")}</p>
+      <DateClash result={dates} />
       {retry && !copy.pending && <p role={copy.error ? "alert" : "status"}>{t("Chưa nhận được xác nhận. Thử lại với cùng ngày để tránh tạo chuyến trùng.")}</p>}
       {(!retry || (copy.error instanceof TripMateError && copy.error.status < 500)) && <Message error={copy.error} />}
       <button className="tm-button tm-primary" disabled={copy.pending}>{copy.pending ? t("Đang tạo…") : retry ? t("Kiểm tra & thử lại") : t("Tạo chuyến riêng")}</button>

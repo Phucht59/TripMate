@@ -14,7 +14,7 @@ import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { TripInvitations, InviteCover, permissions } from './TripInvitations';
 import { useChatSignal, useGroupSignal } from '@/lib/chatSignal';
-import { muteKey } from '@/lib/muteKey';
+import { muteKey, isMuted, setMute } from '@/lib/muteKey';
 import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
@@ -106,7 +106,7 @@ function TripMembers() {
     {confirm && <ConfirmRemoval title={t("Thu hồi quyền truy cập")} pending={change.pending} error={change.error}
       label={t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setConfirm(null)} confirm={async () => {
         if (await change.run({ uid: confirm.uid, role: null })) { setConfirm(null); members.refresh(); }
-      }}>{confirm.name} {t("sẽ mất quyền truy cập chuyến đi.")}<br/><label><input type="checkbox" checked={removeFromChat} onChange={event => setRemoveFromChat(event.target.checked)}/> {t("Gỡ khỏi nhóm chat chuyến đi do tôi tạo")}</label>{!removeFromChat && <small>{t("Thành viên vẫn có thể đọc và gửi tin nhắn trong nhóm.")}</small>}</ConfirmRemoval>}
+      }}>{confirm.name} {t("sẽ mất quyền truy cập chuyến đi.")}<br/>{t("Các khoản chưa tất toán vẫn nằm trong sổ. Hãy đối chiếu với người này khi cần.")}<br/><label><input type="checkbox" checked={removeFromChat} onChange={event => setRemoveFromChat(event.target.checked)}/> {t("Gỡ khỏi nhóm chat chuyến đi do tôi tạo")}</label>{!removeFromChat && <small>{t("Thành viên vẫn có thể đọc và gửi tin nhắn trong nhóm.")}</small>}</ConfirmRemoval>}
     {transfer && <ConfirmRemoval title={t("Chuyển quyền chủ chuyến")} pending={assignOwner.pending} error={assignOwner.error}
       label={t("Xác nhận chuyển quyền")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setTransfer(null)} confirm={async () => {
         if (await assignOwner.run(transfer.uid)) { setTransfer(null); setOperationId(operationKey()); recheck(); }
@@ -502,6 +502,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     if (routeThreadId) navigate(endpoint('/inbox', { trip: query.get('trip') ?? '' }));
   };
   const desktop = useDesktop();
+  const RoomHeading = desktop ? 'h2' : 'h1';
   const [coldDesktop] = useState(() => desktop && !routeThreadId && !hint && !newChat);
   const views = useWorkspace(state => state.chatViews);
   const [resume] = useState(() => desktop && routeThreadId && routeThreadId === hint &&
@@ -862,8 +863,8 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {!denied && current.data && <>
           <div className="tm-actions tm-page-with-actions tm-inbox-conversation-heading">
             <div>
-              <h2>{current.data.kind === 'trip' ? current.data.title : current.data.participant.displayName}</h2>
-              {current.data.kind === 'trip' && <p className="tm-muted">{current.data.members.length} {t("thành viên ·")} <Link style={{color:'var(--tm-accent-ink)'}} to={'/community?groupId=' + current.data.id}>{t("Bài viết nhóm")}</Link>{current.data.tripId && <GroupIdeas key={current.data.id} tripId={current.data.tripId}/>}</p>}
+              <RoomHeading>{current.data.kind === 'trip' ? current.data.title : current.data.participant.displayName}</RoomHeading>
+              {current.data.kind === 'trip' && <p className="tm-muted"><span className="tm-room-count">{current.data.members.length} {t("thành viên")}</span> <Link className="tm-group-posts-link" to={'/community?groupId=' + current.data.id}>{t("Bài viết nhóm")}</Link>{current.data.tripId && <GroupIdeas key={current.data.id} tripId={current.data.tripId}/>}</p>}
             </div>
             <button className="tm-icon-button tm-inbox-info-toggle" type="button" aria-label={info ? t("Ẩn thông tin") : t("Mở thông tin")}
               aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
@@ -1036,10 +1037,10 @@ function MuteConversation({ threadId }: { threadId: string }) {
   const t = useTranslate();
   const uid = useSession(state => state.user?.uid ?? '');
   const key = muteKey(uid, threadId);
-  const [muted, setMuted] = useState(() => localStorage.getItem(key) === 'true');
+  const [muted, setMuted] = useState(() => isMuted(key));
   return <label className="tm-mute-option"><span>{t("Tắt thông báo")}</span>
     <input type="checkbox" role="switch" checked={muted} onChange={event => {
-      localStorage.setItem(key, String(event.target.checked));
+      setMute(key, event.target.checked);
       setMuted(event.target.checked);
     }} />
   </label>;

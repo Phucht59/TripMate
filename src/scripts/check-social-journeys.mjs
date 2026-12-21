@@ -166,7 +166,28 @@ async function checkMapStates() {
           const dock = document.querySelector('.tm-mobile-bottom');
           return card && dock && card.getBoundingClientRect().bottom < dock.getBoundingClientRect().top;
         });
+        // A dock can fit the page while individual words spill into another tab.
+        const geometry = await p.evaluate(() => {
+          const nav = document.querySelector('.tm-mobile-bottom nav');
+          const labels = [...nav.querySelectorAll('.tm-nav-label')];
+          const header = document.querySelector('.tm-mobile-utility');
+          const brand = header.querySelector('a').getBoundingClientRect();
+          const pager = document.querySelector('.tm-pin-pager').getBoundingClientRect();
+          return {
+            controls: labels.length,
+            clear: labels.every(node => {
+              const box = node.closest('.tm-nav-link').getBoundingClientRect();
+              const text = document.createRange();
+              text.selectNodeContents(node);
+              return box.width >= 44 && box.height >= 44 && [...text.getClientRects()].every(rect =>
+                rect.left >= box.left - 1 && rect.right <= box.right + 1 && rect.bottom <= box.bottom + 1);
+            }),
+            brand: brand.width >= 44 && brand.height >= 44,
+            pager: pager.top >= header.getBoundingClientRect().bottom,
+          };
+        });
         await shot('pin-enlarged');
+        assert.deepEqual(geometry, { controls:5, clear:true, brand:true, pager:true });
       } else if (actor === 9) {
         const next = b('Điểm tiếp theo');
         const link = l('.tm-place-callout a');

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
 import { account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
+import { privateTrip } from '@tripmate/api-contract/journey';
 import { blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readCommunityPage, readPage } from './community.ts';
@@ -190,6 +191,29 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     if (group === 'profile') {
       const row = (await account.get()).data();
       return c.json({ items: row ? [{ ...profile.parse(row), email: c.get('actor').email ?? null }] : [], nextCursor: null }, 200);
+    }
+    if (group === 'privateTrips') {
+      // The account's trip index retains membership history, even after revocation.
+      // Only return the caller's own private record, never shared trip content.
+      const page = await readPage(account.collection('trips'), cursor);
+      const items = await store.runTransaction(async tx => {
+        if (!page.rows.length) return [];
+        const roots = page.rows.map(row => store.doc('beta2Trips/' + row.id));
+        const personal = await tx.getAll(...roots.map(ref => ref.collection('private').doc(uid)));
+        const mine = personal.filter(doc => doc.exists && doc.data()?.ownerUid === uid);
+        if (!mine.length) return [];
+        const trips = await tx.getAll(...mine.map(doc => doc.ref.parent.parent!), { fieldMask: ['ownerUid'] });
+        const owned = new Set(trips.filter(doc => doc.data()?.ownerUid === uid).map(doc => doc.id));
+        // The trips group already includes the owner's private record.
+        return mine.flatMap(doc => {
+          const id = doc.ref.parent.parent!.id;
+          const data = doc.data()!;
+          return owned.has(id) ? [] : [{ id, private: privateTrip.parse({
+            reminders: data.reminders ?? [], stopNotes: data.stopNotes ?? {}, visited: data.visited ?? [],
+          }) }];
+        });
+      }, { readOnly: true });
+      return c.json({ items, nextCursor: page.nextCursor }, 200);
     }
     if (group === 'trips') {
       const page = await readPage(store.collection('beta2Trips').where('ownerUid', '==', uid), cursor);

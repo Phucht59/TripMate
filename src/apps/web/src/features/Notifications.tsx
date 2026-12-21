@@ -10,7 +10,7 @@ import { useDesktop } from '@/lib/useDesktop';
 import { useSession } from '@/lib/session';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { postLink } from '@/lib/postOpen';
-import { muteKey } from '@/lib/muteKey';
+import { muteKey, isMuted } from '@/lib/muteKey';
 
 type Notice = z.infer<typeof notification>;
 
@@ -108,7 +108,7 @@ export function NotificationsPage() {
     notices.refresh();
   };
   const visible = notices.items.filter(item => {
-    if (item.type === 'message' && item.href?.startsWith('/inbox/') && localStorage.getItem(muteKey(uid, item.href.slice(7))) === 'true') return false;
+    if (item.type === 'message' && item.href?.startsWith('/inbox/') && isMuted(muteKey(uid, item.href.slice(7)))) return false;
     return true;
   });
   const rows = visible.filter(item => filter === 'all' || filter === item.type);
@@ -144,7 +144,13 @@ export function NotificationsPage() {
     setBookmark({ visit, position: positions.get(visit) });
   });
   useLayoutEffect(()=>{
-    if (!resume || restored.current===resume || !list.current) return;
+    if (!resume || restored.current === resume) return;
+    if (notices.data && !rows.length && !cursor) {
+      restored.current = resume;
+      if (resume.focus) filters.current?.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+      return;
+    }
+    if (!list.current) return;
     // In Unread, opening the notice removes it. Prefer the next visible
     // row, then its predecessor if the removed row was the last one.
     const index = [resume.id,resume.nextId,resume.previousId]
@@ -156,7 +162,7 @@ export function NotificationsPage() {
     (panel ?? window).scrollBy({top:top-resume.offset,behavior:'instant'});
     if (resume.focus) (row.querySelector<HTMLElement>('a,button') ?? row).focus({preventScroll:true});
     restored.current=resume;
-  },[resume,rows]);
+  },[resume, rows, notices.data, cursor]);
   const content = <div className="tm-notice-list tm-stack">
     <div className="tm-actions tm-page-with-actions">
       <div className="tm-segments tm-theme-options tm-notice-mode" role="group" aria-label={t("Trạng thái thông báo")}>
@@ -177,7 +183,7 @@ export function NotificationsPage() {
     {rows.length > 0 && <div ref={list} className="tm-notice-items">
       {rows.map((item,index) => {
         const key = JSON.stringify([generation,item.id,item.version]);
-        return <NotificationRow remember={row=>remember(index,row)} key={key}
+        return <NotificationRow position={index+1} remember={row=>remember(index,row)} key={key}
           item={retired.includes(key) ? {...item, href:null} : item}
           retire={() => setRetired(ids => ids.includes(key) ? ids : [...ids,key])}
           changed={changed===item.id} refresh={refresh} />;
@@ -190,7 +196,7 @@ export function NotificationsPage() {
   return <section className="tm-screen"><header className="tm-page-header"><h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
 }
 
-function NotificationRow({ item, changed, refresh, remember, retire }: { item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string) => void; remember:(row:HTMLElement)=>void }) {
+function NotificationRow({ item, changed, refresh, remember, retire, position }: { position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string) => void; remember:(row:HTMLElement)=>void }) {
   const t = useTranslate();
   const english = useLanguage(store => store.language === 'en');
   const navigate = useNavigate();
@@ -257,7 +263,7 @@ function NotificationRow({ item, changed, refresh, remember, retire }: { item: N
           {changed && !item.read && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
           <Message error={mark.error} retry={markRead} />
         </div>
-        {!item.read && <button type="button" className="tm-icon-button tm-mark-read" aria-label={t("Đánh dấu đã đọc")} title={t("Đánh dấu đã đọc")}
+        {!item.read && <button type="button" className="tm-icon-button tm-mark-read" aria-label={t("Đánh dấu đã đọc")+' · '+noticeLabel(item, english)+' · '+position} title={t("Đánh dấu đã đọc")}
           disabled={mark.pending} onClick={markRead} />}
       </article>;
 }

@@ -15,6 +15,7 @@ export const placeSchema = z.object({
   hours: z.string().nullable(),
   admission: z.string().nullable(),
   checkedAt: z.string().nullable(),
+  visitorSource: z.url().optional(),
 });
 
 export type Place = z.infer<typeof placeSchema>;
@@ -50,6 +51,24 @@ const places: Place[] = [
     photoCredit: { title: 'Hue ThienMuPagoda', url: 'https://commons.wikimedia.org/wiki/File:Hue_ThienMuPagoda.JPG', license: 'CC BY-SA 1.0', author: 'Daniel6651' },
     coordinates: [16.453599,107.544812], coordinatesSource: 'https://en.wikipedia.org/wiki/Thi%C3%AAn_M%E1%BB%A5_Pagoda',
     hours: null, admission: null, checkedAt: null },
+  { id: 'hoa-lo', name: 'Di tích Nhà tù Hỏa Lò', destination: 'Hà Nội', region: 'Miền Bắc', category: 'Văn hóa',
+    photo: '/assets/catalog/hoa-lo.webp',
+    photoCredit: { title: 'Hỏa Lò Prison', url: 'https://commons.wikimedia.org/wiki/File:H%E1%BB%8Fa_L%C3%B2_Prison.jpg',
+      license: 'CC BY-SA 4.0', author: 'Christophe95' },
+    coordinates: [21.02538, 105.84643], coordinatesSource: 'https://mapcarta.com/W340128580',
+    hours: '08:00 – 17:00', admission: '50.000 ₫', checkedAt: '2026-12-21', visitorSource: 'https://hoalo.vn/Home/Ve' },
+  { id: 'dinh-doc-lap', name: 'Dinh Độc Lập', destination: 'TP. Hồ Chí Minh', region: 'Miền Nam', category: 'Văn hóa',
+    photo: '/assets/catalog/dinh-doc-lap.webp',
+    photoCredit: { title: 'Ho Chi Minh City - Independence Palace', url: 'https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_-_Independence_Palace.jpg',
+      license: 'CC BY 4.0', author: 'P. Hughes' },
+    coordinates: [10.776944, 106.695274], coordinatesSource: 'https://www.latlong.net/place/independence-palace-ho-chi-minh-city-vietnam-1279.html',
+    hours: '07:00 – 18:00', admission: '80.000 ₫', checkedAt: '2026-12-21', visitorSource: 'https://dinhdoclap.gov.vn/gio-tham-quan/' },
+  { id: 'bai-sao', name: 'Bãi Sao', destination: 'Phú Quốc', region: 'Miền Nam', category: 'Thiên nhiên',
+    photo: '/assets/catalog/bai-sao.webp',
+    photoCredit: { title: 'Bai-sao-phu-quoc-tuonglamphotos', url: 'https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg',
+      license: 'CC BY-SA 4.0', author: 'Trantuonglam' },
+    coordinates: [10.058171, 104.037492], coordinatesSource: 'https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg',
+    hours: null, admission: null, checkedAt: null, visitorSource: 'https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/' },
 ];
 
 export const catalog = new Map(places.map(place => [place.id, place]));

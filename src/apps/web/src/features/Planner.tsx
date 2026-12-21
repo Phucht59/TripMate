@@ -1,3 +1,4 @@
+import { maxTripDays, tripSpan, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
 import { VisitFields, hoursText } from './VisitFields';
 import { visitPlan, type VisitPlan } from '@tripmate/api-contract';
@@ -287,8 +288,10 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const previousDay = data.trip.startDate
     ? !draft.date && draft.dayIndex ? dayLabel('Ngày ' + draft.dayIndex) : ''
     : draft.date ? dayLabel(draft.date) : '';
-  const outsideTrip=!!(draft.dayIndex && (!Number.isInteger(Number(draft.dayIndex)) || Number(draft.dayIndex)<1 || Number(draft.dayIndex)>365)) ||
-    !!(draft.date && ((data.trip.startDate && draft.date<data.trip.startDate) || (data.trip.endDate && draft.date>data.trip.endDate)));
+  const limit = data.trip.startDate && (data.trip.automaticEnd || !data.trip.endDate)
+    ? [lastTripDate(data.trip.startDate), data.trip.endDate ?? ''].sort()[1] : data.trip.endDate;
+  const outsideTrip=!!(draft.dayIndex && (!Number.isInteger(Number(draft.dayIndex)) || Number(draft.dayIndex)<1 || Number(draft.dayIndex)>maxTripDays)) ||
+    !!(draft.date && ((data.trip.startDate && draft.date<data.trip.startDate) || (limit && draft.date>limit)));
   const needsDay = outsideTrip || !!previousDay || (!!draft.time && !draft.date && !draft.dayIndex);
   const clash = draft.time && data.activities.find(stop => stop.id !== draft.activityId && stop.time === draft.time &&
     (draft.date ? stop.date === draft.date : !!draft.dayIndex && stop.dayIndex === Number(draft.dayIndex)));
@@ -302,9 +305,9 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       <DayRail title={draft.title} setTime={time=>change({time})} data={data} time={draft.time} exclude={draft.activityId} disabled={false}
         day={data.trip.startDate && draft.date ? 1+(Date.parse(draft.date)-Date.parse(data.trip.startDate))/86400000 : Number(draft.dayIndex)}
         choose={(n,date)=>change({date,dayIndex:date || !n?'':String(n),...(!n && {time:''})})}
-        dateField={data.trip.startDate ? <label>{t("Ngày đi")}<input type="date" value={draft.date} min={data.trip.startDate} max={data.trip.endDate ?? undefined}
+        dateField={data.trip.startDate ? <label>{t("Ngày đi")}<input type="date" value={draft.date} min={data.trip.startDate} max={limit ?? undefined}
           onChange={event => change({ date: event.target.value, dayIndex: '' })} /></label> :
-          <label>{t("Ngày thứ mấy")}<input type="number" placeholder={t("Chưa xếp lịch")} min={1} max={365} value={previousDay ? '' : draft.dayIndex} onChange={event => change({ dayIndex: event.target.value, date: '' })} /></label>}/>
+          <label>{t("Ngày thứ mấy")}<input type="number" placeholder={t("Chưa xếp lịch")} min={1} max={maxTripDays} value={previousDay ? '' : draft.dayIndex} onChange={event => change({ dayIndex: event.target.value, date: '' })} /></label>}/>
       {previousDay ? <div className="tm-stack" role="alert">
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => change({ date: '', dayIndex: '', time: '' })}>{t("Bỏ ngày và giờ")}</button>
@@ -522,7 +525,7 @@ export function PlannerPage() {
   }
   if (trip.startDate && trip.endDate) {
     const start = Date.parse(trip.startDate);
-    const span = Math.min(365, 1 + (Date.parse(trip.endDate) - start) / 86400000);
+    const span = Math.min(maxTripDays, 1 + (Date.parse(trip.endDate) - start) / 86400000);
     for (let i = 0; i < span; i++) {
       const date = new Date(start + i * 86400000).toISOString().slice(0, 10);
       if (!plan.has(date)) plan.set(date, []);
@@ -892,7 +895,7 @@ export function PlannerPage() {
         }}><Route size={17}/>{t('Tối ưu tuyến')}</button>}
         </div>}
       </div>
-      {canEdit && !trip.startDate && activities.some(x=>x.dayIndex) && Math.max(...activities.map(x=>x.dayIndex ?? 0))<365 && <button className="tm-text-button" type="button" onClick={() => edit(undefined, 'Ngày '+(Math.max(0,...activities.map(x=>x.dayIndex ?? 0))+1))}>{t("Lên lịch ngày tiếp theo")}</button>}
+      {canEdit && !trip.startDate && activities.some(x=>x.dayIndex) && Math.max(...activities.map(x=>x.dayIndex ?? 0))<maxTripDays && <button className="tm-text-button" type="button" onClick={() => edit(undefined, 'Ngày '+(Math.max(0,...activities.map(x=>x.dayIndex ?? 0))+1))}>{t("Lên lịch ngày tiếp theo")}</button>}
       {inspectorOpen && blocked && <p role="status">{t("Lưu hoặc đóng hoạt động đang sửa trước khi mở hoạt động khác.")}</p>}
       {waiting && !stale ? <div className="tm-actions tm-opening-stop">
         <span role="status">{t('Đang mở hoạt động')}{pendingStop && ' · '+pendingStop.title}</span>
@@ -955,11 +958,19 @@ export function PlannerPage() {
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
+        const end = event.currentTarget.elements.namedItem('end') as HTMLInputElement;
+        if (tripSpan(String(form.get('start')), end.value) > Math.max(maxTripDays, tripSpan(trip.startDate,trip.endDate))) {
+          end.setCustomValidity(t('Chọn tối đa 366 ngày cho một chuyến.'));
+          end.reportValidity();
+          end.setCustomValidity('');
+          return;
+        }
         await write({ action: 'dates', startDate: String(form.get('start')) || null, endDate: String(form.get('end')) || null,
           operationId, baseRevision: trip.revision });
       }}>
         <label>{t("Ngày bắt đầu")}<input name="start" type="date" defaultValue={trip.startDate ?? ''} /></label>
-        <label>{t("Ngày kết thúc")}<input name="end" type="date" defaultValue={trip.endDate ?? ''} /></label>
+        <label>{t("Ngày kết thúc")}<input name="end" type="date" defaultValue={trip.automaticEnd ? '' : trip.endDate ?? ''} /></label>
+        <small className="tm-muted">{t("Để trống ngày kết thúc để theo lịch đến hoạt động cuối cùng.")}</small>
         <Message error={send.error} />
         <button className="tm-button tm-primary" disabled={send.pending}>{t("Áp dụng")}</button>
       </form>

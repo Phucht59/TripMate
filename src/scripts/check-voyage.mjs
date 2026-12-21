@@ -28,7 +28,10 @@ async function check(engine, theme) {
         }
         json={id:'demo'};
       } else if(path==='/trips') {
-        json.items=[{available:true,id:'prior',role:'OWNER',trip:{title:'Huế',state:'OPEN',startDate:'2028-02-29',endDate:'2028-03-01'}}];
+        if (!new URL(request.url()).searchParams.has('cursor')) {
+          json.nextCursor='next';
+          json.items=[{available:true,id:'viewer',role:'VIEWER',trip:{title:'Restricted',state:'OPEN',startDate:'2028-02-29',endDate:'2028-03-01'}}];
+        } else json.items=[{available:true,id:'prior',role:'OWNER',trip:{title:'Huế',state:'OPEN',startDate:'2028-02-29',endDate:'2028-03-01'}}];
       } else if(path==='/account') json={profile:{handle:'linh',displayName:'Linh',tastes:[]}};
       else if(path==='/trips/demo') json={trip,role:'OWNER',activities:[]};
       else if(path==='/inbox') json={items:[recipient]};
@@ -53,6 +56,14 @@ async function check(engine, theme) {
     };
     await field('destination').fill('Đà Lạt');
     await fit('.tm-departure');
+    await field('startDate').fill('2028-01-01');
+    for (const end of ['2028-12-29','2028-12-30','2028-12-31']) {
+      await field('endDate').fill(end);
+      assert.equal(await page.locator('.tm-create-submit').isEnabled(), true);
+    }
+    await field('endDate').fill('2029-01-01');
+    assert.equal(await page.locator('.tm-create-submit').isDisabled(), true);
+    await field('endDate').fill('2028-01-01');
     await field('startDate').fill('2028-02-27');
     await btn('3 ngày 2 đêm').click();
     assert.equal(await field('endDate').inputValue(),'2028-02-29');

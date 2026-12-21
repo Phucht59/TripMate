@@ -1,4 +1,12 @@
 export const english: Readonly<Record<string, string>> = {
+  "Chọn tối đa 366 ngày cho một chuyến.": "Choose up to 366 days per trip.",
+  "Vé người lớn · Nguồn và ưu đãi": "Adult ticket · Source and discounts",
+  "Thông tin du lịch chính thức": "Official travel information",
+  "Chưa kiểm tra được lịch trùng. Thử lại": "Could not check overlapping dates. Try again",
+  "Để trống ngày kết thúc để theo lịch đến hoạt động cuối cùng.": "Leave the end date blank to follow the schedule through the last activity.",
+  "Thành viên cũ": "Former member",
+  "Khoản của thành viên cũ vẫn cần đối soát. Mã bên cạnh tên chỉ dùng trong chuyến này.": "Former members’ balances are still outstanding. The code beside each name only applies to this trip.",
+  "Các khoản chưa tất toán vẫn nằm trong sổ. Hãy đối chiếu với người này khi cần.": "Outstanding balances stay in the ledger. Check them with this person if needed.",
   "điểm đã ghé": "stops visited",
   "Trở lại lịch tự động": "Resume schedule",
   "Xem điểm": "Preview stop",

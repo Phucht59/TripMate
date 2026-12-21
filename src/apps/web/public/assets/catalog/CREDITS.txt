@@ -58,3 +58,15 @@ The JSON files contain origin/destination coordinates [lat, lon], road distances
 estimated driving times in seconds and a sequence of [lon, lat] integer deltas in 1e-5 degrees.
 The first point is relative to [0, 0]. Generate with scripts/build-driving-routes.mjs.
 These are estimates to nearby roads, not live navigation or verified entrances.
+
+hoa-lo.webp — Hỏa Lò Prison, Christophe95, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:H%E1%BB%8Fa_L%C3%B2_Prison.jpg
+https://creativecommons.org/licenses/by-sa/4.0/ (resized adaptation under the same license)
+
+dinh-doc-lap.webp — Ho Chi Minh City - Independence Palace, P. Hughes, CC BY 4.0
+https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_-_Independence_Palace.jpg
+https://creativecommons.org/licenses/by/4.0/
+
+bai-sao.webp — Bai-sao-phu-quoc-tuonglamphotos, Trantuonglam, CC BY-SA 4.0
+https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg
+https://creativecommons.org/licenses/by-sa/4.0/ (resized adaptation under the same license)

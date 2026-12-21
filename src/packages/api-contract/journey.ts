@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { entityId, operationId, tripStop, tripSummary } from './schemas.ts';
+import { maxTripDays, tripSpan, entityId, operationId, tripStop, tripSummary } from './schemas.ts';
 import { publishedDay, audience, guideCostRange, travelMonth } from './social.ts';
 
 export const timezone = z.string().refine(value => {
@@ -12,13 +12,13 @@ export const tripCreate = z.object({
   ...dates, firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, savedPlaceIds: z.array(entityId).max(20),
   postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
-    placeId: entityId, day: z.number().int().min(1).max(365),
+    placeId: entityId, day: z.number().int().min(1).max(maxTripDays),
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
   if (row.postPlaces && (row.savedPlaceIds.length || row.firstPlaceId || row.firstLocation ||
     new Set(row.postPlaces.placeIds).size !== row.postPlaces.placeIds.length)) return false;
   if (!row.savedSchedule) return true;
-  const days = row.startDate ? 1 + (Date.parse(row.endDate ?? row.startDate) - Date.parse(row.startDate)) / 86400000 : 365;
+  const days = row.startDate ? 1 + (Date.parse(row.endDate ?? row.startDate) - Date.parse(row.startDate)) / 86400000 : maxTripDays;
   const ids = new Set(row.savedSchedule.map(item => item.placeId));
   return ids.size === row.savedSchedule.length && row.savedSchedule.every(item =>
     item.day <= days && item.placeId !== row.firstPlaceId && (row.postPlaces?.placeIds ?? row.savedPlaceIds).includes(item.placeId));
@@ -26,25 +26,21 @@ export const tripCreate = z.object({
   path: ['firstLocation'], message: 'Choose one first stop.',
 }).refine(row => (
   (row.startDate === null && row.endDate === null) ||
-  (row.startDate !== null && (row.endDate === null || row.startDate <= row.endDate))
+  (row.startDate !== null && (row.endDate === null || (row.startDate <= row.endDate && tripSpan(row.startDate, row.endDate) <= maxTripDays)))
 ), { path: ['endDate'], message: 'End date must follow start date.' });
 export const proposalPhoto = z.object({
   postId: entityId, mediaId: entityId, commentId: entityId.optional(),
 }).strict();
 export const tripParams = z.object({ tripId: entityId });
-export const tripListEntry = z.discriminatedUnion('available', [
-  z.object({ available: z.literal(false), id: entityId }),
-  z.object({ available: z.literal(true), id: entityId, trip: tripSummary, role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) }),
-]);
 const editFields = z.object({
   visit:tripStop.shape.visit,
   coordinates: tripStop.shape.coordinates,
   title: tripStop.shape.title.trim(), placeId: tripStop.shape.placeId, location: tripStop.shape.location,
   date: tripStop.shape.date, time: tripStop.shape.time,
-  dayIndex: z.number().int().positive().max(365).nullable(),
+  dayIndex: z.number().int().positive().max(maxTripDays).nullable(),
   sharedNote: z.string().max(2000),
 });
-const routeDays = z.array(z.number().int().min(1).max(365).nullable()).min(1).max(20).optional();
+const routeDays = z.array(z.number().int().min(1).max(maxTripDays).nullable()).min(1).max(20).optional();
 export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('reminder'), operationId, baseRevision: revision,
     change: z.discriminatedUnion('kind', [
@@ -68,7 +64,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('suggest'), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
   z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId,
-    day: z.number().int().min(1).max(365).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
+    day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
 ]);
 export const privateTrip = z.object({
   reminders: z.array(z.object({ id:operationId, text:z.string().max(160), done:z.boolean() })).max(60).optional(),
@@ -111,6 +107,12 @@ const expenseFields = z.object({
   visibility: z.enum(['shared', 'private']), payerUid: entityId.optional(),
   splitWith: z.array(entityId).max(20),
 });
+export const tripListEntry = z.discriminatedUnion('available', [
+  z.object({ available: z.literal(false), id: entityId }),
+  z.object({ available: z.literal(true), id: entityId, trip: tripSummary,
+    finances: z.object({ budget: budget.nullable(), sharedActual: z.record(currencyCode, z.number().int().nonnegative()) }).optional(),
+    role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) }),
+]);
 export const expenseInput = expenseFields.extend({ operationId, baseRevision: revision, expenseId: entityId.optional(), expectedVersion: revision.optional() })
   .strict().refine(row => new Set(row.splitWith).size === row.splitWith.length);
 export const expense = expenseFields.extend({
@@ -122,6 +124,7 @@ export const expensesOverview = z.object({
   sharedActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
   privateActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
   split: z.array(settlement),
+  former: z.array(z.object({ uid: entityId, code: z.string() })).optional(),
   members: z.array(z.object({ uid: entityId, name: z.string() })),
   canManage: z.boolean(),
 });

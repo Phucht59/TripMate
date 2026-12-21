@@ -38,6 +38,7 @@ const deliberatelyEmpty = {
   'message-request-pending': 'Người nhận chưa chấp nhận tin nhắn chờ.',
   'story-expired': 'Story đã hết hạn.',
   'suggestion-pending': 'Địa điểm này đang chờ duyệt.',
+  'trip-day-limit': 'Chọn tối đa 366 ngày cho một chuyến.',
   'activity-outside-trip': 'Chọn một ngày trong lịch hiện tại của chuyến đi.',
   'block-changed': 'Danh sách đã chặn đã thay đổi. Hãy đóng và mở lại danh sách.',
   'memory-changed': 'Kỷ niệm đã thay đổi. Không thể hoàn tác lần đánh dấu này.',

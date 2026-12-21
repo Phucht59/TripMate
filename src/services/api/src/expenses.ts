@@ -6,7 +6,7 @@ import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { blockRefs, resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
@@ -67,12 +67,20 @@ function applyExpense(balances: Balances, total: Record<string, number>, value: 
 }
 
 export async function participants(store: Firestore, tx: Transaction, tripId: string, ownerUid: string) {
-  const grants = await tx.get(store.collection(`beta2Trips/${tripId}/grants`).limit(20));
-  return [ownerUid, ...grants.docs.filter(item => {
+  // Revoked grants are retained indefinitely. Never truncate the active roster by history.
+  const grants = await tx.get(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE'));
+  const now = Date.now();
+  const candidates = grants.docs.filter(item => {
     const grant = item.data();
-    return grant.state === 'ACTIVE' && (grant.role === 'EDITOR' || grant.role === 'COMPANION') &&
-      (grant.expiresAt == null || (typeof grant.expiresAt.toMillis === 'function' && grant.expiresAt.toMillis() > Date.now()));
-  }).map(item => item.id)];
+    return item.id !== ownerUid && (grant.role === 'EDITOR' || grant.role === 'COMPANION') &&
+      (grant.expiresAt == null || (typeof grant.expiresAt.toMillis === 'function' && grant.expiresAt.toMillis() > now));
+  });
+  if (candidates.length > 19) throw new ApiError(409, 'trip-member-limit');
+  if (!candidates.length) return [ownerUid];
+  const pairs = candidates.map(item => blockRefs(store, ownerUid, item.id));
+  const blocks = await tx.getAll(...pairs.flat());
+  const blocked = new Set(blocks.filter(doc => doc.exists).map(doc => doc.ref.path));
+  return [ownerUid, ...candidates.filter((_, index) => !pairs[index].some(ref => blocked.has(ref.path))).map(item => item.id)];
 }
 
 function expenseCollection(store: Firestore, tripId: string, uid: string, privateEntry: boolean) {
@@ -103,10 +111,17 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const row = ledger.data();
       const actual = actualTotals.parse(row?.actual);
       for (const [currency, value] of Object.entries(actualTotals.parse(own.data()?.actual))) adjust(actual, currency, value);
+      // Historical balances outlive grants. Never add former debtors to new splits
+      // or look up their current profiles. Only parties and managers see those rows.
+      const active = new Set(team);
+      const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
+        (active.has(from) && active.has(to)) || tripPermissions.editPlan(access.role) || uid === from || uid === to);
+      const former = [...new Set(split.flatMap(item => [item.from, item.to]))]
+        .filter(id => !active.has(id)).map(id => ({ uid: id, code: writeKey(tripId, id).slice(0, 6) }));
       return {
         budget: row?.budget ?? null,
         actual, sharedActual: actualTotals.parse(row?.actual), privateActual: actualTotals.parse(own.data()?.actual),
-        split: team.length > 1 ? suggestTransfers(row?.balances ?? {}) : [],
+        split, ...(former.length && { former }),
         members: team.map((memberUid, index) => ({ uid: memberUid, name: profiles[index].data()?.displayName ?? 'Thành viên' })),
         canManage: tripPermissions.editPlan(access.role),
       };
