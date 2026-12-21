@@ -1,0 +1,164 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "home": "/community",
+    "tabStyle": [
+      [
+        "rgba(0, 0, 0, 0)",
+        "rgb(245, 245, 246)",
+        "400"
+      ],
+      [
+        "rgba(0, 0, 0, 0)",
+        "rgb(245, 245, 246)",
+        "660"
+      ],
+      [
+        "rgba(0, 0, 0, 0)",
+        "rgb(184, 184, 191)",
+        "400"
+      ],
+      [
+        "rgba(0, 0, 0, 0)",
+        "rgb(184, 184, 191)",
+        "400"
+      ]
+    ],
+    "tabs": [
+      [
+        "Dành cho bạn",
+        458.8125,
+        558.25,
+        44,
+        "14.72px",
+        "rgb(245, 245, 246)"
+      ],
+      [
+        "Đang theo dõi",
+        558.25,
+        656.8125,
+        44,
+        "14.72px",
+        "rgb(184, 184, 191)"
+      ],
+      [
+        "Nhóm",
+        656.8125,
+        701.453125,
+        44,
+        "14.72px",
+        "rgb(184, 184, 191)"
+      ]
+    ],
+    "create": [
+      "Viết bàiChia sẻ trải nghiệm hoặc hỏi kinh nghiệm",
+      "Tạo chuyến đi mớiLên lịch trình và mời bạn đồng hành",
+      "Viết cẩm nangChia sẻ cẩm nang từ trải nghiệm của bạn"
+    ],
+    "focus": "Tạo",
+    "slow": [
+      116.4375,
+      99.875,
+      [
+        [
+          "layout-shift",
+          734,
+          0.0022777434346875534,
+          false
+        ],
+        [
+          "layout-shift",
+          788,
+          0.02167259181371267,
+          false
+        ],
+        [
+          "layout-shift",
+          2763,
+          0.11302061035031007,
+          false
+        ]
+      ]
+    ],
+    "da lat": true,
+    "Đà Lạt": true,
+    "đà lạt": true,
+    "noFood": true,
+    "restored": true,
+    "dates": "Thời gian đi\nChưa chốt ngày\nNgày bắt đầu\n26/12/2026\nNgày kết thúc\n27/12/2026\nTrong ngày\nCuối tuần tới\n3 ngày 2 đêm\n2 ngày · 1 đêm",
+    "afterCreate": "Đà Lạt\nTrưởng chuyến\n\nĐà Lạt · Sắp đi\n\nLịch trình\nChi phí\nKỷ niệm\nThành viên\nChia sẻ\nXuất bản cẩm nang\nThứ Bảy, 26/12\nNgày 1 · 26/12\n0 hoạt động\nNgày 2 · 27/12\n0 hoạt động\nÝ tưởng chưa xếp lịch (0)\nĐề xuất địa điểm\nThứ B",
+    "outside": [
+      "Chọn ngày trong chuyến đi."
+    ],
+    "beforeSave": "Hoạt động\nNgày 1 · Thứ 7, 26/12\nĐổi\nGiờ bắt đầu\nXong\nChưa chốt giờ\n08:00\n12:00\n15:00\n18:00\n20:00\n08:00 Đi bộ quanh hồ\n08:15 Dự kiến · Ăn sáng\nĐịa điểm\nChọn địa điểm\nThời gian tham quan · 60 phút\nChưa có giờ mở cửa\nGhi chú\nThêm ghi chú",
+    "planner": [
+      "Chi tiết\n08:00\nĐi bộ quanh hồ",
+      "Chi tiết\n08:15\nĂn sáng"
+    ],
+    "warnings": [],
+    "edited": [
+      "Chi tiết\n08:00\nĐi bộ quanh hồ",
+      "Chi tiết\n09:15\nĂn sáng\nChủ chuyến đổi lịch\n08:15 → 09:15"
+    ],
+    "money": {
+      "0": [
+        "0",
+        false,
+        "Please match the requested format.",
+        ""
+      ],
+      "": [
+        "",
+        false,
+        "Please fill in this field.",
+        ""
+      ],
+      "-1": [
+        "-1",
+        false,
+        "Please match the requested format.",
+        ""
+      ],
+      "12,5": [
+        "12,5",
+        false,
+        "Please match the requested format.",
+        ""
+      ],
+      "125.000": [
+        "125.000",
+        true,
+        "",
+        "125000"
+      ]
+    },
+    "invalid": [
+      [
+        -1,
+        422
+      ],
+      [
+        0,
+        422
+      ],
+      [
+        null,
+        422
+      ]
+    ],
+    "private": [
+      "Ăn uống\n\nĂn uống · Linh Nguyễn\n\n125.000 ₫"
+    ],
+    "today": "Đến nội dung chính\nTripMate\nCộng đồng\nHôm nay\nKhám phá\nChuyến đi\nĐã lưu\nTin nhắn\nThông báo\nTạo\nHồ sơ\nXem thêm\nHôm nay\nTừ Đà Lạt đến Vịnh Hạ Long · Ngày 1\n\nHoạt động tiếp theo · 18:30\n\nĐi dạo và chụp ảnh ở Đà Lạt\n\nNgày 1 · Hồ Xuân Hương\n\n1/3 điểm đã ghé\nĐã ghé\nChỉ đường\nGhi chi phí\nChụp và chia sẻ\nLịch hôm nay\nXem lịch trình\n07:30\nTản bộ quanh hồ Xuân Hương\n08:30\nGhé quán cà phê ở Đà Lạt\nXem\n18:30\nĐi dạo và chụp ảnh ở Đà Lạt\nViệc cần nhớ\nĐã chi chung · 4.220.000 ₫\nAlbum chuyến đi",
+    "future": "Đến nội dung chính\nTripMate\nCộng đồng\nHôm nay\nKhám phá\nChuyến đi\nĐã lưu\nTin nhắn\nThông báo\nTạo\nHồ sơ\nXem thêm\nHôm nay\nĐà Lạt\n\nCÒN 5 NGÀY NỮA\n\nĐà Lạt\n\n26/12 – 27/12\n\nXem lịch trình\nLịch ngày 26/12\n08:00\nĐi bộ quanh hồ\n09:15\nĂn sáng\nViệc cần nhớ\nNgân sách và chi tiêu\nAlbum chuyến đi",
+    "afterReload": "đồng\nHôm nay\nKhám phá\nChuyến đi\nĐã lưu\nTin nhắn\nThông báo\nTạo\nHồ sơ\nXem thêm\nHôm nay\nTừ Đà Lạt đến Vịnh Hạ Long · Ngày 1\n\nHoạt động tiếp theo · 18:30\n\nĐi dạo và chụp ảnh ở Đà Lạt\n\nNgày 1 · Hồ Xuân Hương\n\n1/3 điểm đã ghé\nĐã ghé\nChỉ đường\nGhi chi phí\nChụp và chia sẻ\nLịch hôm nay\nXem lịch trình\n07:30\nTản bộ quanh hồ Xuân Hương\n08:30\nGhé quán cà phê ở Đà Lạt\nXem\n18:30\nĐi dạo và chụp ảnh ở Đà Lạt\nViệc cần nhớ\nĐã chi chung · 4.220.000 ₫\nAlbum chuyến đi",
+    "badDate": "Hồ Xuân Hương · Đà Lạt\nChuyến đi\nChọn chuyến đi\nĐà Lạt\nTừ Đà Lạt đến Vịnh Hạ Long\nHội An cuối tuần\nNgày đi\nGiờ bắt đầu\nLịch mới · 26 – 27 thg 12, 2026\nNgày cũ · 28 thg 12, 2026. Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.\nBỏ ngày và giờ\nChọn ngày\nTạo chuyến đi với địa điểm này",
+    "added": [
+      "Chi tiết\n08:00\nĐi bộ quanh hồ",
+      "Chi tiết\n09:15\nĂn sáng\nChủ chuyến đổi lịch\n08:15 → 09:15",
+      "Chi tiết\nHồ Xuân Hương\nĐà Lạt · Thiên nhiên"
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,115 @@
+TripMate 4149b3fd · M0 · trích kết quả CLI, dữ liệu tổng hợp
+npm.cmd run build / lint / typecheck         exit 0 / 0 / 0
+npm.cmd run build --workspace @tripmate/web -- --mode device-review         exit 0
+scripts/check-trip-hub.mjs và check-storage-start.mjs         exit 0
+
+=== test ===
+i  Running script: npm.cmd test
+ Test Files  25 passed (25)
+      Tests  95 passed (95)
+   Duration  4.56s (import 51%, transform 26%, tests 20%, worker 2%)
+✔ Facebook OTP reaches the provider email and verifies through Firebase once (30.878ms)
+✔ a Facebook session cannot send a code to an email missing from its linked profile (0.3864ms)
+✔ a challenge cannot verify a different current email after an account change (0.9501ms)
+✔ Facebook-only accounts are not offered password reset OTPs (0.4965ms)
+✔ password account verification still works (1.2856ms)
+✔ public data deletion queues one request only after verifying the account inbox (1.7904ms)
+✔ Firestore transport retains authentication after spreading request headers (19.5682ms)
+✔ cloud runtime rejects cross-environment credentials, buckets and emulator flags (0.4596ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1857.5773
+ Test Files  6 passed (6)
+      Tests  42 passed (42)
+   Duration  86.62s (tests 81%, import 17%, transform 3%)
+> node sync.mjs --check
++  Script exited successfully (code 0)
+
+=== hub ===
+PASS 12 dock layouts and logo targets
+PASS { size: 2, requests: 1, overviews: 0 }
+PASS { size: 20, requests: 1, overviews: 0 }
+PASS { size: 100, requests: 5, overviews: 0 }
+
+=== storage ===
+PASS chromium normal
+PASS chromium theme
+PASS chromium write
+PASS chromium storage
+PASS webkit normal
+PASS webkit theme
+PASS webkit write
+PASS webkit storage
+PASS firefox normal
+PASS firefox theme
+PASS firefox write
+PASS firefox storage
+
+=== trip-experience ===
+i  Running script: node --experimental-strip-types scripts/check-trip-experience.mjs
+PASS directions with coordinates, search without
+PASS English, dark preference, narrow layout
+PASS trip-specific invitation, invalid origin, member, profile URL, role
+PASS keyboard focus, preview without writes, explicit stop, undo
+PASS private scope, transfer focus, journal select/remove
+PASS one-day creation, invite after creation, filter contacts
+PASS shared total despite a partial first page
++  Script exited successfully (code 0)
+
+=== --webkit ===
+i  Running script: node --experimental-strip-types scripts/check-trip-experience.mjs --phone --webkit
+PASS named controls, focus after marking read, mobile room heading and batched totals
+PASS trip-specific invitation, invalid origin, member, profile URL, role
+PASS keyboard focus, preview without writes, explicit stop, undo
+PASS private scope, transfer focus, journal select/remove
+PASS one-day creation, invite after creation, filter contacts
+PASS shared total despite a partial first page
++  Script exited successfully (code 0)
+WebKit interrupted on hard navigation x 37
+
+=== social-journeys ===
+i  Running script: node --experimental-strip-types scripts/check-social-journeys.mjs
+PASS map retry, save, planner and Back
+PASS reconnect, budget focus and footprint map
+PASS viewer, invite and editor
+PASS proposal, vote and approval
+PASS budget zero, currency reset, payer, recipient, conflicting settlement [ 200, 409 ]
+PASS map/permissions 5
+PASS map/permissions 6
+PASS map/permissions 7
+PASS map/permissions 8
+PASS map/permissions 9
+PASS map/permissions 10
++  Script exited successfully (code 0)
+
+=== overlap ===
+i  Running script: node --experimental-strip-types scripts/check-trip-overlap.mjs
+RESULT 200 200 0 0
+PASS isolated amounts and revoked read access
++  Script exited successfully (code 0)
+
+=== flow-final ===
+i  Running script: node --experimental-strip-types scripts/m0-flow.mjs
+CHECK T01
+CHECK T02
+CHECK T06
+CHECK T08
+CHECK T10
+CHECK T14
+CHECK T19
+CHECK T09
+CHECK mobile
++  Script exited successfully (code 0)
+
+=== perf-final ===
+i  Running script: node --experimental-strip-types scripts/m0-perf.mjs
+CHECK release
++  Script exited successfully (code 0)
+
+Đo UI hoàn tất không đồng nghĩa với đạt tiêu chí. Xem result.json và TRACE.csv.
+Kiểm 240 tổ hợp DOM của duyet.html trên Edge 1440px, 0 tràn chiều ngang khung trong lượt thử.Thử giao diện duyệt M0 trên Edge 1440, 1024, 768, 390, 320 px. Lưu/gỡ, mở Hành trình, đổi 09:15 và hoàn tác, hiện chỉ đường, thu/mở bản đồ ở cỡ nhỏ, lỗi và thử lại. Không có lỗi JS hay tràn ngang trong các bước này.

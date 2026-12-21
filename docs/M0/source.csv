@@ -1,0 +1,657 @@
+﻿File,Bytes,SHA256-16,Dòng,Export tĩnh
+src/README-legacy.md,8920,96702032c17bd22d,94,
+src/README.md,1478,d034e18f8262d0e4,29,
+src/apps/android/README.md,336,240c8b922ee260e7,3,
+src/apps/ios/README.md,325,476722b6cbe81c2b,3,
+src/apps/web/components.json,427,763dc6708496b621,21,
+src/apps/web/index.html,619,fd5466aba4faab76,15,
+src/apps/web/optics.html,220,20fa9445a512a3fb,1,
+src/apps/web/optics.tsx,2577,07e9d5315b28c841,38,
+src/apps/web/package.json,987,9d0e9935a56d807c,39,
+src/apps/web/public/assets/catalog/vn-map.json,714440,10745c3e9e1ef100,1,
+src/apps/web/public/assets/routes/da-lat--dai-noi.json,61797,1986d212400b1d11,1,
+src/apps/web/public/assets/routes/da-lat--ha-long.json,119084,087a31b4789cbb14,1,
+src/apps/web/public/assets/routes/da-lat--hoi-an.json,58119,f21b04421aad77e8,1,
+src/apps/web/public/assets/routes/da-lat--son-tra.json,63534,3725271d8ed793af,1,
+src/apps/web/public/assets/routes/da-lat--thien-mu.json,62249,20f5d57dbe51d036,1,
+src/apps/web/public/assets/routes/dai-noi--da-lat.json,68552,ebcd7bad5e1c5487,1,
+src/apps/web/public/assets/routes/dai-noi--ha-long.json,57272,171339e443332a5e,1,
+src/apps/web/public/assets/routes/dai-noi--hoi-an.json,11798,0ad62447a2a41141,1,
+src/apps/web/public/assets/routes/dai-noi--son-tra.json,13172,42f1b9b40548d2b7,1,
+src/apps/web/public/assets/routes/dai-noi--thien-mu.json,1102,447a3fb10179d527,1,
+src/apps/web/public/assets/routes/ha-long--da-lat.json,131422,f19c89567b0fb3f0,1,
+src/apps/web/public/assets/routes/ha-long--dai-noi.json,62739,e0f47b4d7c497e9c,1,
+src/apps/web/public/assets/routes/ha-long--hoi-an.json,74668,6fe783cce6ffecf1,1,
+src/apps/web/public/assets/routes/ha-long--son-tra.json,76042,723e866ccfd8026c,1,
+src/apps/web/public/assets/routes/ha-long--thien-mu.json,62985,9e503fd8e55acdf2,1,
+src/apps/web/public/assets/routes/hoi-an--da-lat.json,64027,ff44fbd594ac20bc,1,
+src/apps/web/public/assets/routes/hoi-an--dai-noi.json,12857,21f0ef69f143a5e3,1,
+src/apps/web/public/assets/routes/hoi-an--ha-long.json,70144,05c8f1b2bfac133b,1,
+src/apps/web/public/assets/routes/hoi-an--son-tra.json,6158,678c263b3753cf85,1,
+src/apps/web/public/assets/routes/hoi-an--thien-mu.json,13309,2f74244bdea404c2,1,
+src/apps/web/public/assets/routes/son-tra--da-lat.json,70943,fcb7c4279dd0e1d2,1,
+src/apps/web/public/assets/routes/son-tra--dai-noi.json,15274,dbe095992519d62c,1,
+src/apps/web/public/assets/routes/son-tra--ha-long.json,72561,e1c8d5e04a56c0b3,1,
+src/apps/web/public/assets/routes/son-tra--hoi-an.json,7810,0181c0be98a6e41f,1,
+src/apps/web/public/assets/routes/son-tra--thien-mu.json,15726,ee0455d8a822d8ad,1,
+src/apps/web/public/assets/routes/thien-mu--da-lat.json,68729,f1059ec0315fbe4a,1,
+src/apps/web/public/assets/routes/thien-mu--dai-noi.json,947,9b0be2c8dbaed2c5,1,
+src/apps/web/public/assets/routes/thien-mu--ha-long.json,57448,bc67c468a8f68d79,1,
+src/apps/web/public/assets/routes/thien-mu--hoi-an.json,11975,e1ee1ed144557303,1,
+src/apps/web/public/assets/routes/thien-mu--son-tra.json,13349,70896df748307158,1,
+src/apps/web/public/data-deletion.html,5032,301f3950593e8706,66,
+src/apps/web/public/data-deletion.js,3677,7d2e288264cd82f0,88,
+src/apps/web/public/privacy.css,2219,37f90cfa73c5d3f9,39,
+src/apps/web/public/privacy.html,7317,12b660369d228c7e,55,
+src/apps/web/src/App.test.tsx,1398,eb0217ffca22a941,27,
+src/apps/web/src/App.tsx,16574,fbf73670bc9b5ef7,310,"Screen, WorkspaceRoutes, App"
+src/apps/web/src/coast.css,11894,073390306f6c103e,176,
+src/apps/web/src/components/liquid-glass/controls/Checkbox.tsx,6255,b740b4cc22cde2aa,187,"CheckboxProps, useGlassCap, Checkbox"
+src/apps/web/src/components/liquid-glass/controls/Icon.tsx,2781,98648926fc71799b,76,"iconNames, IconName, iconShapes, IconProps, Icon"
+src/apps/web/src/components/liquid-glass/controls/RangeSlider.tsx,9131,2f4f210083ac40c4,235,"RangeSliderProps, RangeSlider"
+src/apps/web/src/components/liquid-glass/controls/Switch.tsx,7535,68242fa544831deb,206,"SwitchProps, Switch"
+src/apps/web/src/components/liquid-glass/controls/glass/draw.ts,2918,7631100a5f71d38f,107,"roundRect, fontFamily, drawTrack, drawLabel, drawIcon, scaleOptics"
+src/apps/web/src/components/liquid-glass/controls/glass/physics.ts,4402,ef08ed60316ec0ce,149,"Spring, stepSpring, PRESS, HOVER_X, HOVER_Y, lerp, saturate, LensState, GlassOptics, sliderOptics, pressedLens"
+src/apps/web/src/components/liquid-glass/controls/glass/runtime.ts,35261,f80c8384e4fb9862,878,"GlassViewSpec, GlassViewStats, GlassViewHandle, getGlassRuntime"
+src/apps/web/src/components/liquid-glass/controls/glass/tokens.ts,1143,4b6ebe6997feefba,45,"GlassThemeName, GlassTokens, glassTokens, hexToRgb"
+src/apps/web/src/components/liquid-glass/controls/glass/useGlassCanvas.ts,1618,e9a3751512859cb7,44,useGlassCanvas
+src/apps/web/src/components/liquid-glass/controls/shared.ts,1278,937b517cdb394f49,37,"Theme, useSyncedState, focusRing, useElementSize"
+src/apps/web/src/components/liquid-glass/dom-snapshot.ts,46898,f9d97e286fe5177f,999,"DomSnapshotOptions, drawDom, drawAround"
+src/apps/web/src/components/liquid-glass/engine.ts,179276,94fd00ad66bb2e83,3570,"Rgb, Rgba, GlassLens, GlassView, GlassEngine, Spring, stepSpring, GLOW, MIRROR, GLOW_SMALL, GLOW_BRIEF, MORPH_GLOW, MORPH_GLOW_SMALL, LIGHT, SPRINGS, PULL, COHESION, cohesionSoftness, BUD, HANDED_ON, GlassTempo, QUICK, glassTempo, setGlassTempo, onGlassTempo, tempoOf, TEMPO_CSS, rubberBand, GOOEY, MORPH, MENU, lerp, clamp, smooth, mixRgb, rgbCss, surfaceColorOf, DESIGN_HEIGHT, prepareGlassEngine, getGlassEngine"
+src/apps/web/src/components/liquid-glass/glass-accordion.tsx,42846,253eb555529183a8,826,"GlassAccordionVariant, GlassAccordionProps, GlassAccordionListProps, GlassAccordionItemProps, GlassAccordionTriggerProps, GlassAccordionContentProps, GlassAccordionControlProps, GlassAccordion, GlassAccordionList, GlassAccordionItem, GlassAccordionTrigger, GlassAccordionContent, GlassAccordionPrevious, GlassAccordionNext, GlassAccordionClose"
+src/apps/web/src/components/liquid-glass/glass-action-button.tsx,17129,0102d59b4496aa6b,354,"GlassActionState, GlassActionSweep, GlassActionButtonProps, GlassActionButton"
+src/apps/web/src/components/liquid-glass/glass-badge.tsx,9312,12fc226be292a870,264,"GlassBadgeProps, GlassBadge"
+src/apps/web/src/components/liquid-glass/glass-button-group.tsx,14027,f99e019b72340123,291,"GlassButtonGroupSize, GlassButtonGroupOrientation, GlassButtonGroupProps, GlassButtonGroupItemProps, GlassButtonGroup, GlassButtonGroupItem, GlassButtonGroupSeparator, GlassButtonGroupText"
+src/apps/web/src/components/liquid-glass/glass-button.tsx,3986,7004e5eb675157ef,87,"GlassButtonSize, GlassButtonProps, GlassButton"
+src/apps/web/src/components/liquid-glass/glass-card.tsx,6273,83cd1eb12d5e887b,119,"GlassCardProps, GlassCard"
+src/apps/web/src/components/liquid-glass/glass-date-reel.tsx,33791,853f732387829570,815,"GlassDateReelMode, GlassDateReelProps, DATE_REEL, GlassDateReel"
+src/apps/web/src/components/liquid-glass/glass-dialog.tsx,16958,3db42b3fd6df4f65,279,"GlassDialogProps, GlassDialogTriggerProps, GlassDialogContentProps, GlassDialogCloseProps, GlassDialog, GlassDialogTrigger, GlassDialogContent, GlassDialogIcon, GlassDialogTitle, GlassDialogDescription, GlassDialogFooter, GlassDialogClose"
+src/apps/web/src/components/liquid-glass/glass-dropdown-menu.tsx,6056,2f3393fe82aafaca,107,"GlassDropdownMenuProps, GlassDropdownMenuTriggerProps, GlassDropdownMenuContentProps, GlassDropdownMenuItemProps, GlassDropdownMenu, GlassDropdownMenuTrigger, GlassDropdownMenuContent, GlassDropdownMenuItem, GlassDropdownMenuSeparator"
+src/apps/web/src/components/liquid-glass/glass-gather.ts,25882,d96bede145aaa1a0,576,"GATHER, GatherOptions, canGather, gatherPage, warmLean, PageLean, leanPage"
+src/apps/web/src/components/liquid-glass/glass-input.tsx,22162,0916056573e68578,451,"GlassInputSize, GlassInputProps, INPUT_SHAKE, INPUT_ERROR, GlassInput, GlassInputErrorProps, GlassInputError"
+src/apps/web/src/components/liquid-glass/glass-layer.tsx,69672,13c0ff03ddf526e4,1288,"GlassMaterial, GlassDroplet, GlassOptics, GlassLayerProps, lightGlass, whenSettled, GLASS_CSS, useGlassTempo, GlassSwap, GLASS_REVEAL, GlassReveal, followGlass, GlassStyles, GlassLayer"
+src/apps/web/src/components/liquid-glass/glass-lens.tsx,28320,3eea7db919cba35a,664,"GlassLensProps, GlassLens"
+src/apps/web/src/components/liquid-glass/glass-menu.tsx,9959,fa9a8a3b903e631d,193,"GlassMenuProps, GlassMenuTriggerProps, GlassMenuContentProps, GlassMenuItemProps, GlassMenuCheckboxItemProps, GlassMenuRadioItemProps, GlassMenuSubTriggerProps, GlassMenu, GlassMenuTrigger, GlassMenuContent, GlassMenuItem, GlassMenuCheckboxItem, GlassMenuRadioGroup, GlassMenuRadioItem, GlassMenuGroup, GlassMenuLabel, GlassMenuShortcut, GlassMenuSeparator, GlassMenuSub, GlassMenuSubTrigger, GlassMenuSubContent"
+src/apps/web/src/components/liquid-glass/glass-popover.tsx,8241,24996955c33077fa,148,"GlassPopoverProps, GlassPopoverTriggerProps, GlassPopoverContentProps, GlassPopoverCloseProps, GlassPopover, GlassPopoverTrigger, GlassPopoverContent, GlassPopoverTitle, GlassPopoverDescription, GlassPopoverClose"
+src/apps/web/src/components/liquid-glass/glass-popup.tsx,89654,cded0d7fc6562691,1665,"SURFACE_CARD, GlassPopup, GlassPopupOpening, GlassPopupFrom, OVER_CENTER, OVER_EDGE, GlassPopupContext, GlassPopupSurface, GlassPopupAnchor, GlassPopupText, spellLabel, useGlassPopup"
+src/apps/web/src/components/liquid-glass/glass-search.tsx,32896,e430146734e680e5,688,"GlassSearchItem, GlassSearchLayer, GlassSearchProps, SEARCH_QUICK, SEARCH, GlassSearch"
+src/apps/web/src/components/liquid-glass/glass-select.tsx,3594,c24a79adf6916e32,75,"GlassSelectOption, GlassSelectProps, GlassSelect"
+src/apps/web/src/components/liquid-glass/glass-slide-to-confirm.tsx,52517,2df8cde0ca4f612d,1105,"GlassSlideState, GlassSlideSize, GlassSlideToConfirmProps, GlassSlideToConfirm"
+src/apps/web/src/components/liquid-glass/glass-sweep.ts,77558,5ef0555378bdf48f,1546,"SweepFrom, SweepLook, SweepWave, SWEEP, SWEEP_CSS, SweepOptions, sweepPage, sweepFrom, warmSweep, pullPage"
+src/apps/web/src/components/liquid-glass/glass-tabs.tsx,3448,e36143a093c5bc6f,91,"GlassTabOption, GlassTabsProps, GlassTabs"
+src/apps/web/src/components/liquid-glass/glass-toast.tsx,48248,6e5bf343be7a9d6f,776,"GlassToasterProps, GlassToastProps, HAZE, ARRIVE, LEAVE, GlassToaster, GlassToast, GlassToastTitle, GlassToastDescription, GlassToastAction, GlassToastClose"
+src/apps/web/src/components/liquid-glass/glass-wave-model.ts,19520,9d5e35659d233dc8,625,"WaveType, RGB, PaletteName, PALETTES, singlePalette, hexToRgb, rgbToHex, defaultStyle, duration, bezierEase, smooth, newFront, COVER_ZONE, waveFront, LUMPS, rimLumps, makeParticles, particleAt, oklab"
+src/apps/web/src/components/liquid-glass/glass-wave-renderer.ts,34389,88bee80e4798acb4,912,"ScreenSlot, WaveRenderer"
+src/apps/web/src/components/liquid-glass/index.ts,1785,956ea0ea55e27e46,23,
+src/apps/web/src/components/tripmate/ActionMenu.tsx,6133,0e737989b6aa41bd,115,ActionMenu
+src/apps/web/src/components/tripmate/AdaptiveShell.tsx,15031,b3fb15897c8da558,275,"navigation, CreateLinks, AdaptiveShell"
+src/apps/web/src/components/tripmate/Avatar.tsx,856,1a8f24babdf7802b,16,Avatar
+src/apps/web/src/components/tripmate/Brand.tsx,1095,b09f3ea3917ae1d2,22,"Brand, BrandIcon"
+src/apps/web/src/components/tripmate/Controls.tsx,7760,a41bb7da504c6f41,143,"Message, Empty, Modal, ConfirmRemoval, More"
+src/apps/web/src/components/tripmate/DateClash.tsx,2092,ed96e04f9e72c469,42,"useTripDates, DateClash"
+src/apps/web/src/components/tripmate/DestinationMatches.tsx,3197,9ea1d1be8f92d366,63,"DestinationMatches, AreaMatches"
+src/apps/web/src/components/tripmate/GuideCopyDialog.tsx,4137,086d244966151b45,65,GuideCopyDialog
+src/apps/web/src/components/tripmate/GuideFacts.tsx,1207,3e6ec5ce371b02a6,21,GuideFacts
+src/apps/web/src/components/tripmate/LanguagePicker.tsx,884,3c59397280fa4bdf,19,LanguagePicker
+src/apps/web/src/components/tripmate/LiquidGlassSurface.tsx,2751,3f74a1a06d1ad775,65,LiquidGlassSurface
+src/apps/web/src/components/tripmate/MeetingPointLink.tsx,519,987608735df4308d,12,MeetingPointLink
+src/apps/web/src/components/tripmate/PlacePicker.tsx,997,ef4ed9819c28f6ff,20,"CatalogPlace, PlacePicker"
+src/apps/web/src/components/tripmate/PostOutbox.tsx,3985,bc36a89c7b93a09f,71,PostOutbox
+src/apps/web/src/components/tripmate/PrivatePhoto.tsx,25803,f25fd06d97e77361,511,"returningPhotoSize, usePhotoAlbum, PrivatePhoto"
+src/apps/web/src/components/tripmate/SaveButton.tsx,2828,fe7ffda0494d7733,45,SaveButton
+src/apps/web/src/components/tripmate/SavedNotice.tsx,1677,1ce844e98f371cf7,36,SavedNotice
+src/apps/web/src/components/tripmate/SettingsLayout.tsx,2451,a61e73d9e8fa8102,39,"ThemePicker, SettingsLayout"
+src/apps/web/src/components/tripmate/glassMaterial.ts,753,70cc7008d2b43e0f,17,glassMaterials
+src/apps/web/src/components/tripmate/glassMotion.ts,2976,290f75fcccb711d8,59,"expandGlass, foldGlass"
+src/apps/web/src/design-system.css,62819,368c4b5ab56301c4,837,
+src/apps/web/src/editorial.css,77136,e07042084f370604,1011,
+src/apps/web/src/features/Account.tsx,15440,b55e657f3c4192e2,264,"signOutAccount, AuthPage, OTPPage, ResetPage"
+src/apps/web/src/features/AddPlaceToTrip.tsx,20359,a6a5184bf003606d,295,"StopSource, StopDraft, AddPlaceToTrip"
+src/apps/web/src/features/Community.tsx,99275,09bdeedc90ea4d32,1547,"CommunityPage, PostDetailPage"
+src/apps/web/src/features/CommunityRoute.tsx,4894,32589e0fafc7cd15,105,"FirstFeed, createFeedEntry, OpeningFeed, CommunityRoute, useCommunityFeed"
+src/apps/web/src/features/Connections.tsx,70945,edd6455abee7ede6,1086,"MembersPage, InvitePage, InboxPage"
+src/apps/web/src/features/DayRail.tsx,5229,3afbcd08a5c3bcde,87,DayRail
+src/apps/web/src/features/DepartureDates.tsx,7184,0c5d298a45d58b7f,147,DepartureDates
+src/apps/web/src/features/Expenses.tsx,52893,060a0d2110e64eee,815,"money, createExpenseDraft, QuickExpense, ExpensesPage"
+src/apps/web/src/features/Explore.tsx,52098,5057a40b43f7d86b,811,"PlaceTile, GuideTile, MoreResults, ExplorePage, PlacePage, GuidePage"
+src/apps/web/src/features/GroupIdeas.tsx,23699,7342485cba5a37a4,401,"GroupIdeas, Ideas"
+src/apps/web/src/features/GuideArticle.tsx,7091,0ca1cca6f4cff28a,123,GuideArticle
+src/apps/web/src/features/GuideEditor.tsx,14315,b23f8b24605e7f93,197,GuideEditorPage
+src/apps/web/src/features/InvitePlace.tsx,4592,4bbc4b7d729f754a,78,InvitePlace
+src/apps/web/src/features/Library.tsx,49365,09fb2debbd6fbcfc,747,"SavedPage, ProfilePage"
+src/apps/web/src/features/LocationHint.tsx,7821,dd020d32e539b213,162,"NearbySearch, LocationHint"
+src/apps/web/src/features/MeetingSearchField.tsx,1716,62d66fb183693620,39,MeetingSearchField
+src/apps/web/src/features/Notifications.tsx,16361,540b4e79a2b3bb00,269,NotificationsPage
+src/apps/web/src/features/OptimizeDay.tsx,6865,a68af451f4cab37f,105,OptimizeDay
+src/apps/web/src/features/PhotoPreview.tsx,423,827c515e9925018f,11,PhotoPreview
+src/apps/web/src/features/PinPicker.tsx,7822,7fff9086519192e3,136,PinPicker
+src/apps/web/src/features/Planner.tsx,70882,641525229edf43fe,983,PlannerPage
+src/apps/web/src/features/PostCard.tsx,30752,2c1e1ab16d037444,486,"Post, photoCaption, describePhoto, photoLabel, audiences, audienceIcons, elapsed, PlaceChip, PlaceTags, GuideAttachment, PostActions, ReopenPost, PostCard"
+src/apps/web/src/features/PostInteraction.tsx,7981,d026c395fa135ed2,144,"Contact, TaggedText, groupHints, Interaction"
+src/apps/web/src/features/Privacy.tsx,11974,4ec2a67a30344168,192,PrivacyPage
+src/apps/web/src/features/ProposalPhoto.tsx,1615,14a55c254416f23f,35,"PhotoOrigin, ProposalPhoto, PhotoOriginPreview"
+src/apps/web/src/features/ReadingPosition.tsx,4036,020f0ce1a42ccd22,70,ReadingPosition
+src/apps/web/src/features/RouteMerge.tsx,6885,5ffdfb0f44f450f5,118,RouteMerge
+src/apps/web/src/features/SavedRoute.tsx,2521,591fdaf2b35ce576,56,"SavedRoute, useSavedData"
+src/apps/web/src/features/ShareDiscovery.tsx,5481,88e135980abbb249,94,ShareDiscovery
+src/apps/web/src/features/SlotChange.tsx,1061,fa42ed4b3ae8c53d,20,SlotChange
+src/apps/web/src/features/StopSearch.tsx,3020,158a350069f51f03,54,"parsePin, searchPlaces, StopSearch"
+src/apps/web/src/features/Stories.tsx,22439,6e986c8bc625e7d3,409,StoryStrip
+src/apps/web/src/features/TravelMap.tsx,24915,5ed59287beaf8400,428,"useSideMap, TravelMap"
+src/apps/web/src/features/TripInvitations.tsx,17886,386f59207054b607,271,"permissions, InviteCover, ChooseInviteTrip, TripInvitations"
+src/apps/web/src/features/TripMemories.tsx,41982,a54679b7e3ea8d62,634,"MemoryAlbum, MemoriesPage, ShareTrip"
+src/apps/web/src/features/Trips.tsx,75348,ff2d33467755b4dc,1079,"tripPhoto, TripsPage, TripCreatePage, useTrip, TripWorkspace, TodayPage"
+src/apps/web/src/features/VisitFields.tsx,2740,62edd231479c4f05,35,"hoursText, VisitFields"
+src/apps/web/src/features/driving.test.ts,4362,549d01bae0cacf96,83,
+src/apps/web/src/features/driving.ts,7433,e75dd4dc3d6f04ee,146,"Point, modes, Mode, modeName, Visit, Road, decodeRoad, hasOfflineRoute, parseRoute, routingRequest, loadRoad, segments, useDriving, travelTime, distance"
+src/apps/web/src/features/journey.ts,2712,20547efbece27acd,58,"TripResult, TripSummary, Stop, TripEntry, TripMutation, PersonalTrip, Receipt, localDate, phase, phaseLabels, mapEmbed, applyTrip"
+src/apps/web/src/features/journeyRetry.test.ts,2177,8df32eedc5ad4c7c,47,
+src/apps/web/src/features/optimize.test.ts,1913,93a0fd5e97c7bb8c,36,
+src/apps/web/src/features/optimize.ts,6528,28e91b0cc424c069,139,"fastestOrder, TimedVisit, assignSlots, optimizeDay"
+src/apps/web/src/features/streetTiles.ts,2965,18a5099a629c5565,66,"mercator, fromPixel, viewportTiles, useStreetTiles"
+src/apps/web/src/features/useAddressField.tsx,1482,8a36921c2f8784ad,36,"addressValue, useAddressField"
+src/apps/web/src/features/useFollow.ts,1093,3408285e18f530a6,25,useFollow
+src/apps/web/src/features/useMeetingSearch.ts,7865,2f13efb9a74af428,161,"NearbyArea, useMeetingSearch, useHeldDirectory, useHeldPinLabels"
+src/apps/web/src/features/useTripDenial.ts,848,ea48fbf13f1964b6,21,"isTripDenial, useTripDenial"
+src/apps/web/src/features/visitTiming.test.ts,2152,46dbe612c9fbf7cc,40,
+src/apps/web/src/features/visitTiming.ts,3618,0e761c60541c3533,72,"Interval, clock, stay, timeline, feasibleOrder"
+src/apps/web/src/field-notes.css,25965,caeb97b771f7fe3a,382,
+src/apps/web/src/interaction.css,5595,eb164d8feeae8a71,94,
+src/apps/web/src/journal.css,93648,81ee42302141eab2,1352,
+src/apps/web/src/journey-system.css,32189,4c58c8cca8db2e91,397,
+src/apps/web/src/journeys.css,17504,343718271c6106f9,205,
+src/apps/web/src/lib/api.ts,23556,f86cab787b0a05e8,399,"TripMateError, isFeedPhoto, PhotoResponse, writePost, api, operationKey, endpoint, Page, fetchCatalog, useCatalog, useResource, useMutation, readFeedPage, usePaged, useVisiblePages"
+src/apps/web/src/lib/camera.worker.ts,719,97df661353c005c1,15,
+src/apps/web/src/lib/captureStop.ts,302,2019478152a773fa,8,captureStops
+src/apps/web/src/lib/catalog.test.ts,2691,00f0977d9dd6db2b,54,
+src/apps/web/src/lib/catalog.ts,2555,f21b9aa77ef1b1fd,58,"collectCatalog, publicPlacePath, createPlaceCache"
+src/apps/web/src/lib/chatSignal.ts,9615,9d0464de1ed65c3c,204,"useGroupSignal, useTripGrantSignal, watchTripGrant, watchDecisions, useChatSignal"
+src/apps/web/src/lib/copyIntent.test.ts,2150,59ad0097a13966b2,62,
+src/apps/web/src/lib/copyIntent.ts,2472,a0046a18db2d126c,56,"copyQueue, pendingCopies"
+src/apps/web/src/lib/encode.worker.ts,262,276a5083e2b203b1,8,
+src/apps/web/src/lib/english.ts,92300,4df3429487e82e26,1418,english
+src/apps/web/src/lib/guideDraft.test.ts,2605,a54c1949a3238db5,42,
+src/apps/web/src/lib/guideDraft.ts,2391,53e0e2ef66d107db,47,"DraftStop, blankStop, blankDay, blankGuide, GuideDraft, suggestions, guidePayload, visitedDraft"
+src/apps/web/src/lib/inboxHint.ts,279,5d50b4299bd5e354,5,InboxHint
+src/apps/web/src/lib/language.ts,2303,7a5dd85b2f4c77ad,61,"useLanguage, useTranslate"
+src/apps/web/src/lib/mapServices.ts,224,99d399dcf708dc19,3,onlineMaps
+src/apps/web/src/lib/media.test.ts,5459,1efb36c1f239dae5,114,
+src/apps/web/src/lib/media.ts,7300,91f449fc97581725,142,"uploadPhoto, uploadPostPhotos, postSlotId"
+src/apps/web/src/lib/muteKey.ts,568,9324433545956baf,14,"muteKey, isMuted, setMute"
+src/apps/web/src/lib/openingProfile.ts,960,fc59eef99f2818b9,17,"DisplayProfile, ProfilePostOverlay, OpeningProfile, useCommunityProfile"
+src/apps/web/src/lib/pageVisibility.ts,2614,1fb011a818fe1f37,79,"usePageVisibility, usePageHidden, useDisconnected"
+src/apps/web/src/lib/photoCodec.ts,8953,c29c72558f4cf633,188,"webp, rememberPhoto, isDraftPhoto, prepareStory, preparePhoto, warmPhotos, prepareDraftPhotos"
+src/apps/web/src/lib/photoDigest.ts,427,2121565cc9150f54,10,photoDigest
+src/apps/web/src/lib/placeCoordinates.test.ts,594,0c1e9c9d0797c43d,15,
+src/apps/web/src/lib/placeCoordinates.ts,313,8c7fbc45cca6845d,5,hasCoordinates
+src/apps/web/src/lib/placeLabels.ts,1159,651deb8968bd3749,29,"placeKey, needsDestination, placeLabel"
+src/apps/web/src/lib/postOpen.ts,18328,c43383d11f107cba,379,"takeOpeningPhoto, directOpening, prepareDirectPost, readOpeningReplies, hasLiveTile, readPostOpen, postLink"
+src/apps/web/src/lib/postReading.ts,4021,38281b274574b45b,82,"retryPhoto, usePostReading, useThreadPosition"
+src/apps/web/src/lib/postRepresentation.test.ts,3902,c6ead9d3fa3e006b,79,
+src/apps/web/src/lib/routeCode.test.ts,1490,4dc123e70776d084,33,
+src/apps/web/src/lib/routeCode.ts,1666,f2094d7b0a1a4bca,47,"routeCode, canPrepare, prepareNavigation"
+src/apps/web/src/lib/savedRoute.test.ts,889,e121360f505f821f,19,
+src/apps/web/src/lib/savedRoute.ts,1466,1a9148bf82f80e5e,29,savedRoute
+src/apps/web/src/lib/schema-runtime.ts,135,6c3e4d1de4cb4441,4,
+src/apps/web/src/lib/session.ts,2150,7f633fd1e31e8051,42,"firebaseAuth, useSession"
+src/apps/web/src/lib/signalKey.ts,405,88713026c5099ec5,5,signalKey
+src/apps/web/src/lib/useDesktop.ts,743,3dc65c5b97675e99,24,"useDesktop, useCommunityRail"
+src/apps/web/src/lib/useDestinationDirectory.ts,677,132b948dee145c68,18,useDestinationDirectory
+src/apps/web/src/lib/useNearTile.test.ts,2418,aeaa2004f5789371,75,
+src/apps/web/src/lib/useNearTile.ts,3758,fada1c117a555bc3,93,"useNearTile, observeApproach"
+src/apps/web/src/lib/useSharedAction.ts,4422,3f7d4198cb2d410b,98,"useReaction, observeSaveChanges, writeBookmark, useSavedAction"
+src/apps/web/src/lib/useVerticalPull.ts,1918,33c4bb65c72d4cfb,42,useVerticalPull
+src/apps/web/src/lib/useViewportSpace.ts,2094,01199636d773184d,45,useViewportSpace
+src/apps/web/src/lib/utils.ts,169,fa03978b00fc22ce,6,cn
+src/apps/web/src/lib/verification.test.ts,1040,2ee519493acd623c,27,
+src/apps/web/src/lib/verification.ts,716,a8e45a0fa1162128,14,refreshVerifiedUser
+src/apps/web/src/lib/vietnam.test.ts,4605,7357daa72d796ec1,75,
+src/apps/web/src/lib/vietnam.ts,5085,8ebe6de0d12d3bf8,104,"destinations, venueNearAlias, typedLocality, findDestinations, catalogTowns, nearbyLabel"
+src/apps/web/src/lib/visiblePhoto.ts,2021,0e905e489133011f,37,"RefreshTile, markSource, visibleFile, markLoading, pendingFile"
+src/apps/web/src/lib/vnPlaces.json,169125,09ad8cde0196a040,2852,
+src/apps/web/src/main.tsx,2196,81159d722d43513c,58,
+src/apps/web/src/social-layout.css,18756,ee8ae22426615fff,287,
+src/apps/web/src/state/chatRecovery.test.ts,2627,d090f0c0aeffcbb8,66,
+src/apps/web/src/state/chatRecovery.ts,3215,69f594ab0f799460,72,"Deliveries, saveChat, restoreChat"
+src/apps/web/src/state/commentRecovery.test.ts,1772,44cc7abc8954eaf1,49,
+src/apps/web/src/state/commentRecovery.ts,2204,d923cfdd87d0a4ef,53,"CommentDrafts, saveComments, restoreComments"
+src/apps/web/src/state/createRecovery.test.ts,2134,28ee0a8926ae9bf7,49,
+src/apps/web/src/state/createRecovery.ts,1109,849ae8afe0bb807a,30,"Creation, saveCreation, restoreCreation"
+src/apps/web/src/state/expenseRecovery.test.ts,2067,7e189b6ab4854333,58,
+src/apps/web/src/state/expenseRecovery.ts,1833,c28a95c5e3bd78f9,43,"PendingExpenses, expenseKey, restoreExpenses, storeExpenses"
+src/apps/web/src/state/forwardRecovery.test.ts,2203,96d70bd6d62140ea,59,
+src/apps/web/src/state/forwardRecovery.ts,2003,2f6219073593ab59,45,"Forwards, forwardSlot, storeForwards, restoreForwards"
+src/apps/web/src/state/guideRecovery.test.ts,2698,866d4fae39d9c58a,63,
+src/apps/web/src/state/guideRecovery.ts,3533,97af65efd60d6205,82,"saveGuide, restoreGuide, PublicationDraft, savePublications, restorePublications, publicationExpiry"
+src/apps/web/src/state/postDrafts.ts,8775,a854f766b8126c09,181,"rememberSlots, pendingRetirements, completeRetirement, queueRetirements, clearDrafts, readDrafts, outgoingReceipt, requirePhotoRepair, outgoing, putDraft"
+src/apps/web/src/state/postOutbox.ts,17758,ccc34caa39a6c1d3,394,"forgetPublishedPhoto, justPublished, useUploadSlots, resumeCleanup, dismiss, enqueue, retry"
+src/apps/web/src/state/preferences.test.ts,1395,698486136583ca66,32,
+src/apps/web/src/state/reviewRecovery.test.ts,1761,6dba5e71586b9450,51,
+src/apps/web/src/state/reviewRecovery.ts,1894,fbbd82dff5e0e02f,50,"ReviewDraft, saveReviews, restoreReviews"
+src/apps/web/src/state/stopRecovery.test.ts,1918,dc23f023058d19ff,49,
+src/apps/web/src/state/stopRecovery.ts,2318,bb305a936d664b50,49,"StopAttempt, PendingStops, stopKey, storeStops, restoreStops"
+src/apps/web/src/state/workspace.ts,12952,3f12e4476e31aa7e,235,"PostKind, Theme, PostDraft, blankPost, PhotoJob, ChatDraft, PlannerFields, PlannerDraft, TripDraft, useWorkspace, usePreferences"
+src/apps/web/src/styles.css,61221,a55b37303640a876,1156,
+src/apps/web/src/surfaces.css,36489,f9c1def8e985ebcd,483,
+src/apps/web/src/travel.css,15774,a966d8821edbe80d,236,
+src/apps/web/src/trip-experience.css,31938,568ec3fb99be6030,470,
+src/apps/web/src/voyage.css,14210,b28ab9bc26e28de7,194,
+src/apps/web/tsconfig.json,433,e88a4eec01cf96c3,17,
+src/apps/web/vite.config.ts,2374,f4be7cc4aacbdb38,48,
+src/data/catalog/tripmate-media.json,1980,974885d0ec6da0ba,36,
+src/data/fixtures/b04/catalog.json,10875,78fe5539ed63aa41,386,
+src/data/fixtures/b04/draw-local-assets.ps1,3881,c626355b294fff7d,72,
+src/data/fixtures/b04/source-manifest.json,3411,0178e4fd97279157,148,
+src/data/fixtures/b05/template.json,411,d378dc4924d32045,15,
+src/data/fixtures/foundation.json,351,9151ced7bdd92c9d,7,
+src/data_pipeline/acquire_b11.py,3691,957731fabb280eee,86,
+src/data_pipeline/b11_curation.py,4757,83042a24429d6d4f,89,
+src/data_pipeline/publish_b04.py,16486,2a748e5aa74c783b,352,
+src/data_pipeline/publish_b11.py,13885,901098750abf9288,242,
+src/data_pipeline/publish_travel_catalog.py,3091,36df64a10472291e,66,
+src/data_pipeline/test_b04.py,6777,3043b71fb6af5fa6,139,
+src/data_pipeline/test_b11.py,6109,e2404d57b7c046b2,114,
+src/data_pipeline/verify_fixture.py,1286,26058d9fbea028e1,24,
+src/eslint.config.mjs,700,a3419347890ec55c,22,
+src/firebase/afterglow-backend-recovery-emulator.json,485,276ba0a68df38490,17,
+src/firebase/afterglow-media/cleanup.mjs,916,86815809d2cc97ee,23,
+src/firebase/afterglow-media/cloud.mjs,13309,772072c877f7ea75,292,"cleanExpiredMedia, createMediaHandler"
+src/firebase/afterglow-media/firebase.json,257,655a4c20630132c6,9,
+src/firebase/afterglow-media/gateway.mjs,10164,c5f5a221ceb1c6fc,226,startGateway
+src/firebase/afterglow-media/images.mjs,2115,8b0a1fb167b09db6,55,"MediaRejected, prepareImage"
+src/firebase/afterglow-media/images.test.mjs,1962,274eeb4b54c97be0,36,
+src/firebase/afterglow-media/limits.mjs,94,0b105d70df42fdb8,2,"maxImageBytes, maxVideoBytes"
+src/firebase/afterglow-media/package-lock.json,20122,d6272b0c5ba63487,650,
+src/firebase/afterglow-media/package.json,195,a7467e96f47d551f,12,
+src/firebase/afterglow-media/retention.mjs,1734,4dfb255a16da47c3,36,cleanExpiredMedia
+src/firebase/afterglow-media/retention.test.mjs,2661,493eb5f032cb09ce,48,
+src/firebase/afterglow-media/serve.mjs,326,790eeaa97930a6d6,8,
+src/firebase/afterglow-media/storage.mjs,2325,5e2714f34cae02ea,58,"assetPattern, renditionMime, storeImage, readImage, removeImage"
+src/firebase/afterglow-media/storage.rules,142,e94f45742f17861a,8,
+src/firebase/afterglow-media/videos.mjs,4646,8292520276b2b9a2,93,"localVideoTools, prepareVideo"
+src/firebase/afterglow-media/videos.test.mjs,1326,1b48943f2cbb9757,25,
+src/firebase/afterglow-range-test.json,232,64c0ff272bdd4a16,1,
+src/firebase/afterglow-social-emulator.json,355,ccc42e21157098d6,10,
+src/firebase/b13c/deny-all.rules,149,0ac74054628e6fd0,6,
+src/firebase/b13c/firebase.json,97,e817f89d2f9776ba,6,
+src/firebase/b13c/firestore.indexes.json,628,7ed45ad4ecc128eb,23,
+src/firebase/b13c/firestore.rules,11402,b3da66de802da666,206,
+src/firebase/b13c/pilot.mjs,7458,1391ea661e0d111a,132,"project, projectNumber, review, trip, view, release, namespace, database, accounts, limits, runCaps, paths, ownerPath, sha256, renameDigest, artifacts, titles, grant, shareState, dataset, encode, fields, name, update, remove, operatorPlan"
+src/firebase/b13c/smoke.mjs,21745,ef1c551c6fbdf84b,389,"approvalTemplate, validateApproval, api, scenario"
+src/firebase/b13d/deploy.mjs,20558,0e6be80d78d7f114,331,"cliSession, cloud"
+src/firebase/b13d/gate-a-approval-template.json,1097,f7e2603985d57f01,30,
+src/firebase/b13d/gate-a.mjs,10231,ca6972f527700b05,193,"webAppId, configPath, contract, scopes, reviewedHashes, target, priorRules, releaseName, maxWaits, requireCheck, GateError, validateApproval, loadArtifacts, inventoryQuery, inventoryStatus, d09Measurement, checkImpact, deployConfiguration, isRulesetName"
+src/firebase/b13d/measurement-20261201.json,2156,79e67493e9a1b92e,59,
+src/firebase/b13e/accounting.mjs,10428,10e107646d6c0642,200,"maxDynamicPerCollection, envelope, proposedDeltas, stringBytes, documentNameBytes, documentBytes, valueBytes, storageEstimate, pilotStorage, charge, meter, classifyRest, measuredRest"
+src/firebase/b13e/build-config.mjs,2028,f3becd5414d80402,47,reviewedEntrypoint
+src/firebase/b13e/gate-b-approval-template.json,2364,bf3ef3a90ad9030a,64,
+src/firebase/b13e/gate-b.mjs,10815,b8011f3a197daa5d,161,"schema, policy, deployed, indexNames, scopes, standaloneApprovalScopes, datasetHash, envelopeHash, approvalTemplate, checkWebOptions, checkDeployment, checkD09, validateApprovalEnvelope, validateApproval, validatePhase, markerPath"
+src/firebase/b13e/inspect.mjs,5344,8b9ef5bde4813e0e,91,
+src/firebase/b13e/operator-store.mjs,2533,4937702daf29b578,60,withOperatorJournal
+src/firebase/b13e/operator.mjs,11315,834e03d22c73700a,198,"normalizeFields, prepareOperator"
+src/firebase/b13e/rest.mjs,1893,21136b60e67fa939,37,runApprovedRest
+src/firebase/b13f/gateway.mjs,11499,254252016736c341,223,"startGateway, serveGateway"
+src/firebase/b13f/iam-policy.mjs,2413,aad382c82526f45e,54,"iamPolicyRead, iamReadFailure, retryIamPolicy"
+src/firebase/b13f/inspect.mjs,2951,a355208a0f3efd3a,53,
+src/firebase/b13f/operator-adapter.mjs,14264,88469c1808ba068d,260,"operatorControlCaps, durableOperatorLedger, createOperatorAdapter, readOnlyOperator, loopbackOperator"
+src/firebase/b13f/webchannel.mjs,14880,1bcb142be03f2d59,290,"listenPath, rpcPath, json, documentRead, queryRead, createChannelTracker, frameReader, rpcOperations, logicalTotals"
+src/firebase/b13g/contract.mjs,10663,40454aa4a798aa92,160,"exceptionPolicy, standalonePolicy, followupPolicy, fullFlutter, diagnosticFlutter, followupFlutter, diagnosticCaps, requireFlutterAction, standaloneScenario, resourceEnvelope, resourceEnvelopeFor, operatorPrincipal, utcStamp, boundedTemplate, exceptionTerms, validateBoundedPilot, requirePhasePredecessor, flutterArtifact"
+src/firebase/b13g/live-operator.mjs,6252,bd9be900ffd76d30,104,"checkManifest, liveOperator"
+src/firebase/b13g/live-transport.mjs,4296,0d3a3ad7296a746c,72,"liveOrigins, strictHttps, liveGateway, redirectFirebase"
+src/firebase/b13g/pilot.mjs,16807,805ef065d7da403c,278,"evidenceBasis, browserAuthority, executePhase, artifactsForPilot"
+src/firebase/b13g/probe.mjs,4803,60b50c4163e0877e,88,
+src/firebase/b13g/rest-evidence.mjs,7296,a10cd223319c9708,94,"reviewedRestEvidence, reviewedFlutterR1Evidence"
+src/firebase/catalog-mode.mjs,65,4aa56ba5115fa862,1,
+src/firebase/catalog-release.mjs,1060,5f4df1099553db24,20,parseCatalogRelease
+src/firebase/editor-b06.mjs,63,aad85836f7d21f31,1,
+src/firebase/firebase-functions-emulator.json,597,4b50fa2bdb8e7eb8,20,
+src/firebase/firebase.json,2660,e4e282a70467979d,94,
+src/firebase/firestore-port.mjs,67,33f549ffeff45308,1,
+src/firebase/firestore.indexes.json,7343,2956967ced1b9de1,268,
+src/firebase/firestore.rules,61968,a8b8493dd0749db2,1074,
+src/firebase/functions/index.mjs,3931,07ab7d7730239bdf,95,"afterglowMedia, pruneExpiredData, processTripEdit, processStoryIntent, processShareIntent, purgeTripOnRequest, purgeStoryOnRequest"
+src/firebase/package-lock.json,421662,479d89ef50fbd05f,11696,
+src/firebase/package.json,730,e0d1a5dd9b72425a,32,
+src/firebase/plan-b06.mjs,61,1cb0cc9dfcbc5efd,1,
+src/firebase/plan-edits.mjs,63,cca4d689f8ae1703,1,
+src/firebase/privacy-b12.mjs,64,b569d891439828c9,1,
+src/firebase/project-b05.mjs,3908,7659e79c616fa476,67,projectTripSources
+src/firebase/publish-b04.mjs,7913,4b166bbc3d4d2c84,152,"publishB04, publishCatalog"
+src/firebase/publish-b09.mjs,64,320110be7a296c28,1,
+src/firebase/publish-b11.mjs,5576,5af125da715ec7cb,75,"singaporeRelease, publishB11"
+src/firebase/recovery-b12.mjs,13755,3535920fd961639c,256,"scanSensitive, projectBackup, currentPolicy, reconcile, requireFreshAuthority, seal, unseal, writeArchive"
+src/firebase/recovery-cli-b12.mjs,4032,ee72d2dba0b6aff6,74,
+src/firebase/recovery-snapshot-b12.mjs,3265,43932aace7049186,69,"environment, readSnapshot"
+src/firebase/seed-ui.mjs,3430,6cea02828d83f4e8,59,
+src/firebase/share-b10.mjs,62,224786ea9a02ac55,1,
+src/firebase/test-functions-trigger.mjs,23358,39d975ebb72fb2bb,401,
+src/firebase/test-web-firestore-port.mjs,2392,bc95fed7db74cbb9,51,
+src/firebase/tests/afterglow-backend-recovery.mjs,6404,9877e123adb7f13d,162,
+src/firebase/tests/afterglow-bookmark-batch.mjs,2478,e42f39a1896588cc,42,
+src/firebase/tests/afterglow-destination-stories.test.mjs,4809,670f2c66a0f9b2f2,80,
+src/firebase/tests/afterglow-discussion.test.mjs,12686,9087692dc176bea0,218,
+src/firebase/tests/afterglow-inbox.test.mjs,9361,809264351cf81734,176,
+src/firebase/tests/afterglow-post-access-observation.test.mjs,3135,887d323e9536abe2,46,
+src/firebase/tests/afterglow-private-media.test.mjs,7500,6f78e711e7bebad9,119,
+src/firebase/tests/afterglow-private-publication.test.mjs,6318,ab7796f75b39eee2,91,
+src/firebase/tests/afterglow-private-story-rules.test.mjs,7397,2c4905c033d34586,96,
+src/firebase/tests/afterglow-recovery.mjs,4030,b423e6b5758ce2e9,88,
+src/firebase/tests/afterglow-registration-flow.test.mjs,17560,037d5408238c3970,364,
+src/firebase/tests/afterglow-registration.test.mjs,9219,6639df0705e9d3a2,181,
+src/firebase/tests/afterglow-shared-grant.test.mjs,4977,2a28f271cc0959a0,68,
+src/firebase/tests/afterglow-shared-offline-policy.test.mjs,2044,28f1dc1e3bd854c7,31,
+src/firebase/tests/afterglow-story-summary.test.mjs,770,3d19a262bcc36ff7,13,
+src/firebase/tests/afterglow-trip-range.test.mjs,3583,e4198cd75c2a936a,66,
+src/firebase/tests/b04.test.mjs,11241,3c3562227cdf837a,195,
+src/firebase/tests/b05.test.mjs,12400,92be818039ea3a72,244,
+src/firebase/tests/b06.test.mjs,23625,074061f1c2eedbee,409,
+src/firebase/tests/b07.test.mjs,7080,dca43c34241b6914,132,
+src/firebase/tests/b08.test.mjs,4038,a5259338b37cd916,75,
+src/firebase/tests/b09.test.mjs,18807,760550349ac1216e,307,
+src/firebase/tests/b10.test.mjs,17453,096658c0918065b4,302,
+src/firebase/tests/b11.test.mjs,11439,fdb7822c234d645a,189,
+src/firebase/tests/b12-restart.mjs,1242,ece4570b439910d2,21,
+src/firebase/tests/b12.test.mjs,13718,27bdd9b1415b0b6d,220,
+src/firebase/tests/b13.test.mjs,19689,2f46fb683e850cd3,364,
+src/firebase/tests/b13c-emulator.test.mjs,9317,6bf0fe4f8ec1037c,169,
+src/firebase/tests/b13c-offline.test.mjs,6222,1bb838289c165844,104,
+src/firebase/tests/b13d-gate-a-emulator.test.mjs,2948,a80a19d76b77bcfa,54,
+src/firebase/tests/b13d-gate-a.test.mjs,9101,c61b7422ff9330e1,168,
+src/firebase/tests/b13e-fixture.mjs,2516,d9cd4b4114f518ee,38,"day, start, snapshot, digest, context"
+src/firebase/tests/b13e.test.mjs,12834,cea122c208254975,238,
+src/firebase/tests/b13f-emulator.test.mjs,5208,7f99417fda318751,109,
+src/firebase/tests/b13f.test.mjs,11232,e40910c4b65486fb,213,
+src/firebase/tests/b13g-emulator.test.mjs,12462,8535f265d049f9d5,207,
+src/firebase/tests/b13g-fixture.mjs,6453,059101c2ba9ef174,81,"web, session, mockApproval, mockControl"
+src/firebase/tests/b13g-late-current.mjs,3100,0f38eb1664280e05,71,delayCurrent
+src/firebase/tests/b13g.test.mjs,25125,190e2cdc6c763c9f,403,
+src/firebase/tests/browser/accounts.mjs,40053,92f2f478eb535323,958,
+src/firebase/tests/browser/afterglow-offline-shell.mjs,9325,1f3cb13744928300,191,
+src/firebase/tests/browser/afterglow-zoom.mjs,2654,8308131ce4085d4b,50,
+src/firebase/tests/browser/afterglow.mjs,337352,853df9cb5bab92e7,5977,
+src/firebase/tests/browser/coastal-cold.mjs,5399,77408f9b8bc85287,125,
+src/firebase/tests/browser/coastal-preview.mjs,125041,e0ffc6782970ea06,2331,
+src/firebase/tests/browser/community-vietnamese.mjs,14676,8dbcf1e6fcae65bf,202,
+src/firebase/tests/browser/destination-stories-retry.mjs,6160,811fd58f1a7d890b,99,
+src/firebase/tests/browser/feed-listeners.mjs,5568,086cd170831810fe,82,
+src/firebase/tests/browser/following-fixture.mjs,2524,2f12962686d5a59d,56,stageFollowingWindow
+src/firebase/tests/browser/package-lock.json,652,2d361a9488576487,25,
+src/firebase/tests/browser/package.json,115,ba928413dbee738a,7,
+src/firebase/tests/browser/pilot-diagnostics.mjs,7303,118612f5981ffc71,142,"parsePilotSignal, confirmedSnapshot, browserDiagnostics"
+src/firebase/tests/browser/prepared-manager.mjs,14695,987dc655a21b1e49,268,
+src/firebase/tests/browser/prepared-vault.mjs,7571,31a784263b8cbf64,153,
+src/firebase/tests/browser/private-stories.mjs,15395,d9f2c8ce6e566a5b,209,
+src/firebase/tests/browser/review-validation.mjs,8537,5fa17dd019f1d3db,123,
+src/firebase/tests/browser/saved-recovery.mjs,3834,bb18d1fc53b8085d,58,
+src/firebase/tests/browser/shared-offline.mjs,14961,35848b6a7ed8995d,243,
+src/firebase/tests/browser/shared-rename.mjs,32363,58301f320fb02942,625,runBrowserPilot
+src/firebase/tests/browser/travel-workspace.mjs,12080,6845790958d08414,265,
+src/firebase/tests/browser/trip-lost-response.mjs,5695,9e3e3985973d4224,98,
+src/firebase/tests/browser/v71-accounts.mjs,5678,d250bc0abc0b4024,125,
+src/firebase/tests/rules.test.mjs,7614,88445784e571c5df,138,
+src/firebase/tests/run-afterglow-account-lifecycle.mjs,2197,20a7ccb14a9431d7,51,
+src/firebase/travel-zones-b07.mjs,1697,c1f18048ad94ae8f,44,renderTravelZones
+src/package-lock.json,269542,7876611466175c5b,7900,
+src/package.json,962,8d2b334fc8e8efba,32,
+src/packages/api-contract/README.md,597,82b267a204e92bdb,7,
+src/packages/api-contract/connection.ts,3909,0aea8935ebd99d40,56,"assignableRole, inviteInput, pendingInvite, invite, tripMember, messageHeadRepresentation, messageHead, shortcutRepresentation, inboxShortcut, chatInput, chatMemberChange, attachment, attachmentResolution, messageInput, chatMessage, chatThread, noticeVersion, notification, storyInput, storyPortraitRepresentation, story, storyReply, capabilities"
+src/packages/api-contract/journey.ts,9519,fbd23b4e749a3f93,130,"timezone, tripCreate, proposalPhoto, tripParams, mutation, privateTrip, suggestion, memory, memoryEdit, guidePublish, guidePreview, expenseCategories, currencyCode, currencyDigits, fitsCurrency, budget, tripListEntry, expenseInput, expense, settlement, expensesOverview"
+src/packages/api-contract/openapi.json,481821,dfc0d17cc48f2bf9,14764,
+src/packages/api-contract/package.json,341,9bf2dc82a67d1ac6,16,
+src/packages/api-contract/schemas.ts,4402,32e51a89142db5b4,105,"errorEnvelope, entityId, operationId, maxTripDays, tripSpan, lastTripDate, tripRoles, TripRole, tripSummary, travelMode, visitPlan, VisitPlan, minuteOfDay, fitsVisit, tripStop, previousSlot, tripReadResult, operationReceipt, pageQuery, resumeQuery, pageSize, bearer, openApiConfig"
+src/packages/api-contract/search.ts,165,b97f9c484cad57a9,2,searchText
+src/packages/api-contract/social.ts,10364,37bfd9815dde25d1,182,"travelTastes, handle, mentions, profile, profileView, onboarding, profileSetup, account, visitLengths, placeReviewInput, reportInput, deletionState, exportGroups, author, ownReview, reviewChange, placeReview, audience, postVisibility, travelMonth, guideCostRange, heartState, postBody, guideCard, post, meetingPoint, commentBody, comment, collectionId, savedPlace, bookmarkRepresentation, savedKind, savedItem, savedCollection, savedCollectionInput, created, toggle, pageOf, restorablePageOf, guideDay, publishedDay, guideDescription, guideInput, publishedGuide, guideDetail, shelfRepresentation, guideShelf, guideCopy, mediaIntent, mediaTicket, postRepresentation, feedPhotoRepresentation, photoCheckRepresentation, photoCheck, openingRepresentation"
+src/packages/design-tokens/TripMateTokens.android.kt,3722,aa63c2b4f44352ec,125,
+src/packages/design-tokens/TripMateTokens.ios.swift,4411,d971d8553c7afdb7,82,
+src/packages/design-tokens/package.json,265,d457d6fbaa32a2bb,13,
+src/packages/design-tokens/sync.mjs,6705,74ad217c6dd66e13,184,
+src/packages/design-tokens/tokens.json,3958,5dff1977b3f294ee,154,
+src/packages/design-tokens/tokens.web.css,3442,30f38953d2ec00bc,106,
+src/scripts/afterglow-inventory.py,11378,0ca8793af2e3a414,164,
+src/scripts/afterglow-prepared-worker.js,1139,114a671eae17495d,34,
+src/scripts/b13d-gate-a.ps1,745,5a3fb4366ddfb4a3,17,
+src/scripts/build-afterglow-font.py,1751,f23c9295cd169a18,49,
+src/scripts/build-cloud-web.mjs,7421,51bce4195c0caede,114,
+src/scripts/build-driving-routes.mjs,2172,d02e88b69cc5aea0,43,
+src/scripts/build-online-release.mjs,2147,707c763e7c18760b,39,
+src/scripts/build-vn-places.py,2230,85227eed7dd2ee07,32,
+src/scripts/check-album-access.mjs,12762,d30ac341fd26c561,247,
+src/scripts/check-album-refinement.mjs,7542,bf5a7a2f85233cfe,110,
+src/scripts/check-album-swipes.mjs,53920,df50335ab9f2782a,982,
+src/scripts/check-android-v5.mjs,7454,1b45135328bf6153,155,
+src/scripts/check-beta2-hosting.mjs,587,d0f9ef5853db0020,12,
+src/scripts/check-browser-planner.mjs,8864,14ce4c16a1f52254,132,
+src/scripts/check-built-entry.mjs,1301,ae5597c24224f197,27,
+src/scripts/check-catalog-return.mjs,5650,17161dcff1ec3bd8,114,"exercise, stability"
+src/scripts/check-chat-access.mjs,28302,cfa35bcd8affa6d4,577,
+src/scripts/check-chat-transport.mjs,5940,2e1e228741d1b86d,117,chatTransport
+src/scripts/check-cloud-staging.mjs,207202,c7f503c060c4da56,3674,
+src/scripts/check-comment-resize.mjs,8466,c5f5c2304e5ccf62,157,
+src/scripts/check-community-chat.mjs,28252,54de7367b667bb31,528,
+src/scripts/check-day-handoff.mjs,19538,bdead3493e964926,363,
+src/scripts/check-descriptions.mjs,8118,f6f3d4c8c74082c6,136,
+src/scripts/check-direct-thread.mjs,4289,74336e3755d62fc6,84,
+src/scripts/check-discovery-refinement.mjs,5175,abd47c66e461d83c,98,
+src/scripts/check-discussion-entry.mjs,27275,dfec4e5672e82d03,571,
+src/scripts/check-discussion-refinement.mjs,98318,e37d92c9401c52e2,1885,
+src/scripts/check-dock.mjs,10468,646d3a4d74d38ab3,187,
+src/scripts/check-editorial.mjs,4028,b94a3ae2c9ffc6fd,82,
+src/scripts/check-expense-payer.mjs,22361,9b3b2a8d1ddac1ef,415,
+src/scripts/check-expense-replay.mjs,11760,0a4a79f3938f560f,197,
+src/scripts/check-explore-results.mjs,10452,bc47675be6dfd74a,168,
+src/scripts/check-explore-visibility.mjs,4656,e91e52f68ff5923e,81,
+src/scripts/check-feed-access.mjs,7985,1c79ccea3138e4ce,144,
+src/scripts/check-feed-decode.mjs,6265,54eaea142e557bbc,140,
+src/scripts/check-feed-entry.mjs,8420,82ab8aa40219b0dc,160,
+src/scripts/check-feed-geometry.mjs,6422,f65d7d4f26e99b86,124,
+src/scripts/check-feed-pages.mjs,8063,6f00b6a6429bb921,139,
+src/scripts/check-feed-photo.mjs,31675,031a36bd7146bb3b,534,checkFeedPhoto
+src/scripts/check-feed-preload.mjs,9954,e5355bcd259c4a07,168,
+src/scripts/check-feed-rail.mjs,28372,0c1692f20837a7df,553,
+src/scripts/check-field-notes.mjs,6460,84e698358eadd0a4,105,
+src/scripts/check-filter-access.mjs,7927,c7dedd126e18164b,143,
+src/scripts/check-first-open.mjs,4614,6afbe293ba0d1aad,92,
+src/scripts/check-focus-refinement.mjs,7296,f0186a81f52bf598,115,
+src/scripts/check-glass-lab.mjs,1563,09c29df0abce62ca,31,
+src/scripts/check-glass-performance.mjs,6824,7e13cc9a8ffe01b5,129,"drawDom, drawDom"
+src/scripts/check-glass-surfaces.mjs,4761,e561e334a4fb5883,85,
+src/scripts/check-group-decisions.mjs,15704,2d5f9161c93f6bff,275,
+src/scripts/check-group-pages.mjs,7138,9c901b9c2dd4bb11,123,
+src/scripts/check-groups-refinement.mjs,5002,6998ae12e56603e5,86,
+src/scripts/check-guest-feed-timing.mjs,7488,63fd4857c4addf20,151,
+src/scripts/check-guide-recovery.mjs,4856,a612d255babb73a7,96,
+src/scripts/check-guide-refinement.mjs,15017,5cefd9c4a82dc358,261,
+src/scripts/check-hosted-web.mjs,3099,c3f5addbcf1a934c,54,
+src/scripts/check-identity-refinement.mjs,6297,b3f3c35cc3707117,87,
+src/scripts/check-inbox-refinement.mjs,58433,ec27c3280936aabf,1088,
+src/scripts/check-inspiration-refinement.mjs,5488,11e99b03b7b430b7,93,
+src/scripts/check-journey-ui.mjs,20617,1894c704a60810db,372,"observeJourney, exercise"
+src/scripts/check-language-refinement.mjs,14028,9d7fc011f1d50d71,232,
+src/scripts/check-large-upload.mjs,40778,ee2a2616d665f0ca,843,"checkLargeUpload, checkWaitingPost"
+src/scripts/check-ledger-media.mjs,15607,4c44869dba7e4f25,309,"ledgerMedia, settlementRace"
+src/scripts/check-ledger-return.mjs,11692,be9d54f90bf731e2,236,
+src/scripts/check-ledger.mjs,18992,8fcebabf98ff53e4,327,
+src/scripts/check-live-discussion.mjs,5335,162eaf130a915353,94,checkDiscussion
+src/scripts/check-live-guest.mjs,2171,f9d5ab30e6965d99,40,
+src/scripts/check-live-ideas.mjs,169591,8dd9175477928789,3168,
+src/scripts/check-live-mail.mjs,13258,9ab0d6d285c68039,209,
+src/scripts/check-long-address.mjs,4427,56b3b88138e06dc4,94,"checkLongAddress, proposalAddress"
+src/scripts/check-media-continuity.mjs,8900,79a32b3720813971,136,
+src/scripts/check-members-refinement.mjs,16577,d64e1f43d3911dc6,305,
+src/scripts/check-memory-edits.mjs,10897,d1b95aa602c3d778,202,memoryEdits
+src/scripts/check-memory-refinement.mjs,24278,6e2984dbc0c467cc,464,
+src/scripts/check-mobile-flow.mjs,35115,edb2f1ae601d5da1,589,
+src/scripts/check-mobile-release.mjs,12604,c4b4427831db4291,239,
+src/scripts/check-native-stop.mjs,26345,00477302307f5507,525,"nativeTabs, verifyStop, verifyFeed, verifyBoard, verifySaved, verifyGuide"
+src/scripts/check-navigation.mjs,6297,69268c479f11dc12,97,
+src/scripts/check-nearby-search.mjs,24665,bd3ddfe2675d71b7,510,"installNearbyProbe, checkNearby, meetingAddress, coarseVenues, refineTown, proximity, huePlaces, checkProximity, denyBeforeTyping, openTestMap"
+src/scripts/check-notice-cost.mjs,6883,94c88ecbd43a9227,127,checkNoticeReads
+src/scripts/check-notice-delivery.mjs,1070,be94dce3b5920bdb,23,watchNotice
+src/scripts/check-notice-links.mjs,24072,037e227117d92f08,412,
+src/scripts/check-opening-frame.mjs,5237,ee476074215c7d72,107,checkOpeningFrame
+src/scripts/check-optical-actions.mjs,7354,e3a8ddc9e36d0566,151,
+src/scripts/check-otp-language.mjs,3740,3c66ec2209c8e6eb,70,
+src/scripts/check-photo-codec.mjs,2238,08410a07c83d754b,43,
+src/scripts/check-photo-flight.mjs,3992,ebefc9b08cc5b4ec,81,
+src/scripts/check-photo-sharing.mjs,36251,eb76bcfaaab81d2e,686,checkPhotoSharing
+src/scripts/check-place-list.mjs,5176,a7f86471a9604edb,80,
+src/scripts/check-places-refinement.mjs,15327,d63a117837071a15,294,
+src/scripts/check-plan-together.mjs,12535,87a548b26152ea02,226,
+src/scripts/check-planner-refinement.mjs,41264,298134e5439b7bad,730,
+src/scripts/check-planner-tap.mjs,4541,cd75b06f69f30670,87,
+src/scripts/check-planner-zoom.mjs,9117,a74aedeadc10e922,150,
+src/scripts/check-post-cors.mjs,2376,2e525d7d584106cc,49,
+src/scripts/check-post-preload.mjs,7943,9aad3dbcb29f0814,143,
+src/scripts/check-post-return.mjs,74384,f1a17fac95e38297,1487,
+src/scripts/check-post-route.mjs,10511,eb496b3db3f37880,176,
+src/scripts/check-preview-refinement.mjs,65993,f002a8133a7828be,1379,
+src/scripts/check-private-circle.mjs,5940,d36a56ec89269b4d,108,
+src/scripts/check-profile-refinement.mjs,7974,0d2f5e1825f6d6b0,116,
+src/scripts/check-public-opens.mjs,22008,8bae6b3737bdaa0e,464,
+src/scripts/check-public-tiles.mjs,9866,e85d19bc61f12db4,170,checkPublicTiles
+src/scripts/check-publication-refinement.mjs,9877,15e14abb2ba211a9,168,
+src/scripts/check-quick-expense.mjs,5378,2fddcdba306c2177,109,
+src/scripts/check-quiet.mjs,35342,098aa0961dc17577,640,
+src/scripts/check-read-cost.mjs,26338,30dfff81909a96f3,556,
+src/scripts/check-reading.mjs,3682,7bfa55dbb719d4c6,68,
+src/scripts/check-recovery-refinement.mjs,3856,80a7aeca045459e8,71,
+src/scripts/check-refinement-review.mjs,3941,f682a1ea2ab473a4,77,
+src/scripts/check-release-ui.mjs,1225,c78e3aa6eb2c601f,25,
+src/scripts/check-reuse-refinement.mjs,12220,ffea1078e3359a69,211,
+src/scripts/check-review-gallery.mjs,3343,d21165aed42a511f,70,
+src/scripts/check-saved-entry.mjs,4725,38a2e0c29c5b4dd4,99,
+src/scripts/check-saved-media.mjs,36046,8ced25b879f19cf8,705,
+src/scripts/check-saved-paths.mjs,8847,5d88e5473e13160b,149,
+src/scripts/check-saved-return.mjs,7366,411eceefd1fcbeec,126,
+src/scripts/check-saved-route.mjs,6294,a9600fc278d86fd5,101,
+src/scripts/check-saved-swipe.mjs,8376,e14935d1b8738b26,159,
+src/scripts/check-schedule-keyboard.mjs,1983,841dab2f71b142e3,37,checkScheduleKeyboard
+src/scripts/check-settings.mjs,4167,426630aa1139bd5c,65,
+src/scripts/check-social-journeys.mjs,16019,1d4c2f351d0d7047,338,
+src/scripts/check-spark-quota.mjs,912,6af25498b838e54c,27,
+src/scripts/check-storage-start.mjs,1978,10ae2be134b90f51,39,
+src/scripts/check-stories.mjs,9678,0000671e575f09f7,158,
+src/scripts/check-story-load.mjs,13770,57a00c5d96092b91,246,
+src/scripts/check-story-portrait.mjs,13051,3178083b7496625a,222,
+src/scripts/check-story-preview-api.mjs,4491,efde085c7a747e35,91,checkStoryPortrait
+src/scripts/check-story-return.mjs,14050,eebda163c82a800d,294,
+src/scripts/check-story-transfer.mjs,5898,c5762befcb1816df,111,
+src/scripts/check-thread-pointer.mjs,2608,ec0fa4bdf28edb85,53,
+src/scripts/check-today-refinement.mjs,23902,8b668698b6b5eb80,417,
+src/scripts/check-touch-refinement.mjs,4815,f4eb8c000d948b0c,89,
+src/scripts/check-travel-journeys.mjs,8486,a981c1d3361bb3e5,175,
+src/scripts/check-travel-motion.mjs,5470,804758fad7c1f581,105,
+src/scripts/check-trip-experience.mjs,21543,11af1579cafc6337,446,
+src/scripts/check-trip-hub.mjs,4316,03fbf5b9471452f2,87,
+src/scripts/check-trip-overlap.mjs,4516,0646e3050c4ca187,84,
+src/scripts/check-trust-refinement.mjs,4228,3dc4429b3654b4db,80,
+src/scripts/check-upload-ui.mjs,7555,ffed1a531ee628d7,147,"exercise, selectLargePhotos"
+src/scripts/check-v5.mjs,11106,7c4052431138b87a,216,
+src/scripts/check-voyage.mjs,5536,c1f0129d55599a54,109,
+src/scripts/check-web-shell.mjs,4561,73e0d12bc46662ee,79,
+src/scripts/common.ps1,5254,3e214c31a21d3a40,93,
+src/scripts/crop-component-review.cjs,482,1e7cc93d78107c99,13,
+src/scripts/deep-auth.mjs,2728,de64e6b2cd41ed1c,86,
+src/scripts/deep-balance.mjs,1262,429913c45e0d992a,58,
+src/scripts/deep-common.mjs,3839,f43ec044194b7215,143,"out, fixture, ids, dur, call, put, ticket, date, t, send, end"
+src/scripts/deep-finish.mjs,4752,d4a02c3f9042f408,146,
+src/scripts/deep-journey.mjs,5215,c969363b0b46d5ed,188,
+src/scripts/deep-live.mjs,5845,cc4226060f6d366c,189,
+src/scripts/deep-plan.mjs,6526,fd6a211bc655d47f,224,
+src/scripts/deep-polish.mjs,6101,d635a08271cba215,166,
+src/scripts/deep-probe.mjs,2687,6e9fcf7d011429f4,94,
+src/scripts/deep-server.mjs,1969,7ac15ea6856a932c,69,
+src/scripts/deep-social.mjs,4780,e576d4dbbb884e21,158,
+src/scripts/deep-ui.mjs,15554,13ec1bf375746490,438,
+src/scripts/deep-volume.mjs,3449,915bb87daa5548ef,125,
+src/scripts/device-review.mjs,2203,830d3f84f50a015b,52,
+src/scripts/inventory.ps1,2732,b08b37eb802ecc57,31,
+src/scripts/measure-panel.mjs,2436,82fcde4fb0e9b456,47,measurePanel
+src/scripts/migrate-beta2.mjs,5665,d000804950f37b25,112,
+src/scripts/monitor-cloud.mjs,6489,be481b6b9758658e,128,
+src/scripts/observe-feed-frame.mjs,4028,7b7707ca4126c674,89,"observeFeedFrame, feedVariant, signedFeedStages"
+src/scripts/package-authority.mjs,2011,7d02547d6c5ed647,34,
+src/scripts/package-component-review.py,12007,6f59df9ab5644b65,201,
+src/scripts/package-final-visual-review.py,10894,0fbfc0bd04857c53,172,
+src/scripts/page-transition.mjs,538,27a29e62ff142499,12,changeVisibility
+src/scripts/private-circle.mjs,6315,6ab23708b85caa67,50,"stories, makeCircle"
+src/scripts/provision-media.ps1,1285,cd3a50283d8078ff,19,
+src/scripts/provision-private-circle.mjs,6591,91f8d592efb775be,100,
+src/scripts/seed-beta2-demo.mjs,9467,f8615d0d921ad5f5,143,
+src/scripts/seed-beta2-visual-fixtures.mjs,8885,ad81d6a799422490,125,seedVisualFixtures
+src/scripts/seed.ps1,593,a40c9cb3a1d2ae60,16,
+src/scripts/serve-beta2-demo-api.mjs,1289,18807f1b2878cc16,25,
+src/scripts/simulate-viewport.mjs,1058,6292e4c187e139ba,19,"keyboardPlugin, simulateViewport"
+src/scripts/ten-personas.mjs,17798,970e8a62ff36e60e,267,
+src/scripts/test-afterglow-recovery.ps1,2120,662446b192b060a2,42,
+src/scripts/test-afterglow-social-emulator.ps1,5176,b9a16d90f8fea805,104,
+src/scripts/test-backend-recovery.ps1,6303,b61e7c86931078d3,136,
+src/scripts/test-functions-emulator.ps1,5248,26ce0a5a75c19d50,100,
+src/scripts/test-private-media.ps1,3465,4496f5394ab0a9f8,44,
+src/scripts/test-private-publication.ps1,1521,7a02c000cb92868e,27,
+src/scripts/test-registration-flow.ps1,2820,c9bc95ca19697ee3,53,
+src/scripts/test-shared-offline.ps1,7295,a2f69652c86d56ed,128,
+src/scripts/test-web-firestore-port.ps1,1704,79ab89b163876765,35,
+src/scripts/travel-local.ps1,524,5ef84cf223affb06,10,
+src/scripts/ui-browser-zoom.mjs,4242,64d16fec22715110,67,
+src/scripts/ui-component-measurements.mjs,9494,d54ec8b5e490217a,110,measureComponents
+src/scripts/ui-responsive-regression.mjs,13024,bda477b7a897e073,223,
+src/scripts/ui-restoration-report.mjs,7015,f653d99dcf942756,79,
+src/scripts/ui-visual-acceptance.mjs,14131,cb774d0e3a959ab5,242,
+src/scripts/ui-visual-audit.mjs,23707,3c16219bbc535c97,382,
+src/scripts/ux-public.mjs,2324,6a861d2cce4006cc,79,
+src/scripts/ux-session.mjs,712,a601e11a24cfc73b,28,
+src/scripts/ux-ten.mjs,23993,8fafbf40b37ff86f,678,
+src/scripts/v5-fixture.mjs,4311,ad9ceacf7e524c19,55,openFixture
+src/scripts/verify-b13e.ps1,2027,42875ae9d80f9f44,37,
+src/scripts/verify-cloud-pilot.ps1,3324,9721a3a8ef9de9cb,57,
+src/services/api/export-openapi.ts,517,d067e7dff135c1c1,12,
+src/services/api/index.ts,20737,daea3efdf9c122fd,408,"verifyIdToken, createAuthority"
+src/services/api/lib/federation.mjs,2584,6481699439b25067,45,"runtimeProject, federatedAdmin"
+src/services/api/lib/firebase-admin.mjs,2486,92491a665030fe1a,67,"usesFirebaseEmulators, getFirebaseAdmin, isFirebaseAdminConfigured"
+src/services/api/lib/mail.mjs,7984,e3f8839d60840908,179,"buildOtpEmail, createOtpMailer"
+src/services/api/lib/service.mjs,27372,dfdef66153abfea2,675,"OTP_TTL_MS, OTP_COOLDOWN_MS, OTP_HOURLY_WINDOW_MS, OTP_HOURLY_LIMIT, OTP_MAX_ATTEMPTS, MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH, AuthOtpHttpError, normalizeEmail, maskEmail, cleanExpiredOtpRecords, createAuthOtpHandler"
+src/services/api/package-lock.json,147714,d9f2290ec69b8d37,3933,
+src/services/api/package.json,1027,9e4f3a9574a663a1,33,
+src/services/api/privacy-operator.ts,2057,682a4fcb5dbaf62b,36,
+src/services/api/server.ts,199,05f945baf5ba572c,5,
+src/services/api/src/accounts.ts,15314,13438febf3a32d29,273,"acknowledgement, writeKey, digest, exportEntry, registerAccounts"
+src/services/api/src/catalog.ts,6023,5295804628471779,78,"placeSchema, Place, catalog, verifyPlaces"
+src/services/api/src/community.ts,49168,a5d86e93887bde8a,856,"readPage, postBatch, readAttachedPost, checkMediaAudience, enabledAuthors, enabledAuthor, postVisible, readCommunityPage, registerCommunity"
+src/services/api/src/expenses.ts,19305,7d08a17467a7d1ef,318,"currencyFactor, suggestTransfers, participants, registerExpenses"
+src/services/api/src/guides.ts,15384,9eb30b787fabf878,280,"guideCriteria, readGuide, readGuideCard, registerGuides"
+src/services/api/src/http.ts,1981,4fb0712d766fe7cb,47,"ApiEnv, ApiScope, problem, ApiError, response, jsonBody, responses"
+src/services/api/src/inbox.ts,25671,be3012c6d846eb7d,460,"resolveChat, startChat, sendMessage, registerInbox"
+src/services/api/src/invites.ts,16899,3ee80095d2eb0232,271,"recipientInvite, registerInvites"
+src/services/api/src/media.ts,20212,fda656b207bc50cb,416,"readObject, cleanWebp, matchesAsset, mediaForPost, attachedMediaMetadata, storyPortrait, readAttachedMedia, rememberPublishedAlbum, retireMedia, registerMedia"
+src/services/api/src/notifications.ts,7762,c99081857ffa0cd4,134,registerNotifications
+src/services/api/src/page-reader.ts,1692,a5e9dc1cd9cb9459,35,"BatchReader, PageReader, pageReader"
+src/services/api/src/proposal-photo.ts,4192,5d4df82694d4c822,68,"checkPhoto, registerProposalPhoto"
+src/services/api/src/stories.ts,8714,ac6b8f6e600defe1,167,registerStories
+src/services/api/src/trip-access.ts,5157,2cd7d067535e91cf,101,"tripPermissions, inDiscussion, blockRefs, blocked, resolveTripAccess, scheduledSummary, readTrip, notifySchedule"
+src/services/api/src/trip-sharing.ts,13233,7687cb2503317df1,221,registerTripSharing
+src/services/api/src/trip-write.ts,2902,cb60c4815883fb3f,55,"TripSummary, PlanStop, offsetDate, writePlan, initializeTrip, prepareRevision"
+src/services/api/src/trips.ts,31563,70e421e287f5a9ac,538,"reorderDay, receiptRef, checkReceipt, applyMutation, registerTrips"
+src/services/api/stage-vercel-workers.mjs,460,a5b3fe59b0f8bff5,10,
+src/services/api/stage-vercel-workers.ps1,179,3d2b4b1f8b21015c,5,
+src/services/api/test/facebook-verification.test.mjs,5550,fb51cc54cae1bc57,128,
+src/services/api/test/federation.test.mjs,1566,ac3c359d5280d7d9,24,
+src/services/api/test/foundation.test.ts,2765,0d06790d5bc92837,56,
+src/services/api/test/inbox-auth.test.ts,7537,93941ead1d1c452c,147,
+src/services/api/test/media.test.ts,952,d9d4c11fbaac2908,16,
+src/services/api/test/page-reader.test.ts,3299,1e78308d67e42475,64,
+src/services/api/test/post-auth.test.ts,3861,eea0b216c8140072,83,
+src/services/api/test/trip-access.emulator.test.ts,156599,986ca6092e8a52c5,2367,
+src/services/api/tsconfig.json,302,f194eaebc1409234,13,
+src/services/api/vercel.json,115,b9eb1ec1cf796e72,5,
+src/services/api/vitest.config.ts,122,124d98777a76b862,3,
+src/services/api/worker-source/catalog-mode.mjs,330,1ca428f7614dab88,4,admittedCatalog
+src/services/api/worker-source/editor-b06.mjs,8526,f0e56c7cd4a2362b,146,processEdit
+src/services/api/worker-source/firestore-port.mjs,4477,9168f410af107468,141,"registerAdminFirestore, isAdminFirestore, doc, collection, collectionGroup, where, limit, query, runTransaction, serverTimestamp, timestampFromMillis, getDocFromServer, getDocsFromServer, writeBatch"
+src/services/api/worker-source/plan-b06.mjs,1935,9af053cf0523b0ef,36,"editDigest, checkEnvelope"
+src/services/api/worker-source/plan-edits.mjs,14803,8d1f47195a89cd89,315,"zones, EditRejected, requireEdit, integer, fields, civilTime, localInstant, emptyTiming, normalizePlan, isTripDuplicate, applyEdits"
+src/services/api/worker-source/privacy-b12.mjs,11695,9b01cb702935a7c8,250,"purgeTrip, purgePost, disableFixtureAccount, pruneExpiredOperations, pruneRecoveryJournal"
+src/services/api/worker-source/publish-b09.mjs,22915,02db1fac3ba3e650,410,"storySummary, checkPublishingEnvironment, selectItinerary, processSocial"
+src/services/api/worker-source/share-b10.mjs,12725,9b191259f16c0562,222,"grantStatus, safeViewerItinerary, projectViewerItinerary, processShare"
+src/supabase/functions/tripmate-media/index.ts,2657,dbbf15519ab04acf,42,
+src/toolchain.lock.json,1609,7551d3d67d5493f8,25,

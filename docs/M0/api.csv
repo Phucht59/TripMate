@@ -1,0 +1,94 @@
+﻿Method,OpenAPI 3.1,HTTP mô tả,Security khai báo,"Khai báo trong src, chung path cần đối chiếu method"
+POST,/v1/auth/otp/request-verification,"200,default","[{""firebaseBearer"": []}]",services/api/index.ts#L273
+POST,/v1/auth/otp/verify-email,"200,default","[{""firebaseBearer"": []}]",services/api/index.ts#L273
+POST,/v1/auth/otp/request-password-reset,"200,default",[],services/api/index.ts#L273
+POST,/v1/auth/otp/confirm-password-reset,"200,default",[],services/api/index.ts#L273
+POST,/v1/auth/otp/request-data-deletion,"200,default",[],services/api/index.ts#L273
+POST,/v1/auth/otp/confirm-data-deletion,"200,default",[],services/api/index.ts#L273
+GET,/v1/account,"200,default","[{""firebaseBearer"": []}]","services/api/index.ts#L108, services/api/src/accounts.ts#L46"
+POST,/v1/account/onboarding,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L63
+GET,/v1/profiles/{handle},"200,default","[{""firebaseBearer"": []}, {}]",services/api/src/accounts.ts#L105
+PUT,/v1/profiles/{handle}/follow,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L127
+PUT,/v1/profiles/{handle}/block,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L127
+POST,/v1/account/unblock,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L149
+POST,/v1/account/reports,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L166
+GET,/v1/account/export,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L183
+POST,/v1/account/deletion-status,"200,default",[],services/api/src/accounts.ts#L257
+GET,/v1/account/deletion,"200,default","[{""firebaseBearer"": []}]",services/api/src/accounts.ts#L267
+GET,/v1/places,"200,default",[],services/api/src/community.ts#L421
+GET,/v1/places/{placeId},"200,default",[],services/api/src/community.ts#L434
+GET,/v1/places/{placeId}/reviews,"200,default","[{""firebaseBearer"": []}, {}]",services/api/src/community.ts#L443
+PUT,/v1/places/{placeId}/review,"200,default","[{""firebaseBearer"": []}]",services/api/src/community.ts#L474
+GET,/v1/community,"200,default","[{""firebaseBearer"": []}, {}]","services/api/src/community.ts#L499, services/api/src/community.ts#L506"
+POST,/v1/community,"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L499, services/api/src/community.ts#L506"
+PUT,/v1/posts/{postId}/heart,"200,default","[{""firebaseBearer"": []}]",services/api/src/community.ts#L580
+GET,/v1/posts/{postId},"200,default","[{""firebaseBearer"": []}, {}]","services/api/src/community.ts#L608, services/api/src/community.ts#L620"
+DELETE,/v1/posts/{postId},"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L608, services/api/src/community.ts#L620"
+GET,/v1/posts/{postId}/comments,"200,default","[{""firebaseBearer"": []}, {}]","services/api/src/community.ts#L641, services/api/src/community.ts#L662"
+POST,/v1/posts/{postId}/comments,"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L641, services/api/src/community.ts#L662"
+GET,/v1/posts/{postId}/media/{mediaId},200,"[{""firebaseBearer"": []}, {}]",services/api/src/community.ts#L702
+GET,/v1/saved,"200,default","[{""firebaseBearer"": []}]",services/api/src/community.ts#L765
+GET,/v1/saved/{kind}/{id},"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L787, services/api/src/community.ts#L805"
+PUT,/v1/saved/{kind}/{id},"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L787, services/api/src/community.ts#L805"
+GET,/v1/saved/{placeId},"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L813, services/api/src/community.ts#L822"
+PUT,/v1/saved/{placeId},"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L813, services/api/src/community.ts#L822"
+GET,/v1/saved-collections,"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L832, services/api/src/community.ts#L840"
+POST,/v1/saved-collections,"200,default","[{""firebaseBearer"": []}]","services/api/src/community.ts#L832, services/api/src/community.ts#L840"
+PUT,/v1/account/featured-guide,"200,default","[{""firebaseBearer"": []}]",services/api/src/guides.ts#L61
+GET,/v1/profiles/{handle}/featured-guide,"200,default","[{""firebaseBearer"": []}, {}]",services/api/src/guides.ts#L80
+GET,/v1/guides,"200,default","[{""firebaseBearer"": []}, {}]","services/api/src/guides.ts#L96, services/api/src/guides.ts#L166"
+POST,/v1/guides,"200,default","[{""firebaseBearer"": []}]","services/api/src/guides.ts#L96, services/api/src/guides.ts#L166"
+GET,/v1/guides/{guideId},"200,default","[{""firebaseBearer"": []}, {}]","services/api/src/guides.ts#L157, services/api/src/guides.ts#L201"
+DELETE,/v1/guides/{guideId},"200,default","[{""firebaseBearer"": []}]","services/api/src/guides.ts#L157, services/api/src/guides.ts#L201"
+POST,/v1/trips/copy/status,"200,default","[{""firebaseBearer"": []}]",services/api/src/guides.ts#L218
+POST,/v1/trips/copy,"200,default","[{""firebaseBearer"": []}]",services/api/src/guides.ts#L236
+DELETE,/v1/media/{mediaId},"200,default","[{""firebaseBearer"": []}]",services/api/src/media.ts#L328
+POST,/v1/media/upload-intent,"200,default","[{""firebaseBearer"": []}]",services/api/src/media.ts#L337
+GET,/v1/trips,"200,default","[{""firebaseBearer"": []}]","services/api/src/trips.ts#L351, services/api/src/trips.ts#L382"
+POST,/v1/trips,"200,default","[{""firebaseBearer"": []}]","services/api/src/trips.ts#L351, services/api/src/trips.ts#L382"
+DELETE,/v1/trips/{tripId},"200,default","[{""firebaseBearer"": []}]","services/api/index.ts#L376, services/api/src/trips.ts#L417"
+GET,/v1/trips/{tripId},"200,default","[{""firebaseBearer"": []}]","services/api/index.ts#L376, services/api/src/trips.ts#L417"
+POST,/v1/trips/{tripId}/copy,"200,default","[{""firebaseBearer"": []}]",services/api/src/trips.ts#L446
+POST,/v1/trips/{tripId}/apply,"200,default","[{""firebaseBearer"": []}]",services/api/src/trips.ts#L474
+GET,/v1/trips/{tripId}/private,"200,default","[{""firebaseBearer"": []}]",services/api/src/trips.ts#L480
+GET,/v1/trips/{tripId}/suggestions/{suggestionId}/photo,200,"[{""firebaseBearer"": []}]",services/api/src/proposal-photo.ts#L34
+GET,/v1/trips/{tripId}/suggestions,"200,default","[{""firebaseBearer"": []}]",services/api/src/trips.ts#L497
+GET,/v1/memories,"200,default","[{""firebaseBearer"": []}]",services/api/src/trips.ts#L522
+GET,/v1/trips/{tripId}/expenses/overview,"200,default","[{""firebaseBearer"": []}]",services/api/src/expenses.ts#L95
+GET,/v1/trips/{tripId}/expenses,"200,default","[{""firebaseBearer"": []}]","services/api/src/expenses.ts#L132, services/api/src/expenses.ts#L167"
+POST,/v1/trips/{tripId}/expenses,"200,default","[{""firebaseBearer"": []}]","services/api/src/expenses.ts#L132, services/api/src/expenses.ts#L167"
+GET,/v1/trips/{tripId}/expenses/{expenseId},"200,default","[{""firebaseBearer"": []}]","services/api/src/expenses.ts#L147, services/api/src/expenses.ts#L217"
+DELETE,/v1/trips/{tripId}/expenses/{expenseId},"200,default","[{""firebaseBearer"": []}]","services/api/src/expenses.ts#L147, services/api/src/expenses.ts#L217"
+PUT,/v1/trips/{tripId}/budget,"200,default","[{""firebaseBearer"": []}]",services/api/src/expenses.ts#L261
+POST,/v1/trips/{tripId}/settlements,"200,default","[{""firebaseBearer"": []}]",services/api/src/expenses.ts#L286
+GET,/v1/trips/{tripId}/share/preview,"200,default","[{""firebaseBearer"": []}]",services/api/src/trip-sharing.ts#L70
+POST,/v1/trips/{tripId}/share/guide,"200,default","[{""firebaseBearer"": []}]",services/api/src/trip-sharing.ts#L85
+GET,/v1/memories/{memoryId},"200,default","[{""firebaseBearer"": []}]","services/api/src/trip-sharing.ts#L128, services/api/src/trip-sharing.ts#L139"
+PUT,/v1/memories/{memoryId},"200,default","[{""firebaseBearer"": []}]","services/api/src/trip-sharing.ts#L128, services/api/src/trip-sharing.ts#L139"
+GET,/v1/memories/{memoryId}/media/{mediaId},200,"[{""firebaseBearer"": []}]",services/api/src/trip-sharing.ts#L195
+GET,/v1/trips/{tripId}/pending-invites,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L46
+POST,/v1/invites/{inviteId}/cancel,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L74
+POST,/v1/invites/{inviteId}/decline,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L74
+GET,/v1/trips/{tripId}/members,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L96
+POST,/v1/trips/{tripId}/invites,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L118
+GET,/v1/invites/{inviteId},"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L166
+POST,/v1/invites/{inviteId}/accept,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L181
+POST,/v1/trips/{tripId}/transfer,"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L204
+PUT,/v1/trips/{tripId}/members/{uid},"200,default","[{""firebaseBearer"": []}]",services/api/src/invites.ts#L240
+GET,/v1/inbox,"200,default","[{""firebaseBearer"": []}]","services/api/src/inbox.ts#L297, services/api/src/inbox.ts#L351"
+POST,/v1/inbox,"200,default","[{""firebaseBearer"": []}]","services/api/src/inbox.ts#L297, services/api/src/inbox.ts#L351"
+PUT,/v1/inbox/{threadId}/members/{handle},"200,default","[{""firebaseBearer"": []}]",services/api/src/inbox.ts#L364
+GET,/v1/inbox/{threadId},"200,default","[{""firebaseBearer"": []}]",services/api/src/inbox.ts#L394
+POST,/v1/inbox/{threadId}/accept,"200,default","[{""firebaseBearer"": []}]",services/api/src/inbox.ts#L404
+GET,/v1/inbox/{threadId}/messages,"200,default","[{""firebaseBearer"": []}]","services/api/src/inbox.ts#L422, services/api/src/inbox.ts#L453"
+POST,/v1/inbox/{threadId}/messages,"200,default","[{""firebaseBearer"": []}]","services/api/src/inbox.ts#L422, services/api/src/inbox.ts#L453"
+GET,/v1/notifications,"200,default","[{""firebaseBearer"": []}]",services/api/src/notifications.ts#L40
+PUT,/v1/notifications/{id}/read,"200,default","[{""firebaseBearer"": []}]",services/api/src/notifications.ts#L117
+GET,/v1/stories,"200,default","[{""firebaseBearer"": []}]","services/api/src/stories.ts#L37, services/api/src/stories.ts#L65"
+POST,/v1/stories,"200,default","[{""firebaseBearer"": []}]","services/api/src/stories.ts#L37, services/api/src/stories.ts#L65"
+GET,/v1/stories/{storyId}/photo,200,"[{""firebaseBearer"": []}]",services/api/src/stories.ts#L100
+DELETE,/v1/stories/{storyId},"200,default","[{""firebaseBearer"": []}]",services/api/src/stories.ts#L135
+POST,/v1/stories/{storyId}/reply,"200,default","[{""firebaseBearer"": []}]",services/api/src/stories.ts#L153
+GET,/v1/capabilities,200,[],services/api/index.ts#L304
+POST,/v1/trips/edits,"200,default","[{""firebaseBearer"": []}]",services/api/index.ts#L323
+GET,/v1/operations/{id},"200,default","[{""firebaseBearer"": []}]",services/api/index.ts#L353
