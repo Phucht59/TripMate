@@ -191,3 +191,23 @@ Trong Lịch trình → Ý tưởng và việc nhóm → Đề xuất nơi tự 
 - Phạm vi bảo thủ. Chỉ ghi dấu tự rời cho Editor hoặc bạn đồng hành lúc X06 bật trên demo. Lần rời cũ không có dấu này không được tự mở lại. Không sửa ngược sổ. Chỉ chủ chuyến đề nghị trả phần quỹ còn của người đã rời, tối đa một tỷ VND mỗi lần. Mục riêng hiển thị xác nhận gần nhất và tối đa 60 dòng xét xử lý, chưa phân trang cho sổ rất lớn. Kiểm lại quyền mỗi lần đọc/ghi, khi trở lại tab, kết nối lại và sau 30 giây khi đang mở. Trước lần đọc tiếp theo, thông tin từng được phép có thể vẫn hiện. Ẩn khi bỏ tab, không lưu sổ ngoại tuyến. Tắt X06 chặn đường mới, giữ sổ và biên nhận. Chỉ dùng ứng dụng có hỗ trợ tính năng để xử lý tiếp khoản đang chờ.
 
 [184 kiểm thử và đồng bộ token](mine/tests.txt) đã qua, cùng OpenAPI, typecheck, lint, build và [hồi quy đối soát bốn người](mine/finance.json). Hai ca mới bổ sung so tên và ranh giới 100 m của Ý tưởng.
+
+## Chuẩn bị riêng và đặt chỗ · 22/12/2026 · 70138810
+
+Từ lịch trình hoặc [Hôm nay](prep/today.png), chạm vào ổ khóa để xem danh sách. [Chưa có mục](prep/empty.png) → [chọn hành lý](prep/pack.png) hoặc [nhập đặt chỗ](prep/booking.png) → [xem ảnh hưởng khi dời lịch](prep/calendar.png) → [chọn nội dung in](prep/select.png).
+
+| Edge mô phỏng | Bản thử đầu | Sau khi sửa |
+| --- | --- | --- |
+| 1440 sáng | [Trước](prep-first/list-1440.png) | [Sau](prep/list-1440.png) |
+| 1280 sáng | [Trước](prep-first/list-1280.png) | [Sau](prep/list-1280.png) |
+| 768 sáng | [Trước](prep-first/list-768.png) | [Sau](prep/list-768.png) |
+| 390 tối | [Trước](prep-first/list-390.png) | [Sau](prep/list-390.png) |
+| 350 sáng | [Trước](prep-first/list-350.png) | [Sau](prep/list-350.png) |
+
+Cùng chín mục, cùng ngày chuyến. Lần sau cố định 07:40 ngày 24/12 giờ Việt Nam để thấy cả cảnh báo hạn hủy. Lần đầu chữ nút chính chìm vào nền do thanh công cụ lịch. Đã sửa, kiểm nền nút tự động và bỏ chữ “Chi tiết” lặp, giữ tên truy cập theo mục. Ở 350 px, ba hành động vừa một hàng, thấy thêm một món. Một lần chạm để đánh dấu, mũi tên mở chi tiết, Quay lại để trở về danh sách. Bảy hạn giống nhau gom thành một dòng mở rộng được. Đây là tự kiểm tra trên bản build.
+
+- [Kết quả](prep/result.json) gồm hai phiên cùng tài khoản, Editor, bạn đồng hành và Viewer. Mất mạng rồi đổi Editor thành Viewer, nối lại gỡ biểu mẫu có mã đặt chỗ. Mỗi lần mở danh sách đọc tối đa 80 mục của người đang đăng nhập. Khi đang mở, đọc lại bản rút gọn sau 30 giây và khi nối mạng. Đổi tab ẩn sẽ đóng phần dữ liệu, có thể mất nội dung đang gõ. Cờ `TRIPMATE_PREPARATION=off` ngừng API và ẩn lối vào khi tải lại, giữ sổ riêng. Chỉ bật khi có Ý tưởng nhóm trên giả lập.
+- Tám món đi bộ hai ngày trời mưa do người dùng tự chọn, thêm lại không trùng. Không có nguồn dự báo. Lời nhắc Hôm nay tính theo ngày. Hạn hủy do người dùng nhập, kiểm giờ cụ thể với nơi đặt. Chưa có nhắc đúng giờ hay kết nối lịch ngoài. Việc nhóm dùng phân công từ Ý tưởng.
+- [Bản in thử](prep/output/pdf/checklist.pdf) đã chọn thêm nhóm đặt chỗ, bỏ mã, liên hệ và ghi chú. [Đối chiếu chữ](prep/pdf-check.json) xác nhận 51 tiêu đề đánh số xuất hiện đúng một lần và ba chuỗi riêng không xuất hiện. Xem [trang 1](prep/review-1.png), [trang 2](prep/review-2.png), [trang 3](prep/review-3.png). Kiểm QA gọi hàm in giả lập, dùng Chromium tạo PDF từ HTML và CSS của khung xem trước. Chưa thao tác hộp thoại in hệ điều hành hay gửi ra máy in.
+
+[186 kiểm thử và kiểm đồng bộ token](prep/tests.txt) đã qua. OpenAPI, typecheck, lint và build thành công.

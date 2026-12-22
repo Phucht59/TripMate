@@ -1,0 +1,65 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "privacy": {
+      "ownerOnly": true,
+      "editorEmpty": true,
+      "companionEmpty": true,
+      "viewer": 404,
+      "substitution": 422,
+      "noSecretsInSummary": true,
+      "packing": 8,
+      "confirmed": true,
+      "statuses": [
+        200,
+        409
+      ],
+      "revokedOnReconnect": true
+    },
+    "today": {
+      "oneWarning": true,
+      "bookedAfterReload": true
+    },
+    "date": {
+      "relativeMoved": true,
+      "bookingFixed": true,
+      "timezone": "Asia/Tokyo"
+    },
+    "print": {
+      "fields": true,
+      "items": 60,
+      "isolated": true,
+      "printInvoked": true,
+      "defaultPrivate": false,
+      "staleDenied": true
+    }
+  },
+  "errors": []
+}
