@@ -11,7 +11,9 @@ import {api,operationKey,TripMateError,useMutation,usePaged,useResource} from '@
 import {useSession} from '@/lib/session';
 import {useTranslate,useLanguage} from '@/lib/language';
 import {Message,Modal,More} from '@/components/tripmate/Controls';
-import {usePageVisibility} from '@/lib/pageVisibility';
+import {parseIdeaLink} from './ideaLink';
+import type {ideaSource} from '@tripmate/api-contract/journey';
+import {useDisconnected,usePageVisibility} from '@/lib/pageVisibility';
 import {watchDecisions} from '@/lib/chatSignal';
 import {ProposalPhoto} from './ProposalPhoto';
 import {useTrip} from './Trips';
@@ -237,6 +239,7 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
 }){
   const t=useTranslate();
   const [active,setActive]=useState(false);
+  const [link,setLink]=useState(false);
   const [raw,setRaw]=useState('');
   const [lat,setLat]=useState('');
   const [lon,setLon]=useState('');
@@ -260,8 +263,14 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
   const lostChoice=decision && decision!=='separate' && !resolved;
   const ready=!lostChoice && address.label && point.success && !busy && !save.pending && (!options.length || !!resolved || decision==='separate');
   return <>
-    <button className="tm-text-button" type="button" aria-expanded={active} disabled={save.pending}
-      onClick={()=>{setActive(!active);setDone('');}}>{active?t('Thu gọn'):t('Đề xuất nơi tự nhập')}</button>
+    {!link && <div className="tm-actions">
+      <button className="tm-text-button" type="button" aria-expanded={active} disabled={save.pending}
+        onClick={()=>{setActive(!active);setDone('');}}>{active?t('Thu gọn'):t('Đề xuất nơi tự nhập')}</button>
+      {!active && <button type="button" className="tm-text-button" aria-expanded={false} onClick={()=>{setLink(true);setDone('');}}>
+        {t('Dán liên kết')}
+      </button>}
+    </div>}
+    {link && <LinkedIdea close={()=>setLink(false)} base={base} revision={revision} saved={()=>{refresh();setLink(false);setDone(t('Đã gửi đề xuất cho nhóm.'));}}/>}
     {done && <small role="status">{done}</small>}
     {active && <form className="tm-form tm-manual-idea" onSubmit={async event=>{
       event.preventDefault();
@@ -299,4 +308,68 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
       <button className="tm-button tm-primary" disabled={!ready}>{resolved?t('Gộp vào đề xuất đã chọn'):t('Gửi đề xuất')}</button>
     </form>}
   </>;
+}
+
+function LinkedIdea({base,revision,saved,close}:{base:string;revision:number;saved:()=>void;close:()=>void}){
+  const {data:{trip}}=useTrip();
+  const t=useTranslate();
+  const [raw,setRaw]=useState('');
+  const [target,setTarget]=useState<ReturnType<typeof parseIdeaLink>>(null);
+  const [invalid,setInvalid]=useState(false);
+  const [choice,select]=useState('');
+  const [note,setNote]=useState('');
+  const disconnected=useDisconnected();
+  const path=target?base+'/idea-source?kind='+target.kind+'&id='+target.id:null;
+  const query=useResource<z.infer<typeof ideaSource>>(disconnected?null:path,undefined,false,0,()=>path!);
+  const save=useSave(saved);
+  const denied=save.error instanceof TripMateError && [403,404].includes(save.error.status);
+  const preview=denied?undefined:query.data;
+  const selected=preview?.places.length===1?preview.places[0]:preview?.places.find(place=>place.id===choice);
+  if(denied)return <>
+    <p role="alert">{t('Không còn quyền dùng nguồn này. Đóng và chọn liên kết khác.')}</p>
+    <button type="button" className="tm-text-button" onClick={close}>{t('Đóng liên kết')}</button>
+  </>;
+  return <form className="tm-form tm-link-idea" onSubmit={event=>{
+    event.preventDefault();
+    if(save.pending || disconnected)return;
+    if(!target){
+      const parsed=parseIdeaLink(raw,location.origin);
+      setInvalid(!parsed);setTarget(parsed);select('');
+      if(parsed)setRaw('');
+      return;
+    }
+    if(!selected)return;
+    void save.run({path:base+'/apply',body:{action:'suggest',baseRevision:revision,placeId:selected.id,
+      ...(target.kind==='post'&&{placeOrigin:{postId:target.id}}),note:{text:note.trim()}}});
+  }}>
+    <div className="tm-actions tm-link-options">
+      <button type="button" className="tm-text-button" disabled={save.pending} onClick={close}>← {t('Quay lại')}</button>
+      {target && <button type="button" disabled={save.pending} className="tm-text-button" onClick={()=>{setTarget(null);select('');setNote('');}}>{t('Dùng liên kết khác')}</button>}
+    </div>
+    {!target && <label>{t('Liên kết bài viết hoặc địa điểm TripMate')}
+      <input type="text" inputMode="url" name="link" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={2048}
+        value={raw} required onChange={e=>{setRaw(e.target.value);setInvalid(false);}}/>
+    </label>}
+    {invalid&&<p role="alert">{t('Dán liên kết TripMate đến một bài viết hoặc địa điểm.')}</p>}
+    {disconnected&&<p role="status">{t('Mất kết nối')}</p>}
+    <Message error={query.error} loading={query.loading} retry={query.refresh}/>
+    {preview && <>
+      {preview.author && <small>{t('Bài viết')} · {preview.author}</small>}
+      {!preview.places.length?<p>{t('Bài này chưa gắn địa điểm trong danh mục. Bạn có thể đề xuất nơi tự nhập.')}</p>:
+        <fieldset className="tm-stack" disabled={save.pending}>
+          <legend>{t('Chọn nơi để đề xuất')}</legend>
+          {preview.places.map(place=><label key={place.id} className="tm-check-row">
+            <input type="radio" name="place" value={place.id} checked={selected?.id===place.id} onChange={()=>select(place.id)}/>
+            <span>{place.name}{place.destination!==place.name && ' · '+place.destination}</span>
+          </label>)}
+        </fieldset>}
+      {selected && <>
+        <label>{t('Ghi chú cho nhóm')}<textarea name="note" value={note} maxLength={600} disabled={save.pending} onChange={e=>setNote(e.target.value)}/></label>
+        <small><strong>{trip.title}</strong> · {t('Chỉ gửi nơi và ghi chú cho nhóm. Gộp nếu đang bàn cùng nơi.')}</small>
+      </>}
+    </>}
+    <Message error={save.error}/>
+    {(!target || !!preview?.places.length) && <button type="submit" className="tm-button tm-primary"
+      disabled={save.pending || disconnected || (target?!selected:!raw.trim())}>{target?t('Gửi đề xuất'):t('Xem địa điểm')}</button>}
+  </form>;
 }

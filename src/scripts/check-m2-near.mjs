@@ -86,5 +86,66 @@ export async function verifyNear({p,c,login,wait,shot,go,data}){
   assert.deepEqual(plan.activities.find(row=>row.id===stop.id).coordinates,point);
   await call(C,apply,{...join('Bến thuyền nhỏ',neighbor),baseRevision:accepted.revision},409);
   assert.equal((await call(C,discussion)).items.length,3);
-  c.manual={noAutoMerge:true,matchingName:true,distanceMeters,contributions:3,votes:1,separate:true,stale:409,viewer:403,coordinatesKept:true};
+  c.manual={noAutoMerge: true,matchingName:true,distanceMeters,contributions:3,votes:1,separate:true,stale:409,viewer:403,coordinatesKept:true};
+  const addPost=async(ids,visibility='public')=>(await call(B,'/v1/community',{operationId:key(),body:'QA-BODY-NEVER-SHARE',
+    kind:'status',visibility,mediaIds:[],placeIds:ids,guideId:null})).id;
+  const source=trip+'/idea-source?kind=post&id=';
+  const posted=await addPost(['da-lat','hoi-an']);
+  await call(V,source+posted,undefined,404);
+  await call(A,source+await addPost(['da-lat'],'private'),undefined,404);
+  await call(A,source+posted+'&uid='+B.uid,undefined,422);
+  const preview=await call(A,source+posted);
+  assert.equal(preview.places.length,2);
+  assert.equal(preview.author,'Minh Trần');
+  assert.doesNotMatch(JSON.stringify(preview),/QA-BODY|mediaIds|groupId|visibility/);
+  await p.setViewportSize({width:1440,height:900});await go(path);await button(p,'Ý tưởng và việc nhóm').click();
+  const linked=dialog.locator('.tm-link-idea');
+  const link=linked.locator('[name=link]');
+  const lookup=async value=>{await link.fill(value);await button(linked,'Xem địa điểm').click();};
+  const choose=async()=>button(dialog,'Dán liên kết').click();
+  const send=async status=>{
+    const request=p.waitForResponse(r=>r.url().endsWith(apply)&&r.request().method()==='POST');
+    await button(linked,'Gửi đề xuất').click();const result=await request;
+    assert.equal(result.status(),status);
+    assert.doesNotMatch(result.request().postData(),/TRACK-CODE|QA-BODY|https:|Minh Trần/);
+    return result;
+  };
+  await choose();
+  await lookup('https://heytripmate.me.invalid/posts/'+posted);
+  await linked.getByRole('alert').waitFor();
+  const empty=await addPost([]);
+  await lookup('https://heytripmate.me/posts/'+empty);
+  await linked.getByText(/Bài này chưa gắn địa điểm/).waitFor();await shot('link-empty');
+  await button(linked,'Dùng liên kết khác').click();
+  const postLink='https://heytripmate.me/posts/'+posted+'?tracking=TRACK-CODE#foo';
+  const resolve=p.waitForRequest(r=>r.url().includes('/idea-source?kind=post'));
+  await lookup(postLink);
+  assert.doesNotMatch((await resolve).url(),/TRACK-CODE/);
+  const submit=button(linked,'Gửi đề xuất');await submit.waitFor();assert(await submit.isDisabled());
+  await linked.locator('[value=da-lat]').check();
+  await linked.locator('textarea').fill('Cùng đến trước khi mặt trời mọc');
+  for(const [width,height] of sizes){
+    await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});await wait(260);
+    assert.equal(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth),0);await shot('link-'+width);
+  }
+  const first=await send(200);
+  const merged=(await first.json()).proposalId;
+  await linked.waitFor({state:'detached'});
+  const info=list+'/'+merged+'/discussion';
+  assert.equal((await call(C,info)).items[0].source,'post');
+  await choose();await lookup('heytripmate.me/places/da-lat');
+  await linked.locator('textarea').fill('Chuẩn bị áo ấm');
+  assert.equal((await (await send(200)).json()).proposalId,merged);
+  assert.equal((await call(A,info)).items.length,2);
+  await linked.waitFor({state:'detached'});
+  await choose();await lookup(postLink);await linked.locator('[value=hoi-an]').check();
+  await db.doc('beta2Posts/'+posted).update({withdrawn:true});
+  await send(404);await dialog.getByText(/Không còn quyền dùng nguồn/).waitFor();
+  await shot('link-withdrawn');
+  await call(A,source+posted,undefined,404);
+  const kept=(await call(C,info)).items;
+  assert.equal(kept.length,2);assert(!kept.some(item=>item.source==='post'));
+  assert.equal((await proposals()).filter(item=>item.placeId==='hoi-an').length,0);
+  c.link={preview:2,foreignHostRejected:true,extraQueryRejected:422,trackingStripped:true,explicitSelection:true,
+    privateDenied:404,viewerDenied:404,merged,notes:2,withdrawnDuringSubmit:404,noUnintendedPlace:true};
 }

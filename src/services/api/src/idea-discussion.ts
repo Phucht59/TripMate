@@ -1,9 +1,10 @@
 import {createRoute} from '@hono/zod-openapi';
 import {bearer,pageQuery} from '@tripmate/api-contract';
-import {ideaAction,ideaEntry,ideaParams} from '@tripmate/api-contract/journey';
+import {ideaSourceQuery,ideaSource,tripParams,ideaAction,ideaEntry,ideaParams} from '@tripmate/api-contract/journey';
 import {pageOf} from '@tripmate/api-contract/social';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
-import {enabledAuthors,readPage} from './community.ts';
+import {catalog} from './catalog.ts';
+import {enabledAuthors,readAttachedPost,readPage} from './community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader} from './page-reader.ts';
 import {checkPhoto,checkPlaceOrigin} from './proposal-photo.ts';
@@ -15,6 +16,31 @@ export function entryKey(now:number,key:string){
 }
 
 export function registerDiscussion({db,member,app}:ApiScope){
+  app.openapi(createRoute({
+    method:'get',path:'/v1/trips/{tripId}/idea-source',middleware:[member] as const,security:bearer,
+    request:{params:tripParams,query:ideaSourceQuery},responses:responses(ideaSource,'Preview tags on an accessible TripMate link'),
+  }),async c=>{
+    if(!teamIdeas())throw new ApiError(404,'unavailable');
+    const {tripId}=c.req.valid('param');
+    const {kind,id}=c.req.valid('query');
+    const uid=c.get('actor').uid;
+    const store=db();
+    const result=await store.runTransaction(async tx=>{
+      const reader=pageReader(tx);
+      const access=await resolveTripAccess(store,reader,uid,tripId);
+      if(!access||!tripPermissions.contribute(access.role))throw new ApiError(404,'unavailable');
+      const post=kind==='post'?await readAttachedPost(store,id,uid,reader,'reference'):null;
+      if(kind==='post' && !post)throw new ApiError(404,'unavailable');
+      const places=Array.from(new Set(post?.placeIds??[id])).flatMap(key=>{
+        const place=catalog.get(key);
+        return place?[{id:key,name:place.name,destination:place.destination}]:[];
+      });
+      if(!post&&!places.length)throw new ApiError(404,'unavailable');
+      return ideaSource.parse({author:post?.author.displayName,places});
+    },{readOnly:true});
+    c.header('Cache-Control','private, no-store');
+    return c.json(result,200);
+  });
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/suggestions/{suggestionId}/discussion',middleware:[member] as const,security:bearer,
     request:{params:ideaParams,query:pageQuery},responses:responses(pageOf(ideaEntry),'Contributions with currently readable sources'),

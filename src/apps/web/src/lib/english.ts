@@ -1,4 +1,13 @@
 export const english: Readonly<Record<string, string>> = {
+  "Dán liên kết":"Paste link",
+  "Đóng liên kết":"Close link",
+  "Liên kết bài viết hoặc địa điểm TripMate":"TripMate post or place link",
+  "Dùng liên kết khác":"Use another link",
+  "Dán liên kết TripMate đến một bài viết hoặc địa điểm.":"Paste a TripMate link to a post or place.",
+  "Chọn nơi để đề xuất":"Choose a place to suggest",
+  "Bài này chưa gắn địa điểm trong danh mục. Bạn có thể đề xuất nơi tự nhập.":"This post has no catalog places. You can suggest a place manually.",
+  "Chỉ gửi nơi và ghi chú cho nhóm. Gộp nếu đang bàn cùng nơi.": "Only the place and your note go to the group. They join any open discussion of the same place.",
+  "Không còn quyền dùng nguồn này. Đóng và chọn liên kết khác.":"You no longer have access to this source. Close and choose another link.",
   "Bản nháp bình chọn sẽ được cất riêng. Vòng chưa chốt sẽ bị hủy. Chủ mới có thể mở vòng khác.":"The poll draft stays private. Any undecided round will be cancelled. The new owner can start another round.",
   "Đã hủy khi chuyển chủ chuyến":"Cancelled on ownership transfer",
   "Lời nhắc đã đặt giờ không tự đổi theo lịch.":"Reminders with a fixed time do not move with the itinerary.",

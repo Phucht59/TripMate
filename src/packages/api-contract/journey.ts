@@ -73,6 +73,11 @@ export const ideaNote=z.object({
   priority:z.boolean().optional(),
 }).strict();
 export const ideaParams=tripParams.extend({suggestionId:entityId});
+export const ideaSourceQuery=z.object({kind:z.enum(['post','place']),id:entityId}).strict();
+export const ideaSource=z.object({
+  author:z.string().optional(),
+  places:z.array(z.object({id:entityId,name:z.string(),destination:z.string()})),
+});
 export const ideaEntry=z.object({
   id:entityId,author:z.string(),createdAt:z.number().int(),kind:z.enum(['proposal','comment']),
   proposedTitle:tripStop.shape.title.optional(),proposedPoint:tripStop.shape.coordinates,
