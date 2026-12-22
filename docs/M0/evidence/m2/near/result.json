@@ -1,0 +1,44 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "manual": {
+      "noAutoMerge": true,
+      "matchingName": true,
+      "distanceMeters": 35,
+      "contributions": 3,
+      "votes": 1,
+      "separate": true,
+      "stale": 409,
+      "viewer": 403,
+      "coordinatesKept": true
+    }
+  },
+  "errors": []
+}

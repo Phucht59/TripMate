@@ -155,3 +155,18 @@ Quyết định trực tiếp của chủ sản phẩm cho bản web thử nghi�
 > Cho người đã rời mở mục đối soát riêng chỉ với khoản của mình, dùng quy trình hai bên. Không hiện lịch, thành viên hay sổ chung. Chặn khi bị chặn hoặc chuyển thành Viewer.
 
 Giữ giới hạn môi trường demo, không cấp lại quyền chuyến. Không coi quyết định này là cho phép thay đổi dữ liệu cũ hoặc phát hành. Kiểm tra riêng với người tự rời, bị thu hồi, đổi vai, bị chặn và thao tác đang chờ.
+
+## So sánh đề xuất nhập tay · 22/12/2026 · 74ab84d5
+
+Trong Lịch trình → Ý tưởng và việc nhóm → Đề xuất nơi tự nhập. [Kịch bản](../../../../src/scripts/check-m2-near.mjs) · [Kết quả](near/result.json) · [Thảo luận](near/discussion.png). Đã qua `-Case near` và chạy lại `-Case ideas`. Dữ liệu địa điểm giả lập.
+
+- Chỉ đề nghị khi trùng tên sau chuẩn hóa không dấu hoặc trong 100 m đường chim bay, ngưỡng thử nghiệm. Không dùng GPS. Không bắt nhập tọa độ. Hai ghim 35 m, ba lần đóng góp còn ba ghi chú và một phiếu. Chọn giữ riêng tạo dòng thứ hai cùng tên. Ghim ban đầu theo lịch khi duyệt. Nếu đề xuất đã được chọn, ghi trễ nhận 409. Viewer bị từ chối. Bật tắt cùng cờ Ý tưởng nhóm.
+- Trên màn nhỏ khi cuộn xuống, tên vừa nhập đã ra ngoài khung. Thêm tên này trên khối so sánh để thấy cả hai trước khi chọn. Có thể chọn riêng hoặc quay lại sửa. Cùng dữ liệu trên Edge mô phỏng, không tràn ngang. Chỉ so các dòng nhập tay chờ duyệt đã tải, không tự gộp hai thảo luận cũ. Còn liên kết, nhiều ảnh và so chéo nguồn.
+
+| Rộng | Lần đầu | Bản chọn |
+| --- | --- | --- |
+| 1440 | [Trước](near-first/join-1440.png) | [Sau](near/join-1440.png) |
+| 1280 | [Trước](near-first/join-1280.png) | [Sau](near/join-1280.png) |
+| 768 | [Trước](near-first/join-768.png) | [Sau](near/join-768.png) |
+| 390 | [Trước](near-first/join-390.png) | [Sau](near/join-390.png) |
+| 350 | [Trước](near-first/join-350.png) | [Sau](near/join-350.png) |
