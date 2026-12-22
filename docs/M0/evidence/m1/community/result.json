@@ -1,0 +1,13 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "tabs": true,
+    "menu": true,
+    "idea": "one after reload",
+    "replayed": true,
+    "privateDenied": 404,
+    "photoPreview": 2
+  },
+  "errors": []
+}
