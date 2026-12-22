@@ -78,3 +78,11 @@ Kịch bản `./scripts/check-m1.ps1 -Case community` trên Edge, [kết quả](
 Mở [điểm nhập tay](community/manual.png) từ bình luận tại 350 px. Có thông báo thiếu tọa độ trước khi lưu. Người viết gỡ bài ở phiên thứ hai. Lệnh lưu mới trả 404, [hộp thoại cũ ẩn](community/removed.png), tải lại lịch không có điểm đó. [Đường ảnh](community/result.json) trả 200 trước, 404 sau khi gỡ. Demo báo một media-cleanup-pending vì nhánh mô phỏng khóa DELETE. Đã xác nhận chặn phân phối, chưa xác nhận xóa byte ở dịch vụ lưu trữ.
 
 Lệnh mới gửi `placeOrigin` tùy chọn để máy chủ kiểm bài, bình luận, tác giả, chặn và đúng địa điểm trong giao dịch. Chỉ giữ mã để thử lại trong phiên và dấu kiểm của lệnh ở biên nhận. Không đưa mã bài, mã bình luận hoặc tác giả vào đề xuất thường, lịch và bản cho Viewer. Lệnh cũ vẫn hợp lệ, thao tác đã ghi có biên nhận ngay cả khi nguồn mất. [155 ca tự động](community/tests.txt), lint, typecheck, build và luồng Đà Lạt đạt. Trường mới được dùng khi tạo chuyến, lưu hoạt động hoặc đề xuất từ bài. Khi lùi bản phải để API tương thích cho lệnh còn chờ. Mở lại ca community và flow khi thay đổi đường này.
+
+## Tìm kiếm và chi phí • 22/12/2026 • f2b8258c
+
+Kịch bản `./scripts/check-m1.ps1 -Case filters` trên Edge. [Ở 390 px](filters/combined.png), nút đen chọn loại, nút nhạt gỡ riêng gu. Chọn Tất cả vẫn giữ gu và điểm đến. Xóa mọi bộ lọc vẫn giữ từ đã gõ. [Tại 1440 px](filters/desktop.png) chỉ có một hồ, bài và cẩm nang đi kèm qua ID hoặc chữ khớp. Máy chủ trả tên, vùng và tên khác theo từng bài đã qua quyền. Danh sách vùng chỉ tải khi mở bộ lọc. Giữ đường cũ cho API thiếu nhãn. [Kết quả](filters/result.json) không có lần đọc thêm /v1/places không điều kiện từ sau trang đầu đến khi chọn ngân sách. Số này không đo các tài nguyên khác hay toàn bộ phiên.
+
+Một cẩm nang thử công khai khoảng 2–5 triệu đồng mỗi chuyến. [Lọc 2 triệu](filters/under.png) cho rỗng cả với cẩm nang thiếu giá. Ở mức 5 triệu [ảnh ban đầu](filters/within-first.png) đẩy thông tin cần so sánh xuống dưới. [Ảnh sau](filters/within.png) có tiêu đề, giá và người viết trước dock, không cần cuộn. Back vẫn giữ 5 triệu. Đây là giá tham khảo đã công bố, không truy vấn sổ chi. Gu dựa vào từ khóa hoặc mức chi có công bố. Chưa có phân loại ngữ nghĩa.
+
+[155 ca và đồng bộ token](filters/tests.txt) đạt cùng với tạo lại OpenAPI, typecheck, lint và build.
