@@ -373,3 +373,11 @@ Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 d�
 Bản cũ đã gộp tổng chung, nhưng cứ đủ 20 dòng sẽ mời tải tiếp dù hết dữ liệu. Với thẻ chuyến, đọc trước tối đa một dòng chỉ mục nhỏ để bỏ lượt xin trang rỗng. Với 100 chuyến, đổi lại có 4 dòng chỉ mục được đọc lần hai. Không đọc thêm quyền, chi tiết hoặc sổ cho dòng này. Không đổi truy vấn Hôm nay. Đây là số yêu cầu ghi nhận và số dòng suy từ giới hạn truy vấn, chưa đo hóa đơn.
 
 Kiểm đúng từng mã chuyến và từng tổng. [Bạn đồng hành](totals/updated.png) nhận số mới 375.000 ₫ khi tải lại. Không đưa trường riêng và bảng số dư vào thẻ. [Người chỉ xem](totals/viewer.png) không nhận trường tài chính. Thu hồi chỉ trả mã và trạng thái không khả dụng, đọc sổ trả 404.
+
+## Từ lưới đến cụm ghim, chi tiết và quay lại · 22/12/2026 · 31a001cb
+
+`./scripts/check-m1.ps1 -Case pin` trên Edge, giảm chuyển động. [Trước](pin-old/result.json) với bản ac9aa9bf, [sau](pin/result.json). Typecheck, lint và build đạt.
+
+- [Lưới khi mở](pin/start-390.png) ở 1.317 px, chọn Chùa Thiên Mụ, mở cụm, thử trước và sau, lưu đúng loại địa điểm, vào chi tiết đổi lại dấu lưu. Back giữ [đúng ghim và độ phóng](pin/back-390.png) cả khi ô bản đồ ngoài không tải được. Đóng bản đồ trước đây [mất cả vị trí](pin-old/list-390.png). [Sau sửa](pin/list-390.png), nút ghim ở Y = 400 px như ban đầu. Độ lệch sau khi đo lại chiều cao thẻ là 0 px.
+- [Desktop](pin/atlas-1440.png) dùng chung bản đồ và danh sách. Lưới ngắn vừa màn hình ở lần đo này, nút ghim giữ Y = 835 px. Tìm “da lat”, vào hồ và Back giữ nguyên truy vấn, một nơi, ghim hồ trên cả hai cỡ. Kết hợp [chọn nhiều](saved/result.json) và [khôi phục nền bản đồ](faults/result.json).
+- Lưu riêng điểm cuộn trước khi mở bản đồ và mức phóng trong bộ nhớ theo lần mở Khám phá. Không lưu bản đồ, dữ liệu bài hoặc ảnh. Khi người dùng chạm hoặc cuộn, dừng căn lại. Đổi điều kiện lọc bắt đầu từ đầu danh sách.
