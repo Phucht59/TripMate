@@ -233,3 +233,17 @@ Hai đề xuất phố cổ Hội An trong cùng chuyến thử. Mở Ý tưởn
 
 - [Kết quả](photos/result.json) gồm 2 ảnh có nội dung khác nhau, 1 đề xuất và 2 ghi chú. Khi đã vào lịch, [gỡ bài của Minh](photos/album-withdrawn.png) chỉ ảnh của Mai còn hiển thị sau khi mở lại. [Gỡ tiếp ảnh](photos/album-removed.png) vẫn giữ cả hai ghi chú tự nhập. Không đưa mã nguồn, mã ảnh hoặc nội dung bài vào phản hồi thảo luận. Viewer, ảnh thuộc mục khác và ảnh nguồn đã gỡ trả 404. Thử cả khi tắt cờ Ý tưởng nhóm.
 - Phân trang thảo luận tối đa 10 dòng. Gộp các lượt đọc chung trong một yêu cầu, kiểm tác giả, quyền xem bài và metadata, tải ảnh gần vùng nhìn và kiểm quyền lại sau khi tải. Chi phí tăng theo số nguồn khác nhau. Danh sách và lịch dùng một ảnh đại diện, có thể không còn ảnh đại diện khi nguồn đầu bị gỡ. Thảo luận kiểm lại sau 90 giây khi đang hiện. Cờ tắt ẩn ảnh theo từng đóng góp. Không điền lại ảnh đã mất từ bản cũ. OpenAPI, typecheck, lint, build và Edge đã qua.
+
+## Đề xuất từ liên kết · 22/12/2026 · fe863e3a
+
+Mở Ý tưởng và việc nhóm, chọn Dán liên kết, dán rồi xem địa điểm. Nếu bài có nhiều nơi, chọn một nơi trước khi gửi. [Bài chưa gắn nơi](link/link-empty.png) có hướng dẫn nhập tay. [Bị gỡ lúc gửi](link/link-withdrawn.png) dừng thao tác, không tạo ghim. Điện thoại 350 px ở lần đầu bị cắt sát nút gửi. Đã gom hai lối quay lại trên cùng dòng, đưa tên chuyến cạnh nút gửi. Cùng nội dung, Edge mô phỏng.
+
+| px | Lần đầu | Sau |
+| --- | --- | --- |
+| 1440 sáng | [Trước](link-first/link-1440.png) | [Sau](link/link-1440.png) |
+| 1280 sáng | [Trước](link-first/link-1280.png) | [Sau](link/link-1280.png) |
+| 768 sáng | [Trước](link-first/link-768.png) | [Sau](link/link-768.png) |
+| 390 tối | [Trước](link-first/link-390.png) | [Sau](link/link-390.png) |
+| 350 sáng | [Trước](link-first/link-350.png) | [Sau](link/link-350.png) |
+
+[Kết quả](link/result.json) gồm nguồn riêng và Viewer bị từ chối, thêm tham số uid bị bác, gỡ nguồn giữa xem và ghi bị bác, hai ghi chú còn nguyên. Nhận đường dẫn bài và nơi từ heytripmate.me hoặc cùng máy chủ bản thử. Chỉ gửi loại và ID đã kiểm tra. Không mở liên kết bên ngoài. Thông tin tác giả ở bước xem trước dành cho người đang chọn. Không kèm nội dung gốc khi gửi. Dùng cờ Ý tưởng nhóm hiện có. Đã chạy OpenAPI, typecheck, lint, build và hai lượt Edge.
