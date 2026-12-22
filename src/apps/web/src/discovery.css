@@ -13,6 +13,10 @@
 }
 .tm-shell .tm-brand-mark {color:var(--tm-brand-color)}
 .tm-topbar {display:none}
+.tm-shell button[data-create-trigger][aria-expanded=true] svg {transform:rotate(45deg)}
+@media (prefers-reduced-motion:no-preference) {
+  .tm-shell button[data-create-trigger] svg {transition:transform 160ms cubic-bezier(.2,.8,.2,1)}
+}
 .tm-shell .tm-create-popover.tm-static-panel {
   position:fixed;z-index:150;width:min(19rem,calc(100vw - 20px));border:1px solid var(--tm-hairline);
   border-radius:20px;background:var(--tm-surface-elevated);padding:6px;box-shadow:0 12px 48px #17121024;
@@ -44,7 +48,6 @@
   .tm-topbar>div .tm-nav-link {min-width:44px;min-height:44px;border-radius:50%;display:grid;place-items:center}
   .tm-topbar>div .tm-nav-link:hover {background:var(--tm-mist)}
   .tm-topbar>div button.tm-nav-link svg {width:34px;height:34px;color:var(--tm-on-accent);background:var(--tm-accent);padding:6px;border-radius:50%}
-  .tm-topbar>div button[aria-expanded=true] svg {transform:rotate(45deg)}
   .tm-topbar .tm-brand {display:flex;align-items:center;gap:6px}
   .tm-topbar .tm-brand-mark {width:32px}
   .tm-topbar .tm-wordmark {display:block;letter-spacing:-.055em;font-weight:780;font-size:1.42rem}
@@ -457,3 +460,8 @@
 .tm-calendar-impact {display:grid;gap:.3rem;overflow-wrap:anywhere;padding:.72rem .9rem;border-inline-start:3px solid var(--tm-accent-ink);background:var(--tm-accent-soft);border-radius:0 14px 14px 0;font-size:.9rem;line-height:1.42}
 .tm-calendar-impact p {margin:0}
 .tm-calendar-impact small {font-size:.84rem;color:var(--tm-ink-secondary)}
+
+@media (max-height:320px) {
+  .tm-shell .tm-create-popover.tm-static-panel {padding:3px}
+  .tm-shell .tm-create-popover a {min-height:44px;padding-block:6px}
+}

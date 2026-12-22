@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const frameCase=process.argv.includes('--frame');
 const skipCase=process.argv.includes('--skip');
 const townsCase=process.argv.includes('--towns');
 const shelfCase=process.argv.includes('--shelf'),observeShelf=process.argv.includes('--observe-shelf');
@@ -49,7 +50,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -118,7 +119,74 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(skipCase){
+ if(frameCase){
+  const observe=process.argv.includes('--observe-frame');
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await go('/community');
+  await l('.tm-feed-entry').first().waitFor();
+  const sizes=[[320,640],[360,800],[390,844],[430,932],[768,1024],[1024,768],[1280,800],[1440,900],[1920,1080],[2560,1080],[844,390],[640,320],[568,260],[1280,800,1.25],[1280,800,1.5],[1280,800,2]];
+  const menu=l('.tm-create-popover'),trigger=btn('Tạo');
+  const resize=async([w,h,scale=1])=>{
+    const width=Math.floor(w/scale),height=Math.floor(h/scale);
+    await p.setViewportSize({width,height});
+    await cdp.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile:false});
+    await wait(180);
+    return {width,height,scale};
+  };
+  const issues=[];
+  for(const size of sizes){
+    const dims=await resize(size);
+    const {width,height,scale}=dims;
+    const top=width>=1024;
+    const current=await p.evaluate(()=>scrollY);
+    const angle=()=>trigger.locator('svg').evaluate(n=>{
+      const matrix=new DOMMatrix(getComputedStyle(n).transform);
+      return Math.round(Math.atan2(matrix.b,matrix.a)*180/Math.PI);
+    });
+    assert.equal(await angle(),0);
+    await trigger.focus();await p.keyboard.press('Enter');await menu.waitFor();await wait(140);
+    if(!observe)assert.equal(await angle(),45);
+    const result=await menu.evaluate(panel=>{
+      const rect=panel.getBoundingClientRect(),anchor=[...document.querySelectorAll('button[aria-expanded=true][aria-label="Tạo"]')].find(n=>n.offsetWidth).getBoundingClientRect();
+      return {gap:Math.round(anchor.top>innerHeight/2?anchor.top-rect.bottom:rect.top-anchor.bottom),
+        top:Math.round(rect.top),bottom:Math.round(rect.bottom),x:Math.round(rect.left),right:Math.round(rect.right),
+        rows:panel.querySelectorAll('a').length,smallest:Math.min(...[...panel.querySelectorAll('a')].map(a=>a.offsetHeight)),
+        clipped:panel.scrollHeight-panel.clientHeight,inside:panel.contains(document.activeElement),overflow:document.documentElement.scrollWidth-innerWidth,
+        internal:panel.scrollWidth-panel.clientWidth,nav:[...document.querySelectorAll('nav[aria-label="Điều hướng chính"]')].filter(n=>n.offsetWidth>0).length};
+    });
+    assert.equal(await p.evaluate(()=>innerWidth),width);
+    const id=width+'-'+height+'-'+scale;
+    if(result.gap<4 || result.top<0 || result.bottom>height || result.x<0 || result.right>width || result.rows!==4 || result.smallest<44 ||
+        !result.inside || result.overflow || result.internal>1 || result.clipped>1 || result.nav!==1 || await l('.tm-topbar').isVisible()!==top)issues.push(id);
+    data.metrics.push({...dims,...result,angle:await angle()});
+    await p.keyboard.press('End');assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Viết cẩm nang');
+    if([320,360,430,568,844,1024,1920,2560].includes(width) || issues.includes(id)){
+      const picture=await cdp.send('Page.captureScreenshot',{format:'png'});
+      await writeFile(out+id+'.png',Buffer.from(picture.data,'base64'));
+      assert.equal(await p.evaluate(()=>innerWidth),width);
+    }
+    await p.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
+    assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Tạo');
+    assert.equal(await p.evaluate(()=>scrollY),current);
+  }
+  await resize([390,844]);await trigger.click();await menu.waitFor();
+  await p.mouse.click(4,310);await menu.waitFor({state:'hidden'});await wait(150);
+    c.outsideFocus=await p.evaluate(()=>document.activeElement.getAttribute('aria-label'));
+  if(!c.outsideFocus)console.log('outside landed on',await p.evaluate(()=>[document.activeElement.tagName,document.activeElement.className,document.elementFromPoint(4,310)?.className]));
+  await trigger.click();await menu.waitFor();
+  await l('.tm-page-tabs button').first().click();await menu.waitFor({state:'hidden'});await wait(150);
+  assert(await l('.tm-page-tabs button').first().evaluate(n=>document.activeElement===n));
+  await trigger.click();await menu.waitFor();
+  await resize([844,390]);await menu.waitFor();await shot('rotated');
+  await resize([1280,800]);await menu.waitFor({state:'hidden'});
+  c.rotateFocus=await p.evaluate(()=>document.activeElement.getAttribute('aria-label'));
+  await l('.tm-topbar nav a[href="/explore"]').click();await l('.tm-explore-search input').waitFor();
+  await trigger.click();await menu.waitFor();
+  await p.goBack();await p.waitForURL('**/community?feed=for-you');await wait(300);
+  c.backClosed=!(await menu.count());c.issues=issues;
+  console.log(JSON.stringify(c));
+  if(!observe){assert.deepEqual(issues,[]);assert.equal(c.outsideFocus,'Tạo');assert.equal(c.rotateFocus,'Tạo');assert(c.backClosed)}
+ }else if(skipCase){
   const owner=await login(6),friend=await login(5),second=await login(6);
   const tab=owner.tab;
   const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
@@ -3201,7 +3269,7 @@ try{
    }
   }
  }
- if(!skipCase && !townsCase && !shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!frameCase && !skipCase && !townsCase && !shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

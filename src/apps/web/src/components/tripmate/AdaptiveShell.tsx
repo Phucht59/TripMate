@@ -48,7 +48,7 @@ function NavItem({ item, tooltip, onClick, expanded }: {
     : item.href === '/profile' && profileTab && location.pathname !== '/profile' ? '/profile?tab=' + profileTab
     : item.href === '/community' && location.pathname !== '/community' && feed ? feed : item.href;
   if (item.href === '/create' && onClick) return (
-    <button type="button" className="tm-nav-link" aria-label={t(item.label)} aria-expanded={expanded} onClick={onClick}>
+    <button type="button" data-create-trigger className="tm-nav-link" aria-label={t(item.label)} aria-expanded={expanded} onClick={onClick}>
       <Plus aria-hidden="true" size={23} />
       <span className="tm-nav-label">{t(item.label)}</span>
       {tooltip && !expanded && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{t(item.label)}</span>}
@@ -129,7 +129,7 @@ function InboxShortcut({ chat, generation, epoch, publish }: {
 
 export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const t = useTranslate();
-  const { pathname } = useLocation();
+  const { pathname, key:locationKey } = useLocation();
   const user = useSession(state => state.verified ? state.user : null);
   const chat = useChatLink();
   // Unmount authorized chat content before a tab or back/forward snapshot
@@ -144,33 +144,55 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const hint = user && desktop && shortcut?.generation === generation && shortcut.epoch === visit.epoch
     ? shortcut.id : undefined;
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
-  const [trigger,setTrigger] = useState<HTMLButtonElement|null>(null);
-  const createOpen = !!trigger && !!user;
+  const [menu,setMenu] = useState<{button:HTMLButtonElement; visit:string; generation:number} | null>(null);
+  const trigger = menu?.button;
+  const createOpen = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
+  if (menu && !createOpen) setMenu(null);
   const panelRef = useRef<HTMLDivElement>(null);
   function toggleCreate(event:MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
-    setTrigger(createOpen ? null : event.currentTarget);
+    setMenu(createOpen ? null : {button:event.currentTarget,visit:locationKey,generation});
   }
   useLayoutEffect(() => {
     if (!createOpen) return;
     const panel = panelRef.current;
     function align() {
-      if (!panel || !trigger?.offsetWidth) return setTrigger(null);
+      if (!panel || !trigger) return;
+      if (!trigger.offsetWidth) {
+        // Crossing the dock/topbar breakpoint replaces the opener.
+        setMenu(null);
+        const visible = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-create-trigger]'))
+          .find(button => button.offsetWidth);
+        visible?.focus({ preventScroll:true });
+        return;
+      }
       const anchor = trigger.getBoundingClientRect();
-      const above = anchor.top > innerHeight/2;
-      const y = above ? anchor.top - panel.offsetHeight - 10 : anchor.bottom + 10;
-      panel.style.top = Math.max(10, Math.min(y, innerHeight-panel.offsetHeight-10)) + 'px';
+      const above = anchor.top > innerHeight-anchor.bottom;
+      const available = above ? anchor.top : innerHeight-anchor.bottom;
+      const gap = available < 244 ? 4 : 10;
+      panel.style.maxHeight = Math.max(0,available-gap*2)+'px';
+      const y = above ? anchor.top - panel.offsetHeight - gap : anchor.bottom + gap;
+      panel.style.top = Math.max(gap, Math.min(y, innerHeight-panel.offsetHeight-gap)) + 'px';
       const x = anchor.left + (anchor.width-panel.offsetWidth)/2;
       panel.style.left = Math.max(10, Math.min(innerWidth-panel.offsetWidth-10,x))+'px';
-      panel.style.transformOrigin = above ? 'center bottom' : 'center top';
+      panel.style.transformOrigin = (anchor.left+anchor.width/2-panel.offsetLeft)+'px '+(above ? 'bottom' : 'top');
     }
     align();
-    const fold = () => setTrigger(null);
+    const fold = () => setMenu(null);
     panel?.querySelector('a')?.focus({ preventScroll: true });
     window.addEventListener('resize', align);
     window.addEventListener('scroll',align,{passive:true});
     const dismiss = (event: PointerEvent | FocusEvent) => {
-      if (!trigger?.contains(event.target as Node) && !panel?.contains(event.target as Node)) fold();
+      if (trigger?.contains(event.target as Node) || panel?.contains(event.target as Node)) return;
+      fold();
+      if (event.type === 'pointerdown') {
+        // Keep the clicked control's native focus. Restore the opener only
+        // for a tap on non-interactive space after the pointer default action.
+        requestAnimationFrame(() => {
+          if ((document.activeElement === document.body || document.activeElement?.id === 'main-content') && trigger?.offsetWidth)
+            trigger.focus({ preventScroll:true });
+        });
+      }
     };
     const escape = (event: KeyboardEvent) => {
       if (panel && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
@@ -218,7 +240,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         </nav>
       </header>}
       {createOpen && <div ref={panelRef} className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}>
-        <CreateLinks dismiss={()=>setTrigger(null)}/>
+        <CreateLinks dismiss={()=>setMenu(null)}/>
       </div>}
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&
         <SavedNotice key={generation+':'+pathname} generation={generation}/>}
