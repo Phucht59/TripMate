@@ -926,7 +926,9 @@ export function TodayPage() {
       {plan && (options.length > 1 || trips.cursor) && <div className="tm-actions">
         <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + ' ' + dayNumber} <ChevronDown size={16} /></>}>
           {options.map(entry => entry.available && <button type="button" key={entry.id} aria-pressed={entry.id === selected?.id}
-            onClick={() => { chooseStop(undefined); if (location.state?.todayTrip) navigate('/today',{replace:true,state:{...location.state,todayTrip:undefined}}); useWorkspace.getState().update('todayTrip', entry.id); setReceipt(undefined); }}>{entry.trip.title}</button>)}
+            onClick={() => { chooseStop(undefined); if (location.state?.todayTrip) navigate('/today',{replace:true,state:{...location.state,todayTrip:undefined}}); useWorkspace.getState().update('todayTrip', entry.id); setReceipt(undefined); }}>
+              <span className="tm-today-option">{entry.trip.title}<small>{t(roleLabels[entry.role])} · {entry.trip.startDate ? formatDate(entry.trip.startDate) : t("Chưa chốt ngày")}</small></span>
+            </button>)}
         </ActionMenu>
 
       </div>}

@@ -15,6 +15,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND, 'canonical-ephemeral');
 Object.assign(process.env, {
   HOST: '127.0.0.1', PORT: '8787', TRIPMATE_UX_TEN: '1', TRIPMATE_PUBLIC_BROWSING: 'true',
   TRIPMATE_AUTH_ORIGINS: baseURL, VITE_API_BASE_URL: '', VITE_FIREBASE_PROJECT_ID: process.env.GCLOUD_PROJECT,
+  VITE_FIREBASE_API_KEY:'local-emulator', VITE_FIREBASE_APP_ID:'demo-local', VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1',
   VITE_FIREBASE_AUTH_EMULATOR_URL: 'http://' + process.env.FIREBASE_AUTH_EMULATOR_HOST,
 });
 await mkdir(dir, { recursive: true });
@@ -22,7 +23,7 @@ const seed = execFileSync(process.execPath, ['--experimental-strip-types', 'scri
 const f = JSON.parse(seed.slice(seed.indexOf('{')));
 assert.equal(f.accounts.length, 10);
 const trip = '/trips/' + f.tripId + '/';
-const web = await createServer({ root: 'apps/web', server: { host: '127.0.0.1', port: 4173, strictPort: true, hmr: false } });
+const web = await createServer({ root: 'apps/web', envDir:false, server: { host: '127.0.0.1', port: 4173, strictPort: true, hmr: false } });
 const browser = await chromium.launch({ channel: 'msedge', headless: true });
 const errors = [];
 
@@ -132,7 +133,7 @@ async function checkMapStates() {
       if (actor === 6) await p.evaluate(() => localStorage.setItem('tripmate.language', 'en'));
       if (actor === 7) await p.emulateMedia({colorScheme:'dark'});
       await go('/explore');
-      if (actor !== 9) await l('.tm-atlas-toggle').first().click();
+      await l('.tm-atlas-toggle[aria-expanded=false]').first().click();
       await l('.tm-pin-actions').waitFor();
       const save = l('.tm-pin-actions button[aria-pressed=false][aria-disabled=false]');
       await save.waitFor();

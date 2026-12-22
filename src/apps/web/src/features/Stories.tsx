@@ -385,8 +385,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     </Modal>}
     {compose && <Modal title={t("Tạo Story")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>
-        {uncertain ? <p role="alert">{t("Chưa xác nhận được Story. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>
-          : <p className="tm-muted">{t("Thành viên TripMate có thể xem tin trong 24 giờ.")}</p>}
+        {uncertain && <p role="alert">{t("Chưa xác nhận được Story. Thử lại với cùng ảnh và chú thích để tránh đăng trùng.")}</p>}
         <button form={formId} type="submit" className="tm-button tm-primary" disabled={publish.pending || !file}>
           {publish.pending ? t("Đang đăng ảnh…") : uncertain ? t("Thử lại") : t("Đăng Story")}
         </button>
@@ -396,6 +395,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
         const confirmed = await publish.run(undefined);
         if (confirmed) closeComposer(confirmed);
       }}>
+        <p className="tm-story-audience">{t("Thành viên TripMate có thể xem tin trong 24 giờ.")}</p>
         <label className="tm-story-preview" style={{objectPosition:focus+'% '+focus+'%'}}>{file ? <PhotoPreview file={file}/> : <><Plus/>{t("Chọn ảnh từ thiết bị")}</>}<input type="file" disabled={locked} accept="image/*" onChange={event => {setFocus(50);setAttempt({ id: operationKey() });setFile(event.target.files?.[0] ?? null);}} required /></label>
         {file && <label className="tm-story-focus">{t("Vùng ảnh")}
           <input type="range" min="0" max="100" value={focus} disabled={locked}

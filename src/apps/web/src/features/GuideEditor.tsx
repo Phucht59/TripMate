@@ -169,10 +169,10 @@ export function GuideEditorPage() {
             <label>{t("Kinh nghiệm muốn chia sẻ")}<textarea name="tips" placeholder={t("Vì sao bạn chọn những điểm này? Nên ghé lúc nào?")} maxLength={1200} rows={2} value={draft.tips} onChange={e=>patch({tips:e.target.value})}/></label>
           </div>
         </details>
-        <label>{t("Ai có thể xem")}<select name="visibility" value={draft.visibility} onChange={e=>patch({visibility:e.target.value})}><option value="members">{t("Thành viên")}</option><option value="public">{t("Công khai")}</option></select></label>
+        <label>{t("Ai có thể xem")}<select name="visibility" value={draft.visibility} onChange={e=>patch({visibility:e.target.value})}><option value="members">{t("Thành viên TripMate")}</option><option value="public">{t("Công khai")}</option></select></label>
         <small className="tm-muted">{draft.visibility === 'members'
           ? t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")
-          : t("Cả người chưa đăng nhập cũng có thể xem cẩm nang này.")}</small>
+          : t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.")}</small>
         <small className="tm-muted">{t("Để xuất hiện trong Khám phá, cần có lời giới thiệu, kinh nghiệm và ít nhất 3 điểm dừng khác nhau. Quyền xem vẫn giữ như bạn chọn.")}</small>
         {stored && incomplete>=0 && <small>{t("Điền điểm dừng còn trống ở ngày")} {incomplete+1} {t("trước khi xuất bản.")}</small>}
         {tooLarge && <p role="alert">{t("Cẩm nang quá dài. Hãy rút gọn nội dung hoặc chia thành hai phần.")}</p>}

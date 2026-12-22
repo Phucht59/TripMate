@@ -1,7 +1,7 @@
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createHash } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { tripRoles, tripReadResult, tripSummary, type TripRole } from '@tripmate/api-contract';
+import { tripRoles, tripSummary, type TripRole } from '@tripmate/api-contract';
 
 type TripAccess = {
   role: TripRole;
@@ -67,19 +67,6 @@ export function scheduledSummary(trip: FirebaseFirestore.DocumentData, activitie
     }
   }
   return summary;
-}
-
-export async function readTrip(db: Firestore, uid: string, id: string) {
-  return db.runTransaction(async tx => {
-    const access = await resolveTripAccess(db, tx, uid, id);
-    if (!access) return null;
-    const path = access.role === 'VIEWER' ? 'projections' : 'plans';
-    const plan = (await tx.get(db.doc(`beta2Trips/${id}/${path}/current`))).data();
-    if (!plan || plan.revision !== access.trip.revision) return null;
-    const trip = access.role === 'VIEWER' ? plan.trip : access.trip;
-    const result = tripReadResult.safeParse({ role: access.role, trip: scheduledSummary({ ...trip, id }, plan.activities), activities: plan.activities });
-    return result.success ? result.data : null;
-  }, { readOnly: true });
 }
 
 // Keep one unread replacement per stop. Resolve the current stop and access

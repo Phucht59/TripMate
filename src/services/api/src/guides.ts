@@ -8,7 +8,7 @@ import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked, resolveTripAccess } from './trip-access.ts';
+import { resolveTripAccess } from './trip-access.ts';
 import { initializeTrip, offsetDate } from './trip-write.ts';
 
 const params = z.object({ guideId: entityId });
@@ -247,16 +247,16 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (initial.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
       return c.json({ id }, 200);
     }
-    const guide = await readGuide(store, input.guideId, uid, input.version);
-    if (!guide) throw new ApiError(404, 'unavailable');
     await store.runTransaction(async tx => {
       const receipt = (await tx.get(intent)).data();
       if (receipt) {
         if (receipt.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
         return;
       }
-      const current = (await tx.get(store.doc(`beta2Guides/${input.guideId}`))).data();
-      if (!current || current.withdrawn || await blocked(store, tx, uid, guide.ownerUid)) throw new ApiError(404, 'unavailable');
+      // Author status, blocks, withdrawal and the pinned version belong
+      // to the same snapshot as creation. Receipt replay remains independent.
+      const guide = await readGuide(store, input.guideId, uid, input.version, tx);
+      if (!guide) throw new ApiError(404, 'unavailable');
       initializeTrip(store, tx, uid, {
         id, title: guide.data.title, destination: guide.data.destination, timezone: 'Asia/Ho_Chi_Minh',
         startDate: input.startDate, endDate: offsetDate(input.startDate, guide.data.itinerary.length - 1),

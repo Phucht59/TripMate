@@ -10,7 +10,7 @@ import {getFirebaseAdmin, isFirebaseAdminConfigured, usesFirebaseEmulators} from
 import {createAuthOtpHandler} from './lib/service.mjs';
 import {processEdit} from './workers/editor-b06.mjs';
 import {registerAdminFirestore} from './workers/firestore-port.mjs';
-import {readTrip} from './src/trip-access.ts';
+import {readTrip} from './src/trip-read.ts';
 import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';

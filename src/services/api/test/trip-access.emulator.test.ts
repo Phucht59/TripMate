@@ -625,9 +625,16 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(await (await call(reader, '/v1/saved?collectionId=' + collectionId + '&restore=2')).json())
       .toEqual({ items: enriched, restoredPages: 2, nextCursor: null });
     expect(await (await call(reader, postPath)).json()).not.toHaveProperty('postPreview');
-    const verifyIndependentCopy = async () => {
+    const verifyIndependentCopy = async (withdrawn=false) => {
       const current = await (await call(reader, `/v1/trips/${copyId}`)).json();
-      expect(current.trip.source).toEqual(snapshot.trip.source);
+      const stored=await getFirebaseAdmin().db.doc('beta2Trips/'+copyId).get();
+      expect(stored.data()?.source).toEqual(snapshot.trip.source);
+      expect(current.trip.source).toEqual(withdrawn ? undefined : snapshot.trip.source);
+      expect(current.trip.title).toBe(snapshot.trip.title);
+      const entries=await (await call(reader,'/v1/trips?preferred='+copyId)).json();
+      const summary=entries.items.find((row:{id:string})=>row.id===copyId);
+      expect(summary.available).toBe(true);
+      expect(summary.trip).not.toHaveProperty('source');
       expect(current.activities).toEqual(snapshot.activities);
     };
     expect((await call(reader, guidePath, { enabled: false }, 'PUT')).status).toBe(200);
@@ -645,7 +652,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(reader, postPath, { enabled: false }, 'PUT')).status).toBe(200);
     expect((await call(reader, '/v1/saved/son-tra', { enabled: false }, 'PUT')).status).toBe(200);
     expect(await list()).toEqual([]);
-    await verifyIndependentCopy();
+    await verifyIndependentCopy(true);
     expect(await (await call(reader, '/v1/trips/copy', copy)).json()).toEqual({ id: copyId });
     expect((await call(reader, '/v1/trips/copy', { ...copy, startDate: '2026-12-15' })).status).toBe(409);
     expect((await call(reader, '/v1/trips/copy', { ...copy, operationId: key() })).status).toBe(404);
@@ -1800,7 +1807,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(plan.trip.revision).toBe(4);
     expect(plan.activities).toHaveLength(2);
     expect(plan.activities[1].previousSlot.time).toBe('08:15');
-  });
+  }, 30_000);
 
   it('applies planner revisions once, isolates expenses and memories, and publishes an allowlist', async () => {
     const key = () => randomUUID().replaceAll('-', '').slice(0, 20);

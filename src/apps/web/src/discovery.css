@@ -217,3 +217,8 @@
   .tm-dialog.tm-dialog-post-detail:has(.tm-post-detail[data-photo=false]) {inline-size:min(90vw,43rem)}
   .tm-dialog.tm-dialog-post-detail .tm-post-detail[data-photo=false] {grid-template-columns:minmax(0,1fr)}
 }
+
+.tm-today-header .tm-today-option {display:grid;gap:3px;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.tm-today-header .tm-today-option small {font-size:.81rem;font-weight:450;line-height:1.4}
+
+.tm-story-compose .tm-story-audience {margin:0;font-size:.92rem;font-weight:600;color:var(--tm-ink-primary)}

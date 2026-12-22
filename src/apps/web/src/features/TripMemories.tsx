@@ -639,7 +639,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
               <option value="members">{t("Thành viên TripMate")}</option><option value="public">{t("Công khai")}</option>
             </select></label>}
             <h4>{t("Thông tin sẽ xuất bản")}</h4>
-            <p className="tm-muted">{description.visibility === 'public' ? t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.") : t("Thành viên đã đăng nhập có thể xem.")}</p>
+            <p className="tm-muted">{description.visibility === 'public' ? t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.") : t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")}</p>
             {reading && <p><Check size={15} /> {preview.data.itinerary.length} {t("ngày", preview.data.itinerary.length)} · {activityCount} {t("hoạt động, gồm tên và giờ", activityCount)}</p>}
             {!!preview.data.unscheduled && <p>{preview.data.unscheduled} {t("ý tưởng chưa xếp lịch sẽ không được chia sẻ.")}</p>}
             {!reading && <p className="tm-muted">{t("Kiểm tra tên hoạt động để tránh chia sẻ số điện thoại hoặc mã đặt chỗ.")}</p>}

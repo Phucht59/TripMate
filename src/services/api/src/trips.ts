@@ -392,7 +392,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         const flexible = data.startDate && !data.endDate;
         const plan = retainedTrip ?? (flexible ? (await tx.get(store.doc(`beta2Trips/${row.id}/plans/current`))).data() : null);
         if (flexible && plan?.revision !== access.trip.revision) throw new ApiError(503, 'authority-unavailable');
-        const summary = scheduledSummary({ ...data, id: row.id }, plan?.activities);
+        // Only the authorized detail view resolves the original guide.
+        const summary = scheduledSummary({ ...data, id: row.id, source: undefined }, plan?.activities);
         const shared = totals && tripPermissions.contribute(access.role)
           ? (await tx.get(store.doc(`beta2Trips/${row.id}/financial/current`))).data() : null;
         return { id: row.id, available: true as const, trip: summary, role: access.role,
