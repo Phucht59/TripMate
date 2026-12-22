@@ -72,3 +72,9 @@ Kịch bản `./scripts/check-m1.ps1 -Case community` trên Edge, [kết quả](
 
 - [Bình luận có ghim](community/comment.png) mở bảng chọn, Escape về luồng bình luận, mở lại, bỏ ngày sai và [lưu Ý tưởng](community/idea.png). Sau tải lại [chỉ có một Phố cổ Hội An](community/confirmed.png). Yêu cầu ghi không kèm tên hoặc lời của người bình luận.
 - Mở [nháp sau khi tải lại](community/draft.png), [xem phạm vi trước khi đăng](community/preview.png), quay lại sửa. Khi API lưu xong, trình thử chặn phản hồi. [Trạng thái chưa xác nhận](community/uncertain.png) cho thử lại. Sau tải lại, cùng mã thao tác nhận lại cùng ID bài. Tài khoản thứ hai nhận 404 cho bài Chỉ mình tôi. [Xem hai ảnh](community/photos.png) rồi Escape về chỉnh sửa, chưa tải ảnh lên dịch vụ thật.
+
+## Gỡ bài khi đang thêm điểm • 22/12/2026 • b3d6fb98
+
+Mở [điểm nhập tay](community/manual.png) từ bình luận tại 350 px. Có thông báo thiếu tọa độ trước khi lưu. Người viết gỡ bài ở phiên thứ hai. Lệnh lưu mới trả 404, [hộp thoại cũ ẩn](community/removed.png), tải lại lịch không có điểm đó. [Đường ảnh](community/result.json) trả 200 trước, 404 sau khi gỡ. Demo báo một media-cleanup-pending vì nhánh mô phỏng khóa DELETE. Đã xác nhận chặn phân phối, chưa xác nhận xóa byte ở dịch vụ lưu trữ.
+
+Lệnh mới gửi `placeOrigin` tùy chọn để máy chủ kiểm bài, bình luận, tác giả, chặn và đúng địa điểm trong giao dịch. Chỉ giữ mã để thử lại trong phiên và dấu kiểm của lệnh ở biên nhận. Không đưa mã bài, mã bình luận hoặc tác giả vào đề xuất thường, lịch và bản cho Viewer. Lệnh cũ vẫn hợp lệ, thao tác đã ghi có biên nhận ngay cả khi nguồn mất. [155 ca tự động](community/tests.txt), lint, typecheck, build và luồng Đà Lạt đạt. Trường mới được dùng khi tạo chuyến, lưu hoạt động hoặc đề xuất từ bài. Khi lùi bản phải để API tương thích cho lệnh còn chờ. Mở lại ca community và flow khi thay đổi đường này.
