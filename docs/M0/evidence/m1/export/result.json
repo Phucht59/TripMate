@@ -1,0 +1,94 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "exports": [
+      {
+        "account": 1,
+        "downloads": 1,
+        "groups": 15,
+        "owned": 22,
+        "editor": 22,
+        "companion": 22,
+        "privateRows": 44,
+        "unique": 66,
+        "privatePages": 4,
+        "ownedPages": 2,
+        "otherNotes": 0,
+        "otherProfiles": 0,
+        "otherGrants": 0,
+        "revokedTripStatus": 404
+      },
+      {
+        "account": 2,
+        "downloads": 1,
+        "groups": 15,
+        "owned": 22,
+        "editor": 22,
+        "companion": 22,
+        "privateRows": 44,
+        "unique": 66,
+        "privatePages": 4,
+        "ownedPages": 2,
+        "otherNotes": 0,
+        "otherProfiles": 0,
+        "otherGrants": 0,
+        "revokedTripStatus": 404
+      },
+      {
+        "account": 3,
+        "downloads": 1,
+        "groups": 15,
+        "owned": 22,
+        "editor": 22,
+        "companion": 22,
+        "privateRows": 44,
+        "unique": 66,
+        "privatePages": 4,
+        "ownedPages": 2,
+        "otherNotes": 0,
+        "otherProfiles": 0,
+        "otherGrants": 0,
+        "revokedTripStatus": 404
+      }
+    ],
+    "policy": [
+      {
+        "lang": "vi",
+        "links": 2,
+        "returned": true,
+        "simulated": [
+          {
+            "local": true,
+            "path": "/v1/auth/otp/request-data-deletion",
+            "locale": "vi"
+          },
+          {
+            "local": true,
+            "path": "/v1/auth/otp/confirm-data-deletion",
+            "locale": "vi"
+          }
+        ]
+      },
+      {
+        "lang": "en",
+        "links": 2,
+        "returned": true,
+        "simulated": [
+          {
+            "local": true,
+            "path": "/v1/auth/otp/request-data-deletion",
+            "locale": "en"
+          },
+          {
+            "local": true,
+            "path": "/v1/auth/otp/confirm-data-deletion",
+            "locale": "en"
+          }
+        ]
+      }
+    ],
+    "partialDownloads": 0
+  },
+  "errors": []
+}
