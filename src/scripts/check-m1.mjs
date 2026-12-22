@@ -1,0 +1,276 @@
+// QA only. Run inside the canonical ephemeral Firebase demo with a disposable loopback PFX.
+import { mkdir,writeFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {chromium} from 'playwright-core';
+import {build,preview} from 'vite';
+assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
+assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
+assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const flow=process.argv.includes('--flow');
+const deep=process.argv.includes('--deep');
+const shell=process.argv.includes('--shell');
+const stories=process.argv.includes('--stories');
+const review=process.argv.includes('--review');
+const before=process.argv.includes('--before');
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
+delete process.env.TRIPMATE_REVIEW_PFX;
+await mkdir(out,{recursive:true});
+Object.assign(process.env,{HOST:'127.0.0.1',PORT:'8787',TRIPMATE_UX_TEN:'1',TRIPMATE_STORIES_ENABLED:'true',TRIPMATE_PUBLIC_BROWSING:'true',TRIPMATE_AUTH_ORIGINS:'http://127.0.0.1:4173',VITE_API_BASE_URL:'',VITE_FIREBASE_PROJECT_ID:process.env.GCLOUD_PROJECT,VITE_FIREBASE_AUTH_EMULATOR_URL:'same-origin', VITE_FIREBASE_API_KEY:'local-emulator',VITE_FIREBASE_APP_ID:'demo-local',VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1'});
+const seed=execFileSync(process.execPath,['--experimental-strip-types','scripts/seed-beta2-demo.mjs'],{encoding:'utf8'});
+const f=JSON.parse(seed.slice(seed.indexOf('{')));
+const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';
+const config={root,mode:'device-review',envDir:false,logLevel:'error',build:{outDir:'../../.local/m1-build'}};
+if(!process.argv.includes('--reuse'))await build(config);
+const web=await preview({...config,preview:{host:'127.0.0.1',port:4173,strictPort:true,cors:false,
+ https:{pfx,passphrase:'',ALPNProtocols:['http/1.1']},proxy:{
+ '^/v1/':{target:'http://127.0.0.1:8787',headers:{origin:'http://127.0.0.1:4173'}},
+ '^/(identitytoolkit|securetoken)[.]googleapis[.]com/v1/':'http://127.0.0.1:19829',
+ }}}); if(flow)process.env.TRIPMATE_DEMO_VISIT_AT='2026-12-26T07:40:00+07:00';
+await import('./serve-beta2-demo-api.mjs');
+if(shell){
+  process.env.TRIPMATE_TEST_WEB_URL=baseURL;
+  try{await import('./check-web-shell.mjs');}
+  catch(e){console.error(e.message.slice(0,400));process.exitCode=1;}
+  finally{await web.close();process.exit(process.exitCode??0);}
+}
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']});
+const data={version:browser.version(),metrics:[],checks:{},errors:[]},c=data.checks;
+const p=await browser.newPage({baseURL,ignoreHTTPSErrors:true,viewport:{width:1528,height:694},locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',colorScheme:'light'});
+p.setDefaultTimeout(15000);
+await p.addInitScript(()=>{window.m0=[]; for(const type of ['layout-shift','largest-contentful-paint','longtask'])new PerformanceObserver(s=>s.getEntries().forEach(e=>window.m0.push([type,Math.round(e.startTime),e.value??Math.round(e.duration),!!e.hadRecentInput,e.sources?.map(s=>[s.node?.className?.toString()?.slice(0,50),s.previousRect.y,s.currentRect.y])]))).observe({type,buffered:true})});
+p.on('pageerror',e=>data.errors.push(e.name));
+const l=s=>p.locator(s),btn=s=>p.getByRole('button',{name:s,exact:true}).first(),wait=(n=550)=>p.waitForTimeout(n),shot=async s=>{await wait(220);await p.screenshot({path:out+s+'.png'})},go=async path=>{await p.goto(path);await l('.tm-shell').waitFor();await wait(900)};
+const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
+let myTrip;
+try{
+ await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
+ if(stories){
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  const {auth,db}=getFirebaseAdmin();
+  const {uid}=await auth.getUserByEmail(f.accounts[0]);
+  const metadata=(await db.doc('beta2Media/demo-hoi-an-photo').get()).data();
+  const operationId=crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const photoId='m1-story-photo';
+  await db.doc('beta2Media/'+photoId).create({uid,scope:'post',bytes:metadata.bytes,sha256:metadata.sha256,targetId:operationId});
+  const authRead=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.reload();const headers={authorization:(await authRead).headers().authorization};
+  const post=await p.request.post('/v1/stories',{headers,data:{operationId,photoId,caption:'Phố cổ Hội An lúc lên đèn'}});
+  assert.equal(post.status(),200);
+  const {id}=await post.json();
+  const document=db.doc('beta2Stories/'+id);const story=(await document.get()).data();
+  assert.equal(story.expiresAt-story.createdAt,86400000);
+  await p.route('**/v1/stories*',async route=>{await wait(2000);await route.continue()});
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:width>1000?900:844});
+    await go('/community');await l('.tm-feed-entry').first().waitFor();
+    const top=()=>l('.tm-feed-entry').first().evaluate(el=>el.getBoundingClientRect().top);
+    const y=await top();await shot('waiting-'+width);
+    await l('.tm-story-chip').first().waitFor();await wait(700);await shot('loaded-'+width);
+    const shifted=await top()-y;
+    const cls=await p.evaluate(()=>window.m0.filter(e=>e[0]==='layout-shift'&&!e[3]).reduce((a,e)=>a+e[2],0));
+    console.log('story',width,shifted,cls);c[width]={shifted,cls,shifts:await p.evaluate(()=>window.m0.filter(e=>e[0]==='layout-shift'&&!e[3]))};
+  }
+  for(const entry of Object.values(c)){assert.equal(entry.shifted,0);assert.ok(entry.cls<=0.1)}
+  await p.unroute('**/v1/stories*');
+  await document.update({expiresAt:Date.now()-1});
+  const after=await p.request.get('/v1/stories',{headers});assert.equal(after.status(),200);
+  assert.ok(!(await after.json()).items.some(s=>s.id===id));
+  const expired=await p.request.get('/v1/stories/'+id+'/photo',{headers});
+  assert.equal(expired.status(),404);c.expired=expired.status();
+  await p.reload();await wait(1300);assert.equal(await l('.tm-story-chip').count(),0);
+ }else if(review){
+  await p.setViewportSize({width:1440,height:900});
+  await go('/saved');await l('.tm-saved-collection-card').first().click();await wait(700);
+  await p.getByRole('button',{name:/^Đổi tên bộ sưu tập/}).first().click();
+  await l('dialog input').first().fill('Hội An cùng bạn bè · QA 26');
+  await btn('Đổi tên bộ sưu tập').click();await p.getByText('Hội An cùng bạn bè · QA 26',{exact:true}).first().waitFor();
+  await p.reload();await p.getByText('Hội An cùng bạn bè · QA 26',{exact:true}).first().waitFor();
+  const item=l('.tm-library-item').first();await item.waitFor();const size=await l('.tm-library-item').count();
+  await item.locator('summary').first().click();await item.getByRole('button',{name:'Bỏ lưu'}).click();
+  await btn('Đã bỏ lưu · Hoàn tác').click();await wait(1000);await p.reload();await item.waitFor();
+  assert.equal(await l('.tm-library-item').count(),size);await shot('saved');c.saved='rename + undo';console.log('library ok');
+  const path='/trips/'+f.tripId+'/planner';await go(path);await btn('Xuất bản cẩm nang').click();
+  const dialog=l('dialog[open]').last();
+  await dialog.getByText('Chọn hoạt động để chia sẻ',{exact:false}).first().click();
+  const picks=dialog.locator('details input[type=checkbox]');
+  assert.ok(await picks.count()>=3);
+  await picks.first().uncheck();
+  const include=dialog.getByRole('checkbox',{name:/Thêm khoảng tổng/});
+  assert.equal(await include.isChecked(),false);
+  await dialog.locator('textarea[name=summary]').fill('Kinh nghiệm từ chuyến đi thử');
+  await dialog.locator('textarea[name=tips]').fill('Chọn giờ vắng người');
+  await btn('Xem trước').click();await wait(900);await shot('preview-private');
+  assert.doesNotMatch(await dialog.innerText(),/Tản bộ quanh hồ Xuân Hương/);
+  await btn('Sửa nội dung').click();await include.check();await btn('Xem trước').click();
+  await wait(900);await shot('preview-cost');assert.doesNotMatch(await dialog.innerText(),/Tản bộ quanh hồ Xuân Hương/);
+  const publication=p.waitForRequest(r=>r.method()==='POST' && r.url().endsWith('/share/guide'));
+  await btn('Đăng cho thành viên').click();const input=(await publication).postDataJSON();
+  c.publication={mask:input.selection,band:input.confirmCost};assert.ok(input.confirmCost);
+  await p.waitForURL('**/guides/*');await wait(1200);await shot('published');
+  assert.doesNotMatch(await l('main').innerText(),/Tản bộ quanh hồ Xuân Hương/);console.log('guide ok');
+  await go(path);
+  await p.getByLabel('Quản lý chuyến đi',{exact:true}).first().click();
+  await p.getByRole('button',{name:/^Sửa ngày đi/}).click();
+  const start=await dialog.locator('input[name=start]').inputValue();
+  await dialog.locator('input[name=end]').fill(start);
+  assert.equal(await btn('Áp dụng').isDisabled(),true);
+  await dialog.locator('select').last().selectOption('ideas');await shot('shorten');
+  await btn('Áp dụng').click();await dialog.waitFor({state:'hidden'});await go(path);
+  await l('.tm-plan-ideas-trigger').first().click();await wait(500);
+  assert.match(await l('.tm-plan-ideas').first().innerText(),/Ngắm Vịnh Hạ Long/);c.calendar='overflow moved to ideas';await shot('shortened');
+  console.log('calendar ok');
+ }else if(deep){
+  const read = p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.reload();const authorized=await read;
+  const headers={authorization:authorized.headers().authorization};
+  for(let i=0;i<46;i++){
+    const response=await p.request.post('/v1/community',{headers,data:{
+      operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),kind:'status',visibility:'public',
+      body:'Bài kiểm thử '+i+' · Đà Lạt, chuyến đi cuối tuần và những con dốc quanh Hồ Xuân Hương',
+      placeIds:['da-lat'],mediaIds:[],guideId:null}});
+    assert.equal(response.status(),200);
+  }
+  console.log('46 synthetic posts');
+  for(const width of [1440,390]){
+    await p.setViewportSize({width,height:width>1000?900:844});await go('/explore');
+    await l('#explore-filters button').filter({hasText:'Bài viết'}).click();
+    const more=btn('Tìm thêm bài viết');
+    for(let i=0;i<2;i++){await more.click();await wait(850)}
+    const rows=l('.tm-moment[data-kind=post]');
+    assert.ok(await rows.count()>40);
+    const row=rows.nth(41);
+    await row.scrollIntoViewIfNeeded();await wait(900);
+    const measure=()=>row.evaluate(el=>[el.dataset.feedId,Math.round(el.getBoundingClientRect().y)]);
+    const initial=await measure();await shot('before-'+width);
+    await row.locator('a').click();await p.waitForURL('**/posts/*');await wait(800);await p.goBack();
+    await p.waitForURL('**/explore');await wait(1700);await shot('back-'+width);
+    const after=await measure();c['back-'+width]={same:initial[0]===after[0],delta:after[1]-initial[1]};
+    assert.equal(initial[0],after[0]);assert.ok(Math.abs(after[1]-initial[1])<8,'scroll delta '+(after[1]-initial[1]));
+    console.log('back',width,c['back-'+width]);
+  }
+ }else if(flow){
+  await p.setViewportSize({width:1440,height:900});
+  await p.clock.setFixedTime(new Date('2026-12-21T12:00:00+07:00'));
+  await go('/trips/new');await l('[name=destination]').fill('Đà Lạt');await btn('Cuối tuần tới').click();
+  c.dates=await l('.tm-travel-dates').innerText();await l('.tm-create-submit').click();await p.waitForURL('**/planner');
+  myTrip=new URL(p.url()).pathname;await go(myTrip);
+  const id=myTrip.split('/')[2], form='.tm-activity-note ';
+  console.log('create',c.dates);
+  await l('.tm-add-day-stop:visible').first().click();await l(form+'.tm-writing-title input').fill('Ăn sáng');
+  await l(form+'input[type=time]').fill('08:15');await btn('Thêm vào lịch').click();await l(form.trim()).waitFor({state:'hidden'});
+  await go('/explore');
+  const saveButtons=l('.tm-moment-actions .tm-save-action');
+  for(const kind of ['place','guide','post']){
+    const card=l('.tm-moment[data-kind='+kind+']').first();
+    const button=card.locator('button.tm-save-action').first();
+    await button.scrollIntoViewIfNeeded();await card.locator('button.tm-save-action[aria-disabled=false]').first().waitFor();
+    const prior=await button.getAttribute('aria-pressed');
+    await button.click();
+    await card.locator('button.tm-save-action[aria-pressed="'+(prior==='false')+'"][aria-disabled=false]').waitFor();
+    await button.click();await card.locator('button.tm-save-action[aria-pressed="'+prior+'"][aria-disabled=false]').waitFor();
+    c['save-'+kind]='toggled twice';
+  }
+  assert.ok(await saveButtons.count());
+  const photo=l('.tm-moment[data-kind=post] a').first();
+  await photo.click();await p.waitForURL('**/posts/*');await wait(800);await shot('post');await p.goBack();
+  await p.waitForURL('**/explore');await wait(800);
+  const lake=l('.tm-moment[data-kind=place]').filter({hasText:'Hồ Xuân Hương'}).first();
+  for(const q of ['da lat','Đà Lạt','dalat']){
+    await l('.tm-explore-search input').fill(q);await wait(600);await lake.waitFor();
+    c[q]=await l('.tm-moment[data-kind=place]').count();assert.equal(c[q],1);
+  }
+  console.log('search ok');await shot('lake-search');
+  await l('.tm-filter-toggle').click();await l('#explore-filters button').filter({hasText:'Ẩm thực'}).click();
+  await p.getByText('Chưa tìm thấy địa điểm phù hợp.',{exact:true}).waitFor();await shot('empty');
+  await btn('Bỏ lọc · Ẩm thực').click();await lake.waitFor();
+  await btn('Xem bản đồ').click();await l('.tm-atlas').first().waitFor();await shot('map');await btn('Ẩn bản đồ').click();
+  const tip=l('.tm-moment[data-kind=post] a').filter({hasText:'Đà Lạt sáng sớm'}).first();
+  assert.match(await tip.innerText(),/An Phạm/);await tip.click();await p.waitForURL('**/posts/*');
+  const placeChip=l('dialog[open] a[href="/places/da-lat"]').first();
+  await placeChip.waitFor();await wait();await shot('tip');
+  await placeChip.click();await p.waitForURL('**/places/da-lat');await btn('Thêm vào chuyến đi').waitFor();
+  assert.match(await l('main').innerText(),/Hồ Xuân Hương/);c.fromPost='An Phạm → Hồ Xuân Hương';await wait();await shot('place');
+  await btn('Thêm vào chuyến đi').click();const dialog=l('dialog[open]').last();
+  await dialog.locator('select').first().selectOption(id);
+  await dialog.locator('input[type=date]').fill('2026-12-28');await shot('outside');
+  assert.match(await dialog.innerText(),/Chọn ngày trong chuyến đi/);
+  await dialog.locator('input[type=date]').fill('2026-12-26');await dialog.locator('input[type=time]').fill('08:00');
+  await btn('Vẫn lưu lịch trùng').waitFor();await shot('add-clash');
+  await dialog.locator('input[type=time]').fill('');await dialog.locator('input[type=date]').fill('');
+  await btn('Lưu vào ý tưởng').click();await p.waitForURL('**/planner?ideas=1*');await wait(800);await shot('ideas');
+  console.log('ideas saved');
+  const idea=l('.tm-plan-ideas .tm-plan-row').filter({hasText:'Hồ Xuân Hương'}).first();await idea.click();
+  await l(form+'.tm-slot-date').click();await l(form+'input[type=date]').fill('2026-12-26');await l(form+'.tm-slot-date').click();
+  await l(form+'input[type=time]').fill('08:00');
+  const warning=l(form+'.tm-overlap');c.overlap=await warning.innerText();
+  assert.match(c.overlap,/45 phút/);
+  await shot('draft');await btn('Vẫn lưu lịch trùng').click();await l(form.trim()).waitFor({state:'hidden'});
+  await go(myTrip);await l('.tm-overlap').filter({hasText:'45 phút'}).first().waitFor();await shot('clash-reload');
+  await l('.tm-plan-node').filter({hasText:'Ăn sáng'}).first().getByText('Ăn sáng',{exact:true}).first().click();
+  c.breakfast=await warning.innerText();
+  assert.match(c.breakfast,/45 phút/);assert.match(c.breakfast,/09:00/);assert.match(c.breakfast,/09:15/);await shot('breakfast-options');
+  await warning.locator('button').filter({hasText:'09:15'}).click();await btn('Lưu thay đổi').click();
+  await l(form.trim()).waitFor({state:'hidden'});await go(myTrip);c.edited=await l('.tm-plan-node').allInnerTexts();
+  assert.match(c.edited.join(' '),/09:15/);assert.equal(await l('.tm-overlap').count(),0);await shot('edited');console.log('schedule ok');
+  await go('/today');await l('.tm-today-header summary').first().click();await btn('Đà Lạt').click();await wait(800);
+  await p.reload();await wait(1200);c.future=await l('.tm-today-header').innerText();assert.match(c.future,/Đà Lạt/);
+  await p.clock.setFixedTime(new Date('2026-12-26T07:40:00+07:00'));
+  await go('/today');await wait(700);c.today=await l('main').innerText();assert.match(c.today,/Đà Lạt/);assert.match(c.today,/Hồ Xuân Hương/);
+  for(const width of [1440,1280,768,390,350]){await p.setViewportSize({width,height:width>1000?900:844});await wait();await shot('today-'+width);}
+  await l('.tm-today-history summary').click();assert.match(await l('.tm-today-history').innerText(),/08:15.*09:15/);
+  await l('.tm-today-history summary').click();
+  const directions=await p.getByRole('link',{name:'Chỉ đường',exact:true}).getAttribute('href');
+  assert.ok(directions.includes('11.9418694') && directions.includes('108.4466611'));
+  c.directions='Hồ Xuân Hương';await btn('Đã ghé').click();await btn('Hoàn tác').waitFor();
+  await shot('checked-in');
+  await btn('Hoàn tác').click();await wait(600);await p.reload();await wait(1300);
+  assert.match(await l('#today-stop').innerText(),/Hồ Xuân Hương/);c.undo=true;
+  console.log('today ok');
+  await go(myTrip.replace('/planner','/expenses'));await btn('Ghi nhanh chi phí').click();
+  const field=l('[name=vnd-display]');c.money={};
+  for(const v of ['','-1','0','12,5','125.000']){
+    await field.fill(v);c.money[v]=await field.evaluate(i=>[i.value,i.validity.valid,i.validationMessage,i.form.elements.amount.value]);
+    assert.equal(c.money[v][1],v==='125.000');if(v!=='125.000')assert.match(c.money[v][2],/Nhập số nguyên/);
+  }
+  const priv=l('.tm-expense-private input');if(!await priv.isVisible())await l('.tm-expense-sheet details summary').first().click();await priv.check();
+  await btn('Lưu khoản chi').click();await wait(800);await go(myTrip.replace('/planner','/expenses'));await btn('Chỉ mình tôi').click();
+  await wait();c.private=await l('.tm-expense-row').allInnerTexts();assert.match(c.private.join(' '),/125[.,]000/);await shot('private');
+  console.log('expenses ok');
+  const second=await browser.newPage({baseURL,ignoreHTTPSErrors:true,viewport:{width:390,height:844},locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});
+  second.setDefaultTimeout(12000);
+  await second.goto('/today');await second.locator('[name=email]').fill(f.accounts[1]);await second.locator('[name=password]').fill(f.password);
+  await second.getByRole('button',{name:'Đăng nhập',exact:true}).click();await second.waitForURL('**/today');await second.waitForSelector('.tm-today-header');
+  const response=second.waitForResponse(r=>r.url().endsWith('/v1/trips/'+id));
+  await second.goto(myTrip);assert.ok([403,404].includes((await response).status()));await second.waitForTimeout(1800);
+  assert.doesNotMatch(await second.locator('main').innerText(),/Ăn sáng|125[.,]000/);
+  c.separateBrowser='second account did not see this plan';await second.close();
+ }else for(const width of [1440,1280,768,390,350]){
+  await p.setViewportSize({width,height:width>=1000?900:844});
+  for(const pass of (width===1440 || width===390 ? ['cold','warm'] : ['cold'])) for(const path of ['explore','community']){
+   const cold=pass==='cold';
+   await cdp.send('Network.setCacheDisabled',{cacheDisabled:cold});
+   if(!cold && path==='community')await p.route('**/v1/stories*',async r=>{await wait(1300);await r.continue()});
+   await go('/'+path);await wait(1200);if(cold)await shot(path+'-'+width);
+   await p.unroute('**/v1/stories*');
+   const metric=await p.evaluate(()=>({shifts:window.m0.filter(e=>e[0]==='layout-shift'&&!e[3]),cls:window.m0.filter(e=>e[0]==='layout-shift'&&!e[3]).reduce((a,e)=>a+e[2],0),
+     overflow:document.documentElement.scrollWidth-innerWidth,images:[...document.images].filter(x=>x.naturalWidth>0).length}));
+   data.metrics.push({width,path,pass,...metric});console.log(width,path,pass,metric.cls,metric.overflow);
+   if(cold && (width===1440 || width===390)){
+    await btn('Tạo').click();await shot('menu-'+path+'-'+width);await p.keyboard.press('Escape');await wait(300);
+    if(!before)assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Tạo');
+   }
+  }
+ }
+ if(!before && !flow && !deep && !review && !stories){
+  for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
+  await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+  for(const width of [390,1440]){
+   await p.setViewportSize({width,height:width>1000?900:844});
+   await go('/explore');await wait(1000);await shot('dark-'+width);
+  }
+ }
+} catch(error){data.errors.push(error.message.slice(0,300));console.error(error.message.slice(0,350));await shot('failure');}
+finally{await writeFile(out+'result.json',JSON.stringify(data,null,2));await browser.close();await web.close();process.exit(data.errors.length?1:0)}

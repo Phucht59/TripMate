@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, maxTripDays } from '@tripmate/api-contract';
-import { guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
+import { guideSelection, guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
 import { created, publishedGuide } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
@@ -13,21 +13,22 @@ import { resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { type PlanStop } from './trip-write.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 
-async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId: string, detailed = false) {
+async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId: string, detailed = false, includeCost = false, selection?: string) {
   const access = await resolveTripAccess(store, tx, uid, tripId);
   if (!access || access.role !== 'OWNER') throw new ApiError(404, 'unavailable');
   const { trip } = access;
   const plan = (await tx.get(store.doc(`beta2Trips/${tripId}/plans/current`))).data();
   if (!plan || plan.revision !== trip.revision) throw new ApiError(503, 'authority-unavailable');
+  const rows = plan.activities as PlanStop[];
+  const stops = rows.filter((_,i) => !selection || selection[i] === '1');
   const days = new Map<string, string[]>();
-  for (const item of plan.activities as PlanStop[]) {
+  for (const item of stops) {
     if (!item.placeId || !catalog.has(item.placeId) || (!item.date && !item.dayIndex)) continue;
     const day = item.date ?? String(item.dayIndex).padStart(4, '0');
     days.set(day, [...new Set([...(days.get(day) ?? []), item.placeId])]);
   }
   const legacy = [...days.entries()].sort(([first], [second]) => first.localeCompare(second))
     .map(([, placeIds], index) => ({ label: `Ngày ${index + 1}`, placeIds }));
-  const stops = plan.activities as PlanStop[];
   const start = trip.startDate ?? stops.flatMap(x => x.date ? [x.date] : []).sort()[0];
   const ordinal = (value: string) => 1 + (Date.parse(value) - Date.parse(start)) / 86400000;
   const buckets = new Map<number, PlanStop[]>();
@@ -44,7 +45,7 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
     return { label: 'Ngày ' + (index + 1), placeIds: [...new Set(items.flatMap(x => x.placeId ? [x.placeId] : []))],
       stops: items.map(({ title, placeId, time }) => ({ title, placeId, time })) };
   }) : legacy;
-  const total = (await tx.get(store.doc(`beta2Trips/${tripId}/financial/current`))).data()?.actual?.VND;
+  const total = includeCost ? (await tx.get(store.doc(`beta2Trips/${tripId}/financial/current`))).data()?.actual?.VND : undefined;
   const bands = [0, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000, 50_000_000, 100_000_000, 500_000_000, 1_000_000_000];
   const upper = Number.isSafeInteger(total) && total > 0 ? bands.findIndex(max => max >= total) : -1;
   const costRange = upper > 0 ? { currency: 'VND', min: bands[upper - 1], max: bands[upper] } : undefined;
@@ -68,14 +69,18 @@ async function readMemory(store: Firestore, tx: Transaction, uid: string, id: st
 export function registerTripSharing({ app, db, member }: ApiScope) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/share/preview', middleware: [member] as const, security: bearer,
-    request: { params: tripParams, query: z.object({ schedule: z.literal("1").optional() }) },
+    request: { params: tripParams, query: z.object({ schedule: z.literal("1").optional(),
+      cost: z.literal("1").optional(), selection: guideSelection.optional(), revision: z.string().regex(/^[1-9]\d*$/).optional() }) },
     responses: responses(guidePreview, 'Allowlisted server preview of a trip'),
   }), async c => {
     const store = db();
     const uid = c.get('actor').uid;
     const { tripId } = c.req.valid('param');
     const preview = await store.runTransaction(async tx => {
-      const allowed = await allowlist(store, tx, uid, tripId, c.req.valid('query').schedule === '1');
+      const query = c.req.valid('query');
+      const allowed = await allowlist(store, tx, uid, tripId, query.schedule === '1', query.cost === '1', query.selection);
+      if (query.selection && Number(query.revision) !== allowed.revision)
+        throw new ApiError(409,'conflict',{currentRevision:allowed.revision});
       const published = (await tx.get(store.doc(`beta2Guides/${writeKey(uid, tripId)}`))).data();
       return guidePreview.parse({ ...allowed, travelMonth: published?.withdrawn ? undefined : published?.travelMonth });
     }, { readOnly: true });
@@ -92,11 +97,11 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const id = writeKey(uid, tripId);
     const store = db();
     await store.runTransaction(async tx => {
-      const preview = await allowlist(store, tx, uid, tripId, input.includeSchedule);
+      const preview = await allowlist(store, tx, uid, tripId, input.includeSchedule, !!input.confirmCost, input.selection);
       const receipt = receiptRef(store, uid, input.operationId);
       const key = { type: 'trip-guide', tripId, ...input };
       if (checkReceipt((await tx.get(receipt)).data(), key)) return;
-      if (input.baseRevision !== preview.revision) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
+      if (input.baseRevision !== preview.revision || !isDeepStrictEqual(input.confirmCost, preview.costRange)) throw new ApiError(409, 'conflict', { currentRevision: preview.revision });
       const description = publishedGuide.safeParse({
         title: preview.title, destination: preview.destination, itinerary: preview.itinerary,
         summary: input.summary, tips: input.tips, visibility: input.visibility, ...(input.travelMonth && { travelMonth: input.travelMonth }),

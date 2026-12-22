@@ -315,7 +315,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   }, [waiting, session.verified, capability.error, stories.error, layout, lastLayout]);
   const combined = feedUnavailable && retryable(stories.error);
   const planned: NonNullable<typeof lastLayout> = combined && !live.length ? (capability.data?.media ? 'create' : 'hidden')
-    : waiting ? lastLayout ?? 'row' : layout;
+    : waiting ? lastLayout ?? 'create' : layout;
   // If Story availability resolves during a press below the strip, keep
   // only its placeholder geometry until release. Never pin author data.
   const [press, setPress] = useState<{ id: number; layout: typeof planned } | null>(null);

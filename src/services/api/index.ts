@@ -34,6 +34,7 @@ type Dependencies = {
   origins?: Iterable<string>;
   publicBrowsing?: boolean;
   storiesEnabled?: boolean;
+  visitClock?: () => number;
 };
 
 const providers = new Set(['password', 'google.com', 'facebook.com']);
@@ -156,6 +157,7 @@ function isOtpAction(action: string): action is OtpAction {
 
 export function createAuthority({
   admin = getFirebaseAdmin,
+  visitClock,
   otp,
   edit = processEdit,
   origins = (process.env.TRIPMATE_AUTH_ORIGINS ?? '').split(',').map(value => value.trim()),
@@ -293,7 +295,7 @@ export function createAuthority({
     publicBrowsing && !c.req.header('authorization') ? next() : postReader(c, next) });
   registerGuides(scope);
   registerMedia(scope);
-  registerTrips(scope);
+  registerTrips(scope,visitClock);
   registerExpenses(scope);
   registerTripSharing(scope);
   registerInvites(scope);

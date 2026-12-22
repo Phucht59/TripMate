@@ -1,4 +1,4 @@
-import { maxTripDays } from '@tripmate/api-contract';
+import { entityId, maxTripDays } from '@tripmate/api-contract';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
 import { ProposalPhoto } from './ProposalPhoto';
@@ -748,9 +748,14 @@ export function TodayPage() {
   const t = useTranslate();
   const navigate = useNavigate();
   const restoring = useWorkspace(s=>s.restoringPosts);
-  const [selectedTripId, selectTrip] = useState<string>(useLocation().state?.todayTrip ?? useWorkspace.getState().todayTrip);
-  const trips = useResource('/v1/trips', fetchCatalog<TripEntry>, true);
-  const options = (trips.data?.items ?? []).filter(entry => entry.available && entry.role !== 'VIEWER');
+  const location = useLocation();
+  const actor = useWorkspace(s=>s.actor);
+  const remembered = useWorkspace(s=>s.todayTrip);
+  const selectedTripId = location.state?.todayTrip ?? remembered;
+  const preferred = entityId.safeParse(selectedTripId);
+  const trips = usePaged<TripEntry>(preferred.success ? '/v1/trips?preferred='+preferred.data : '/v1/trips','loaded-pages');
+  const entries = [...new Map(trips.items.map(entry=>[entry.id,entry])).values()];
+  const options = entries.filter(entry => entry.available && entry.role !== 'VIEWER');
   // Keep the original trip while the sheet or native camera picker is open.
   const [quickEntry, setQuickEntry] = useState<
     {tripId:string; kind:'expense'; draft:ReturnType<typeof createExpenseDraft>} | {tripId:string; kind:'camera'; stopId?:string; file?:File}
@@ -776,13 +781,28 @@ export function TodayPage() {
     };
   }, []);
   const activeTrip = options.find(entry => entry.available && phase(entry.trip, clock) === 'active');
+  // Scan only until an active trip is found, or the automatic page budget is exhausted.
+  // An explicit preference is authorized in the first response even with a long history.
+  const haveChoice = options.some(entry=>entry.id===selectedTripId);
+  const scanMore = !haveChoice && !activeTrip && !!trips.cursor && trips.depth<2 && !trips.more.error;
+  useEffect(()=>{
+    if (scanMore && !trips.more.pending && !trips.refreshing) void trips.more.run(undefined);
+  },[scanMore,trips.more,trips.refreshing]);
   const upcoming = options.filter(entry => entry.available && phase(entry.trip, clock) === 'upcoming').sort((a, b) => (
     a.available && b.available ? a.trip.startDate!.localeCompare(b.trip.startDate!) : 0
   ))[0];
   const past = options.filter(entry => entry.available && phase(entry.trip, clock) === 'past').sort((a, b) => (
     a.available && b.available ? (b.trip.endDate ?? b.trip.startDate!).localeCompare(a.trip.endDate ?? a.trip.startDate!) : 0
   ))[0];
-  const selected = options.find(option => option.id === quickEntry?.tripId) ?? options.find(entry => entry.id === selectedTripId) ?? activeTrip ?? upcoming ?? options.find(entry => entry.available && phase(entry.trip, clock) === 'undated') ?? past ?? options[0];
+  const selected = options.find(option => option.id === quickEntry?.tripId) ?? (scanMore ? undefined : options.find(entry => entry.id === selectedTripId) ?? activeTrip ?? upcoming ?? options.find(entry => entry.available && phase(entry.trip, clock) === 'undated') ?? past ?? options[0]);
+  // A stored identifier is only a preference. Require a fresh eligible list
+  // before using it, and drop a revoked selection even if the list is empty.
+  useEffect(()=>{
+    if (!actor || actor !== useWorkspace.getState().actor || !trips.data || trips.error || trips.refreshing) return;
+    if (remembered && remembered===selectedTripId && !trips.data.items.some(entry => entry.id === remembered && entry.available && entry.role !== 'VIEWER')) {
+      useWorkspace.getState().update('todayTrip','');
+    }
+  },[actor,remembered,selectedTripId,trips.data,trips.error,trips.refreshing]);
   const active = selected?.available && phase(selected.trip, clock) === 'active';
   const current = useResource<TripResult>(selected ? `/v1/trips/${selected.id}` : null, undefined, true);
   const personal = useResource<PersonalTrip>(selected ? `/v1/trips/${selected.id}/private` : null, undefined, true);
@@ -878,6 +898,9 @@ export function TodayPage() {
   const checkedCount = stops.filter(stop => visited.has(stop.id)).length;
   const preview = plan?.activities.filter(stop => stop.date || stop.dayIndex)
     .sort((a,b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.dayIndex ?? 0)-(b.dayIndex ?? 0) || (a.time ?? '99').localeCompare(b.time ?? '99')) ?? [];
+  const changes = plan?.activities.filter(stop=>'previousSlot' in stop && stop.previousSlot &&
+    readSchedules.get(plan.trip.id+':'+stop.id)!==stop.previousSlot.revision &&
+    (stop.date===today || stop.previousSlot.date===today)) ?? [];
   const outline = active ? stops : preview.filter(stop => stop.date === preview[0]?.date && stop.dayIndex === preview[0]?.dayIndex);
   const spend = Object.entries(finances.data?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true)).join(' · ');
   // A synthesized touch click can land on a replacement button after
@@ -899,16 +922,17 @@ export function TodayPage() {
   }, receipt);
   return <>{disconnected && <TripOffline/>}<Activity mode={access}><section className="tm-screen">
     <header className="tm-page-header tm-today-header"><h1>{t("Hôm nay")}</h1>
-      {plan && options.length > 1 && <div className="tm-actions">
+      {plan && <time className="tm-local-time" title={plan.trip.timezone}>{now} · {t('Giờ địa phương')}</time>}
+      {plan && (options.length > 1 || trips.cursor) && <div className="tm-actions">
         <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + ' ' + dayNumber} <ChevronDown size={16} /></>}>
           {options.map(entry => entry.available && <button type="button" key={entry.id} aria-pressed={entry.id === selected?.id}
-            onClick={() => { chooseStop(undefined); selectTrip(entry.id); useWorkspace.getState().update('todayTrip', entry.id); setReceipt(undefined); }}>{entry.trip.title}</button>)}
+            onClick={() => { chooseStop(undefined); if (location.state?.todayTrip) navigate('/today',{replace:true,state:{...location.state,todayTrip:undefined}}); useWorkspace.getState().update('todayTrip', entry.id); setReceipt(undefined); }}>{entry.trip.title}</button>)}
         </ActionMenu>
 
       </div>}
     </header>
     <div className="tm-screen-body tm-today-content tm-stack">
-      <Message error={trips.error ?? current.error ?? personal.error} loading={trips.loading || current.loading} retry={trips.error ? trips.refresh : current.error ? current.refresh : personal.refresh} />
+      <Message error={trips.error ?? current.error ?? personal.error} loading={trips.loading || scanMore || current.loading} retry={trips.error ? trips.refresh : current.error ? current.refresh : personal.refresh} />
       {quickEntry?.kind === 'expense' && (trips.error || current.error) && quickEntry.draft.read() && <div className="tm-stack">
         <p className="tm-muted">{t("Thử lại để tiếp tục nhập chi phí. Bản nháp chỉ được giữ trên màn hình này.")}</p>
         <button type="button" className="tm-inline-action" onClick={()=>setQuickEntry(undefined)}>{t("Bỏ bản nháp")}</button>
@@ -917,14 +941,13 @@ export function TodayPage() {
         <p className="tm-muted">{t("Ảnh chỉ được giữ trên màn hình này. Thử lại để mở bản nháp.")}</p>
         <button type="button" className="tm-inline-action" onClick={()=>setQuickEntry(undefined)}>{t("Bỏ ảnh")}</button>
       </div>}
-      {trips.data && !selected && <FirstJourney place={suggestion}
-        shared={trips.data.items.filter(entry => entry.available && entry.role === 'VIEWER')} />}
-      {plan && plan.activities.filter(stop=>'previousSlot' in stop && stop.previousSlot &&
-        readSchedules.get(plan.trip.id+':'+stop.id)!==stop.previousSlot.revision &&
-        (stop.date===today || stop.previousSlot.date===today)).map(stop=>
-        <Link key={stop.id} className="tm-stack" to={'/trips/'+plan.trip.id+'/planner?stop='+stop.id}>
-          <strong>{stop.title}</strong><SlotChange stop={stop}/>
-        </Link>)}
+      {trips.cursor && !scanMore && <div className="tm-actions">
+        <button type="button" disabled={trips.more.pending} className="tm-inline-action" onClick={()=>void trips.more.run(undefined)}>{t('Tải thêm chuyến đi')}</button>
+        <Message error={trips.more.error} />
+      </div>}
+      {trips.data && !selected && !trips.cursor && <FirstJourney place={suggestion}
+        shared={entries.filter(entry => entry.available && entry.role === 'VIEWER')} />}
+
       {plan && <div className="tm-today-layout">
         <div className="tm-stack">
           <article ref={hero} tabIndex={-1} aria-labelledby="today-stop" data-pinned={!!(next && destination && !place)}
@@ -1049,13 +1072,19 @@ export function TodayPage() {
             </div>
             <Message error={undo.error}/>
           </>}
+          {!!changes.length && <details className="tm-today-history" key={plan.trip.id}>
+            <summary>{t('Thay đổi trong lịch hôm nay')} ({changes.length})</summary>
+            {changes.map(stop=><Link key={stop.id} className="tm-today-change" to={'/trips/'+plan.trip.id+'/planner?stop='+stop.id}>
+              <strong>{stop.title}</strong><SlotChange stop={stop}/>
+            </Link>)}
+          </details>}
           <section className="tm-stack">
             <div className="tm-section-line"><h2>{active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
               {(next || finished || (active && !stops.length && editable) || !plan.trip.startDate) && <Link className="tm-inline-action" to={plannerPath}>{t("Xem lịch trình")}</Link>}
             </div>
             {outline.length ? <ol className="tm-today-timeline">{outline.map(stop => <li key={stop.id}
               data-stop={visited.has(stop.id) ? 'visited' : stop.id === next?.id ? 'next' : 'later'}>
-              <time>{stop.time ?? t("Chưa xếp giờ")}</time><Link to={`/trips/${plan.trip.id}/planner?stop=${stop.id}`}>{stop.title}</Link>{visited.has(stop.id) ? <Check size={16} /> :
+              <time>{stop.time ?? t("Chưa xếp giờ")}</time><Link to={`/trips/${plan.trip.id}/planner?stop=${stop.id}`}>{stop.placeId && <MapPin size={15} aria-hidden="true"/>}{stop.title}</Link>{visited.has(stop.id) ? <Check size={16} /> :
                 active && personal.data && next?.id!==stop.id && <button type="button" className="tm-focus-stop"
                   aria-label={t('Xem điểm')+' · '+stop.title} disabled={check.pending || undo.pending}
                   onClick={()=>{
@@ -1068,6 +1097,7 @@ export function TodayPage() {
         <aside className="tm-today-rail tm-stack">
           {personal.data && <TripReminders key={plan.trip.id} plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">
+            <Link to={`/trips/${plan.trip.id}/members`}><UserRoundPlus size={18}/>{t("Bạn đồng hành")}</Link>
 
             <Link to={`/trips/${plan.trip.id}/expenses`}><Wallet size={18}/>{spend ? t('Đã chi chung')+' · '+spend : t("Ngân sách và chi tiêu")}</Link>
             <Link to={`/trips/${plan.trip.id}/memories`}><Images size={18}/>{checked ? t("Thêm ảnh kỷ niệm") : t("Album chuyến đi")}</Link>

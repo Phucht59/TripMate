@@ -1,16 +1,16 @@
-import { maxTripDays } from '@tripmate/api-contract';
+import { inspectSlot, type VisitPlan, maxTripDays } from '@tripmate/api-contract';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import type { TripResult } from './journey';
 
 type Props = {
-  dateField?:ReactNode;
+  dateField?:ReactNode; visit?: VisitPlan;
   data:TripResult; day:number; time:string; exclude?:string; disabled:boolean;
   title:string; setTime:(time:string)=>void;
   choose:(n:number,date:string)=>void;
 };
 
-export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dateField}:Props) {
+export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dateField,visit}:Props) {
   const t = useTranslate();
   const lang = useLanguage(state=>state.language);
   const { startDate:start,endDate:end } = data.trip;
@@ -22,6 +22,7 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
   const selected = day>=1 && day<=span ? day : 0;
   const timeline = selected ? data.activities.filter(row=>row.id!==exclude && (start ? row.date===date(day) : row.dayIndex===day))
     .sort((a,b)=>(a.time||'99').localeCompare(b.time||'99')) : [];
+  const conflicts = new Set(inspectSlot(timeline,{time, date:start && selected ? date(day) : null,dayIndex:day,visit}).overlaps.map(o=>o.item.id));
   const compact=!!dateField;
   const preview=useRef<HTMLLIElement>(null);
   const insertion=time ? timeline.filter(row=>row.time && row.time<time).length : -1;
@@ -54,14 +55,15 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
     );
   const schedule=selected>0 && <ol aria-live="polite">
       {!rows.length && <li>{t('Ngày trống')}</li>}
-      {visible.map(row=><li key={row.id} ref={row.draft ? preview : undefined} data-preview={row.draft} data-clash={!row.draft && !!time && row.time===time}>
+      {visible.map(row=><li key={row.id} ref={row.draft ? preview : undefined} data-preview={row.draft} data-clash={conflicts.has(row.id)}>
         <time>{row.time || '—'}</time> {row.draft ? <b>{t('Dự kiến')} · </b> :
-          row.time && row.time===time && <b>{t('Trùng giờ')} · </b>}{row.title}
+          conflicts.has(row.id) && <b>{t('Trùng giờ')} · </b>}{row.title}
       </li>)}
     </ol>;
   const presets=(
     <div ref={hours} className="tm-time-choices" role="group" aria-label={t('Giờ bắt đầu')}>
-      {['','08:00','12:00','15:00','18:00','20:00'].map(value=>
+      {['','08:00','12:00','15:00','18:00','20:00'].filter(value=>!value || !selected ||
+        inspectSlot(data.activities,{id:exclude,time:value,date:start?date(day):null,dayIndex:day,visit}).next(0)===value).map(value=>
         <button key={value} type="button" disabled={disabled} aria-pressed={time===value}
           onClick={()=>{setTime(value);showTimes(false);}}>{value || t('Chưa chốt giờ')}</button>)}
     </div>);

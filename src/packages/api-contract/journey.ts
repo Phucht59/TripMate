@@ -6,6 +6,24 @@ export const timezone = z.string().refine(value => {
   try { new Intl.DateTimeFormat('vi', { timeZone: value }); return true; } catch { return false; }
 });
 const dates = { startDate: z.iso.date().nullable(), endDate: z.iso.date().nullable() };
+// Calendar preview and transaction use the same ordinal-day mapping. This
+// preserves local wall clocks across time zones. No date means a relative day.
+export function calendarChange<T extends Pick<z.infer<typeof tripStop>,'date'|'dayIndex'|'time'>>(
+  activities: readonly T[], oldStart:string|null, start:string|null, end:string|null, overflow?:'ideas'|'last-day',
+) {
+  const span = tripSpan(start,end);
+  return activities.map(before=>{
+    const day = oldStart && before.date ? tripSpan(oldStart,before.date) : before.dayIndex;
+    if (!day || day<1) return {before,after:before,outside:false,changed:false};
+    const outside = !!end && day>span;
+    const ordinal = outside && overflow==='last-day' ? span : day;
+    const when = start && new Date(Date.parse(start)+(ordinal-1)*86400000).toISOString().slice(0,10);
+    const after = outside && overflow==='ideas' ? {...before,date:null,dayIndex:null,time:null}
+      : {...before,date:when,dayIndex:ordinal};
+    const changed = after.date!==before.date || (!after.date && after.dayIndex!==before.dayIndex);
+    return {before,after:changed ? after : before,outside,changed};
+  });
+}
 const revision = z.number().int().positive();
 export const tripCreate = z.object({
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
@@ -59,7 +77,8 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('append-post'), operationId, baseRevision: revision, postId: entityId,
     placeIds: z.array(entityId).min(1).max(8), days: routeDays }).strict(),
   z.object({ action: z.literal('state'), operationId, baseRevision: revision, state: z.enum(['OPEN', 'CLOSED']) }).strict(),
-  z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates }).strict(),
+  z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates,
+    overflow: z.enum(['ideas','last-day']).optional(), timezone: timezone.optional() }).strict(),
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('suggest'), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
@@ -76,7 +95,10 @@ export const memory = z.object({
   timezone, visitedAt: z.number().int(), revision: revision.default(1), note: z.string().max(2000), mediaIds: z.array(entityId).max(20),
 });
 export const memoryEdit = z.object({ baseRevision: revision.optional(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
+// One bit per plan row at baseRevision. No private stop identifiers in URLs or releases.
+export const guideSelection = z.string().regex(/^[01]{1,250}$/);
 export const guidePublish = z.object({
+  selection: guideSelection.optional(), confirmCost: guideCostRange.strict().optional(),
   operationId, baseRevision: revision, includeSchedule: z.boolean().optional(), summary: z.string().trim().max(1200), tips: z.string().trim().max(1200),
   visibility: audience, travelMonth: travelMonth.optional(),
 }).strict();

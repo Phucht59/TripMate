@@ -1,3 +1,4 @@
+import { matchesSearch } from '@tripmate/api-contract/search';
 import { AddPlaceToTrip } from './AddPlaceToTrip';
 import { useFollow } from './useFollow';
 import { usePageHidden, usePageVisibility } from '@/lib/pageVisibility';
@@ -96,7 +97,7 @@ function useLibraryFocus(saved: boolean, ready: boolean) {
   return root;
 }
 
-const savedPath = (row: SavedItem) => '/v1/saved/' + row.kind + '/' + row.id;
+const savedPath = (row: Pick<SavedItem,'kind'|'id'>) => '/v1/saved/' + row.kind + '/' + row.id;
 const savedLabels = { place: 'Địa điểm', guide: 'Cẩm nang', post: 'Bài viết' };
 const savedRoutes = { place: '/places', guide: '/guides', post: '/posts' };
 
@@ -185,6 +186,8 @@ export function SavedPage() {
   const update = useWorkspace(state => state.update);
   const [selecting, setSelecting] = useState(false);
   const [collection, setCollection] = useState(false);
+  const [renaming,rename] = useState<SavedCollection>();
+  const [removed,setRemoved] = useState<Pick<SavedItem,'kind'|'id'|'collectionId'>>();
   const [title, setTitle] = useState('');
   const [query, search] = useState(view?.query ?? '');
   const [kind, setKind] = useState<SavedItem['kind'] | ''>(view?.kind ?? '');
@@ -219,10 +222,20 @@ export function SavedPage() {
   }, [entries.data, collections.loading, places.loading]);
   const navigate = useNavigate();
   const [operationId, setOperationId] = useState(operationKey);
-  const create = useMutation(async () => api<SavedCollection>('/v1/saved-collections', { method: 'POST', body: { title, operationId } }));
+  const create = useMutation(async () => renaming
+    ? api<SavedCollection>('/v1/saved-collections/'+renaming.id,{method:'PUT',body:{title,operationId,previous:renaming.title}})
+    : api<SavedCollection>('/v1/saved-collections', { method: 'POST', body: { title, operationId } }));
   const generation = useSession(state => state.generation);
-  const change = useMutation(({ row, destination }: { row: SavedItem; destination?: string }) =>
-    writeBookmark(savedPath(row), generation, Boolean(destination), destination));
+  const change = useMutation(async ({ row, destination }: { row: SavedItem; destination?: string }) => {
+    await writeBookmark(savedPath(row), generation, Boolean(destination), destination);
+    setRemoved(!destination && row.available ? {id:row.id,kind:row.kind,collectionId:row.collectionId} : undefined);
+  });
+  const undo = useMutation(async ()=>{
+    if(!removed)return;
+    await writeBookmark(savedPath(removed),generation,true,removed.collectionId,true);
+    setRemoved(undefined);
+    recheck();
+  },removed);
   const refreshCollections = collections.refresh;
   useEffect(() => {
     if (change.error instanceof TripMateError && change.error.code === 'collection-unavailable') refreshCollections();
@@ -297,7 +310,7 @@ export function SavedPage() {
       : row
   ).filter(row => (!kind || row.kind === kind) && (!query ||
     (row.kind === 'post' && row.id === resume && paused.includes(row.id) && !withdrawn.includes(row.id)) ||
-    row.available && row.title.toLocaleLowerCase('vi').includes(query.trim().toLocaleLowerCase('vi'))));
+    row.available && matchesSearch(query,row.title, row.kind==='place'?byId.get(row.id)?.destination:undefined)));
   const searching = !displayed.length && entries.cursor && entries.depth < 3 &&
     !entries.loading && !entries.error && !entries.more.error;
   useEffect(() => {
@@ -313,12 +326,14 @@ export function SavedPage() {
     if (selecting) update('savedSelection', []);
     setSelecting(!selecting);
   };
+  const currentCollection=collections.items.find(group=>group.id===collectionId);
+  const collectionAction=renaming?t('Đổi tên bộ sưu tập'):t('Tạo bộ sưu tập');
   const root = useLibraryFocus(true, Boolean(entries.data || entries.error));
   return <section ref={root} className="tm-screen">
     <header className="tm-page-header tm-actions tm-page-with-actions">
       <h1>{t("Đã lưu")}</h1>
       <div className="tm-actions">
-        {!selecting && <button className="tm-button" type="button" onClick={() => setCollection(true)}><FolderPlus size={17} /> {t("Tạo bộ sưu tập")}</button>}
+        {!selecting && <button className="tm-button" type="button" onClick={() => {rename(undefined);setTitle('');setOperationId(operationKey());setCollection(true);}}><FolderPlus size={17} /> {t("Tạo bộ sưu tập")}</button>}
         <button className="tm-button" type="button" aria-pressed={selecting} onClick={choose}>{selecting ? t("Hủy") : t("Chọn nhiều")}</button>
       </div>
     </header>
@@ -336,6 +351,9 @@ export function SavedPage() {
           <Link className="tm-inline-action" to={collectionId ? '/saved' : '/saved/default'}>
             {collectionId ? t("Tất cả bộ sưu tập") : t("Chưa phân loại")}
           </Link></div>
+        {currentCollection && <button type="button" className="tm-inline-action" onClick={()=>{
+          rename(currentCollection);setTitle(currentCollection.title);setOperationId(operationKey());setCollection(true);
+        }}>{t('Đổi tên bộ sưu tập')} · {currentCollection.title}</button>}
         <Message error={collections.error} retry={collections.refresh} />
         <nav aria-label={t("Bộ sưu tập")} className="tm-place-grid tm-saved-grid">
           {collections.items.map(group => {
@@ -355,7 +373,9 @@ export function SavedPage() {
       <h2>{selecting ? t("Chọn địa điểm cho chuyến đi") : t("Mục đã lưu")}</h2>
       <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
       <Message error={places.error} retry={places.refresh} />
-      <Message error={change.error} />
+      <Message error={change.error ?? undo.error} />
+      {removed && <div className="tm-saved-notice" role="status"><button type="button" className="tm-button"
+        disabled={undo.pending || change.pending} onClick={()=>void undo.run(undefined)}>{t('Đã bỏ lưu')} · {t('Hoàn tác')}</button></div>}
       {entries.data && !entries.cursor && !items.length && <Empty>{collectionId ? t("Bộ sưu tập này chưa có nội dung.") : t("Bạn chưa lưu địa điểm, cẩm nang hay bài viết nào.")}{' '}
         <Link className="tm-inline-action" to={collectionId ? '/saved' : '/explore'}>
           {collectionId ? t("Xem tất cả mục đã lưu") : t("Khám phá địa điểm")}
@@ -404,18 +424,18 @@ export function SavedPage() {
         onClick={() => navigate('/trips/new?from=saved', { state: { selected } })}>{t("Thêm vào chuyến đi")}</button>
       <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
     </div>}
-    {collection && <Modal title={t("Tạo bộ sưu tập")} close={() => setCollection(false)}>
+    {collection && <Modal busy={create.pending} title={collectionAction} close={() => setCollection(false)}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
         const result = await create.run(undefined);
         if (result) {
           setCollection(false); setTitle(''); setOperationId(operationKey()); collections.refresh();
-          navigate(`/saved/${result.id}`);
+          if (!renaming) navigate(`/saved/${result.id}`);
         }
       }}>
         <label>{t("Tên bộ sưu tập")}<input value={title} onChange={event => setTitle(event.target.value)} maxLength={80} required /></label>
         <Message error={create.error} />
-        <button className="tm-button tm-primary" disabled={create.pending}>{t("Tạo bộ sưu tập")}</button>
+        <button className="tm-button tm-primary" disabled={create.pending || !title.trim() || title.trim()===renaming?.title}>{collectionAction}</button>
       </form>
     </Modal>}
   </section>;

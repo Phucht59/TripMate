@@ -2,7 +2,7 @@ import { pageReader, type PageReader, type BatchReader } from './page-reader.ts'
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { searchText } from '@tripmate/api-contract/search';
+import { matchesSearch } from '@tripmate/api-contract/search';
 import { feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
@@ -265,7 +265,7 @@ export async function postVisible(store: Firestore, reader: BatchReader, row: Fi
 
 type SaveKind = z.infer<typeof savedKind>;
 const saveParams = z.object({ kind: savedKind, id: entityId });
-const saveChange = toggle.extend({ collectionId: entityId.optional() });
+const saveChange = toggle.extend({ collectionId: entityId.optional(), restoreOnly:z.literal(true).optional() });
 
 function saveRef(store: Firestore, uid: string, kind: SaveKind, id: string) {
   return store.doc(`beta2Accounts/${uid}/saved/${kind === 'place' ? id : writeKey(kind, id)}`);
@@ -313,6 +313,8 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
   if (!resolved.available) throw new ApiError(404, 'unavailable');
   await store.runTransaction(async tx => {
     const existing = (await tx.get(ref)).data();
+    if (input.restoreOnly && existing && input.collectionId !== existing.collectionId)
+      throw new ApiError(409,'bookmark-changed');
     const collectionId = input.collectionId ?? existing?.collectionId ?? 'default';
     if (collectionId !== 'default' && !(await tx.get(store.doc(`beta2Accounts/${uid}/collections/${collectionId}`))).exists) {
       throw new ApiError(404, 'collection-unavailable');
@@ -425,7 +427,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const { query, destination, cursor } = c.req.valid('query');
     const items = [...catalog.values()].filter(place => (
       (!destination || place.destination === destination || place.region === destination) &&
-      (!query || searchText(`${place.name} ${place.destination}`).includes(searchText(query)))
+      (!query || matchesSearch(query,place.name,place.destination,place.name+" "+place.destination))
     )).sort((first, second) => first.id.localeCompare(second.id));
     const remaining = cursor ? items.filter(item => item.id.localeCompare(cursor) > 0) : items;
     return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);
@@ -835,6 +837,30 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   }), async c => {
     const page = await readPage(db().collection(`beta2Accounts/${c.get('actor').uid}/collections`), c.req.valid('query').cursor);
     return c.json({ items: page.rows.map(row => savedCollection.parse({ id: row.id, title: row.data().title })), nextCursor: page.nextCursor }, 200);
+  });
+  app.openapi(createRoute({
+    method:'put',path:'/v1/saved-collections/{id}',middleware:[member] as const,security:bearer,
+    request:{params:z.object({id:entityId}),body:jsonBody(savedCollectionInput.extend({previous:savedCollection.shape.title}).strict())},
+    responses:responses(savedCollection,'Rename an existing collection of the current account'),
+  }),async c=>{
+    const uid=c.get('actor').uid;
+    const {id}=c.req.valid('param');
+    const {title,previous,operationId}=c.req.valid('json');
+    const store=db();
+    const ref=store.doc('beta2Accounts/'+uid+'/collections/'+id);
+    const fingerprint=digest({id,title,previous,operationId});
+    const latest=await store.runTransaction(async tx=>{
+      const prior=(await tx.get(ref)).data();
+      if(!prior || id==='default')throw new ApiError(404,'collection-unavailable');
+      if(prior.renameId===operationId){
+        if(prior.renameDigest!==fingerprint)throw new ApiError(409,'changed-intent');
+        return prior.title as string;
+      }
+      if(prior.title!==previous)throw new ApiError(409,'collection-changed');
+      tx.update(ref,{title,renameId:operationId,renameDigest:fingerprint});
+      return title;
+    });
+    return c.json({id,title:latest},200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/saved-collections', middleware: [member] as const, security: bearer,

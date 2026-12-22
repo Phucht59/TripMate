@@ -74,17 +74,24 @@ function ExpenseAmount({ amount, currency, locked, onChange, budget = false }: {
     onChange(malformed ? field.value : cleaned.replace(/^0+(?=\d)/, ''));
   }
   const validVnd = /^\d+$/.test(amount) && Number(amount) >= (budget ? 0 : 1) && Number(amount) <= 1_000_000_000;
+  const [attempted,setAttempted] = useState(false);
+  const help = t(budget ? "Nhập số nguyên từ 0 đến 1.000.000.000 đồng" : "Nhập số nguyên từ 1 đến 1.000.000.000 đồng");
+  const invalid = vnd && !validVnd && (attempted || !!amount);
+  useLayoutEffect(()=>{
+    input.current?.setCustomValidity(validVnd ? '' : help);
+  },[help,validVnd,vnd]);
   const displayed = vnd && /^\d+$/.test(amount) && Number(amount) <= 1_000_000_000 ? vndDigits[language].format(Number(amount)) : amount;
   return <label className="tm-expense-amount-field">{t("Số tiền")}
     <span className="tm-expense-amount-entry">
       {vnd ? <input disabled={locked} ref={input} name="vnd-display" type="text" aria-label={t("Số tiền")} inputMode="numeric" value={displayed}
-        onChange={edit} pattern={validVnd ? '[0-9.,]+' : '(?!)'} title={t(budget ? "Nhập số nguyên từ 0 đến 1.000.000.000 đồng" : "Nhập số nguyên từ 1 đến 1.000.000.000 đồng")}
-        aria-invalid={amount.length > 0 && !validVnd || undefined} data-initial-focus required /> :
+        onChange={edit} onInvalid={()=>setAttempted(true)} title={help}
+        aria-invalid={invalid || undefined} data-initial-focus required /> :
         <input disabled={locked} name="amount" type="number" aria-label={t("Số tiền")} inputMode="decimal" min="0" max={1000000000}
           step="any" value={amount} onChange={edit} data-initial-focus required />}
       <span aria-hidden="true" className="tm-expense-currency">{vnd ? '₫' : currency}</span>
       {vnd && <input type="hidden" name="amount" value={validVnd ? amount : ''} />}
     </span>
+    {invalid && <small role="alert">{help}</small>}
   </label>;
 }
 

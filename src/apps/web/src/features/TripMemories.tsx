@@ -473,15 +473,20 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
   const [reading, setReading] = useState(false);
   const [attempted, setAttempted] = useState(false);
   const form = useRef<HTMLFormElement>(null);
-  const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview?schedule=1` : null);
+  const [includeCost,setIncludeCost] = useState(false);
+  const excluded = stored?.excluded ?? [];
+  const scheduled = data.activities.filter(stop => stop.date || stop.dayIndex);
+  const selection = excluded.length ? data.activities.map(stop=>excluded.includes(stop.id)?'0':'1').join('') : undefined;
+  const filters = reading ? (includeCost ? '&cost=1' : '') + (selection ? '&selection='+selection+'&revision='+data.trip.revision : '') : '';
+  const preview = useResource<Preview>(data.role === 'OWNER' && tab === 'guide' ? `/v1/trips/${data.trip.id}/share/preview?schedule=1`+filters : null);
   const activityCount = preview.data?.itinerary.reduce((n, day) => n + (day.stops?.length ?? day.placeIds.length), 0) ?? 0;
   const description = stored ?? { summary:'', tips:'', visibility:'members' as const };
   const travelMonth = stored?.travelMonth ?? preview.data?.travelMonth ?? '';
-  function edit(patch: Partial<Pick<PublicationDraft,'summary'|'tips'|'visibility'|'travelMonth'>>) {
+  function edit(patch: Partial<Pick<PublicationDraft,'summary'|'tips'|'visibility'|'travelMonth'|'excluded'>>) {
     if (!preview.data) return;
     setPublication(tripId, {
       summary:description.summary, tips:description.tips, visibility:description.visibility,
-      travelMonth, revision:preview.data.revision, expires:publicationExpiry(), ...patch,
+      excluded, travelMonth, revision:preview.data.revision, expires:publicationExpiry(), ...patch,
     });
   }
   const places = useCatalog<CatalogPlace>();
@@ -493,10 +498,11 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
   };
   const publish = useMutation(async () => {
     if (!preview.data || !reading || !activityCount) return;
-    const body = { includeSchedule: true, baseRevision: preview.data.revision, ...release };
+    const body = { includeSchedule: true, baseRevision: preview.data.revision, ...release,
+      selection, confirmCost: includeCost ? preview.data.costRange : undefined };
     const intent = {
-      ...description, travelMonth, revision:body.baseRevision, expires:publicationExpiry(),
-      operationId:(stored?.revision===body.baseRevision && stored.operationId) || operationKey(),
+      ...description, excluded, includedCost:!!body.confirmCost, travelMonth, revision:body.baseRevision, expires:publicationExpiry(),
+      operationId:(stored?.revision===body.baseRevision && !!stored.includedCost===!!body.confirmCost && stored.operationId) || operationKey(),
     };
     setPublication(tripId,intent);
     setAttempted(true);
@@ -505,8 +511,11 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
         method:'POST', body:{ ...body, operationId:intent.operationId },
       });
       if (useWorkspace.getState().publications.get(tripId)!==intent) return;
+      // Clearing an exclusion draft changes the preview URL and detaches the
+      // form immediately. Capture the live submitter before that transition.
+      const submitted = form.current?.isConnected;
       setPublication(tripId,null);
-      return result;
+      return submitted ? result : undefined;
     } catch (error) {
       if (useWorkspace.getState().publications.get(tripId)===intent && error instanceof TripMateError) {
         if (isTripDenial(error) && error.status!==401) setPublication(tripId,null);
@@ -531,7 +540,8 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
     const timer = window.setTimeout(() => setReady(reviewing), 400);
     return () => window.clearTimeout(timer);
   }, [reviewing]);
-  const canConfirm = !!reviewing && ready === reviewing;
+  const canConfirm = !!reviewing && ready === reviewing && reviewing.revision === data.trip.revision;
+  const emptySelection = !!scheduled.length && scheduled.every(stop=>excluded.includes(stop.id));
   const action = description.visibility === 'public' ? t("Đăng công khai") : t("Đăng cho thành viên");
   useLayoutEffect(() => {
     const body = form.current?.closest('.tm-dialog-body');
@@ -547,7 +557,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
       setAttempted(false); setReading(true); preview.refresh();
     }}>{t("Tải lại lịch trình")}</button> :
     <button className="tm-button tm-primary" form={publishForm} type="submit"
-      disabled={publish.pending || !activityCount || (reading && !canConfirm)}>{reading ? action : t("Xem trước")}</button>}
+      disabled={publish.pending || !activityCount || emptySelection || (reading && !canConfirm)}>{reading ? action : t("Xem trước")}</button>}
     </>}
   </>}>
     <div className="tm-segments tm-theme-options" role="group" aria-label={t("Cách chia sẻ")}>
@@ -569,14 +579,15 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
       {data.trip.state === 'OPEN' ? <Link className="tm-button tm-primary" to={`/trips/${data.trip.id}/members?${params}`} state={{inviteHandle:''}} onClick={close}>{t("Mời bạn đồng hành")}</Link> : <p>{t("Chuyến đi đã đóng.")}</p>}
     </div>}
     {tab === 'guide' && <>
+      {reading && preview.error && !denied && <button type="button" className="tm-inline-action" onClick={()=>setReading(false)}>{t('Sửa nội dung')}</button>}
       <Message error={preview.error ?? (denied ? failure : undefined)} loading={preview.loading} retry={preview.refresh} />
       {!denied && preview.data && <form ref={form} tabIndex={-1} aria-label={reading ? t("Xem trước") : t("Viết cẩm nang")} className="tm-form tm-share-preview" id={publishForm} onSubmit={async event => {
         event.preventDefault();
-        if (conflict || !activityCount || publish.pending) return;
+        if (conflict || !activityCount || emptySelection || publish.pending) return;
         if (!reading) { setReading(true); return; }
         if (!canConfirm) return;
         const result = await publish.run(undefined);
-        if (result && form.current?.isConnected) { close(); navigate(`/guides/${result.id}`); }
+        if (result) { close(); navigate(`/guides/${result.id}`); }
       }}>
         <Message error={failure} />
         {!activityCount ? <Empty>{t("Hãy xếp ít nhất một địa điểm vào lịch trình.")}</Empty> : <div className="tm-conflict-columns">
@@ -607,17 +618,35 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
             </>}
           </section>
           <section className="tm-card tm-stack tm-publish-allowlist">
+            {!reading && <>
+              <details>
+                <summary>{t("Chọn hoạt động để chia sẻ")} · {scheduled.filter(stop=>!excluded.includes(stop.id)).length}/{scheduled.length}</summary>
+                {scheduled.map(stop=><label className="tm-check-row" key={stop.id}>
+                  <input type="checkbox" checked={!excluded.includes(stop.id)} onChange={e=>{
+                    edit({excluded:e.target.checked ? excluded.filter(id=>id!==stop.id) : [...excluded,stop.id]});
+                  }}/>
+                  <span>{stop.date || t('Ngày')+' '+stop.dayIndex} · {stop.time} {stop.title}</span>
+                </label>)}
+                {emptySelection && <small role="alert">{t("Chọn ít nhất một hoạt động.")}</small>}
+              </details>
+              <label className="tm-check-row"><input type="checkbox" checked={includeCost} onChange={e=>{edit({});setIncludeCost(e.target.checked);}}/>
+                <span>{t("Thêm khoảng tổng chi phí chung của cả chuyến (VND)")}</span>
+              </label>
+            </>}
+            {reading && includeCost && !preview.data.costRange && <p role="status">{t('Không có khoảng chi phí phù hợp để chia sẻ.')}</p>}
+            {reading && preview.data.revision !== data.trip.revision && <p role="alert">{t("Lịch trình đã thay đổi trên máy chủ.")}</p>}
             {!reading && <label>{t("Ai có thể xem")}<select name="visibility" value={description.visibility} onChange={event => edit({ visibility: event.target.value==='public'?'public':'members' })}>
               <option value="members">{t("Thành viên TripMate")}</option><option value="public">{t("Công khai")}</option>
             </select></label>}
             <h4>{t("Thông tin sẽ xuất bản")}</h4>
             <p className="tm-muted">{description.visibility === 'public' ? t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.") : t("Thành viên đã đăng nhập có thể xem.")}</p>
-            <p><Check size={15} /> {preview.data.itinerary.length} {t("ngày", preview.data.itinerary.length)} · {activityCount} {t("hoạt động, gồm tên và giờ", activityCount)}</p>
+            {reading && <p><Check size={15} /> {preview.data.itinerary.length} {t("ngày", preview.data.itinerary.length)} · {activityCount} {t("hoạt động, gồm tên và giờ", activityCount)}</p>}
             {!!preview.data.unscheduled && <p>{preview.data.unscheduled} {t("ý tưởng chưa xếp lịch sẽ không được chia sẻ.")}</p>}
             {!reading && <p className="tm-muted">{t("Kiểm tra tên hoạt động để tránh chia sẻ số điện thoại hoặc mã đặt chỗ.")}</p>}
             {travelMonth && <p><Check size={15} /> {t("Tháng trải nghiệm đã chọn")}</p>}
             {preview.data.costRange && <p><Check size={15} /> {t("Khoảng chi phí tham khảo ẩn danh")}</p>}
             <h4>{t("Dữ liệu được giữ riêng tư")}</h4>
+            {!includeCost && <p><LockKeyhole size={15} /> {t("Khoảng chi phí tham khảo ẩn danh")}</p>}
             <p><LockKeyhole size={15} /> {t("Ghi chú riêng")}</p>
             <p><LockKeyhole size={15} /> {t("Sổ chi phí chi tiết và bảng nợ nhóm")}</p>
             <p><LockKeyhole size={15} /> {t("Ngày đi cụ thể và ghi chú chung")}</p>
@@ -627,7 +656,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
       </form>}
     </>}
     {discard && <ConfirmRemoval title={t("Xóa bản nháp?")} label="Xóa nháp" pending={false}
-      cancel={()=>setDiscard(false)} confirm={()=>{ setPublication(tripId,null); setDiscard(false); setAttempted(false); }}>
+      cancel={()=>setDiscard(false)} confirm={()=>{ setPublication(tripId,null); setIncludeCost(false); setDiscard(false); setAttempted(false); }}>
       {t("Xóa nháp không gỡ cẩm nang nếu đã xuất bản.")}
     </ConfirmRemoval>}
   </Modal>;

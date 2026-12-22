@@ -4846,6 +4846,12 @@
                   "collectionId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "restoreOnly": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [
@@ -5028,6 +5034,12 @@
                   "collectionId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "restoreOnly": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [
@@ -5225,6 +5237,116 @@
         "responses": {
           "200": {
             "description": "Created collection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "title"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/saved-collections/{id}": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "title": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  },
+                  "previous": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "title",
+                  "previous"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Rename an existing collection of the current account",
             "content": {
               "application/json": {
                 "schema": {
@@ -6940,6 +7062,15 @@
             "required": false,
             "name": "totals",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "preferred",
+            "in": "query"
           }
         ],
         "responses": {
@@ -7944,6 +8075,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"
@@ -9249,6 +9385,16 @@
                           "null"
                         ],
                         "format": "date"
+                      },
+                      "overflow": {
+                        "type": "string",
+                        "enum": [
+                          "ideas",
+                          "last-day"
+                        ]
+                      },
+                      "timezone": {
+                        "type": "string"
                       }
                     },
                     "required": [
@@ -9439,6 +9585,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"
@@ -10749,6 +10900,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"
@@ -10994,6 +11150,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"
@@ -11089,6 +11250,35 @@
             },
             "required": false,
             "name": "schedule",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "cost",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[01]{1,250}$"
+            },
+            "required": false,
+            "name": "selection",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d*$"
+            },
+            "required": false,
+            "name": "revision",
             "in": "query"
           }
         ],
@@ -11278,6 +11468,35 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "selection": {
+                    "type": "string",
+                    "pattern": "^[01]{1,250}$"
+                  },
+                  "confirmCost": {
+                    "type": "object",
+                    "properties": {
+                      "currency": {
+                        "type": "string",
+                        "enum": [
+                          "VND"
+                        ]
+                      },
+                      "min": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "max": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "currency",
+                      "min",
+                      "max"
+                    ],
+                    "additionalProperties": false
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
@@ -12453,6 +12672,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"
@@ -14595,6 +14819,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"
@@ -14690,6 +14919,11 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "maxOverlapMinutes": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0,
+                      "maximum": 1440
+                    },
                     "operationId": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9]{20}$"

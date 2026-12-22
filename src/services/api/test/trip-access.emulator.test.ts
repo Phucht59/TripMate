@@ -604,6 +604,11 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     }
     const collection = await call(reader, '/v1/saved-collections', { operationId: key(), title: 'Hội An cuối tuần' });
     const collectionId = (await collection.json()).id;
+    const renamePath='/v1/saved-collections/'+collectionId;
+    const rename={operationId:key(),title:'Phố cổ',previous:'Hội An cuối tuần'};
+    expect((await call(outsider,renamePath,rename,'PUT')).status).toBe(404);
+    for(let i=0;i<2;i++)expect((await call(reader,renamePath,rename,'PUT')).status).toBe(200);
+    expect((await call(reader,renamePath,{...rename,title:'Đi dạo',operationId:key()},'PUT')).status).toBe(409);
     const saved = { enabled: true, collectionId };
     const guidePath = `/v1/saved/guide/${guideId}`;
     const postPath = `/v1/saved/post/${postId}`;
@@ -611,6 +616,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(reader, '/v1/saved/place/son-tra', saved, 'PUT')).status).toBe(200);
     expect((await call(reader, guidePath, saved, 'PUT')).status).toBe(200);
     expect((await call(reader, postPath, saved, 'PUT')).status).toBe(200);
+    expect((await call(reader,postPath,{...saved,collectionId:'default',restoreOnly:true},'PUT')).status).toBe(409);
     const list = async () => (await (await call(reader, `/v1/saved?collectionId=${collectionId}`)).json()).items;
     expect(await list()).toEqual(expect.arrayContaining(['place', 'guide', 'post'].map(kind => expect.objectContaining({ kind, available: true }))));
     const enriched = await list();
@@ -1695,6 +1701,58 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await save(3, '2026-12-15', null)).status).toBe(200);
   });
 
+  it('finds a preferred trip past the first page, then redacts revoked grants',async()=>{
+    const visitor=await actor('long-list');
+    const admin=getFirebaseAdmin();
+    const trips=admin.db.collection('beta2Accounts/'+visitor.uid+'/trips');
+    const id='zz-pref';
+    const source=admin.db.doc('beta2Trips/'+id);
+    const grant=source.collection('grants').doc(visitor.uid);
+    await Promise.all([
+      ...Array.from({length:23},(_,i)=>trips.doc('old-'+i).set({})),
+      trips.doc(id).set({}),source.set({ownerUid:owner.uid,title:'Đà Lạt',destination:'Đà Lạt',
+        timezone:'Asia/Ho_Chi_Minh',revision:1,state:'OPEN',startDate:'2026-12-26',endDate:'2026-12-27'}),
+      grant.set({role:'COMPANION',state:'ACTIVE',expiresAt:null}),
+    ]);
+    const list=async(client:Client)=> (await app.request('/v1/trips?preferred='+id,{
+      headers:{authorization:'Bearer '+client.token}
+    })).json();
+    const first=await list(visitor);
+    expect(first.nextCursor).toBeTruthy();
+    expect(first.items).toHaveLength(21);
+    expect(first.items.at(-1)).toMatchObject({id,available:true,role:'COMPANION'});
+    expect(JSON.stringify(await list(outsider))).not.toContain(id);
+    await grant.update({state:'REVOKED'});
+    expect((await list(visitor)).items.at(-1)).toEqual({id,available:false});
+  });
+
+  it('returns the actual overlap on replay and resolves a two-editor race once', async () => {
+    const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
+    const send = (client:Client,path:string,body?:object)=>app.request(path,{
+      method:body?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+client.token},
+      body:body && JSON.stringify(body),
+    });
+    const created = await (await send(owner,'/v1/trips',{operationId:key(),title:'Đà Lạt',destination:'Đà Lạt',
+      timezone:'Asia/Ho_Chi_Minh',startDate:'2026-12-26',endDate:'2026-12-27',savedPlaceIds:[]})).json();
+    const path = '/v1/trips/'+created.id;
+    await getFirebaseAdmin().db.doc('beta2Trips/'+created.id+'/grants/'+reader.uid).set({role:'EDITOR',state:'ACTIVE',expiresAt:null});
+    const stop = (stopId:string,time:string,baseRevision:number)=>({
+      action:'save-stop',operationId:key(),baseRevision,stopId,privateNote:'',
+      fields:{title:stopId,placeId:null,date:'2026-12-26',dayIndex:null,time,sharedNote:'',visit:{minutes:60}},
+    });
+    expect((await send(owner,path+'/apply',stop('breakfast','08:00',1))).status).toBe(200);
+    const input=stop('lake','08:15',2);
+    const receipt=await (await send(reader,path+'/apply',input)).json();
+    expect(receipt).toMatchObject({revision:3,maxOverlapMinutes:45});
+    const race=await Promise.all([send(owner,path+'/apply',stop('lake','09:00',3)),send(reader,path+'/apply',stop('lake','09:15',3))]);
+    expect(race.map(r=>r.status).sort()).toEqual([200,409]);
+    expect(await (await send(reader,path+'/apply',input)).json()).toEqual(receipt);
+    const plan=await (await send(owner,path)).json();
+    expect(plan.trip.revision).toBe(4);
+    expect(plan.activities).toHaveLength(2);
+    expect(plan.activities[1].previousSlot.time).toBe('08:15');
+  });
+
   it('applies planner revisions once, isolates expenses and memories, and publishes an allowlist', async () => {
     const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
     const call = (client: Client, path: string, body?: object, method = body ? 'POST' : 'GET') => app.request(path, {
@@ -1780,15 +1838,23 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const detailed = await checked(await call(owner, path + '/share/preview?schedule=1'));
     expect(detailed.itinerary[0].stops).toEqual([{ title: 'Dạo phố', time: '00:00', placeId: 'hoi-an' }]);
     expect(JSON.stringify(detailed)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group|2026-12-11|stop-one/);
-    expect(preview.costRange).toEqual({ currency: 'VND', min: 0, max: 500000 });
+    expect(preview).not.toHaveProperty('costRange');
+    expect(detailed).not.toHaveProperty('costRange');
+    const hidden = await checked(await call(owner,path + '/share/preview?schedule=1&selection=0&revision='+preview.revision));
+    expect(hidden).toMatchObject({itinerary:[],cover:null});
+    expect(JSON.stringify(hidden)).not.toContain('Dạo phố');
+    expect((await call(owner,path + '/share/preview?schedule=1&selection=1&revision=1')).status).toBe(409);
+    const opted = await checked(await call(owner,path + '/share/preview?cost=1'));
+    expect(opted.costRange).toEqual({ currency: 'VND', min: 0, max: 500000 });
     expect(JSON.stringify(preview)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group/);
     const publishInput = { operationId: key(), baseRevision: preview.revision, summary: 'Đi bộ quanh phố', tips: 'Dành thời gian ngắm phố', visibility: 'members' };
     expect((await call(owner, path + '/share/guide', { ...publishInput, travelMonth: '2026-13' })).status).toBe(422);
     expect((await call(owner, path + '/share/guide', { ...publishInput, costRange: { currency: 'VND', min: 1, max: 2 } })).status).toBe(422);
     const published = await checked(await call(owner, path + '/share/guide', {
-      ...publishInput, travelMonth: '2026-11',
+      ...publishInput, travelMonth: '2026-11', confirmCost: opted.costRange,
     }));
-    expect(await checked(await call(reader, `/v1/guides/${published.id}`))).toMatchObject({ tier: 'personal', travelMonth: '2026-11', costRange: preview.costRange });
+    expect(await checked(await call(reader, `/v1/guides/${published.id}`))).toMatchObject({ tier: 'personal', travelMonth: '2026-11', costRange: opted.costRange });
+    expect((await call(owner,path + '/share/guide',{...publishInput,operationId:key(),confirmCost:{...opted.costRange,max:1}})).status).toBe(409);
     const release = { ...publishInput, operationId: key(), includeSchedule: true };
     expect((await call(reader, path + '/share/preview?schedule=1')).status).toBe(404);
     expect((await call(reader, path + '/share/guide', release)).status).toBe(404);
@@ -1796,6 +1862,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     for (let attempt = 0; attempt < 2; attempt++) {
       expect(await checked(await call(owner, path + '/share/guide', release))).toEqual(published);
       const visible = await checked(await call(reader, '/v1/guides/' + published.id));
+      expect(visible).not.toHaveProperty('costRange');
       expect(visible).toMatchObject({ version: 2, itinerary: detailed.itinerary, summary: release.summary, tips: release.tips });
       expect(JSON.stringify(visible)).not.toMatch(/Only actor B|Group expense|Private expense|Public to the group|2026-12-11|stop-one/);
     }
@@ -2363,5 +2430,15 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await post(path + '/apply', { action: 'dates', baseRevision: 3, startDate: '2028-01-02', endDate: '2029-01-02' }, 422);
     await post(path + '/apply', { action: 'dates', baseRevision: 3, startDate: null, endDate: null });
     expect((await get(path)).activities[0]).toMatchObject({ date: null, dayIndex: 366 });
+    const shrink={action:'dates',baseRevision:4,startDate:'2028-03-01',endDate:'2028-03-03'};
+    await post(path+'/apply',shrink,422);
+    expect((await get(path)).trip.revision).toBe(4);
+    await post(path+'/apply',{...shrink,overflow:'last-day',timezone:'Asia/Tokyo'});
+    expect((await get(path)).activities[0]).toMatchObject({date:'2028-03-03',time:'19:00',previousSlot:{dayIndex:366,revision:5}});
+    expect((await get(path)).trip.timezone).toBe('Asia/Tokyo');
+    await post(path+'/apply',{...shrink,overflow:'ideas'},409);
+    await post(path+'/apply',{...shrink,baseRevision:5,endDate:'2028-03-02',overflow:'ideas'});
+    expect((await get(path)).activities[0]).toMatchObject({title:'Dinner',date:null,dayIndex:null,time:null,
+      previousSlot:{date:'2028-03-03',time:'19:00',revision:6}});
   }, 30_000);
 });

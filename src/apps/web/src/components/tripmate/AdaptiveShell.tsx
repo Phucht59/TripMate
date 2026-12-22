@@ -1,16 +1,14 @@
 import { SavedNotice } from './SavedNotice';
-import { expandGlass, foldGlass } from './glassMotion';
 import { usePageVisibility } from '@/lib/pageVisibility';
-import { useCommunityRail, useDesktop } from '@/lib/useDesktop';
+import { useDesktop } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
-import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, Plus, Send, MessageCircle, NotebookPen, PanelLeftClose, PanelLeftOpen, Route, SquarePen, UserRound } from 'lucide-react';
+import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread, inboxShortcut } from '@tripmate/api-contract/connection';
 import { Brand } from './Brand';
-import { Modal } from './Controls';
 import { Avatar } from './Avatar';
 
 import { useWorkspace } from '@/state/workspace';
@@ -72,6 +70,7 @@ function NavItem({ item, tooltip, onClick, expanded }: {
 
 const createActions = [
   { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', Icon: SquarePen },
+  { label: 'Bài viết gắn địa điểm', description: 'Chọn nơi bạn muốn kể', href: '/community?create=post&pick=place', Icon: MapPin },
   { label: 'Tạo chuyến đi mới', description: 'Lên lịch trình và mời bạn đồng hành', href: '/trips/new', Icon: Route },
   { label: 'Viết cẩm nang', description: 'Chia sẻ cẩm nang từ trải nghiệm của bạn', href: '/guides/new', Icon: NotebookPen },
 ];
@@ -140,53 +139,38 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     setVisit(last => ({ hidden, epoch: last.epoch + (hidden ? 1 : 0) }));
   });
   const desktop = useDesktop();
-  const roomy = useCommunityRail();
   const generation = useSession(state => state.generation);
   const [shortcut, setShortcut] = useState<{ generation: number; epoch: number; id?: string }>();
   const hint = user && desktop && shortcut?.generation === generation && shortcut.epoch === visit.epoch
     ? shortcut.id : undefined;
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
-  const autoCompact = tripWorkspace || /^\/(inbox|notifications)(\/|$)/.test(pathname);
-  const [preference,setPreference]=useState<boolean|undefined>(()=>{
-    try {
-      const saved=localStorage.getItem('tripmate.sidebar');
-      return saved===null?undefined:saved==='compact';
-    } catch {return undefined;}
-  });
-  const [mobileCreate, setMobileCreate] = useState(false);
-  const [createAt, setCreateAt] = useState<{ left: number; top: number } | null>(null);
-  const createRegion = useRef<HTMLDivElement>(null);
-  const createOpen = createAt !== null;
-  const routeCompact = preference ?? (autoCompact || !roomy);
-  const compact = Boolean(overlay) || routeCompact;
-  const CollapseIcon = compact ? PanelLeftOpen : PanelLeftClose;
-  const toggle=()=>{
-    setPreference(!compact);
-    try {localStorage.setItem('tripmate.sidebar',compact?'expanded':'compact');} catch { /* Use this session. */ }
-  };
+  const [trigger,setTrigger] = useState<HTMLButtonElement|null>(null);
+  const createOpen = !!trigger && !!user;
+  const panelRef = useRef<HTMLDivElement>(null);
+  function toggleCreate(event:MouseEvent<HTMLButtonElement>) {
+    event.preventDefault();
+    setTrigger(createOpen ? null : event.currentTarget);
+  }
   useLayoutEffect(() => {
     if (!createOpen) return;
-    const region = createRegion.current;
-    const trigger = region?.querySelector('button');
-    const panel = region?.querySelector<HTMLElement>('.tm-create-popover');
+    const panel = panelRef.current;
     function align() {
-      if (!panel || !trigger || !trigger.offsetWidth) return setCreateAt(null);
+      if (!panel || !trigger?.offsetWidth) return setTrigger(null);
       const anchor = trigger.getBoundingClientRect();
-      const above = anchor.width >= 180 && anchor.top >= panel.offsetHeight + 18;
-      const y = above ? anchor.top - panel.offsetHeight - 6 : anchor.top + (anchor.height - panel.offsetHeight) / 2;
-      const top = Math.max(10, Math.min(y, innerHeight - panel.offsetHeight - 10));
-      panel.style.top = top + 'px';
-      panel.style.left = Math.max(10, Math.min(innerWidth - panel.offsetWidth - 10, above ? anchor.left : anchor.right + 6)) + 'px';
-      panel.style.transformOrigin = above ? 'left bottom' : 'left ' + (anchor.top + anchor.height / 2 - top) + 'px';
+      const above = anchor.top > innerHeight/2;
+      const y = above ? anchor.top - panel.offsetHeight - 10 : anchor.bottom + 10;
+      panel.style.top = Math.max(10, Math.min(y, innerHeight-panel.offsetHeight-10)) + 'px';
+      const x = anchor.left + (anchor.width-panel.offsetWidth)/2;
+      panel.style.left = Math.max(10, Math.min(innerWidth-panel.offsetWidth-10,x))+'px';
+      panel.style.transformOrigin = above ? 'center bottom' : 'center top';
     }
     align();
-    if (panel && trigger) expandGlass(panel, trigger);
-    const fold = () => panel ? foldGlass(panel, () => setCreateAt(null)) : setCreateAt(null);
+    const fold = () => setTrigger(null);
     panel?.querySelector('a')?.focus({ preventScroll: true });
     window.addEventListener('resize', align);
-    region?.parentElement?.addEventListener('scroll', align);
+    window.addEventListener('scroll',align,{passive:true});
     const dismiss = (event: PointerEvent | FocusEvent) => {
-      if (!createRegion.current?.contains(event.target as Node)) fold();
+      if (!trigger?.contains(event.target as Node) && !panel?.contains(event.target as Node)) fold();
     };
     const escape = (event: KeyboardEvent) => {
       if (panel && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
@@ -207,38 +191,25 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     document.addEventListener('keydown', escape);
     return () => {
       window.removeEventListener('resize', align);
-      region?.parentElement?.removeEventListener('scroll', align);
+      window.removeEventListener('scroll',align);
       document.removeEventListener('focusin', dismiss);
       document.removeEventListener('pointerdown', dismiss);
       document.removeEventListener('keydown', escape);
     };
-  }, [createOpen]);
-
-  const choices = <CreateLinks dismiss={() => { setCreateAt(null); setMobileCreate(false); }} />;
+  }, [createOpen,trigger]);
   return (
-    <div className="tm-shell" data-compact={compact} data-overlay={overlay} data-keep-column={Boolean(overlay) && !routeCompact} data-trip-workspace={tripWorkspace}>
+    <div className="tm-shell" data-overlay={overlay} data-trip-workspace={tripWorkspace}>
       <a className="tm-skip-link" href="#main-content">{t("Đến nội dung chính")}</a>
-      <aside className="tm-sidebar">
-        <div className="tm-sidebar-brand">
-          <Link to="/community" aria-label="TripMate"><Brand /></Link>
-          <button type="button" className="tm-icon-button tm-collapse" aria-label={compact ? t("Mở rộng thanh bên") : t("Thu gọn thanh bên")}
-            aria-expanded={!compact} disabled={Boolean(overlay)} onClick={toggle}><CollapseIcon size={20} strokeWidth={1.75} /></button>
-        </div>
-        <nav className="tm-desktop-nav" aria-label={t("Điều hướng chính")}>
-          {navigation.map(item => item.href === '/create' && user ? <div key={item.href} ref={createRegion} className="tm-create-anchor">
-            <NavItem item={item} tooltip expanded={createOpen} onClick={event => {
-              event.preventDefault();
-              const anchor = event.currentTarget.getBoundingClientRect();
-              const panel = createRegion.current?.querySelector<HTMLElement>('.tm-create-popover');
-              if (createOpen && panel) return foldGlass(panel, () => setCreateAt(null));
-              setCreateAt({ left: anchor.right + 15, top: Math.max(12, Math.min(anchor.top, innerHeight - 250)) });
-            }} />
-            {createAt && <div className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")} style={createAt}>
-              {choices}
-            </div>}
-          </div> : <NavItem key={item.href} item={item} tooltip />)}
+      <header className="tm-topbar">
+        <Link to="/community" aria-label="TripMate"><Brand /></Link>
+        <nav aria-label={t("Điều hướng chính")}>
+          {[0,2,3,1,4].map(i=><NavItem key={i} item={navigation[i]}/>)}
         </nav>
-      </aside>
+        <div>
+          <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
+          {[5,6,8,9].map(i=><NavItem key={i} item={navigation[i]}/>)}
+        </div>
+      </header>
       {!tripWorkspace && !/^\/(places|guides|u)\/[^/]+$/.test(pathname) && <header className="tm-mobile-utility">
         <Link to="/community" aria-label="TripMate"><Brand /></Link>
         <nav aria-label={t("Truy cập nhanh")}>
@@ -246,9 +217,9 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           {([4, 6, 5] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
         </nav>
       </header>}
-      {mobileCreate && <Modal title={t("Tạo nội dung")} sheet className="tm-create-sheet" close={() => setMobileCreate(false)}>
-        <div className="tm-create-options">{choices}</div>
-      </Modal>}
+      {createOpen && <div ref={panelRef} className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}>
+        <CreateLinks dismiss={()=>setTrigger(null)}/>
+      </div>}
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&
         <SavedNotice key={generation+':'+pathname} generation={generation}/>}
       <main className="tm-main" id="main-content" tabIndex={-1}>
@@ -262,10 +233,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         <nav aria-label={t("Điều hướng chính")}>
           <NavItem item={navigation[0]} />
           <NavItem item={navigation[2]} />
-          <NavItem item={navigation[7]} expanded={mobileCreate} onClick={user ? event => {
-            event.preventDefault();
-            setMobileCreate(true);
-          } : undefined} />
+          <NavItem item={navigation[7]} expanded={createOpen} onClick={user ? toggleCreate : undefined}/>
           <NavItem item={navigation[3]} />
           <NavItem item={navigation[8]} />
         </nav>

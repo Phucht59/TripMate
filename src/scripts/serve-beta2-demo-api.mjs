@@ -15,11 +15,21 @@ process.env.TRIPMATE_MEDIA_BUCKET = 'tripmate-private';
 globalThis.fetch = (input, options) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.origin !== origin) return fetchRemote(input, options);
-  if (url.pathname !== '/storage/v1/object/authenticated/tripmate-private/demo-hoi-an-photo.webp') {
+  if (!['demo-hoi-an-photo','m1-story-photo'].some(id=>url.pathname==='/storage/v1/object/authenticated/tripmate-private/'+id+'.webp')) {
     return Promise.resolve(new Response(null, { status: 404 }));
   }
   return Promise.resolve(new Response(photo, { headers: {
     'content-type': 'image/webp', 'content-length': String(photo.length),
   } }));
 };
-await import('../services/api/server.ts');
+if(process.env.TRIPMATE_DEMO_VISIT_AT){
+  // Only the emulator's check-in clock changes. Auth, grant expiry and
+  // transaction timing still use the real clock.
+  const fixed = Date.parse(process.env.TRIPMATE_DEMO_VISIT_AT);
+  assert(Number.isFinite(fixed));
+  const {createRequire}=await import('node:module');
+  const {serve}=createRequire(new URL('../services/api/server.ts',import.meta.url))('@hono/node-server');
+  const {createAuthority}=await import('../services/api/index.ts');
+  const app=createAuthority({visitClock:()=>fixed});
+  serve({fetch:app.fetch,hostname:'127.0.0.1',port:Number(process.env.PORT ?? 8787)});
+} else await import('../services/api/server.ts');

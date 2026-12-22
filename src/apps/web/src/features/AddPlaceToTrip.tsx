@@ -1,4 +1,5 @@
-import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
+import { SlotNotice } from './SlotNotice';
+import { inspectSlot, maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useLayoutEffect, useMemo, useState } from 'react';
 import { signalKey } from '@/lib/signalKey';
@@ -8,8 +9,8 @@ import { stopKey, type StopAttempt } from '@/state/stopRecovery';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Users, MapPin, Search } from 'lucide-react';
 import { More, Message, Modal } from '@/components/tripmate/Controls';
-import { operationKey, TripMateError, useMutation, usePaged, useVisiblePages } from '@/lib/api';
-import { applyTrip, type TripEntry } from './journey';
+import { operationKey, TripMateError, useResource, useMutation, usePaged, useVisiblePages } from '@/lib/api';
+import { applyTrip, type TripResult, type TripEntry } from './journey';
 
 import type { z } from 'zod';
 import type { tripMember } from '@tripmate/api-contract/connection';
@@ -142,12 +143,19 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
     ? [lastTripDate(trip.startDate), trip.endDate ?? ''].sort()[1] : trip?.endDate;
   const outside = trip?.startDate && day && (day < trip.startDate || !!limit && day > limit);
   let previousDay = '';
-  if (day && (changedMode || outside)) {
+  if (day && changedMode) {
     const dated = schedule?.dated ?? !!trip?.startDate;
     if (!dated) previousDay = t("Ngày") + ' ' + day;
     else previousDay = Number.isFinite(Date.parse(day)) ? dates.format(new Date(day)) : day;
   }
-  const needsDay = !proposing && !previous && (!!previousDay || (!day && !!time));
+  const needsDay = !proposing && !previous && (!!previousDay || !!outside || (!day && !!time));
+  const timed = !!trip && !hidden && !proposing && !previous && !needsDay && !!day && !!time;
+  const plan = useResource<TripResult>(timed ? '/v1/trips/'+tripId : null);
+  const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
+  const check = timed && verified && plan.data ? inspectSlot(plan.data.activities,{
+    time, date:trip.startDate ? day : null, dayIndex:trip.startDate ? null : Number(day), placeId:place.id,
+  }) : undefined;
+  const checking = timed && !check;
   function changeDay(value: string) {
     if (changedMode && schedule && restored) {
       setReview({schedule:{...schedule,dated:!!restored.trip.startDate,revision:restored.trip.revision}});
@@ -159,7 +167,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
   const tripOrigin = pathname === '/explore' || pathname === '/search' ? 'explore' :
     pathname.startsWith('/saved') ? 'saved' : pathname.startsWith('/places/') ? 'place' : pathname.startsWith('/posts/') ? 'post' : undefined;
   const add = useMutation(async () => {
-    if (!trip || needsDay) return;
+    if (!trip || needsDay || checking) return;
     const actor = useWorkspace.getState().actor;
     const existing = useWorkspace.getState().pendingStops[key];
     if (existing?.body.operationId !== previous?.operationId) return;
@@ -283,12 +291,19 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
         <label>{trip.startDate ? t("Ngày đi") : t("Ngày thứ mấy")}<input disabled={add.pending} type={trip.startDate ? 'date' : 'number'} min={trip.startDate ?? 1} max={limit ?? (trip.startDate ? undefined : maxTripDays)} value={changedMode ? '' : day} onChange={e => changeDay(e.target.value)} /></label>
         <label>{t("Giờ bắt đầu")}<input type="time" value={time} disabled={(!day && !time) || add.pending} onChange={e => setTime(e.target.value)}/></label>
       </div>}
-      {needsDay && (previousDay ? <div className="tm-stack" role="alert">
+      {check && <SlotNotice check={check} change={setTime} disabled={add.pending}/>}
+      {checking && (plan.loading || plan.refreshing ? <small role="status">{t('Đang kiểm tra lịch…')}</small> :
+        <button type="button" className="tm-inline-action" onClick={()=>{trips.refresh();plan.refresh();}}>{t('Chưa kiểm tra được lịch trùng. Thử lại')}</button>)}
+      {trip && !proposing && !previous && !needsDay && <small className="tm-muted">{t(day ? 'Thay đổi lịch chung của chuyến.' : 'Nhóm sẽ thấy ý tưởng này. Chưa đặt ngày giờ.')}</small>}
+      {needsDay && (outside && !previousDay ? <div role="alert">
+        <small>{t("Chọn ngày trong chuyến đi.")} {period(trip?.startDate,limit)}</small>
+        <button type="button" className="tm-inline-action" onClick={()=>{changeDay('');setTime('');}}>{t('Bỏ ngày và giờ')}</button>
+      </div> : previousDay ? <div className="tm-stack" role="alert">
         <small>{t("Lịch mới")} · {period(trip?.startDate,trip?.endDate)}</small>
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => {changeDay('');setTime('');}}>{t("Bỏ ngày và giờ")}</button>
       </div> : <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>)}
-      {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
+      {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
       {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin } : { manualStart, tripOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
     </form>
   </Modal>;

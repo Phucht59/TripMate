@@ -783,7 +783,8 @@ export function CommunityPage() {
           <StoryStrip retryFailed={retryStories} feedUnavailable={unavailable} />
           <div className="tm-composer-trigger">
           <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? composer.kind : 'status')}>
-            {hasDraft ? t("Viết tiếp bản nháp") : t("Bạn vừa đi đâu?")}
+            <Pencil aria-hidden="true" size={18} className="tm-compose-pen"/>
+            <span>{hasDraft ? t("Viết tiếp bản nháp") : t("Bạn vừa đi đâu?")}</span>
           </button>
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
@@ -832,7 +833,8 @@ export function CommunityPage() {
           </button>
         </div>}
       </CommunityFeed>
-      {rail && <aside className="tm-community-rail">
+      {rail && <aside className="tm-community-rail" aria-busy={guides.loading || places.loading || account.loading}>
+        {guides.loading || places.loading || account.loading ? <div className="tm-rail-wait" aria-hidden="true"/> : <>
         {!guides.data?.items.length && !places.data?.items.length && !(own?.tastes.length && people.length) &&
           <section className="tm-discovery-invite">
             <Link to="/explore">
@@ -856,6 +858,7 @@ export function CommunityPage() {
             <img className="tm-rail-thumb" src={catalogPreview(place.photo, 'rail')} alt="" /><div><strong>{place.name}</strong><small>{place.destination} · {t(place.category)}</small></div>
           </Link>)}
         </section> : null}
+        </>}
       </aside>}
     </div>}
     {user && !restoring && params.get('create') === 'post' && <Composer prompt={params.has('daily') ? question : undefined} pickPlace={params.get('pick') === 'place'} close={close} posted={id => navigate('/posts/' + id, { replace: true })} />}

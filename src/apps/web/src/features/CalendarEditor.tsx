@@ -1,0 +1,71 @@
+import { useState } from 'react';
+import { inspectSlot, maxTripDays, tripSpan } from '@tripmate/api-contract';
+import { calendarChange } from '@tripmate/api-contract/journey';
+import { Message, Modal } from '@/components/tripmate/Controls';
+import { operationKey } from '@/lib/api';
+import { useTranslate } from '@/lib/language';
+import type { TripMutation, TripResult } from './journey';
+
+type Edit = Extract<TripMutation,{action:'dates'}>;
+export function CalendarEditor({data,write,close,error,pending}:{
+  data:TripResult; write:(input:Edit)=>Promise<void>; close:()=>void; error?:Error; pending:boolean;
+}) {
+  const t=useTranslate();
+  const {trip}=data;
+  const [initial]=useState(trip);
+  const [draft,setDraft]=useState<Edit>(()=>({
+    action:'dates',startDate:trip.startDate,endDate:trip.automaticEnd?null:trip.endDate,
+    operationId:operationKey(),baseRevision:trip.revision,
+  }));
+  const {startDate:start,endDate:end,overflow}=draft;
+  const stale = initial.revision!==trip.revision;
+  const update=(patch:Partial<Edit>)=>setDraft({...draft,operationId:operationKey(),overflow:undefined,...patch});
+  const invalid = !!end && (!start || start>end);
+  const tooLong = tripSpan(start,end)>Math.max(maxTripDays,tripSpan(trip.startDate,trip.endDate));
+  const rows=invalid || tooLong ? [] : calendarChange(data.activities,trip.startDate,start,end,overflow);
+  const outside=rows.filter(row=>row.outside);
+  const moved=rows.filter(row=>row.changed || row.outside);
+  const blocked=invalid || tooLong || stale || pending || (!!outside.length && !overflow);
+  const next=rows.map(row=>row.after);
+  const label=(stop:typeof next[number])=>[stop.date || (stop.dayIndex?t('Ngày')+' '+stop.dayIndex:t('Ý tưởng')),stop.time].filter(Boolean).join(' · ');
+  const enabled=import.meta.env.VITE_TRIPMATE_CALENDAR_PREVIEW!=='off';
+  return <Modal title={t("Ngày chuyến đi")} busy={pending} close={close}>
+    <form className="tm-form" onSubmit={e=>{e.preventDefault();if(!blocked)void write(draft);}}>
+      <div className="tm-calendar-pair">
+        <label>{t('Ngày bắt đầu')}<input name="start" type="date" value={start ?? ''} disabled={pending} onChange={e=>update({startDate:e.target.value || null})}/></label>
+        <label>{t('Ngày kết thúc')}<input name="end" type="date" value={end ?? ''} disabled={pending} onChange={e=>update({endDate:e.target.value || null})}/></label>
+      </div>
+      <small className="tm-muted">{t('Để trống ngày kết thúc để theo lịch đến hoạt động cuối cùng.')}</small>
+      {enabled && data.role==='OWNER' && <label>{t('Múi giờ chuyến đi')}
+        <select value={draft.timezone ?? trip.timezone} disabled={pending} onChange={e=>update({timezone:e.target.value===trip.timezone?undefined:e.target.value})}>
+          {[...new Set([trip.timezone,'Asia/Ho_Chi_Minh',...Intl.supportedValuesOf('timeZone')])].map(zone=><option key={zone}>{zone}</option>)}
+        </select>
+      </label>}
+      {stale ? <p role="alert">{t("Lịch trình đã thay đổi. Đóng và mở lại để kiểm tra.")}</p> :
+       invalid ? <p role="alert">{t('Chọn ngày bắt đầu trước hoặc bằng ngày kết thúc.')}</p> :
+       tooLong ? <p role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</p> : <>
+        {draft.timezone && <p role="status">{trip.timezone} → {draft.timezone}. {t('Giữ nguyên giờ trên lịch. Hôm nay sẽ tính theo múi giờ mới.')}</p>}
+        {!!outside.length && <label>{outside.length} {t('hoạt động ngoài ngày mới')}
+          {enabled && <select value={overflow ?? ''} disabled={pending} onChange={e=>update({overflow:e.target.value==='ideas'?'ideas':e.target.value==='last-day'?'last-day':undefined})}>
+            <option value="">{t('Chọn cách xử lý')}</option>
+            <option value="ideas">{t('Đưa về Ý tưởng, bỏ ngày và giờ')}</option>
+            <option value="last-day">{t('Dời về ngày cuối, giữ giờ')}</option>
+          </select>}
+        </label>}
+        {!!moved.length && <section className="tm-stack tm-calendar-review" aria-live="polite">
+          <strong>{t('Thay đổi lịch chung của chuyến.')}</strong>
+          {moved.map(({before,after,outside})=>{
+            const overlap=outside && overflow==='last-day' && inspectSlot(next,after).overlaps[0];
+            return <div key={before.id}><strong>{before.title}</strong>
+              <div>{label(before)} → {outside && !overflow ? t('Chưa xếp ngày') : label(after)}</div>
+              {overlap && <small className="tm-overlap">{t('Trùng giờ')} · {overlap.minutes} {t('phút')} · {overlap.item.title}</small>}
+            </div>;
+          })}
+        </section>}
+        {(!!moved.length || draft.timezone) && <small>{t('Kiểm tra lại vé, đặt chỗ và lời nhắc của từng người. TripMate chỉ cập nhật lịch chung.')}</small>}
+      </>}
+      <Message error={error}/>
+      <button className="tm-button tm-primary" disabled={blocked}>{t('Áp dụng')}</button>
+    </form>
+  </Modal>;
+}

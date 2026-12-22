@@ -54,11 +54,11 @@ export function observeSaveChanges(listener: (change: SaveChange) => void) {
   return () => { listeners.delete(listener); };
 }
 
-export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string) {
+export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string, restoreOnly?:true) {
   const notify = (status: SaveChange['status']) => listeners.forEach(fn => fn({ path, generation, status, destination }));
   notify('pending');
   try {
-    const options = { generation, method: 'PUT' as const, body: { enabled, collectionId: destination } };
+    const options = { generation, method: 'PUT' as const, body: { enabled, collectionId: destination, ...(restoreOnly && {restoreOnly}) } };
     const postId = enabled && /^\/v1\/saved\/post\/([^/]+)$/.exec(path)?.[1];
     if (postId) await writePost(postId, path, options);
     else await api(path, options);

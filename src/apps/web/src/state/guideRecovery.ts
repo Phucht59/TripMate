@@ -44,6 +44,8 @@ export function restoreGuide(owner: string | null) {
 // Never persist the server preview, stops, cost range or notes.
 const publicationKey = 'tripmate.tab.publications.v1';
 const publication = z.object({
+  excluded:z.array(z.string().regex(/^[A-Za-z0-9_-]{1,128}$/)).max(250).optional(),
+  includedCost:z.boolean().optional(),
   summary:z.string().max(1200), tips:z.string().max(1200),
   travelMonth:z.string().regex(/^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$/),
   visibility:z.enum(['members','public']), revision:z.number().int().nonnegative(),

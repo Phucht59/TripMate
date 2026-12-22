@@ -51,6 +51,47 @@ export function fitsVisit(start:number,visit?:VisitPlan){
   return start>=0 && end<=1440 && (!visit?.windows ||
     visit.windows.some(w=>minuteOfDay(w.open)<=start && end<=minuteOfDay(w.close)));
 }
+type Slot = {
+  date?: string | null; dayIndex?: number | null; time?: string | null;
+  visit?: VisitPlan; id?: string; placeId?: string | null;
+};
+
+// Compare local calendar minutes, independent of the device time zone. A trip
+// uses either civil dates or day numbers. An idea has no implicit start.
+export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot) {
+  const start = minuteOfDay(draft.time ?? '');
+  const duration = draft.visit?.minutes ?? 60;
+  const day = draft.date ? Date.parse(draft.date) / 86400000 : draft.dayIndex;
+  const busy = items.flatMap(item => {
+    if (!draft.time || !item.time || day == null || (draft.id && item.id === draft.id) ||
+        !!draft.date !== !!item.date) return [];
+    const other = item.date ? Date.parse(item.date) / 86400000 : item.dayIndex;
+    if (other == null || Math.abs(day - other) > 1) return [];
+    const from = (other - day) * 1440 + minuteOfDay(item.time);
+    return [{item, from, until: from + (item.visit?.minutes ?? 60)}];
+  }).sort((a,b) => a.from - b.from);
+  const overlaps = busy.flatMap(({item,from,until}) => {
+    const minutes = Math.min(start + duration, until) - Math.max(start, from);
+    return minutes > 0 ? [{item,minutes}] : [];
+  });
+  function next(buffer: number) {
+    if (!draft.time || day == null) return;
+    const windows = draft.visit?.windows?.map(w => [minuteOfDay(w.open), minuteOfDay(w.close)]) ?? [[0,1440]];
+    for (const [open, close] of windows) {
+      let candidate = Math.max(start,open);
+      for (const {item,from,until} of busy) {
+        const travel = item.placeId && item.placeId === draft.placeId ? 0 : buffer;
+        if (candidate + duration + travel <= from) break;
+        candidate = Math.max(candidate,until + travel);
+      }
+      if (candidate + duration <= close && fitsVisit(candidate,draft.visit)) {
+        return String(Math.floor(candidate/60)).padStart(2,'0') + ':' + String(candidate%60).padStart(2,'0');
+      }
+    }
+  }
+  return {overlaps,next};
+}
+
 export const tripStop = z.object({
   visit:visitPlan.optional(),
   coordinates: z.tuple([z.number().min(-85).max(85),z.number().min(-180).max(180)])
@@ -85,6 +126,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
 ]);
 
 export const operationReceipt = z.object({
+  maxOverlapMinutes: z.number().int().positive().max(1440).optional(),
   operationId,
   status: z.enum(['pending', 'confirmed', 'rejected']),
   revision: z.number().int().positive().optional(),

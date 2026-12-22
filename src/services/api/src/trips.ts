@@ -1,7 +1,8 @@
+import { calendarChange } from '@tripmate/api-contract/journey';
 import { checkPhoto, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
+import { inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
@@ -103,8 +104,8 @@ function placeStop(id: string, placeId: string): PlanStop {
 // arbitrates across workers. The queue carries no actor data or results.
 const ballotTurns = new WeakMap<Firestore, Map<string, Promise<void>>>();
 
-export async function applyMutation(store: Firestore, uid: string, tripId: string, input: Mutation) {
-  if (input.action !== 'vote' && input.action !== 'suggest') return commitMutation(store, uid, tripId, input);
+export async function applyMutation(store: Firestore, uid: string, tripId: string, input: Mutation, visitClock:()=>number = Date.now) {
+  if (input.action !== 'vote' && input.action !== 'suggest') return commitMutation(store, uid, tripId, input, visitClock);
   const turns = ballotTurns.get(store) ?? new Map<string, Promise<void>>();
   ballotTurns.set(store, turns);
   const previous = turns.get(tripId);
@@ -114,14 +115,14 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
   try {
     if (previous) await previous;
     // Resolve membership, revision and replay after waiting, for this actor.
-    return await commitMutation(store, uid, tripId, input);
+    return await commitMutation(store, uid, tripId, input, visitClock);
   } finally {
     if (turns.get(tripId) === turn) turns.delete(tripId);
     release();
   }
 }
 
-function commitMutation(store: Firestore, uid: string, tripId: string, input: Mutation) {
+function commitMutation(store: Firestore, uid: string, tripId: string, input: Mutation, visitClock:()=>number) {
   return store.runTransaction(async tx => {
     const access = await resolveTripAccess(store, tx, uid, tripId);
     if (!access) throw new ApiError(404, 'unavailable');
@@ -276,7 +277,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     if (input.action === 'check-in') {
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
-      if (!input.undoOf && stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(new Date())) {
+      const visitedAt = visitClock();
+      if (!input.undoOf && stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(visitedAt)) {
         throw new ApiError(422, 'activity-in-future');
       }
       const entry = store.doc(`beta2Accounts/${uid}/memories/${writeKey(tripId, stop.id)}`);
@@ -291,7 +293,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         actorState.visited = actorState.visited.filter(id => id !== stop.id);
       } else {
         if (!priorMemory.exists) tx.create(entry, { tripId, stopId: stop.id, title: stop.title, placeId: stop.placeId,
-          checkInId: input.operationId, visitedAt: Date.now(), note: '', mediaIds: [] });
+          checkInId: input.operationId, visitedAt, note: '', mediaIds: [] });
         actorState.visited = [...new Set([...actorState.visited, stop.id])];
       }
       tx.set(privateRef, { ...actorState, ownerUid: uid });
@@ -321,18 +323,32 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if (tripSpan(input.startDate, input.endDate) > Math.max(maxTripDays, tripSpan(summary.startDate, summary.endDate))) {
         throw new ApiError(422, 'trip-day-limit');
       }
-      if (summary.startDate !== input.startDate) {
-        const oldDate = summary.startDate;
-        activities = activities.map(stop => {
-          const elapsed = stop.date && oldDate ? (Date.parse(stop.date) - Date.parse(oldDate)) / 86400000 + 1 : stop.dayIndex;
-          return elapsed && elapsed > 0 ? { ...stop, date: offsetDate(input.startDate, elapsed - 1), dayIndex: elapsed } : stop;
-        });
-      }
-      if (input.endDate && activities.some(stop => stop.date && stop.date > input.endDate!)) throw new ApiError(422, 'activity-outside-trip');
+      if ((input.overflow || input.timezone) && process.env.TRIPMATE_CALENDAR_PREVIEW==='off')
+        throw new ApiError(422,'invalid-trip-dates');
+      if (input.timezone && role!=='OWNER') throw new ApiError(403,'role-denied');
+      const changes = calendarChange(activities,summary.startDate,input.startDate,input.endDate,input.overflow);
+      if (changes.some(row => (row.outside && !input.overflow) || (row.after.date && !tripStop.shape.date.safeParse(row.after.date).success)))
+        throw new ApiError(422,'activity-outside-trip');
+      const moved = changes.find(row=>row.changed);
+      if (moved) await notifySchedule(store,tx,tripId,access.ownerUid,uid,moved.before.id);
+      activities = changes.map(({before,after,changed})=>{
+        if (!changed) return after;
+        const next:PlanStop = {...after,previousSlot:{
+          date:before.date,time:before.time,dayIndex:before.dayIndex ?? null,
+          revision:summary.revision+1,source:role==='OWNER'?'OWNER':'EDITOR',
+        }};
+        if (!next.date && !next.dayIndex) delete next.arrival;
+        return next;
+      });
+      if (input.timezone) summary.timezone=input.timezone;
       summary.startDate = input.startDate;
       summary.endDate = input.endDate;
     }
     if (activities.length > 250) throw new ApiError(422, 'trip-activity-limit');
+    // Conflicts are advisory. Preserve the warning in the original receipt on replay.
+    const saved = input.action === 'save-stop' ? activities.find(stop => stop.id === input.stopId)
+      : input.action === 'accept-suggestion' ? activities.at(-1) : undefined;
+    const maxOverlapMinutes = saved ? Math.max(0,...inspectSlot(activities,saved).overlaps.map(o => o.minutes)) : 0;
     const changesRevision = !contribution;
     if (changesRevision) {
       summary.revision += 1;
@@ -340,25 +356,32 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities);
     }
-    const data = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: summary.revision });
+    const data = operationReceipt.parse({ ...(maxOverlapMinutes && {maxOverlapMinutes}), operationId: input.operationId, status: 'confirmed', revision: summary.revision });
     tx.create(receipt, { ...data, tripId, digest: digest({ tripId, ...input }) });
     return data;
   });
 }
 
-export function registerTrips({app,db,member}:ApiScope) {
+export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ totals: z.literal('shared').optional() }) },
+    request: { query: pageQuery.extend({ totals: z.literal('shared').optional(), preferred: entityId.optional() }) },
     responses: responses(pageOf(tripListEntry), 'Actor trip index with stale entries redacted'),
   }), async c => {
     const uid = c.get('actor').uid;
     const store = db();
-    const { totals, cursor } = c.req.valid('query');
+    const { totals, cursor, preferred } = c.req.valid('query');
     const page = await readPage(store.collection(`beta2Accounts/${uid}/trips`), cursor);
-    const items = await store.runTransaction(transaction => {
+    const items = await store.runTransaction(async transaction => {
       const tx = pageReader(transaction);
-      return Promise.all(page.rows.map(async row => {
+      // The preferred ID is never a grant. Check the actor's own index,
+      // then apply the same authorization and projection checks as the page.
+      const rows: {id:string}[] = [...page.rows];
+      if (preferred && !cursor && page.nextCursor && !rows.some(row=>row.id===preferred)) {
+        const row = await transaction.get(store.doc('beta2Accounts/'+uid+'/trips/'+preferred));
+        if (row.exists) rows.push(row);
+      }
+      return Promise.all(rows.map(async row => {
         const access = await resolveTripAccess(store, tx, uid, row.id);
         const retainedTrip = access?.role === 'VIEWER'
           ? (await tx.get(store.doc(`beta2Trips/${row.id}/projections/current`))).data() : null;
@@ -474,7 +497,7 @@ export function registerTrips({app,db,member}:ApiScope) {
     method: 'post', path: '/v1/trips/{tripId}/apply', middleware: [member] as const, security: bearer,
     request: { params: tripParams, body: jsonBody(mutation) },
     responses: responses(operationReceipt, 'Confirmed mutation with optimistic revision check'),
-  }), async c => c.json(await applyMutation(db(), c.get('actor').uid, c.req.valid('param').tripId, c.req.valid('json')), 200));
+  }), async c => c.json(await applyMutation(db(), c.get('actor').uid, c.req.valid('param').tripId, c.req.valid('json'),visitClock), 200));
 
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/private', middleware: [member] as const, security: bearer,

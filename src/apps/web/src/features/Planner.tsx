@@ -1,7 +1,9 @@
-import { maxTripDays, tripSpan, lastTripDate } from '@tripmate/api-contract';
+import { CalendarEditor } from './CalendarEditor';
+import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
 import { VisitFields, hoursText } from './VisitFields';
-import { visitPlan, type VisitPlan } from '@tripmate/api-contract';
+import { SlotNotice } from './SlotNotice';
+import { inspectSlot, visitPlan, type VisitPlan } from '@tripmate/api-contract';
 import { PinPicker } from './PinPicker';
 import { OptimizeDay } from './OptimizeDay';
 import type { TimedVisit } from './optimize';
@@ -293,8 +295,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const outsideTrip=!!(draft.dayIndex && (!Number.isInteger(Number(draft.dayIndex)) || Number(draft.dayIndex)<1 || Number(draft.dayIndex)>maxTripDays)) ||
     !!(draft.date && ((data.trip.startDate && draft.date<data.trip.startDate) || (limit && draft.date>limit)));
   const needsDay = outsideTrip || !!previousDay || (!!draft.time && !draft.date && !draft.dayIndex);
-  const clash = draft.time && data.activities.find(stop => stop.id !== draft.activityId && stop.time === draft.time &&
-    (draft.date ? stop.date === draft.date : !!draft.dayIndex && stop.dayIndex === Number(draft.dayIndex)));
+  const check = inspectSlot(data.activities,{...draft,id:draft.activityId,dayIndex:Number(draft.dayIndex)||null});
   const editor =
     <form className="tm-form tm-activity-note" id={editorForm} onSubmit={event => { event.preventDefault(); if (!needsDay) void submit('save-stop'); }}>
       {removed && <small role="status">{t("Hoạt động đã bị xóa")}. {t("Bản sao sẽ là hoạt động mới, không kèm lượt ghé thăm cũ. Bạn có thể kiểm tra trước khi lưu.")}</small>}
@@ -302,7 +303,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       {newer && (newer.time ?? '')!==draft.time && <small role="status">
         {t('Giờ bắt đầu')} · <del>{newer.time || '—'}</del> → <ins>{draft.time || '—'}</ins>
       </small>}
-      <DayRail title={draft.title} setTime={time=>change({time})} data={data} time={draft.time} exclude={draft.activityId} disabled={false}
+      <DayRail visit={draft.visit} title={draft.title} setTime={time=>change({time})} data={data} time={draft.time} exclude={draft.activityId} disabled={false}
         day={data.trip.startDate && draft.date ? 1+(Date.parse(draft.date)-Date.parse(data.trip.startDate))/86400000 : Number(draft.dayIndex)}
         choose={(n,date)=>change({date,dayIndex:date || !n?'':String(n),...(!n && {time:''})})}
         dateField={data.trip.startDate ? <label>{t("Ngày đi")}<input type="date" value={draft.date} min={data.trip.startDate} max={limit ?? undefined}
@@ -312,7 +313,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => change({ date: '', dayIndex: '', time: '' })}>{t("Bỏ ngày và giờ")}</button>
       </div> : outsideTrip ? <small role="alert">{t("Chọn ngày trong chuyến đi.")}</small> : needsDay && <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>}
-      {clash && <p role="status" className="tm-overlap">{t('Đổi giờ hoặc giữ lịch trùng.')}<span className="sr-only"> {clash.title}</span></p>}
+      {!needsDay && <SlotNotice check={check} change={time=>change({time})} disabled={apply.pending}/>}
       <details className="tm-stop-field" open={locationOpen} onToggle={event=>setLocationOpen(event.currentTarget.open)}>
         <summary><MapPin size={18}/>{t("Địa điểm",1)}
           <span>{cover?.name || (draft.coordinates?t("Đã ghim"):address.label) || t("Chọn địa điểm")}</span><ChevronDown size={17}/></summary>
@@ -363,7 +364,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     </form>;
   const footer = <div className="tm-actions tm-plan-save">
     {removed ? copyButton : <button className="tm-button tm-primary" type="submit" form={editorForm} disabled={apply.pending || checkingDelete || needsDay || invalidFields || !draft.title.trim()}>
-      {attempt === draft.operationId && apply.error instanceof TripMateError && apply.error.status === 503 ? t("Kiểm tra & thử lại") : !draft.date && !draft.dayIndex ? t("Lưu vào ý tưởng") : existing ? t("Lưu thay đổi") : t("Thêm vào lịch")}
+      {attempt === draft.operationId && apply.error instanceof TripMateError && apply.error.status === 503 ? t("Kiểm tra & thử lại") : !draft.date && !draft.dayIndex ? t("Lưu vào ý tưởng") : check.overlaps.length ? t('Vẫn lưu lịch trùng') : existing ? t("Lưu thay đổi") : t("Thêm vào lịch")}
     </button>}
   </div>;
   return <>
@@ -910,8 +911,15 @@ export function PlannerPage() {
         {jump && <button type="button" className="tm-inline-action tm-jump-day" onClick={() => setDayFocus(jump[0])}>{t("Xem")} {dayLabel(jump[0])} · {jump[1].length} {t("hoạt động")}</button>}
       </div>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack" key={day}>
-        {[...new Set(stops.filter((x,i) => x.time && stops.slice(0,i).some(y => y.time === x.time)).map(x => x.time))].map(time =>
-          <p className="tm-overlap" key={time} role="status">{time} {t("· Có hoạt động trùng giờ")}</p>)}
+        {stops.map(stop => {
+          const clashes = inspectSlot(activities,stop).overlaps.filter(({item}) => !stops.includes(item) || stop.id < item.id);
+          if (!clashes.length) return null;
+          const {item,minutes} = clashes.reduce((a,b)=>a.minutes>=b.minutes?a:b);
+          return <p className="tm-overlap" key={stop.id} role="status">
+            {stop.time} {stop.title} · {item.time} {item.title} — {t('Trùng giờ')} {minutes} {t('phút')}
+            {clashes.length>1 && ' (+'+(clashes.length-1)+')'}
+          </p>;
+        })}
         <div className="tm-plan-line">{ordered.filter(stop=>stops.includes(stop)).map((stop,i,sorted) => {
           const leg=transfers.get(stop.id);
           const mode=leg?.mode ?? 'auto';
@@ -954,27 +962,8 @@ export function PlannerPage() {
         if(result){setFocusPin('');refresh();}
         return !!result;
       }}/>}
-    {showDates && <Modal title={t("Ngày chuyến đi")} close={() => {setShowDates(false);setParams({}, {replace:true, state: routeState});}}>
-      <form className="tm-form" onSubmit={async event => {
-        event.preventDefault();
-        const form = new FormData(event.currentTarget);
-        const end = event.currentTarget.elements.namedItem('end') as HTMLInputElement;
-        if (tripSpan(String(form.get('start')), end.value) > Math.max(maxTripDays, tripSpan(trip.startDate,trip.endDate))) {
-          end.setCustomValidity(t('Chọn tối đa 366 ngày cho một chuyến.'));
-          end.reportValidity();
-          end.setCustomValidity('');
-          return;
-        }
-        await write({ action: 'dates', startDate: String(form.get('start')) || null, endDate: String(form.get('end')) || null,
-          operationId, baseRevision: trip.revision });
-      }}>
-        <label>{t("Ngày bắt đầu")}<input name="start" type="date" defaultValue={trip.startDate ?? ''} /></label>
-        <label>{t("Ngày kết thúc")}<input name="end" type="date" defaultValue={trip.automaticEnd ? '' : trip.endDate ?? ''} /></label>
-        <small className="tm-muted">{t("Để trống ngày kết thúc để theo lịch đến hoạt động cuối cùng.")}</small>
-        <Message error={send.error} />
-        <button className="tm-button tm-primary" disabled={send.pending}>{t("Áp dụng")}</button>
-      </form>
-    </Modal>}
+    {showDates && <CalendarEditor data={data} write={write} pending={send.pending} error={send.error}
+      close={()=>{setShowDates(false);setParams({}, {replace:true, state: routeState});}}/>}
     {removeTrip && <ConfirmRemoval title={t("Xóa chuyến đi")} pending={remove.pending} error={remove.error}
       label={t("Xác nhận xóa")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setRemoveTrip(false)} confirm={async () => {
         if (await remove.run(undefined)) navigate('/trips');

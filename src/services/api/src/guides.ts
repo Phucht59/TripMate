@@ -2,7 +2,7 @@ import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
-import { searchText } from '@tripmate/api-contract/search';
+import { matchesSearch, searchText } from '@tripmate/api-contract/search';
 import { created, guideCard, guideCopy, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
@@ -119,7 +119,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         if (data.withdrawn || (!uid && data.visibility !== 'public')) return false;
         if (input.destination && data.destination !== input.destination &&
             !(data.placeIds as string[]).some(id => catalog.get(id)?.region === input.destination)) return false;
-        return !input.query || searchText(data.title + ' ' + data.destination).includes(searchText(input.query));
+        return !input.query || matchesSearch(input.query,data.title,data.destination,data.title+' '+data.destination);
       };
       // Keep a single authorization snapshot across batches. Short pages
       // containing hidden guides must produce the same teasers as Explore.

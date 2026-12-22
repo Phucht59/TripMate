@@ -7,7 +7,7 @@ export function SlotChange({stop}:{stop:Stop}) {
   const old='previousSlot' in stop && stop.previousSlot;
   if (!old) return null;
   const date=new Intl.DateTimeFormat(language==='vi'?'vi-VN':'en-US',{dateStyle:'medium',timeZone:'UTC'});
-  const label=(slot:Pick<Stop,'date'|'dayIndex'|'time'>)=>[
+  const label=(slot:Pick<Stop,'date'|'dayIndex'|'time'>)=>!slot.date && !slot.dayIndex ? t('Ý tưởng') : [
     slot.date ? date.format(Date.parse(slot.date)) : (slot.dayIndex ? t('Ngày')+' '+slot.dayIndex : t('Chưa xếp ngày')),
     slot.time || t('Chưa xếp giờ'),
   ].join(' · ');

@@ -115,6 +115,11 @@ type Workspace = Drafts & {
   update: <K extends keyof Drafts>(key: K, value: Drafts[K]) => void;
 };
 
+const todayKey = (uid:string) => 'tripmate.today.v1.'+uid;
+function restoreToday(uid:string|null) {
+  try { return uid && localStorage.getItem(todayKey(uid)) || ''; }
+  catch { return ''; }
+}
 const draftKey = (uid: string) => 'tripmate.post.v1.' + uid;
 function restore(uid: string | null) {
   const empty = drafts().composer;
@@ -143,7 +148,7 @@ export const useWorkspace = create<Workspace>(set => ({
       void clearDrafts(state.actor).catch(()=>{});
       try { localStorage.removeItem(draftKey(state.actor)); } catch { /* storage disabled */ }
     }
-    return { ...drafts(), reviewDrafts: restoreReviews(actor), ...restoreGuide(actor), publications: restorePublications(actor), ...restoreChat(actor), comments: restoreComments(actor), actor, creatingTrip: restoreCreation(actor), pendingStops: restoreStops(actor), pendingExpenses: restoreExpenses(actor), forwards: restoreForwards(actor), restoringPosts: Boolean(actor && typeof indexedDB !== 'undefined'), composer: restore(actor) };
+    return { ...drafts(), todayTrip: restoreToday(actor), reviewDrafts: restoreReviews(actor), ...restoreGuide(actor), publications: restorePublications(actor), ...restoreChat(actor), comments: restoreComments(actor), actor, creatingTrip: restoreCreation(actor), pendingStops: restoreStops(actor), pendingExpenses: restoreExpenses(actor), forwards: restoreForwards(actor), restoringPosts: Boolean(actor && typeof indexedDB !== 'undefined'), composer: restore(actor) };
   }),
   setPublication: (id,draft) => set(state => {
     if (!draft && !state.publications.has(id)) return state;
@@ -171,7 +176,15 @@ export const useWorkspace = create<Workspace>(set => ({
     }
     return { plannerViews };
   }),
-  update: (key, value) => set(() => ({ [key]: value })),
+  update: (key, value) => set(state => {
+    if (key === 'todayTrip' && state.actor && typeof value === 'string') {
+      try {
+        if (value) localStorage.setItem(todayKey(state.actor),value);
+        else localStorage.removeItem(todayKey(state.actor));
+      } catch { /* The session selection still works with storage disabled. */ }
+    }
+    return { [key]: value };
+  }),
 }));
 
 let session = 0;

@@ -1,4 +1,5 @@
-import { maxTripDays } from '@tripmate/api-contract';
+import { SlotNotice } from './SlotNotice';
+import { inspectSlot, maxTripDays } from '@tripmate/api-contract';
 import { ChevronDown } from 'lucide-react';
 import { PhotoOriginPreview, ProposalPhoto, type PhotoOrigin } from './ProposalPhoto';
 import { SlotChange } from './SlotChange';
@@ -247,7 +248,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
     rows.refresh();
   };
   const max = summary?.startDate && summary.endDate ? Math.min(maxTripDays, 1+(Date.parse(summary.endDate)-Date.parse(summary.startDate))/86400000) : maxTripDays;
-  function schedule(id: string,title:string) {
+  function schedule(id: string,title:string,placeId:string|null) {
     const slot = draft?.slots[id];
     const day = slot?.day ?? '1';
     const index = Number(day);
@@ -257,6 +258,10 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
       : t('Chưa chọn ngày');
     const shifted = slot && slot.start !== start;
     const blocked = locked || committed === id;
+    const check = valid && !shifted && slot?.time && trip.data ? inspectSlot(trip.data.activities,{
+      date:start ? new Date(Date.parse(start)+(index-1)*86400000).toISOString().slice(0,10) : null,
+      dayIndex:index,time:slot.time,placeId,
+    }) : undefined;
     return <details ref={keepScheduleVisible} onToggle={event=>{
       const details=event.currentTarget;
       if (!details.open) return;
@@ -282,13 +287,14 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
           choose={n=>edit({slot:id,day:String(n)})}/>}
         <label>{t('Xếp vào ngày')}<input name="day" disabled={save.pending} type="number" min={1} max={max} required value={day} onChange={e=>edit({slot:id,day:e.target.value})}/></label>
         <label>{t('Chọn giờ ghé')}<input name="time" disabled={save.pending} type="time" value={slot?.time ?? ''} onChange={e=>edit({slot:id,time:e.target.value})}/></label>
+        {check && <SlotNotice check={check} change={time=>edit({slot:id,time})} disabled={blocked}/>}
         <small tabIndex={-1} role="status">{!valid ? t('Chọn số ngày từ 1 đến {max}.').replace('{max}',String(max))
           : shifted ? t('Lịch chuyến đi đã đổi. Trước đây là {old}. Hiện tại là {next}.')
             .replace('{old}',dateFor(slot.start)).replace('{next}',dateFor(start))
             : start ? dateFor(start) : t('Ngày')+' '+index}</small>
         {valid && shifted && <button type="button" className="tm-inline-action" disabled={blocked}
           onClick={()=>edit({slot:id,day})}>{t('Dùng lịch mới')}</button>}
-        <button type="submit" className="tm-inline-action" disabled={blocked || !valid || shifted}>{t('Chốt lịch')}</button>
+        <button type="submit" className="tm-inline-action" disabled={blocked || !valid || shifted}>{check?.overlaps.length ? t('Vẫn lưu lịch trùng') : t('Chốt lịch')}</button>
       </form>
     </details>;
   }
@@ -342,7 +348,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
         {row.status === 'accepted' ? <div>{row.stop ? stopLink(row.stop) : <span className="tm-muted">{t('Đã gỡ khỏi lịch trình')}</span>}</div>
           : active && <><button type="button" className="tm-inline-action tm-ballot" aria-pressed={!!row.supported} disabled={locked || committed === row.id}
             onClick={()=>void submit({action:'vote',suggestionId:row.id,support:!row.supported})}>{t(row.supported?'Đã ủng hộ':'Ủng hộ')} · {row.votes ?? 0}</button>
-            {canEdit && schedule(row.id,row.title)}
+            {canEdit && schedule(row.id,row.title,row.placeId)}
           </>}
       </section>)}
       <More cursor={rows.cursor} pending={rows.more.pending} onMore={()=>void rows.more.run(undefined)}/>
