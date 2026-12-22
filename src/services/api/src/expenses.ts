@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
-import { allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -10,7 +10,7 @@ import { blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
-import { adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
+import { fundState, adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
 type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
@@ -80,6 +80,63 @@ export function registerExpenses(scope: ApiScope) {
   const {app, db, member} = scope;
   registerFinance(scope);
   app.openapi(createRoute({
+    method:'post',path:'/v1/trips/{tripId}/finance/fund',middleware:[member] as const,security:bearer,
+    request:{params:tripParams,body:jsonBody(fundInput)},responses:responses(acknowledgement,'Set a VND target or spend recorded contributions once'),
+  }),async c=>{
+    if(!twoParty())throw new ApiError(404,'unavailable');
+    const uid=c.get('actor').uid;
+    const {tripId}=c.req.valid('param');
+    const input=c.req.valid('json');
+    const store=db();
+    const root=store.doc('beta2Trips/'+tripId);
+    await store.runTransaction(async tx=>{
+      const access=await resolveTripAccess(store,tx,uid,tripId);
+      if(!access || !await canManageFinance(store,tx,tripId,uid,access))throw new ApiError(403,'role-denied');
+      const receipt=receiptRef(store,uid,input.operationId);
+      const intent={type:'fund',tripId,...input};
+      if(checkReceipt((await tx.get(receipt)).data(),intent))return;
+      if(access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
+      if(input.version!==(access.trip.financeVersion??'initial'))throw new ApiError(409,'fund-conflict');
+      const id=writeKey(uid,input.operationId);
+      const ledger=root.collection('financial').doc('current');
+      const data=(await tx.get(ledger)).data();
+      const book=fundState(data?.fund);
+      const createdAt=Date.now();
+      if(input.action==='target'){
+        tx.set(ledger,{fund:{...book,target:input.amount}},{mergeFields:['fund']});
+      }else{
+        const {amount,category,note,activityId,splitWith}=input;
+        const roster=await participants(store,tx,tripId,access.ownerUid);
+        if(new Set(splitWith).size!==splitWith.length || !splitWith.every(id=>roster.includes(id)))throw new ApiError(422,'invalid-expense-members');
+        if(activityId){
+          const plan=(await tx.get(root.collection('plans').doc('current'))).data();
+          if(!plan || plan.revision!==access.trip.revision || !plan.activities.some((stop:{id:string})=>stop.id===activityId))
+            throw new ApiError(409,'conflict');
+        }
+        const active=book.accounts.filter(line=>roster.includes(line.uid));
+        const debit=debitFund({...book,accounts:active},amount);
+        if(!debit || digest(input.paid)!==digest(debit.paid))throw new ApiError(409,'fund-conflict');
+        debit.book.accounts.push(...book.accounts.filter(line=>!roster.includes(line.uid)));
+        const row=expense.parse({id,version:1,createdAt,ownerUid:uid,visibility:'shared',currency:'VND',originalAmount:amount,
+          funded:true,note,category,splitWith,...(activityId&&{activityId}),allocation:{method:'equal',paid:debit.paid,
+            weights:splitWith.map(uid=>({uid,minorAmount:1}))}});
+        const actual=actualTotals.parse(data?.actual);
+        const balances:Balances=data?.balances??{};
+        applyExpense(balances,actual,row,1);
+        const ref=root.collection('expenses').doc(id);
+        tx.create(ref,row);
+        tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
+        tx.create(root.collection('unrefunded').doc(id),{amount,version:id,paid:debit.paid,shares:equalExpenseShares(amount,splitWith)});
+        tx.set(ledger,{actual,balances,fund:debit.book},{mergeFields:['actual','balances','fund']});
+      }
+      tx.create(root.collection('fundEvents').doc(id),{...input,actor:uid,createdAt});
+      tx.update(root,{financeVersion:id});
+      tx.create(receipt,{tripId,operationId:input.operationId,status:'confirmed',digest:digest(intent)});
+    });
+    return c.json({ok:true as const},200);
+  });
+
+  app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/finance/expenses/{expenseId}',middleware:[member] as const,security:bearer,
     request:{params:tripParams.extend({expenseId:entityId})},
     responses:responses(refundable,'Remaining refundable amount in minor currency units'),
@@ -132,7 +189,16 @@ export function registerExpenses(scope: ApiScope) {
         if(prior.version!==input.expected || input.minorAmount>prior.amount)throw new ApiError(409,'refund-limit');
         const refund=refundAllocation(prior as Outstanding,input.minorAmount);
         const {currency,category,activityId}=source.data;
-        row=expense.parse({...base,currency,category,refundOf:input.sourceId,originalAmount:input.minorAmount/currencyFactor(currency),
+        if(source.data.funded){
+          const book=fundState(data?.fund);
+          for(const line of refund.paid){
+            const account=book.accounts.find(row=>row.uid===line.uid);
+            if(!account || account.spent<line.minorAmount)throw new ApiError(409,'fund-conflict');
+            account.spent-=line.minorAmount;
+          }
+          tx.update(ledger,{fund:fundState(book)});
+        }
+        row=expense.parse({...base,...(source.data.funded&&{funded:true}),currency,category,refundOf:input.sourceId,originalAmount:input.minorAmount/currencyFactor(currency),
           splitWith:refund.shares.map(line=>line.uid),...(activityId&&{activityId}),
           allocation:{method:'exact',paid:refund.paid,weights:refund.shares}});
         tx.set(remaining,{...refund.next,version:id});
@@ -190,7 +256,7 @@ export function registerExpenses(scope: ApiScope) {
       const canManage = await canManageFinance(store,tx,tripId,uid,access);
       const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
         (active.has(from) && active.has(to)) || canManage || uid === from || uid === to);
-      const finance = twoParty() ? await financeOverview(store,tx,tripId,uid,access,versions,split) : undefined;
+      const finance = twoParty() ? await financeOverview(store,tx,tripId,uid,access,versions,split,row?.fund) : undefined;
       const former = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
         .filter(id => !active.has(id)).map(id => ({ uid: id, code: writeKey(tripId, id).slice(0, 6) }));
       return {

@@ -11428,6 +11428,13 @@
                             "type": "integer",
                             "exclusiveMinimum": 0
                           },
+                          "fund": {
+                            "type": "string",
+                            "enum": [
+                              "contribute",
+                              "return"
+                            ]
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -11554,6 +11561,13 @@
                         "type": "integer",
                         "exclusiveMinimum": 0
                       },
+                      "fund": {
+                        "type": "string",
+                        "enum": [
+                          "contribute",
+                          "return"
+                        ]
+                      },
                       "action": {
                         "type": "string",
                         "enum": [
@@ -11620,6 +11634,210 @@
         "responses": {
           "200": {
             "description": "Propose, cancel, dispute or confirm a transfer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/{tripId}/finance/fund": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "target"
+                        ]
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 1000000000
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "amount",
+                      "operationId",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "spend"
+                        ]
+                      },
+                      "paid": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "uid": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "minorAmount": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "uid",
+                            "minorAmount"
+                          ]
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                      },
+                      "amount": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000000000
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "category": {
+                        "type": "string",
+                        "enum": [
+                          "Di chuyển",
+                          "Lưu trú",
+                          "Ăn uống",
+                          "Vé tham quan",
+                          "Mua sắm",
+                          "Khác"
+                        ]
+                      },
+                      "note": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 200
+                      },
+                      "splitWith": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                      },
+                      "activityId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "paid",
+                      "amount",
+                      "operationId",
+                      "version",
+                      "category",
+                      "note",
+                      "splitWith"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set a VND target or spend recorded contributions once",
             "content": {
               "application/json": {
                 "schema": {
@@ -12186,6 +12404,13 @@
                                 "type": "integer",
                                 "exclusiveMinimum": 0
                               },
+                              "fund": {
+                                "type": "string",
+                                "enum": [
+                                  "contribute",
+                                  "return"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -12223,6 +12448,78 @@
                         },
                         "hasHistory": {
                           "type": "boolean"
+                        },
+                        "fund": {
+                          "type": "object",
+                          "properties": {
+                            "target": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "incoming": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "returned": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "spent": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "left": {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            "accounts": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "uid": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "incoming": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "returned": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "spent": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  }
+                                },
+                                "required": [
+                                  "uid",
+                                  "incoming",
+                                  "returned",
+                                  "spent"
+                                ]
+                              },
+                              "maxItems": 100
+                            },
+                            "managers": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              }
+                            }
+                          },
+                          "required": [
+                            "target",
+                            "incoming",
+                            "returned",
+                            "spent",
+                            "left",
+                            "accounts",
+                            "managers"
+                          ]
                         },
                         "permissions": {
                           "type": "array",
@@ -12436,6 +12733,12 @@
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
                             },
                             "maxItems": 20
+                          },
+                          "funded": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "allocation": {
                             "type": "object",
@@ -12851,6 +13154,12 @@
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
                           "maxItems": 20
+                        },
+                        "funded": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
                         },
                         "allocation": {
                           "type": "object",

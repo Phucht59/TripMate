@@ -537,3 +537,23 @@
 .tm-split-lines>div {display:flex;justify-content:space-between;gap:1rem;font-variant-numeric:tabular-nums}
 .tm-split-lines>strong {font-size:.88rem;color:var(--tm-ink-secondary);margin-top:.55rem}
 .tm-main .tm-expense-list .tm-split-link,.tm-main .tm-expense-row .tm-allocation-detail {min-height:44px;text-align:start;color:var(--tm-accent-ink);justify-self:start}
+
+.tm-fund {border-block:1px solid var(--tm-hairline);padding-block:.25rem;overflow-wrap:anywhere}
+.tm-fund[open] {padding-bottom:1rem}
+.tm-fund-member,.tm-fund-actions {display:flex;align-items:center;gap:.3rem 1rem;flex-wrap:wrap}
+.tm-fund-member {justify-content:space-between}
+.tm-fund-member small {flex-basis:100%;color:var(--tm-ink-secondary)}
+.tm-fund-actions button {min-height:44px}
+.tm-dialog.tm-fund-dialog .tm-form label.tm-fund-select {display:flex;align-items:center;gap:.65rem;min-height:44px}
+.tm-fund-select b {margin-inline-start:auto}
+.tm-fund-dialog .tm-form .tm-fund-select input {width:1.15rem;height:1.15rem;min-height:0}
+.tm-fund-member small span {display:inline-block}
+.tm-fund-dialog .tm-form .tm-fund-select input {accent-color:var(--tm-accent);flex:none}
+.tm-dialog.tm-fund-dialog .tm-form {gap:.55rem}
+.tm-dialog.tm-fund-dialog .tm-form button {min-height:44px}
+@media(max-height:750px){
+  .tm-dialog.tm-fund-dialog .tm-form {gap:.24rem}
+  .tm-dialog.tm-fund-dialog .tm-form label {gap:.1rem}
+  .tm-dialog.tm-fund-dialog .tm-split-lines {gap:.24rem}
+  .tm-dialog.tm-fund-dialog .tm-form strong {font-size:.9rem}
+}

@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, pageQuery } from '@tripmate/api-contract';
-import { financePermission, reconciliation, reconciliationEvent, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { transferCase, fundBook, fundLines, fundTotals, type FundBook, financePermission, reconciliation, reconciliationEvent, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -69,19 +69,37 @@ function matches(a: Settlement, b: Settlement) {
   return a.from === b.from && a.to === b.to && a.currency === b.currency && a.minorAmount === b.minorAmount;
 }
 
+export function fundState(raw:unknown){
+  const book=fundBook.parse(raw??{target:0,accounts:[]});
+  if(fundLines(book).filter(line=>line.left>0).length>20 || fundLines(book).some(line=>line.left<0) || Object.values(fundTotals(book)).some(n=>!Number.isSafeInteger(n)))
+    throw new ApiError(409,'fund-conflict');
+  return book;
+}
+
+function changeFund(book:FundBook,person:string,amount:number,direction:'contribute'|'return'){
+  if(amount>1_000_000_000) throw new ApiError(422,'expense-limit');
+  const previous=book.accounts.find(row=>row.uid===person)??{uid:person,incoming:0,spent:0,returned:0};
+  const change=direction==='contribute'?{incoming:previous.incoming+amount}:{returned:previous.returned+amount};
+  if(!book.accounts.some(row=>row.uid===person) && book.accounts.length>=100)throw new ApiError(409,'fund-conflict');
+  return fundState({...book,accounts:[...book.accounts.filter(row=>row.uid!==person),{...previous,...change}]});
+}
+
 const maxPending = 40;
 function activeFor(root: FirebaseFirestore.DocumentReference, uid: string) {
   return root.collection('pendingTransfers').where('parties','array-contains',uid).limit(maxPending);
 }
 
 export async function financeOverview(store: Firestore, tx: Transaction, tripId: string, uid: string, access: Access,
-  grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[]) {
+  grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[], raw?:unknown) {
   const root = store.doc('beta2Trips/'+tripId);
   const version = access.trip.financeVersion ?? 'initial';
   const people = [...grants.keys()];
-  const permissions = access.role === 'OWNER' && people.length
+  const roles = people.length
     ? (await tx.getAll(...people.map(id=>root.collection('financeGrants').doc(id))))
-      .map(doc=>permission(access,doc.id,grants.get(doc.id)!,doc)) : undefined;
+      .map(doc=>permission(access,doc.id,grants.get(doc.id)!,doc)) : [];
+  const permissions = access.role==='OWNER'?roles:undefined;
+  const managers=[access.ownerUid,...roles.filter(person=>person.manage).map(person=>person.uid)];
+  const book=fundState(raw);
   const key = (id:string) => id === access.ownerUid || grants.has(id) ? membership(access,id,grants.get(id)) : null;
   const pendingRows = await tx.get(activeFor(root,uid));
   const others = new Set([...split.filter(item=>item.from===uid),...pendingRows.docs.map(doc=>settlement.parse(doc.data()))]
@@ -95,14 +113,20 @@ export async function financeOverview(store: Firestore, tx: Transaction, tripId:
   }
   const pending = pendingRows.docs.map(doc=>{
     const row = doc.data();
-    const payment = settlement.parse(row);
+    const payment = transferCase.parse(row);
     const valid = key(payment.from) === row.payer && key(payment.to) === row.recipient &&
       !unavailable.has(payment.from) && !unavailable.has(payment.to);
+    const manager=payment.fund==='return'?payment.from:payment.to;
+    const expected=manager===access.ownerUid?membership(access,manager):roles.find(person=>person.manage && person.uid===manager)?.expected;
+    const ready=payment.fund ? !!expected && row.managerVersion===expected &&
+      (payment.fund==='contribute'||fundLines(book).some(line=>line.uid===payment.to && line.left>=payment.minorAmount))
+      : split.some(item=>matches(payment,item));
     return { ...payment, id:doc.id, version:row.version, status:row.status,
-      canDispute:valid && row.status==='pending', confirmable:valid && row.status === 'pending' && split.some(item=>matches(payment,item)) };
+      canDispute:valid && row.status==='pending', confirmable:valid && row.status === 'pending' && ready };
   });
   const hasHistory = !people.length && !(await tx.get(root.collection('financeHistory').doc(uid).collection('events').limit(1))).empty;
-  return { version, permissions, pending, hasHistory };
+  const fund={...fundTotals(book),target:book.target,managers,accounts:book.accounts.filter(row=>!!key(row.uid))};
+  return { version, permissions, pending, hasHistory, fund };
 }
 
 export function registerFinance({ app, db, member }: ApiScope) {
@@ -176,11 +200,11 @@ export function registerFinance({ app, db, member }: ApiScope) {
       if(checkReceipt((await tx.get(receipt)).data(),intent)) return;
       const version=writeKey(uid,input.operationId);
       const createdAt=Date.now();
-      const id=input.action==='propose' ? digest([input.from,input.to,input.currency]) : input.id;
+      const id=input.action==='propose' ? digest([input.from,input.to,input.currency,...(input.fund?[input.fund]:[])]) : input.id;
       const ref=root.collection('pendingTransfers').doc(id);
       const current=(await tx.get(ref)).data();
       if(input.action==='propose' ? !!current : !current || current.version!==input.version) throw new ApiError(409,'conflict');
-      const payment=settlement.parse(input.action==='propose' ? input : current);
+      const payment=transferCase.parse(input.action==='propose' ? input : current);
       const {from,to,minorAmount,currency}=payment;
       const payerActs=input.action==='propose'||input.action==='cancel';
       if(from===to || uid!==(payerActs ? from : to)) throw new ApiError(403,'role-denied');
@@ -201,14 +225,38 @@ export function registerFinance({ app, db, member }: ApiScope) {
           tx.update(ref,{status:'disputed',version});
         } else {
           const ledger=root.collection('financial').doc('current');
-          const balances:Balances=(await tx.get(ledger)).data()?.balances ?? {};
-          if(!suggestTransfers(balances).some(item=>matches(payment,item))) throw new ApiError(409,'balance-changed');
-          if(input.action==='propose'){
-            if(input.version!==digest([access.trip.financeVersion ?? 'initial',payer,recipient])) throw new ApiError(409,'balance-changed');
-            for(const party of parties){
-              if((await tx.get(activeFor(root,party))).size>=maxPending) throw new ApiError(409,'pending-limit');
+          const data=(await tx.get(ledger)).data();
+          const balances:Balances=data?.balances ?? {};
+          const revision=access.trip.financeVersion ?? 'initial';
+          let updated:FundBook|undefined;
+          let managerVersion:string|undefined;
+          if(payment.fund){
+            if(currency!=='VND')throw new ApiError(422,'invalid-currency-amount');
+            if(input.action==='propose' && access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
+            const manager=payment.fund==='contribute'?to:from;
+            const role=manager===uid?access:other;
+            if(role.role==='OWNER')managerVersion=membership(role,manager);
+            else if(role.grantVersion){
+              const grant=permission(role,manager,role.grantVersion,await tx.get(root.collection('financeGrants').doc(manager)));
+              if(grant.manage)managerVersion=grant.expected;
             }
-            tx.create(ref,{...payment,status:'pending',parties,payer,recipient,version,createdAt});
+            if(!managerVersion)throw new ApiError(403,'role-denied');
+            if(current && current.managerVersion!==managerVersion)throw new ApiError(409,'conflict');
+            updated=changeFund(fundState(data?.fund),manager===to?from:to,minorAmount,payment.fund);
+          }else if(!suggestTransfers(balances).some(item=>matches(payment,item))) throw new ApiError(409,'balance-changed');
+          if(input.action==='propose'){
+            if(input.version!==(payment.fund?revision:digest([revision,payer,recipient]))) throw new ApiError(409,'balance-changed');
+            for(const party of parties){
+              const active=await tx.get(activeFor(root,party));
+              if(payment.fund==='return' && party===to && active.docs.some(doc=>doc.get('fund')==='return' && doc.get('to')===to))
+                throw new ApiError(409,'conflict');
+              if(active.size>=maxPending) throw new ApiError(409,'pending-limit');
+            }
+            tx.create(ref,{...payment,status:'pending',parties,payer,recipient,version,createdAt,...(managerVersion&&{managerVersion})});
+          } else if(updated){
+            tx.set(ledger,{fund:updated},{mergeFields:['fund']});
+            tx.create(root.collection('fundEvents').doc(version),{...payment,uid,createdAt,proposal:current!.version});
+            tx.delete(ref);
           } else {
             adjust(balances[currency],from,minorAmount);
             adjust(balances[currency],to,-minorAmount);

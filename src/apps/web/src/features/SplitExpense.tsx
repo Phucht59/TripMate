@@ -99,6 +99,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   return <Modal title={item?.note??t('Chia khoản chi chung')} close={close} busy={save.pending} className="tm-split-dialog">
     {review && <div className="tm-stack">
       <h3>{review.note} · {money(total,currency,true)}</h3>
+      {item?.funded && <strong>{t('Hoàn vào quỹ chung')}</strong>}
       {review.kind==='purchase'?<Lines allocation={review.allocation} total={total} names={names} currency={currency}/>:
         refund && <Lines allocation={{method:'exact',weights:refund.shares,paid:refund.paid}} refund total={total} names={names} currency={currency}/>}
       <small>{review.kind==='refund'?t('Hoàn theo tỷ lệ còn lại của người ứng và người chịu. Khoản gốc vẫn ở trong sổ.'):
@@ -110,7 +111,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
     </div>}
     <div hidden={!!review}>
       {item && current && <div className="tm-stack">
-        <strong>{item.refundOf?t('Khoản hoàn'):methods[current.method]} · {money(item.originalAmount,currency)}</strong>
+        <strong>{item.funded && t('Quỹ chung')+' · '}{item.refundOf?t('Khoản hoàn'):methods[current.method]} · {money(item.originalAmount,currency)}</strong>
         {activity && <span>{activity.title}</span>}
         <small>{item.refundOf?t('Tham chiếu khoản gốc'):t('Mã khoản chi')} · {(item.refundOf??item.id).slice(0,8)}</small>
         <Lines refund={!!item.refundOf} allocation={current} total={Math.round(item.originalAmount*10**digits)} names={names} currency={currency}/>

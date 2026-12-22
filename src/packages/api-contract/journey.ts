@@ -162,6 +162,34 @@ export function equalExpenseShares(minorAmount: number, participants: readonly s
   return people.map((uid, index) => ({ uid, minorAmount: divided + (index < remainder ? 1 : 0) }));
 }
 
+export const fundMove=z.enum(['contribute','return']);
+const fundMoney=z.number().int().nonnegative();
+export const fundBook=z.object({
+  target:fundMoney,
+  accounts:z.array(z.object({uid:entityId,incoming:fundMoney,returned:fundMoney,spent:fundMoney})).max(100),
+});
+export const fundInput=z.discriminatedUnion('action',[
+  z.object({action:z.literal('target'),amount:fundMoney.max(1_000_000_000),operationId,version:entityId}).strict(),
+  z.object({action:z.literal('spend'),paid:z.array(z.object({uid:entityId,minorAmount:fundMoney.positive()})).min(1).max(20),amount:fundMoney.positive().max(1_000_000_000),operationId,version:entityId,
+    category:z.enum(expenseCategories),note:z.string().trim().min(1).max(200),splitWith:z.array(entityId).min(1).max(20),
+    activityId:entityId.optional()}).strict(),
+]);
+export type FundBook=z.infer<typeof fundBook>;
+export function fundLines(book:FundBook){
+  return book.accounts.map(row=>({...row,left:row.incoming-row.spent-row.returned}));
+}
+export function fundTotals(book:FundBook){
+  return fundLines(book).reduce((sum,line)=>({incoming:sum.incoming+line.incoming,spent:sum.spent+line.spent,
+    returned:sum.returned+line.returned,left:sum.left+line.left}),{incoming:0,returned:0,spent:0,left:0});
+}
+export function debitFund(book:FundBook,amount:number){
+  const available=fundLines(book).filter(line=>line.left>0).map(row=>({uid:row.uid,minorAmount:row.left}));
+  if(!Number.isSafeInteger(amount)||amount<=0||fundTotals(book).left<amount)return null;
+  const paid=apportion(amount,available).filter(line=>line.minorAmount);
+  const accounts=book.accounts.map(row=>({...row,spent:row.spent+(paid.find(item=>item.uid===row.uid)?.minorAmount??0)}));
+  return {paid,book:{...book,accounts}};
+}
+
 export const budget = z.object({ currency: currencyCode, amount: z.number().nonnegative().max(1_000_000_000) }).strict();
 const moneyPart=z.object({uid:entityId,minorAmount:z.number().int().positive().max(1_000_000_000_000)}).strict();
 const parts=z.array(moneyPart).min(1).max(20).refine(rows=>new Set(rows.map(item=>item.uid)).size===rows.length);
@@ -231,21 +259,22 @@ export const expenseInput = expenseFields.extend({ operationId, baseRevision: re
 }).strict().refine(row => !row.independentPrivate || (row.visibility === "private" && (!row.expenseId || !!row.expectedVersion)))
   .refine(row => new Set(row.splitWith).size === row.splitWith.length);
 export const expense = expenseFields.extend({
-  allocation:costAllocation.optional(),refundOf:entityId.optional(),activityId:entityId.optional(),
+  funded:z.literal(true).optional(),allocation:costAllocation.optional(),refundOf:entityId.optional(),activityId:entityId.optional(),
   version: revision.optional(), id: entityId, ownerUid: entityId, createdAt: z.number().int(),
 });
 export const settlement = z.object({ from: entityId, to: entityId, currency: currencyCode, minorAmount: z.number().int().positive() });
 export const financePermission = z.object({
   operationId, uid: entityId, expected: entityId, manage: z.boolean(),
 }).strict();
+export const transferCase=settlement.extend({fund:fundMove.optional()});
 export const reconciliation = z.discriminatedUnion('action', [
-  settlement.extend({ action: z.literal('propose'), operationId, version: entityId }).strict(),
+  transferCase.extend({ action: z.literal('propose'), operationId, version: entityId }).strict(),
   z.object({ action: z.enum(['cancel', 'dispute', 'confirm']), operationId, id: entityId, version: entityId }).strict(),
 ]);
-export const pendingTransfer = settlement.extend({
+export const pendingTransfer = transferCase.extend({
   id: entityId, version: entityId, status: z.enum(['pending', 'disputed']), confirmable: z.boolean(), canDispute:z.boolean(),
 });
-export const reconciliationEvent = settlement.extend({
+export const reconciliationEvent = transferCase.extend({
   id: entityId, actor: entityId, action: z.enum(['propose', 'cancel', 'dispute', 'confirm']), createdAt: z.number().int(),
 });
 export const expensesOverview = z.object({
@@ -255,6 +284,8 @@ export const expensesOverview = z.object({
   split: z.array(settlement.extend({ proposalVersion: entityId.optional() })),
   finance: z.object({
     version: entityId, pending: z.array(pendingTransfer), hasHistory:z.boolean(),
+    fund:z.object({target:fundMoney,incoming:fundMoney,returned:fundMoney,spent:fundMoney,left:fundMoney,
+      accounts:fundBook.shape.accounts,managers:z.array(entityId)}).optional(),
     permissions: z.array(z.object({ uid: entityId, expected: entityId, manage: z.boolean() })).optional(),
   }).optional(),
   former: z.array(z.object({ uid: entityId, code: z.string() })).optional(),

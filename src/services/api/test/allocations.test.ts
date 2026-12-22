@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { allocateExpense,apportion,costAllocation,refundAllocation,type Allocation } from '@tripmate/api-contract/journey';
+import { debitFund,fundTotals,fundLines,allocateExpense,apportion,costAllocation,refundAllocation,type Allocation } from '@tripmate/api-contract/journey';
 
 const rows=(...amounts:number[])=>amounts.map((minorAmount,i)=>({uid:'abcd'[i],minorAmount}));
 const request:Allocation={paid:rows(60000,40000),method:'equal',weights:rows(1,1,1)};
@@ -32,5 +32,31 @@ describe('F06 shared allocations',()=>{
     }
     expect(prior.amount).toBe(0);
     expect(()=>refundAllocation(prior,1)).toThrow();
+  });
+});
+
+describe('F06 shared fund',()=>{
+  const book={target:500,accounts:[
+    {uid:'b',incoming:500,spent:300,returned:100},
+    {uid:'a',incoming:100,spent:0,returned:0},
+    {uid:'c',incoming:900,spent:0,returned:900},
+  ]};
+  it('allocates from unspent and unreturned amounts, with stable rounding',()=>{
+    expect(debitFund(book,199)?.paid).toEqual(rows(100,99));
+    expect(fundTotals(book)).toEqual({incoming:1500,spent:300,returned:1000,left:200});
+    expect(debitFund(book,201)).toBeNull();
+    expect(debitFund(book,0)).toBeNull();
+    expect(debitFund(book,0.9)).toBeNull();
+  });
+  it('conserves money through repeated odd debits',()=>{
+    let next=book;
+    for(const n of [3,11,101,1,84]){
+      const debit=debitFund(next,n)!;
+      expect(debit.paid.reduce((sum,line)=>sum+line.minorAmount,0)).toBe(n);
+      expect(fundLines(debit.book).every(line=>line.left>=0)).toBe(true);
+      next=debit.book;
+    }
+    expect(fundTotals(next).left).toBe(0);
+    expect(debitFund(next,1)).toBeNull();
   });
 });
