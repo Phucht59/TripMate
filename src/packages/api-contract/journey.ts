@@ -76,7 +76,7 @@ export const ideaParams=tripParams.extend({suggestionId:entityId});
 export const ideaEntry=z.object({
   id:entityId,author:z.string(),createdAt:z.number().int(),kind:z.enum(['proposal','comment']),
   proposedTitle:tripStop.shape.title.optional(),proposedPoint:tripStop.shape.coordinates,
-  note:ideaNote,source:z.enum(['post','comment','place','manual']).optional(),
+  hasPhoto:z.literal(true).optional(),note:ideaNote,source:z.enum(['post','comment','place','manual']).optional(),
 });
 export const ideaAction=z.discriminatedUnion('action',[
   z.object({action:z.literal('comment'),operationId,note:ideaNote}).strict(),

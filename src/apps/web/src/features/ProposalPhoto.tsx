@@ -9,13 +9,13 @@ import { useTranslate } from '@/lib/language';
 
 export type PhotoOrigin = z.infer<typeof proposalPhoto>;
 
-export function ProposalPhoto({tripId,suggestionId}:{tripId:string;suggestionId:string}) {
+export function ProposalPhoto({tripId,suggestionId,entry}:{tripId:string;suggestionId:string;entry?:string}) {
   const t=useTranslate();
   const disconnected=useDisconnected();
   const hidden=usePageHidden() || disconnected;
   const {tile,visible}=useNearTile<HTMLSpanElement>(!hidden);
   const [failed,setFailed]=useState('');
-  const path='/v1/trips/'+tripId+'/suggestions/'+suggestionId+'/photo';
+  const path='/v1/trips/'+tripId+'/suggestions/'+suggestionId+'/photo'+(entry?'?entry='+entry:'');
   return <span ref={tile} className="tm-proposal-photo">
     {visible && !hidden && failed!==path
       ? <PrivatePhoto key={path} path={path} alt={t('Ảnh gốc của đề xuất')} feedPriority="low"

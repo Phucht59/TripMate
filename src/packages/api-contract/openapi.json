@@ -10937,6 +10937,15 @@
             "required": true,
             "name": "suggestionId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "entry",
+            "in": "query"
           }
         ],
         "responses": {
@@ -15443,6 +15452,12 @@
                                 "minimum": -180,
                                 "maximum": 180
                               }
+                            ]
+                          },
+                          "hasPhoto": {
+                            "type": "boolean",
+                            "enum": [
+                              true
                             ]
                           },
                           "note": {

@@ -201,6 +201,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         if (!!input.placeId === !!input.location) throw new ApiError(422, 'invalid-input');
         if (input.placeId) verifyPlaces([input.placeId]);
         const title = input.placeId ? catalog.get(input.placeId)!.name : input.location!.normalize('NFC').replace(/\s+/gu, ' ');
+        if(input.photo && input.placeOrigin && (input.placeOrigin.postId!==input.photo.postId ||
+          input.placeOrigin.commentId!==input.photo.commentId)) throw new ApiError(422,'invalid-input');
         if (input.photo) await checkPhoto(store,pageReader(tx),uid,input.photo,input.placeId,title);
         const key=writeKey(uid,input.operationId);
         const enhanced=teamIdeas();
@@ -227,11 +229,11 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
             if(row.placeId || !relatedIdeas({title,coordinates:input.coordinates},{title:row.title,coordinates:row.coordinates}))
               throw new ApiError(409,'conflict');
           }else if(row.placeId!==input.placeId)throw new ApiError(409,'conflict');
-          if(input.photo && !row.photo) tx.update(target,{photo:input.photo});
+          if(input.photo && !row.photo) tx.update(target,{photo:input.photo,photoBy:uid});
         }else {
           tx.create(slot, {pending:true,...(enhanced && {suggestionId:target.id})});
           tx.create(target, {
-            ...(input.photo && {photo:input.photo}),...(enhanced && {discussion:true}),
+            ...(input.photo && {photo:input.photo,...(enhanced && {photoBy:uid})}),...(enhanced && {discussion:true}),
             placeId:input.placeId??null,...(input.coordinates&&{coordinates:input.coordinates}),slotId,title,status:'pending',uid,votes:[],
           });
         }
@@ -240,7 +242,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
           const createdAt=Date.now();
           const source=input.placeOrigin??(input.photo && {postId:input.photo.postId,...(input.photo.commentId && {commentId:input.photo.commentId})});
           tx.create(target.collection('discussion').doc(entryKey(createdAt,key)),{
-            uid,kind:'proposal',...(input.join&&{proposedTitle:title,...(input.coordinates&&{proposedPoint:input.coordinates})}),note:input.note??{text:''},createdAt,...(source && {source}),
+            uid,kind:'proposal',...(input.photo&&{photo:input.photo}),...(input.join&&{proposedTitle:title,...(input.coordinates&&{proposedPoint:input.coordinates})}),note:input.note??{text:''},createdAt,...(source && {source}),
           });
         }
       }
@@ -689,12 +691,24 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const page = await readPage(status ? suggestions.where('status', '==', status) : suggestions, cursor, undefined, tx);
       const plan = page.rows.some(doc => doc.data().stopId)
         ? (await tx.get(store.doc(`beta2Trips/${tripId}/plans/current`))).data() : undefined;
-      return { items: page.rows.map(doc => {
+      const reader=pageReader(tx);
+      return { items: await Promise.all(page.rows.map(async doc => {
         const row = doc.data();
         const votes: string[] = row.votes ?? [];
         const stop = plan?.activities.find((item: PlanStop) => item.id === row.stopId);
-        return suggestion.parse({ ...row, ...(row.photo && (!row.stopId || stop?.photoSuggestionId===doc.id) && {hasPhoto:true}), id: doc.id, votes: votes.length, supported: votes.includes(writeKey(uid, doc.id)), stop });
-      }), nextCursor: page.nextCursor };
+        let hasPhoto:true|undefined;
+        if(row.photo && row.status!=='skipped' && (!row.stopId || stop?.photoSuggestionId===doc.id)){
+          try{
+            if(!row.photoBy || await enabledAuthor(store,row.photoBy,uid,reader)){
+              await checkPhoto(store,reader,uid,row.photo,row.placeId,row.title);
+              hasPhoto=true;
+            }
+          }catch(error){
+            if(!(error instanceof ApiError && error.status===404))throw error;
+          }
+        }
+        return suggestion.parse({ ...row, hasPhoto, id: doc.id, votes: votes.length, supported: votes.includes(writeKey(uid, doc.id)), stop });
+      })), nextCursor: page.nextCursor };
     }, { readOnly: true });
     return c.json(result, 200);
   });

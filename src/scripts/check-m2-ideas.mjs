@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
 
-export async function verifyIdeas({p,c,login,wait,shot,go,data}){
+export async function verifyIdeas({p,f,c,login,wait,shot,go,data}){
   const {db}=getFirebaseAdmin();
   const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
   const button=(tab,name)=>tab.getByRole('button',{name,exact:true}).first();
@@ -125,4 +125,76 @@ export async function verifyIdeas({p,c,login,wait,shot,go,data}){
   assert.notEqual(repeat.proposalId,suggestionId);
   assert.equal((await proposals()).length,3);
   c.manual={duplicate:409,skipped:true,repeatAllowed:true};
+  const {readFile}=await import('node:fs/promises');
+  const {createHash}=await import('node:crypto');
+  const photoA={postId:f.photoPostId,mediaId:'demo-hoi-an-photo'};
+  const photoB={postId:'second-hoi-an-'+key(),mediaId:'m2-hoi-an-day'};
+  const dayPhoto=await readFile(new URL('../apps/web/public/assets/catalog/hoi-an.webp',import.meta.url));
+  const sourceB=db.doc('beta2Posts/'+photoB.postId),mediaB=db.doc('beta2Media/'+photoB.mediaId);
+  await db.batch().set(mediaB,{uid:C.uid,scope:'post',postId:photoB.postId,bytes:dayPhoto.length,
+      sha256:createHash('sha256').update(dayPhoto).digest('hex')})
+    .set(sourceB,{uid:C.uid,createdAt:Date.now(),kind:'photo',body:'M2_PRIVATE_SOURCE_BODY',
+      visibility:'public',placeIds:['hoi-an'],mediaIds:[photoB.mediaId],guideId:null,withdrawn:false}).commit();
+  const offer=(photo,text)=>({action:'suggest',operationId:key(),baseRevision:3,placeId:'hoi-an',photo,note:{text}});
+  const dawn='Đi bộ ngắm phố trước khi đông khách',evening='Chờ đèn lồng bên sông Hoài';
+  const {proposalId:target}=await call(B,apply,offer(photoA,evening));
+  const other=await call(C,apply,offer(photoB,dawn));assert.equal(other.proposalId,target);
+  const pathPhoto=list+'/'+target+'/photo',notes=list+'/'+target+'/discussion';
+  const entries=async()=> (await call(A,notes)).items;
+  const both=await entries();
+  assert.equal(both.length,2);
+  for(const field of [photoA.postId,photoA.mediaId,photoB.postId,photoB.mediaId,'M2_PRIVATE_SOURCE_BODY'])
+    assert(!JSON.stringify(both).includes(field));
+  const picture=async(user,url,status=200)=>{
+    const response=await run(user,url);assert.equal(response.status(),status);
+    if(status!==200)return;
+    assert.match(response.headers()['content-type'],/image\/webp/);
+    assert.match(response.headers()['cache-control'],/no-store/);
+    return createHash('sha256').update(await response.body()).digest('hex');
+  };
+  const album=async()=>{await go(path);await open(p);await dialog.locator('.tm-team-item').filter({hasText:'Hội An'}).first().click();await dialog.getByText(dawn).waitFor();};
+  const images=dialog.locator('article .tm-proposal-photo img');
+  await p.setViewportSize({width:1440,height:900});await album();
+  const firstPath=pathPhoto+'?entry='+both.find(item=>item.note.text===evening).id;
+  const secondPath=pathPhoto+'?entry='+both.find(item=>item.note.text===dawn).id;
+  await wait(400);
+  const count=await images.count();
+  c.album={images:count,merged:true,noRawIdentifiers:true};
+  if(!both.some(item=>item.hasPhoto)){
+    for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844],[350,680]]){
+      await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});
+      await wait(250);await shot('album-first-'+width);
+    }
+  }
+  assert.equal(both.filter(item=>item.hasPhoto).length,2);
+  await images.nth(1).waitFor();
+  assert.notEqual(await picture(A,firstPath),await picture(A,secondPath));
+  await picture(V,secondPath,404);
+  await call(A,apply,{...offer(photoA,evening),placeOrigin:{postId:photoB.postId}},422);
+  process.env.TRIPMATE_TEAM_IDEAS='off';
+  try{await picture(A,firstPath,404);await picture(A,pathPhoto);}finally{process.env.TRIPMATE_TEAM_IDEAS='on';}
+  await picture(A,pathPhoto+'?entry=unknown',404);
+  await picture(A,list+'/'+suggestionId+'/photo?entry='+both[0].id,404);
+  await picture(A,pathPhoto+'?entry=invalid%2Fpath',422);
+  for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844],[350,680]]){
+    await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});
+    await wait(250);await shot('album-'+width);
+    assert.equal(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth),0);
+  }
+  await call(A,apply,{action:'accept-suggestion',operationId:key(),baseRevision:3,suggestionId:target,day:1,time:'09:45'});
+  const withPhoto=await call(A,trip);
+  assert(!JSON.stringify(withPhoto).includes(photoB.mediaId));
+  await picture(A,firstPath);await picture(A,secondPath);
+  await db.doc('beta2Posts/'+photoA.postId).update({withdrawn:true});
+  await picture(A,firstPath,404);await picture(A,secondPath);
+  await picture(A,pathPhoto,404);
+  assert.equal((await proposals()).find(item=>item.id===target).hasPhoto,undefined);
+  await album();await images.first().waitFor();assert.equal(await images.count(),1);
+  await shot('album-withdrawn');
+  await mediaB.update({removedAt:Date.now()});await picture(A,secondPath,404);
+  const remaining=await entries();
+  assert.equal(remaining.length,2);assert(!remaining.some(item=>item.hasPhoto));
+  await album();await wait(300);assert.equal(await images.count(),0);
+  await shot('album-removed');
+  c.album={...c.album,images:2,distinct:true,viewer:404,noStore:true,crossIdea:404,accepted:true,afterWithdrawal:1,afterRemoval:0,notes:remaining.length};
 }

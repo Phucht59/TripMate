@@ -605,3 +605,5 @@
   .tm-prep-dialog .tm-prep .tm-prep-actions {column-gap:.45rem;row-gap:.2rem}
   .tm-prep-dialog .tm-prep .tm-prep-actions .tm-button.tm-primary {padding-inline:.6rem}
 }
+
+.tm-team .tm-money-event .tm-proposal-photo {width:min(100%,24rem);height:auto;aspect-ratio:16/9;margin:.5rem 0}

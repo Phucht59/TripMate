@@ -120,6 +120,7 @@ function Discussion({base,idea,open,canEdit,revision,pulse,changed}:{
 }){
   const t=useTranslate();
   const language=useLanguage(state=>state.language);
+  const {data:{trip}}=useTrip();
   const path=base+'/suggestions/'+idea.id+'/discussion';
   const entries=usePaged<z.infer<typeof ideaEntry>>(path,'loaded-pages');
   const update=entries.refresh;
@@ -151,6 +152,7 @@ function Discussion({base,idea,open,canEdit,revision,pulse,changed}:{
     <Message error={save.error??entries.error??entries.more.error} loading={entries.loading} retry={update}/>
     {entries.items.map(item=><article key={item.id} className="tm-money-event">
       <strong>{item.author}{item.source?' · '+source[item.source]:''}</strong>
+      {item.hasPhoto && <ProposalPhoto tripId={trip.id} suggestionId={idea.id} entry={item.id}/>}
       {item.proposedTitle && <span>{item.proposedTitle}{item.proposedPoint?' · '+item.proposedPoint.join(', '):''}</span>}
       {item.note.text && <p>{item.note.text}</p>}
       <small>{item.note.priority?t('Rất muốn đi')+' · ':''}{item.note.estimate?item.note.estimate.toLocaleString(language)+' ₫ · ':''}

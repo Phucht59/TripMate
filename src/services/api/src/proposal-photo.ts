@@ -6,7 +6,7 @@ import { enabledAuthor, readAttachedPost } from './community.ts';
 import { ApiError, type ApiScope } from './http.ts';
 import { attachedMediaMetadata, matchesAsset, readAttachedMedia } from './media.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
-import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { resolveTripAccess, teamIdeas, tripPermissions } from './trip-access.ts';
 
 function unavailable():never { throw new ApiError(404,'unavailable'); }
 const normalize = (text:string)=>text.trim().normalize('NFC').replace(/\s+/gu,' ');
@@ -43,21 +43,27 @@ export function registerProposalPhoto({app,member,db}:Pick<ApiScope,'app'|'membe
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/suggestions/{suggestionId}/photo',
     middleware:[member] as const,security:bearer,
-    request:{params:tripParams.extend({suggestionId:entityId})},
+    request:{params:tripParams.extend({suggestionId:entityId}),query:z.object({entry:entityId.optional()}).strict()},
     responses:{200:{description:'Current, authorized proposal image',content:{
       'image/webp':{schema:z.string().openapi({format:'binary'})},
     }}},
   }),async c=>{
     const store=db(),uid=c.get('actor').uid;
     const {tripId,suggestionId}=c.req.valid('param');
+    const {entry}=c.req.valid('query');
+    if(entry && !teamIdeas())unavailable();
     const authorize=()=>store.runTransaction(async tx=>{
       const reader=pageReader(tx);
       const access=await resolveTripAccess(store,reader,uid,tripId);
       if (!access || !tripPermissions.contribute(access.role)) unavailable();
       const root=store.collection('beta2Trips').doc(tripId);
-      const row=(await reader.get(root.collection('suggestions').doc(suggestionId))).data();
-      const parsed=proposalPhoto.safeParse(row?.photo);
+      const target=root.collection('suggestions').doc(suggestionId);
+      const row=(await reader.get(target)).data();
+      const contribution=entry ? (await reader.get(target.collection('discussion').doc(entry))).data() : undefined;
+      if(entry && (contribution?.kind!=='proposal' || !await enabledAuthor(store,contribution.uid,uid,reader)))unavailable();
+      const parsed=proposalPhoto.safeParse(entry?contribution?.photo:row?.photo);
       if (!row || !parsed.success) unavailable();
+      if(!entry && row.photoBy && !await enabledAuthor(store,row.photoBy,uid,reader))unavailable();
       if (row.status==='accepted') {
         const plan=(await reader.get(root.collection('plans').doc('current'))).data();
         if (!plan || plan.revision!==access.trip.revision ||

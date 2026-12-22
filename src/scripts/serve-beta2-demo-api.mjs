@@ -10,6 +10,7 @@ process.env.TRIPMATE_TWO_PARTY_FINANCE ??= 'on';
 await import('../services/api/stage-vercel-workers.mjs');
 
 const photo = await readFile(new URL('../apps/web/public/assets/catalog/hoi-an-evening.webp', import.meta.url));
+const dayPhoto = await readFile(new URL('../apps/web/public/assets/catalog/hoi-an.webp', import.meta.url));
 const origin = 'https://tripmate-demo-media.invalid';
 const fetchRemote = globalThis.fetch;
 process.env.TRIPMATE_MEDIA_SUPABASE_URL = origin;
@@ -18,6 +19,9 @@ process.env.TRIPMATE_MEDIA_BUCKET = 'tripmate-private';
 globalThis.fetch = (input, options) => {
   const url = new URL(input instanceof Request ? input.url : input);
   if (url.origin !== origin) return fetchRemote(input, options);
+  if (url.pathname==='/storage/v1/object/authenticated/tripmate-private/m2-hoi-an-day.webp'){
+    return Promise.resolve(new Response(dayPhoto,{headers:{'content-type':'image/webp','content-length':String(dayPhoto.length)}}));
+  }
   if (!['demo-hoi-an-photo','m1-story-photo'].some(id=>url.pathname==='/storage/v1/object/authenticated/tripmate-private/'+id+'.webp')) {
     return Promise.resolve(new Response(null, { status: 404 }));
   }

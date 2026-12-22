@@ -6,7 +6,7 @@ import {acknowledgement,digest,writeKey} from './accounts.ts';
 import {enabledAuthors,readPage} from './community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader} from './page-reader.ts';
-import {checkPlaceOrigin} from './proposal-photo.ts';
+import {checkPhoto,checkPlaceOrigin} from './proposal-photo.ts';
 import {resolveTripAccess,tripPermissions,teamIdeas} from './trip-access.ts';
 import {checkReceipt,receiptRef} from './trips.ts';
 
@@ -38,6 +38,7 @@ export function registerDiscussion({db,member,app}:ApiScope){
         const person=authors[i];
         if(!person)return null;
         let source:string|undefined;
+        let hasPhoto=false;
         if(item.source){
           try{
             await checkPlaceOrigin(store,reader,uid,item.source,row.placeId,row.title);
@@ -46,8 +47,16 @@ export function registerDiscussion({db,member,app}:ApiScope){
             if(!(error instanceof ApiError && error.status===404))throw error;
           }
         }else if(item.kind==='proposal')source=row.placeId?'place':'manual';
+        if(source && item.photo && row.status!=='skipped'){
+          try{
+            await checkPhoto(store,reader,uid,item.photo,row.placeId,row.title);
+            hasPhoto=true;
+          }catch(error){
+            if(!(error instanceof ApiError && error.status===404))throw error;
+          }
+        }
         // Never forward raw references or copy a caption into this discussion.
-        return ideaEntry.parse({id:doc.id,author:person.displayName,kind:item.kind,note:item.note,proposedTitle:item.proposedTitle,proposedPoint:item.proposedPoint,createdAt:item.createdAt,source});
+        return ideaEntry.parse({id:doc.id,author:person.displayName,kind:item.kind,...(hasPhoto && {hasPhoto:true}),note:item.note,proposedTitle:item.proposedTitle,proposedPoint:item.proposedPoint,createdAt:item.createdAt,source});
       }));
       return {items:items.filter(item=>item!==null),nextCursor:page.nextCursor};
     },{readOnly:true});
