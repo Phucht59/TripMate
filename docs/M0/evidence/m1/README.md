@@ -52,3 +52,9 @@ foreach ($command in 'npm.cmd test','node --experimental-strip-types scripts/mea
 ```
 
 Khôi phục trong môi trường thử bằng cách tắt `VITE_TRIPMATE_CALENDAR_PREVIEW=off` khi build và `TRIPMATE_CALENDAR_PREVIEW=off` ở API. Các trường mới là tùy chọn. Lùi giao diện trước rồi mới lùi API liên quan. Giữ chặn mặc định chi phí ở máy chủ hoặc tắt xuất bản khi lùi phiên bản. Code cũ tự kèm dải chi. Không xóa dữ liệu, đổi quyền hoặc sửa bản đã đăng. Lựa chọn Hôm nay chỉ giữ ID theo UID và phải kiểm lại quyền. Chưa triển khai từ xa.
+
+## Khoản riêng và lịch • 22/12/2026 • 3ce3e05b
+
+[Đo lại](reads.json) với cùng dữ liệu. Ghi 125.000 ₫ và gửi lại cùng mã đều trả 200. Phiên bản kế hoạch vẫn là 1, thao tác sửa lịch trên phiên bản đó trả 200. Hai yêu cầu sửa cùng khoản chỉ có một thành công, bản cũ trả 409. Kiểm xóa với phiên bản cũ, đổi người, thu hồi trước phát lại và số tiền không hợp lệ tại API. [154 ca và đồng bộ token đạt](test-cost.txt). Đã chạy lại OpenAPI, typecheck, lint và build.
+
+Web gửi trường tùy chọn `independentPrivate` cho khoản riêng. Khi sửa và xóa cần phiên bản dòng. API vẫn đọc quyền, trạng thái chuyến và tổng cá nhân trong giao dịch. Các lệnh cũ, ngân sách và khoản chung vẫn dùng phiên bản lịch. X03 còn phần sổ chung. Không đổi chính sách tài chính. Tắt chế độ mới bằng `VITE_TRIPMATE_PRIVATE_ENTRY_VERSION=off` và `TRIPMATE_PRIVATE_ENTRY_VERSION=off`. Giữ API tương thích đến khi hết lệnh chờ gửi lại. Không ghi lại kế hoạch khi phục hồi.
