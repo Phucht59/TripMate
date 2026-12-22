@@ -3,7 +3,7 @@ import { calendarChange } from '@tripmate/api-contract/journey';
 import { checkPhoto, checkPlaceOrigin, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
+import { inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, pageSize, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
@@ -463,7 +463,14 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const uid = c.get('actor').uid;
     const store = db();
     const { totals, cursor, preferred } = c.req.valid('query');
-    const page = await readPage(store.collection(`beta2Accounts/${uid}/trips`), cursor);
+    // The card grid should not offer a final empty page for a full set of 20.
+    // Look ahead only on its lightweight account index. Never fetch the extra
+    // trip or finances, and keep the bounded Today lookup unchanged.
+    const index = await readPage(store.collection(`beta2Accounts/${uid}/trips`), cursor, totals ? pageSize + 1 : pageSize);
+    const page = totals ? {
+      rows: index.rows.slice(0, pageSize),
+      nextCursor: index.rows.length > pageSize ? index.rows[pageSize - 1].id : null,
+    } : index;
     const items = await store.runTransaction(async transaction => {
       const tx = pageReader(transaction);
       // The preferred ID is never a grant. Check the actor's own index,

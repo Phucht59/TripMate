@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const totalsCase=process.argv.includes('--totals'),oldTotals=process.argv.includes('--old-totals');
 const readerCase=process.argv.includes('--reader');
 const yearCase=process.argv.includes('--year');
 const navCase=process.argv.includes('--navigation'),observeNav=process.argv.includes('--observe-nav');
@@ -41,7 +42,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -99,7 +100,77 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(readerCase){
+ if(totalsCase){
+  const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
+  const id=i=>'qa-wallet-'+String(i).padStart(3,'0'),actor='beta2-demo-ux7';
+  const {tab,headers}=await login(6);
+  const events=[];let singles=0;
+  tab.on('response',r=>{
+    const u=new URL(r.url());
+    if(u.pathname.endsWith('/expenses/overview'))singles++;
+    if(u.pathname==='/v1/trips' && u.searchParams.get('totals')==='shared')events.push(r);
+  });
+  const write=async(from,to)=>{
+    const batch=db.batch();
+    for(let i=from;i<to;i++){
+      const ref=db.doc('beta2Trips/'+id(i)),trip={id:id(i),title:'Chuyến số '+(i+1),destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',startDate:'2026-12-26',endDate:'2026-12-27',revision:1,state:'OPEN'};
+      batch.create(db.doc('beta2Accounts/'+actor+'/trips/'+id(i)),{id:id(i)});
+      batch.create(ref,{...trip,ownerUid:i===0?'beta2-demo-owner':actor});
+      if(i===0){
+        batch.create(ref.collection('grants').doc(actor),{state:'ACTIVE',role:'COMPANION'});
+        batch.create(ref.collection('projections').doc('current'),{trip,revision:1,activities:[]});
+      }
+      batch.create(ref.collection('financial').doc('current'),{budget:null,actual:{VND:200000+i},privateActual:{VND:1357911},balances:{other:9000}});
+    }
+    await batch.commit();
+  };
+  c.pages=[];let size=0;
+  const card=tab.locator('.tm-trip-hub-card'),more=tab.getByRole('button',{name:'Tải thêm',exact:true});
+  for(const n of [2,20,100]){
+    await write(size,n);size=n;
+    await tab.goto('/settings/privacy');await tab.locator('.tm-privacy-actions').waitFor();events.length=0;singles=0;
+    await tab.goto('/trips');await card.first().waitFor();
+    const lengths=[];
+    for(let i=0;i<8;i++){
+      const result=await events[i].json();
+      assert.equal(result.items.length,Math.min(20,n-20*i));
+      lengths.push(result.items.length);
+      await tab.waitForFunction(count=>document.querySelectorAll('.tm-trip-hub-card').length===count,Math.min(20*(i+1),n));
+      for(const [j,item] of result.items.entries()){
+        assert.equal(item.id,id(i*20+j));
+        assert.deepEqual(item.finances,{budget:null,sharedActual:{VND:200000+i*20+j}});
+      }
+      if(!result.nextCursor)break;
+      const pending=tab.waitForResponse(r=>r.url().includes('/v1/trips?') && r.url().includes('cursor='));
+      await more.click();await pending;
+    }
+    await wait(450);
+    assert.equal(await more.count(),0);assert.equal(await card.count(),n);
+    assert.equal(singles,0);assert.equal(events.length,lengths.length);
+    c.pages.push({n,lengths,requests:events.length,singles,privateFields:0});
+    if(!oldTotals)assert.equal(events.length,Math.ceil(n/20));
+  }
+  const ref=db.doc('beta2Trips/'+id(0));
+  const first=async()=>{
+    const pending=tab.waitForResponse(r=>r.url().includes('/v1/trips?totals=shared'));
+    await tab.reload();const row=(await (await pending).json()).items[0];await card.first().waitFor();return row;
+  };
+  const target=card.filter({has:tab.getByRole('heading',{name:'Chuyến số 1',exact:true})});
+  await ref.collection('financial').doc('current').update({actual:{VND:375000}});
+  assert.deepEqual((await first()).finances,{budget:null,sharedActual:{VND:375000}});
+  await target.locator('.tm-hub-wallet').waitFor();await target.screenshot({path:out+'updated.png'});
+  const grant=ref.collection('grants').doc(actor);
+  await grant.update({role:'VIEWER'});
+  const viewer=await first();assert.equal(viewer.role,'VIEWER');assert(!('finances' in viewer));
+  assert.equal(await target.locator('.tm-hub-wallet').count(),0);
+  await target.screenshot({path:out+'viewer.png'});
+  await grant.update({state:'REVOKED'});
+  assert.deepEqual(await first(),{id:id(0),available:false});
+  assert.equal(await target.count(),0);
+  assert.equal((await tab.request.get('/v1/trips/'+id(0)+'/expenses/overview',{headers})).status(),404);
+  c.permissions={companion:375000,viewerTotals:false,revoked:false,overview:404};
+  await tab.context().close();
+ }else if(readerCase){
   const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
   c.rooms=[];c.notices=[];
   const names=['Hội An cuối tuần','An Phạm'];
@@ -2636,7 +2707,7 @@ try{
    }
   }
  }
- if(!readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
