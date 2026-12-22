@@ -16,27 +16,40 @@ export function useTripDates(start: string, end: string, selecting = false) {
     entry.trip.state === 'OPEN' && entry.trip.startDate && entry.trip.startDate <= end &&
     (entry.trip.endDate ?? entry.trip.startDate) >= start);
   const next = useEffectEvent(() => { void existing.more.run(undefined); });
-  const cursor = checking && !match && !existing.more.error && !existing.more.pending && existing.cursor;
+  // Allow one automatic continuation. When there are still more pages,
+  // disclose the incomplete check and let the traveller decide.
+  const cursor = checking && existing.depth < 1 && !match && !existing.more.error && !existing.more.pending && existing.cursor;
   useEffect(() => {
     if (!cursor) return;
     const timer = window.setTimeout(next, 80);
     return () => window.clearTimeout(timer);
   }, [cursor, start, end]);
-  return { existing, checking, match };
+  return { existing, checking, match, start, end, pending: Boolean(cursor || existing.loading || existing.more.pending) };
 }
 
 export function DateClash({ result }: { result: ReturnType<typeof useTripDates> }) {
   const t = useTranslate();
-  const { existing, match, checking } = result;
+  const { existing, match, checking, start, end, pending } = result;
   if (!checking) return null;
-  if (match && match.available) return <div className="tm-date-clash" role="status">
-    <CalendarDays size={18}/>
-    <div><small>{t("Bạn có chuyến trùng ngày")}</small>
-      <Link to={'/trips/' + match.id + '/planner'}>{match.trip.title} <ArrowRight size={15}/></Link>
-    </div>
-  </div>;
+  if (match && match.available && match.trip.startDate) {
+    const from = match.trip.startDate;
+    const through = match.trip.endDate ?? from;
+    const range = new Intl.DateTimeFormat(document.documentElement.lang || 'vi', { dateStyle:'medium', timeZone:'UTC' })
+      .formatRange(new Date(from > start ? from : start), new Date(through < end ? through : end));
+    return <div className="tm-date-clash" role="status">
+      <CalendarDays size={18}/>
+      <div><small>{t("Bạn có chuyến trùng ngày")} · {range}</small>
+        <Link to={'/trips/' + match.id + '/planner'}>{match.trip.title} <ArrowRight size={15}/></Link>
+      </div>
+    </div>;
+  }
   if (existing.error || existing.more.error) return <button type="button" className="tm-text-button" onClick={existing.refresh}>
     {t("Chưa kiểm tra được lịch trùng. Thử lại")}
   </button>;
+  if(pending)return <small className="tm-muted" role="status">{t('Đang kiểm tra lịch trùng…')}</small>;
+  if(existing.cursor)return <div className="tm-date-continue">
+    <small role="status">{t('Còn chuyến chưa kiểm tra ngày trùng.')}</small>
+    <button type="button" className="tm-inline-action" onClick={()=>void existing.more.run(undefined)}>{t('Kiểm tra thêm')}</button>
+  </div>;
   return null;
 }

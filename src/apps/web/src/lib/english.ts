@@ -1,4 +1,7 @@
 export const english: Readonly<Record<string, string>> = {
+  "Đang kiểm tra lịch trùng…":"Checking for overlapping dates…",
+  "Còn chuyến chưa kiểm tra ngày trùng.":"Some trips still need to be checked for overlapping dates.",
+  "Kiểm tra thêm":"Check more trips",
   "Chỉnh sửa bài viết": "Edit post",
   "Nội dung bài viết": "Post text",
   "Đã chỉnh sửa": "Edited",

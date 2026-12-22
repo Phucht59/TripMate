@@ -397,3 +397,42 @@
 .tm-dialog .tm-edit-post .tm-button.tm-primary:enabled {color:var(--tm-on-accent);background:var(--tm-accent)}
 .tm-edit-post section {padding:1rem;border-radius:16px;background:var(--tm-mist)}
 .tm-edit-post section p {white-space:pre-wrap;max-height:12rem;overflow:auto;margin:0}
+.tm-date-continue {display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap}
+.tm-date-continue .tm-inline-action {min-height:44px;color:var(--tm-accent-ink)}
+.tm-date-clash a {min-height:44px}
+
+/* Keep the selected dates and any overlap above the primary action. */
+.tm-main .tm-screen:has(>.tm-trip-create)>.tm-page-header.tm-writing-header {height:auto;min-height:56px;padding-block:6px}
+.tm-main .tm-screen .tm-trip-create[data-mode=blank] {padding-top:14px;gap:12px}
+.tm-main .tm-trip-create[data-mode=blank] .tm-form.tm-departure {gap:10px}
+.tm-main .tm-trip-create .tm-voyage {min-height:clamp(128px,17vh,164px);background:var(--tm-mist);border-radius:18px}
+.tm-main .tm-trip-create .tm-voyage::after {background:linear-gradient(transparent,#17151973)}
+.tm-main .tm-trip-create .tm-voyage-art {inset:0}
+.tm-main .tm-trip-create .tm-voyage-art img {object-position:center 60%}
+.tm-main .tm-trip-create .tm-departure .tm-voyage label.tm-writing-title {
+  background:var(--tm-surface-base);color:var(--tm-ink-secondary);box-shadow:0 2px 10px #0001;
+  border-color:var(--journey-edge);border-radius:13px;backdrop-filter:none
+}
+.tm-main .tm-trip-create .tm-voyage label svg {color:var(--tm-accent-ink)}
+.tm-main .tm-trip-create .tm-departure .tm-voyage input[name=destination] {color:var(--tm-ink-primary)}
+.tm-main .tm-trip-create .tm-voyage input::placeholder {color:var(--tm-ink-secondary)}
+.tm-main .tm-trip-create .tm-voyage label:focus-within {outline-color:var(--tm-accent)}
+.tm-main .tm-trip-create .tm-travel-dates {gap:6px}
+.tm-main .tm-trip-create .tm-date-clash {padding-block:7px}
+.tm-main .tm-trip-create .tm-date-continue {justify-content:space-between}
+.tm-main .tm-trip-create .tm-create-modes>* {min-height:44px}
+@media(min-width:768px) {
+  .tm-main .tm-trip-create[data-mode=blank] .tm-departure:has(>.tm-invite-after):not(:has(>.tm-voyage-settings[open])) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px
+  }
+  .tm-main .tm-trip-create[data-mode=blank] .tm-departure>:not(.tm-invite-after,.tm-voyage-settings) {grid-column:1/-1}
+  .tm-main .tm-trip-create[data-mode=blank] .tm-departure .tm-voyage-settings:not([open]) {
+    margin:0;border-top:1px solid var(--tm-border-subtle);align-self:stretch
+  }
+  .tm-main .tm-trip-create[data-mode=blank] .tm-voyage-settings:not([open]) summary {min-height:56px}
+}
+@media(max-width:767px) and (max-height:740px) {
+  .tm-main .tm-trip-create .tm-voyage {min-height:0;padding:0}
+  .tm-main .tm-trip-create .tm-voyage-art,.tm-main .tm-trip-create .tm-voyage::after {display:none}
+  .tm-main .tm-trip-create .tm-voyage label:focus-within {outline-offset:-3px}
+}

@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const clashCase=process.argv.includes('--clash'),priorClash=process.argv.includes('--prior-clash');
 const editCase=process.argv.includes('--edit-post');
 const hideCase=process.argv.includes('--hide');
 const arrangeCase=process.argv.includes('--arrange');
@@ -33,7 +34,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -91,7 +92,115 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(editCase){
+ if(clashCase){
+  const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
+  const uid=(await db.doc('beta2Trips/'+f.tripId).get()).get('ownerUid');
+  const batch=db.batch(),makeId=i=>'0000-date-'+String(i).padStart(3,'0');
+  for(let i=0;i<43;i++){
+    const id=makeId(i);
+    const date=i===1?'2028-01-15':i===21?'2028-02-29':i===41?'2028-04-20':i===0?'2028-02-27':null;
+    const title=i===1?'Đảo mùa xuân':i===21?'Đường hoa Đà Lạt':i===41?'Biển tháng tư':i===0?'Mất quyền cũ':'Chưa hẹn ngày '+i;
+    batch.create(db.doc('beta2Trips/'+id),{title,destination:'Đà Lạt',startDate:date,endDate:i===21?null:date,
+      revision:1,timezone:'Asia/Ho_Chi_Minh',state:'OPEN',ownerUid:i===0?'removed-fixture':uid});
+    batch.create(db.doc('beta2Accounts/'+uid+'/trips/'+id),{});
+    if(i===21)batch.create(db.doc('beta2Trips/'+id+'/plans/current'),{revision:1,activities:[{date:'2028-03-02'}]});
+  }
+  await batch.commit();
+  await p.clock.setFixedTime(new Date('2026-12-21T12:00:00+07:00'));
+  let reads=0,fail=false,hold;
+  const match=l('.tm-date-clash'),start=l('input[name=startDate]'),end=l('input[name=endDate]');
+  const check=async(i)=>{
+    await match.locator('a[href="/trips/'+makeId(i)+'/planner"]').waitFor();
+    assert(!(await l('body').innerText()).includes('Mất quyền cũ'));
+  };
+  await p.route(/\/v1\/trips(\?|$)/,async r=>{
+    if(r.request().method()!=='GET')return r.continue();
+    reads++;
+    if(new URL(r.request().url()).searchParams.has('cursor')){
+      if(fail){fail=false;return r.abort()}
+      if(hold){hold.started.resolve();await hold.gate.promise}
+    }
+    return r.continue();
+  });
+  const manual=async()=>{await go('/trips/new');await l('[name=destination]').fill('Đà Lạt');reads=0};
+  await p.setViewportSize({width:1440,height:900});
+  await manual();
+  await start.fill('2028-04-20');await btn('Trong ngày').click();
+  const views=async()=>{
+    for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844],[350,680]]){
+      await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});
+      await p.evaluate(()=>scrollTo(0,0));await wait(400);await shot('dates-'+width);
+      const layout=await p.evaluate(()=>{
+        const measure=selector=>Math.round(document.querySelector(selector).getBoundingClientRect().bottom);
+        return {action:measure('.tm-create-submit'),dates:measure('.tm-travel-dates'),overlap:measure('.tm-date-clash'),overflow:document.documentElement.scrollWidth-innerWidth};
+      });
+      data.metrics.push({width,height,...layout});
+      if(!priorClash){
+        assert.equal(layout.overflow,0);assert(layout.action<=height && layout.overlap<layout.action-52);
+        assert(await p.evaluate(()=>{
+          const target=document.querySelector('.tm-create-submit'),box=target.getBoundingClientRect();
+          return target.contains(document.elementFromPoint(box.left+box.width/2,box.top+box.height/2));
+        }));
+      }
+    }
+    await p.setViewportSize({width:1440,height:900});await p.emulateMedia({colorScheme:'light'});
+  };
+  if(priorClash){
+    await check(41);await shot('unbounded');
+    c.unbounded=reads;assert.equal(reads,3);await views();
+  }else{
+    await btn('Kiểm tra thêm').waitFor();await wait();
+    assert.equal(reads,2);await shot('bounded');
+    await p.setViewportSize({width:350,height:680});
+    await l('.tm-date-continue').evaluate(el=>el.scrollIntoView({block:'center'}));await shot('continue-small');
+    await btn('Kiểm tra thêm').click();await check(41);assert.equal(reads,3);await views();
+    await manual();await start.fill('2028-01-15');await check(1);await wait(350);assert.equal(reads,1);
+    await start.fill('2028-03-02');await check(21);assert.equal(reads,2);
+    await start.fill('2028-03-03');await btn('Kiểm tra thêm').waitFor();assert.equal(await match.count(),0);
+    await start.fill('2028-02-27');await btn('3 ngày 2 đêm').click();await check(21);
+    assert.equal(await end.inputValue(),'2028-02-29');const overlap=await match.innerText();assert.match(overlap,/29/);
+    await shot('manual');
+    await l('.tm-travel-date-title input').check();assert.equal(await match.count(),0);
+    await l('.tm-travel-date-title input').uncheck();await check(21);
+    await manual();fail=true;await start.fill('2028-02-29');
+    const retry=btn('Chưa kiểm tra được lịch trùng. Thử lại');await retry.waitFor();await shot('retry');
+    await retry.click();await check(21);
+    await manual();hold={started:Promise.withResolvers(),gate:Promise.withResolvers()};
+    await start.fill('2028-02-29');await Promise.race([hold.started.promise,wait(12500).then(()=>{throw Error('No pending second page')})]);await start.fill('2028-01-15');await check(1);
+    hold.gate.resolve();await wait(850);hold=undefined;await check(1);assert.equal(reads,2);
+    await p.setViewportSize({width:390,height:844});await go('/trips/new?from=saved');
+    await start.fill('2028-02-27');await btn('3 ngày 2 đêm').click();await check(21);
+    assert.equal(await match.innerText(),overlap);await match.scrollIntoViewIfNeeded();await shot('saved');
+    await p.emulateMedia({colorScheme:'dark'});await go('/guides/'+f.guideId);
+    await btn('Tạo chuyến riêng').click();await start.fill('2028-02-27');await check(21);
+    assert.equal(await match.innerText(),overlap);await shot('guide');
+    await p.keyboard.press('Escape');await manual();
+    await start.fill('2028-01-01');
+    for(const day of ['2028-12-29','2028-12-30','2028-12-31','2029-01-01']){
+      await end.fill(day);assert.equal(await l('.tm-create-submit').isDisabled(),day==='2029-01-01');
+    }
+    await end.fill('2028-01-01');await btn('Cuối tuần tới').click();
+    assert.equal(await start.inputValue(),'2026-12-26');assert.equal(await end.inputValue(),'2026-12-27');
+    let submitted=0;
+    p.on('request',r=>{if(r.method()==='POST' && new URL(r.url()).pathname==='/v1/trips')submitted++});
+    await l('.tm-create-submit').dblclick();await p.waitForURL('**/planner');
+    await p.reload();await l('.tm-add-day-stop:visible').first().waitFor();
+    assert.equal(submitted,1);
+    const path=new URL(p.url()).pathname.replace('/planner','');
+    const visit=p.waitForRequest(r=>new URL(r.url()).pathname==='/v1'+path && !!r.headers().authorization);
+    await p.reload();const headers={authorization:(await visit).headers().authorization};
+    const detail=await (await p.request.get('/v1'+path,{headers})).json();
+    assert.deepEqual([detail.role,detail.trip.startDate,detail.trip.endDate,detail.trip.timezone],['OWNER','2026-12-26','2026-12-27','Asia/Ho_Chi_Minh']);
+    const team=await (await p.request.get('/v1'+path+'/members',{headers})).json();
+    assert.deepEqual(team.items.map(row=>row.role),['OWNER']);
+    await go('/today');await l('.tm-today-header summary').first().click();
+    await l('.tm-today-option').filter({hasText:/^Đà LạtTrưởng chuyến/}).first().click();
+    await l('.tm-photo-eyebrow').filter({hasText:'Còn 5 ngày nữa'}).first().waitFor();
+    await p.reload();await l('.tm-photo-eyebrow').filter({hasText:'Còn 5 ngày nữa'}).first().waitFor();
+    await shot('countdown');
+    c.dates={members:['OWNER'],countdownAfterReload:5,automatic:[1,2],more:3,revokedExcluded:true,retry:true,staleResponseIgnored:true,flexibleEnd:'2028-03-02',sameOverlap:overlap,flows:['manual','saved','guide'],daysAllowed:[364,365,366],blocked:367,weekend:['2026-12-26','2026-12-27'],submissions:submitted};
+  }
+ }else if(editCase){
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await go('/trips/'+f.tripId+'/planner');
   const reader={authorization:(await watch).headers().authorization};
@@ -2013,7 +2122,7 @@ try{
    }
   }
  }
- if(!editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
