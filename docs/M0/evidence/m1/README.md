@@ -199,3 +199,24 @@ Bản cũ lấy ảnh từ danh mục địa điểm, chữ nằm trên một d�
 - Tắt xuất bản lại sau thu hồi bằng `TRIPMATE_GUIDE_REPUBLICATION=off`. Tắt gửi tin có phiên bản bằng `TRIPMATE_GUIDE_CHAT=off`. Cả hai đã thử 409. Giữ bộ đọc mới để các bản đã rút không mở lại. Không sửa các tài liệu phiên bản cũ. Với dữ liệu đã từng rút và xuất bản lại từ trước bản sửa mà không còn dấu vết, không tự suy ra mốc rút.
 
 [Kiểm thử tự động](withdrawal/tests.txt) đạt 104 + 8 + 49 ca và đồng bộ token. Đã tạo lại OpenAPI, kiểm kiểu, lint và build. Chạy lại trên bản build sau chỉnh hộp sao chép, gồm thu hồi, [Hộp thư](withdrawal/inbox-regression.json) và [Hôm nay](withdrawal/access-regression.json).
+
+## Giờ hẹn và tối ưu một ngày · 22/12/2026 · ccb071fd
+
+Chạy `./scripts/check-m1.ps1 -Case locks` trên Edge giả lập với hai tài khoản, hai phiên độc lập. Lịch Đà Lạt ngày 26–27/12, chủ chuyến mời người sửa qua API. [Kết quả hai phiên](locks/result.json) và [kiểm thử](locks/tests.txt). Dùng dữ liệu thử cho vé, ghim và tuyến dài 2,7 km mất 15 phút. Chặn mạng ngoài máy và trả kết quả tuyến trong trình duyệt. Đường vẽ minh họa phép tính, không dùng để chỉ đường thật.
+
+| Khung nhìn | M0 tại 4149b3fd | M1 |
+|---|---|---|
+| 1440 | [Trước](locks/before-1440.png) | [Sau](locks/locked-1440.png) |
+| 1280 | [Trước](locks/before-1280.png) | [Sau](locks/locked-1280.png) |
+| 768 | [Trước](locks/before-768.png) | [Sau](locks/locked-768.png) |
+| 390 tối | [Trước](locks/before-390.png) | [Sau](locks/locked-390.png) |
+| 350 | [Trước](locks/before-350.png) | [Sau](locks/locked-350.png) |
+
+So hai giao diện trên cùng lịch và API thử. Trước đây hai giờ trông hợp lệ dù chồng nhau. Bây giờ cảnh báo 45 phút ngay phía trên vé. Khóa cả nhóm bằng một lần bấm bên cạnh giờ, vẫn có thể chọn giữ các giờ khác riêng cho lần tính. Ở 350 px tên dài xuống dòng nhưng nút khóa rộng 44 px và cả hai hoạt động vẫn trong màn đầu. Thử với hai điểm tự nhập không có ảnh và ngày thứ hai trống.
+
+- Khóa 08:00, tải lại, sửa ghi chú chung, kiểm ở phiên người sửa. Giữ ngày, giờ, múi giờ và thời lượng kể cả khi dùng API trực tiếp. [Xem trước khi đổi ngày](locks/calendar.png). Không cho xóa hoặc đưa về Ý tưởng khi chưa mở khóa. Bản sao chuyến độc lập bỏ khóa. Quyền sửa theo vai trò hiện tại, người chỉ xem và đồng hành không đặt khóa.
+- [Từng chặng](locks/missing-leg.png) và [tối ưu](locks/missing.png) đều chỉ ra bữa sáng. Chọn [Sửa ghim](locks/repair.png) một chạm vào đúng ô địa điểm, đóng trở lại lịch cùng ngày. Không tính tuyến khi thiếu ghim. [Xem trước](locks/preview.png) giữ nguyên lịch trên máy chủ. [Sau xác nhận](locks/applied.png) chỉ đổi 08:15 → 09:15, tăng đúng một phiên bản. Chủ thao tác tải lại rồi hoàn tác về 08:15. Lần khác, người sửa dời đến 09:45. Lệnh hoàn tác cũ trả 409, giữ 09:45.
+- Dữ liệu mới tùy chọn. Chỉ lưu một thứ tự cũ trong kế hoạch hiện tại, gồm mã điểm, giờ và phương tiện, không nhân bản ghi chú. Không thêm truy vấn lấy lịch sử. Chỉ tác giả còn quyền sửa ở cùng phiên bản được hoàn tác. Ghi kế hoạch mới thay thế bản này. Các cập nhật khác tăng phiên bản chung cũng có thể làm mất nút hoàn tác. Tắt tạo mới bằng `TRIPMATE_TIME_LOCKS=off` và `TRIPMATE_ORDER_UNDO=off`. Khóa hiện có vẫn được bảo vệ và mở được. Giữ bộ kiểm tra khóa khi lùi giao diện. Không triển khai máy chủ cũ ghi đè lịch đã khóa.
+- Còn kiểm ngày nhiều chặng, ưu tiên điểm cuối, lịch qua đêm, chuyển giờ mùa hè và cách sửa khi thiếu dữ liệu tuyến chứ không thiếu ghim. Chưa coi đây là đạt toàn bộ T11–12 hoặc F03.
+
+Đã tạo lại OpenAPI, chạy kiểm kiểu, lint, build, kiểm token và bộ ca 104 + 8 + 50. Tất cả đạt trên bản thử.

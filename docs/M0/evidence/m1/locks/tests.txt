@@ -1,0 +1,5 @@
+      Tests  104 passed (104)
+ℹ pass 8
+      Tests  50 passed (50)
+> node sync.mjs --check
++  Script exited successfully (code 0)
