@@ -54,6 +54,20 @@ export const proposalPhoto = z.object({
 export const tripParams = z.object({ tripId: entityId });
 
 // Details are retrieved on demand, separately from public guide projections.
+type IdeaPoint={title:string;coordinates?:readonly [number,number]};
+// A hint only. An overlapping name or nearby pin never implies consent to merge.
+export function relatedIdeas(a:IdeaPoint,b:IdeaPoint){
+  const normalized=(s:string)=>s.toLowerCase().normalize('NFD').replace(/\p{M}/gu,'').replaceAll('đ','d')
+    .replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+  const label=normalized(a.title);
+  const sameName=!!label && label===normalized(b.title);
+  if(!a.coordinates || !b.coordinates)return sameName?{sameName}:null;
+  const rad=Math.PI/180;
+  const [lat1,lon1]=a.coordinates,[lat2,lon2]=b.coordinates;
+  const h=Math.sin((lat2-lat1)*rad/2)**2+Math.cos(lat1*rad)*Math.cos(lat2*rad)*Math.sin((lon2-lon1)*rad/2)**2;
+  const distance=2*6371000*Math.asin(Math.sqrt(Math.min(1,h)));
+  return distance<=100 || sameName?{sameName,meters:Math.round(distance)}:null;
+}
 export const ideaNote=z.object({
   text:z.string().trim().max(600), estimate:z.number().int().positive().max(1_000_000_000).optional(),
   priority:z.boolean().optional(),
@@ -61,6 +75,7 @@ export const ideaNote=z.object({
 export const ideaParams=tripParams.extend({suggestionId:entityId});
 export const ideaEntry=z.object({
   id:entityId,author:z.string(),createdAt:z.number().int(),kind:z.enum(['proposal','comment']),
+  proposedTitle:tripStop.shape.title.optional(),proposedPoint:tripStop.shape.coordinates,
   note:ideaNote,source:z.enum(['post','comment','place','manual']).optional(),
 });
 export const ideaAction=z.discriminatedUnion('action',[
@@ -106,7 +121,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('skip-today'), operationId, baseRevision: revision, stopId:entityId,
     date:z.iso.date(), undoOf:operationId.optional() }).strict(),
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
-  z.object({ action: z.literal('suggest'), note:ideaNote.optional(), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
+  z.object({ action: z.literal('suggest'), coordinates:tripStop.shape.coordinates, join:entityId.optional(), separate:z.literal(true).optional(), note:ideaNote.optional(), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
   z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId,
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
@@ -115,7 +130,7 @@ export const privateTrip = z.object({
   skipped: z.array(z.object({stopId:entityId, date:z.iso.date(), operationId})).max(250).optional(),
   reminders: z.array(z.object({ id:operationId, text:z.string().max(160), done:z.boolean() })).max(60).optional(),
   stopNotes: z.record(entityId, z.string()), visited: z.array(entityId) });
-export const suggestion = z.object({ hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted','skipped']),
+export const suggestion = z.object({ coordinates:tripStop.shape.coordinates, hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted','skipped']),
   votes: z.number().int().nonnegative(), supported: z.boolean(), stop: tripStop.pick({ id:true, title:true, date:true, dayIndex:true, time:true }).optional() });
 export const memory = z.object({
   role: z.enum(['OWNER','EDITOR','COMPANION']).optional(),

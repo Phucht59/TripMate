@@ -1,3 +1,4 @@
+import {relatedIdeas} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
@@ -200,30 +201,37 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         if (input.placeId) verifyPlaces([input.placeId]);
         const title = input.placeId ? catalog.get(input.placeId)!.name : input.location!.normalize('NFC').replace(/\s+/gu, ' ');
         if (input.photo) await checkPhoto(store,pageReader(tx),uid,input.photo,input.placeId,title);
-        const slotId = input.placeId ?? 'custom-' + digest(title.toLowerCase());
+        const key=writeKey(uid,input.operationId);
+        const enhanced=teamIdeas();
+        const manual=input.join || input.separate || input.coordinates;
+        if(manual && (!enhanced || input.placeId || input.photo || input.placeOrigin || (input.join&&input.separate)))
+          throw new ApiError(422,'invalid-input');
+        const slotId = input.placeId ?? (input.separate?'manual-'+key:'custom-' + digest(title.toLowerCase()));
         const slot = ref.collection('pendingPlaces').doc(slotId);
         const locked=(await tx.get(slot)).data();
-        const enhanced=teamIdeas();
         if(!enhanced && input.note)throw new ApiError(422,'invalid-input');
-        if(locked && (!enhanced || !input.placeId)) throw new ApiError(409, 'suggestion-pending');
-        let existing=locked?.suggestionId;
+        if(locked && (!enhanced || (!input.placeId && !input.join))) throw new ApiError(409, 'suggestion-pending');
+        let existing=input.join??locked?.suggestionId;
         if(input.placeId && !existing){
           const legacy = ref.collection('suggestions').where('placeId', '==', input.placeId).where('status', '==', 'pending').limit(1);
           existing=(await tx.get(legacy)).docs[0]?.id;
           if(existing && !enhanced) throw new ApiError(409,'suggestion-pending');
         }
         if(locked && !existing)throw new ApiError(409,'suggestion-pending');
-        const key=writeKey(uid,input.operationId);
         const target=ref.collection('suggestions').doc(existing??key);
         if(existing){
           const row=(await tx.get(target)).data();
-          if(!row || row.status!=='pending' || row.placeId!==input.placeId) throw new ApiError(409,'conflict');
+          if(!row || row.status!=='pending')throw new ApiError(409,'conflict');
+          if(input.join){
+            if(row.placeId || !relatedIdeas({title,coordinates:input.coordinates},{title:row.title,coordinates:row.coordinates}))
+              throw new ApiError(409,'conflict');
+          }else if(row.placeId!==input.placeId)throw new ApiError(409,'conflict');
           if(input.photo && !row.photo) tx.update(target,{photo:input.photo});
         }else {
           tx.create(slot, {pending:true,...(enhanced && {suggestionId:target.id})});
           tx.create(target, {
             ...(input.photo && {photo:input.photo}),...(enhanced && {discussion:true}),
-            placeId:input.placeId??null,slotId,title,status:'pending',uid,votes:[],
+            placeId:input.placeId??null,...(input.coordinates&&{coordinates:input.coordinates}),slotId,title,status:'pending',uid,votes:[],
           });
         }
         if(enhanced) {
@@ -231,7 +239,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
           const createdAt=Date.now();
           const source=input.placeOrigin??(input.photo && {postId:input.photo.postId,...(input.photo.commentId && {commentId:input.photo.commentId})});
           tx.create(target.collection('discussion').doc(entryKey(createdAt,key)),{
-            uid,kind:'proposal',note:input.note??{text:''},createdAt,...(source && {source}),
+            uid,kind:'proposal',...(input.join&&{proposedTitle:title,...(input.coordinates&&{proposedPoint:input.coordinates})}),note:input.note??{text:''},createdAt,...(source && {source}),
           });
         }
       }
@@ -446,7 +454,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const stopId = writeKey(uid, input.operationId);
       activities = [...activities, { id: stopId, title: row.title, placeId: row.placeId,
         ...(row.photo && { photoSuggestionId:input.suggestionId }),
-        ...(!row.placeId && { location: row.title }), date, dayIndex: date ? null : input.day ?? null, time: input.time ?? null }];
+        ...(!row.placeId && { location: row.title,...(row.coordinates&&{coordinates:row.coordinates}) }), date, dayIndex: date ? null : input.day ?? null, time: input.time ?? null }];
       tx.delete(ref.collection('pendingPlaces').doc(row.slotId ?? row.placeId));
       tx.update(suggestion, { status: 'accepted', stopId });
     }

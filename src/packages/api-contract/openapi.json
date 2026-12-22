@@ -10487,6 +10487,31 @@
                           "suggest"
                         ]
                       },
+                      "coordinates": {
+                        "type": "array",
+                        "prefixItems": [
+                          {
+                            "type": "number",
+                            "minimum": -85,
+                            "maximum": 85
+                          },
+                          {
+                            "type": "number",
+                            "minimum": -180,
+                            "maximum": 180
+                          }
+                        ]
+                      },
+                      "join": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "separate": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
                       "note": {
                         "type": "object",
                         "properties": {
@@ -10964,6 +10989,21 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "coordinates": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "number",
+                                "minimum": -85,
+                                "maximum": 85
+                              },
+                              {
+                                "type": "number",
+                                "minimum": -180,
+                                "maximum": 180
+                              }
+                            ]
+                          },
                           "hasPhoto": {
                             "type": "boolean",
                             "enum": [
@@ -15082,6 +15122,26 @@
                             "enum": [
                               "proposal",
                               "comment"
+                            ]
+                          },
+                          "proposedTitle": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "proposedPoint": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "number",
+                                "minimum": -85,
+                                "maximum": 85
+                              },
+                              {
+                                "type": "number",
+                                "minimum": -180,
+                                "maximum": 180
+                              }
                             ]
                           },
                           "note": {

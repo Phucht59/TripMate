@@ -8,9 +8,10 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
-if (!process.argv.includes('--ideas')) process.env.TRIPMATE_TEAM_IDEAS='off';
+if (!process.argv.includes('--near') && !process.argv.includes('--ideas')) process.env.TRIPMATE_TEAM_IDEAS='off';
 if (!process.argv.includes('--rounds') && !process.argv.includes('--ideas')) process.env.TRIPMATE_GROUP_ROUNDS='off';
 if (!process.argv.includes('--deposit') && !process.argv.includes('--limits') && !process.argv.includes('--fund') && !process.argv.includes('--split') && !process.argv.includes('--finance') && !process.argv.includes('--ideas')) process.env.TRIPMATE_TWO_PARTY_FINANCE='off';
+const nearCase=process.argv.includes('--near');
 const depositCase=process.argv.includes('--deposit');
 const limitsCase=process.argv.includes('--limits');
 const fundCase=process.argv.includes('--fund');
@@ -61,7 +62,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(depositCase?'deposit':limitsCase?'limits':fundCase?'fund':splitCase?'split':ideasCase?'ideas':roundsCase?'rounds':financeCase?'finance':liveCase?'live':frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(nearCase?'near':depositCase?'deposit':limitsCase?'limits':fundCase?'fund':splitCase?'split':ideasCase?'ideas':roundsCase?'rounds':financeCase?'finance':liveCase?'live':frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -130,7 +131,7 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(depositCase){const {verifyDeposit}=await import('./check-m2-deposit.mjs');await verifyDeposit({p,f,c,out,login,wait,shot,go,data});}else if(limitsCase){const {verifyLimits}=await import('./check-m2-limits.mjs');await verifyLimits({p,f,c,out,login,wait,shot,go,data});}else if(fundCase){const {verifyFund}=await import('./check-m2-fund.mjs');await verifyFund({p,f,c,out,login,wait,shot,go,data});}else if(splitCase){
+ if(nearCase){const {verifyNear}=await import('./check-m2-near.mjs');await verifyNear({p,f,c,out,login,wait,shot,go,data});}else if(depositCase){const {verifyDeposit}=await import('./check-m2-deposit.mjs');await verifyDeposit({p,f,c,out,login,wait,shot,go,data});}else if(limitsCase){const {verifyLimits}=await import('./check-m2-limits.mjs');await verifyLimits({p,f,c,out,login,wait,shot,go,data});}else if(fundCase){const {verifyFund}=await import('./check-m2-fund.mjs');await verifyFund({p,f,c,out,login,wait,shot,go,data});}else if(splitCase){
   const {verifySplit}=await import('./check-m2-split.mjs');
   await verifySplit({p,c,login,wait,shot,go,data});
  }else if(ideasCase){
@@ -3346,7 +3347,7 @@ try{
    }
   }
  }
- if(!depositCase && !limitsCase && !fundCase && !splitCase && !ideasCase && !roundsCase && !financeCase && !liveCase && !frameCase && !skipCase && !townsCase && !shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!nearCase && !depositCase && !limitsCase && !fundCase && !splitCase && !ideasCase && !roundsCase && !financeCase && !liveCase && !frameCase && !skipCase && !townsCase && !shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

@@ -3,6 +3,9 @@ import {createPortal} from 'react-dom';
 import {useSearchParams} from 'react-router-dom';
 import {ListChecks} from 'lucide-react';
 import type {z} from 'zod';
+import {tripStop} from '@tripmate/api-contract';
+import {relatedIdeas} from '@tripmate/api-contract/journey';
+import {useAddressField} from './useAddressField';
 import type {ideaEntry,suggestion,taskBoard,teamTask} from '@tripmate/api-contract/journey';
 import {api,operationKey,TripMateError,useMutation,usePaged,useResource} from '@/lib/api';
 import {useSession} from '@/lib/session';
@@ -94,9 +97,12 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
         {tab==='ideas' && !selectedIdea && !active.loading && <p>{t('Đề xuất đã thay đổi. Quay lại danh sách để xem bản mới.')}</p>}
       </>}
       {!selected && <>
+        {tab==='ideas' && trip.state==='OPEN' && !ideas.error && <ManualIdea ideas={ideas.items} hasMore={!!ideas.cursor}
+          base={base} revision={trip.revision} refresh={ideas.refresh} busy={ideas.loading||ideas.more.pending}/>}
         {tab==='ideas' ? ideas.items.map(item=><button className="tm-team-item" key={item.id} onClick={()=>select({id:item.id,title:item.title})}>
           {item.hasPhoto && item.status!=='skipped' && <ProposalPhoto tripId={trip.id} suggestionId={item.id}/>}
           <strong>{item.title}</strong>
+          {item.coordinates && <small>{item.coordinates.join(', ')}</small>}
           <small>{item.status==='skipped'?t('Đã bỏ qua'):item.status==='pending'?t('Đang bàn'):item.stop?.date||item.stop?.dayIndex?t('Đã xếp lịch'):item.stop?t('Đã chọn'):t('Đã gỡ khỏi lịch trình')} · {t('Ủng hộ')} {item.votes}</small>
         </button>) : tasks.items.map(task=><button className="tm-team-item" key={task.id} onClick={()=>select({id:task.suggestionId,title:task.activity??task.title})}>
           <strong>{task.title}</strong>
@@ -145,6 +151,7 @@ function Discussion({base,idea,open,canEdit,revision,pulse,changed}:{
     <Message error={save.error??entries.error??entries.more.error} loading={entries.loading} retry={update}/>
     {entries.items.map(item=><article key={item.id} className="tm-money-event">
       <strong>{item.author}{item.source?' · '+source[item.source]:''}</strong>
+      {item.proposedTitle && <span>{item.proposedTitle}{item.proposedPoint?' · '+item.proposedPoint.join(', '):''}</span>}
       {item.note.text && <p>{item.note.text}</p>}
       <small>{item.note.priority?t('Rất muốn đi')+' · ':''}{item.note.estimate?item.note.estimate.toLocaleString(language)+' ₫ · ':''}
         {new Date(item.createdAt).toLocaleDateString(language)}</small>
@@ -220,5 +227,74 @@ export function TaskChanges({tripId,changes}:{tripId:string;changes:{before:{id:
     })}
     {tasks.cursor && <small>{t('Còn việc nhóm cần tải để kiểm tra hạn.')}</small>}
     <More cursor={tasks.cursor} pending={tasks.more.pending} onMore={()=>void tasks.more.run(undefined)}/>
+  </>;
+}
+
+function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
+  ideas:Idea[];hasMore:boolean;base:string;revision:number;refresh:()=>void;busy:boolean;
+}){
+  const t=useTranslate();
+  const [active,setActive]=useState(false);
+  const [raw,setRaw]=useState('');
+  const [lat,setLat]=useState('');
+  const [lon,setLon]=useState('');
+  const [text,setText]=useState('');
+  const [decision,choose]=useState('');
+  const [done,setDone]=useState('');
+  const save=useSave(refresh);
+  const address=useAddressField(raw,value=>{setRaw(value);choose('');});
+  const decimal=(str:string)=>/^-?\d{1,3}([.,]\d{1,8})?$/.test(str.trim())?Number(str.replace(',','.')):NaN;
+  const input=lat.trim()||lon.trim()?[decimal(lat),decimal(lon)]:undefined;
+  const point=tripStop.shape.coordinates.safeParse(input);
+  const draft={title:address.label,coordinates:point.data};
+  const options=ideas.flatMap(idea=>{
+    if(!address.label||!point.success||idea.status!=='pending'||idea.placeId)return [];
+    const match=relatedIdeas(draft,idea);
+    return match?[{idea,match}]:[];
+  });
+  const resolved=options.find(item=>item.idea.id===decision);
+  const conflict=save.error instanceof TripMateError && save.error.status===409;
+  const clear=()=>{setRaw('');setLat('');setLon('');setText('');choose('');};
+  const lostChoice=decision && decision!=='separate' && !resolved;
+  const ready=!lostChoice && address.label && point.success && !busy && !save.pending && (!options.length || !!resolved || decision==='separate');
+  return <>
+    <button className="tm-text-button" type="button" aria-expanded={active} disabled={save.pending}
+      onClick={()=>{setActive(!active);setDone('');}}>{active?t('Thu gọn'):t('Đề xuất nơi tự nhập')}</button>
+    {done && <small role="status">{done}</small>}
+    {active && <form className="tm-form tm-manual-idea" onSubmit={async event=>{
+      event.preventDefault();
+      if(!ready)return;
+      const body={action:'suggest',location:address.label,baseRevision:revision,note:{text:text.trim()},
+        ...(point.data&&{coordinates:point.data}),...(resolved?{join:resolved.idea.id}:options.length?{separate:true}:{})};
+      if(await save.run({path:base+'/apply',body})){
+        setDone(resolved?t('Đã thêm vào thảo luận. Phiếu giữ nguyên.'):t('Đã gửi đề xuất cho nhóm.'));
+        clear();setActive(false);
+      }
+    }}>
+      <label>{t('Tên và địa chỉ')}<input name="location" {...address.input} required/></label>
+      {address.notice}
+      <small>{t('Tọa độ tùy chọn. Chỉ nhập vị trí bạn muốn chia sẻ với cả nhóm.')}</small>
+      <div className="tm-round-pair">
+        <label>{t('Vĩ độ')}<input name="lat" value={lat} onChange={e=>{setLat(e.target.value);choose('');}}/></label>
+        <label>{t('Kinh độ')}<input name="lon" value={lon} onChange={e=>{setLon(e.target.value);choose('');}}/></label>
+      </div>
+      {!point.success && <small role="alert">{t('Nhập đủ hai tọa độ hợp lệ hoặc bỏ trống cả hai.')}</small>}
+      <label>{t('Ghi chú cho nhóm')}<textarea name="note" maxLength={600} value={text} onChange={e=>setText(e.target.value)}/></label>
+      {hasMore && <small>{t('Chỉ so với các đề xuất đã tải. Có thể tải thêm ở cuối danh sách.')}</small>}
+      {!!options.length && <fieldset className="tm-stack">
+        <legend>{t('Có phải cùng một nơi?')}</legend>
+        <strong><bdi>{address.label}</bdi></strong>
+        <small>{t('Gộp sẽ thêm tên, tọa độ và ghi chú vào thảo luận. Giữ ghim và phiếu hiện tại.')}</small>
+        {options.map(({idea,match})=><label key={idea.id} className="tm-check-row">
+          <input type="radio" name="relation" value={idea.id} checked={decision===idea.id} onChange={()=>choose(idea.id)}/>
+          <span>{idea.title}<br/><small>{match.sameName?t('Tên giống nhau'):t('Gần nhau')}{match.meters!==undefined?' · ≈ '+match.meters+' m':''}</small></span>
+        </label>)}
+        <label className="tm-check-row"><input type="radio" name="relation" value="separate" checked={decision==='separate'} onChange={()=>choose('separate')}/>{t('Giữ thành đề xuất riêng')}</label>
+      </fieldset>}
+      {lostChoice && <button type="button" className="tm-text-button" onClick={()=>choose('')}>{t('Đề xuất đã đổi. So sánh lại')}</button>}
+      {conflict?<p role="alert">{t('Danh sách vừa thay đổi. Hãy tải lại để so sánh, ghi chú vẫn được giữ.')}
+        <button type="button" className="tm-text-button" onClick={refresh}>{t('Làm mới')}</button></p>:<Message error={save.error}/>}
+      <button className="tm-button tm-primary" disabled={!ready}>{resolved?t('Gộp vào đề xuất đã chọn'):t('Gửi đề xuất')}</button>
+    </form>}
   </>;
 }

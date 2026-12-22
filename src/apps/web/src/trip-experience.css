@@ -570,3 +570,7 @@
 
 .tm-deposits {display:grid;gap:.3rem;padding-block:.6rem;border-bottom:1px solid var(--tm-hairline)}
 .tm-deposits small {color:var(--tm-ink-secondary)}
+
+.tm-team .tm-manual-idea fieldset {min-width:0;margin:0;border:1px solid var(--tm-hairline);border-radius:.85rem;padding:.7rem;overflow-wrap:anywhere}
+.tm-team .tm-manual-idea .tm-check-row {min-height:44px;cursor:pointer}
+.tm-team .tm-manual-idea input[type=radio] {width:1.15rem;flex:none;accent-color:var(--tm-accent)}
