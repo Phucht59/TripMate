@@ -397,3 +397,18 @@ Kiểm đúng từng mã chuyến và từng tổng. [Bạn đồng hành](total
 - Chọn một mức đánh dấu chung cho hoạt động và ý tưởng. Thêm một lần chọn trong trình sửa. Giữ nút lưu trong tầm tay và để các mục chi tiết cuộn. [Lịch đã lưu](priority/saved.png) hiển thị cờ cạnh tên, giữ lịch theo giờ. Không tự thay đổi đề xuất tuyến, giờ vé hay quyền của thành viên.
 - Chủ và biên tập được sửa lịch. Hai tài khoản còn lại đọc được cờ nhưng lệnh sửa trả 403. Phát lại biên nhận giữ nguyên lịch. Đổi giờ đã khóa trả 409. Khi [hai người sửa cùng lúc](priority/conflict.png), lần đầu bị từ chối, người dùng xem khác biệt, chọn bản mới làm mốc và lưu lại. Bỏ được dấu, vẫn giữ lời hẹn cổng B, giờ và khóa vé.
 - Dữ liệu thêm tùy chọn `priority` trên từng hoạt động. Bản cũ không gửi trường vẫn giữ lựa chọn, đặt false sẽ gỡ. Sao chép ngày và sao chép chuyến không mang dấu hay khóa giờ. Cờ API `TRIPMATE_STOP_PRIORITY=off` chặn thêm mới, giữ đọc, sửa trường khác và gỡ dấu. Không migration, không truy vấn phụ.
+
+## So video tải lần đầu và tải lại · 22/12/2026 · 18be12a5
+
+Edge 159, trang build, phiên đã đăng nhập. Dùng cùng API demo, cùng kịch bản seed và một Story Hội An. So frontend 4149b3fd với frontend f2b5f86f. Chạy `scripts/check-m1.ps1 -Case film`, thêm `-Baseline <thư mục src của M0>` để so. Mỗi [video điện thoại M0](film-m0/load-390.webm) và [bản mới](film/load-390.webm), [desktop M0](film-m0/load-1440.webm) và [bản mới](film/load-1440.webm) lần lượt mở Cộng đồng hai lần rồi Khám phá hai lần. Xem lại 24 khung phân bố đều trên mỗi video. Không quay bước đăng nhập.
+
+| Trang, viewport giả lập | M0 lạnh | M0 ấm | M1 lạnh | M1 ấm |
+|---|---:|---:|---:|---:|
+| Cộng đồng 390 × 844 | 0,0775 | 0,0777 | 0,0304 | 0,0304 |
+| Cộng đồng 1440 × 900 | 0,0304 | 0,0304 | 0,0322 | 0,0332 |
+| Khám phá 390 × 844 | 0,2396 | 0,2396 | 0 | 0 |
+| Khám phá 1440 × 900 | 0,2698 | 0,2698 | 0 | 0 |
+
+CLS lấy cửa sổ cao nhất, ngắt sau 1 giây yên hoặc 5 giây, loại sự kiện có tương tác gần. Xóa cache trình duyệt trước lượt lạnh của từng URL, giữ phiên. Lượt ấm mở lại URL, dùng 24–25 tài nguyên từ cache ở [M0](film-m0/result.json) và 26 ở [M1](film/result.json). Đã bỏ loạt chạy thử với Vite mặc định vì không có cache hit. Mô phỏng TTL bản build chỉ cho tệp tĩnh có hash, trễ 110 ms, tải xuống 1,2 MB/s, tải lên 0,5 MB/s. Một mẫu mỗi ô, máy tính giả lập kích thước, chưa đại diện phân vị thực tế trên điện thoại.
+
+[Khám phá trước](film-m0/explore-1440-cold.png) mở cả bản đồ, [sau](film/explore-1440-cold.png) giữ khung ảnh từ lúc chờ và cho người xem chủ động mở bản đồ thêm một chạm. [Cộng đồng điện thoại](film/community-390-warm.png) giữ dải Story cạnh nút tạo, đưa tác giả và ghim lên cao. Cộng đồng desktop tăng nhẹ, cả 8 lượt M1 vẫn dưới 0,1 và không tràn ngang. Xem thêm [Story về trễ](stories/result.json).
