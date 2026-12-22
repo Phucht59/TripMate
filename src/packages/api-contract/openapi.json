@@ -8474,6 +8474,12 @@
                                 true
                               ]
                             },
+                            "preparation": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
                             "groupRounds": {
                               "type": "boolean",
                               "enum": [
@@ -9242,6 +9248,12 @@
                           ]
                         },
                         "teamIdeas": {
+                          "type": "boolean",
+                          "enum": [
+                            true
+                          ]
+                        },
+                        "preparation": {
                           "type": "boolean",
                           "enum": [
                             true
@@ -15623,6 +15635,527 @@
         "responses": {
           "200": {
             "description": "Comment on or skip a shared idea",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/{tripId}/preparation": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "yes"
+              ]
+            },
+            "required": false,
+            "name": "details",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My checklist, optionally including my booking details",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "pack",
+                                  "task",
+                                  "booking"
+                                ]
+                              },
+                              "daysBefore": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 365
+                              },
+                              "cancellation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              },
+                              "zone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "code": {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              "contact": {
+                                "type": "string",
+                                "maxLength": 120
+                              },
+                              "note": {
+                                "type": "string",
+                                "maxLength": 500
+                              },
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "done": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "kind",
+                              "daysBefore",
+                              "cancellation",
+                              "zone",
+                              "code",
+                              "contact",
+                              "note",
+                              "id",
+                              "done"
+                            ],
+                            "additionalProperties": false
+                          },
+                          "maxItems": 80
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "items"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "title": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 120
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "pack",
+                                  "task",
+                                  "booking"
+                                ]
+                              },
+                              "daysBefore": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 365
+                              },
+                              "cancellation": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "format": "date"
+                              },
+                              "zone": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "done": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "kind",
+                              "daysBefore",
+                              "cancellation",
+                              "zone",
+                              "done"
+                            ]
+                          },
+                          "maxItems": 80
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "items"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "save"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "value": {
+                        "type": "object",
+                        "properties": {
+                          "title": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 120
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "pack",
+                              "task",
+                              "booking"
+                            ]
+                          },
+                          "daysBefore": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 365
+                          },
+                          "cancellation": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date"
+                          },
+                          "zone": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "code": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
+                          "contact": {
+                            "type": "string",
+                            "maxLength": 120
+                          },
+                          "note": {
+                            "type": "string",
+                            "maxLength": 500
+                          }
+                        },
+                        "required": [
+                          "title",
+                          "kind",
+                          "daysBefore",
+                          "cancellation",
+                          "zone",
+                          "code",
+                          "contact",
+                          "note"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "version",
+                      "baseRevision",
+                      "action",
+                      "value"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "pack"
+                        ]
+                      },
+                      "titles": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        },
+                        "minItems": 1,
+                        "maxItems": 20
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "version",
+                      "baseRevision",
+                      "action",
+                      "titles"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "check"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "done": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "version",
+                      "baseRevision",
+                      "action",
+                      "id",
+                      "done"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "remove"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "version",
+                      "baseRevision",
+                      "action",
+                      "id"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Update my private checklist",
             "content": {
               "application/json": {
                 "schema": {

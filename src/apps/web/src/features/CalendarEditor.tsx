@@ -1,3 +1,4 @@
+import {PreparationChanges} from './Preparation';
 import { TaskChanges } from './IdeaDiscussion';
 import { useState } from 'react';
 import { ClockNotice } from './SlotNotice';
@@ -67,9 +68,10 @@ export function CalendarEditor({data,write,close,error,pending,openReminders,pen
             <div>{range(trip.startDate,trip.endDate)} → {range(start,lastDay)}</div>}
           <p>{t('Quyền thành viên và phiếu ủng hộ giữ nguyên. Vé và đặt chỗ cần tự kiểm tra.')}</p>
           {data.role!=='VIEWER' && data.teamIdeas && !!moved.length && <TaskChanges tripId={trip.id} changes={moved}/>}
+          {data.role!=='VIEWER' && data.preparation && <PreparationChanges tripId={trip.id} start={trip.startDate} next={start}/>}
           {pendingLabel && <div>{pendingLabel}</div>}
           {openReminders !== undefined && openReminders>0 && <div>{t('Việc riêng bạn cần xem lại')} · {openReminders}</div>}
-          <small>{t('Lời nhắc riêng không tự đổi theo lịch.')}</small>
+          {openReminders !== undefined && openReminders>0 && <small>{t('Lời nhắc đã đặt giờ không tự đổi theo lịch.')}</small>}
         </section>}
         {draft.timezone && <p role="status">{trip.timezone} → {draft.timezone}. {t('Giữ nguyên giờ trên lịch. Hôm nay sẽ tính theo múi giờ mới.')}</p>}
         {clocks.map(({after,issue})=><div key={after.id}><strong>{after.title} · {label(after)}</strong>

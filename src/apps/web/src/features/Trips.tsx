@@ -1,3 +1,4 @@
+import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
 import { entityId, maxTripDays } from '@tripmate/api-contract';
@@ -1148,6 +1149,7 @@ export function TodayPage() {
           </section>
         </div>
         <aside className="tm-today-rail tm-stack">
+          {plan.preparation && <Preparation key={plan.trip.id} plan={plan} clock={clock}/>}
           {personal.data && <TripReminders key={plan.trip.id} plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">
             <Link to={`/trips/${plan.trip.id}/members`}><UserRoundPlus size={18}/>{t("Bạn đồng hành")}</Link>

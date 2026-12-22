@@ -353,3 +353,32 @@ export const taskInput=z.discriminatedUnion('action',[
 export const taskBoard=z.object({
   items:z.array(teamTask),nextCursor:entityId.nullable(),members:z.array(z.object({id:entityId,name:z.string()})),
 });
+
+// Private preparation is deliberately independent of trip summaries, guides
+// and member projections. Only explicit detail requests may return secrets.
+const prepFields=z.object({
+  title:z.string().trim().min(1).max(120),kind:z.enum(['pack','task','booking']),
+  daysBefore:z.number().int().min(0).max(365),
+  cancellation:z.iso.date().nullable(),zone:timezone.nullable(),
+  code:z.string().trim().max(100),contact:z.string().trim().max(120),note:z.string().trim().max(500),
+}).strict();
+const prepRow=prepFields.extend({id:entityId,done:z.boolean()});
+export const prepBook=z.object({version:entityId,items:z.array(prepRow).max(80)});
+export const prepPreview=z.object({
+  version:entityId,items:z.array(prepRow.pick({id:true,title:true,kind:true,daysBefore:true,cancellation:true,zone:true,done:true}).strip()).max(80),
+});
+export type PrepBook=z.infer<typeof prepBook>;
+export type PrepEntry=PrepBook['items'][number];
+const prepChange={operationId,version:entityId,baseRevision:revision};
+export const prepInput=z.discriminatedUnion('action',[
+  z.object({...prepChange,action:z.literal('save'),id:entityId.optional(),value:prepFields}).strict(),
+  z.object({...prepChange,action:z.literal('pack'),titles:z.array(prepFields.shape.title).min(1).max(20)}).strict(),
+  z.object({...prepChange,action:z.literal('check'),id:entityId,done:z.boolean()}).strict(),
+  z.object({...prepChange,action:z.literal('remove'),id:entityId}).strict(),
+]);
+export function prepDate(start:string|null,daysBefore:number){
+  if(!start)return null;
+  const day=new Date(start+'T00:00:00Z');
+  day.setUTCDate(day.getUTCDate()-daysBefore);
+  return day.toISOString().slice(0,10);
+}

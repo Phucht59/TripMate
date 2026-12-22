@@ -20,6 +20,7 @@ import {registerMedia} from './src/media.ts';
 import {receiptRef, registerTrips} from './src/trips.ts';
 import {resolveTripAccess} from './src/trip-access.ts';
 import {registerTasks} from './src/team-tasks.ts';
+import {registerPreparation} from './src/preparation.ts';
 import {registerDiscussion} from './src/idea-discussion.ts';
 import {registerRounds} from './src/rounds.ts';
 import {registerExpenses} from './src/expenses.ts';
@@ -308,6 +309,7 @@ export function createAuthority({
   registerExpenses(scope);
   registerRounds(scope);
   registerDiscussion(scope);
+  registerPreparation(scope);
   registerTasks(scope);
   registerTripSharing(scope);
   registerInvites(scope);

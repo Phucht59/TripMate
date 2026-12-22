@@ -1,3 +1,4 @@
+import {Preparation} from './Preparation';
 import { TeamIdeas } from './IdeaDiscussion';
 import { TripRounds } from './TripRounds';
 import { LeaveTrip } from './LeaveTrip';
@@ -882,6 +883,7 @@ export function PlannerPage() {
     <div className="tm-actions tm-plan-toolbar">
       {data.groupRounds && <TripRounds/>}
       {data.teamIdeas && <TeamIdeas/>}
+      {data.preparation && <Preparation key={trip.id} plan={data}/>}
       {!trip.startDate && canEdit && <button type="button" className="tm-text-button" onClick={() => setShowDates(true)}><CalendarDays size={17}/> {t("Chọn ngày đi")}</button>}
       {days.length>1 && <strong className="tm-day-city">{cities.length && cities.length<=2 ? cities.join(' → ') : dayLabel(focused)}</strong>}
       {trip.startDate && days.length<2 && <span className="tm-inline-meta"><CalendarDays size={17} />{dayLabel(trip.startDate).split(', ').pop()}
