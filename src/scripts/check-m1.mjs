@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const hideCase=process.argv.includes('--hide');
 const arrangeCase=process.argv.includes('--arrange');
 const calendarCase=process.argv.includes('--calendar');
 const lockCase=process.argv.includes('--locks');
@@ -31,7 +32,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -89,7 +90,74 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(arrangeCase){
+ if(hideCase){
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await go('/trips/'+f.tripId+'/planner');
+  const self={authorization:(await watch).headers().authorization};
+  const {tab,headers}=await login(1);
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(as,url,expected=200,body,method=body?'POST':'GET')=>{
+    const resp=await p.request.fetch(url,{headers:as,method,data:body});
+    assert.equal(resp.status(),expected,method+' '+url+' '+resp.status());
+    return resp.json();
+  };
+  const {id}=await call(headers,'/v1/community',200,{operationId:key(),body:'Đi bộ quanh hồ trước khi ăn sáng.',kind:'status',visibility:'public',mediaIds:[],placeIds:['da-lat'],guideId:null});
+  const url='/v1/posts/'+id,hidden='/v1/account/hidden-posts';
+  const sel='.tm-post[data-feed-id="'+id+'"]',card=l(sel),menu=()=>card.getByLabel('Tùy chọn bài viết',{exact:true}).click();
+  const sibling=await context.newPage();sibling.setDefaultTimeout(12000);
+  await p.setViewportSize({width:1440,height:900});
+  await go('/community');await sibling.goto('/community');await sibling.locator(sel).waitFor();
+  await menu();await card.getByText('Báo cáo bài viết').click();
+  const dialog=p.getByRole('dialog'),send=btn('Gửi báo cáo'),reason='Kiểm thử nội dung trên dữ liệu giả lập.';
+  await dialog.locator('textarea').fill('Ngắn');assert(await send.isDisabled());
+  await dialog.locator('textarea').fill(reason);
+  for(const width of [1440,1280,768,390,350]){
+    await p.setViewportSize({width,height:width===350?680:844});
+    await p.emulateMedia({colorScheme:width===390?'dark':'light'});await shot('report-'+width);
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }
+  const attempts=[];
+  await p.route('**/v1/account/reports',async r=>{
+    attempts.push(r.request().postDataJSON());
+    const response=await r.fetch();assert.equal(response.status(),200);
+    if(attempts.length===1)await r.abort();else await r.fulfill({response});
+  });
+  await send.click();await dialog.getByRole('alert').first().waitFor();
+  assert.equal(await dialog.locator('textarea').inputValue(),reason);
+  await send.click();await dialog.getByText('Đã gửi báo cáo.').waitFor();
+  assert.equal(attempts.length,2);assert.deepEqual(attempts[0],attempts[1]);
+  assert.deepEqual(attempts[0],{reason,operationId:attempts[0].operationId,type:'post',targetId:id});
+  await dialog.getByText('Đóng',{exact:true}).last().click();
+  const hide=async()=>{await menu();await card.getByText('Ẩn khỏi bảng tin của tôi').click();await l('.tm-hidden-feed').waitFor();await sibling.locator(sel).waitFor({state:'detached'})};
+  await hide();await shot('undo');await l('.tm-hidden-feed button').click();
+  await sibling.locator(sel).waitFor();await card.waitFor();
+  assert.equal((await call(self,hidden)).items.length,0);
+  const bookmark='/v1/saved/post/'+id;
+  await call(self,bookmark,200,{enabled:true},'PUT');
+  await hide();const first=(await call(self,hidden)).items[0];assert.equal(first.id,id);
+  await go('/community');await l('.tm-post').first().waitFor();assert.equal(await card.count(),0);
+  assert.equal((await call(self,bookmark)).available,true);
+  assert((await call(self,'/v1/community?handle=demo-companion')).items.some(post=>post.id===id));
+  assert((await call(self,'/v1/community?placeId=da-lat')).items.some(post=>post.id===id));
+  await call(self,url);await call(headers,url+'/hidden',403,{operationId:key(),hidden:true},'PUT');
+  await call(self,url,404,undefined,'DELETE');
+  await go('/settings/privacy#hidden-posts');const list=l('#hidden-posts');
+  await list.locator('a').waitFor();assert.equal(await list.locator('a').getAttribute('href'),'/posts/'+id);
+  await shot('settings');await list.getByText('Hiện lại').click();await sibling.locator(sel).waitFor();
+  await call(self,url+'/hidden',200,{operationId:key(),hidden:true},'PUT');
+  await call(self,url+'/hidden',409,{operationId:key(),hidden:false,previous:first.version},'PUT');
+  await call(headers,url,200,undefined,'DELETE');await p.reload();
+  await list.getByText('Bỏ khỏi danh sách').waitFor();assert.equal(await list.locator('a').count(),0);
+  assert.equal((await call(self,hidden)).items[0].handle,undefined);
+  assert.equal((await call(self,bookmark)).available,false);
+  await shot('removed');await list.getByText('Bỏ khỏi danh sách').click();
+  await list.getByText('Chưa ẩn bài nào.').waitFor();assert.equal((await call(self,hidden)).items.length,0);
+  const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
+  const reports=await db.collection('beta2Reports').where('targetId','==',id).get();
+  assert.equal(reports.size,1);assert.equal(reports.docs[0].get('status'),'requested');
+  c.hidden={reportRequests:attempts.length,reportRecords:reports.size,sameReceipt:true,widths:[1440,1280,768,390,350],twoTabs:true,undo:true,reload:true,permalink:200,placeAndProfile:true,bookmarkAvailable:[true,false],hideOwn:403,deleteOther:404,staleUndo:409,authorRemoved:true,removedLink:false,removedHandle:false,remaining:0};
+  await tab.context().close();await sibling.close();
+ }else if(arrangeCase){
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await go('/trips/'+f.tripId+'/planner');
   const self={authorization:(await watch).headers().authorization};
@@ -1851,7 +1919,7 @@ try{
    }
   }
  }
- if(!arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

@@ -1,3 +1,5 @@
+import { ReportPost } from './FeedSafety';
+import { setFeedVisibility } from '@/lib/feedVisibility';
 import { useFollow } from './useFollow';
 import { placeLabel } from '@/lib/placeLabels';
 import { observeApproach, useNearTile } from '@/lib/useNearTile';
@@ -18,7 +20,7 @@ import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { ConfirmRemoval, Empty, Message } from '@/components/tripmate/Controls';
 import { PrivatePhoto, returningPhotoSize } from '@/components/tripmate/PrivatePhoto';
 import { SaveButton } from '@/components/tripmate/SaveButton';
-import { api, useMutation, useResource } from '@/lib/api';
+import { api, operationKey, useMutation, useResource } from '@/lib/api';
 import { retryPhoto } from '@/lib/postReading';
 import { postLink } from '@/lib/postOpen';
 import { useSession } from '@/lib/session';
@@ -192,11 +194,37 @@ export function ReopenPost({ id, className, missing }: { id: string; className: 
   </Link>;
 }
 
-type CardProps = { leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
+type CardProps = { feedRefresh?:()=>void; leadAlbum?: boolean; viewingPhoto?: boolean; item: Post; places: CatalogPlace[]; detail?: boolean; hideMedia?: boolean };
 
 export function PostCard(props: CardProps) {
   const generation = useSession(state => state.generation);
-  return <SessionCard key={generation + ':' + props.item.id} {...props} />;
+  const signedIn=useSession(state=>state.verified && !!state.user);
+  const key=generation+':'+props.item.id;
+  return props.feedRefresh && signedIn && !props.item.canDelete?
+    <FeedCard key={key} {...props} refresh={props.feedRefresh}/>:<SessionCard key={key} {...props} />;
+}
+
+function FeedCard({refresh,...props}:CardProps & {refresh:()=>void}){
+  const t=useTranslate();
+  const [previous,hide]=useState<string>();
+  const [operationId,renew]=useState(operationKey);
+  const change=useMutation(setFeedVisibility);
+  const toggle=async()=>{
+    const version=await change.run({id:props.item.id,operationId,previous});
+    if(!version)return;
+    if(previous || version==='refresh')refresh();
+    else{hide(version);renew(operationKey());}
+  };
+  return <>
+    {previous?<div className="tm-hidden-feed tm-stack" data-feed-id={props.item.id}>
+      <strong role="status">{t('Đã ẩn khỏi bảng tin của bạn.')}</strong>
+      <div className="tm-actions">
+        <button type="button" disabled={change.pending} className="tm-inline-action" onClick={toggle}>{t('Hoàn tác')}</button>
+        <Link to="/settings/privacy#hidden-posts">{t('Bài đã ẩn khỏi bảng tin')}</Link>
+      </div>
+    </div>:<SessionCard {...props} hideFromFeed={toggle} hiding={change.pending}/>}
+    <Message error={change.error} retry={refresh}/>
+  </>;
 }
 
 // Wrapping depends on glyphs, line breaks and text zoom, not character count.
@@ -221,7 +249,8 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
   </>;
 }
 
-function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false }: CardProps) {
+function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
+  const [report,setReport]=useState(false);
   // A denied file can also mean the reader lost access to the entire post.
   // Unmount all siblings during revalidation, then retry missing files only on request.
   const [check, setCheck] = useState({ revision: 0, missing: [] as string[] });
@@ -398,11 +427,14 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       <ActionMenu className="tm-post-menu" label={t("Tùy chọn bài viết")} trigger={<Ellipsis size={19} />}>
         {!detail && <Link {...postLink(navigate, location, item.id)}>{t("Mở bài viết")}</Link>}
         <Link to={`/u/${item.author.handle}`}>{t("Xem hồ sơ")}</Link>
-        <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>
+        {hideFromFeed && <button type="button" disabled={hiding} onClick={hideFromFeed}>{t('Ẩn khỏi bảng tin của tôi')}</button>}
+        {user && !item.canDelete?<button type="button" onClick={()=>setReport(true)}>{t('Báo cáo bài viết')}</button>:
+          !user && <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>}
         {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
           <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
         </button>}
       </ActionMenu>
+      {report && user && !item.canDelete && <ReportPost id={item.id} handle={item.author.handle} close={()=>setReport(false)}/>}
       {confirmDelete && item.canDelete && user && <ConfirmRemoval title={t("Xóa bài viết?")} keep={t("Hủy")} label={t("Xóa bài viết")}
         pending={deletion.pending} error={deletion.error} cancel={() => setConfirmDelete(false)} confirm={remove}>
         {t("Mọi người sẽ không còn thấy bài viết, ảnh và bình luận. Không thể hoàn tác.")}

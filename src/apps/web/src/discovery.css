@@ -384,3 +384,10 @@
 .tm-day-order .tm-grip:active {cursor:grabbing}
 .tm-day-order [role=status]:empty {display:none}
 @media(max-width:440px){.tm-day-arrows{flex-direction:column}}
+
+.tm-hidden-feed {padding:1rem .75rem;border-block:1px solid var(--tm-hairline);font-size:.94rem}
+.tm-hidden-feed :is(a,button),#hidden-posts .tm-inline-action {min-height:44px;display:inline-flex;align-items:center}
+.tm-hidden-feed a {color:var(--tm-ink-secondary);text-decoration:underline}
+.tm-hidden-feed .tm-actions {justify-content:space-between;flex-wrap:wrap}
+#hidden-posts .tm-block-entry {overflow-wrap:anywhere}
+.tm-hidden-feed .tm-inline-action {color:var(--tm-accent-ink);font-weight:600;min-width:60px}

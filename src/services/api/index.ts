@@ -57,13 +57,15 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' |
     const started = performance.now();
     const postId = access === 'postReader' && c.req.method === 'GET'
       ? entityId.safeParse(c.req.param('postId')).data : undefined;
+    const boardId = access === 'member' && c.req.method === 'GET' && c.req.path === '/v1/community'
+      ? entityId.safeParse(c.req.query('groupId')).data : undefined;
     let claims: DecodedIdToken;
     let docsMs = 0;
     let signedMs = 0;
     let pending: ReturnType<typeof postBatch> | undefined;
     let membershipRead: Promise<FirebaseFirestore.DocumentSnapshot> | undefined;
     try {
-      if (postId || (access === 'member' && c.req.method === 'GET')) {
+      if (postId || (!boardId && access === 'member' && c.req.method === 'GET')) {
         // Verify the signed Firebase identity before issuing any database read.
         // Overlap only request-local metadata, never storage, handlers or writes.
         const identity = await auth.verifyIdToken(bearer[1], false);
@@ -108,10 +110,14 @@ export function verifyIdToken(admin: typeof getFirebaseAdmin, access: 'member' |
       // revocation, and expose the profile only after membership checks.
       const account = access === 'enroll' && c.req.method === 'GET' && c.req.path === '/v1/account'
         ? await db.getAll(ref, db.doc('beta2Accounts/' + claims.uid)) : undefined;
-      const membership = batch?.membership ?? account?.[0] ?? await (membershipRead ?? ref.get());
+      // After revocation, batch both gates for exactly this discussion.
+      // No post query runs until the two membership checks have passed.
+      const board = boardId ? await db.getAll(ref,db.doc('beta2Threads/'+boardId)) : undefined;
+      const membership = batch?.membership ?? account?.[0] ?? board?.[0] ?? await (membershipRead ?? ref.get());
       const member = membership.data();
       const allowed = member?.enabled === true && member.status !== 'disabling' && member.sandboxSynthetic !== true;
       if (!allowed && (access !== 'enroll' || member !== undefined)) return problem(c, 403, 'account-unavailable');
+      if (board) c.set('boardSnapshot',board[1]);
       if (account) {
         c.set('activeMember', allowed);
         c.set('accountSnapshot', account[1]);

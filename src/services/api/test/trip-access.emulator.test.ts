@@ -538,6 +538,39 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(reader, '/v1/trips', {...planFromPost, savedSchedule:[], savedPlaceIds:['hoi-an']})).status).toBe(422);
     expect((await call(reader, '/v1/trips', {...planFromPost, savedSchedule:undefined,
       postPlaces:{postId, placeIds:['son-tra']}})).status).toBe(404);
+    const hidePath='/v1/posts/'+postId+'/hidden';
+    const hidden=async(user:Client)=>(await (await call(user,'/v1/account/hidden-posts')).json()).items;
+    const following=async()=>(await (await call(reader,'/v1/community?mode=following')).json()).items
+      .some((item:{id:string})=>item.id===postId);
+    const dismiss={operationId:key(),hidden:true};
+    expect(await following()).toBe(true);
+    expect((await call(owner,hidePath,dismiss,'PUT')).status).toBe(403);
+    expect((await call(outsider,hidePath,dismiss,'PUT')).status).toBe(404);
+    vi.stubEnv('TRIPMATE_HIDE_POSTS','off');
+    try{expect((await call(reader,hidePath,dismiss,'PUT')).status).toBe(409);}finally{vi.unstubAllEnvs()}
+    for(let i=0;i<2;i++)expect((await call(reader,hidePath,dismiss,'PUT')).status).toBe(200);
+    expect(await following()).toBe(false);
+    expect(await hidden(reader)).toEqual([expect.objectContaining({version:dismiss.operationId,id:postId,handle})]);
+    expect(await hidden(owner)).toEqual([]);
+    const preferences='/v1/account/export?group=hiddenPosts';
+    expect((await (await call(reader,preferences)).json()).items).toEqual([{id:postId,since:expect.any(Number)}]);
+    expect((await (await call(owner,preferences)).json()).items).toEqual([]);
+    const undo={hidden:false,previous:dismiss.operationId,operationId:key()};
+    expect((await call(owner,hidePath,undo,'PUT')).status).toBe(409);
+    expect((await call(reader,hidePath,undo,'PUT')).status).toBe(200);
+    expect(await (await call(reader,hidePath,dismiss,'PUT')).json()).toEqual({ok:true,current:false});
+    expect(await following()).toBe(true);
+    const again={...dismiss,operationId:key()};
+    expect((await call(reader,hidePath,again,'PUT')).status).toBe(200);
+    expect((await call(reader,hidePath,{...undo,operationId:key()},'PUT')).status).toBe(409);
+    expect((await call(reader,hidePath,undo,'PUT')).status).toBe(200);
+    expect(await following()).toBe(false);
+    await hide.set({enabled:true});
+    try{
+      expect((await hidden(reader))[0]).not.toHaveProperty('handle');
+      expect((await call(reader,hidePath,{...undo,previous:again.operationId,operationId:key()},'PUT')).status).toBe(200);
+    }finally{await hide.delete()}
+    expect(await following()).toBe(true);
     const createdFromPost = await call(reader, '/v1/trips', planFromPost);
     expect(createdFromPost.status).toBe(200);
     const {id: itineraryId, initial: initialPlan} = await createdFromPost.json();

@@ -1,3 +1,4 @@
+import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { announceGuideWithdrawal, useGuideRecheck } from '@/lib/guideAccess';
 import { TravelMap, useSideMap } from './TravelMap';
 import type { ReviewDraft } from '@/state/reviewRecovery';
@@ -183,6 +184,7 @@ export function ExplorePage() {
   const result = usePaged<CatalogPlace>(filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', criteria), false, depth?.places);
   const guides = usePaged<Guide>(hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', criteria), false, depth?.guides);
   const posts = usePaged<Post>(!hidden && showPosts ? '/v1/community?mode=for-you' : null, false, depth?.posts, readFeedPage<Post>);
+  useFeedVisibilitySignal(!hidden && showPosts,()=>{posts.discard();posts.refresh();});
   usePageVisibility(background => {
     setHidden(background);
     if (!background) return;

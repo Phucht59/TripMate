@@ -20,9 +20,10 @@ export const tripPermissions = {
 
 // Closed discussions are scoped to live group membership, independently of trip grants.
 export async function inDiscussion(db: Firestore, reader: BatchReader,
-  groupId: string, uid?: string) {
+  groupId: string, uid?: string, board?: FirebaseFirestore.DocumentSnapshot) {
   if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(groupId)) return false;
-  const [snapshot] = await reader.getAll(db.doc(`beta2Threads/${groupId}`));
+  const ref=db.doc('beta2Threads/'+groupId);
+  const snapshot=board?.ref.path===ref.path ? board : (await reader.getAll(ref))[0];
   const thread = snapshot.data();
   return Boolean(thread?.tripId && Array.isArray(thread.people) && thread.people.includes(uid));
 }

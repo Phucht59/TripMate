@@ -7,6 +7,7 @@ import { signalKey } from '@/lib/signalKey';
 import { needsDestination, placeKey, placeLabel } from '@/lib/placeLabels';
 import { MeetingSearchField } from './MeetingSearchField';
 import { useHeldDirectory, useHeldPinLabels, useMeetingSearch } from './useMeetingSearch';
+import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { useCommunityFeed } from './CommunityRoute';
 import { AreaMatches } from '@/components/tripmate/DestinationMatches';
 import { createPortal } from 'react-dom';
@@ -697,6 +698,8 @@ export function CommunityPage() {
   const [params, setParams] = useSearchParams();
   const { groupId, groups, mode, feedKey, feed, photoPost, hidden } = useCommunityFeed();
   const user = useSession(state => state.verified ? state.user : null);
+  const refreshFeed=()=>{feed.discard();feed.refresh();};
+  useFeedVisibilitySignal(!!user && !hidden && !groups,refreshFeed);
   const wide = useCommunityRail();
   const rail = wide && !groups && !groupId;
   // The mobile feed needs the public directory only for tags
@@ -808,7 +811,7 @@ export function CommunityPage() {
       <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)} error={feed.error} retry={retryFeed} />
       {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty>{feed.cursor
         ? t("Chưa có bài phù hợp trên trang này.") : t("Nhóm chưa có bài viết.")}</Empty>}
-      {feed.items.map(item => <PostCard key={item.id} item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
+      {feed.items.map(item => <PostCard feedRefresh={refreshFeed} key={item.id} item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
       <Message error={feed.more.error} retry={pages.retry} />
       {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
@@ -862,7 +865,7 @@ export function CommunityPage() {
             </li>)}</ol>
           </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <PostCard item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          <PostCard feedRefresh={refreshFeed} item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
           {index === 0 && user && !hasDraft && !restoring && !composer.groupId &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>

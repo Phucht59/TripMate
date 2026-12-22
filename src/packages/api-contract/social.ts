@@ -26,6 +26,13 @@ export const visitLengths = ['under30m', '30mTo1h', '1to2h', '2to4h', 'over4h'] 
 export const placeReviewInput = z.object({
   visitLength: z.enum(visitLengths).nullable().optional(),
   stars: z.number().int().min(1).max(5), text: z.string().trim().min(1).max(1500) }).strict();
+export const feedDismissal = z.discriminatedUnion('hidden',[
+  z.object({hidden:z.literal(true),operationId}).strict(),
+  z.object({hidden:z.literal(false),operationId,previous:operationId}).strict(),
+]);
+export const hiddenPost = z.object({
+  id:entityId,version:operationId,since:z.number().int().positive(),handle:handle.optional(),
+});
 export const reportInput = z.object({
   operationId, type: z.enum(['post', 'profile', 'guide']), targetId: entityId,
   reason: z.string().trim().min(10).max(1000),
@@ -33,7 +40,7 @@ export const reportInput = z.object({
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'collections', 'guides', 'trips', 'privateTrips',
-  'expenses', 'memories', 'following', 'blocks', 'messages',
+  'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });

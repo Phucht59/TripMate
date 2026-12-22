@@ -247,6 +247,10 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       });
       return c.json({ items, nextCursor: page.nextCursor }, 200);
     }
+    if(group==='hiddenPosts'){
+      const page=await readPage(account.collection(group),cursor);
+      return c.json({items:page.rows.map(row=>({id:row.id,since:row.get('since')})),nextCursor:page.nextCursor},200);
+    }
     const query = group === 'posts' ? store.collection('beta2Posts').where('uid', '==', uid)
       : group === 'guides' ? store.collection('beta2Guides').where('ownerUid', '==', uid) : account.collection(group);
     const page = await readPage(query, cursor);

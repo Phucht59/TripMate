@@ -145,3 +145,34 @@ it('reads the signed-in profile with membership only after revocation and never 
     }
   }
 });
+
+it('batches the requested board with membership only after checking revocation', async () => {
+  for(const mode of ['active','revoked','disabled','offline']){
+    const app=new Hono<ApiEnv>();
+    const board={ref:{path:'beta2Threads/board'}};
+    let verified=false;
+    const getAll=vi.fn(async()=>{
+      expect(verified).toBe(true);
+      if(mode==='offline')throw new Error('offline');
+      return [{data:()=>({enabled:mode!=='disabled'})},board];
+    });
+    const verifyIdTokenMock=vi.fn(async(_token:string,check:boolean)=>{
+      if(mode==='revoked' && check)throw {code:'auth/id-token-revoked'};
+      verified=check;
+      return {uid:'reader',email_verified:true,firebase:{sign_in_provider:'password'}};
+    });
+    const admin=()=>({auth:{verifyIdToken:verifyIdTokenMock},db:{doc:(path:string)=>path,getAll}});
+    app.onError((_,c)=>c.text('offline',503));
+    const handler=vi.fn();
+    app.get('/v1/community',verifyIdToken(admin as unknown as Parameters<typeof verifyIdToken>[0]),c=>{
+      handler(c.get('boardSnapshot'));
+      return c.text('ok');
+    });
+    const response=await app.request('/v1/community?groupId=board',{headers:{authorization:'Bearer '+'a'.repeat(100)}});
+    expect(response.status).toBe(mode==='active'?200:mode==='revoked'?401:mode==='offline'?503:403);
+    if(mode==='revoked')expect(getAll).not.toHaveBeenCalled();
+    else expect(getAll).toHaveBeenCalledExactlyOnceWith('members/reader',board.ref.path);
+    if(mode==='active')expect(handler).toHaveBeenCalledExactlyOnceWith(board);
+    else expect(handler).not.toHaveBeenCalled();
+  }
+});

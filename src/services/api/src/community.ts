@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { matchesSearch } from '@tripmate/api-contract/search';
-import { placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { detailSchema, placeDetail } from './place-detail.ts';
@@ -338,7 +338,7 @@ async function requestedPost(store: Firestore, id: string, reader: PageReader, s
 
 const communityQuery = resumeQuery.extend({ mode: z.enum(['for-you', 'following', 'private']).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional(), albumTripId: entityId.optional() });
 
-export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal) {
+export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot) {
   const { mode, placeId, handle: profileHandle, cursor, groupId, albumTripId } = options;
   if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
   let query: Query = store.collection('beta2Posts');
@@ -354,7 +354,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     query = query.where('albumKey','==',writeKey(uid,'album:'+albumTripId));
   }
   if (groupId) {
-    if (placeId || profileHandle || mode || !await inDiscussion(store, store, groupId, uid)) throw new ApiError(404, 'unavailable');
+    if (placeId || profileHandle || mode || !await inDiscussion(store, store, groupId, uid, board)) throw new ApiError(404, 'unavailable');
     query = query.where('groupId', '==', groupId);
   }
   if (!uid) query = query.where('visibility', '==', 'public');
@@ -386,7 +386,20 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const rows = sorted.slice(0, limit);
   const page = { rows, nextCursor: rows.length === limit ? rows[rows.length-1].id : null };
   const relationships = pageReader(store);
+  // Hide only on personal timelines. A bookmark, direct link or profile
+  // still checks its own visibility rules. Query just this page's IDs.
+  const dismissed=new Set<string>();
+  if(uid && !albumTripId && !profileHandle && !placeId && mode!=='private'){
+    const hidden=store.collection('beta2Accounts/'+uid+'/hiddenPosts');
+    const ids=page.rows.map(doc=>doc.id);
+    await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async (_,i)=>{
+      const found=await hidden.where(FieldPath.documentId(),'in',ids.slice(i*30,i*30+30)).select().get();
+      found.docs.forEach(doc=>dismissed.add(doc.id));
+    }));
+    signal?.throwIfAborted();
+  }
   const candidates = await Promise.all(page.rows.map(async doc => {
+    if(dismissed.has(doc.id))return null;
     const row = doc.data();
     if (albumTripId && row.uid!==uid) return null;
     if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return null;
@@ -518,7 +531,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     request: { query: communityQuery },
     responses: responses(restorablePageOf(post), 'Visible community posts'),
   }), async c => {
-    return c.json(await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query')), 200);
+    return c.json(await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query'), undefined, c.get('boardSnapshot')), 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/community', middleware: [member] as const, security: bearer,
@@ -595,6 +608,56 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     });
     if (publicAlbum && result === id) rememberPublishedAlbum(store, id, assets);
     return c.json({ id: result }, 200);
+  });
+  app.openapi(createRoute({
+    method:'get',path:'/v1/account/hidden-posts',middleware:[member] as const,security:bearer,
+    request:{query:pageQuery},responses:responses(pageOf(hiddenPost),'Current actor’s hidden feed entries with authorized bylines'),
+  }),async c=>{
+    const store=db(),uid=c.get('actor').uid;
+    const base=store.collection('beta2Accounts/'+uid+'/hiddenPosts');
+    const result=await store.runTransaction(async transaction=>{
+      const page=await readPage(base,c.req.valid('query').cursor,pageSize,transaction);
+      const reader=pageReader(transaction);
+      const items=await Promise.all(page.rows.map(async doc=>{
+        const post=await readAttachedPost(store,doc.id,uid,reader,'reference');
+        const {version,since}=doc.data();
+        return hiddenPost.parse({id:doc.id,version,since,handle:post?.author.handle});
+      }));
+      return {items,nextCursor:page.nextCursor};
+    },{readOnly:true});
+    return c.json(result,200);
+  });
+  app.openapi(createRoute({
+    method:'put',path:'/v1/posts/{postId}/hidden',middleware:[member] as const,security:bearer,
+    request:{params:postParams,body:jsonBody(feedDismissal)},responses:responses(acknowledgement.extend({current:z.boolean()}),'Change only this actor’s feed preference'),
+  }),async c=>{
+    const store=db(),uid=c.get('actor').uid;
+    const {postId}=c.req.valid('param'),input=c.req.valid('json');
+    const account=store.doc('beta2Accounts/'+uid);
+    const entry=account.collection('hiddenPosts').doc(postId);
+    const receipt=account.collection('receipts').doc('feed-'+input.operationId);
+    const fingerprint=digest({postId,...input});
+    const currentIntent=await store.runTransaction(async tx=>{
+      const [prior,current]=await tx.getAll(receipt,entry);
+      if(prior.exists){
+        if(prior.get('digest')!==fingerprint)throw new ApiError(409,'changed-intent');
+        return input.hidden?current.get('version')===input.operationId:!current.exists;
+      }
+      if(input.hidden){
+        if(process.env.TRIPMATE_HIDE_POSTS==='off')throw new ApiError(409,'hide-disabled');
+        const post=await readAttachedPost(store,postId,uid,pageReader(tx),'reference');
+        if(!post)throw new ApiError(404,'unavailable');
+        if(post.canDelete)throw new ApiError(403,'role-denied');
+        if(current.exists)throw new ApiError(409,'hidden-changed');
+        tx.create(entry,{version:input.operationId,since:Date.now()});
+      }else{
+        if(!current.exists || current.get('version')!==input.previous)throw new ApiError(409,'hidden-changed');
+        tx.delete(entry);
+      }
+      tx.create(receipt,{digest:fingerprint,createdAt:Date.now()});
+      return true;
+    });
+    return c.json({ok:true as const,current:currentIntent},200);
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/posts/{postId}/heart', middleware: [member] as const, security: bearer,

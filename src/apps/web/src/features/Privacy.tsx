@@ -1,3 +1,4 @@
+import { HiddenPosts } from './FeedSafety';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useMemo, useState } from 'react';
@@ -63,7 +64,7 @@ export function PrivacyPage() {
   const { hash, key, search } = useLocation();
   const post = new URLSearchParams(search).get('post') ?? '';
   useEffect(() => {
-    if (hash === '#reports' || hash === '#blocks') document.getElementById(hash.slice(1))?.scrollIntoView();
+    if (hash === '#reports' || hash === '#blocks' || hash==='#hidden-posts') document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [ready, hash, key]);
   const state = useResource<{ status: DeletionState }>(ready ? '/v1/account/deletion' : null);
   const [reported, setReported] = useState(false);
@@ -116,6 +117,7 @@ export function PrivacyPage() {
           <div><Globe2 size={19} /><p><strong>{t("Hiển thị gu du lịch trên hồ sơ")}</strong><small>{t("Các sở thích bạn chọn xuất hiện trên hồ sơ du lịch.")}</small></p></div>
         </div>
       </section>
+      {user && <HiddenPosts key={'hidden:'+user.uid+hash} expanded={hash==='#hidden-posts'}/>}
       {user && <BlockList key={user.uid+hash} expanded={hash === '#blocks'}/>}
       <section className="tm-stack">
         <h2>{t("Giao diện nhanh")}</h2><ThemePicker />
