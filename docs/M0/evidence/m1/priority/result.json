@@ -1,0 +1,47 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 1280,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 768,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 390,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 350,
+      "page": 0,
+      "form": 0
+    }
+  ],
+  "checks": {
+    "priority": {
+      "accepted": true,
+      "receiptReplay": true,
+      "legacyPreserved": true,
+      "stale": 409,
+      "latestNotePreserved": true,
+      "lockRemained": true,
+      "viewer": 403,
+      "companion": 403,
+      "changeLockedTime": 409,
+      "copy": false,
+      "removed": true,
+      "flagOff": 422
+    }
+  },
+  "errors": []
+}

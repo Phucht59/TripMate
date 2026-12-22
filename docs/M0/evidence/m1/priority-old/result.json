@@ -1,0 +1,32 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 1280,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 768,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 390,
+      "page": 0,
+      "form": 0
+    },
+    {
+      "width": 350,
+      "page": 0,
+      "form": 0
+    }
+  ],
+  "checks": {},
+  "errors": []
+}

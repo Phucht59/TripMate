@@ -381,3 +381,19 @@ Kiểm đúng từng mã chuyến và từng tổng. [Bạn đồng hành](total
 - [Lưới khi mở](pin/start-390.png) ở 1.317 px, chọn Chùa Thiên Mụ, mở cụm, thử trước và sau, lưu đúng loại địa điểm, vào chi tiết đổi lại dấu lưu. Back giữ [đúng ghim và độ phóng](pin/back-390.png) cả khi ô bản đồ ngoài không tải được. Đóng bản đồ trước đây [mất cả vị trí](pin-old/list-390.png). [Sau sửa](pin/list-390.png), nút ghim ở Y = 400 px như ban đầu. Độ lệch sau khi đo lại chiều cao thẻ là 0 px.
 - [Desktop](pin/atlas-1440.png) dùng chung bản đồ và danh sách. Lưới ngắn vừa màn hình ở lần đo này, nút ghim giữ Y = 835 px. Tìm “da lat”, vào hồ và Back giữ nguyên truy vấn, một nơi, ghim hồ trên cả hai cỡ. Kết hợp [chọn nhiều](saved/result.json) và [khôi phục nền bản đồ](faults/result.json).
 - Lưu riêng điểm cuộn trước khi mở bản đồ và mức phóng trong bộ nhớ theo lần mở Khám phá. Không lưu bản đồ, dữ liệu bài hoặc ảnh. Khi người dùng chạm hoặc cuộn, dừng căn lại. Đổi điều kiện lọc bắt đầu từ đầu danh sách.
+
+## Ưu tiên hiển thị cho cả nhóm · 22/12/2026 · f2b5f86f
+
+`./scripts/check-m1.ps1 -Case priority` trên Edge với 4 phiên đăng nhập, cùng vé vào vườn hoa, giờ cố định 08:00. [Bản trước 31a001cb](priority-old/result.json) và [sau](priority/result.json) dùng API mới. [Kiểm thử](priority/tests.txt) đạt 105 + 8 + 55 ca và token. Đã tạo lại OpenAPI, chạy typecheck, lint và build.
+
+| Trình chỉnh sửa | Trước | Sau |
+| --- | --- | --- |
+| 1440 px | [Vé](priority-old/editor-1440.png) | [Ưu tiên](priority/editor-1440.png) |
+| 1280 px | [Vé](priority-old/editor-1280.png) | [Ưu tiên](priority/editor-1280.png) |
+| 768 px | [Vé](priority-old/editor-768.png) | [Ưu tiên](priority/editor-768.png) |
+| 390 px tối | [Vé](priority-old/editor-390.png) | [Ưu tiên](priority/editor-390.png) |
+| 350 px | [Vé](priority-old/editor-350.png) | [Ưu tiên](priority/editor-350.png) |
+
+- Chọn một mức đánh dấu chung cho hoạt động và ý tưởng. Thêm một lần chọn trong trình sửa. Giữ nút lưu trong tầm tay và để các mục chi tiết cuộn. [Lịch đã lưu](priority/saved.png) hiển thị cờ cạnh tên, giữ lịch theo giờ. Không tự thay đổi đề xuất tuyến, giờ vé hay quyền của thành viên.
+- Chủ và biên tập được sửa lịch. Hai tài khoản còn lại đọc được cờ nhưng lệnh sửa trả 403. Phát lại biên nhận giữ nguyên lịch. Đổi giờ đã khóa trả 409. Khi [hai người sửa cùng lúc](priority/conflict.png), lần đầu bị từ chối, người dùng xem khác biệt, chọn bản mới làm mốc và lưu lại. Bỏ được dấu, vẫn giữ lời hẹn cổng B, giờ và khóa vé.
+- Dữ liệu thêm tùy chọn `priority` trên từng hoạt động. Bản cũ không gửi trường vẫn giữ lựa chọn, đặt false sẽ gỡ. Sao chép ngày và sao chép chuyến không mang dấu hay khóa giờ. Cờ API `TRIPMATE_STOP_PRIORITY=off` chặn thêm mới, giữ đọc, sửa trường khác và gỡ dấu. Không migration, không truy vấn phụ.
