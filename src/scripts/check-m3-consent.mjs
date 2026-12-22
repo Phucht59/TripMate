@@ -59,7 +59,8 @@ export async function verifyConsent({p,c,out,f,baseURL,login,wait,go,data}){
   const note='Hẹn quay lại hồ vào sáng sớm.';
   await tab.reload();await edit(tab);
   await tab.getByLabel('Ghi chú riêng').fill(note);
-  const testDuplicate=!process.argv.includes('--capture');
+  const recap=process.argv.includes('--recap');
+  const testDuplicate=!recap && !process.argv.includes('--capture');
   const files=['apps/web/public/assets/catalog/da-lat.webp','apps/web/public/assets/catalog/hoi-an-evening.webp'];
   await tab.locator('dialog[open] input[type=file]').setInputFiles(testDuplicate?[...files,files[0]]:files);
   await save(tab);
@@ -95,7 +96,7 @@ export async function verifyConsent({p,c,out,f,baseURL,login,wait,go,data}){
       data.metrics.push({width,overflow});assert(overflow<2);
     }
   };
-  if(capture){
+  if(capture && !recap){
     await snaps(tab,'first');
     const {writeFile}=await import('node:fs/promises');
     await writeFile(out+'before.json',JSON.stringify({controls:await button(tab,'Quyền chia sẻ ảnh').count(),...data},null,2));return;
@@ -118,6 +119,10 @@ export async function verifyConsent({p,c,out,f,baseURL,login,wait,go,data}){
   const initial=await permissions();
   assert.deepEqual(initial.items.map(i=>i.audience),['private','private']);
   await call(sharing,404,authorize(initial.items[0]),'PUT',owner);
+  if(recap){
+    const {verifyRecap}=await import('./check-m3-recap.mjs');
+    return verifyRecap({db,p,c,out,f,wait,go,login,capture,tab,owner,viewer,headers,trip,path,call,album,button,snaps,key,change,permissions,authorize,initial,gallery,first,second,stop,note});
+  }
   await snaps(tab,'after');
   await button(tab,'Quyền chia sẻ ảnh').click();
   const dialog=tab.locator('dialog[open]');

@@ -1,0 +1,250 @@
+import {useState,useRef,useEffect} from 'react';
+import {useNavigate} from 'react-router-dom';
+import {MapPin,Star} from 'lucide-react';
+import type {z} from 'zod';
+import type {recapAction,recapEdit,recapCard,recapRead,albumPhoto,guidePreview} from '@tripmate/api-contract/journey';
+import {useTranslate} from '@/lib/language';
+import {useWorkspace} from '@/state/workspace';
+import {api,useResource,usePaged,useMutation,operationKey,TripMateError} from '@/lib/api';
+import {useDisconnected,usePageVisibility} from '@/lib/pageVisibility';
+import {visitedDraft} from '@/lib/guideDraft';
+import {Message,More,Modal} from '@/components/tripmate/Controls';
+import {PrivatePhoto} from '@/components/tripmate/PrivatePhoto';
+import {TravelMap} from './TravelMap';
+
+type Info=z.infer<typeof recapRead>;
+type Card=z.infer<typeof recapCard>;
+type Edit=z.infer<typeof recapEdit>;
+type Action=z.infer<typeof recapAction>['action'];
+type Photo=z.infer<typeof albumPhoto>;
+const source=(base:string,row:Photo)=>base+'/album/'+row.id+'/'+row.version;
+const amount=(range:NonNullable<Card['costRange']>)=>range.min.toLocaleString('vi-VN')+' – '+range.max.toLocaleString('vi-VN')+' ₫';
+
+function Numbers({days,visits,meters}:{days:number|null;visits?:number;meters?:number|null}){
+  const t=useTranslate();
+  return <div className="tm-recap-numbers">
+    <span><b>{days??'—'}</b> {t('ngày trong chuyến')}</span>
+    {visits!==undefined && <span><b>{visits}</b> {t('lần ghé đã xác nhận')}</span>}
+    {meters!==undefined && <span><b>{meters===null?'—':meters<1000?meters+' m':(meters/1000).toLocaleString('vi-VN',{maximumFractionDigits:2})+' km'}</b> {t('đường thẳng ước tính')}</span>}
+  </div>;
+}
+
+function Poster({card,base,refresh}:{card:Card;base:string;refresh:()=>void}){
+  const t=useTranslate();
+  const [story,setStory]=useState(false);
+  const [page,turn]=useState(0);
+  const [map,toggle]=useState(false);
+  const [selected,select]=useState('');
+  const pins=card.places.filter(p=>p.coordinates);
+  const picture=card.photos[page]??card.photos[0];
+  const body=<>
+    <strong>{card.author}</strong>
+    <Numbers days={card.days} visits={card.visits} meters={card.meters}/>
+    {card.moment && <p dir="auto">{card.moment}</p>}
+    <div className="tm-recap-names">{card.places.map(p=><span key={p.id}>
+      {p.id===card.favorite?<Star size={16} fill="currentColor"/>:<MapPin size={16}/>}{p.name}
+    </span>)}</div>
+    {card.costRange && <p>{t('Chi chung ước theo khoảng')} · {amount(card.costRange)}</p>}
+  </>;
+  return <article className="tm-recap-poster">
+    {!!card.photos.length && <div className="tm-recap-roll">{card.photos.map(row=><figure key={row.version}>
+      <PrivatePhoto path={source(base,row)} alt={t('Ảnh của')+' '+row.author} onDenied={refresh}/>
+      <figcaption>{row.author}</figcaption>
+    </figure>)}</div>}
+    {card.removed && <small role="status">{t('Một số ảnh đã bị gỡ hoặc đổi quyền.')}</small>}
+    {body}
+    <div className="tm-actions">
+      <button type="button" className="tm-text-button" onClick={()=>{turn(0);setStory(true);}}>{t('Xem dạng Story')}</button>
+      {pins.length>0 && <button type="button" className="tm-text-button" aria-expanded={map} onClick={()=>toggle(!map)}>{t(map?'Ẩn bản đồ':'Xem bản đồ')}</button>}
+    </div>
+    {map && pins.length>0 && <TravelMap localOnly places={pins} selected={pins.find(p=>p.id===selected)?.id??pins[0].id} choose={select}/>}
+    {story && <Modal title={t('Xem dạng Story')} close={()=>setStory(false)}>
+      <div className="tm-recap-story">
+        {picture && <figure>
+          <PrivatePhoto path={source(base,picture)+'?view=story'} alt={t('Ảnh của')+' '+picture.author} onDenied={refresh}/>
+          <figcaption>{picture.author}</figcaption>
+        </figure>}
+        {body}
+        {card.photos.length>1 && <div className="tm-actions">
+          <button type="button" className="tm-text-button" disabled={!page} onClick={()=>turn(page-1)}>{t('Trước')}</button>
+          <span>{page+1} / {card.photos.length}</span>
+          <button type="button" className="tm-text-button" disabled={page>=card.photos.length-1} onClick={()=>turn(page+1)}>{t('Tiếp')}</button>
+        </div>}
+      </div>
+    </Modal>}
+  </article>;
+}
+
+function Composer({info,base,owner,busy,save}:{info:Info;base:string;owner:boolean;busy:boolean;save:(edit:Edit)=>void}){
+  const t=useTranslate();
+  const draft=info.draft;
+  const notes=useWorkspace(state=>state.recapNotes);
+  const [moment,write]=useState(()=>{
+    const pending=notes.get(base);
+    return pending?.version===info.version?pending.moment:draft?.moment??'';
+  });
+  const [places,pick]=useState(()=>info.places.filter(p=>draft?.places.some(old=>old.id===p.id)).map(p=>p.id));
+  const [favorite,star]=useState(draft?.favorite??'');
+  const [photos,choose]=useState<Photo[]>(draft?.photos??[]);
+  const [showVisits,count]=useState(draft?draft.visits!==undefined:!info.partial);
+  const [showDistance,measure]=useState(draft?.meters!==undefined && info.meters!==null);
+  const [includeCost,include]=useState(!!draft?.costRange && owner);
+  const cost=useResource<z.infer<typeof guidePreview>>(includeCost?base+'/share/preview?cost=1':null);
+  const album=usePaged<Photo>(base+'/album');
+  const available=album.items.filter(row=>row.canRecap);
+  const choices=[...available,...photos.filter(row=>!available.some(v=>v.version===row.version))];
+  const selected=places.includes(favorite)?favorite:'';
+  return <form className="tm-form tm-recap-compose" onSubmit={event=>{
+    event.preventDefault();
+    if(busy || (includeCost && !cost.data?.costRange))return;
+    save({moment,places,photos:photos.map(({id,version})=>({id,version})),favorite:selected||null,
+      showVisits,showDistance,...(includeCost && {confirmCost:cost.data?.costRange})});
+  }}>
+    <Numbers days={info.days} visits={info.partial?undefined:info.visits} meters={info.meters}/>
+    {info.partial && <small>{t('Đang xem 250 lần ghé. Chưa đủ dữ liệu để tổng hợp cả chuyến.')}</small>}
+    {!info.visits && <small>{t('Bạn chưa xác nhận lần ghé nào. Lịch dự kiến không được tính.')}</small>}
+    {info.meters===null && <small>{t('Chưa đủ tọa độ cho các chặng giữa những lần ghé.')}</small>}
+    <label>{t('Khoảnh khắc muốn kể')}<textarea name="moment" value={moment} maxLength={240} rows={2} onChange={e=>{
+      notes.set(base,{version:info.version,moment:e.target.value});
+      write(e.target.value);
+    }} disabled={busy}/></label>
+    <small>{t('Không nhập mã đặt chỗ, địa chỉ riêng, tên người khác hoặc số tiền nhạy cảm.')}</small>
+    <fieldset disabled={busy}>
+      <legend>{t('Thông tin đưa vào bản nháp')}</legend>
+      {!info.partial && <label className="tm-check-row"><input type="checkbox" checked={showVisits} onChange={e=>count(e.target.checked)}/>{t('Số lần ghé')}</label>}
+      {info.meters!==null && <label className="tm-check-row"><input type="checkbox" checked={showDistance} onChange={e=>measure(e.target.checked)}/>{t('Khoảng cách ước tính giữa các lần ghé')}</label>}
+      {owner && <label className="tm-check-row"><input name="cost" type="checkbox" checked={includeCost} onChange={e=>include(e.target.checked)}/>{t('Khoảng chi chung bằng đồng Việt Nam')}</label>}
+      {includeCost && <>
+        <Message loading={cost.loading} error={cost.error} retry={cost.refresh}/>
+        {cost.data && <small>{cost.data.costRange ? amount(cost.data.costRange):t('Chưa có khoảng chi phù hợp. Bỏ chọn để tiếp tục.')}</small>}
+      </>}
+    </fieldset>
+    {!!info.places.length && <fieldset disabled={busy}>
+      <legend>{t('Hiện tên và ghim đã ghé')}</legend>
+      {info.places.map(p=><label key={p.id} className="tm-check-row"><input name="place" value={p.id} type="checkbox" checked={places.includes(p.id)}
+        onChange={e=>pick(e.target.checked?[...places,p.id]:places.filter(id=>id!==p.id))}/>{p.name}</label>)}
+      {places.length>0 && <label>{t('Nơi yêu thích')}<select value={selected} onChange={e=>star(e.target.value)}>
+        <option value="">{t('Chưa chọn')}</option>
+        {info.places.filter(p=>places.includes(p.id)).map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
+      </select></label>}
+    </fieldset>}
+    <fieldset disabled={busy}>
+      <legend>{t('Ảnh và tác giả')} · {photos.length}/8</legend>
+      <small>{t('Chỉ hiện ảnh đã cho phép dùng trong tổng kết. Bỏ ảnh để ẩn tên tác giả ảnh.')}</small>
+      <Message loading={album.loading} error={album.error??album.more.error} retry={album.refresh}/>
+      {!!choices.length && <div className="tm-recap-options">
+        {choices.map(row=>{
+          const on=photos.some(s=>s.version===row.version);
+          const drop=()=>choose(current=>current.filter(item=>item.version!==row.version));
+          return <label className="tm-check-row" key={row.version}>
+            <PrivatePhoto path={source(base,row)} alt={row.author} onDenied={()=>{drop();album.refresh();}}/>
+            <input type="checkbox" name="photo" checked={on} disabled={!on && photos.length>=8}
+              onChange={()=>on?drop():choose([...photos,row])}/>{row.author}
+          </label>;
+        })}
+      </div>}
+      {album.data && !choices.length && !album.cursor && <small>{t('Chưa có ảnh phù hợp.')}</small>}
+      <More cursor={album.cursor} pending={album.more.pending} onMore={()=>void album.more.run(undefined)}/>
+    </fieldset>
+    <button type="submit" className="tm-button tm-primary" disabled={busy || (includeCost && !cost.data?.costRange)}>{t('Lưu nháp riêng')}</button>
+  </form>;
+}
+
+export function TripRecap({id,owner}:{id:string;owner:boolean}){
+  const t=useTranslate();
+  const navigate=useNavigate();
+  const blocked=useWorkspace(state=>!!state.guideDraft);
+  const notes=useWorkspace(state=>state.recapNotes);
+  const notice=useRef<HTMLDivElement>(null);
+  const [group,show]=useState(false);
+  const [editing,edit]=useState(false);
+  const [hidden,hide]=useState(document.hidden);
+  const [status,say]=useState('');
+  const lost=useDisconnected();
+  usePageVisibility(hide);
+  const active=!hidden && !lost;
+  const base='/v1/trips/'+id;
+  const mine=useResource<Info>(active && !group?base+'/recap':null);
+  const stories=usePaged<Card>(active && group?base+'/recaps':null);
+  const info=mine.data;
+  const refresh=group?stories.refresh:mine.refresh;
+  const compose=!group && (editing || !info?.draft);
+  useEffect(()=>{
+    if(!active || compose)return;
+    const timer=window.setInterval(refresh,60_000);
+    return ()=>window.clearInterval(timer);
+  },[refresh,compose,active]);
+  const attempts=useRef(new Map<string,string>());
+  const write=useMutation(async({action,fields}:{action:Action;fields?:Edit})=>{
+    if(!info)return;
+    const body={action,expected:info.version,...(action!=='withdraw' && {snapshot:info.snapshot}),...(fields && {edit:fields})};
+    const payload=JSON.stringify(body);
+    const token=attempts.current.get(payload)??operationKey();
+    attempts.current.set(payload,token);
+    await api(base+'/recap',{method:'POST',body:{...body,operationId:token}});
+    attempts.current.clear();
+    return action;
+  },info);
+  useEffect(()=>{
+    if(!write.error && !status)return;
+    const message=notice.current;
+    if(!message)return;
+    message.focus({preventScroll:true});
+    message.scrollIntoView({block:'center'});
+  },[write.error,status]);
+  async function run(action:Action,fields?:Edit){
+    say('');
+    const result=await write.run({action,fields});
+    if(result){
+      if(result==='save')notes.delete(base);
+      say(result==='save'?'Đã lưu nháp riêng.':result==='withdraw'?'Đã gỡ bản của nhóm.':'Đã chia sẻ với nhóm.');
+      edit(false);mine.refresh();
+    }
+  }
+  if(!active)return <p role="status">{t('Mất kết nối')}</p>;
+  const denied=write.error instanceof TripMateError && [401,403,404,409].includes(write.error.status);
+  const card=info?.draft;
+  const visits=info?.places.filter(p=>card?.places.some(s=>s.id===p.id)).map(p=>({title:p.name,placeId:p.id,day:p.day}))??[];
+  const toGuide=visits.length>0 && new Set(visits.map(p=>p.day)).size<=14 && !visits.some(p=>visits.filter(row=>p.day===row.day).length>12);
+  return <section className="tm-stack tm-recap">
+    <div className="tm-actions">
+      <button className="tm-text-button" disabled={write.pending} aria-pressed={!group} onClick={()=>{show(false);say('');}}>{t('Nháp riêng')}</button>
+      <button className="tm-text-button" disabled={write.pending || (compose && editing)} aria-pressed={group} onClick={()=>{show(true);say('');}}>{t('Bản của nhóm')}</button>
+    </div>
+    <div ref={notice} hidden={!status && !write.error} tabIndex={-1} className="tm-recap-notice">
+    {status && <p role="status">{t(status)}</p>}
+    {write.error instanceof TripMateError && write.error.status===409 ? <p role="alert">{t('Quyền ảnh hoặc dữ liệu chuyến đã thay đổi.')}
+      <button className="tm-text-button" onClick={()=>{say('');edit(false);refresh();}}>{t('Tải lại bản đã lưu')}</button></p>:<Message error={write.error} retry={denied?refresh:undefined}/>}
+    </div>
+    {group ? <>
+      <Message loading={stories.loading} error={stories.error??stories.more.error} retry={refresh}/>
+      {stories.data && !stories.cursor && !stories.items.length && <p>{t('Chưa có bản tổng kết nào được chia sẻ.')}</p>}
+      {stories.items.map((story,i)=><Poster key={i} card={story} base={base} refresh={refresh}/>)}
+      <More cursor={stories.cursor} pending={stories.more.pending} onMore={()=>void stories.more.run(undefined)}/>
+    </> : <>
+      <Message loading={mine.loading} error={mine.error} retry={refresh}/>
+      {info && !denied && <>
+        {compose ? <>
+          {card && <button className="tm-text-button" disabled={write.pending} onClick={()=>{notes.delete(base);edit(false);}}>{t('Trở lại bản đã lưu')}</button>}
+          <Composer key={info.version} info={info} owner={owner} busy={write.pending} base={base} save={fields=>void run('save',fields)}/>
+        </> : card && <>
+          <p className="tm-muted">{t('Xem trước nội dung chia sẻ. Chỉ người có quyền đóng góp trong chuyến được xem.')}</p>
+          <Poster card={card} base={base} refresh={refresh}/>
+          {info.stale && <p role="alert">{t('Nguồn đã thay đổi. Hãy cập nhật nháp trước khi chia sẻ.')}</p>}
+          <div className="tm-actions">
+            <button className="tm-button" disabled={write.pending} onClick={()=>{edit(true);say('');}}>{t('Cập nhật nháp')}</button>
+            <button className="tm-button tm-primary" disabled={write.pending || info.stale} onClick={()=>void run('share')}>
+              {t(info.shared?'Thay bản của nhóm':'Chia sẻ với nhóm')}</button>
+            {info.shared && <button className="tm-text-button" disabled={write.pending} onClick={()=>void run('withdraw')}>{t('Gỡ bản của nhóm')}</button>}
+          </div>
+          {toGuide && <button type="button" className="tm-inline-action" disabled={blocked || info.stale || write.pending} onClick={()=>{
+            const store=useWorkspace.getState();
+            if(!store.actor || store.guideDraft)return;
+            store.setGuide(visitedDraft(visits));
+            navigate('/guides/new');
+          }}>{t(blocked?'Đã có bản nháp cẩm nang':'Viết cẩm nang từ các điểm đã chọn')}</button>}
+        </>}
+      </>}
+    </>}
+  </section>;
+}

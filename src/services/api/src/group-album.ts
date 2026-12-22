@@ -15,10 +15,10 @@ const missing=()=>new ApiError(404,'unavailable');
 const location=z.object({memoryId:entityId});
 const grants=(db:Firestore,trip:string)=>db.collection('beta2Trips/'+trip+'/albumGrants');
 export const photoKey=(uid:string,memory:string,media:string)=>writeKey(uid,'album/'+memory+'/'+media);
-function membership(access:Access){
+export function membership(access:Access){
   return digest([access.ownerUid,access.trip.ownerEpoch??0,access.grantVersion??'owner']);
 }
-async function permitted(db:Firestore,reader:PageReader,uid:string,id:string){
+export async function permitted(db:Firestore,reader:PageReader,uid:string,id:string){
   if(!groupAlbum())return null;
   const role=await resolveTripAccess(db,reader,uid,id);
   return role && tripPermissions.contribute(role.role) ? role : null;

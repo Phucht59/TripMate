@@ -516,3 +516,45 @@
 .tm-group-pictures .tm-memory-open {width:100%;aspect-ratio:5/4;border-radius:16px;overflow:hidden}
 .tm-group-pictures figcaption {display:grid;gap:4px;padding-block:10px}
 .tm-group-album .tm-actions span {display:inline-flex;align-items:center;gap:6px}
+
+.tm-memory-home:has(.tm-recap) .tm-page-tabs {row-gap:3px}
+.tm-recap {width:min(100%,720px);justify-self:center;margin-inline:auto;overflow-wrap:anywhere}
+.tm-recap :is(.tm-text-button,.tm-inline-action) {min-height:44px}
+.tm-recap [aria-pressed=true] {color:var(--tm-accent-ink);font-weight:640}
+.tm-recap-numbers {display:flex;gap:16px 26px;flex-wrap:wrap;align-items:start}
+.tm-recap-numbers span {font-size:.84rem;color:var(--tm-ink-secondary);display:grid;gap:2px}
+.tm-recap-numbers b {font-size:1.38rem;letter-spacing:-.025em;color:var(--tm-ink-primary)}
+.tm-recap-compose {grid-template-columns:minmax(0,1fr)}
+.tm-recap-compose fieldset {min-inline-size:0;border:none;padding:0;margin:0}
+.tm-recap-compose legend {font-size:1rem;font-weight:640;padding:0;margin-bottom:6px}
+.tm-recap .tm-form .tm-check-row {display:flex;align-items:center;gap:10px;min-height:44px;font-weight:460;cursor:pointer}
+.tm-recap .tm-form .tm-check-row input {min-height:0;height:20px;width:20px;flex:none;accent-color:var(--tm-accent)}
+.tm-recap-compose small {display:block;font-size:.89rem;line-height:1.5;color:var(--tm-ink-secondary)}
+.tm-recap-options {display:grid;grid-template-columns:repeat(auto-fill,minmax(min(170px,100%),1fr));gap:10px;margin-block:12px}
+.tm-recap .tm-form .tm-recap-options label {display:grid;grid-template-columns:20px minmax(0,1fr)}
+.tm-recap-options label img {grid-column:1/-1;width:100%;aspect-ratio:5/3;border-radius:14px;object-fit:cover}
+.tm-recap-poster,.tm-recap-story {display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+.tm-recap-poster {padding-bottom:1rem;border-bottom:1px solid var(--tm-border-subtle)}
+.tm-recap-story {width:min(100%,360px);margin-inline:auto}
+.tm-recap-poster p,.tm-recap-story p {white-space:pre-wrap;line-height:1.55;overflow-wrap:anywhere}
+.tm-recap-roll {display:flex;gap:12px;scroll-snap-type:x mandatory;overflow-x:auto}
+.tm-recap-roll figure,.tm-recap-story figure {position:relative;margin:0;overflow:hidden;border-radius:18px}
+.tm-recap-roll figure {flex:1 0 75%;scroll-snap-align:start}
+.tm-recap-roll img,.tm-recap-story img {width:100%;aspect-ratio:16/9;display:block;object-fit:cover}
+.tm-recap-story img {aspect-ratio:3/4}
+:is(.tm-recap-roll,.tm-recap-story) figcaption {position:absolute;inset:auto 0 0;padding:3rem 16px 14px;background:linear-gradient(transparent,#000b);color:white;font-size:.91rem;font-weight:580}
+.tm-recap-names {display:flex;flex-wrap:wrap;gap:12px}
+.tm-recap-names span {display:inline-flex;align-items:center;gap:6px}
+.tm-recap-names svg {color:var(--tm-accent-ink)}
+
+.tm-memory-home .tm-small-tab {display:none}
+.tm-recap>.tm-actions:first-child {gap:18px}
+.tm-recap-notice:not([hidden]) {padding:12px;background:var(--tm-mist);border-radius:12px}
+.tm-recap .tm-button.tm-primary:enabled {background:var(--tm-accent);color:var(--tm-on-accent)}
+@media(max-width:490px){
+  .tm-memory-home .tm-small-tab {display:inline}
+  .tm-memory-home .tm-full-tab {display:none}
+  .tm-main .tm-memory-home .tm-page-tabs {justify-content:space-between;gap:4px}
+  .tm-main .tm-memory-home .tm-page-tabs button {padding-inline:1px;font-size:.9rem}
+}
+.tm-recap-notice [role=alert] button {display:block;min-height:44px;color:var(--tm-accent-ink);font-weight:600}

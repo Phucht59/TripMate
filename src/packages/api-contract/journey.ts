@@ -154,6 +154,29 @@ export const albumDecision=photoGrant.extend({operationId,revision}).strict()
 export const albumPhoto=z.object({
   id:entityId,version:entityId,author:z.string(),own:z.boolean(),day:z.iso.date().optional(),canRecap:z.boolean(),
 });
+export const recapLink=albumPhoto.pick({id:true,version:true}).strict();
+export const recapEdit=z.object({
+  moment:z.string().trim().max(240),favorite:entityId.nullable(),places:z.array(entityId).max(250),
+  photos:z.array(recapLink).max(8),showVisits:z.boolean(),showDistance:z.boolean(),confirmCost:guideCostRange.strict().optional(),
+}).strict().refine(row=>new Set(row.places).size===row.places.length &&
+  new Set(row.photos.map(p=>p.id)).size===row.photos.length && (!row.favorite || row.places.includes(row.favorite)));
+export const recapAction=z.discriminatedUnion('action',[
+  z.object({action:z.literal('save'),operationId,expected:entityId,snapshot:entityId,edit:recapEdit}).strict(),
+  z.object({action:z.literal('share'),operationId,expected:entityId,snapshot:entityId}).strict(),
+  z.object({action:z.literal('withdraw'),operationId,expected:entityId}).strict(),
+]);
+export const recapPlace=z.object({id:entityId,name:z.string(),destination:z.string(),category:z.string(),region:z.string(),photo:z.string(),coordinates:tripStop.shape.coordinates});
+export const recapCard=z.object({
+  author:z.string(),days:z.number().int().positive().nullable(),visits:z.number().int().nonnegative().optional(),
+  meters:z.number().int().nonnegative().optional(),moment:z.string(),favorite:entityId.nullable(),places:z.array(recapPlace),
+  photos:z.array(albumPhoto),costRange:guideCostRange.optional(),removed:z.boolean(),
+});
+export const recapRead=z.object({
+  version:entityId,snapshot:entityId,places:z.array(recapPlace.extend({day:z.iso.date()})),
+  visits:z.number().int().nonnegative(),partial:z.boolean(),days:z.number().int().positive().nullable(),
+  meters:z.number().int().nonnegative().nullable(),
+  draft:recapCard.optional(),shared:z.boolean(),stale:z.boolean(),
+});
 export const memoryEdit = z.object({
   detach: z.array(entityId).min(1).max(20).optional(), baseRevision: revision.optional(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
 // One bit per plan row at baseRevision. No private stop identifiers in URLs or releases.

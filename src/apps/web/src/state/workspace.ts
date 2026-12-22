@@ -102,6 +102,7 @@ const drafts = () => ({
   explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number} | null,
   explore: { query: '', destination: '', filter: '', interest:'', guideBudget:0, filtersLeft: 0, placesLeft: 0, scrollTop: 0 },
   tripDrafts: new Map<string, TripDraft>(),
+  recapNotes: new Map<string, {version:string;moment:string}>(),
   // History holds only a random reference to a manual first stop.
   manualStarts: new Map<string, { name: string; destination: string; manualPoint?:[number,number] }>(),
   // A conflict has no receipt ID. Keep only the last lookup in this actor's tab.

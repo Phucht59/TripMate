@@ -14,6 +14,13 @@ import { groupAlbum, resolveTripAccess, tripPermissions } from './trip-access.ts
 import { type PlanStop } from './trip-write.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 
+export function guideBand(total?:number){
+  const bands = [0, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000, 50_000_000, 100_000_000, 500_000_000, 1_000_000_000];
+  const upper = total!==undefined && Number.isSafeInteger(total) && total > 0 ? bands.findIndex(max => max >= total) : -1;
+  const costRange = upper > 0 ? { currency: 'VND' as const, min: bands[upper - 1], max: bands[upper] } : undefined;
+  return costRange;
+}
+
 async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId: string, detailed = false, includeCost = false, selection?: string) {
   const access = await resolveTripAccess(store, tx, uid, tripId);
   if (!access || access.role !== 'OWNER') throw new ApiError(404, 'unavailable');
@@ -47,9 +54,7 @@ async function allowlist(store: Firestore, tx: Transaction, uid: string, tripId:
       stops: items.map(({ title, placeId, time }) => ({ title, placeId, time })) };
   }) : legacy;
   const total = includeCost ? (await tx.get(store.doc(`beta2Trips/${tripId}/financial/current`))).data()?.actual?.VND : undefined;
-  const bands = [0, 500_000, 1_000_000, 2_000_000, 5_000_000, 10_000_000, 20_000_000, 50_000_000, 100_000_000, 500_000_000, 1_000_000_000];
-  const upper = Number.isSafeInteger(total) && total > 0 ? bands.findIndex(max => max >= total) : -1;
-  const costRange = upper > 0 ? { currency: 'VND', min: bands[upper - 1], max: bands[upper] } : undefined;
+  const costRange=guideBand(total);
   return guidePreview.parse({
     title: trip.title, destination: trip.destination, revision: trip.revision, itinerary,
     cover: catalog.get(itinerary.flatMap(day => day.placeIds)[0])?.photo ?? null,

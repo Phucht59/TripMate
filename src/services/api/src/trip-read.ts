@@ -18,7 +18,7 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
     const result = tripReadResult.safeParse({ role: access.role, ...(copyPreferences && {copyPreferences}),
       ...(preparationEnabled() && access.role!=='VIEWER' && {preparation:true}),
       ...(teamIdeas() && access.role!=='VIEWER' && {teamIdeas:true}),
-      ...(groupAlbum() && access.role!=='VIEWER' && {groupAlbum:true}),
+      ...(groupAlbum() && access.role!=='VIEWER' && {groupAlbum:true,...(process.env.TRIPMATE_RECAP!=='off' && {recap:true})}),
       ...(groupRounds() && access.role!=='VIEWER' && {groupRounds:true}),
       ...(plan.priorOrder && plan.priorOrder.actor===writeKey(uid,id) && (access.role==='OWNER' || access.role==='EDITOR') &&
         {undoOrderFrom:plan.priorOrder.first}),

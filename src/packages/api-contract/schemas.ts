@@ -164,6 +164,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
     copyPreferences:copyPreferences.optional(),
     groupAlbum:z.literal(true).optional(),
+    recap:z.literal(true).optional(),
     teamIdeas:z.literal(true).optional(),
     preparation:z.literal(true).optional(),
     groupRounds:z.literal(true).optional(),

@@ -1,3 +1,4 @@
+import {TripRecap} from './TripRecap';
 import {GroupAlbum,PhotoPermissions} from './GroupAlbum';
 import { useNearTile } from '@/lib/useNearTile';
 import { visitedDraft } from '@/lib/guideDraft';
@@ -26,7 +27,7 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { PostCard, type Post } from './PostCard';
 import { useTrip } from './Trips';
 import { TravelMap } from './TravelMap';
-import { localDate, type TripEntry, type TripResult } from './journey';
+import { phase, localDate, type TripEntry, type TripResult } from './journey';
 
 type Memory = z.infer<typeof memory>;
 type Preview = z.infer<typeof guidePreview>;
@@ -553,21 +554,22 @@ export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, on
 export function MemoriesPage() {
   const t = useTranslate();
   const { data, share, recheck } = useTrip();
-  const [map, setMap] = useState(false);
-  const [shared,showShared]=useState(false);
+  const [view,setView]=useState('mine');
   if (data.role === 'VIEWER') return <Empty>{t("Kỷ niệm không khả dụng trong chế độ Chỉ xem.")}</Empty>;
+  const ready=data.recap && (data.trip.state==='CLOSED' || phase(data.trip)==='past');
   return <div className="tm-stack tm-memory-home">
     <header className="tm-actions tm-page-with-actions">
-      <h2>{data.role==='OWNER' ? t("Cả lịch trình") : t("Kỷ niệm")}</h2>
+      <h2>{t("Kỷ niệm")}</h2>
       {data.role === 'OWNER' && <button type="button" className="tm-button tm-primary" onClick={share}>{t("Biến thành cẩm nang")}</button>}
     </header>
     <div className="tm-page-tabs" role="group" aria-label={t("Chế độ xem kỷ niệm")}>
-      <button type="button" aria-pressed={!map && !shared} onClick={() => {showShared(false);setMap(false);}}>Album</button>
-      {data.groupAlbum && <button type="button" aria-pressed={shared} onClick={()=>{setMap(false);showShared(true);}}>{t('Album nhóm')}</button>}
-      <button type="button" aria-pressed={map} onClick={() => {showShared(false);setMap(true);}}>{t("Bản đồ dấu chân")}</button>
+      <button type="button" aria-pressed={view==='mine'} onClick={()=>setView('mine')}>Album</button>
+      {data.groupAlbum && <button type="button" aria-pressed={view==='group'} aria-label={t('Album nhóm')} onClick={()=>setView('group')}><span className="tm-full-tab">{t('Album nhóm')}</span><span className="tm-small-tab">{t('Nhóm')}</span></button>}
+      <button type="button" aria-pressed={view==='map'} aria-label={t('Bản đồ dấu chân')} onClick={()=>setView('map')}><span className="tm-full-tab">{t('Bản đồ dấu chân')}</span><span className="tm-small-tab">{t('Dấu chân')}</span></button>
+      {ready && <button type="button" aria-pressed={view==='recap'} onClick={()=>setView('recap')}>{t('Tổng kết')}</button>}
     </div>
-    {shared && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
-      <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={map} onRevoked={recheck} />}
+    {ready && view==='recap' ? <TripRecap id={data.trip.id} owner={data.role==='OWNER'} key={data.trip.id}/> : view==='group' && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
+      <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={view==='map'} onRevoked={recheck} />}
   </div>;
 }
 
