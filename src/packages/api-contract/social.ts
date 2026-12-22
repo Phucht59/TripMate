@@ -20,7 +20,7 @@ export const onboarding = profile.strict().refine(({ tastes }) => (
   new Set(tastes).size === tastes.length
 ), { path: ['tastes'], message: 'Choose up to 5 distinct interests.' });
 export const profileSetup = z.union([onboarding, z.object({ automatic: z.literal(true) }).strict()]);
-export const account = z.object({ profile: profile.nullable(), canChooseHandle: z.boolean().optional(), email: z.string().nullable() });
+export const account = z.object({ profileMap:z.literal(true).optional(), profile: profile.nullable(), canChooseHandle: z.boolean().optional(), email: z.string().nullable() });
 
 export const visitLengths = ['under30m', '30mTo1h', '1to2h', '2to4h', 'over4h'] as const;
 export const placeReviewInput = z.object({

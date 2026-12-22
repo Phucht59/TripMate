@@ -1,3 +1,4 @@
+import {Footprints as ProfileMap} from './Footprints';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { matchesSearch } from '@tripmate/api-contract/search';
 import { AddPlaceToTrip } from './AddPlaceToTrip';
@@ -736,7 +737,7 @@ export function ProfilePage() {
           <More cursor={pages.searching || pages.denied ? null : personal.cursor} pending={personal.more.pending} onMore={()=>void personal.more.run(undefined)}/>
         </>}
         {(tab === 'Kỷ niệm' || tab === 'Bản đồ dấu chân') &&
-          (isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} showMap={() => setSelected('Bản đồ dấu chân')} /> : <Empty>{t("Chưa có")} {t(tab).toLowerCase()} {t("công khai.")}</Empty>)}
+          (isSelf && self.data?.profileMap && tab==='Bản đồ dấu chân' ? <ProfileMap/> : isSelf ? <MemoryAlbum footprint={tab === 'Bản đồ dấu chân'} showMap={() => setSelected('Bản đồ dấu chân')} /> : <Empty>{t("Chưa có")} {t(tab).toLowerCase()} {t("công khai.")}</Empty>)}
         {editing && isSelf && <EditTravelProfile canChooseHandle={!!self.data?.canChooseHandle} profile={current} close={() => setEditing(false)} saved={next => {
           setEditing(false); self.refresh();
           if (handle && next !== handle) navigate('/profile', { replace: true });

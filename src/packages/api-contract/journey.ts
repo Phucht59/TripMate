@@ -166,6 +166,25 @@ export const recapAction=z.discriminatedUnion('action',[
   z.object({action:z.literal('withdraw'),operationId,expected:entityId}).strict(),
 ]);
 export const recapPlace=z.object({id:entityId,name:z.string(),destination:z.string(),category:z.string(),region:z.string(),photo:z.string(),coordinates:tripStop.shape.coordinates});
+export const pinList=z.enum(['want','upcoming','return','favorite']);
+export const pinGroup=z.enum(['visited',...pinList.options]);
+export const mapSettings=z.object({
+  version:entityId,hidden:z.array(pinGroup),lists:z.object({
+    want:z.array(entityId),upcoming:z.array(entityId),return:z.array(entityId),favorite:z.array(entityId),
+  }),
+  places:z.array(recapPlace.extend({province:z.string(),country:z.string()})),
+});
+export const footprintVisit=z.object({
+  id:entityId,version:entityId,placeId:entityId.nullable(),day:z.iso.date(),hidden:z.boolean(),tripKey:entityId,
+});
+const mapWrite={operationId,expected:entityId};
+export const mapChange=z.discriminatedUnion('action',[
+  z.object({...mapWrite,action:z.literal('list'),list:pinList,placeId:entityId,enabled:z.boolean()}).strict(),
+  z.object({...mapWrite,action:z.literal('visibility'),list:pinGroup,hidden:z.boolean()}).strict(),
+  z.object({...mapWrite,action:z.literal('edit'),id:entityId,placeId:entityId,day:z.iso.date()}).strict(),
+  z.object({...mapWrite,action:z.literal('hide'),id:entityId,hidden:z.boolean()}).strict(),
+  z.object({...mapWrite,action:z.literal('remove'),id:entityId}).strict(),
+]);
 export const recapCard=z.object({
   author:z.string(),days:z.number().int().positive().nullable(),visits:z.number().int().nonnegative().optional(),
   meters:z.number().int().nonnegative().optional(),moment:z.string(),favorite:entityId.nullable(),places:z.array(recapPlace),

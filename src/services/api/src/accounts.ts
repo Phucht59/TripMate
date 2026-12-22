@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
 import { account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { privateTrip } from '@tripmate/api-contract/journey';
-import { blocked, blockRefs, inDiscussion } from './trip-access.ts';
+import { profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readCommunityPage, readPage } from './community.ts';
 
@@ -57,6 +57,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     const openingFeed = current && c.get('activeMember') && c.req.valid('query').feed === 'for-you'
       ? await openingPage(db(), actor.uid) : undefined;
     return c.json({ email: actor.email ?? null, profile: current, openingFeed,
+      ...(current && profileMap() && {profileMap:true as const}),
       ...(data?.automaticHandle === true && { canChooseHandle: true }) }, 200);
   });
 

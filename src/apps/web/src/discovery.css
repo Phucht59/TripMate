@@ -558,3 +558,44 @@
   .tm-main .tm-memory-home .tm-page-tabs button {padding-inline:1px;font-size:.9rem}
 }
 .tm-recap-notice [role=alert] button {display:block;min-height:44px;color:var(--tm-accent-ink);font-weight:600}
+
+/* Personal travel map */
+.tm-atlas-profile {min-width:0;gap:16px}
+.tm-atlas-profile header :is(span,button) {display:inline-flex;align-items:center;gap:6px;font-size:.88rem}
+.tm-atlas-profile header span,.tm-atlas-profile small {color:var(--tm-ink-secondary)}
+.tm-atlas-lists {display:flex;flex-wrap:wrap;gap:6px}
+.tm-atlas-profile .tm-chip {min-height:44px;background:var(--tm-mist);padding:8px 16px;border-radius:24px}
+.tm-atlas-profile .tm-chip[aria-pressed=true] {background:var(--tm-ink-primary);color:var(--tm-bg-canvas)}
+.tm-atlas-stats {display:flex;align-items:baseline;gap:24px}
+.tm-atlas-stats b {font-size:1.4rem;font-weight:650;margin-inline-end:4px}
+.tm-atlas-pane {display:grid;grid-template-columns:minmax(0,1fr) minmax(245px,30%);gap:16px}
+.tm-atlas-pane>.tm-atlas {height:clamp(340px,48svh,480px);border-radius:18px}
+.tm-atlas-places {overflow:auto;max-height:clamp(340px,48svh,480px)}
+.tm-atlas-places>div,.tm-atlas-places button:first-child {display:flex;align-items:center;gap:10px}
+.tm-atlas-places button:first-child {text-align:left;flex:1;padding:10px;border-radius:14px}
+.tm-atlas-places button[aria-pressed=true] {background:var(--tm-mist);color:var(--tm-accent-ink)}
+.tm-atlas-places img {height:64px;width:64px;object-fit:cover;border-radius:10px}
+.tm-atlas-places span,.tm-atlas-entry>div:first-child {display:grid;gap:3px}
+.tm-atlas-entry {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tm-atlas-entry button,.tm-atlas-places button {min-height:44px}
+.tm-atlas-profile .tm-atlas-add {display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.tm-atlas-add label {flex:1 1 220px;min-width:0}
+.tm-atlas-add select {max-width:100%}
+@media(max-width:820px){
+  .tm-atlas-profile {gap:12px}
+  .tm-atlas-pane {grid-template-columns:minmax(0,1fr);gap:8px}
+  .tm-atlas-pane>.tm-atlas {height:clamp(280px,37svh,380px)}
+  .tm-atlas-places {display:flex;gap:8px;padding-block:4px}
+  .tm-atlas-places>div {flex-shrink:0}
+  .tm-atlas-places img {width:48px;height:48px}
+  .tm-atlas-stats {gap:14px;font-size:.86rem}
+  .tm-atlas-stats b {font-size:1.15rem}
+  .tm-atlas-profile .tm-chip {padding-inline:10px;font-size:.9rem}
+}
+
+.tm-atlas-options {display:grid;gap:4px;padding-block:8px}
+.tm-atlas-options label {display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer}
+.tm-atlas-options input {width:20px;height:20px;accent-color:var(--tm-accent)}
+.tm-atlas-entry .tm-actions {gap:12px}
+.tm-atlas-entry .tm-actions button {min-width:44px}
+.tm-atlas-entry .tm-actions .tm-danger-action {color:var(--tm-danger-ink)}
