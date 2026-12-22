@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const midnightCase=process.argv.includes('--midnight'),observeMidnight=process.argv.includes('--observe-midnight');
 const storageCase=process.argv.includes('--storage');
 const exportCase=process.argv.includes('--export');
 const ledgerCase=process.argv.includes('--ledger');
@@ -37,7 +38,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -95,7 +96,72 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(exportCase){
+ if(midnightCase){
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const beforeMidnight='2026-12-22',afterMidnight='2026-12-23',zone='Asia/Tokyo';
+  const {tab:hub,headers}=await login(6),ctx=hub.context();
+  const call=async(url,body)=>{
+    const res=await hub.request.fetch(url,{headers,method:body?'POST':'GET',data:body});
+    assert.equal(res.status(),200,url+' returned '+res.status());return res.json();
+  };
+  const trips=[];
+  for(const [title,startDate,endDate,days] of [
+    ['Một ngày ở Tokyo',beforeMidnight,beforeMidnight,[beforeMidnight]],
+    ['Hai ngày với bạn',beforeMidnight,afterMidnight,[beforeMidnight,afterMidnight]],
+    ['Chuyến chưa chốt ngày về','2026-12-21',null,['2026-12-21',beforeMidnight,afterMidnight]],
+    ['Hẹn ngày mai',afterMidnight,null,[afterMidnight]]
+  ]){
+    const {id}=await call('/v1/trips',{title,startDate,endDate,timezone:zone,destination:'Tokyo',operationId:key(),savedPlaceIds:[]});
+    const path='/v1/trips/'+id;
+    for(const [index,date] of days.entries()){
+      await call(path+'/apply',{action:'save-stop',operationId:key(),baseRevision:index+1,stopId:'stop-'+index,privateNote:'',
+        fields:{title:'Đi bộ sáng '+date.slice(-2),date,time:'07:00',placeId:null,dayIndex:null,sharedNote:''}});
+    }
+    const detail=await call(path),row=(await call('/v1/trips?preferred='+id)).items.find(r=>r.id===id);
+    assert.equal(detail.trip.endDate,days.length>1?days.at(-1):endDate);
+    assert.deepEqual(detail.trip,row.trip);
+    if(!endDate && days.length>1)assert(detail.trip.automaticEnd);
+    assert.equal(detail.activities.length,days.length);
+    trips.push({id,title,days});
+  }
+  const [today,planner,detail]=await Promise.all([ctx.newPage(),ctx.newPage(),ctx.newPage()]);
+  const card=(tab,i)=>tab.locator('.tm-trip-hub-card').filter({hasText:trips[i].title});
+  await ctx.clock.install({time:new Date('2026-12-22T23:59:20+09:00')});
+  const goPlan=(tab,i,day)=>tab.goto('/trips/'+trips[i].id+'/planner?day='+day);
+  await Promise.all([hub.goto('/trips'),today.goto('/trips'),goPlan(planner,0,beforeMidnight),goPlan(detail,2,beforeMidnight)]);
+  await card(today,2).locator('.tm-day-launch').click();
+  const phases=()=>Promise.all(trips.map((_,i)=>card(hub,i).getAttribute('data-phase')));
+  const stage=planner.locator('.tm-trip-title p');
+  await today.locator('#today-stop').filter({hasText:'Đi bộ sáng 22'}).waitFor();
+  await detail.locator('.tm-plan-step').filter({hasText:'Đi bộ sáng 22'}).waitFor();
+  assert.match(await stage.textContent(),/Đang đi/);
+  assert.deepEqual(await phases(),['active','active','active','upcoming']);
+  await hub.screenshot({path:out+'before.png'});
+  await ctx.clock.fastForward(45_000);
+  await today.locator('.tm-local-time').filter({hasText:'00:00'}).waitFor();
+  await today.locator('#today-stop').filter({hasText:'Đi bộ sáng 23'}).waitFor();
+  await wait(500);
+  const after=await phases(),caption=await stage.textContent();
+  const day=await card(hub,2).locator('.tm-hub-day').textContent();
+  c.rollover={zone,after,caption,day,client:await hub.evaluate(()=>Intl.DateTimeFormat().resolvedOptions().timeZone)};
+  for(const [name,tab] of Object.entries({hub,planner,today}))await tab.screenshot({path:out+name+'.png'});
+  if(!observeMidnight){
+    assert.deepEqual(after,['past','active','active','active']);
+    assert.match(caption,/Đã qua/);assert.match(day,/3/);
+    for(const [i,trip] of trips.entries()){
+      for(const date of trip.days){
+        await goPlan(detail,i,date);
+        const step=detail.locator('.tm-plan-step').filter({hasText:'Đi bộ sáng '+date.slice(-2)});
+        await step.waitFor();await detail.reload();await step.waitFor();
+      }
+    }
+    await hub.reload();assert.deepEqual(await phases(),after);
+    await today.reload();await today.locator('#today-stop').filter({hasText:'Đi bộ sáng 23'}).waitFor();
+    await today.screenshot({path:out+'reload.png'});
+    c.reload={allDates:7,today:'Đi bộ sáng 23',phases:after};
+  }
+  await ctx.close();
+ }else if(exportCase){
   const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
   const {exportGroups}=await import('../packages/api-contract/social.ts');
   const roles=['OWNER','EDITOR','COMPANION'];
@@ -2385,7 +2451,7 @@ try{
    }
   }
  }
- if(!exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

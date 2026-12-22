@@ -42,15 +42,40 @@ export function tripPhoto(places: CatalogPlace[], destination: string) {
   return places.find(place => destination.toLocaleLowerCase('vi').includes(place.destination.toLocaleLowerCase('vi')));
 }
 
-function TripHubCard({ entry, photo }: { entry: Extract<TripEntry, { available: true }>; photo?: string }) {
+// One timer per active screen. All cards use the same instant, in their own timezone.
+function useTripClock() {
+  const [clock, setClock] = useState(() => new Date());
+  useEffect(() => {
+    let timer: number;
+    function schedule() {
+      window.clearTimeout(timer);
+      if (!document.hidden) timer = window.setTimeout(tick, 60_000 - Date.now() % 60_000);
+    }
+    function tick() {
+      if (!document.hidden) setClock(new Date());
+      schedule();
+    }
+    schedule();
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('pageshow', tick);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('pageshow', tick);
+    };
+  }, []);
+  return clock;
+}
+
+function TripHubCard({ entry, photo, clock }: { clock:Date; entry: Extract<TripEntry, { available: true }>; photo?: string }) {
   const t = useTranslate();
-  const stage = phase(entry.trip);
+  const stage = phase(entry.trip, clock);
   const planning = stage === 'undated' && entry.trip.state === 'OPEN' && ['OWNER','EDITOR'].includes(entry.role);
   const budget = entry.finances?.budget;
   const actual = Object.entries(entry.finances?.sharedActual ?? {}).map(([currency, amount]) => money(amount, currency, true));
   const active = stage==='active';
   const day = active && entry.trip.startDate
-    ? (Date.parse(localDate(entry.trip.timezone))-Date.parse(entry.trip.startDate))/86_400_000+1 : 0;
+    ? (Date.parse(localDate(entry.trip.timezone, clock))-Date.parse(entry.trip.startDate))/86_400_000+1 : 0;
   const invite = entry.role==='OWNER' && entry.trip.state==='OPEN';
   const memories = stage === 'past' && entry.role !== 'VIEWER';
   const next = planning ? 'planner?dates=1' : memories ? 'memories' : 'planner';
@@ -83,6 +108,7 @@ function TripHubCard({ entry, photo }: { entry: Extract<TripEntry, { available: 
 }
 
 export function TripsPage() {
+  const clock = useTripClock();
   const t = useTranslate();
   const [view] = useState(() => useWorkspace.getState().tripList);
   const trips = usePaged<TripEntry>('/v1/trips?totals=shared', false, view.depth);
@@ -110,14 +136,14 @@ export function TripsPage() {
     <div className="tm-screen-body tm-explore tm-stack">
       <Message loading={trips.loading} error={trips.error ?? trips.more.error} retry={trips.refresh} />
       {trips.data && !trips.items.length && <Empty>{t("Bạn muốn đi đâu đầu tiên?")}<br/><Link className="tm-inline-action" to="/explore">{t("Tìm cảm hứng trong Khám phá")} <ArrowRight size={16}/></Link></Empty>}
-      {available.some(entry => entry.role !== 'VIEWER') && !available.some(entry=>entry.role!=='VIEWER' && phase(entry.trip)==='active') && <Link className="tm-day-launch" to="/today">
+      {available.some(entry => entry.role !== 'VIEWER') && !available.some(entry=>entry.role!=='VIEWER' && phase(entry.trip, clock)==='active') && <Link className="tm-day-launch" to="/today">
         <CalendarDays size={21}/> {t("Hôm nay")} <ArrowRight size={18}/>
       </Link>}
       <div className="tm-trip-groups">{phases.map(state => {
-        const entries = available.filter(entry => phase(entry.trip) === state);
+        const entries = available.filter(entry => phase(entry.trip, clock) === state);
         return entries.length > 0 && <section className="tm-stack tm-trip-group" key={state}>
           <h2>{t(phaseLabels[state])}{!trips.cursor && <span>{entries.length}</span>}</h2>
-          <div className="tm-trip-hub-grid">{entries.map(entry => <TripHubCard entry={entry} key={entry.id}
+          <div className="tm-trip-hub-grid">{entries.map(entry => <TripHubCard clock={clock} entry={entry} key={entry.id}
             photo={tripPhoto(places.data?.items ?? [], entry.trip.destination)?.photo} />)}</div>
         </section>;
       })}</div>
@@ -579,6 +605,7 @@ function TripOffline() {
 }
 
 export function TripWorkspace() {
+  const clock = useTripClock();
   const navigate = useNavigate();
   const origin = useTripOrigin();
   const t = useTranslate();
@@ -611,7 +638,7 @@ export function TripWorkspace() {
         <div><div className="tm-actions"><h1>{data?.trip.title ?? t("Chuyến đi")}</h1>{data && <span className="tm-trip-badge">
           {data.role === 'VIEWER' ? t("Chỉ xem (Viewer)") : t(roleLabels[data.role])}
         </span>}</div>
-          {data && <p className="tm-muted">{data.trip.destination} · {t(phaseLabels[phase(data.trip)])}</p>}
+          {data && <p className="tm-muted">{data.trip.destination} · {t(phaseLabels[phase(data.trip, clock)])}</p>}
         </div>
       </div>
       {data && <>
@@ -625,7 +652,7 @@ export function TripWorkspace() {
         {data.role !== 'VIEWER' && <div className="tm-actions tm-trip-share">
           <button className="tm-button" type="button" onClick={() => setShare('dm')}><Share2 size={17} /><span>{t("Chia sẻ")}</span></button>
           {expenseRoute ? <div ref={setExpenseTools} className="tm-expense-tools" /> :
-          data.role === 'OWNER' && <button className={'tm-button tm-trip-publish' + (phase(data.trip) === 'past' ? ' tm-primary' : '')} type="button" onClick={() => setShare('guide')}>
+          data.role === 'OWNER' && <button className={'tm-button tm-trip-publish' + (phase(data.trip, clock) === 'past' ? ' tm-primary' : '')} type="button" onClick={() => setShare('guide')}>
             {t("Xuất bản cẩm nang")}
           </button>}
         </div>}
@@ -770,26 +797,7 @@ export function TodayPage() {
   const [quickEntry, setQuickEntry] = useState<
     {tripId:string; kind:'expense'; draft:ReturnType<typeof createExpenseDraft>} | {tripId:string; kind:'camera'; stopId?:string; file?:File}
   >();
-  const [clock, setClock] = useState(() => new Date());
-  useEffect(() => {
-    let timer: number;
-    function schedule() {
-      window.clearTimeout(timer);
-      if (!document.hidden) timer = window.setTimeout(tick, 60_000 - Date.now() % 60_000);
-    }
-    function tick() {
-      if (!document.hidden) setClock(new Date());
-      schedule();
-    }
-    schedule();
-    document.addEventListener('visibilitychange', tick);
-    window.addEventListener('pageshow', tick);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener('visibilitychange', tick);
-      window.removeEventListener('pageshow', tick);
-    };
-  }, []);
+  const clock = useTripClock();
   const activeTrip = options.find(entry => entry.available && phase(entry.trip, clock) === 'active');
   // Scan only until an active trip is found, or the automatic page budget is exhausted.
   // An explicit preference is authorized in the first response even with a long history.
