@@ -327,7 +327,8 @@ export function readFeedPage<T>(path: string, signal: AbortSignal, restore?: num
 
 export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loaded-pages' = false, restorePages = 0,
   firstPage?: (path: string, signal: AbortSignal, restore?: number) => Promise<Page<T> & { restoredPages?: number }>,
-  anchor?: { id: string; nextId?: string; atEnd: boolean }, opening?: Page<T>) {
+  anchor?: { id: string; nextId?: string; atEnd: boolean }, opening?: Page<T>,
+  readNext: (path: string, options?: ApiOptions) => Promise<Page<T>> = api<Page<T>>) {
   // A live list can re-read the pages already opened in this session.
   // Only remember a count, never a grant or the previous cursor.
   const retainDepth = keepOnRefresh === 'loaded-pages';
@@ -357,14 +358,14 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
       seen.add(page.nextCursor);
       const url = new URL(source, 'http://localhost');
       url.searchParams.set('cursor', page.nextCursor);
-      page = await api<Page<T>>(url.pathname + url.search, { signal, generation });
+      page = await readNext(url.pathname + url.search, { signal, generation });
       items.push(...page.items);
       loaded++;
     }
     // Do not increase the saved page count on every unchanged round trip.
     if (requested > depth && loaded === requested && !page.nextCursor && items.length <= (depth + 1) * pageSize) loaded = depth;
     return { items, nextCursor: page.nextCursor, depth: loaded };
-  }, [restorePages, firstPage, anchor]);
+  }, [restorePages, firstPage, anchor, readNext]);
   const restoring = retainDepth || restorePages || anchor?.id;
   const resource = useResource<Page<T> & { depth?: number }>(path, restoring ? replay : firstPage, !!keepOnRefresh);
   // Render the current visit's page while the normal reader adopts it.
@@ -383,7 +384,7 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
     if (!path || !cursor || !first.data) return;
     const url = new URL(path, 'http://localhost');
     url.searchParams.set('cursor', cursor);
-    const next = await api<Page<T>>(url.pathname + url.search);
+    const next = await readNext(url.pathname + url.search);
     setAdditional({ path, first: first.data, data: { depth: depth + 1, items: [...(loaded?.items ?? []), ...next.items], nextCursor: next.nextCursor } });
   }, loaded ?? first.data);
   return { ...first, depth, items: [...(first.data?.items ?? []), ...(loaded?.items ?? [])], cursor, more };

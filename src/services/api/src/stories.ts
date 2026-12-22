@@ -36,7 +36,7 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
   app.openapi(createRoute({
     method: 'get', path: '/v1/stories', middleware, security: bearer,
     request: { query: pageQuery },
-    responses: responses(pageOf(story), 'Visible stories within their 24-hour lifetime'),
+    responses: responses(pageOf(story).extend({ serverNow: z.number().int().optional() }), 'Visible stories within their 24-hour lifetime'),
   }), async c => {
     const store = db();
     const uid = c.get('actor').uid;
@@ -58,8 +58,9 @@ export function registerStories({ app, db, member }: ApiScope, storiesEnabled: b
       return [story.parse({ ...row, id: doc.id, author })];
     });
     const last = page.rows.at(-1)?.data();
-    const nextCursor = last && last.expiresAt <= Date.now() ? null : page.nextCursor;
-    return c.json({ items, nextCursor }, 200);
+    const serverNow = Date.now();
+    const nextCursor = last && last.expiresAt <= serverNow ? null : page.nextCursor;
+    return c.json({ items: items.filter(item => item.expiresAt > serverNow), nextCursor, serverNow }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/stories', middleware, security: bearer,

@@ -1,3 +1,4 @@
+import { storyDeadline } from '@/lib/storyTime';
 import { useNearTile } from '@/lib/useNearTile';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useCommunityProfile } from '@/lib/openingProfile';
@@ -10,14 +11,29 @@ import type { capabilities, story } from '@tripmate/api-contract/connection';
 import { More, Message, Modal } from '@/components/tripmate/Controls';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
-import { api, TripMateError, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
+import { api, type Page, TripMateError, operationKey, useMutation, usePaged, useResource } from '@/lib/api';
 import { PhotoPreview } from './PhotoPreview';
 import { useUploadSlots } from '@/state/postOutbox';
 import { uploadPhoto } from '@/lib/media';
 import { useWorkspace } from '@/state/workspace';
 import { useSession } from '@/lib/session';
 
-type Story = z.infer<typeof story>;
+type WireStory = z.infer<typeof story>;
+type Story = WireStory & { deadline: number };
+
+async function readStories(path:string, options?:Parameters<typeof api>[1]):Promise<Page<Story>> {
+  const started=performance.now();
+  const wallTime=Date.now();
+  const page=await api<Page<WireStory> & {serverNow?:number}>(path,options);
+  const received=performance.now();
+  const items=page.items.flatMap(item=>{
+    const deadline=storyDeadline(item.expiresAt,page.serverNow,started,wallTime);
+    return deadline>received ? [{...item,deadline}] : [];
+  });
+  return {items,nextCursor:page.nextCursor};
+}
+const firstStories = (path:string,signal:AbortSignal) => readStories(path,{signal});
+
 type Capabilities = z.infer<typeof capabilities>;
 
 type Draft = { text: string; replyId: string; messageId: string };
@@ -44,7 +60,7 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
   const start = useRef<{x:number;y:number} | null>(null);
   const withdraw = useMutation(() => api('/v1/stories/'+item.id, { method:'DELETE' }));
   const send = useMutation(async () => {
-    if (!draft || !ready || document.hidden || item.expiresAt <= Date.now()) return;
+    if (!draft || !ready || document.hidden || item.deadline <= performance.now()) return;
     return api<{ id: string }>(`/v1/stories/${item.id}/reply`, {
       method: 'POST', body: { text: draft.text, operationId: draft.replyId, messageId: draft.messageId },
     });
@@ -52,7 +68,7 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
   const busy = send.pending || withdraw.pending;
   const stopped = paused || !ready || held || hidden || typing || menu || busy || Boolean(draft?.text);
   usePageVisibility(background => {
-    setHidden(background || item.expiresAt <= Date.now());
+    setHidden(background || item.deadline <= performance.now());
     if (!background) return;
     setVisit(value => value + 1);
     setReady(false);
@@ -77,7 +93,7 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
     return () => {
       document.removeEventListener('keydown', onKey);
     };
-  }, [busy, move, item.expiresAt]);
+  }, [busy, move, item.deadline]);
   return <>
     <div className="tm-story-frame" onPointerDown={event => {
       if ((event.target as Element).closest('a,button,p') || !event.isPrimary || busy) return;
@@ -185,7 +201,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   // list before showing any chip, including when the viewer expires.
   const [resumeDepth, setResumeDepth] = useState(0);
   const stories = usePaged<Story>(capability.data?.stories && (open || strip !== 'hidden') ? '/v1/stories' : null,
-    false, resumeDepth);
+    false, resumeDepth, firstStories, undefined, undefined, readStories);
   if (strip === 'viewer' && !open) {
     setStrip('visible');
     setResumeDepth(stories.depth);
@@ -227,9 +243,9 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     (!(publish.error instanceof TripMateError) || publish.error.status >= 500 || publish.error.status === 408);
   const locked = publish.pending || uncertain;
   const refresh = stories.refresh;
-  const [now, tick] = useState(Date.now);
+  const [now, tick] = useState(() => performance.now());
   const [unavailable, setUnavailable] = useState<Set<string>>(() => new Set());
-  const live = stories.items.filter(item => item.expiresAt > now && !unavailable.has(item.id));
+  const live = stories.items.filter(item => item.deadline > now && !unavailable.has(item.id));
   function hideStory(id: string) {
     setUnavailable(previous => new Set(previous).add(id));
   }
@@ -260,8 +276,8 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     }
     setStrip(background ? 'hidden' : open ? 'viewer' : 'visible');
     if (!background) {
-      tick(Date.now());
-      if (open && open.expiresAt <= Date.now()) setOpen(null);
+      tick(performance.now());
+      if (open && open.deadline <= performance.now()) setOpen(null);
     }
   });
   // Only restore a button from the new authorized page. Never override
@@ -282,15 +298,20 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
     }
     row.scrollLeft += target.getBoundingClientRect().left - row.getBoundingClientRect().left - saved.offset;
   }, [strip, stories.data]);
-  const expires = Math.min(...live.map(item => item.expiresAt));
+  const expires = Math.min(...live.map(item => item.deadline));
   useEffect(() => {
     if (!Number.isFinite(expires)) return;
+    let timer: number;
     const expire = () => {
-      if (Date.now() < expires) return;
-      tick(Date.now());
-      if (open && open.expiresAt <= Date.now()) setOpen(null);
+      const current = performance.now();
+      if (current < expires) {
+        timer = window.setTimeout(expire, Math.ceil(expires - current));
+        return;
+      }
+      tick(current);
+      if (open && open.deadline <= current) setOpen(null);
     };
-    const timer = window.setTimeout(expire, Math.max(0, expires - Date.now()+1));
+    timer = window.setTimeout(expire, Math.max(0, expires - performance.now()+1));
     return () => clearTimeout(timer);
   }, [expires, open]);
   const account = useCommunityProfile(!!capability.data?.stories);
@@ -364,7 +385,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
       {!press && strip === 'visible' && live.map(item => <StoryChip key={item.id} item={item}
         denied={() => hideStory(item.id)}
         open={() => {
-          if (Date.now() >= item.expiresAt) return stories.refresh();
+          if (performance.now() >= item.deadline) return stories.refresh();
           setOpen(item);
         }} />)}
       {!press && strip === 'visible' && <More cursor={stories.cursor} pending={stories.more.pending} onMore={() => void stories.more.run(undefined)} />}
@@ -381,7 +402,7 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
         deleted={() => { setOpen(null); refresh(); }}
         move={step => { if (index+step < 0) return;
           const target = live[index+step];
-          setOpen(target && target.expiresAt > Date.now() ? target : null); }} />
+          setOpen(target && target.deadline > performance.now() ? target : null); }} />
     </Modal>}
     {compose && <Modal title={t("Tạo Story")} className="tm-story-compose" sheet busy={publish.pending} close={() => closeComposer()}
       footer={<>

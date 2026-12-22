@@ -436,7 +436,40 @@ try{
   }
   for(const entry of Object.values(c)){assert.equal(entry.shifted,0);assert.ok(entry.cls<=0.1)}
   await p.unroute('**/v1/stories*');
-  await document.update({expiresAt:Date.now()-1});
+  // Shorten just the already verified 24-hour emulator fixture. Both clients
+  // keep their original browser sessions, one holds a paused viewer open.
+  const other=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',viewport:{width:390,height:844}});
+  const logged=other.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await other.goto('/trips');await other.locator('[name=email]').fill(f.accounts[1]);await other.locator('[name=password]').fill(f.password);
+  await other.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const viewerHeaders={authorization:(await logged).headers().authorization};
+  const photoPath='/v1/stories/'+id+'/photo';
+  const portraitHeaders={...viewerHeaders,accept:'image/webp;variant=story-portrait'};
+  assert.equal((await other.request.get(photoPath,{headers:portraitHeaders})).status(),200);
+  await other.clock.setFixedTime(new Date(Date.now()-36*3600_000));
+  const deadline=Date.now()+12000;
+  await document.update({expiresAt:deadline});
+  await Promise.all([p.reload(),other.goto('/community')]);
+  await p.locator('.tm-story-chip').first().waitFor();
+  await other.locator('.tm-story-chip').first().click({timeout:7000});
+  const paused=other.locator('.tm-story-viewer');
+  await paused.getByRole('button',{name:'Tạm dừng'}).click({timeout:5000});
+  await paused.getByText('Phố cổ Hội An lúc lên đèn',{exact:true}).waitFor({timeout:5000});
+  await other.screenshot({path:out+'paused.png'});
+  assert.ok(await other.evaluate(()=>Date.now())<deadline-35*3600_000);
+  await wait(Math.max(0,deadline-Date.now())+500);
+  assert.equal(await paused.count(),0);
+  assert.equal(await other.locator('.tm-story-chip').count(),0);
+  assert.equal(await l('.tm-story-chip').count(),0);
+  await other.screenshot({path:out+'after-expiry.png'});
+  const portrait=(await other.request.get(photoPath,{headers:portraitHeaders})).status();
+  assert.equal(portrait,404);
+  assert.equal((await other.request.get(photoPath,{headers:viewerHeaders})).status(),404);
+  const reply=await other.request.post('/v1/stories/'+id+'/reply',{headers:viewerHeaders,
+    data:{operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),messageId:'expired-reply',text:'Lúc nào mình đi?'}});
+  assert.ok([404,410].includes(reply.status()));
+  c.pause={skewHours:-36,ttl:story.expiresAt-story.createdAt,thumbnailBefore:200,thumbnailAfter:portrait,reply:reply.status(),visibleAfter:0};
+  await other.close();
   const after=await p.request.get('/v1/stories',{headers});assert.equal(after.status(),200);
   assert.ok(!(await after.json()).items.some(s=>s.id===id));
   const expired=await p.request.get('/v1/stories/'+id+'/photo',{headers});
