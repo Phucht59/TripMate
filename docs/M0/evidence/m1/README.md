@@ -168,3 +168,24 @@ Chạy `./scripts/check-m1.ps1 -Case members` với bốn tài khoản tách bi�
 - `TRIPMATE_SELF_LEAVE=off` ẩn hai thao tác tự rời khi đọc mới và từ chối lệnh mới, vẫn đọc được biên nhận đã ghi. Không tự phục hồi quyền đã rút. Dùng lời mời mới hoặc thêm lại vào nhóm. Hai thao tác tự rời cần phiên bản quyền. API quản trị vẫn nhận payload cũ thiếu phiên bản để giữ tương thích, nên tab từ bản cũ chưa được bảo vệ trước xác nhận lỗi thời. Phiên bản lấy từ lần đọc hiện có. Danh sách thành viên đọc quyền, chặn và hồ sơ theo cùng giao dịch chỉ đọc.
 
 Typecheck, lint, build và OpenAPI đã chạy. 104 ca web, 8 ca Node, 49 ca API và kiểm đồng bộ token đạt. Nút gửi lời mời còn dùng màu xanh cũ, sẽ đồng bộ ở lượt rà giao diện.
+
+## Album riêng, gỡ ảnh và bản đồ dấu chân · 22/12/2026 · 4f99b799
+
+Tái hiện bằng `./scripts/check-m1.ps1 -Case album -Baseline <thư-mục-src-của-M0>`. Hai giao diện dùng cùng API giả lập và cùng tài khoản, một lần ghé Hồ Xuân Hương, một ảnh thử còn lại là ảnh đèn lồng Hội An. Ảnh chụp Edge giả lập. Không suy ra vị trí ghé từ nội dung ảnh.
+
+| Khổ | M0 tại 4149b3fd | Bản phát triển |
+|---|---|---|
+|1440|[Trước](album/before-1440.png)|[Sau](album/album-1440.png)|
+|1280|[Trước](album/before-1280.png)|[Sau](album/summary.png)|
+|768|[Trước](album/before-768.png)|[Sau](album/album-768.png)|
+|390 tối|[Trước](album/before-390.png)|[Sau](album/album-390.png)|
+|350|[Trước](album/before-350.png)|[Sau](album/album-350.png)|
+
+Bản cũ lấy ảnh từ danh mục địa điểm, chữ nằm trên một dải tối. Thẻ mới ưu tiên chính ảnh còn quyền xem, đặt tên và số ảnh trên nền riêng. Giữ một lần chạm để mở album. Nếu thiếu ảnh riêng thì ghi rõ ảnh địa điểm. Ở 390 px, đổi ảnh đơn từ 4:3 sang 16:9 để số ảnh và trạng thái riêng tư hiện phía trên dock.
+
+- [Kết quả](album/result.json) cho thấy 10 hoạt động đã lên kế hoạch tạo 0 dấu chân. Ghi một lần ghé rồi thử lại cùng lệnh chỉ tạo [một ghim](album/map.png). Chủ chuyến không xem được [ảnh và ghi chú riêng](album/private.png) của bạn đồng hành.
+- Kho WebP giả lập trong bộ nhớ, API kiểm chính dữ liệu ảnh đã gửi. [Mất phản hồi](album/interrupted.png) sau khi nhận ảnh đầu tiên, lưu lại hai ảnh chỉ cần tổng cộng hai lần PUT tới kho. [Gỡ và hoàn tác](album/remove.png) trước khi lưu. Sau khi lưu, liên kết cũ trả 404, thêm lại từ mã cũ trả 422. [Tab còn bản nháp](album/conflict.png) giữ được ghi chú mới và chỉ một ảnh còn hiệu lực. Xử lý phản hồi cũ 409. Đã thử tắt `TRIPMATE_ALBUM_DETACH` và `TRIPMATE_ALBUM_SIGNALS` bằng giá trị `off`. Không phục hồi ảnh đã gỡ khi tắt tính năng.
+- Thu hồi quyền khi đang mở ảnh, danh sách album và bản đồ trong ba tab. [Không còn ghim](album/revoked.png), thẻ album, ghi chú hay ảnh. Mỗi trang tối đa 20 bản ghi dùng chung một giao dịch, gộp đọc trùng theo đường dẫn. Hồ sơ theo dõi tối đa một quyền cho từng chuyến khác nhau đã tải, ngừng khi ẩn. Ảnh bìa riêng chỉ tải khi thẻ gần màn hình.
+- Chưa kiểm gỡ ảnh trên hai thiết bị vật lý. Thông báo sửa kỷ niệm giữa các tab dùng BroadcastChannel, không mang nội dung cá nhân. API chặn ảnh đã gỡ ngay trong giao dịch. Hàng đợi dọn tệp dùng cơ chế hiện có của ứng dụng. Cần diễn tập tiếp trường hợp mất phản hồi ngay khi gỡ và đóng hẳn trình duyệt trước khi lưu hàng đợi. Chưa nghiệm thu đồng thuận recap.
+
+[Tổng hợp test](album/tests.txt) đạt 104 web, 8 Node, 49 API và đồng bộ token. Đã chạy OpenAPI, typecheck, lint và build.
