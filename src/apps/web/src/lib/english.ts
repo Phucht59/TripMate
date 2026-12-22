@@ -1,5 +1,6 @@
 export const english: Readonly<Record<string, string>> = {
   "Chọn tối đa 366 ngày cho một chuyến.": "Choose up to 366 days per trip.",
+  "Một điểm vừa bị bỏ lưu. Kiểm tra lại lựa chọn trước khi thêm.": "A place was unsaved. Review your selection before adding it.",
   "Nguồn vé và ưu đãi": "Admission and discounts",
   "Cùng điểm đến": "In the same destination",
   "Thời gian ghé": "Visit duration",

@@ -184,7 +184,7 @@ export function SavedPage() {
   const { entryKey, collectionId, view, depth, places, entries, collections, recheck } = useSavedData();
   const selected = useWorkspace(state => state.savedSelection);
   const update = useWorkspace(state => state.update);
-  const [selecting, setSelecting] = useState(false);
+  const [selecting, setSelecting] = useState(() => selected.length > 0 && useWorkspace.getState().savedView.key === entryKey);
   const [collection, setCollection] = useState(false);
   const [renaming,rename] = useState<SavedCollection>();
   const [removed,setRemoved] = useState<Pick<SavedItem,'kind'|'id'|'collectionId'>>();
@@ -421,7 +421,10 @@ export function SavedPage() {
     {selecting && <div className="tm-selection-bar">
       <span role="status">{t("Đã chọn")} {selected.length}/20</span>
       <button type="button" className="tm-button tm-primary" disabled={!selected.length || selected.length > 20}
-        onClick={() => navigate('/trips/new?from=saved', { state: { selected } })}>{t("Thêm vào chuyến đi")}</button>
+        onClick={() => {
+          update('savedView', {key:entryKey, query, kind, depth:entries.depth, scrollTop:window.scrollY});
+          navigate('/trips/new?from=saved', { state: { selected, savedOrigin:true } });
+        }}>{t("Thêm vào chuyến đi")}</button>
       <button type="button" className="tm-button" onClick={() => update('savedSelection', [])}>{t("Bỏ chọn")}</button>
     </div>}
     {collection && <Modal busy={create.pending} title={collectionAction} close={() => setCollection(false)}>

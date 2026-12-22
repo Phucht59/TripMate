@@ -9,7 +9,8 @@ import { useLanguage, useTranslate } from '@/lib/language';
 import { useWorkspace } from '@/state/workspace';
 import { applyTrip, type TripResult } from './journey';
 
-export function RouteMerge({ target, places, postId, complete, showTitle, days, setDays, onSaved }: {
+export function RouteMerge({ target, selection, refreshSaved, places, postId, complete, showTitle, days, setDays, onSaved }: {
+  selection: string[]; refreshSaved: () => void;
   days: Record<string, number>; setDays: (days: Record<string, number>) => void; onSaved: () => void;
   target: string; places: CatalogPlace[]; postId?: string; complete: boolean; showTitle: boolean;
 }) {
@@ -23,8 +24,17 @@ export function RouteMerge({ target, places, postId, complete, showTitle, days, 
   const trip = plan.data?.trip;
   const [changed, setChanged] = useState(false);
   const intent = useRef<{body:string; key:string} | null>(null);
-  const activities = plan.data?.activities ?? [];
-  const present = new Map(activities.flatMap(stop => stop.placeId ? [[stop.placeId,stop] as const] : []));
+  const activities = [...(plan.data?.activities ?? [])].sort((a,b) =>
+    (a.date ?? '9999').localeCompare(b.date ?? '9999') ||
+    (a.dayIndex ?? Infinity) - (b.dayIndex ?? Infinity) ||
+    (a.time ?? '99').localeCompare(b.time ?? '99'));
+  const present = new Map<string,typeof activities>();
+  for (const stop of activities) {
+    if (!stop.placeId) continue;
+    const visits = present.get(stop.placeId) ?? [];
+    visits.push(stop);
+    present.set(stop.placeId,visits);
+  }
   const additions = places.filter(place => !present.has(place.id));
   const first = trip?.startDate;
   const count = first ? Math.min(maxTripDays, 1 + (Date.parse(trip?.endDate ?? first) - Date.parse(first))/86400000)
@@ -49,7 +59,10 @@ export function RouteMerge({ target, places, postId, complete, showTitle, days, 
       return await applyTrip(target, postId ? { action:'append-post', postId, ...fields, operationId }
         : { action:'append-saved', ...fields, operationId }, retry);
     } catch (error) {
-      if (error instanceof TripMateError && error.status === 409) {
+      if (!postId && error instanceof TripMateError && error.code === 'saved-place-unavailable') {
+        intent.current = null;
+        refreshSaved();
+      } else if (error instanceof TripMateError && error.status === 409) {
         setChanged(true);
         intent.current = null;
         plan.refresh();
@@ -58,7 +71,7 @@ export function RouteMerge({ target, places, postId, complete, showTitle, days, 
       }
       throw error;
     }
-  });
+  }, selection);
   const planner = '/trips/' + target + '/planner';
   if (!trip) return <Message error={plan.error} loading={plan.loading} retry={plan.refresh}/>;
   if (!writable) return <p>{t('Bạn không thể thêm địa điểm vào chuyến này.')}</p>;
@@ -69,9 +82,12 @@ export function RouteMerge({ target, places, postId, complete, showTitle, days, 
     {places.some(place => present.has(place.id)) && <div>
       <h3>{t("Đã có trong chuyến")}</h3>
       {places.map(place => {
-        const stop = present.get(place.id);
-        return stop && <p className="tm-merge-existing" key={place.id}><Check size={16} aria-hidden="true"/>
-          <span>{place.name}</span><small>{stop.date ? calendar.format(new Date(stop.date)) : dayLabel(stop.dayIndex ?? 0)} {stop.time}</small></p>;
+        const visits = present.get(place.id);
+        return visits && <div className="tm-merge-existing" key={place.id}><Check size={16} aria-hidden="true"/>
+          <span>{place.name}</span><div>{visits.map(stop => <small key={stop.id}>
+            {stop.date ? calendar.format(new Date(stop.date)) : dayLabel(stop.dayIndex ?? 0)}
+            {stop.time ? ' · '+stop.time : ''}
+          </small>)}</div></div>;
       })}
     </div>}
     {additions.length > 0 && <div>

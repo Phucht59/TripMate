@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const saved=process.argv.includes('--saved');
 const facts=process.argv.includes('--facts');
 const filters=process.argv.includes('--filters');
 const community=process.argv.includes('--community');
@@ -19,7 +20,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -52,7 +53,57 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(facts){
+ if(saved){
+  const path='/v1/trips/'+f.tripId;
+  const second=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN'});
+  const authenticated=second.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await second.goto('/trips');await second.locator('[name=email]').fill(f.accounts[0]);await second.locator('[name=password]').fill(f.password);
+  await second.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const headers={authorization:(await authenticated).headers().authorization};
+  const trip=async()=>{const r=await second.request.get(path,{headers});assert.equal(r.status(),200);return r.json()};
+  const save=async(id,enabled)=>{const r=await second.request.put('/v1/saved/place/'+id,{headers,data:{enabled}});assert.equal(r.status(),200)};
+  const start=await trip();
+  for(const id of ['son-tra','thien-mu','dinh-doc-lap'])await save(id,true);
+  await p.setViewportSize({width:390,height:844});await go('/saved');await btn('Chọn nhiều').click();
+  for(const title of ['Hồ Xuân Hương','Bán đảo Sơn Trà','Chùa Thiên Mụ','Dinh Độc Lập'])
+    await l('.tm-saved-check').filter({hasText:title}).click();
+  assert.equal(await l('.tm-saved-check input:checked').count(),4);await shot('chosen');
+  const next=l('.tm-selection-bar button.tm-primary');await next.click();
+  const city=l('[name=destination]');
+  await p.waitForFunction(()=>document.querySelector('[name=destination]')?.value.includes('Đà Lạt'));
+  assert.equal(await city.inputValue(),'Đà Lạt – Đà Nẵng – Huế – TP. Hồ Chí Minh');await shot('new');
+  await l('.tm-writing-header button').first().click();await next.waitFor();await l('.tm-saved-check').first().waitFor();assert.equal(await l('.tm-saved-check input:checked').count(),4);
+  await next.click();await l('.tm-route-target select').selectOption(f.tripId);
+  const merge=l('.tm-route-merge');await merge.waitFor();assert.match(await merge.locator('.tm-merge-existing').innerText(),/Hồ Xuân Hương/);
+  await merge.locator('select').first().waitFor();
+  assert.equal(await merge.locator('select').count(),3);
+  const day=merge.locator('select[aria-label*="Sơn Trà"]');await day.selectOption('2');
+  assert.deepEqual((await merge.locator('.tm-merge-existing small').allInnerTexts()).map(v=>v.slice(-5)),['07:30','08:30','18:30']);
+  assert.deepEqual((await merge.locator('.tm-merge-day p:not([data-new])').allInnerTexts()).map(v=>v.slice(0,5)),['08:30','17:00','18:30']);
+  const submit=merge.locator('button.tm-primary');await submit.scrollIntoViewIfNeeded();await shot('preview');
+  await save('dinh-doc-lap',false);
+  const apply=()=>p.waitForResponse(r=>r.url().endsWith(path+'/apply') && r.request().method()==='POST');
+  const refused=apply();await submit.click();assert.equal((await refused).status(),403);
+  const skip=btn('Bỏ các điểm không còn trong Đã lưu');await skip.waitFor();
+  assert.equal((await trip()).activities.length,start.activities.length);
+  await skip.scrollIntoViewIfNeeded();await shot('removed');await skip.click();
+  assert.equal(await day.inputValue(),'2');assert.equal(await merge.locator('select').count(),2);
+  const sent=apply();await submit.click();const ok=await sent;assert.equal(ok.status(),200);
+  const body=ok.request().postDataJSON();assert.deepEqual(body.placeIds,['son-tra','thien-mu']);assert.deepEqual(body.days,[2,null]);
+  await p.waitForURL('**/planner?day=*');await wait();await p.reload();await wait(1200);
+  await p.getByText('Bán đảo Sơn Trà',{exact:true}).first().waitFor();await shot('day');
+  const replay=await second.request.post(path+'/apply',{headers,data:body});assert.equal(replay.status(),200);
+  await go('/saved');await l('summary[aria-label="Thao tác với Bán đảo Sơn Trà"]').click();
+  await l('.tm-saved-item-menu[open]').getByRole('button',{name:'Bỏ lưu',exact:true}).click();await wait();await p.reload();await wait(1200);
+  assert.equal(await l('.tm-saved-image-card').filter({hasText:'Bán đảo Sơn Trà'}).count(),0);
+  const final=await trip();assert.equal(final.activities.length,start.activities.length+2);
+  for(const id of ['son-tra','thien-mu'])assert.equal(final.activities.filter(a=>a.placeId===id).length,1);
+  assert.equal(final.activities.filter(a=>a.placeId==='da-lat').length,start.activities.filter(a=>a.placeId==='da-lat').length);
+  assert.equal(final.activities.find(a=>a.placeId==='thien-mu').date,null);
+  assert.equal(final.activities.find(a=>a.placeId==='son-tra').date,new Date(Date.parse(start.trip.startDate)+86400000).toISOString().slice(0,10));
+  c.merge={chosen:4,existing:1,removedElsewhere:1,stale:403,confirmed:200,replay:200,added:2,afterUnsave:2};
+  await second.close();
+ }else if(facts){
   const info=l('.tm-place-information'),notes=l('.tm-city-notes');
   const checkFit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   const positions=()=>p.evaluate(()=>['.tm-place-intro h1','.tm-place-intro .tm-primary','.tm-place-information','.tm-place-content .tm-page-tabs'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().top+scrollY)));
@@ -534,7 +585,7 @@ try{
    }
   }
  }
- if(!facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

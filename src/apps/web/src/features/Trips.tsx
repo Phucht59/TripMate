@@ -1,4 +1,5 @@
 import { entityId, maxTripDays } from '@tripmate/api-contract';
+import { useTripChoices } from './useTripChoices';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
 import { ProposalPhoto } from './ProposalPhoto';
@@ -288,6 +289,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   const tooLong = !target && !undated && length > maxTripDays;
   const dates = useTripDates(!target && !undated && !tooLong ? start : '', end, mode !== 'blank' && !fromToday);
   const { existing } = dates;
+  const {labels} = useTripChoices(existing.items.filter(entry => entry.available &&
+    entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')));
   const update = useWorkspace(state => state.update);
   const available = places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [];
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
@@ -351,10 +354,11 @@ function TripForm({ source }: { source?: RouteSource }) {
       if (result) forget();
       return result;
     } catch (error) {
+      if (mode==='saved' && error instanceof TripMateError && error.code==='saved-place-unavailable') saved.refresh();
       if (source && error instanceof TripMateError && [401,403,404,410].includes(error.status)) forget();
       throw error;
     }
-  });
+  }, mode==='saved' ? selection : undefined);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (target || tooLong) return;
@@ -381,7 +385,11 @@ function TripForm({ source }: { source?: RouteSource }) {
             {mode === 'blank' && <div className="tm-voyage-art" aria-hidden="true">
               {cover && <img key={cover} alt="" src={cover} onError={event=>event.currentTarget.hidden=true}/>}
             </div>}
-            <label className="tm-writing-title">{mode === 'blank' && <MapPin size={20}/>}{t("Điểm đến")}<input value={city} onChange={e => setDestination(e.target.value)} placeholder={t("Bạn muốn đi đâu?")} name="destination" maxLength={120} spellCheck={false} autoComplete="off" required /></label>
+            <label className="tm-writing-title">{mode === 'blank' && <MapPin size={20}/>}{t("Điểm đến")}
+              {mode==='saved' ? <textarea rows={2} value={city} onChange={event=>setDestination(event.target.value.replace(/[\n\r]+/g,' '))}
+                placeholder={t("Bạn muốn đi đâu?")} name="destination" maxLength={120} spellCheck={false} autoComplete="off" required /> :
+              <input value={city} onChange={e => setDestination(e.target.value)} placeholder={t("Bạn muốn đi đâu?")} name="destination" maxLength={120} spellCheck={false} autoComplete="off" required />}
+            </label>
           </div>
           {mode === 'blank' && params.get('manual') === '1' && city === initialDestination && !firstStop &&
             <p className="tm-manual-hint">{t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</p>}
@@ -411,6 +419,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   return <section className="tm-screen" data-from-post={!!source}>
     <header className="tm-page-header tm-writing-header">{origin
       ? <button type="button" className="tm-icon-button" aria-label={origin.label} title={origin.label} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
+      : mode==='saved' && state?.savedOrigin && window.history.state?.idx>0
+      ? <button type="button" className="tm-icon-button" aria-label={t("Đã lưu")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
       : source
       ? <button type="button" className="tm-icon-button" aria-label={t("Về bài viết")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
       : <Link to={state?.fromExplore ? '/explore' : fromToday ? '/today' : '/trips'} state={fromToday ? {todayTrip:fromToday} : undefined} aria-label={state?.fromExplore ? t("Quay lại Khám phá") : fromToday ? t("Về Hôm nay") : t("Về Chuyến đi")}><ArrowLeft size={20}/></Link>}<h1>{source ? t("Lên lịch từ bài viết") : fromToday ? t("Thêm từ Đã lưu") : t("Tạo chuyến đi")}</h1></header>
@@ -450,10 +460,7 @@ function TripForm({ source }: { source?: RouteSource }) {
               <option value="">{t("Chuyến đi mới")}</option>
               {target && !existing.items.some(entry=>entry.available && entry.id===target && entry.trip.state==='OPEN' && ['OWNER','EDITOR'].includes(entry.role)) &&
                 <option value={target} disabled>{existing.loading ? t("Đang tải chuyến đi…") : t("Chọn lại chuyến đi")}</option>}
-              {existing.items.filter(entry => entry.available && entry.trip.state === 'OPEN' && ['OWNER', 'EDITOR'].includes(entry.role)).map(entry => entry.available && <option key={entry.id} value={entry.id}
-                disabled={entry.role === 'VIEWER' || entry.role === 'COMPANION' || entry.trip.state === 'CLOSED'}>
-                {entry.trip.title}{entry.role === 'VIEWER' ? t("· Chỉ xem") : ''}
-              </option>)}
+              {labels.map(({item,label}) => <option key={item.id} value={item.id}>{label}</option>)}
             </select>
             <ChevronDown size={16} aria-hidden="true"/>
           </label>
@@ -507,7 +514,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             </select></label>
           </details>
         </>}
-        {target ? <RouteMerge key={target} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
+        {target ? <RouteMerge key={target} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
             <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooLong || invalidDay || (mode !== 'blank' && !complete)}>

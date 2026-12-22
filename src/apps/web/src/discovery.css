@@ -257,3 +257,10 @@
 
 .tm-main .tm-place-information .tm-visit-length dd {min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
 .tm-main .tm-visit-length button {min-height:44px;white-space:normal}
+
+.tm-main .tm-merge-existing>div {display:grid;gap:4px;text-align:end;font-variant-numeric:tabular-nums}
+.tm-main .tm-departure label.tm-writing-title textarea[name=destination] {
+  min-height:3.4em;field-sizing:content;line-height:1.4;padding:6px 0;overflow-wrap:anywhere;
+  font-weight:620;letter-spacing:-.02em;font-size:1.15rem;resize:vertical;
+  background:none;border:0;border-block-end:1px solid var(--tm-hairline);border-radius:0
+}
