@@ -1,0 +1,12 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "accountChanged": true,
+    "revoked": 200,
+    "independentCopy": true,
+    "clearedAfterReload": true,
+    "withdrawn": "credit removed on refresh, own plan retained"
+  },
+  "errors": []
+}

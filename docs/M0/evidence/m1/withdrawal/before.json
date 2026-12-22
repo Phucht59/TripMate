@@ -1,0 +1,15 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "afterNewEdition": {
+      "old": 200,
+      "restoredCredit": true,
+      "restoredPost": true,
+      "current": 2
+    }
+  },
+  "errors": [
+    "Expected values to be strictly equal:\n\n200 !== 404\n"
+  ]
+}

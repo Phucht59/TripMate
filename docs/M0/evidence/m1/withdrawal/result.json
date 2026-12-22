@@ -1,0 +1,44 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "copyOpenWhenWithdrawn": {
+      "status": 404,
+      "detailCleared": true,
+      "dialogClosed": true
+    },
+    "rollback": {
+      "republish": 409,
+      "old": 404
+    },
+    "afterNewEdition": {
+      "old": 404,
+      "restoredCredit": false,
+      "restoredPost": false,
+      "current": 2
+    },
+    "chat": {
+      "sentVersion": 1,
+      "afterEdits": [
+        3,
+        2,
+        null
+      ],
+      "afterWithdrawal": 0,
+      "disabled": 409
+    },
+    "history": {
+      "previousUnwithdrawn": 200,
+      "closed": [
+        1,
+        2,
+        3
+      ],
+      "current": 4,
+      "independentPlanKept": true,
+      "receiptReplay": 200,
+      "newCopyOfOld": 404
+    }
+  },
+  "errors": []
+}

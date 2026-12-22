@@ -189,3 +189,13 @@ Bản cũ lấy ảnh từ danh mục địa điểm, chữ nằm trên một d�
 - Chưa kiểm gỡ ảnh trên hai thiết bị vật lý. Thông báo sửa kỷ niệm giữa các tab dùng BroadcastChannel, không mang nội dung cá nhân. API chặn ảnh đã gỡ ngay trong giao dịch. Hàng đợi dọn tệp dùng cơ chế hiện có của ứng dụng. Cần diễn tập tiếp trường hợp mất phản hồi ngay khi gỡ và đóng hẳn trình duyệt trước khi lưu hàng đợi. Chưa nghiệm thu đồng thuận recap.
 
 [Tổng hợp test](album/tests.txt) đạt 104 web, 8 Node, 49 API và đồng bộ token. Đã chạy OpenAPI, typecheck, lint và build.
+
+## Cẩm nang sau thu hồi · 22/12/2026 · 36ca2114
+
+`./scripts/check-m1.ps1 -Case withdrawal`, hai phiên trình duyệt Edge giả lập, Firebase và tin nhắn đều ở máy thử. [Tái hiện trước sửa](withdrawal/before.json) ở 4f99b799. Sau khi bản 1 bị gỡ, xuất bản bản 2 từng khiến liên kết bản 1 trả 200 trở lại, bài cũ hiện lại thẻ và lịch độc lập khôi phục liên kết nguồn đã bị thu hồi. [Sau sửa](withdrawal/result.json) cả ba điểm vào vẫn bị chặn. [Bản đã rút](withdrawal/old.png) và [bản mới](withdrawal/new.png) dùng cùng mã cẩm nang.
+
+- Ghi số phiên bản cao nhất đã rút ngay trong giao dịch. Áp dụng cho cả hai đường xuất bản. Bản 2 vẫn xem được khi chỉ sửa thành bản 3. Sau lần thu hồi kế tiếp và xuất bản bản 4, các bản 1–3 trả 404. Khách và thành viên không thể đọc lại bản 1. Hộp sao chép đang mở đóng lại và bỏ chi tiết khi bị từ chối. Gửi lại lệnh đã thành công vẫn trả đúng chuyến cũ. Lệnh mới từ bản cũ bị chặn. Không đổi hoạt động thuộc bản sao riêng.
+- [Gửi bản được chọn](withdrawal/send.png) và [hai phiên bản trong một cuộc trò chuyện](withdrawal/editions.png). Máy chủ kiểm tra phiên bản cùng giao dịch gửi và quyền hiện tại khi đọc. Gộp kiểm tra theo cả mã và phiên bản để một thẻ không mượn kết quả của thẻ khác. Tin cũ thiếu phiên bản sẽ ẩn đính kèm nếu nguồn từng thu hồi rồi xuất bản lại. Nội dung văn bản của tin vẫn còn. Giao diện kiểm tra lại khi quay về cửa sổ hoặc nhận tín hiệu thu hồi giữa các tab cùng trình duyệt. Trên thiết bị khác đang đọc liên tục, nội dung đã tải có thể còn hiển thị tới lần kiểm tra kế tiếp. Không lấy đó làm bằng chứng đã xóa tức thì trên mọi thiết bị.
+- Tắt xuất bản lại sau thu hồi bằng `TRIPMATE_GUIDE_REPUBLICATION=off`. Tắt gửi tin có phiên bản bằng `TRIPMATE_GUIDE_CHAT=off`. Cả hai đã thử 409. Giữ bộ đọc mới để các bản đã rút không mở lại. Không sửa các tài liệu phiên bản cũ. Với dữ liệu đã từng rút và xuất bản lại từ trước bản sửa mà không còn dấu vết, không tự suy ra mốc rút.
+
+[Kiểm thử tự động](withdrawal/tests.txt) đạt 104 + 8 + 49 ca và đồng bộ token. Đã tạo lại OpenAPI, kiểm kiểu, lint và build. Chạy lại trên bản build sau chỉnh hộp sao chép, gồm thu hồi, [Hộp thư](withdrawal/inbox-regression.json) và [Hôm nay](withdrawal/access-regression.json).
