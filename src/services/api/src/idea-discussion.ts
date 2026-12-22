@@ -33,7 +33,7 @@ export function registerDiscussion({db,member,app}:ApiScope){
       if(kind==='post' && !post)throw new ApiError(404,'unavailable');
       const places=Array.from(new Set(post?.placeIds??[id])).flatMap(key=>{
         const place=catalog.get(key);
-        return place?[{id:key,name:place.name,destination:place.destination}]:[];
+        return place?[{id:key,name:place.name,destination:place.destination,region:place.region,coordinates:place.coordinates??undefined}]:[];
       });
       if(!post&&!places.length)throw new ApiError(404,'unavailable');
       return ideaSource.parse({author:post?.author.displayName,places});

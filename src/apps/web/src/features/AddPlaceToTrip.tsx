@@ -1,3 +1,4 @@
+import { relatedIdeas } from '@tripmate/api-contract/journey';
 import { SlotNotice } from './SlotNotice';
 import { inspectSlot, maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { useTripChoices } from './useTripChoices';
@@ -42,7 +43,7 @@ function CheckGroup({ id, role, onDenied }: {id: string; role: keyof typeof role
   </div>;
 }
 
-export type StopSource = { id?: string; name: string; destination: string; photo?: string };
+export type StopSource = { id?: string; name: string; destination: string; photo?: string; manualPoint?:[number,number]; fromMap?:true };
 
 type Schedule = { id:string; role:'OWNER'|'EDITOR'|'COMPANION'; dated:boolean; revision:number; depth:number; conflict?:boolean };
 function tripAnchor(schedule?: Schedule) {
@@ -63,11 +64,13 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const [anchor, setAnchor] = useState(() => tripAnchor(draft?.schedule));
   const trips = usePaged<TripEntry>(hidden ? null : '/v1/trips', false, anchor?.depth, undefined, anchor);
   const [choice, select] = useState<string | undefined>(fromComment || onAdded ? '' : undefined);
+  const [acknowledged,acknowledge]=useState('');
+  const point=place.fromMap ? place.manualPoint : undefined;
   const [manualStart] = useState(operationKey);
   const remember = () => {
     if (place.id) return;
     const starts = useWorkspace.getState().manualStarts;
-    starts.set(manualStart, { name:place.name, destination:place.destination });
+    starts.set(manualStart, { name:place.name, destination:place.destination, manualPoint:point });
     if (starts.size > 24) starts.delete(starts.keys().next().value!);
   };
   const eligible = trips.items.filter(item => item.available && item.trip.state === 'OPEN' && (item.role === 'OWNER' || item.role === 'EDITOR' || item.role === 'COMPANION'));
@@ -107,7 +110,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   });
   const proposing = selected?.available && selected.role === 'COMPANION';
   const ideas = '/trips/' + tripId + '/planner?ideas=1';
-  const key = stopKey(tripId, place);
+  const key = stopKey(tripId, {...place,coordinates:point});
   function rememberProposal() {
     useWorkspace.getState().update('proposalLookup', {
       key: manualStart, tripId, placeId: place.id,
@@ -129,12 +132,16 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   }
   const needsDay = !proposing && !previous && (!!previousDay || !!outside || (!day && !!time));
   const timed = !!trip && !hidden && !proposing && !previous && !needsDay && !!day && !!time;
-  const plan = useResource<TripResult>(timed ? '/v1/trips/'+tripId : null);
+  const matchPin=place.fromMap && !!trip && !hidden && !previous && !proposing;
+  const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null);
   const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
   const check = timed && verified && plan.data ? inspectSlot(plan.data.activities,{
     time, date:trip.startDate ? day : null, dayIndex:trip.startDate ? null : Number(day), placeId:place.id,
   },trip.timezone) : undefined;
-  const checking = timed && !check;
+  const similar=matchPin && verified && plan.data?.activities.find(stop=>relatedIdeas(stop,{title:place.name,coordinates:point}));
+  const approval=similar ? JSON.stringify([tripId,trip?.revision,similar.id]) : '';
+  const checking = (timed && !check) || (matchPin && !verified);
+  const undecided=!!approval && acknowledged!==approval;
   function changeDay(value: string) {
     if (changedMode && schedule && restored) {
       setReview({schedule:{...schedule,dated:!!restored.trip.startDate,revision:restored.trip.revision}});
@@ -146,15 +153,15 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const tripOrigin = pathname === '/explore' || pathname === '/search' ? 'explore' :
     pathname.startsWith('/saved') ? 'saved' : pathname.startsWith('/places/') ? 'place' : pathname.startsWith('/posts/') ? 'post' : undefined;
   const add = useMutation(async () => {
-    if (!trip || needsDay || checking || check?.clockIssue==='gap') return;
+    if (!trip || needsDay || checking || undecided || check?.clockIssue==='gap') return;
     const actor = useWorkspace.getState().actor;
     const generation=useSession.getState().generation;
     const existing = useWorkspace.getState().pendingStops[key];
     if (existing?.body.operationId !== previous?.operationId) return;
     const body: StopAttempt['body'] = existing?.body ?? (proposing
-      ? { action: 'suggest', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name }) }
+      ? { action: 'suggest', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name, coordinates:point }) }
       : { action: 'save-stop', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
-          fields: { title: place.name, placeId: place.id ?? null, location: place.id ? undefined : place.name,
+          fields: { title: place.name, placeId: place.id ?? null, location: place.id ? undefined : place.name, coordinates:point,
             time: day && time || null, date: trip.startDate && day || null, dayIndex: !trip.startDate && day ? Number(day) : null, sharedNote: '' }, privateNote: '' });
     if (!existing) useWorkspace.setState(state => ({
       pendingStops: { ...state.pendingStops, [key]: { tripId, createdAt: Date.now(), body } },
@@ -236,15 +243,15 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         <strong>{place.name}{place.id && place.destination && ' · ' + place.destination}</strong>
       </div>
       {!place.id && <div className="tm-actions">
-        <small className="tm-muted">{t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>
+        <small className="tm-muted">{point?.join(', ')??t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>
         <a className="tm-inline-action" target="_blank" rel="noreferrer"
-          href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place.name)}><Search size={15}/> {t("Tìm trên bản đồ")}</a>
+          href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(point?.join(',')??place.name)}><Search size={15}/> {t("Tìm trên bản đồ")}</a>
       </div>}
       {!proposing && groupTrip !== undefined && trips.data && !trips.loading && (!suggested || suggested.id === tripId) &&
         <small className="tm-muted">{suggested ? t("Bạn đang thêm vào chuyến của nhóm.") : t("Chuyến của nhóm chưa có trong danh sách có thể chỉnh sửa.")}</small>}
       {!!eligible.length && <label>{t("Chuyến đi", 1)}<select value={tripId} onChange={event => {setReview(undefined);select(event.target.value);setDay('');setTime('');}} disabled={add.pending} required>
         <option value="">{t("Chọn chuyến đi")}</option>
-        {labels.map(({item, label}) => <option key={item.id} value={item.id}>{label}{item.id !== tripId && attempts[stopKey(item.id, place)] ? ' '+t('· Chưa xác nhận') : ''}{item.role === 'COMPANION' ? ' '+t('· Đề xuất') : ''}</option>)}
+        {labels.map(({item, label}) => <option key={item.id} value={item.id}>{label}{item.id !== tripId && attempts[stopKey(item.id, {...place,coordinates:point})] ? ' '+t('· Chưa xác nhận') : ''}{item.role === 'COMPANION' ? ' '+t('· Đề xuất') : ''}</option>)}
       </select></label>}
       {chosen?.detail && <CheckGroup key={tripId} id={tripId} role={chosen.item.role} onDenied={error => {
         setAnchor(undefined);
@@ -257,12 +264,16 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
       <Message error={trips.error ?? trips.more.error ?? (restored ? undefined : review?.error) ?? (pending || previous ? undefined : add.error)} loading={trips.loading} retry={trips.error || trips.more.error ? trips.refresh : undefined} />
       {restored && !needsDay && !proposing && (schedule?.conflict || restored.trip.revision !== schedule?.revision) && !previous && <small role="status">{t("Lịch trình đã thay đổi. Kiểm tra ngày giờ trước khi thêm lại.")}</small>}
-      {trip && !place.id && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}
+      {trip && place.fromMap && <small>{point?t('Nhóm sẽ nhận tên và tọa độ đã chọn, không nhận liên kết gốc.'):t('Nhóm chỉ nhận tên đã nhập.')}
+        {place.destination && place.destination!==trip.destination && ' '+t('Địa điểm có thể khác khu vực chuyến đi')+' · '+trip.destination}</small>}
+      {similar && <label className="tm-check-row"><input type="checkbox" name="keepSeparate" checked={!undecided}
+        onChange={e=>acknowledge(e.target.checked?approval:'')}/><span>{t('Có thể trùng với')} “{similar.title}”. {t('Vẫn thêm thành điểm riêng')}</span></label>}
+      {trip && !place.id && !place.fromMap && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}
       {trip && place.id && fromComment && !pending && !previous && <small className="tm-muted">
         {proposing ? t("Nhóm sẽ nhận đề xuất địa điểm, không kèm bình luận hay tên người viết. Trưởng chuyến hoặc biên tập viên sẽ duyệt.")
           : t("Chỉ thêm địa điểm, không kèm bình luận hay tên người viết.")}
       </small>}
-      {proposing && !pending && !previous && !(fromComment && place.id) && <small className="tm-muted">{t("Nhóm chỉ nhận tên địa điểm. Trưởng chuyến hoặc người chỉnh sửa sẽ duyệt trước khi xếp lịch.")}</small>}
+      {proposing && !place.fromMap && !pending && !previous && !(fromComment && place.id) && <small className="tm-muted">{t("Nhóm chỉ nhận tên địa điểm. Trưởng chuyến hoặc người chỉnh sửa sẽ duyệt trước khi xếp lịch.")}</small>}
       {pending && <div role="status">{t("Địa điểm này đang chờ duyệt.")} <Link className="tm-inline-action" to={ideas} onClick={rememberProposal} state={{ tripOrigin, proposalLookup: manualStart }}>{t("Xem đề xuất")}</Link></div>}
       {previous && !add.pending && <div role="alert" className="tm-stop-recovery">
         <strong>{previous.action === 'suggest' ? t('Chưa xác nhận đề xuất') : t('Chưa xác nhận lần lưu trước')}</strong>
@@ -286,7 +297,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => {changeDay('');setTime('');}}>{t("Bỏ ngày và giờ")}</button>
       </div> : <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>)}
-      {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || check?.clockIssue==='gap' || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
+      {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || undecided || check?.clockIssue==='gap' || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
       {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin, placeOrigin } : { manualStart, tripOrigin, placeOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
     </form>
   </Modal>;

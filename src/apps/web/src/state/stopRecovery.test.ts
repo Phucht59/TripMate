@@ -47,3 +47,17 @@ it('drops expired, malformed and unrelated operations', () => {
   }}]});
   expect(restoreStops('reader')).toEqual({});
 });
+
+it('never retries another pin with the same name and restores each exact operation after reload',()=>{
+  const pins:PendingStops={};
+  for(const [i,lat] of [11.941,11.961].entries()){
+    const point:[number,number]=[lat,108.443];
+    const id=stopKey('trip',{name:'Bến thuyền',coordinates:point});
+    expect(id).not.toBe(key);
+    pins[id]={tripId:'trip',createdAt,body:{operationId:'0123456789abcdefghi'+i,action:'suggest',
+      location:'Bến thuyền',coordinates:point,baseRevision:1}};
+  }
+  expect(Object.keys(pins)).toHaveLength(2);
+  storeStops('reader',pins);
+  expect(restoreStops('reader')).toEqual(pins);
+});

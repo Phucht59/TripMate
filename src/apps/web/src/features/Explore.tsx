@@ -23,6 +23,8 @@ import { useSession } from '@/lib/session';
 import { useWorkspace } from '@/state/workspace';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 import { PostCard, type Post } from './PostCard';
+import { mapPin, parseIdeaLink, type MapPinDraft } from './ideaLink';
+import { MapImport } from './MapImport';
 import { AddPlaceToTrip } from './AddPlaceToTrip';
 
 type Guide = z.infer<typeof guideDetail>;
@@ -236,6 +238,18 @@ export function ExplorePage() {
   // from the current map scroll and belongs to this history entry.
   const [listTop,setListTop] = useState(position?.entry===entry && position.open ? position.listTop : 0);
   const [zoom,setZoom] = useState(position?.entry===entry && position.open ? position.zoom : 0);
+  const navigate=useNavigate();
+  const generation=useSession(state=>state.generation);
+  const [importing,previewPin]=useState<{generation:number;pin:MapPinDraft|null}>();
+  const pasted=importing?.generation===generation ? importing.pin : undefined;
+  const allowPins=signedIn && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' && import.meta.env.VITE_TRIPMATE_MAP_LINKS!=='off';
+  function interceptLink(value:string){
+    if(!/^(?:[a-z][a-z0-9+.-]*:\/\/|(?:www\.|maps\.|heytripmate\.me\/))/i.test(value.trim()))return false;
+    const target=parseIdeaLink(value,location.origin);
+    if(target)navigate((target.kind==='place'?'/places/':'/posts/')+target.id,{state:{fromExplore:true}});
+    else previewPin({generation,pin:allowPins ? mapPin(value):null});
+    return true;
+  }
   const [planningPin,planPin] = useState<CatalogPlace>();
   const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category));
   useInterestPage(result, Boolean(interest && !settling && !matches.length));
@@ -367,8 +381,9 @@ export function ExplorePage() {
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
-          <input type="search" aria-label={t("Tìm kiếm trên TripMate")} placeholder={filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t("Tìm kiếm…") : t("Tìm địa điểm…")} maxLength={100}
-            value={draft.query} onChange={event => changeFilter({ query: event.target.value })} />
+          <input type="search" aria-label={t("Tìm kiếm trên TripMate")} placeholder={allowPins && filter==='Tất cả' ? t('Tìm kiếm hoặc dán liên kết…') : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t("Tìm kiếm…") : t("Tìm địa điểm…")} maxLength={100}
+            value={draft.query} onPaste={event=>{if(interceptLink(event.clipboardData.getData('text/plain')))event.preventDefault();}}
+            onChange={event=>{if(!interceptLink(event.target.value)){previewPin(undefined);changeFilter({query:event.target.value});}}} />
         </label>
         {expanded && <select aria-label={t("Điểm đến")} value={draft.destination} onChange={event => changeFilter({ destination: event.target.value })}>
           <option value="">{t("Mọi điểm đến")}</option>
@@ -393,6 +408,8 @@ export function ExplorePage() {
             planPin(point);
           }}><Plus size={19}/></button>
       </div>}/>}
+    {pasted!==undefined && (allowPins ? <MapImport pin={pasted} close={()=>previewPin(undefined)}/> :
+      <p role="alert">{t('Hãy tìm theo tên nơi hoặc dán liên kết bài viết, địa điểm TripMate.')}</p>)}
     {signedIn && planningPin && <AddPlaceToTrip place={planningPin} close={()=>planPin(undefined)}/>}
     <div className="tm-screen-body tm-discovery-content tm-stack">
       <div className="tm-filter-bar" data-expanded={expanded}>

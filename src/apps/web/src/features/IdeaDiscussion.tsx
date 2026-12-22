@@ -11,7 +11,7 @@ import {api,operationKey,TripMateError,useMutation,usePaged,useResource} from '@
 import {useSession} from '@/lib/session';
 import {useTranslate,useLanguage} from '@/lib/language';
 import {Message,Modal,More} from '@/components/tripmate/Controls';
-import {parseIdeaLink} from './ideaLink';
+import {mapPin,parseIdeaLink,type MapPinDraft} from './ideaLink';
 import type {ideaSource} from '@tripmate/api-contract/journey';
 import {useDisconnected,usePageVisibility} from '@/lib/pageVisibility';
 import {watchDecisions} from '@/lib/chatSignal';
@@ -240,6 +240,13 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
   const t=useTranslate();
   const [active,setActive]=useState(false);
   const [link,setLink]=useState(false);
+  const {data:{trip}}=useTrip();
+  const [pin,setPin]=useState<MapPinDraft>();
+  const [reviewed,review]=useState(false);
+  function importPin(value?:MapPinDraft){
+    setLink(false);setActive(true);setPin(value);review(false);
+    setRaw(value?.name??'');setLat(String(value?.coordinates?.[0]??''));setLon(String(value?.coordinates?.[1]??''));choose('');
+  }
   const [raw,setRaw]=useState('');
   const [lat,setLat]=useState('');
   const [lon,setLon]=useState('');
@@ -247,7 +254,7 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
   const [decision,choose]=useState('');
   const [done,setDone]=useState('');
   const save=useSave(refresh);
-  const address=useAddressField(raw,value=>{setRaw(value);choose('');});
+  const address=useAddressField(raw,value=>{setRaw(value);choose('');review(false);});
   const decimal=(str:string)=>/^-?\d{1,3}([.,]\d{1,8})?$/.test(str.trim())?Number(str.replace(',','.')):NaN;
   const input=lat.trim()||lon.trim()?[decimal(lat),decimal(lon)]:undefined;
   const point=tripStop.shape.coordinates.safeParse(input);
@@ -259,18 +266,18 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
   });
   const resolved=options.find(item=>item.idea.id===decision);
   const conflict=save.error instanceof TripMateError && save.error.status===409;
-  const clear=()=>{setRaw('');setLat('');setLon('');setText('');choose('');};
+  const clear=()=>{setPin(undefined);review(false);setRaw('');setLat('');setLon('');setText('');choose('');};
   const lostChoice=decision && decision!=='separate' && !resolved;
-  const ready=!lostChoice && address.label && point.success && !busy && !save.pending && (!options.length || !!resolved || decision==='separate');
+  const ready=(!pin || reviewed) && !lostChoice && address.label && point.success && !busy && !save.pending && (!options.length || !!resolved || decision==='separate');
   return <>
     {!link && <div className="tm-actions">
       <button className="tm-text-button" type="button" aria-expanded={active} disabled={save.pending}
         onClick={()=>{setActive(!active);setDone('');}}>{active?t('Thu gọn'):t('Đề xuất nơi tự nhập')}</button>
-      {!active && <button type="button" className="tm-text-button" aria-expanded={false} onClick={()=>{setLink(true);setDone('');}}>
+      {!active && !raw && !text && !lat && !lon && <button type="button" className="tm-text-button" aria-expanded={false} onClick={()=>{setLink(true);setDone('');}}>
         {t('Dán liên kết')}
       </button>}
     </div>}
-    {link && <LinkedIdea close={()=>setLink(false)} base={base} revision={revision} saved={()=>{refresh();setLink(false);setDone(t('Đã gửi đề xuất cho nhóm.'));}}/>}
+    {link && <LinkedIdea manual={importPin} close={()=>setLink(false)} base={base} revision={revision} saved={()=>{refresh();setLink(false);setDone(t('Đã gửi đề xuất cho nhóm.'));}}/>}
     {done && <small role="status">{done}</small>}
     {active && <form className="tm-form tm-manual-idea" onSubmit={async event=>{
       event.preventDefault();
@@ -282,12 +289,18 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
         clear();setActive(false);
       }
     }}>
+      {pin && <div className="tm-pin-preview">
+        <strong>{pin.source} · {t('Chưa xác minh')}</strong>
+        <small>{pin.coordinates?t('Tọa độ lấy từ liên kết. Chưa biết tên và tỉnh thành.'):t('Chỉ có từ khóa tìm kiếm. Chưa có tọa độ xác nhận.')}</small>
+        <small>{t('Điểm đến của chuyến')} · {trip.destination}</small>
+        <button type="button" className="tm-text-button" disabled={save.pending} onClick={()=>{clear();setActive(false);setLink(true);}}>{t('Dùng liên kết khác')}</button>
+      </div>}
       <label>{t('Tên và địa chỉ')}<input name="location" {...address.input} required/></label>
       {address.notice}
       <small>{t('Tọa độ tùy chọn. Chỉ nhập vị trí bạn muốn chia sẻ với cả nhóm.')}</small>
       <div className="tm-round-pair">
-        <label>{t('Vĩ độ')}<input name="lat" value={lat} onChange={e=>{setLat(e.target.value);choose('');}}/></label>
-        <label>{t('Kinh độ')}<input name="lon" value={lon} onChange={e=>{setLon(e.target.value);choose('');}}/></label>
+        <label>{t('Vĩ độ')}<input name="lat" value={lat} onChange={e=>{setLat(e.target.value);choose('');review(false);}}/></label>
+        <label>{t('Kinh độ')}<input name="lon" value={lon} onChange={e=>{setLon(e.target.value);choose('');review(false);}}/></label>
       </div>
       {!point.success && <small role="alert">{t('Nhập đủ hai tọa độ hợp lệ hoặc bỏ trống cả hai.')}</small>}
       <label>{t('Ghi chú cho nhóm')}<textarea name="note" maxLength={600} value={text} onChange={e=>setText(e.target.value)}/></label>
@@ -302,6 +315,10 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
         </label>)}
         <label className="tm-check-row"><input type="radio" name="relation" value="separate" checked={decision==='separate'} onChange={()=>choose('separate')}/>{t('Giữ thành đề xuất riêng')}</label>
       </fieldset>}
+      {pin && <label className="tm-check-row"><input type="checkbox" name="reviewed" checked={reviewed}
+        disabled={save.pending || !point.success || !address.label} onChange={e=>review(e.target.checked)}/>
+        <span>{t('Tôi đã kiểm tra tên, khu vực và đồng ý chia sẻ dữ liệu trên với nhóm.')}</span>
+      </label>}
       {lostChoice && <button type="button" className="tm-text-button" onClick={()=>choose('')}>{t('Đề xuất đã đổi. So sánh lại')}</button>}
       {conflict?<p role="alert">{t('Danh sách vừa thay đổi. Hãy tải lại để so sánh, ghi chú vẫn được giữ.')}
         <button type="button" className="tm-text-button" onClick={refresh}>{t('Làm mới')}</button></p>:<Message error={save.error}/>}
@@ -310,7 +327,7 @@ function ManualIdea({ideas,hasMore,base,revision,refresh,busy}:{
   </>;
 }
 
-function LinkedIdea({base,revision,saved,close}:{base:string;revision:number;saved:()=>void;close:()=>void}){
+function LinkedIdea({base,revision,saved,close,manual}:{manual:(value?:MapPinDraft)=>void;base:string;revision:number;saved:()=>void;close:()=>void}){
   const {data:{trip}}=useTrip();
   const t=useTranslate();
   const [raw,setRaw]=useState('');
@@ -334,6 +351,8 @@ function LinkedIdea({base,revision,saved,close}:{base:string;revision:number;sav
     if(save.pending || disconnected)return;
     if(!target){
       const parsed=parseIdeaLink(raw,location.origin);
+      const pin=!parsed && mapPin(raw);
+      if(pin){manual(pin);return;}
       setInvalid(!parsed);setTarget(parsed);select('');
       if(parsed)setRaw('');
       return;
@@ -346,11 +365,13 @@ function LinkedIdea({base,revision,saved,close}:{base:string;revision:number;sav
       <button type="button" className="tm-text-button" disabled={save.pending} onClick={close}>← {t('Quay lại')}</button>
       {target && <button type="button" disabled={save.pending} className="tm-text-button" onClick={()=>{setTarget(null);select('');setNote('');}}>{t('Dùng liên kết khác')}</button>}
     </div>
-    {!target && <label>{t('Liên kết bài viết hoặc địa điểm TripMate')}
+    {!target && <label>{t('Liên kết TripMate hoặc bản đồ')}
       <input type="text" inputMode="url" name="link" autoComplete="off" autoCapitalize="off" spellCheck={false} maxLength={2048}
         value={raw} required onChange={e=>{setRaw(e.target.value);setInvalid(false);}}/>
     </label>}
-    {invalid&&<p role="alert">{t('Dán liên kết TripMate đến một bài viết hoặc địa điểm.')}</p>}
+    {!target && <small>{t('Nhận bài, địa điểm TripMate, tìm kiếm Google Maps hoặc ghim OpenStreetMap. Không mở liên kết rút gọn.')}</small>}
+    {invalid && <p role="alert">{t('Không đọc được liên kết này. Hãy dán đường dẫn đầy đủ hoặc nhập tay.')}</p>}
+    {(invalid || query.error || (preview && !preview.places.length)) && <button type="button" className="tm-text-button" onClick={()=>manual()}>{t('Nhập tay')}</button>}
     {disconnected&&<p role="status">{t('Mất kết nối')}</p>}
     <Message error={query.error} loading={query.loading} retry={query.refresh}/>
     {preview && <>
@@ -364,6 +385,11 @@ function LinkedIdea({base,revision,saved,close}:{base:string;revision:number;sav
           </label>)}
         </fieldset>}
       {selected && <>
+        <div className="tm-pin-preview">
+          <strong>{t('Danh mục TripMate')} · {selected.region}</strong>
+          <small>{selected.coordinates?.join(', ')??t('Thiếu tọa độ')}</small>
+          {selected.destination!==trip.destination && <small>{t('Địa điểm có thể khác khu vực chuyến đi')} · {trip.destination}</small>}
+        </div>
         <label>{t('Ghi chú cho nhóm')}<textarea name="note" value={note} maxLength={600} disabled={save.pending} onChange={e=>setNote(e.target.value)}/></label>
         <small><strong>{trip.title}</strong> · {t('Chỉ gửi nơi và ghi chú cho nhóm. Gộp nếu đang bàn cùng nơi.')}</small>
       </>}

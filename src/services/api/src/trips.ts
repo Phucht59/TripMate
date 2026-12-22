@@ -574,9 +574,10 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const places = [...new Set(input.postPlaces?.placeIds ?? input.savedPlaceIds)];
       await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
+      if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
       if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
       const first: PlanStop | null = input.firstPlaceId ? placeStop(id, input.firstPlaceId)
-        : input.firstLocation ? { id, title: input.firstLocation, location: input.firstLocation, placeId: null, date: null, time: null } : null;
+        : input.firstLocation ? { id, title: input.firstLocation, location: input.firstLocation, ...(input.firstCoordinates && {coordinates:input.firstCoordinates}), placeId: null, date: null, time: null } : null;
       const plan = initializeTrip(store, tx, uid, {
         id, title: input.title, destination: input.destination, timezone: input.timezone,
         startDate: input.startDate, endDate: input.endDate, activities: [

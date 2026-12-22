@@ -11,8 +11,8 @@ const record = z.object({ tripId: entityId, createdAt: z.number().int(), body: m
 
 // An idea, a scheduled stop and a suggestion all refer to an intention
 // in one trip. A revision bump after an accepted write must not hide it.
-export function stopKey(tripId: string, place: { id?: string; name: string }) {
-  return JSON.stringify([tripId, place.id ? 'catalog' : 'manual', place.id || place.name.trim()]);
+export function stopKey(tripId: string, place: { id?: string; name: string; coordinates?:[number,number] }) {
+  return JSON.stringify([tripId, place.id ? 'catalog' : 'manual', place.id || place.name.trim(),...(!place.id && place.coordinates?[place.coordinates]:[])]);
 }
 
 export function storeStops(actor: string | null, entries: PendingStops) {
@@ -38,8 +38,8 @@ export function restoreStops(actor: string | null): PendingStops {
         if (createdAt > now || now - createdAt >= lifetime) continue;
         if (body.action !== 'save-stop' && body.action !== 'suggest') continue;
         if (body.action === 'save-stop' && (body.privateNote || body.fields.sharedNote)) continue;
-        const place = body.action === 'suggest' ? { id: body.placeId, name: body.location ?? '' }
-          : { id: body.fields.placeId ?? undefined, name: body.fields.title };
+        const place = body.action === 'suggest' ? { id: body.placeId, name: body.location ?? '',coordinates:body.coordinates }
+          : { id: body.fields.placeId ?? undefined, name: body.fields.title,coordinates:body.fields.coordinates };
         result[stopKey(tripId, place)] = { tripId, createdAt, body };
       }
     }

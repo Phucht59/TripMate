@@ -240,7 +240,7 @@ function ResumeCreation({ request }: { request: Creation }) {
       {body.title !== body.destination && <p>{body.destination}</p>}
       <p>{body.startDate ? format(body.startDate) : t('Chưa chốt ngày')}
         {body.endDate && body.endDate !== body.startDate && ' – ' + format(body.endDate)}</p>
-      {body.firstLocation && <p>{body.firstLocation}</p>}
+      {body.firstLocation && <p>{body.firstLocation}{body.firstCoordinates && ' · '+body.firstCoordinates.join(', ')}</p>}
       {ids.length > 0 && <p>{count} {t('điểm dừng')}</p>}
     </div>
     <p>{t('Nếu chuyến đã được tạo, TripMate sẽ mở lại đúng chuyến đó. Nếu chưa, lịch trình sẽ được tạo từ thông tin bạn vừa gửi.')}</p>
@@ -371,6 +371,7 @@ function TripForm({ source }: { source?: RouteSource }) {
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
       placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
       firstPlaceId: includeFirst && mode === 'blank' ? firstStop?.id : undefined,
+      firstCoordinates: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.manualPoint : undefined,
       firstLocation: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
       savedPlaceIds: mode !== 'saved' ? [] : schedule ? route.map(stop => stop.place.id) : selection,
       postPlaces: source ? { postId: source.id, placeIds: schedule ? route.map(stop => stop.place.id) : selection } : undefined,
@@ -438,7 +439,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             {includeFirst && firstStop.photo && <img src={firstStop.photo} alt=""/>}
             <span aria-live="polite">{includeFirst ? <>
               {t("Điểm đầu tiên")} · {t("Ngày")} 1<strong>{firstStop.name}</strong>
-              {!firstStop.id && <small>{t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>}
+              {!firstStop.id && <small>{firstStop.manualPoint?.join(', ') ?? t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>}
             </> : t("Đã bỏ điểm đầu tiên")}</span>
             <button type="button" className="tm-text-button" disabled={write.pending} onClick={()=>setIncludeFirst(!includeFirst)}>
               {includeFirst ? t("Bỏ điểm") : t("Hoàn tác")}

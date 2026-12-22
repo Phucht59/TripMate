@@ -494,3 +494,7 @@
  .tm-copy-plan .tm-copy-confirm button {flex:1 1 9rem}
  .tm-copy-plan .tm-copy-confirm strong {font-size:.82rem}
 }
+
+.tm-pin-preview {display:grid;gap:.35rem;overflow-wrap:anywhere;line-height:1.45;padding-block:8px;border-block:1px solid var(--tm-border-subtle)}
+.tm-pin-preview small {font-size:.89rem;color:var(--tm-ink-secondary)}
+.tm-pin-preview button {justify-self:start;min-height:44px}

@@ -29,12 +29,13 @@ const revision = z.number().int().positive();
 export const placeOrigin = z.object({postId:entityId,commentId:entityId.optional()}).strict();
 export const tripCreate = z.object({
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
-  ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, savedPlaceIds: z.array(entityId).max(20),
+  ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
   postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
     placeId: entityId, day: z.number().int().min(1).max(maxTripDays),
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
+  if(row.firstCoordinates && (!row.firstLocation || row.placeOrigin))return false;
   if (row.postPlaces && (row.savedPlaceIds.length || row.firstPlaceId || row.firstLocation ||
     new Set(row.postPlaces.placeIds).size !== row.postPlaces.placeIds.length)) return false;
   if (!row.savedSchedule) return true;
@@ -76,7 +77,7 @@ export const ideaParams=tripParams.extend({suggestionId:entityId});
 export const ideaSourceQuery=z.object({kind:z.enum(['post','place']),id:entityId}).strict();
 export const ideaSource=z.object({
   author:z.string().optional(),
-  places:z.array(z.object({id:entityId,name:z.string(),destination:z.string()})),
+  places:z.array(z.object({id:entityId,name:z.string(),destination:z.string(),region:z.string().optional(),coordinates:tripStop.shape.coordinates})),
 });
 export const ideaEntry=z.object({
   id:entityId,author:z.string(),createdAt:z.number().int(),kind:z.enum(['proposal','comment']),

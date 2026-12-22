@@ -8227,6 +8227,21 @@
                     "minLength": 1,
                     "maxLength": 120
                   },
+                  "firstCoordinates": {
+                    "type": "array",
+                    "prefixItems": [
+                      {
+                        "type": "number",
+                        "minimum": -85,
+                        "maximum": 85
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    ]
+                  },
                   "savedPlaceIds": {
                     "type": "array",
                     "items": {
@@ -15609,6 +15624,24 @@
                           },
                           "destination": {
                             "type": "string"
+                          },
+                          "region": {
+                            "type": "string"
+                          },
+                          "coordinates": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "number",
+                                "minimum": -85,
+                                "maximum": 85
+                              },
+                              {
+                                "type": "number",
+                                "minimum": -180,
+                                "maximum": 180
+                              }
+                            ]
                           }
                         },
                         "required": [
