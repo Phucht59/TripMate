@@ -1,0 +1,16 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "guide": {
+      "distinctBefore": 1,
+      "after": 3,
+      "version": 1,
+      "scope": "members",
+      "tier": "explore",
+      "guest": 404,
+      "guestResults": 0
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,61 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "dates": "Thời gian đi\nChưa chốt ngày\nNgày bắt đầu\n26/12/2026\nNgày kết thúc\n27/12/2026\nTrong ngày\nCuối tuần tới\n3 ngày 2 đêm\n2 ngày · 1 đêm",
+    "save-place": "toggled twice",
+    "save-guide": "toggled twice",
+    "save-post": "toggled twice",
+    "da lat": 1,
+    "Đà Lạt": 1,
+    "dalat": 1,
+    "fromPost": "An Phạm → Hồ Xuân Hương",
+    "overlap": "Trùng giờ · 45 phút — 08:15 Ăn sáng\nNếu chưa đặt thời lượng, tạm tính 60 phút.\n09:15 · Không di chuyển\n09:30 · Giả sử di chuyển 15 phút",
+    "breakfast": "Trùng giờ · 45 phút — 08:00 Hồ Xuân Hương\nNếu chưa đặt thời lượng, tạm tính 60 phút.\n09:00 · Không di chuyển\n09:15 · Giả sử di chuyển 15 phút",
+    "edited": [
+      "Chi tiết\n08:00\nHồ Xuân Hương\nChủ chuyến đổi lịch\nÝ tưởng → 26 thg 12, 2026 · 08:00\nĐà Lạt · Thiên nhiên",
+      "Chi tiết\n09:15\nĂn sáng\nChủ chuyến đổi lịch\n08:15 → 09:15"
+    ],
+    "future": "Hôm nay\n12:00 · Giờ địa phương\nĐà Lạt",
+    "today": "Hôm nay\n07:40 · Giờ địa phương\nĐà Lạt · Ngày 1\n\nHoạt động tiếp theo · 08:00\n\nHồ Xuân Hương\n\nNgày 1\n\n0/2 điểm đã ghé\nĐã ghé\nChỉ đường\nGhi chi phí\nChụp và chia sẻ\nThay đổi trong lịch hôm nay (2)\nLịch hôm nay\nXem lịch trình\n08:00\nHồ Xuân Hương\n09:15\nĂn sáng\nXem\nViệc cần nhớ\nBạn đồng hành\nNgân sách và chi tiêu\nAlbum chuyến đi",
+    "directions": "Hồ Xuân Hương",
+    "undo": true,
+    "money": {
+      "0": [
+        "0",
+        false,
+        "Nhập số nguyên từ 1 đến 1.000.000.000 đồng",
+        ""
+      ],
+      "": [
+        "",
+        false,
+        "Nhập số nguyên từ 1 đến 1.000.000.000 đồng",
+        ""
+      ],
+      "-1": [
+        "-1",
+        false,
+        "Nhập số nguyên từ 1 đến 1.000.000.000 đồng",
+        ""
+      ],
+      "12,5": [
+        "12,5",
+        false,
+        "Nhập số nguyên từ 1 đến 1.000.000.000 đồng",
+        ""
+      ],
+      "125.000": [
+        "125.000",
+        true,
+        "",
+        "125000"
+      ]
+    },
+    "private": [
+      "Ăn uống\n\nĂn uống · Linh Nguyễn\n\n125.000 ₫"
+    ],
+    "separateBrowser": "second account did not see this plan"
+  },
+  "errors": []
+}
