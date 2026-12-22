@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { createRoute, z } from '@hono/zod-openapi';
-import type { Firestore, Transaction } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, maxTripDays } from '@tripmate/api-contract';
 import { guideSelection, guidePreview, guidePublish, memory, memoryEdit, tripParams } from '@tripmate/api-contract/journey';
 import { created, publishedGuide } from '@tripmate/api-contract/social';
@@ -63,7 +63,8 @@ async function readMemory(store: Firestore, tx: Transaction, uid: string, id: st
   const row = (await tx.get(store.doc(`beta2Accounts/${uid}/memories/${id}`))).data();
   const role = row && await resolveTripAccess(store, tx, uid, row.tripId);
   if (!row || !role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
-  return memory.parse({ ...row, id, timezone: role.trip.timezone });
+  return memory.parse({ ...row, id, timezone: role.trip.timezone,
+    canDetach: process.env.TRIPMATE_ALBUM_DETACH !== 'off' && row.mediaIds?.length ? true : undefined });
 }
 
 export function registerTripSharing({ app, db, member }: ApiScope) {
@@ -158,6 +159,11 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       if ((input.baseRevision ?? 1) !== row.revision) {
         throw new ApiError(409, 'conflict', { currentRevision: row.revision });
       }
+      if (input.detach) {
+        if (process.env.TRIPMATE_ALBUM_DETACH === 'off') throw new ApiError(409, 'conflict', { currentRevision: row.revision });
+        const removed = row.mediaIds.filter(id => !input.mediaIds.includes(id));
+        if (!input.baseRevision || !isDeepStrictEqual([...input.detach].sort(), removed.sort())) throw new ApiError(422, 'media-format');
+      }
       return false;
     };
     if (new Set(input.mediaIds).size !== input.mediaIds.length) throw new ApiError(422, 'media-format');
@@ -179,7 +185,18 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const row = await readMemory(store, tx, uid, memoryId);
       if (check(row)) return row;
-      const photos = await Promise.all(input.mediaIds.map(id => tx.get(store.doc(`beta2Media/${id}`))));
+      const refs = [...input.mediaIds, ...input.detach ?? []].map(id => store.doc('beta2Media/' + id));
+      const assets = refs.length ? await tx.getAll(...refs) : [];
+      const photos = assets.slice(0, input.mediaIds.length);
+      // A detached object cannot be attached again, even between committing
+      // the album and the client's retryable storage cleanup.
+      for (const removed of assets.slice(input.mediaIds.length)) {
+        const file = removed.data();
+        if (!file) continue;
+        if (file.uid !== uid || file.memoryId !== memoryId || file.targetId !== row.tripId || file.scope !== 'trip' || file.postId || file.storyId)
+          throw new ApiError(409, 'media-slot-in-use');
+        tx.update(removed.ref, { memoryId: FieldValue.delete(), retiring: true, retiredAt: Date.now() });
+      }
       for (const photo of photos) {
         const file = photo.data();
         const identity = verified.get(photo.id);

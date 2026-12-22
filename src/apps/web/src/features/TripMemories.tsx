@@ -1,3 +1,4 @@
+import { useNearTile } from '@/lib/useNearTile';
 import { visitedDraft } from '@/lib/guideDraft';
 import { useWorkspace } from '@/state/workspace';
 import { publicationExpiry, type PublicationDraft } from '@/state/guideRecovery';
@@ -5,9 +6,9 @@ import { isTripDenial, useTripDenial } from './useTripDenial';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
-import { Activity, useEffect, useId, useState, useRef, useLayoutEffect } from 'react';
+import { Activity, useEffect, useEffectEvent, useId, useState, useRef, useLayoutEffect } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, ArrowUpRight, MapPinned, ChevronDown, Check, LockKeyhole, MapPin, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpRight, Undo2, MapPinned, ChevronDown, Check, LockKeyhole, MapPin, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { guidePreview, memory } from '@tripmate/api-contract/journey';
 import { More, Empty, Message, Modal, ConfirmRemoval } from '@/components/tripmate/Controls';
@@ -30,6 +31,34 @@ type Memory = z.infer<typeof memory>;
 type Preview = z.infer<typeof guidePreview>;
 type Pin = CatalogPlace & { coordinates?: [number, number] | null };
 
+const albumChannel = 'tripmate.recheck-memories.v1';
+
+// No identity, trip details or private memory identifiers cross tabs.
+function announceAlbumChange() {
+  try {
+    const channel = new BroadcastChannel(albumChannel);
+    channel.postMessage('refresh');
+    channel.close();
+  } catch { /* A new visit also fetches current permissions. */ }
+}
+function useAlbumRefresh(changed: () => void) {
+  const refresh = useEffectEvent(changed);
+  useEffect(() => {
+    try {
+      const channel = new BroadcastChannel(albumChannel);
+      channel.onmessage = event => { if (event.data === 'refresh') refresh(); };
+      return () => channel.close();
+    } catch { /* Cross-tab signals may be disabled. */ }
+  }, []);
+}
+
+function AlbumAccess({ tripId, role, uid, recheck }: {
+  tripId: string; role: string; uid?: string; recheck: () => void;
+}) {
+  useTripGrantSignal(tripId, role, uid, recheck);
+  return null;
+}
+
 function EditMemory({ item, close, saved }: { item: Memory; close: () => void; saved: () => void }) {
   const t = useTranslate();
   const [files, setFiles] = useState<{ key: string; file: File }[]>([]);
@@ -37,7 +66,14 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
   const addButton = useRef<HTMLButtonElement>(null);
   const [note, setNote] = useState(item.note);
   const [base, setBase] = useState(item);
+  const [detach, setDetach] = useState<string[]>([]);
+  const [outdated, setOutdated] = useState(false);
+  const [uploading, setUploading] = useState('');
+  const [failedFile, setFailedFile] = useState('');
   const [latest, setLatest] = useState<Memory>();
+  // Keep the draft, but hide previously mounted media until the user
+  // resolves another tab's edit against a fresh authorized entry.
+  useAlbumRefresh(() => { setOutdated(true); setLatest(undefined); });
   const slots = useUploadSlots();
   const picker = useRef<HTMLInputElement>(null);
   const nextSlot = useRef(0);
@@ -45,7 +81,7 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
   const path = '/v1/memories/' + item.id;
   const formId = useId();
   const noteField = useRef<HTMLTextAreaElement>(null);
-  const capacity = 20 - base.mediaIds.length;
+  const capacity = 20 - base.mediaIds.length + detach.length;
   const tooMany = files.length > capacity;
   const revoke = (error: unknown) => {
     if (error instanceof TripMateError && [403,404,410].includes(error.status)) {
@@ -58,8 +94,9 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
   const read = useMutation(async () => api<Memory>(path).catch(revoke), base);
   const write = useMutation(async () => {
     const generation = useSession.getState().generation;
-    const mediaIds = [...base.mediaIds];
-    for (const { file } of files) {
+    setFailedFile('');
+    const mediaIds = base.mediaIds.filter(id => !detach.includes(id));
+    for (const { file, key: localKey } of files) {
       // A committed upload cannot reserve the same slot again. Reuse its ID
       // only for this file in this editor, including after a lost PUT reply.
       let id = uploaded.current.get(file);
@@ -67,10 +104,21 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
         // Skip occupied trip slots only after a confirmed transfer. If a
         // response is lost, retry the same slot so the API checks its hash.
         let reserved = nextSlot.current;
-        id = await uploadPhoto(file, 'trip', item.tripId, reserved, generation, undefined, (key, slot) => {
-          slots.reserve(key);
-          reserved = slot;
-        });
+        setUploading(localKey);
+        try {
+          id = await uploadPhoto(file, 'trip', item.tripId, reserved, generation, undefined, (key, slot) => {
+            slots.reserve(key);
+            reserved = slot;
+          });
+        } catch (error) {
+          setFailedFile(localKey);
+          if (error instanceof TypeError || error instanceof DOMException) {
+            throw new Error('Chưa tải xong ảnh. Hãy kiểm tra kết nối và lưu lại. Ghi chú và ảnh đã chọn vẫn ở đây.');
+          }
+          throw error;
+        } finally {
+          setUploading('');
+        }
         slots.confirm(id);
         uploaded.current.set(file, id);
         nextSlot.current = reserved + 1;
@@ -78,9 +126,9 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
       if (!mediaIds.includes(id)) mediaIds.push(id);
     }
     return api<Memory>(path, { method: 'PUT', generation,
-      body: { note, mediaIds, baseRevision: base.revision ?? 1 } }).catch(revoke);
+      body: { note, mediaIds, ...(detach.length && { detach }), baseRevision: base.revision ?? 1 } }).catch(revoke);
   }, base);
-  const conflict = write.error instanceof TripMateError && write.error.code === 'conflict';
+  const conflict = outdated || (write.error instanceof TripMateError && write.error.code === 'conflict');
   const busy = write.pending || read.pending;
   function resolve(useLatest: boolean) {
     if (!latest) return;
@@ -92,22 +140,47 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
       return !id || !latest.mediaIds.includes(id);
     }));
     setOverflow(false);
+    setDetach([]);
+    setOutdated(false);
     setBase(latest);
     setLatest(undefined);
     noteField.current?.focus();
   }
   return <Modal title={t("Lưu kỷ niệm")} busy={busy} close={() => { slots.finish(); close(); }}
     footer={!conflict && <button className="tm-button tm-primary" type="submit" form={formId} disabled={busy || tooMany}>
-      {write.pending ? t("Đang lưu…") : t("Lưu kỷ niệm")}
+      {write.pending ? t("Đang lưu…") : detach.length
+        ? t("Lưu và gỡ {n} ảnh").replace('{n}', String(detach.length)) : t("Lưu kỷ niệm")}
     </button>}>
     <form id={formId} className="tm-form" onSubmit={async event => {
       event.preventDefault();
       if (busy || conflict || tooMany) return;
       const result = await write.run(undefined);
-      if (result) { slots.finish(result.mediaIds); close(); saved(); }
+      if (result) {
+        for (const id of detach) { slots.reserve(id); slots.confirm(id); }
+        slots.finish(result.mediaIds);
+        close();
+        saved();
+        announceAlbumChange();
+      }
     }}>
       <p>{item.title}</p>
       <label>{t("Ghi chú riêng")}<textarea ref={noteField} disabled={busy} value={note} onChange={event => setNote(event.target.value)} maxLength={2000} rows={4} /></label>
+      {!conflict && base.canDetach && base.mediaIds.length > 0 && <>
+        <div className="tm-memory-selection tm-memory-saved">
+          {base.mediaIds.map((id, i) => {
+            const removed = detach.includes(id);
+            const action = removed ? t("Hoàn tác") : t("Gỡ ảnh");
+            return <figure key={id} data-removed={removed}>
+              <PrivatePhoto retryable path={path + '/media/' + id} alt={item.title} />
+              <button type="button" className="tm-inline-action" aria-label={action + ' ' + (i + 1)}
+                disabled={busy} onClick={() => setDetach(removed ? detach.filter(key => key !== id) : [...detach, id])}>
+                {removed ? <Undo2 size={15} /> : <X size={15} />}{action}
+              </button>
+            </figure>;
+          })}
+        </div>
+        {!!detach.length && <small role="status">{t('Ảnh đã chọn sẽ bị gỡ khỏi kỷ niệm khi bạn lưu. Bạn có thể hoàn tác trước khi lưu.')}</small>}
+      </>}
       {conflict ? <div className="tm-message" role="alert">
         {!latest ? <>
           <p>{t("Kỷ niệm này đã thay đổi. Xem bản mới để giữ ảnh và chọn ghi chú muốn lưu.")}</p>
@@ -124,11 +197,14 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
             <button className="tm-button" type="button" onClick={() => resolve(false)}>{t("Giữ nháp của tôi")}</button>
           </div>
         </>}
-      </div> : <Message error={write.error} />}
+      </div> : <Message error={!failedFile || files.some(file => file.key === failedFile) ? write.error : undefined} />}
       <small className="tm-muted" role="status">{t("Đã lưu {saved} ảnh · Đang chọn {selected}").replace('{saved}',String(base.mediaIds.length)).replace('{selected}',String(files.length))}</small>
       {files.length > 0 && <div className="tm-memory-selection">
         {files.map(({ file, key }, i) => <figure key={key}>
           <PhotoPreview file={file} alt={t("Ảnh {n} trên {total}").replace('{n}',String(i+1)).replace('{total}',String(files.length))} />
+          {(uploading === key || failedFile === key) && <figcaption role="status">
+            {uploading === key ? t("Đang tải ảnh") : t("Tải chưa xong")}
+          </figcaption>}
           <button type="button" className="tm-icon-button" disabled={busy || conflict} aria-label={t('Bỏ ảnh') + ' ' + (i+1)}
             onClick={event => {
               const tile = event.currentTarget.parentElement;
@@ -186,18 +262,24 @@ function MemoryPhotos({ item, onDenied }: { item: Memory; onDenied: () => void }
   </>;
 }
 
-function TripAlbum({ title, date, cover, count, photos, partial, open, guidePath }: {
+function TripAlbum({ title, date, cover, photo, count, photos, partial, open, guidePath }: {
+  photo?: string;
   title: string; date: string; cover?: string; count: number; photos: number; partial: boolean; open: () => void; guidePath?: string;
 }) {
   const t = useTranslate();
   const suffix = partial ? '+' : '';
-  return <article className="tm-trip-album">
-    {cover && <CatalogCover key={cover} src={cover} />}
+  const { tile, visible } = useNearTile<HTMLElement>(!!photo);
+  return <article ref={tile} className="tm-trip-album tm-personal-album">
+    <figure className="tm-personal-cover">
+      {photo ? visible && <PrivatePhoto key={photo} path={photo} alt={title} /> :
+        cover ? <><CatalogCover key={cover} src={cover} /><figcaption>{t("Ảnh địa điểm")}</figcaption></> :
+        <MapPinned size={28} aria-hidden="true" />}
+    </figure>
     <div className="tm-trip-album-caption">
       <button type="button" className="tm-album-open" onClick={open} aria-label={t('Mở album')+' ' + title}>
-        <strong>{title} · <time>{t("Th")}{date.slice(5, 7)}/{date.slice(0, 4)}</time></strong>
+        <strong>{title}</strong>
       </button>
-      <small>{count}{suffix} {t("điểm đã ghé ·")} {photos}{suffix} {t("ảnh ·")} <span className="tm-album-private">
+      <small><time>{date.slice(5, 7)}/{date.slice(0, 4)}</time> · {count}{suffix} {t("điểm đã ghé ·")} {photos}{suffix} {t("ảnh ·")} <span className="tm-album-private">
         <LockKeyhole size={13} aria-hidden="true" /> {t("Riêng tư")}</span></small>
     </div>
     {guidePath && <div className="tm-trip-album-actions tm-actions">
@@ -222,11 +304,13 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
   // editor together, including a persisted pagehide without visibilitychange.
   const [hidden, setHidden] = useState(() => !tripId && !!globalThis.document?.hidden);
   const uid = useSession(state => state.user?.uid);
+  const confirmed = useRef(new Set<string>());
   function recheckAlbum() {
     setOpenAlbum(album => album && { ...album, visit: album.visit + 1 });
   }
   usePageVisibility(value => {
     if (tripId) return;
+    if (value) confirmed.current.clear();
     setHidden(value);
     if (!value) recheckAlbum();
   });
@@ -241,6 +325,7 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
   // only once the check settles, even if the album has to be closed.
   const suspended = hidden || lost || grant.loading || !!grant.error;
   const entries = usePaged<Memory>(suspended ? null : endpoint('/v1/memories', { tripId }));
+  useAlbumRefresh(entries.refresh);
   const trips = useResource<Page<TripEntry>>(!suspended && !tripId && !footprint ? '/v1/trips' : null);
   function closeRevokedAlbum() {
     setOpenAlbum(null);
@@ -300,6 +385,19 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
     grouped.set(item.tripId, group);
   }
   return <>
+    {!tripId && !suspended && [...grouped].map(([id, rows]) => {
+      const role = rows[0]?.role;
+      if (!role || id === active?.id) return null;
+      return <AlbumAccess key={id} tripId={id} role={role} uid={uid} recheck={() => {
+        // A missing listener permission can also occur on older deployments.
+        // Refresh at most once per role on this visit, never poll a refusal.
+        const key = id + ':' + role;
+        if (confirmed.current.has(key)) return;
+        confirmed.current.add(key);
+        entries.refresh();
+        trips.refresh();
+      }} />;
+    })}
     {checking && <Modal className="tm-memory-check" title={t("Kỷ niệm")} busy={proof.loading}
       close={() => editing ? setDiscard(true) : setDismissed(true)}>
       <Message error={proof.error} loading={proof.loading} retry={proof.refresh} />
@@ -392,7 +490,8 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
       const latest = group.reduce((a, b) => a.visitedAt > b.visitedAt ? a : b);
       const date = summary?.startDate ?? localDate(latest.timezone, new Date(latest.visitedAt));
       const cover = [...placesVisited].map(placeId => catalog.get(placeId)?.photo).find(Boolean);
-      return <TripAlbum key={id} title={title} date={date} cover={cover} count={placesVisited.size}
+      const featured = group.filter(row => row.mediaIds.length).sort((a, b) => b.visitedAt - a.visitedAt)[0];
+      return <TripAlbum photo={featured && '/v1/memories/' + featured.id + '/media/' + featured.mediaIds[0]} key={id} title={title} date={date} cover={cover} count={placesVisited.size}
         photos={photos} partial={Boolean(entries.cursor)} open={() => setOpenAlbum({ id, title, role: trip?.available && trip.role !== 'VIEWER' ? trip.role : undefined, visit: 0 })}
         guidePath={trip?.available && trip.role === 'OWNER' ? '/trips/' + id + '/memories' : undefined} />;
     }) : displayed.map(item => {

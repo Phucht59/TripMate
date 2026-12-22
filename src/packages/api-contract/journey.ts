@@ -93,10 +93,13 @@ export const privateTrip = z.object({
 export const suggestion = z.object({ hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted']),
   votes: z.number().int().nonnegative(), supported: z.boolean(), stop: tripStop.pick({ id:true, title:true, date:true, dayIndex:true, time:true }).optional() });
 export const memory = z.object({
+  role: z.enum(['OWNER','EDITOR','COMPANION']).optional(),
+  canDetach: z.literal(true).optional(),
   id: entityId, tripId: entityId, stopId: entityId, title: z.string(), placeId: entityId.nullable(),
   timezone, visitedAt: z.number().int(), revision: revision.default(1), note: z.string().max(2000), mediaIds: z.array(entityId).max(20),
 });
-export const memoryEdit = z.object({ baseRevision: revision.optional(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
+export const memoryEdit = z.object({
+  detach: z.array(entityId).min(1).max(20).optional(), baseRevision: revision.optional(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
 // One bit per plan row at baseRevision. No private stop identifiers in URLs or releases.
 export const guideSelection = z.string().regex(/^[01]{1,250}$/);
 export const guidePublish = z.object({

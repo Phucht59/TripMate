@@ -556,12 +556,23 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
     const store = db();
     const { tripId, cursor } = c.req.valid('query');
     const collection = store.collection(`beta2Accounts/${uid}/memories`);
-    const page = await readPage(tripId ? collection.where('tripId', '==', tripId) : collection, cursor);
-    const items = await Promise.all(page.rows.map(async row => {
-      const data = row.data();
-      const access = await store.runTransaction(tx => resolveTripAccess(store, tx, uid, data.tripId), { readOnly: true });
-      return access && tripPermissions.contribute(access.role) ? memory.parse({ ...data, id: row.id, timezone: access.trip.timezone }) : null;
-    }));
-    return c.json({ items: items.filter(item => item !== null), nextCursor: page.nextCursor }, 200);
+    const result = await store.runTransaction(async tx => {
+      const reader = pageReader(tx);
+      const page = await readPage(tripId ? collection.where('tripId', '==', tripId) : collection, cursor, undefined, tx);
+      const items = await Promise.all(page.rows.map(async row => {
+        const data = row.data();
+        const access = await resolveTripAccess(store, reader, uid, data.tripId);
+        if (!access || !tripPermissions.contribute(access.role)) return null;
+        return memory.parse({
+          ...data, id: row.id, timezone: access.trip.timezone,
+          canDetach: process.env.TRIPMATE_ALBUM_DETACH !== 'off' && data.mediaIds?.length ? true : undefined,
+          // Profile cards and footprints are outside TripWorkspace. Listen
+          // only to the caller's own grant, never a different member's data.
+          role: tripId || process.env.TRIPMATE_ALBUM_SIGNALS === 'off' ? undefined : access.role,
+        });
+      }));
+      return { items: items.filter(item => item !== null), nextCursor: page.nextCursor };
+    }, { readOnly: true });
+    return c.json(result, 200);
   });
 }

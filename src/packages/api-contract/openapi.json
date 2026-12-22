@@ -10440,6 +10440,20 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "OWNER",
+                              "EDITOR",
+                              "COMPANION"
+                            ]
+                          },
+                          "canDetach": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -12036,6 +12050,20 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "OWNER",
+                        "EDITOR",
+                        "COMPANION"
+                      ]
+                    },
+                    "canDetach": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "id": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -12154,6 +12182,15 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "detach": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "minItems": 1,
+                    "maxItems": 20
+                  },
                   "baseRevision": {
                     "type": "integer",
                     "exclusiveMinimum": 0
@@ -12188,6 +12225,20 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "OWNER",
+                        "EDITOR",
+                        "COMPANION"
+                      ]
+                    },
+                    "canDetach": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    },
                     "id": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"

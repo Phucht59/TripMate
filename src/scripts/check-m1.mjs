@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const albumCase=process.argv.includes('--album');
 const membersCase=process.argv.includes('--members');
 const accountCase=process.argv.includes('--account');
 const profileCase=process.argv.includes('--profile');
@@ -26,7 +27,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -36,11 +37,12 @@ const f=JSON.parse(seed.slice(seed.indexOf('{')));
 const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';
 const config={root,mode:'device-review',envDir:false,logLevel:'error',build:{outDir:'../../.local/m1-build'}};
 if(!process.argv.includes('--reuse'))await build(config);
-const web=await preview({...config,preview:{host:'127.0.0.1',port:4173,strictPort:true,cors:false,
+const serverOptions={host:'127.0.0.1',port:4173,strictPort:true,cors:false,
  https:{pfx,passphrase:'',ALPNProtocols:['http/1.1']},proxy:{
  '^/v1/':{target:'http://127.0.0.1:8787',headers:{origin:'http://127.0.0.1:4173'}},
  '^/(identitytoolkit|securetoken)[.]googleapis[.]com/v1/':'http://127.0.0.1:19829',
- }}}); if(flow)process.env.TRIPMATE_DEMO_VISIT_AT='2026-12-26T07:40:00+07:00';
+ }};
+const web=await preview({...config,preview:serverOptions}); if(flow)process.env.TRIPMATE_DEMO_VISIT_AT='2026-12-26T07:40:00+07:00';
 // Use the real OTP handlers, with outbound delivery replaced by a process-local
 // mailbox scoped to the single ephemeral recipient. No code goes to disk.
 const mail=new Map();let otpClockOffset=0;
@@ -83,7 +85,153 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(membersCase){
+ if(albumCase){
+  // Keep all storage calls in memory. The browser PUT never leaves interception,
+  // and API reads still validate the uploaded WebP against the reservation.
+  const {generateKeyPairSync}=await import('node:crypto');
+  const {privateKey}=generateKeyPairSync('ed25519');
+  process.env.TRIPMATE_MEDIA_SIGNING_KEY=privateKey.export({type:'pkcs8',format:'der'}).toString('base64');
+  const bytes=new Map(),origin='https://tripmate-demo-media.invalid',localFetch=globalThis.fetch;
+  let uploads=0,deletes=0;
+  globalThis.fetch=(input,opts)=>{
+    const url=new URL(input instanceof Request?input.url:input);
+    if(url.origin!==origin)return localFetch(input,opts);
+    const id=opts.headers['x-tm-id'];
+    if(!/^[a-f0-9]{32}$/.test(id))return localFetch(input,opts);
+    if(opts.method==='POST')return Promise.resolve(Response.json({url:origin+'/?token=demo'}));
+    if(opts.method==='DELETE'){bytes.delete(id);deletes++;return Promise.resolve(new Response(null,{status:200}))}
+    const image=bytes.get(id);
+    return Promise.resolve(image?new Response(image,{headers:{'content-length':String(image.length),'content-type':'image/webp'}}):new Response(null,{status:404}));
+  };
+  const path='/trips/'+f.tripId,trip='/v1'+path,memories='/v1/memories';
+  const watching=p.waitForRequest(r=>r.url().includes(trip)&&!!r.headers().authorization);
+  await go(path+'/memories');
+  const owner={authorization:(await watching).headers().authorization};
+  const {tab,headers}=await login(1);
+  await tab.context().route(origin+'/**',route=>{
+    const req=route.request(),id=new URL(req.url()).pathname.split('/').pop().split('.')[0];
+    if(req.method()!=='PUT'||!/^[a-f0-9]{32}$/.test(id))return route.abort();
+    uploads++;bytes.set(id,req.postDataBuffer());
+    if(uploads===1)return route.abort('failed');
+    return route.fulfill({status:200,headers:{'access-control-allow-origin':baseURL}});
+  });
+  const call=async(url,code=200,body,method=body?'POST':'GET',as=headers)=>{
+    const res=await p.request.fetch(url,{headers:as,method,data:body});
+    assert.equal(res.status(),code,method+' '+url+' had '+res.status());
+    return res;
+  };
+  const mine=async url=>(await call(url)).json();
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const plan=await mine(trip),stop=plan.activities.find(row=>row.placeId==='da-lat');
+  assert.ok(stop);assert.ok(plan.activities.length>1);
+  assert.equal((await mine(memories)).items.length,0);
+  await tab.goto(path+'/memories');
+  const button=(page,name)=>page.getByRole('button',{name,exact:true}).first();
+  await button(tab,'Bản đồ dấu chân').click();
+  await tab.getByText('Đánh dấu Đã ghé trong Hôm nay',{exact:false}).first().waitFor();
+  assert.equal(await tab.locator('.tm-footprint-map').count(),0);
+  const checkin={action:'check-in',baseRevision:plan.trip.revision,operationId:key(),stopId:stop.id,confirmedEarly:true};
+  await call(trip+'/apply',200,checkin);await call(trip+'/apply',200,checkin);
+  const entries=(await mine(memories)).items;
+  assert.equal(entries.length,1);assert.equal(entries[0].role,'COMPANION');
+  const entry=memories+'/'+entries[0].id;
+  const edit=page=>button(page,'Thêm ảnh hoặc ghi chú').click();
+  const save=page=>button(page,'Lưu kỷ niệm').click();
+  const note='Hẹn quay lại hồ vào sáng sớm.';
+  await tab.reload();await edit(tab);
+  await tab.getByLabel('Ghi chú riêng').fill(note);
+  await tab.locator('dialog[open] input[type=file]').setInputFiles(['apps/web/public/assets/catalog/da-lat.webp','apps/web/public/assets/catalog/hoi-an-evening.webp']);
+  await save(tab);
+  await tab.locator('dialog[open] [role=alert]').waitFor();
+  await tab.getByText('Tải chưa xong',{exact:true}).waitFor();
+  await tab.screenshot({path:out+'interrupted.png'});
+  assert.equal((await mine(entry)).mediaIds.length,0);assert.equal(uploads,1);
+  await save(tab);await tab.locator('.tm-memory-open img').nth(1).waitFor();
+  assert.equal(uploads,2);assert.equal(bytes.size,2);
+  const live=await mine(entry),[first,second]=live.mediaIds;
+  assert.equal(live.note,note);assert.equal(live.mediaIds.length,2);
+  const photo=entry+'/media/'+first;
+  await call(photo);await call(photo,404,undefined,'GET',owner);
+  assert.ok(!(await (await call(memories,200,undefined,'GET',owner)).text()).includes(note));
+  await call(entry,422,{baseRevision:live.revision,mediaIds:[second],note,detach:[second]},'PUT');
+  await tab.reload();await tab.locator('.tm-memory-open img').nth(1).waitFor();
+  await tab.screenshot({path:out+'private.png'});
+  const mirror=await tab.context().newPage();mirror.setDefaultTimeout(13000);
+  await mirror.setViewportSize({width:1280,height:900});
+  await mirror.goto(path+'/memories');await edit(mirror);
+  const draft='Cất riêng ghi chú ở tab thứ hai.';
+  await mirror.getByLabel('Ghi chú riêng').fill(draft);
+  await edit(tab);
+  await button(tab,'Gỡ ảnh 1').click();await button(tab,'Hoàn tác 1').click();
+  assert.equal((await mine(entry)).mediaIds.length,2);
+  await button(tab,'Gỡ ảnh 1').click();await tab.screenshot({path:out+'remove.png'});
+  await button(tab,'Lưu và gỡ 1 ảnh').click();
+  await button(mirror,'Xem bản mới').waitFor();
+  await mirror.screenshot({path:out+'conflict.png'});
+  assert.equal(await mirror.locator('.tm-memory-saved img').count(),0);
+  assert.equal(await mirror.getByLabel('Ghi chú riêng').inputValue(),draft);
+  await call(photo,404);await call(entry+'/media/'+second);
+  await call(entry,409,{baseRevision:live.revision,mediaIds:live.mediaIds,note:draft},'PUT');
+  await button(mirror,'Xem bản mới').click();await button(mirror,'Giữ nháp của tôi').click();
+  await save(mirror);
+  await mirror.locator('.tm-memory-card .tm-journal-note').filter({hasText:draft}).waitFor();
+  const latest=await mine(entry);
+  assert.equal(latest.note,draft);assert.deepEqual(latest.mediaIds,[second]);
+  assert.equal(deletes,1);assert.equal(bytes.size,1);
+  await call(entry,422,{baseRevision:latest.revision,note:draft,mediaIds:live.mediaIds},'PUT');
+  c.album={planned:plan.activities.length,visits:1,uploadAttempts:uploads,photos:2,ownerPrivatePhoto:404,staleEdit:409,reuseRemoved:422,removed:deletes,remaining:bytes.size,draftKept:true};
+  process.env.TRIPMATE_ALBUM_DETACH='off';process.env.TRIPMATE_ALBUM_SIGNALS='off';
+  try{
+    const old=(await mine(memories)).items[0];
+    assert.equal(old.canDetach,undefined);assert.equal(old.role,undefined);
+    await call(entry,409,{baseRevision:latest.revision,note:draft,mediaIds:[],detach:[second]},'PUT');
+    await call(entry+'/media/'+second);c.disable={missingActions:true,detach:409,existingPhoto:200};
+  }finally{delete process.env.TRIPMATE_ALBUM_DETACH;delete process.env.TRIPMATE_ALBUM_SIGNALS}
+  const map=await tab.context().newPage();map.setDefaultTimeout(13000);
+  await map.goto('/profile?tab=map');
+  await map.locator('.tm-footprint-map').waitFor();
+  assert.equal(await map.locator('.tm-footprint-heading select option').count(),1);
+  await wait(500);await map.screenshot({path:out+'map.png'});
+  const capture=async(page,prior=false)=>{
+    await page.goto('/profile?tab=memories');
+    await page.locator('.tm-trip-album img').first().waitFor();
+    await page.locator('.tm-trip-album img').first().evaluate(img=>img.decode());
+    for(const width of [1280,1440,768,390,350]){
+      await page.setViewportSize({width,height:width>390?900:780});
+      await page.emulateMedia({colorScheme:width===390?'dark':'light'});await wait(650);
+      if(!prior)assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await page.screenshot({path:out+(prior?'before-'+width:width===1280?'summary':'album-'+width)+'.png'});
+    }
+  };
+  await capture(mirror);
+  if(process.env.TRIPMATE_REVIEW_BASE){
+    const oldConfig={...config,root:process.env.TRIPMATE_REVIEW_BASE+'/apps/web',build:{outDir:'../../.local/m1-album-baseline'}};
+    await build(oldConfig);
+    const previous=await preview({...oldConfig,preview:{...serverOptions,port:4174}});
+    try{
+      const old=await browser.newPage({baseURL:'https://127.0.0.1:4174',ignoreHTTPSErrors:true,locale:'vi-VN'});
+      await old.goto('/trips');await old.locator('[name=email]').fill(f.accounts[1]);await old.locator('[name=password]').fill(f.password);
+      await button(old,'Đăng nhập').click();await old.waitForURL('**/trips');await wait(900);
+      await capture(old,true);await old.close();
+      c.baselineWidths=[1280,1440,768,390,350];
+    }finally{await previous.close()}
+  }
+  await tab.goto(path+'/memories');await tab.locator('.tm-memory-open img').first().click();
+  await tab.locator('.tm-memory-view img').waitFor();
+  await call(trip+'/members/beta2-demo-companion',200,{role:null,grantVersion:plan.grantVersion},'PUT',owner);
+  await tab.locator('.tm-memory-view').waitFor({state:'detached'});
+  await map.locator('.tm-footprint-map').waitFor({state:'detached'});
+  await mirror.locator('.tm-trip-album').waitFor({state:'detached'});
+  await wait(700);
+  assert.equal((await mine(memories)).items.length,0);await call(entry,404);await call(entry+'/media/'+second,404);
+  for(const page of [tab,map,mirror]){
+    assert.equal(await page.locator('.tm-memory-view,.tm-footprint-map,.tm-trip-album,.tm-memory-card').count(),0);
+    assert.ok(!(await page.locator('body').innerText()).includes(draft));
+  }
+  await map.screenshot({path:out+'revoked.png'});
+  c.revoke={openPhotoClosed:true,profileCards:0,mapPins:0,notes:0,media:404,entry:404};
+ }
+ else if(membersCase){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   const {db}=getFirebaseAdmin();
   const root=db.doc('beta2Trips/'+f.tripId),uid='beta2-demo-companion';
@@ -1223,7 +1371,7 @@ try{
    }
   }
  }
- if(!membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
