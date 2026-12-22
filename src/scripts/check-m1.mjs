@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const inboxCase=process.argv.includes('--inbox');
 const purposeCase=process.argv.includes('--purpose');
 const guidesCase=process.argv.includes('--guides');
 const saved=process.argv.includes('--saved');
@@ -22,7 +23,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -46,7 +47,8 @@ if(shell){
 }
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']});
 const data={version:browser.version(),metrics:[],checks:{},errors:[]},c=data.checks;
-const p=await browser.newPage({baseURL,ignoreHTTPSErrors:true,viewport:{width:1528,height:694},locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',colorScheme:'light'});
+const context=await browser.newContext({baseURL,ignoreHTTPSErrors:true,viewport:{width:1528,height:694},locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',colorScheme:'light'});
+const p=await context.newPage();
 p.setDefaultTimeout(15000);
 await p.addInitScript(()=>{window.m0=[]; for(const type of ['layout-shift','largest-contentful-paint','longtask'])new PerformanceObserver(s=>s.getEntries().forEach(e=>window.m0.push([type,Math.round(e.startTime),e.value??Math.round(e.duration),!!e.hadRecentInput,e.sources?.map(s=>[s.node?.className?.toString()?.slice(0,50),s.previousRect.y,s.currentRect.y])]))).observe({type,buffered:true})});
 p.on('pageerror',e=>data.errors.push(e.name));
@@ -55,7 +57,151 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(purposeCase){
+ if(inboxCase){
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  const {db}=getFirebaseAdmin();
+  const other=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN'});
+  const login=other.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await other.goto('/trips');await other.locator('[name=email]').fill(f.accounts[3]);await other.locator('[name=password]').fill(f.password);
+  await other.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const headers={authorization:(await login).headers().authorization};
+  const start=await other.request.post('/v1/inbox',{headers,data:{handle:'demo-owner'}});
+  assert.equal(start.status(),200);const {id}=await start.json();
+  const url='/v1/inbox/'+id,room='/inbox/'+id;
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const send=(text,packet={messageId:key(),operationId:key(),text,attachment:null})=>other.request.post(url+'/messages',{headers,data:packet});
+  const first='Mình đi dạo ven hồ sáng mai nhé?',second='Mình sẽ đến lúc 8 giờ nhé.';
+  assert.equal((await send(first)).status(),200);assert.equal((await send(second)).status(),403);
+  const base=db.collection('beta2Accounts/beta2-demo-owner/notifications');
+  const [notice]=(await base.where('targetId','==',id).get()).docs;
+  const read=async()=> (await notice.ref.get()).get('read');
+  const batch=db.batch();
+  for(let i=0;i<21;i++)batch.set(base.doc('qa-notice-'+i),{type:'comment',targetId:'qa-removed',actor:'beta2-demo-ux4',read:false,createdAt:Date.now()+i});
+  await batch.commit();
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/inbox?') && !!r.headers().authorization);
+  await p.setViewportSize({width:390,height:844});await go('/inbox');
+  const self={authorization:(await watch).headers().authorization};
+  const notices=await (await p.request.get('/v1/notifications?mode=unread',{headers:self})).json();
+  assert.equal(notices.items.length,20);assert.ok(!notices.items.some(item=>item.id===notice.id));
+  await btn('Tin nhắn chờ').click();
+  const link=l('.tm-thread-link[href="'+room+'"]');
+  await link.waitFor();assert.equal(await link.getAttribute('data-unread'),'true');
+  await l('.tm-inbox-list input').fill('mai');await shot('waiting');
+  await link.click();await p.getByText(first,{exact:true}).last().waitFor();await shot('request');
+  assert.equal(await read(),false);
+  const decline=(by,declined)=>p.request.put(url+'/request',{headers:by,data:{declined}});
+  assert.equal((await decline(headers,true)).status(),403);
+  await btn('Từ chối').click();await btn('Đưa về tin chờ').waitFor();await shot('declined');
+  assert.equal((await decline(self,true)).status(),200);
+  assert.equal((await p.request.post(url+'/accept',{headers:self})).status(),409);
+  const sender=await (await other.request.get(url,{headers})).json();
+  assert.equal(sender.pending,true);assert.equal(sender.requestState,undefined);
+  assert.equal((await send(second)).status(),403);
+  await p.reload();await btn('Đưa về tin chờ').click();await btn('Chấp nhận').click();
+  await l('textarea[placeholder="Nhắn tin…"]').waitFor();
+  assert.equal((await decline(self,true)).status(),409);
+  assert.equal((await send('Mình sẽ mang theo nước.')).status(),200);
+  await p.reload();
+  const mark=l('.tm-thread-read');await l('.tm-chat-list').waitFor();await l('textarea[placeholder="Nhắn tin…"]').waitFor();
+  await mark.waitFor();
+  const prefetched=await (await p.request.get('/v1/inbox?box=main&openThread='+id+'&unread=1',{headers:self})).json();
+  assert.equal(prefetched.opening.threadId,id);assert.equal(await read(),false);
+  const stale=p.waitForResponse(r=>r.url().includes('/read?version=') && r.request().method()==='PUT');
+  await p.route('**/read?version=*',async route=>{
+    assert.equal((await send(second)).status(),200);
+    await route.continue();
+  },{times:1});
+  await mark.click();assert.equal((await stale).status(),409);await l('.tm-chat-list').getByText(second).waitFor();
+  await mark.waitFor();assert.equal(await read(),false);await shot('newer');
+  const tab=await p.context().newPage();tab.setDefaultTimeout(12000);await tab.setViewportSize({width:1440,height:900});
+  await tab.goto(room);await tab.locator('.tm-thread-read').waitFor();
+  const composerBottom={};
+  for (const width of [1440,1280,768,390,350]) {
+    const height=width>=1024?900:844;
+    await tab.setViewportSize({width,height});await wait(260);
+    const bottom=await tab.locator('.tm-chat-composer').evaluate(el=>Math.ceil(el.getBoundingClientRect().bottom));
+    composerBottom[width]=bottom;
+    await tab.screenshot({path:out+(width===1440?'desktop':'chat-'+width)+'.png'});
+    assert.ok(bottom<=height && bottom>height-100,'composer at '+bottom+' for '+width);
+  }
+  await tab.setViewportSize({width:1440,height:900});assert.equal(await read(),false);
+  await tab.locator('.tm-thread-read').click();await tab.locator('.tm-thread-read').waitFor({state:'hidden'});
+  await mark.waitFor({state:'hidden'});assert.equal(await read(),true);
+  await tab.close();await p.bringToFront();await p.reload();await l('.tm-chat-list').getByText(second).waitFor();
+  assert.equal(await mark.count(),0);
+  const reply='Hẹn gặp ở hồ!', attempts=[];
+  await p.route('**'+url+'/messages',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    attempts.push(route.request().postDataJSON().messageId);
+    if(attempts.length===1)return route.abort('internetdisconnected');
+    await route.continue();
+  });
+  await l('textarea[placeholder="Nhắn tin…"]').fill(reply);await btn('Gửi').click();
+  await l('.tm-send-failure button').first().waitFor();await shot('offline');
+  await l('.tm-send-failure button').first().click();await l('.tm-chat-list').getByText(reply).waitFor();
+  assert.equal(attempts.length,2);assert.equal(attempts[0],attempts[1]);
+  const messages=await (await other.request.get(url+'/messages',{headers})).json();
+  assert.deepEqual(messages.items.map(item=>item.text),[reply,second,'Mình sẽ mang theo nước.',first]);
+  await shot('sent');
+  await btn('Thông tin hội thoại').click();await p.getByText('Báo cáo tài khoản',{exact:true}).click();
+  await l('.tm-direct-safety textarea').fill('Kiểm thử lý do báo cáo bằng dữ liệu giả lập.');await shot('report');
+  const reported=p.waitForResponse(r=>r.url().endsWith('/v1/account/reports') && r.request().method()==='POST');
+  await btn('Gửi báo cáo').click();const report=await reported;assert.equal(report.status(),200);
+  const body=report.request().postDataJSON();assert.equal(body.type,'profile');assert.equal(body.targetId,'demo-ux4');
+  assert.deepEqual(Object.keys(body).sort(),['operationId','reason','targetId','type']);
+  await p.getByText('Đã gửi báo cáo.').waitFor();await btn('Chặn').click();
+  await p.getByRole('button',{name:'Chặn',exact:true}).last().click();
+  await p.waitForURL('**/inbox');await wait();assert.equal(await link.count(),0);
+  assert.equal((await other.request.get(url+'/messages',{headers})).status(),404);
+  assert.equal((await p.request.get(url+'?unread=1',{headers:self})).status(),404);
+  const all=await (await p.request.get('/v1/notifications?mode=all',{headers:self})).json();
+  const redacted=all.items.find(item=>item.id===notice.id);
+  assert.ok(redacted);assert.equal(redacted.href,null);
+  await go('/notifications?mode=all&type=message');await p.getByText('Nội dung này hiện không khả dụng.').first().waitFor();await shot('unavailable');
+  await other.close();
+  await btn('Nhóm trước').click();await wait(200);
+  await l('.tm-notice-filters button').first().click();await btn('Nhóm tiếp theo').click();
+  await l('.tm-notice-filters button').last().click();await wait(250);
+  assert.equal(new URL(p.url()).searchParams.get('type'),'schedule');
+  await shot('filter');
+  const group=prefetched.items.find(item=>item.kind==='trip' && item.tripId===f.privateTripId);
+  assert.ok(group);const groupId=group.id,groupUrl='/v1/inbox/'+groupId,tripUrl='/v1/trips/'+group.tripId;
+  const friend=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',viewport:{width:390,height:844}});
+  friend.setDefaultTimeout(12000);
+  const incoming=friend.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await friend.goto('/trips');await friend.locator('[name=email]').fill(f.accounts[1]);await friend.locator('[name=password]').fill(f.password);
+  await friend.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const friendHeaders={authorization:(await incoming).headers().authorization};
+  const asFriend=path=>friend.request.get(path,{headers:friendHeaders});
+  assert.equal((await asFriend(tripUrl)).status(),404);
+  const info=await (await asFriend(groupUrl)).json();
+  assert.equal(info.members.length,3);assert.equal(info.tripId,undefined);
+  const privatePost=await p.request.post('/v1/community',{headers:self,data:{operationId:key(),kind:'status',visibility:'private',groupId,body:'Mọi người tập trung ở đầu cầu nhé.',placeIds:[],mediaIds:[],guideId:null}});
+  assert.equal(privatePost.status(),200);
+  const postUrl='/v1/posts/'+(await privatePost.json()).id;
+  assert.equal((await asFriend(postUrl)).status(),200);
+  await friend.goto('/inbox/'+groupId);const chat=friend.locator('.tm-chat-list');
+  await chat.getByText('Nội dung này hiện không khả dụng.',{exact:false}).first().waitFor();
+  assert.equal(await chat.locator('a[href*="'+group.tripId+'"]').count(),0);
+  assert.ok(!(await friend.locator('body').innerText()).includes('Hội An cuối tuần'));
+  await friend.screenshot({path:out+'group-hidden.png'});
+  const invite=await p.request.post(tripUrl+'/invites',{headers:self,data:{operationId:key(),handle:'demo-companion',role:'COMPANION'}});
+  assert.equal(invite.status(),200);
+  assert.equal((await friend.request.post('/v1/invites/'+(await invite.json()).id+'/accept',{headers:friendHeaders,data:{}})).status(),200);
+  await friend.reload();await chat.locator('a[href*="'+group.tripId+'"]').first().waitFor();
+  await friend.screenshot({path:out+'group-allowed.png'});
+  const remove=await p.request.put(groupUrl+'/members/demo-companion',{headers:self,data:{enabled:false}});
+  assert.equal(remove.status(),200);
+  await chat.waitFor({state:'hidden',timeout:13000});
+  await friend.screenshot({path:out+'group-revoked.png'});
+  assert.equal((await asFriend(postUrl)).status(),404);
+  assert.equal((await asFriend(groupUrl+'/messages')).status(),404);
+  assert.equal((await asFriend(tripUrl)).status(),200);
+  await friend.close();
+  c.group={chatMembers:3,initialTrip:404,initialGroupPost:200,afterInvite:200,removedChat:404,removedGroupPost:404,keptTrip:200};
+  c.inbox={profileReport:report.status(),filter:'schedule',composerBottom,request:200,repeatBeforeAccept:403,declineBySender:403,staleAccept:409,staleDecline:409,restored:true,blocked:404,redacted:true,newerOtherNotifications:21,prefetchRead:false,stale:409,tabs:2,acknowledged:true,attempts:attempts.length,delivered:1};
+ }
+ else if(purposeCase){
   await p.setViewportSize({width:390,height:844});await go('/community?create=post');
   const type=l('.tm-post-purpose select'),writer=l('[aria-labelledby=tm-post-composer-body]');
   const send=async purpose=>{
@@ -705,7 +851,7 @@ try{
    }
   }
  }
- if(!purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

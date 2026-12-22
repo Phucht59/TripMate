@@ -1,4 +1,4 @@
-import { AtSign, Bell, BookOpen, CalendarDays, MessageCircle, Send, UserPlus } from 'lucide-react';
+import { AtSign, Bell, BookOpen, CalendarDays, ChevronLeft, ChevronRight, MessageCircle, Send, UserPlus } from 'lucide-react';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { TripMateError, api, endpoint, useMutation, usePaged } from '@/lib/api';
 import { useDesktop } from '@/lib/useDesktop';
 import { useSession } from '@/lib/session';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
+import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { postLink } from '@/lib/postOpen';
 import { muteKey, isMuted } from '@/lib/muteKey';
 
@@ -67,6 +68,11 @@ export function NotificationsPage() {
   const filter = Object.hasOwn(categories, type) ? type : 'all';
   const desktop = useDesktop();
   const filters = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ left: false, right: false });
+  const moveFilters = (direction: number) => {
+    const strip = filters.current;
+    if (strip) strip.scrollBy({ left: direction * Math.max(96, strip.clientWidth - 80) });
+  };
   useLayoutEffect(() => {
     const strip = filters.current;
     const active = strip?.querySelector<HTMLElement>('[aria-pressed=true]');
@@ -77,10 +83,17 @@ export function NotificationsPage() {
       if (rect.right > bounds.right) strip.scrollLeft += rect.right - bounds.right + 8;
       if (rect.left < bounds.left) strip.scrollLeft += rect.left - bounds.left - 8;
     };
-    reveal();
-    const observer = new ResizeObserver(reveal);
+    const measure = () => {
+      const left = strip.scrollLeft > 1;
+      const right = strip.scrollWidth - strip.clientWidth - strip.scrollLeft > 1;
+      setEdges(previous => previous.left === left && previous.right === right ? previous : { left, right });
+    };
+    const align = () => { reveal(); measure(); };
+    align();
+    const observer = new ResizeObserver(align);
     observer.observe(strip);
-    return () => observer.disconnect();
+    strip.addEventListener('scroll', measure, { passive: true });
+    return () => { observer.disconnect(); strip.removeEventListener('scroll', measure); };
   }, [filter, english, desktop]);
   const change = (key: string, value: string) => {
     setChanged(undefined);
@@ -107,6 +120,9 @@ export function NotificationsPage() {
     setBookmark({ visit, position: positions.get(visit) });
     notices.refresh();
   };
+  useReadSignal(({ id, version }) => {
+    if (notices.items.some(item => item.id === id && item.version === version && !item.read)) notices.refresh();
+  });
   const visible = notices.items.filter(item => {
     if (item.type === 'message' && item.href?.startsWith('/inbox/') && isMuted(muteKey(uid, item.href.slice(7)))) return false;
     return true;
@@ -172,9 +188,13 @@ export function NotificationsPage() {
         <button type="button" aria-pressed={mode === 'all'} onClick={() => change('mode','all')}>{t("Tất cả")}</button>
       </div>
     </div>
-    <div ref={filters} className="tm-actions tm-notice-filters" role="group" aria-label={t("Nhóm thông báo")}>
-      {([['all', 'Mọi loại'], ['comment', 'Bình luận'], ['mention', 'Nhắc đến bạn'], ['invite', 'Lời mời'], ['guide', 'Cẩm nang'], ['message', 'Tin nhắn'], ['schedule', 'Lịch trình']] as const).map(([value, label]) =>
-        <button key={value} className="tm-chip" type="button" aria-pressed={filter === value} onClick={() => change('type',value)}>{t(label)}</button>)}
+    <div className="tm-notice-strip" data-overflow={edges.left || edges.right}>
+      <button className="tm-icon-button" type="button" aria-label={t("Nhóm trước")} disabled={!edges.left} onClick={() => moveFilters(-1)}><ChevronLeft size={18}/></button>
+      <div ref={filters} className="tm-actions tm-notice-filters" role="group" aria-label={t("Nhóm thông báo")}>
+        {([['all', 'Mọi loại'], ['comment', 'Bình luận'], ['mention', 'Nhắc đến bạn'], ['invite', 'Lời mời'], ['guide', 'Cẩm nang'], ['message', 'Tin nhắn'], ['schedule', 'Lịch trình']] as const).map(([value, label]) =>
+          <button key={value} className="tm-chip" type="button" aria-pressed={filter === value} onClick={() => change('type',value)}>{t(label)}</button>)}
+      </div>
+      <button className="tm-icon-button" type="button" aria-label={t("Nhóm tiếp theo")} disabled={!edges.right} onClick={() => moveFilters(1)}><ChevronRight size={18}/></button>
     </div>
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
@@ -203,15 +223,7 @@ function NotificationRow({ item, changed, refresh, remember, retire, position }:
   const location = useLocation();
   const postId = (item.type === 'mention' || item.type === 'comment') && item.href?.match(/^\/posts\/([a-zA-Z0-9_-]+)$/)?.[1];
   const post = postId ? postLink(navigate, location, postId) : undefined;
-  const mark = useMutation(async (notice: Notice) => {
-    try {
-      await api(endpoint(`/v1/notifications/${notice.id}/read`, { version:notice.version }), { method:'PUT' });
-      return 'read';
-    } catch (error) {
-      if (error instanceof TripMateError && error.status === 409 && error.code === 'notice-changed') return 'changed';
-      throw error;
-    }
-  });
+  const mark = useMutation(readNotice);
   const acceptInvite = useMutation(async (href: string) => {
     try {
       return await api<{ id: string }>('/v1' + href + '/accept', { method: 'POST' });

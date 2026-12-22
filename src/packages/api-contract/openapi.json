@@ -13308,6 +13308,17 @@
             "required": false,
             "name": "openThread",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "unread",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13325,6 +13336,30 @@
                           {
                             "type": "object",
                             "properties": {
+                              "requestState": {
+                                "type": "string",
+                                "enum": [
+                                  "waiting",
+                                  "declined"
+                                ]
+                              },
+                              "unreadNotice": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "version": {
+                                    "type": "string",
+                                    "pattern": "^\\d{1,12}_\\d{1,9}$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "version"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -13371,6 +13406,30 @@
                           {
                             "type": "object",
                             "properties": {
+                              "requestState": {
+                                "type": "string",
+                                "enum": [
+                                  "waiting",
+                                  "declined"
+                                ]
+                              },
+                              "unreadNotice": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "version": {
+                                    "type": "string",
+                                    "pattern": "^\\d{1,12}_\\d{1,9}$"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "version"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -13883,6 +13942,17 @@
             "required": true,
             "name": "threadId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "unread",
+            "in": "query"
           }
         ],
         "responses": {
@@ -13895,6 +13965,30 @@
                     {
                       "type": "object",
                       "properties": {
+                        "requestState": {
+                          "type": "string",
+                          "enum": [
+                            "waiting",
+                            "declined"
+                          ]
+                        },
+                        "unreadNotice": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^\\d{1,12}_\\d{1,9}$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "version"
+                          ]
+                        },
                         "id": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -13941,6 +14035,30 @@
                     {
                       "type": "object",
                       "properties": {
+                        "requestState": {
+                          "type": "string",
+                          "enum": [
+                            "waiting",
+                            "declined"
+                          ]
+                        },
+                        "unreadNotice": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "version": {
+                              "type": "string",
+                              "pattern": "^\\d{1,12}_\\d{1,9}$"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "version"
+                          ]
+                        },
                         "id": {
                           "type": "string",
                           "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -14002,6 +14120,99 @@
                         "canManage"
                       ]
                     }
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox/{threadId}/request": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "declined": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "declined"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Recipient declines or restores a pending direct request without accepting",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }

@@ -34,12 +34,14 @@ export const chatMessage = z.object({
   id: entityId, mine: z.boolean(), text: z.string(), createdAt: z.number().int(), attachment: attachmentResolution.nullable(), placeName: meetingPoint.optional(),
   sender: author.optional(),
 });
-const chatState = z.object({ id: entityId, pending: z.boolean(), canAccept: z.boolean() });
+export const noticeVersion = z.string().regex(/^\d{1,12}_\d{1,9}$/);
+const chatState = z.object({
+  requestState: z.enum(['waiting', 'declined']).optional(),
+  unreadNotice: z.object({ id: entityId, version: noticeVersion }).optional(), id: entityId, pending: z.boolean(), canAccept: z.boolean() });
 export const chatThread = z.discriminatedUnion('kind', [
   chatState.extend({ kind: z.literal('direct'), participant: author }),
   chatState.extend({ kind: z.literal('trip'), title: z.string(), members: z.array(author), canManage: z.boolean(), hasPosts: z.boolean().optional(), tripId: entityId.optional() }),
 ]);
-export const noticeVersion = z.string().regex(/^\d{1,12}_\d{1,9}$/);
 export const notification = z.object({
   version: noticeVersion.optional(),
   id: entityId, type: z.enum(['invite', 'guide', 'message', 'mention', 'schedule', 'comment']), read: z.boolean(), createdAt: z.number().int(),

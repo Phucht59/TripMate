@@ -11,11 +11,7 @@ import { resolveChat } from './inbox.ts';
 import { pageReader } from './page-reader.ts';
 import { recipientInvite } from './invites.ts';
 
-// One thread or guide can overwrite its notification several times, even
-// within a single millisecond. Bind acknowledgement to the snapshot shown.
-function versionOf(time: FirebaseFirestore.Timestamp) {
-  return time.seconds + '_' + time.nanoseconds;
-}
+import { noticeVersionOf } from './notice-version.ts';
 
 async function noticePage(query: Query, cursor?: string) {
   // Continue an already-open list in its original document ID order until refresh.
@@ -51,7 +47,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
       const tx = pageReader(transaction);
       return Promise.all(page.rows.map(async doc => {
         const row = doc.data();
-        const root = { id: doc.id, version: versionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
+        const root = { id: doc.id, version: noticeVersionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
         let href: string | null = null;
         let label = 'Nội dung này hiện không khả dụng.';
         try {
@@ -126,7 +122,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
       if (!row.exists || !row.updateTime) throw new ApiError(404, 'unavailable');
       if (row.get('read') === true) return;
       // Previous clients omit the version. Keep that request shape valid.
-      if (version && version !== versionOf(row.updateTime)) throw new ApiError(409, 'notice-changed');
+      if (version && version !== noticeVersionOf(row.updateTime)) throw new ApiError(409, 'notice-changed');
       tx.update(ref, { read: true });
     });
     return c.json({ ok: true as const }, 200);

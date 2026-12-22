@@ -10,6 +10,7 @@ import { useNearTile } from '@/lib/useNearTile';
 import { retryPhoto } from '@/lib/postReading';
 import { postLink } from '@/lib/postOpen';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
+import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { TripInvitations, InviteCover, permissions } from './TripInvitations';
@@ -19,9 +20,9 @@ import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, u
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, PanelRightOpen, Paperclip, Pencil, Plus, Route, Search, Send, Users, X } from 'lucide-react';
+import { ArrowLeft, MailOpen, ChevronDown, ChevronRight, Ellipsis, LockKeyhole, MapPin, NotebookPen, PanelRightClose, PanelRightOpen, Paperclip, Pencil, Plus, Route, Search, Send, Users, X } from 'lucide-react';
 import type { z } from 'zod';
-import type { messageHead, attachment, chatMessage, chatThread, invite, notification, tripMember } from '@tripmate/api-contract/connection';
+import type { messageHead, attachment, chatMessage, chatThread, invite, tripMember } from '@tripmate/api-contract/connection';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -50,7 +51,6 @@ function recordPreviewChecks(messages: Page<ChatMessage> & { restoredPages?: num
   }
   return messages;
 }
-type Notice = z.infer<typeof notification>;
 type Guide = z.infer<typeof guideDetail>;
 const roles = { OWNER: 'Trưởng chuyến', EDITOR: 'Biên tập viên', COMPANION: 'Bạn đồng hành', VIEWER: 'Chỉ xem' } as const;
 const roleOptions = ['EDITOR', 'COMPANION', 'VIEWER'] as const;
@@ -522,7 +522,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     const source = room && path === '/v1/inbox?box=main' ? path + '&openThread=' + encodeURIComponent(room) : path;
     const { opening, ...page } = await api<Page<Thread> & {
       opening?: { threadId: string; messages: Page<ChatMessage> };
-    }>(source, { signal });
+    }>(source + '&unread=1', { signal });
     if (signal.aborted) return page;
     if (room !== requestedRoom.current) return page;
     requestedRoom.current = undefined;
@@ -580,8 +580,10 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   // Resolve the bookmark only against the current account's authorized rows.
   const selection = useWorkspace(state => state.inboxSelection);
   const preferred = selection.key === inboxKey && box === 'main' ? selection.thread : undefined;
+  const [showDeclined, setShowDeclined] = useState(false);
+  const waitingRows = threads.items.filter(item => item.requestState !== 'declined' || showDeclined);
   const automatic = !selecting && !routeThreadId && desktop && !(box === 'waiting' && search.trim())
-    ? (preferred && threads.items.find(row => row.id === preferred)) || threads.items[0] : undefined;
+    ? (preferred && threads.items.find(row => row.id === preferred)) || waitingRows[0] : undefined;
   const threadId = routeThreadId ?? automatic?.id;
   // Only the directory requested on this arrival can replace the explicit
   // header read. A later room switch must not trust a previously rendered row.
@@ -594,7 +596,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   // A missing row can be displaced by a newer conversation. Fall back to
   // the direct endpoint on pagination or directory failure, never another row.
   const direct = useResource<Thread>(routeThreadId && !listed && !(joining && threads.loading)
-    ? `/v1/inbox/${routeThreadId}` : null);
+    ? `/v1/inbox/${routeThreadId}?unread=1` : null);
   const selected = automatic ?? listed;
   const current = selected ? { ...direct, data: selected, refresh: threads.refresh }
     : joining && threads.loading ? { ...direct, loading: true } : direct;
@@ -699,11 +701,72 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     el.addEventListener('scroll', track, { passive: true });
     return () => { observer.disconnect(); el.removeEventListener('scroll', track); };
   }, [newest, oldest, threadId]);
-  const messageNotices = useResource<Page<Notice>>('/v1/notifications?mode=unread');
-  const unread = new Set(messageNotices.data?.items.flatMap(item => item.type === 'message' && item.href ? [item.href] : []));
+  // A realtime update or reconnect may bring a new message without a
+  // directory load. Resolve the receipt for that room once per new head,
+  // never on a prefetch, polling tick with no change or outgoing draft.
+  const head = useRef<{ id: string; latest?: string }>(undefined);
+  const [live, setLive] = useState<{ source: Thread; notice: Thread['unreadNotice'] }>();
+  const source = current.data;
+  const hasHistory = Boolean(messages.data);
+  const received = messages.items[0]?.mine === false;
+  useEffect(() => {
+    if (!source || denied || !hasHistory || historyId !== source.id) {
+      head.current = undefined;
+      return;
+    }
+    const previous = head.current;
+    head.current = { id: source.id, latest: newest };
+    if (!received || previous?.id !== source.id || previous.latest === newest) return;
+    const controller = new AbortController();
+    void api<Thread>('/v1/inbox/' + source.id + '?unread=1', { signal: controller.signal }).then(room => {
+      if (!controller.signal.aborted) setLive({ source, notice: room.unreadNotice });
+    }).catch(error => {
+      if (!controller.signal.aborted && error instanceof TripMateError && [401,403,404,410].includes(error.status))
+        setRevoked({ thread: source.id, error });
+    });
+    return () => controller.abort();
+  }, [source, denied, historyId, newest, received, hasHistory]);
+  const [readVersions, setReadVersions] = useState(() => new Set<string>());
+  const remembered = useCallback(({ id, version }: NonNullable<Thread['unreadNotice']>) => {
+    setReadVersions(previous => new Set([...previous, id + ':' + version].slice(-200)));
+  }, []);
+  useReadSignal(remembered);
+  const receiptFor = (row?: Thread) => {
+    const notice = live && live.source === row ? live.notice : row?.unreadNotice;
+    return notice && !readVersions.has(notice.id + ':' + notice.version) ? notice : undefined;
+  };
+  const activeReceipt = receiptFor(current.data);
+  const mark = useMutation(readNotice, activeReceipt);
+  const [updated, setUpdated] = useState<string>();
+  const acknowledge = async () => {
+    if (!activeReceipt || denied || !newest || document.hidden) return;
+    const outcome = await mark.run(activeReceipt);
+    if (outcome === 'read') {
+      remembered(activeReceipt);
+      setUpdated(undefined);
+    } else if (outcome === 'changed') {
+      setUpdated(threadId);
+      threads.refresh();
+      if (!selected) direct.refresh();
+      messages.refresh();
+    }
+  };
   const recipient = useMemo(() => ({ to, newChat }), [to, newChat]);
   const create = useMutation(async () => api<{ id: string }>('/v1/inbox', { method: 'POST', body: { handle: to } }), recipient);
-  const accept = useMutation(async () => api(`/v1/inbox/${threadId}/accept`, { method: 'POST' }));
+  const accept = useMutation(async () => api(`/v1/inbox/${threadId}/accept`, { method: 'POST' }), source);
+  const decide = useMutation((declined: boolean) => api(`/v1/inbox/${threadId}/request`, {
+    method: 'PUT', body: { declined },
+  }), source);
+  const refreshRequest = () => {
+    threads.refresh();
+    if (!selected) direct.refresh();
+  };
+  async function decideRequest(declined: boolean) {
+    if (await decide.run(declined)) {
+      if (declined) setShowDeclined(true);
+      refreshRequest();
+    }
+  }
   const delivery = useWorkspace(state => threadId ? state.deliveries.get(threadId) : undefined);
   useLayoutEffect(() => {
     if (!threadId || historyId !== threadId || denied || !delivery || current.data?.id !== threadId) return;
@@ -789,7 +852,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   });
   useChatSignal(uid, denied ? undefined : threadId, updateChat, messages);
   const term = searchText(search);
-  const matching = threads.items.filter(thread => !(denied && thread.id === threadId) &&
+  const matching = waitingRows.filter(thread => !(denied && thread.id === threadId) &&
     searchText(thread.kind === 'trip' ? thread.title : thread.participant.displayName + ' @' + thread.participant.handle).includes(term));
   const scan = showingList && term.length >= 2 && !matching.length && threads.cursor && threads.depth < 4 && !threads.more.error;
   const nextPage = threads.more.run;
@@ -804,10 +867,11 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const threadInfo = !denied && current.data && <>
     {current.data.kind === 'trip' ? <GroupMembers key={current.data.id} thread={current.data}
       refresh={() => { current.refresh(); threads.refresh(); messages.refresh(); }} /> :
-      <Link className="tm-inbox-member" to={`/u/${current.data.participant.handle}`}>
+      <><Link className="tm-inbox-member" to={`/u/${current.data.participant.handle}`}>
         <Avatar handle={current.data.participant.handle} name={current.data.participant.displayName} />
         <span><strong>{current.data.participant.displayName}</strong><small>@{current.data.participant.handle}</small></span>
-      </Link>}
+      </Link>
+      <DirectSafety key={current.data.id + current.data.participant.handle} handle={current.data.participant.handle} blocked={() => { setMobileInfo(false); setInfo(false); threads.refresh(); }}/></>}
     {(shared.length > 0 || meetings.length > 0) && <section className="tm-stack tm-shared-attachments">
       <h3>{t("Đã chia sẻ")}</h3>
       {meetings.map(name => <MeetingPointLink key={name} name={name}/>)}
@@ -827,21 +891,25 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           <button type="button" aria-pressed={box === 'main'} onClick={() => chooseBox('main')}>{t("Chính")}</button>
           <button type="button" aria-pressed={box === 'waiting'} onClick={() => chooseBox('waiting')}>{t("Tin nhắn chờ")}</button>
         </div>
+        {box === 'waiting' && threads.items.some(item => item.requestState === 'declined') &&
+          <button type="button" className="tm-inline-action tm-declined-toggle" aria-pressed={showDeclined}
+            onClick={() => setShowDeclined(!showDeclined)}>{showDeclined ? t("Ẩn tin đã từ chối") : t("Hiện tin đã từ chối")}</button>}
         <Message error={threads.error} loading={threads.loading} retry={threads.refresh} />
         {matching.map(thread => {
           const latest = current.data && thread.id === threadId ? messages.items[0] : undefined;
           return <Link className="tm-thread-link" key={thread.id} aria-current={threadId === thread.id ? 'page' : undefined}
-          data-unread={unread.has('/inbox/' + thread.id)} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
+          data-unread={Boolean(receiptFor(current.data?.id === thread.id ? current.data : thread))} replace={selecting} to={endpoint(`/inbox/${thread.id}`, { trip: selecting ? trip : undefined })}>
           {thread.kind === 'trip' ? <span className="tm-group-portrait" aria-hidden="true">
             {thread.members.slice(0,3).map(member => <Avatar key={member.handle} handle={member.handle} name={member.displayName} />)}
             {!thread.members.length && <Users size={20} />}
           </span>
             : <Avatar handle={thread.participant.handle} name={thread.participant.displayName} />}
+          {receiptFor(current.data?.id === thread.id ? current.data : thread) && <span className="sr-only">{t("Chưa đọc")}</span>}
           <div className="tm-inbox-name"><div className="tm-thread-title">
             <strong>{thread.kind === 'trip' ? thread.title : thread.participant.displayName}</strong>
-            {thread.kind === 'trip' && <span>{thread.members.length} {t("thành viên")}</span>}
+            {thread.kind === 'trip' && <span>{thread.members.length} {t("người trong chat")}</span>}
           </div>
-            <small>{latest?.text || (thread.kind === 'trip' ? t("Trò chuyện nhóm") : '@' + thread.participant.handle)}</small>
+            <small>{thread.requestState === 'declined' ? t("Đã từ chối") : latest?.text || (thread.kind === 'trip' ? t("Trò chuyện nhóm") : '@' + thread.participant.handle)}</small>
           </div>
           {latest && <time dateTime={new Date(latest.createdAt).toISOString()}>{new Date(latest.createdAt).toLocaleTimeString(document.documentElement.lang, { hour: '2-digit', minute: '2-digit' })}</time>}
         </Link>; })}
@@ -864,25 +932,35 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
           <div className="tm-actions tm-page-with-actions tm-inbox-conversation-heading">
             <div>
               <RoomHeading>{current.data.kind === 'trip' ? current.data.title : current.data.participant.displayName}</RoomHeading>
-              {current.data.kind === 'trip' && <p className="tm-muted"><span className="tm-room-count">{current.data.members.length} {t("thành viên")}</span> <Link className="tm-group-posts-link" to={'/community?groupId=' + current.data.id}>{t("Bài viết nhóm")}</Link>{current.data.tripId && <GroupIdeas key={current.data.id} tripId={current.data.tripId}/>}</p>}
+              {current.data.kind === 'trip' && <p className="tm-muted"><span className="tm-room-count">{current.data.members.length} {t("người trong chat")}</span> <Link className="tm-group-posts-link" to={'/community?groupId=' + current.data.id}>{t("Bài viết nhóm")}</Link>{current.data.tripId && <GroupIdeas key={current.data.id} tripId={current.data.tripId}/>}</p>}
             </div>
+            {activeReceipt && newest && <button type="button" className="tm-icon-button tm-thread-read"
+              title={t("Đánh dấu đã đọc")} aria-label={t("Đánh dấu đã đọc")} disabled={mark.pending}
+              onClick={acknowledge}><MailOpen size={20}/></button>}
             <button className="tm-icon-button tm-inbox-info-toggle" type="button" aria-label={info ? t("Ẩn thông tin") : t("Mở thông tin")}
               aria-pressed={info} onClick={() => setInfo(!info)}>{info ? <PanelRightClose size={20} /> : <PanelRightOpen size={20} />}</button>
             <button className="tm-icon-button tm-inbox-info-popup" type="button" aria-label={t("Thông tin hội thoại")}
               onClick={() => setMobileInfo(true)}><PanelRightOpen size={20} /></button>
           </div>
-          {current.data.canAccept ? <div className="tm-chat-request">
+          {updated === threadId && activeReceipt && <small role="status">{t("Có cập nhật mới nên thông báo này vẫn chưa đọc.")}</small>}
+          <Message error={mark.error} retry={acknowledge} />
+          {current.data.requestState === 'declined' ? <div className="tm-chat-request">
+            <p>{t("Bạn đã từ chối. Người gửi chưa thể nhắn thêm.")}</p>
+            <button className="tm-inline-action" type="button" disabled={decide.pending} onClick={() => void decideRequest(false)}>{t("Đưa về tin chờ")}</button>
+          </div> : current.data.canAccept ? <div className="tm-chat-request">
             <p>{current.data.kind === 'direct' ? current.data.participant.displayName : t("Thành viên")} {t("muốn nhắn tin với bạn.")}</p>
-            <button type="button" className="tm-button tm-primary" disabled={accept.pending} onClick={async () => {
+            {current.data.requestState === 'waiting' && newest && <button type="button" className="tm-text-button" disabled={decide.pending || accept.pending}
+              onClick={() => void decideRequest(true)}>{t("Từ chối")}</button>}
+            <button type="button" className="tm-button tm-primary" disabled={accept.pending || decide.pending} onClick={async () => {
               if (await accept.run(undefined)) {
                 if (!routeThreadId) navigate(endpoint('/inbox/' + threadId, { trip }));
                 setBox('main'); current.refresh(); threads.refresh();
               }
             }}>{t("Chấp nhận")}</button>
-            <Message error={accept.error} />
           </div> : current.data.pending && messages.items.length > 0 && <p className="tm-chat-request">
             {t("Đang chờ")} {current.data.kind === 'direct' ? current.data.participant.displayName : t("người nhận")} {t("chấp nhận.")}
           </p>}
+          <Message error={accept.error ?? decide.error} retry={refreshRequest} />
           <div ref={log} className="tm-chat-list" aria-label={t("Tin nhắn")} data-scroll-region>
             {messages.data && !messages.items.length && !current.data.pending && <p className="tm-muted">{t("Gửi lời chào để bắt đầu trò chuyện.")}</p>}
             {messages.cursor && <div className="tm-result-next" role={messages.more.error ? 'alert' : undefined}>
@@ -910,7 +988,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             if (log.current) log.current.scrollTop = log.current.scrollHeight;
             revalidateMessages();
           }}>{t("Xem tin nhắn mới ↓")}</button>}
-          {!current.data.canAccept && !(current.data.pending && (messages.items.length || messages.loading || messages.error)) &&
+          {current.data.requestState !== 'declined' && !current.data.canAccept && !(current.data.pending && (messages.items.length || messages.loading || messages.error)) &&
             <ChatComposer pinRef={pinRef} key={threadId} threadId={threadId!} trip={trip} recheck={current.refresh} />}
         </>}
       </section>
@@ -942,6 +1020,39 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       </form>
     </Modal>}
   </section>;
+}
+
+function DirectSafety({ handle, blocked }: {handle: string; blocked: () => void}) {
+  const t = useTranslate();
+  const navigate = useNavigate();
+  const [confirm, setConfirm] = useState(false);
+  const block = useMutation(() => api('/v1/profiles/' + handle + '/block', { method: 'PUT', body: {enabled:true} }));
+  const [writing, setWriting] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [operationId] = useState(operationKey);
+  const report = useMutation((reason: string) => api('/v1/account/reports', {
+    method: 'POST', body: { type: 'profile', targetId: handle, reason, operationId },
+  }));
+  return <div className="tm-actions tm-direct-safety">
+    {sent ? <p role="status">{t("Đã gửi báo cáo.")}</p> :
+      <button type="button" aria-expanded={writing} onClick={() => setWriting(!writing)}>{t("Báo cáo tài khoản")}</button>}
+    <button type="button" className="tm-danger-action" onClick={() => setConfirm(true)}>{t("Chặn")}</button>
+    {writing && !sent && <form className="tm-form" onSubmit={async event => {
+      event.preventDefault();
+      const reason = String(new FormData(event.currentTarget).get('reason')).trim();
+      if (await report.run(reason)) setSent(true);
+    }}>
+      <strong>@{handle}</strong>
+      <p className="tm-muted">{t("Chỉ gửi tên tài khoản và lý do bạn nhập. Nội dung trò chuyện không được đính kèm.")}</p>
+      <label>{t("Lý do")}<textarea name="reason" required minLength={10} maxLength={1000} rows={3} disabled={report.pending}/></label>
+      <Message error={report.error}/>
+      <button className="tm-button tm-primary" disabled={report.pending}>{t("Gửi báo cáo")}</button>
+    </form>}
+    {confirm && <ConfirmRemoval title={t("Chặn người dùng?")} label={t("Chặn")} keep={t("Hủy")} progress={t("Đang chặn…")}
+      pending={block.pending} error={block.error} cancel={() => setConfirm(false)} confirm={async () => {
+        if (await block.run(undefined)) { blocked(); navigate('/inbox', { replace: true }); }
+      }}>@{handle} · {t("Người này sẽ không thể nhắn tin trực tiếp cho bạn. Bạn có thể bỏ chặn trong cài đặt.")}</ConfirmRemoval>}
+  </div>;
 }
 
 function ChatEntry({ message, grouped, thread }: { message: ChatMessage; grouped: boolean; thread: Thread }) {
@@ -1056,6 +1167,7 @@ function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'tr
   ));
   return <>
     <h3>{t("Thành viên chat")}</h3>
+    <p className="tm-muted">{t("Nhóm chat và bài viết nhóm dùng chung danh sách này. Quyền mở chuyến đi được cấp riêng.")}</p>
     {thread.members.map((person, index) => <div className="tm-actions" key={person.handle}>
       <Link to={`/u/${person.handle}`} className="tm-inbox-member"><Avatar handle={person.handle} name={person.displayName} />
         <span><strong>{person.displayName}</strong><small>@{person.handle}</small></span>

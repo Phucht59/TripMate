@@ -380,6 +380,14 @@ async function checkOpening(expected,tripAvailable=true){
  console.log('OPEN',expected,calls,docs);
  if(!process.argv.includes('--baseline'))assert(docs<=45,'combined opening read budget');
  const cost=docs;
+ if(!process.argv.includes('--baseline')){
+   calls=0;docs=0;
+   const counted=await call(reader.token,'inbox?box=main&openFirst=1&unread=1');
+   assert.deepEqual(counted.opening,opening);
+   assert.deepEqual(counted.items.map(({unreadNotice,...thread})=>thread),items);
+   console.log('RECEIPTS rooms / before / after / requests',items.length,cost,docs,calls);
+   assert(docs<=cost+items.length,'one actor notice at most per visible room');
+ }
  calls=0;docs=0;
  const directory=await call(reader.token,'inbox?box=main');
  assert.deepEqual(directory.items,items);

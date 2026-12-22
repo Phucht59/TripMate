@@ -105,6 +105,10 @@ async function run(engine,theme) {
    await page.setViewportSize({width,height});
    const panel=page.locator('.tm-notice-list');
    const all=panel.locator('.tm-notice-mode button').last();
+   const labels=lang==='vi'
+     ? {invite:'Lời mời',mention:'Nhắc đến bạn',message:'Tin nhắn',guide:'Cẩm nang'}
+     : {invite:'Invitations',mention:'Mentions',message:'Messages',guide:'Guides'};
+   const category=type=>panel.locator('.tm-notice-filters').getByRole('button',{name:labels[type],exact:true});
    async function start(){
      await page.waitForLoadState('networkidle');
      await page.goto('http://127.0.0.1:'+port+'/notifications');
@@ -147,7 +151,7 @@ async function run(engine,theme) {
        assert.equal(visible,Number(variant==='before'));
        assert.equal((await invite.innerText()).includes('Cuối tuần ở Huế'),variant==='before');
        if(variant==='after'){
-         await panel.locator('.tm-notice-filters button').nth(1).click();
+         await category('mention').click();
          await panel.locator('.tm-notice-filters button').first().click();
          await panel.locator('.tm-notice-items').waitFor();
          assert.equal(await invite.locator('a,.tm-primary').count(),0);
@@ -157,7 +161,7 @@ async function run(engine,theme) {
        assert.deepEqual(marks,[]);
      }else if(process.argv.includes('--change-visit')){
        if(theme==='dark'){
-         await panel.locator('.tm-notice-filters button').nth(2).click();
+         await category('invite').click();
          await page.waitForURL('**/notifications?type=invite');
          await accept.waitFor();
        }else{
@@ -206,7 +210,7 @@ async function run(engine,theme) {
    }
    if(paged){
      if(theme==='light')await all.click();
-     await panel.locator('.tm-notice-filters button').nth(1).click();
+     await category('mention').click();
      const more=panel.locator('button.tm-button').last();
      await more.click();
      const target=panel.locator('.tm-notice-row').nth(24);
@@ -250,7 +254,7 @@ async function run(engine,theme) {
        await wait();
        assert.equal(await panel.getByText(/Mai An 25 /).count(),0);
        assert.equal(await panel.locator('a').count(),33);
-       assert.equal(await panel.locator('.tm-notice-filters button').nth(1).getAttribute('aria-pressed'),'true');
+       assert.equal(await category('mention').getAttribute('aria-pressed'),'true');
        assert.deepEqual(reads,['head','note17']);
        assert.deepEqual(marks,[]);
        const restored=await redacted.evaluate(el=>el.getBoundingClientRect().top);
@@ -305,7 +309,7 @@ async function run(engine,theme) {
        assert(after!==null&&Math.abs(top-after)<2);
        assert.deepEqual(reads,['head','note17']);
        assert(await next.evaluate(el=>el.contains(document.activeElement)));
-       assert.equal(await panel.locator('.tm-notice-filters button').nth(1).getAttribute('aria-pressed'),'true');
+       assert.equal(await category('mention').getAttribute('aria-pressed'),'true');
        assert.equal(await panel.locator('.tm-notice-row').count(),theme==='light'?34:33);
        const mark=panel.locator('.tm-notice-row').filter({hasText:'Mai An 26 '});
        const prior=await mark.evaluate(el=>el.getBoundingClientRect().top);
@@ -332,7 +336,7 @@ async function run(engine,theme) {
            console.log('RESIZE',engine.name(),lang,theme,nextWidth,rect?.y,reads);
            assert(rect&&rect.y>=0&&rect.y+rect.height<=height);
            assert(await saved.evaluate(el=>el.contains(document.activeElement)));
-           assert.equal(await panel.locator('.tm-notice-filters button').nth(1).getAttribute('aria-pressed'),'true');
+           assert.equal(await category('mention').getAttribute('aria-pressed'),'true');
            assert.deepEqual(reads,['head','note17']);
            assert.deepEqual(marks,initialMarks);
          }
@@ -348,12 +352,12 @@ async function run(engine,theme) {
    if(variant==='after'){
      assert(initial.inbox.includes('5'));
      assert.equal(await panel.locator('a').count(),4);
-     if(lang==='en')for(const phrase of ['Mai An mentioned you','2 people used','You have a new message','You’re invited to join Cuối tuần ở Huế','This content is unavailable'])assert((await panel.innerText()).includes(phrase),phrase);
+     if(lang==='en')for(const phrase of ['Mai An mentioned you','2 people used','You have a new message','You’re invited to join Cuối tuần ở Huế','This invitation has expired or is no longer available.'])assert((await panel.innerText()).includes(phrase),phrase);
    }
-   for(const [i,selector] of ['.tm-invitation h2','.tm-dialog-post-detail .tm-post-content','.tm-inbox-thread h2','.tm-guide-story h1'].entries()){
+   for(const [i,selector] of ['.tm-invitation h2','.tm-dialog-post-detail .tm-post-content','.tm-inbox-conversation-heading :is(h1,h2)','.tm-guide-story h1'].entries()){
      const {type,href}=rows[i];
      await all.click();
-     const filter=panel.locator('.tm-notice-filters button').nth(variant==='before'?[2,3,4,3][i]:[2,1,4,3][i]);
+     const filter=variant==='before'?panel.locator('.tm-notice-filters button').nth([2,3,4,3][i]):category(type);
      await filter.click();const choice=await filter.innerText();
      await panel.locator('a.tm-inline-action[href="'+href+'"]').click();
      await page.waitForURL('**'+href);await page.locator(selector).first().waitFor();

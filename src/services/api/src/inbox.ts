@@ -1,3 +1,4 @@
+import { noticeVersionOf } from './notice-version.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
@@ -53,13 +54,28 @@ async function startTripChat(store: Firestore, uid: string, tripId: string) {
   return id;
 }
 
-async function threadView(store: Firestore, tx: PageReader, id: string, uid: string) {
+// Ask for a receipt only after resolving membership. Group and direct rows
+// share the same actor-owned notice key. Never return sender or message IDs.
+async function threadView(store: Firestore, tx: PageReader, id: string, uid: string, unread?: '1') {
+  const thread = await authorizedThread(store, tx, id, uid);
+  if (!unread || process.env.TRIPMATE_INBOX_RECEIPTS === 'off') return thread;
+  const doc = await tx.get(store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(id, 'message')));
+  if (doc.updateTime && doc.get('type') === 'message' && doc.get('targetId') === id && doc.get('read') === false)
+    thread.unreadNotice = { id: doc.id, version: noticeVersionOf(doc.updateTime) };
+  return thread;
+}
+
+async function authorizedThread(store: Firestore, tx: PageReader, id: string, uid: string) {
   const {row, others} = await chatMembers(store, tx, id, uid);
   if (typeof row.tripId !== 'string') {
     if (others.length !== 1) throw new ApiError(404, 'unavailable');
     const [person] = await enabledAuthors(store, others, uid, tx);
     if (!person) throw new ApiError(404, 'unavailable');
-    return chatThread.parse({ id, kind: 'direct', participant: person, pending: Boolean(row.pendingRecipient), canAccept: row.pendingRecipient === uid });
+    const recipient = row.pendingRecipient === uid;
+    const requestState = !recipient || !row.firstMessage ? undefined : row.declined === true ? 'declined'
+      : process.env.TRIPMATE_REQUEST_DECLINE !== 'off' ? 'waiting' : undefined;
+    return chatThread.parse({ id, kind: 'direct', participant: person, pending: Boolean(row.pendingRecipient),
+      canAccept: recipient && !row.declined, requestState });
   }
   const [members, trip] = await Promise.all([
     enabledAuthors(store, [uid, ...others], uid, tx),
@@ -295,12 +311,12 @@ export function registerInbox({ app, db, member }: ApiScope) {
   }), 'Actor-scoped conversations or message requests. Exact inbox-preview Accept returns only main shortcut avatars and an optional navigation hint.');
   app.openapi(createRoute({
     method: 'get', path: '/v1/inbox', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional() }) },
+    request: { query: pageQuery.extend({ box: z.enum(['main', 'waiting']).optional(), openFirst: z.literal('1').optional(), openThread: entityId.optional(), unread: z.literal('1').optional() }) },
     responses: { ...directory, 200: { ...directory[200], content: {
       ...directory[200].content, [shortcutRepresentation]: { schema: inboxShortcut },
     } } },
   }), async c => {
-    const { cursor, box = 'main', openFirst, openThread } = c.req.valid('query');
+    const { cursor, box = 'main', openFirst, openThread, unread } = c.req.valid('query');
     const uid = c.get('actor').uid;
     const store = db();
     c.header('Vary', 'Origin, Accept');
@@ -322,7 +338,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
       const listed = performance.now();
       const rows = await Promise.all(page.rows.map(async doc => {
         try {
-          return await threadView(store, tx, doc.id, uid);
+          return await threadView(store, tx, doc.id, uid, unread);
         } catch (error) {
           if (error instanceof ApiError && error.status === 404) return null;
           throw error;
@@ -392,13 +408,41 @@ export function registerInbox({ app, db, member }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/inbox/{threadId}', middleware: [member] as const, security: bearer,
-    request: { params },
+    request: { params, query: z.object({ unread: z.literal('1').optional() }) },
     responses: responses(chatThread, 'Current direct conversation or trip group'),
   }), async c => {
     const { threadId } = c.req.valid('param');
     const uid = c.get('actor').uid;
     const store = db();
-    return c.json(await store.runTransaction(tx => threadView(store, tx, threadId, uid), { readOnly: true }), 200);
+    return c.json(await store.runTransaction(tx => threadView(store, tx, threadId, uid, c.req.valid('query').unread), { readOnly: true }), 200);
+  });
+  // Declining keeps the original waiting pointer and its single message.
+  // The sender cannot distinguish a declined request from a pending one.
+  app.openapi(createRoute({
+    method: 'put', path: '/v1/inbox/{threadId}/request', middleware: [member] as const, security: bearer,
+    request: { params, body: jsonBody(z.object({ declined: z.boolean() }).strict()) },
+    responses: responses(acknowledgement, 'Recipient declines or restores a pending direct request without accepting'),
+  }), async c => {
+    const { threadId } = c.req.valid('param');
+    const { declined } = c.req.valid('json');
+    const uid = c.get('actor').uid;
+    const store = db();
+    if (declined && process.env.TRIPMATE_REQUEST_DECLINE === 'off') throw new ApiError(404, 'unavailable');
+    await store.runTransaction(async tx => {
+      const chat = await resolveChat(store, tx, threadId, uid);
+      const { row } = chat;
+      if (chat.kind !== 'direct' || (row.pendingRecipient && row.pendingRecipient !== uid))
+        throw new ApiError(403, 'role-denied');
+      if (!row.pendingRecipient || !row.firstMessage) throw new ApiError(409, 'request-changed');
+      if (Boolean(row.declined) === declined) return;
+      if (declined) {
+        const notice = await tx.get(store.doc(`beta2Accounts/${uid}/notifications/${writeKey(threadId, 'message')}`));
+        if (notice.exists && notice.get('latest') === row.firstMessage && !notice.get('read'))
+          tx.update(notice.ref, { read: true });
+      }
+      tx.update(store.doc(`beta2Threads/${threadId}`), { declined });
+    });
+    return c.json({ ok: true as const }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/inbox/{threadId}/accept', middleware: [member] as const, security: bearer,
@@ -412,6 +456,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
       const { row } = await resolveChat(store, tx, threadId, uid);
       if (!row.pendingRecipient) return;
       if (row.pendingRecipient !== uid) throw new ApiError(403, 'role-denied');
+      if (row.declined) throw new ApiError(409, 'request-changed');
       tx.update(store.doc(`beta2Threads/${threadId}`), { pendingRecipient: null });
       tx.set(store.doc(`beta2Accounts/${uid}/threads/${threadId}`), { box: 'main' });
     });
