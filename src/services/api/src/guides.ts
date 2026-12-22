@@ -2,8 +2,8 @@ import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
-import { matchesSearch, searchText } from '@tripmate/api-contract/search';
-import { created, guideCard, guideCopy, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
+import { matchesSearch } from '@tripmate/api-contract/search';
+import { assessGuide, created, guideCard, guideCopy, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
@@ -15,23 +15,7 @@ const params = z.object({ guideId: entityId });
 const browseSecurity = [...bearer, {}];
 
 export function guideCriteria(value: Pick<z.infer<typeof guideDetail>, "destination" | "summary" | "tips" | "itinerary">) {
-  // A guide can cover an entire town with only one catalog entry. Count
-  // distinct stops, including typed addresses, without double-counting aliases.
-  const names = new Set<string>();
-  for (const day of value.itinerary) {
-    for (const id of day.placeIds) names.add(searchText(catalog.get(id)?.name ?? id));
-    for (const stop of day.stops ?? []) {
-      if (stop.placeId) continue;
-      const name = searchText(stop.title);
-      if (/[\p{L}\p{N}]/u.test(name)) names.add(name);
-    }
-  }
-  return [
-    { name: 'Có điểm đến và tóm tắt', met: value.destination.length > 0 && value.summary.length > 0 },
-    { name: 'Lịch trình phân theo ngày', met: value.itinerary.length > 0 && value.itinerary.every(day => (day.stops?.length ?? day.placeIds.length) > 0) },
-    { name: 'Ít nhất 3 điểm dừng khác nhau', met: names.size >= 3 },
-    { name: 'Có kinh nghiệm chia sẻ', met: value.tips.length > 0 },
-  ];
+  return assessGuide(value, catalog).criteria;
 }
 
 export async function readGuide(store: Firestore, id: string, visitor?: string, version?: number, reader?: PageReader) {

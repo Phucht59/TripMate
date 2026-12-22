@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const guidesCase=process.argv.includes('--guides');
 const saved=process.argv.includes('--saved');
 const facts=process.argv.includes('--facts');
 const filters=process.argv.includes('--filters');
@@ -20,7 +21,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -53,7 +54,46 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(saved){
+ if(guidesCase){
+  await p.setViewportSize({width:390,height:844});await go('/guides/new');
+  const list=l('.tm-guide-checklist'),rows=l('.tm-guide-row input[type=text]'),scope=l('select[name=visibility]');
+  const heading='Sáng bên hồ, qua phố rồi ghé quán';
+  await l('input[name=title]').fill(heading);await l('input[name=destination]').fill('Đà Lạt');
+  assert.equal(await scope.inputValue(),'members');
+  await rows.first().fill('hồ xuân hương');
+  await l('.tm-stop-matches button').filter({hasText:'Hồ Xuân Hương'}).first().click();
+  await l('.tm-guide-row input[type=time]').first().fill('07:30');
+  const add=async text=>{await btn('Thêm điểm dừng').click();await rows.last().fill(text)};
+  await add('HO XUAN HUONG');await add('Xuan Huong Lake');
+  await list.scrollIntoViewIfNeeded();await wait();assert.match(await list.innerText(),/1\/3/);await shot('distinct');
+  await p.reload();await list.waitFor();await wait(900);assert.equal(await l('input[name=title]').inputValue(),heading);
+  assert.equal(await scope.inputValue(),'members');assert.equal(await rows.count(),3);assert.match(await list.innerText(),/1\/3/);
+  await rows.nth(1).fill('Ăn sáng ở khu Hòa Bình');await rows.nth(2).fill('Cà phê Tùng');
+  await l('summary').filter({hasText:'Thêm giới thiệu'}).click();await l('[name=travelMonth]').fill('2026-12');
+  await l('[name=summary]').fill('Một buổi sáng thong thả, bắt đầu từ ven hồ.');
+  await l('[name=tips]').fill('Hẹn nhau tại một điểm cụ thể trước khi đi bộ.');
+  assert.equal(await list.locator('[data-met=true]').count(),4);
+  await btn('Xuất bản cẩm nang').scrollIntoViewIfNeeded();await shot('eligible');
+  await btn('Xem trước').click();await l('dialog[open]').waitFor();await shot('preview');
+  await btn('Tiếp tục viết').click();
+  const created=p.waitForResponse(r=>new URL(r.url()).pathname==='/v1/guides' && r.request().method()==='POST');
+  await btn('Xuất bản cẩm nang').click();const response=await created;assert.equal(response.status(),200);
+  const {id}=await response.json();await p.waitForURL('**/guides/'+id);
+  await l('.tm-guide-published').waitFor();
+  const read=p.waitForResponse(r=>new URL(r.url()).pathname==='/v1/guides/'+id && r.ok());
+  await p.reload();const value=await (await read).json();
+  assert.equal(value.tier,'explore');assert.equal(value.visibility,'members');assert.equal(value.version,1);
+  assert.equal(value.itinerary[0].stops[0].time,'07:30');assert.equal(value.travelMonth,'2026-12');
+  assert.ok(value.criteria.every(item=>item.met));assert.equal(value.costRange,undefined);
+  await l('.tm-guide-published').waitFor();await l('.tm-guide-published').scrollIntoViewIfNeeded();await shot('published');
+  const guest=await browser.newContext({baseURL,ignoreHTTPSErrors:true});
+  const denied=await guest.request.get('/v1/guides/'+id);assert.equal(denied.status(),404);
+  const directory=await guest.request.get('/v1/guides?query='+encodeURIComponent(heading));
+  assert.equal(directory.status(),200);assert.equal((await directory.json()).items.length,0);await guest.close();
+  await p.setViewportSize({width:1440,height:900});await go('/explore');
+  await l('.tm-explore-search input').fill(heading);await l('.tm-moment a[href="/guides/'+id+'"]').waitFor();await shot('found');assert.equal(await l('.tm-manual-destination a').count(),0);
+  c.guide={distinctBefore:1,after:3,version:value.version,scope:value.visibility,tier:value.tier,guest:denied.status(),guestResults:0};
+ }else if(saved){
   const path='/v1/trips/'+f.tripId;
   const second=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN'});
   const authenticated=second.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
@@ -585,7 +625,7 @@ try{
    }
   }
  }
- if(!saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

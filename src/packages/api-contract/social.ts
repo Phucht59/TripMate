@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { searchText } from './search.ts';
 import { maxTripDays, entityId, operationId } from './schemas.ts';
 
 export const travelTastes = [
@@ -143,7 +144,8 @@ export const guideDescription = z.object({
 });
 const authoredDay = guideDay.extend({
   placeIds: z.array(entityId).max(12),
-  stops: publishedDay.shape.stops.unwrap().min(1).max(12).optional(),
+  stops: publishedDay.shape.stops.unwrap().min(1).max(12)
+    .refine(stops => stops.every(stop => !!stop.title.trim())).optional(),
 }).refine(day => day.stops ? JSON.stringify(day.stops.flatMap(stop => stop.placeId ? [stop.placeId] : [])) === JSON.stringify(day.placeIds) : day.placeIds.length > 0);
 export const guideInput = guideDescription.extend({ itinerary:z.array(authoredDay).min(1).max(14), operationId, guideId: entityId.optional() }).strict();
 export const publishedGuide = guideDescription.extend({ itinerary: z.array(publishedDay).min(1).max(maxTripDays) });
@@ -154,6 +156,38 @@ export const guideDetail = publishedGuide.extend({
   tier: z.enum(['personal', 'explore']),
   costRange: guideCostRange.optional(),
 });
+// The server makes the final decision. The editor uses the same rules on
+// its unsubmitted payload, without storing the checklist in the draft.
+export function assessGuide(value: Pick<z.infer<typeof publishedGuide>, 'destination'|'summary'|'tips'|'itinerary'>,
+  catalog: ReadonlyMap<string, {name:string; aliases?:string[]}>) {
+  const names = new Set<string>();
+  const aliases = new Set<string>();
+  const key = (name:string) => searchText(name).replaceAll(' ','');
+  for (const day of value.itinerary) {
+    for (const id of day.placeIds) {
+      const place = catalog.get(id);
+      if (!place) continue;
+      names.add(key(place.name));
+      for (const alias of place.aliases ?? []) aliases.add(key(alias));
+    }
+  }
+  for (const day of value.itinerary) {
+    for (const stop of day.stops ?? []) {
+      if (stop.placeId) continue;
+      const name = key(stop.title);
+      if (/[\p{L}\p{N}]/u.test(name) && !aliases.has(name)) names.add(name);
+    }
+  }
+  const criteria = [
+    { name: 'Có điểm đến và tóm tắt', met: !!value.destination.trim() && !!value.summary.trim() },
+    { name: 'Lịch trình phân theo ngày', met: value.itinerary.length > 0 && value.itinerary.every(day =>
+      day.stops ? day.stops.length > 0 && day.stops.every(stop => !!stop.title.trim()) : day.placeIds.length > 0) },
+    { name: 'Ít nhất 3 điểm dừng khác nhau', met: names.size >= 3 },
+    { name: 'Có kinh nghiệm chia sẻ', met: !!value.tips.trim() },
+  ];
+  return { criteria, distinct: names.size };
+}
+
 export const shelfRepresentation = 'application/vnd.tripmate.guide-shelf+json';
 export const guideShelf = z.object({
   items: z.array(guideDetail.pick({ id: true, title: true, cover: true }).extend({

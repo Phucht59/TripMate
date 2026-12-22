@@ -1,8 +1,9 @@
+import { assessGuide } from '@tripmate/api-contract/social';
 import { useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle, ArrowLeft, ArrowDown, ArrowUp, Ellipsis, MapPin, Plus, Trash2 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { ConfirmRemoval, Message, Modal } from '@/components/tripmate/Controls';
@@ -109,6 +110,9 @@ export function GuideEditorPage() {
   const catalog = new Map(places.data?.items.map(place => [place.id, place]));
   const {days} = draft;
   const payload = guidePayload(draft);
+  const {criteria, distinct} = assessGuide(payload,catalog);
+  const needsCatalog = payload.itinerary.some(day=>day.placeIds.some(id=>!catalog.has(id)));
+  const eligible = !needsCatalog && criteria.every(item=>item.met);
   const patch = (fields: Partial<GuideDraft>) => !uncertain && setGuide({ ...draft, ...fields });
   const save = useMutation(async () => {
     // Record the exact intent before any network work, including an interrupted reload.
@@ -173,7 +177,19 @@ export function GuideEditorPage() {
         <small className="tm-muted">{draft.visibility === 'members'
           ? t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")
           : t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.")}</small>
-        <small className="tm-muted">{t("Để xuất hiện trong Khám phá, cần có lời giới thiệu, kinh nghiệm và ít nhất 3 điểm dừng khác nhau. Quyền xem vẫn giữ như bạn chọn.")}</small>
+        <section className="tm-guide-checklist" aria-label={t("Điều kiện vào Khám phá")}>
+          <strong role="status">{eligible ? t("Đủ điều kiện vào Khám phá khi xuất bản") : t("Điều kiện vào Khám phá")}</strong>
+          <ul>{criteria.map((item,index)=>{
+            const Icon=item.met ? CheckCircle2 : Circle;
+            return <li key={item.name} data-met={item.met}>
+              <Icon size={17} aria-label={t(item.met ? "Đã đạt" : "Còn thiếu")}/>
+              <span>{t(item.name)}</span>
+              {index===2 && <span>{needsCatalog ? '…' : Math.min(distinct,3)+'/3'}</span>}
+            </li>;
+          })}</ul>
+          {needsCatalog ? <small>{t("Chưa kiểm tra được tất cả các điểm đã gắn.")}</small> :
+            !eligible && <small>{t("Bạn vẫn có thể xuất bản khi điền đủ các ô bắt buộc. Người xem do bạn chọn ở trên.")}</small>}
+        </section>
         {stored && incomplete>=0 && <small>{t("Điền điểm dừng còn trống ở ngày")} {incomplete+1} {t("trước khi xuất bản.")}</small>}
         {tooLarge && <p role="alert">{t("Cẩm nang quá dài. Hãy rút gọn nội dung hoặc chia thành hai phần.")}</p>}
         {!uncertain && <Message error={save.error} />}

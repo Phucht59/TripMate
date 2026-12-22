@@ -265,6 +265,10 @@ export function ExplorePage() {
     void posts.more.run(undefined);
   }, [scanKey, canScan, paused, posts.cursor, posts.more, posts.data]);
   const scanning = canScan && paused !== scanKey;
+  // A guide or post title isn't a new destination. Keep a way to remove
+  // an interest on empty place results without turning the title into a stop.
+  const noStories = !matchingGuides.length && !matchingPosts.length && !guides.loading && !posts.loading && !scanning;
+  const offerManual = filter === 'Địa điểm' || noStories;
   useLayoutEffect(() => {
     if (!hidden && !places.loading && !result.loading && !guides.loading && !posts.loading && !result.error && !guides.error && !posts.error && restore.current > 0) {
       returnToResults(restore.current, anchor.current);
@@ -392,9 +396,9 @@ export function ExplorePage() {
         <Message error={result.error} retry={result.refresh} />
         {result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest ? '' : query} area={draft.destination} fallback={
           <div className="tm-manual-destination">
-            <p>{t("Chưa tìm thấy địa điểm phù hợp.")}</p>
+            {(interest || offerManual) && <p>{t("Chưa tìm thấy địa điểm phù hợp.")}</p>}
             {interest && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({interest:''})}>{t('Bỏ lọc')} · {t(draft.interest)}</button>}
-            {query && <><Link className="tm-inline-action" state={{ fromExplore: true }} to={endpoint('/trips/new', { destination: query, manual: '1' })}>
+            {query && offerManual && <><Link className="tm-inline-action" state={{ fromExplore: true }} to={endpoint('/trips/new', { destination: query, manual: '1' })}>
               <Plus size={17} aria-hidden="true" /> <span>{t("Thêm điểm tự nhập")} “{query}”</span>
             </Link><small>{t("Chỉ dùng tên để tạo chuyến đi. Chưa có tọa độ để chỉ đường.")}</small></>}
           </div>
@@ -410,7 +414,7 @@ export function ExplorePage() {
         <Message error={posts.error ?? places.error}
           retry={places.error ? places.refresh : posts.refresh} />
         {scanning && <p role="status" className="tm-muted">{t("Đang tìm trong các bài viết cũ hơn…")}</p>}
-        {(filter === "Bài viết" || (!matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t("Chưa tìm thấy bài viết phù hợp.")}
+        {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t("Chưa tìm thấy bài viết phù hợp.")}
           {!posts.cursor && searching && <button className="tm-button" onClick={() => changeFilter({ query: '', destination: '', filter: 'Bài viết',interest:'',guideBudget:0 })}>{t("Xem mọi bài viết")}</button>}
         </Empty>}
         {posts.cursor && searching && !scanning && matchingPosts.length>0 && <small>{t('Chỉ tìm trong các bài đã tải.')}</small>}
@@ -838,10 +842,13 @@ function GuideVisit({ guideId }: { guideId: string }) {
               <SaveButton short kind="guide" id={guide.data.id} /></div>
               : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: `/guides/${guideId}?${params}` }}>{t("Tạo chuyến riêng")}</Link>}
         </GuideArticle>
-        {guide.data.author.handle === account.data?.profile?.handle && <div className="tm-actions">
+        {guide.data.author.handle === account.data?.profile?.handle && <>
+          <p className="tm-guide-published">{t('Đã xuất bản')} · {t(guide.data.tier==='explore' ? 'Đủ điều kiện vào Khám phá' : 'Chưa đủ điều kiện vào Khám phá')}</p>
+          <div className="tm-actions">
           <Link className="tm-button" to={endpoint('/community', { create: 'post', guide: guide.data.id })}>{t("Chia sẻ lên Cộng đồng")}</Link>
           <button className="tm-button" type="button" onClick={() => setWithdraw(true)}>{t("Thu hồi cẩm nang")}</button>
-        </div>}
+          </div>
+        </>}
       </>}
     </div>
     {user && copyVersion !== undefined && !unavailable && <GuideCopyDialog

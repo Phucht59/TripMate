@@ -1,7 +1,7 @@
 # Run from any directory with Node 24, JDK 21 and Edge installed.
 [CmdletBinding()]
 param(
-  [ValidateSet('flow','deep','layout','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
+  [ValidateSet('flow','deep','layout','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
   [string]$Baseline
 )
 $ErrorActionPreference = 'Stop'

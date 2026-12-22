@@ -264,3 +264,11 @@
   font-weight:620;letter-spacing:-.02em;font-size:1.15rem;resize:vertical;
   background:none;border:0;border-block-end:1px solid var(--tm-hairline);border-radius:0
 }
+
+.tm-main .tm-guide-checklist {padding-block:14px;border-block:1px solid var(--tm-hairline);line-height:1.5}
+.tm-main .tm-guide-checklist ul {list-style:none;margin:8px 0;padding:0}
+.tm-main .tm-guide-checklist li {display:flex;align-items:baseline;gap:8px;padding-block:3px;font-size:.91rem}
+.tm-main .tm-guide-checklist li svg {align-self:flex-start;margin-block-start:3px;flex:none}
+.tm-main .tm-guide-checklist li span+span {margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.tm-main .tm-guide-checklist li[data-met=true] svg {color:var(--tm-accent-ink)}
+.tm-main .tm-guide-checklist li[data-met=false] svg,.tm-main .tm-guide-checklist small,.tm-main .tm-guide-published {color:var(--tm-ink-secondary)}

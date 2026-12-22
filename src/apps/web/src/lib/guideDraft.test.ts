@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { guideInput } from '@tripmate/api-contract/social';
+import { assessGuide, guideInput } from '@tripmate/api-contract/social';
 import { visitedDraft, blankGuide, blankDay, blankStop, guidePayload, suggestions } from './guideDraft';
 
 const places = [
@@ -39,4 +39,24 @@ it('groups selected visits by local day without copying private memory fields',(
   expect(payload.itinerary.flatMap(day=>day.stops.map(stop=>stop.title))).toEqual(['First','Hội An','Last']);
   expect(payload.itinerary[1].stops[0]).toEqual({title:'Hội An',placeId:'hoi-an',time:null});
   expect(JSON.stringify(payload)).not.toMatch(/private|secret|visitedAt|2027-01/);
+});
+
+it('distinguishes publishing a guide from being eligible for Explore',()=>{
+  const catalog=new Map([['da-lat',{name:'Hồ Xuân Hương',aliases:['Xuan Huong Lake']}]]);
+  const draft={...blankGuide(),title:'Buổi sáng',destination:'Đà Lạt',summary:'  ',tips:'Để ý giờ'};
+  draft.days[0].stops=['Hồ Xuân Hương','  HO  XUAN HUONG','Xuan Huong Lake','Bánh căn'].map((title,i)=>({
+    ...blankStop(),title,placeId:i===0?'da-lat':null,
+  }));
+  const status=()=>assessGuide(guidePayload(draft),catalog);
+  expect(guideInput.safeParse(guidePayload(draft)).success).toBe(true);
+  expect(status().distinct).toBe(2);
+  expect(status().criteria.map(item=>item.met)).toEqual([false,true,false,true]);
+  draft.summary='Một vòng quanh hồ';
+  draft.days.push(blankDay());
+  expect(status().criteria[1].met).toBe(false);
+  draft.days[1].stops[0].title='Cà phê';
+  expect(status().criteria.every(item=>item.met)).toBe(true);
+  const payload=guidePayload(draft);
+  payload.itinerary[1].stops[0].title='  ';
+  expect(guideInput.safeParse(payload).success).toBe(false);
 });
