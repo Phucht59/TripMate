@@ -1,0 +1,59 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "regained": {
+      "priorLeaveRetry": 200,
+      "staleLeave": 409,
+      "staleRole": 409,
+      "staleTransfer": 409,
+      "staleRevoke": 409,
+      "sameRole": true
+    },
+    "invites": {
+      "hours": 48,
+      "expired": 410,
+      "duplicate": 409,
+      "other": 404,
+      "declined": 404,
+      "cancelled": 404,
+      "accepts": 2,
+      "newGrants": 1,
+      "profileLink": true
+    },
+    "permissions": {
+      "sessions": 4,
+      "leave": [
+        "COMPANION",
+        "VIEWER"
+      ],
+      "editorRemovedLive": true,
+      "allRolesAccepted": true,
+      "ownerLeave": 403,
+      "formerOwner": "EDITOR",
+      "pendingAfterTransfer": 404,
+      "expenseDocumentsUnchanged": true
+    },
+    "rollback": {
+      "missingActions": true,
+      "receiptRetained": true,
+      "newLeavesDenied": true
+    },
+    "chat": {
+      "leaveTripChatKept": true,
+      "leaveChatTripKept": true,
+      "groupPostsClosedInOtherTab": true,
+      "formerChat": 404,
+      "formerMessages": 404,
+      "formerGroupPost": 404,
+      "authorPost": 200,
+      "pointerCleared": true,
+      "noticeCleared": true,
+      "replayedLeave": 200,
+      "staleLeave": 409,
+      "staleRemove": 409,
+      "readmitted": 200
+    }
+  },
+  "errors": []
+}
