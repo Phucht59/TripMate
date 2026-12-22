@@ -3,6 +3,7 @@ import { matchesSearch } from '@tripmate/api-contract/search';
 import { AddPlaceToTrip } from './AddPlaceToTrip';
 import { useFollow } from './useFollow';
 import { usePageHidden, usePageVisibility } from '@/lib/pageVisibility';
+import { notifySavedTabs, useSavedSignal } from '@/lib/savedSignal';
 import { observeSaveChanges, writeBookmark } from '@/lib/useSharedAction';
 import { useSavedData } from './SavedRoute';
 import { ReadingPosition } from './ReadingPosition';
@@ -259,6 +260,19 @@ export function SavedPage() {
     // locked, but never override a newer collection chosen on another device.
     setEdits(previous => previous?.pending.size ? { ...previous, destinations: new Map() } : undefined);
   });
+  useSavedSignal(true, path => {
+    if (path === '/v1/saved-collections') return refreshCollections();
+    if (document.hidden) return; // The visibility handler already replays these pages.
+    restore.current = window.scrollY || undefined;
+    rechecking.current = Boolean(restore.current);
+    setEdits(previous => {
+      if (!previous?.destinations.has(path)) return previous;
+      const destinations = new Map(previous.destinations);
+      destinations.delete(path);
+      return { ...previous, destinations };
+    });
+    recheck();
+  });
   const { refresh } = entries;
   usePostWithdrawal(id => {
     const denied = entries.items.find(item => item.kind === 'post' && item.id === id);
@@ -301,7 +315,9 @@ export function SavedPage() {
     if (destination === null || (collectionId && destination !== collectionId)) return [];
     return [{ ...row, collectionId: destination }];
   });
-  const busy = (row: SavedItem) => change.pending || changes?.pending.has(savedPath(row));
+  const undoAvailable = removed && !(undo.error instanceof TripMateError && undo.error.code === 'bookmark-changed') &&
+    !items.some(row => row.kind === removed.kind && row.id === removed.id);
+  const busy = (row: SavedItem) => undo.pending || change.pending || changes?.pending.has(savedPath(row));
   // A search must never consult hidden titles. Preserve only the retry link
   // for the actual tile opened from this exact collection and filter.
   const resume = opened?.key === entryKey && opened.query === query && opened.kind === kind ? opened.id : undefined;
@@ -375,7 +391,7 @@ export function SavedPage() {
       <Message loading={entries.loading} error={entries.error} retry={entries.refresh} />
       <Message error={places.error} retry={places.refresh} />
       <Message error={change.error ?? undo.error} />
-      {removed && <div className="tm-saved-notice" role="status"><button type="button" className="tm-button"
+      {undoAvailable && <div className="tm-saved-notice" role="status"><button type="button" className="tm-button"
         disabled={undo.pending || change.pending} onClick={()=>void undo.run(undefined)}>{t('Đã bỏ lưu')} · {t('Hoàn tác')}</button></div>}
       {entries.data && !entries.cursor && !items.length && <Empty>{collectionId ? t("Bộ sưu tập này chưa có nội dung.") : t("Bạn chưa lưu địa điểm, cẩm nang hay bài viết nào.")}{' '}
         <Link className="tm-inline-action" to={collectionId ? '/saved' : '/explore'}>
@@ -433,6 +449,7 @@ export function SavedPage() {
         event.preventDefault();
         const result = await create.run(undefined);
         if (result) {
+          notifySavedTabs(generation, '/v1/saved-collections');
           setCollection(false); setTitle(''); setOperationId(operationKey()); collections.refresh();
           if (!renaming) navigate(`/saved/${result.id}`);
         }

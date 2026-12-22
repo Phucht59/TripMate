@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const shelfCase=process.argv.includes('--shelf'),observeShelf=process.argv.includes('--observe-shelf');
 const starterCase=process.argv.includes('--starter'),observeStarter=process.argv.includes('--observe-starter');
 const filmCase=process.argv.includes('--film');
 const priorityCase=process.argv.includes('--priority'),oldPriority=process.argv.includes('--old-priority');
@@ -46,7 +47,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -115,7 +116,67 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(starterCase){
+ if(shelfCase){
+  const lib=await context.newPage(),detail=await context.newPage();
+  const marker='/v1/saved/place/thien-mu',name='Chùa Thiên Mụ';
+  const pathOf=r=>new URL(r.url()).pathname;
+  const reads=[],writes=[];
+  for(const [label,tab] of [['atlas',p],['detail',detail],['library',lib]]){
+    tab.setDefaultTimeout(10000);
+    await tab.setViewportSize({width:label==='library'?390:1280,height:label==='library'?844:860});
+    tab.on('request',r=>{
+      if(pathOf(r).startsWith('/v1/saved'))(r.method()==='GET'?reads:writes).push([label,pathOf(r)]);
+    });
+    if(tab!==p)tab.on('pageerror',e=>data.errors.push(e.name));
+  }
+  const tile=l('.tm-moment[data-kind=place]').filter({hasText:name}).first();
+  await go('/explore');
+  await tile.locator('button[aria-label^="Xem trên bản đồ"]').click();
+  const pin=l('.tm-pin-actions .tm-save-action');
+  const place=detail.locator('.tm-place-intro button[aria-label="Lưu địa điểm"],.tm-place-intro button[aria-label="Bỏ lưu"]').first();
+  const ready=(button,on)=>button.and(button.page().locator('[aria-disabled=false][aria-pressed='+on+']')).waitFor();
+  await ready(pin,false);
+  await detail.goto('/places/thien-mu');await ready(place,false);
+  await lib.goto('/saved');await lib.locator('.tm-library-item').first().waitFor();
+  const row=lib.locator('.tm-library-item').filter({hasText:name});
+  const search=lib.getByRole('searchbox',{name:'Tìm trong Đã lưu'});
+  await search.fill('thien mu');await lib.getByText('Không có mục phù hợp.',{exact:false}).waitFor();
+  await wait();reads.length=0;
+  const snap=async file=>{await wait(220);await lib.screenshot({path:out+file+'.png'})};
+  await pin.click();await ready(pin,true);await wait(800);
+  if(observeShelf){
+    c.visible=await row.count();c.detail=await place.getAttribute('aria-pressed');
+    await snap('library');await detail.screenshot({path:out+'detail.png'});
+  }else{
+    await ready(place,true);await row.waitFor();await snap('library');
+    c.afterPin=reads.slice();assert.deepEqual(c.afterPin.map(x=>x.join(' ')).sort(),['detail '+marker,'library /v1/saved']);
+    assert.equal(await search.inputValue(),'thien mu');
+    const button=label=>lib.getByRole('button',{name:label,exact:true});
+    const move=async label=>{await row.locator('summary').click();await row.getByRole('button',{name:label,exact:true}).click()};
+    await move('Chuyển vào Đi cùng bạn bè');await wait(600);
+    await move('Bỏ lưu');await ready(place,false);await ready(pin,false);
+    const undo=button('Đã bỏ lưu · Hoàn tác');
+    await undo.click();await ready(pin,true);await ready(place,true);await row.waitFor();
+    await row.locator('summary').click();assert(await row.getByRole('button',{name:'Chuyển vào Đi cùng bạn bè'}).isDisabled());
+    await row.getByRole('button',{name:'Bỏ lưu',exact:true}).click();
+    await ready(place,false);
+    let release;
+    const hold=new Promise(resolve=>release=resolve);
+    await lib.route('**'+marker,async route=>{await hold;await route.continue()},{times:1});
+    const queued=lib.waitForRequest(r=>pathOf(r)===marker && r.method()==='PUT');
+    const conflict=lib.waitForResponse(r=>pathOf(r)===marker && r.request().method()==='PUT');
+    await undo.click();await queued;
+    await place.click();await ready(place,true);await row.waitFor();
+    release();assert.equal((await conflict).status(),409);
+    await lib.getByText('Mục này đã được lưu vào bộ sưu tập khác.').waitFor();await undo.waitFor({state:'hidden'});await wait(800);await snap('stale');
+    await lib.reload();await search.fill('thien mu');await row.locator('summary').click();
+    assert(await row.getByRole('button',{name:'Chuyển vào Chưa phân loại'}).isDisabled());
+    await row.locator('summary').click();await wait(400);await snap('final');await ready(pin,true);await ready(place,true);
+    c.undoAndNewerChoice=true;
+  }
+  c.writes=writes.length;console.log(JSON.stringify(c));
+  await lib.close();await detail.close();
+ }else if(starterCase){
   const {tab}=await login(6);
   tab.on('pageerror',e=>data.errors.push(e.name));
   const find=s=>tab.locator(s),snap=async name=>{
@@ -2970,7 +3031,7 @@ try{
    }
   }
  }
- if(!starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

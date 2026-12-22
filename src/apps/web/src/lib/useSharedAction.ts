@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { api, TripMateError, writePost } from './api';
+import { notifySavedTabs, useSavedSignal } from './savedSignal';
 import { useSession } from './session';
 
 type State<T> = { value?: T; pending?: boolean; error?: Error };
@@ -55,7 +56,10 @@ export function observeSaveChanges(listener: (change: SaveChange) => void) {
 }
 
 export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string, restoreOnly?:true) {
-  const notify = (status: SaveChange['status']) => listeners.forEach(fn => fn({ path, generation, status, destination }));
+  const notify = (status: SaveChange['status']) => {
+    listeners.forEach(fn => fn({ path, generation, status, destination }));
+    if (status === 'saved' || status === 'removed') notifySavedTabs(generation, path);
+  };
   notify('pending');
   try {
     const options = { generation, method: 'PUT' as const, body: { enabled, collectionId: destination, ...(restoreOnly && {restoreOnly}) } };
@@ -65,7 +69,7 @@ export async function writeBookmark(path: string, generation: number, enabled: b
   } catch (failure) {
     // A lost acknowledgement must not replay a write or drop a paged
     // library. Check only this item, and accept only the requested result.
-    if (listeners.size && failure instanceof TripMateError && failure.status >= 500) {
+    if (failure instanceof TripMateError && failure.status >= 500) {
       const current = await api<{ collectionId: string; available: boolean } | null>(path, { generation }).catch(() => undefined);
       if ((!enabled && current === null) ||
           (enabled && current?.available && (!destination || current.collectionId === destination))) {
@@ -84,9 +88,18 @@ export function useSavedAction(path: string, active: boolean) {
   const { value, pending, error, run } = useBookmark(path);
   // Both the marker and legacy item/null responses reflect the actor's own save.
   const refresh = useCallback(() => run(async generation => Boolean(await api(path, { generation, bookmarkOnly: true }))), [path, run]);
+  const recheck = useRef<string | null>(null);
+  useSavedSignal(active, changed => {
+    if (changed !== path) return;
+    if (pending) recheck.current = path;
+    else void refresh();
+  });
   useEffect(() => {
-    if (active && value === undefined && !pending && !error) void refresh();
-  }, [active, value, pending, error, refresh]);
+    if (!active || pending) return;
+    const stale = recheck.current === path;
+    recheck.current = null;
+    if (stale || (value === undefined && !error)) void refresh();
+  }, [active, value, pending, error, refresh, path]);
   function toggle() {
     if (!active || value === undefined || pending || error) return;
     void run(async generation => {
