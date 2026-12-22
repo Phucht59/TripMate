@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { matchesSearch } from '@tripmate/api-contract/search';
-import { feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { detailSchema, placeDetail } from './place-detail.ts';
@@ -698,6 +698,50 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const result = await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), c.get('actor')?.uid, reader);
     if (!result) throw new ApiError(404, 'unavailable');
     return c.json(result, 200);
+  });
+  app.openapi(createRoute({
+    method:'patch',path:'/v1/posts/{postId}',middleware:[member] as const,security:bearer,
+    request:{params:postParams,body:jsonBody(postEdit)},
+    responses:responses(acknowledgement,'Owner edited a caption or audience at the expected revision'),
+  }),async c=>{
+    const uid=c.get('actor').uid,store=db();
+    const {postId}=c.req.valid('param'),input=c.req.valid('json');
+    const ref=store.doc('beta2Posts/'+postId);
+    const receipt=store.doc('beta2Accounts/'+uid+'/receipts/edit-post-'+input.operationId);
+    const fingerprint=digest({postId,...input});
+    await store.runTransaction(async tx=>{
+      const [snapshot,prior]=await tx.getAll(ref,receipt);
+      const row=snapshot.data();
+      if(!row || row.uid!==uid || row.withdrawn || !await postVisible(store,tx,row,uid))throw new ApiError(404,'unavailable');
+      if(prior.exists){
+        if(prior.get('digest')!==fingerprint)throw new ApiError(409,'changed-intent');
+        return;
+      }
+      if(process.env.TRIPMATE_POST_EDITS==='off')throw new ApiError(409,'edit-disabled');
+      if((row.revision??0)!==input.baseRevision)throw new ApiError(409,'post-changed');
+      const {credit}=postCaption({body:row.body,mediaIds:row.mediaIds??[]});
+      const body=credit?input.body+'\n\n📷 '+credit:input.body;
+      if(body.length>4000)throw new ApiError(422,'post-body-long');
+      if((row.kind==='status' || row.purpose || credit) && !input.body)throw new ApiError(422,'post-body-required');
+      const audience=row.visibility==='members'?'followers':row.visibility;
+      if(!['private','followers','public'].includes(audience))throw new ApiError(409,'post-changed');
+      if(row.groupId && input.visibility!=='private')throw new ApiError(403,'role-denied');
+      const widening=widensAudience(audience,input.visibility);
+      if(widening){
+        // An album is a separate source. Never expose a private album or
+        // someone else's replies to a larger audience through an edit.
+        if(row.albumKey)throw new ApiError(409,'album-visibility');
+        if(!input.confirmWiderAudience)throw new ApiError(422,'audience-confirmation');
+        const replies=await tx.get(ref.collection('comments').limit(1).select());
+        if(!replies.empty)throw new ApiError(409,'replies-visibility');
+      }
+      if(body!==row.body || audience!==input.visibility){
+        tx.update(ref,{body,visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now()});
+      }
+      tx.create(receipt,{digest:fingerprint,createdAt:Date.now()});
+    });
+    forgetPostPaths(store,postId);
+    return c.json({ok:true as const},200);
   });
   app.openapi(createRoute({
     method: 'delete', path: '/v1/posts/{postId}', middleware: [member] as const, security: bearer,

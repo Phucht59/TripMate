@@ -737,6 +737,13 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "revision": {
+                                "type": "integer",
+                                "exclusiveMinimum": 0
+                              },
+                              "editedAt": {
+                                "type": "integer"
+                              },
                               "purpose": {
                                 "type": "string",
                                 "enum": [
@@ -2865,6 +2872,13 @@
                             "type": "integer",
                             "minimum": 0
                           },
+                          "revision": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "editedAt": {
+                            "type": "integer"
+                          },
                           "purpose": {
                             "type": "string",
                             "enum": [
@@ -3669,6 +3683,13 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "editedAt": {
+                      "type": "integer"
+                    },
                     "purpose": {
                       "type": "string",
                       "enum": [
@@ -3891,6 +3912,123 @@
                     "placeIds",
                     "mediaIds",
                     "trip"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "postId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "baseRevision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "body": {
+                    "type": "string",
+                    "maxLength": 4000
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "public",
+                      "followers",
+                      "private"
+                    ]
+                  },
+                  "confirmWiderAudience": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "baseRevision",
+                  "body",
+                  "visibility"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Owner edited a caption or audience at the expected revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }
@@ -4338,6 +4476,13 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "revision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "editedAt": {
+                      "type": "integer"
+                    },
                     "purpose": {
                       "type": "string",
                       "enum": [
@@ -4576,6 +4721,13 @@
                         "heartCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
+                        },
+                        "editedAt": {
+                          "type": "integer"
                         },
                         "purpose": {
                           "type": "string",

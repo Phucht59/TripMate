@@ -1,3 +1,4 @@
+import { EditPost } from './EditPost';
 import { ReportPost } from './FeedSafety';
 import { setFeedVisibility } from '@/lib/feedVisibility';
 import { useFollow } from './useFollow';
@@ -12,7 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProp
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Ellipsis, Globe2, LockKeyhole, MessageCircle, Route as RouteIcon, Share2, Trash2, UserCheck, Users } from 'lucide-react';
 import type { z } from 'zod';
-import type { post, profileView } from '@tripmate/api-contract/social';
+import { postCaption as photoCaption, type post, type profileView } from '@tripmate/api-contract/social';
 import { BrandIcon } from '@/components/tripmate/Brand';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
@@ -30,11 +31,7 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 export type Post = z.infer<typeof post>;
 
-// Older photo posts store a final, separate license paragraph in the caption.
-export function photoCaption(item: Post) {
-  const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
-  return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
-}
+export { photoCaption };
 
 export function describePhoto(author: string, index: number, total: number, t: (label: string) => string,
   description?: string, location?: string) {
@@ -119,6 +116,7 @@ function PostByline({ item, place }: { item: Post; place?: Pick<CatalogPlace, 'i
         {!place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
         <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
         <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
+        {item.editedAt && <span title={new Date(item.editedAt).toLocaleString(document.documentElement.lang)}>{t('Đã chỉnh sửa')}</span>}
         {item.canDelete && <span className="tm-own-audience">{audience}</span>}
       </div>
     </div>
@@ -250,6 +248,7 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
 }
 
 function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
+  const [editing,setEditing]=useState(false);
   const [report,setReport]=useState(false);
   // A denied file can also mean the reader lost access to the entire post.
   // Unmount all siblings during revalidation, then retry missing files only on request.
@@ -430,10 +429,12 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         {hideFromFeed && <button type="button" disabled={hiding} onClick={hideFromFeed}>{t('Ẩn khỏi bảng tin của tôi')}</button>}
         {user && !item.canDelete?<button type="button" onClick={()=>setReport(true)}>{t('Báo cáo bài viết')}</button>:
           !user && <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>}
+        {user && item.canDelete && <button type="button" onClick={()=>setEditing(true)}>{t('Chỉnh sửa bài viết')}</button>}
         {user && item.canDelete && <button type="button" className="tm-danger-action" onClick={() => setConfirmDelete(true)}>
           <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
         </button>}
       </ActionMenu>
+      {editing && user && item.canDelete && <EditPost item={item} labels={audiences} close={()=>setEditing(false)}/>}
       {report && user && !item.canDelete && <ReportPost id={item.id} handle={item.author.handle} close={()=>setReport(false)}/>}
       {confirmDelete && item.canDelete && user && <ConfirmRemoval title={t("Xóa bài viết?")} keep={t("Hủy")} label={t("Xóa bài viết")}
         pending={deletion.pending} error={deletion.error} cancel={() => setConfirmDelete(false)} confirm={remove}>

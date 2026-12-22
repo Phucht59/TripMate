@@ -48,6 +48,13 @@ const deliberatelyEmpty = {
   'collection-changed': 'Tên bộ sưu tập đã thay đổi. Tải lại để xem tên mới.',
   'bookmark-changed': 'Mục này đã được lưu vào bộ sưu tập khác.',
   'activity-in-future': 'Chưa đến ngày ghé theo giờ địa phương của chuyến. Hãy kiểm tra ngày trên thiết bị.',
+  'post-body-long':'Nội dung và nguồn ảnh vượt quá 4.000 ký tự.',
+  'post-body-required':'Bài viết này cần có nội dung.',
+  'edit-disabled':'Tạm thời chưa thể sửa bài viết.',
+  'post-changed':'Bài đã thay đổi ở phiên khác. Hãy so sánh trước khi sửa tiếp.',
+  'album-visibility':'Không thể mở rộng người xem của ảnh trong album chuyến đi.',
+  'audience-confirmation':'Xác nhận đối tượng mới trước khi lưu.',
+  'replies-visibility':'Bài đã có bình luận. Để bảo vệ người bình luận, chỉ có thể thu hẹp người xem.',
   'hide-disabled':'Tạm thời chưa thể ẩn thêm bài viết.',
   'hidden-changed':'Danh sách bài ẩn vừa thay đổi. Tải lại để xem.',
   'day-tools-disabled': 'Tạm thời chưa thể sắp xếp hoặc sao chép ngày.',
@@ -84,7 +91,7 @@ const readPlace = createPlaceCache();
 // Only writes that check the post itself can invalidate its open views.
 // Removing a personal bookmark does not check or confer post access.
 export async function writePost<T>(postId: string, path: string,
-  options: { method: 'POST' | 'PUT'; body: unknown; generation: number }) {
+  options: { method: 'POST' | 'PUT' | 'PATCH'; body: unknown; generation: number }) {
   try {
     return await api<T>(path, options);
   } catch (error) {
@@ -299,7 +306,16 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
       refresh();
     };
     window.addEventListener('tripmate:following', onRelation);
-    return () => window.removeEventListener('tripmate:following', onRelation);
+    const onEdit=()=>{
+      if(!/^\/v1\/(community|profiles|posts|saved|inbox|notifications)\b/.test(path))return;
+      if(keepOnRefresh)setResource(null);
+      refresh();
+    };
+    window.addEventListener('tripmate:post-edited',onEdit);
+    return () => {
+      window.removeEventListener('tripmate:following', onRelation);
+      window.removeEventListener('tripmate:post-edited',onEdit);
+    };
   }, [path, refresh, keepOnRefresh]);
   // A separate authorization check can revoke a retained page before retry.
   const discard = useCallback(() => setResource(null), []);

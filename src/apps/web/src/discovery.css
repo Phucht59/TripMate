@@ -391,3 +391,9 @@
 .tm-hidden-feed .tm-actions {justify-content:space-between;flex-wrap:wrap}
 #hidden-posts .tm-block-entry {overflow-wrap:anywhere}
 .tm-hidden-feed .tm-inline-action {color:var(--tm-accent-ink);font-weight:600;min-width:60px}
+.tm-edit-post :is(small,p,strong,label) {overflow-wrap:anywhere}
+.tm-dialog .tm-form.tm-edit-post label.tm-check-row {white-space:normal;line-height:1.5}
+.tm-dialog .tm-form.tm-edit-post select {appearance:auto;cursor:pointer;border-bottom:1px solid var(--tm-hairline);min-height:44px}
+.tm-dialog .tm-edit-post .tm-button.tm-primary:enabled {color:var(--tm-on-accent);background:var(--tm-accent)}
+.tm-edit-post section {padding:1rem;border-radius:16px;background:var(--tm-mist)}
+.tm-edit-post section p {white-space:pre-wrap;max-height:12rem;overflow:auto;margin:0}

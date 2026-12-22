@@ -53,6 +53,18 @@ export const guideCostRange = z.object({ currency: z.literal('VND'), min: z.numb
 export const heartState = z.object({ hearted: z.boolean(), heartCount: z.number().int().nonnegative() });
 const photoDescriptions = z.array(z.string().trim().max(500)).max(5).optional();
 const postPurpose = z.enum(['question','review']);
+// Older photo posts store a final, separate license paragraph in the caption.
+export function postCaption(item: {mediaIds:string[];body:string}) {
+  const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
+  return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
+}
+export const postEdit = z.object({
+  operationId,baseRevision:z.number().int().nonnegative(),body:z.string().trim().max(4000),
+  visibility:postVisibility,confirmWiderAudience:z.literal(true).optional(),
+}).strict();
+export function widensAudience(previous:z.infer<typeof postVisibility>,next:z.infer<typeof postVisibility>){
+  return previous!==next && (previous==='private'||next==='public');
+}
 export const postBody = z.object({
   purpose: postPurpose.optional(),
   albumTripId: entityId.optional(),
@@ -87,6 +99,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),
   purpose: postPurpose.optional(),
   placeHints: z.array(placeHint).optional(),
   id: entityId, groupId: entityId.optional(), author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),

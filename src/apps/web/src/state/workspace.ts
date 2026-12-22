@@ -63,6 +63,8 @@ const drafts = () => ({
   creatingTrip: null as Creation | null,
   pendingStops: {} as PendingStops,
   pendingExpenses: {} as PendingExpenses,
+  // One in-memory edit, scoped to the current actor. Never persist another copy of a post.
+  captionDraft:null as {id:string;body:string;revision:number}|null,
   scopedPosts: {} as Record<string,PostDraft>,
   restoringPosts: false,
   reminderDrafts: new Map<string, { text: string; operationId?: string }>(),

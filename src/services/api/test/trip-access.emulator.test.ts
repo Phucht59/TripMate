@@ -2752,4 +2752,49 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await get(path)).activities[0]).toMatchObject({title:'Dinner',date:null,dayIndex:null,time:null,
       previousSlot:{date:'2028-03-03',time:'19:00',revision:6}});
   }, 30_000);
+  it('checks the owner, current board, audience and caption version on every edit',async()=>{
+    const {db}=getFirebaseAdmin(),ref=db.collection('beta2Posts').doc();
+    const group=db.collection('beta2Threads').doc();
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const edit=async(actor:Client,body:object,expected:number)=>{
+      const result=await app.request('/v1/posts/'+ref.id,{
+        method:'PATCH',body:JSON.stringify(body),headers:{authorization:'Bearer '+actor.token,'content-type':'application/json'},
+      });
+      expect(result.status,await result.clone().text()).toBe(expected);
+    };
+    const first={operationId:key(),body:'Sáng mùa thu',baseRevision:0,visibility:'private'};
+    const original={uid:owner.uid,body:'Mùa thu',visibility:'private',kind:'status',withdrawn:false,mediaIds:[],placeIds:[]};
+    await ref.create(original);
+    await edit(reader,first,404);
+    await edit(owner,{...first,body:' '},422);
+    await edit(owner,{...first,placeIds:['hoi-an']},422);
+    await edit(owner,{...first,visibility:'public'},422);
+    vi.stubEnv('TRIPMATE_POST_EDITS','off');
+    try{await edit(owner,first,409);}finally{vi.unstubAllEnvs()}
+    await Promise.all([edit(owner,first,200),edit(owner,first,200)]);
+    await edit(owner,{...first,body:'Chiều mùa thu'},409);
+    await edit(owner,{...first,operationId:key()},409);
+    expect((await ref.get()).get('revision')).toBe(1);
+    const wider={...first,operationId:key(),baseRevision:1,visibility:'public',confirmWiderAudience:true};
+    await edit(owner,wider,200);
+    await edit(owner,first,200);
+    expect((await ref.get()).data()).toMatchObject({revision:2,visibility:'public'});
+    await group.create({tripId:'trip',people:[reader.uid]});
+    await ref.set({...original,groupId:group.id});
+    const change={...first,operationId:key()};
+    await edit(owner,change,404);
+    await group.update({people:[reader.uid,owner.uid]});
+    await edit(owner,{...wider,baseRevision:0,operationId:key()},403);
+    await edit(owner,change,200);
+    await group.update({people:[reader.uid]});
+    await edit(owner,change,404);
+    const credit='\n\n📷 Demo · CC BY 4.0';
+    await ref.set({...original,albumKey:'private-album',kind:'photo',mediaIds:['test-photo'],body:original.body+credit});
+    await edit(owner,{...wider,baseRevision:0,operationId:key()},409);
+    await edit(owner,{...first,operationId:key(),body:'a'.repeat(4000)},422);
+    await edit(owner,{...first,operationId:key()},200);
+    expect((await ref.get()).data()).toMatchObject({body:first.body+credit,revision:1,mediaIds:['test-photo']});
+    await ref.update({withdrawn:true});
+    await edit(owner,{...first,operationId:key(),baseRevision:1},404);
+  },30_000);
 });
