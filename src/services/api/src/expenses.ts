@@ -6,11 +6,11 @@ import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blockRefs, resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
-type Settlement = z.infer<typeof settlement>;
+import { adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
 type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
@@ -25,31 +25,7 @@ function minor(amount: number, currency: string) {
   return rounded;
 }
 
-export function suggestTransfers(balances: Balances): Settlement[] {
-  return Object.entries(balances).flatMap(([currency, table]) => {
-    const debts = Object.entries(table).filter(([, amount]) => amount < 0).sort((a, b) => a[1] - b[1] || a[0].localeCompare(b[0]));
-    const credits = Object.entries(table).filter(([, amount]) => amount > 0).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
-    const result: Settlement[] = [];
-    let debtor = 0;
-    let creditor = 0;
-    while (debtor < debts.length && creditor < credits.length) {
-      const amount = Math.min(-debts[debtor][1], credits[creditor][1]);
-      result.push({ from: debts[debtor][0], to: credits[creditor][0], currency, minorAmount: amount });
-      debts[debtor][1] += amount;
-      credits[creditor][1] -= amount;
-      if (!debts[debtor][1]) debtor++;
-      if (!credits[creditor][1]) creditor++;
-    }
-    return result;
-  });
-}
-
-function adjust(table: Record<string, number>, uid: string, delta: number) {
-  const next = (table[uid] ?? 0) + delta;
-  if (!Number.isSafeInteger(next)) throw new ApiError(422, 'expense-limit');
-  if (next === 0) delete table[uid];
-  else table[uid] = next;
-}
+export { suggestTransfers } from './finance.ts';
 
 function applyExpense(balances: Balances, total: Record<string, number>, value: Expense, direction: 1 | -1) {
   const amount = minor(value.originalAmount, value.currency);
@@ -62,7 +38,7 @@ function applyExpense(balances: Balances, total: Record<string, number>, value: 
   }
 }
 
-export async function participants(store: Firestore, tx: Transaction, tripId: string, ownerUid: string) {
+export async function participants(store: Firestore, tx: Transaction, tripId: string, ownerUid: string, versions?: Map<string,string>) {
   // Revoked grants are retained indefinitely. Never truncate the active roster by history.
   const grants = await tx.get(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE'));
   const now = Date.now();
@@ -76,17 +52,25 @@ export async function participants(store: Firestore, tx: Transaction, tripId: st
   const pairs = candidates.map(item => blockRefs(store, ownerUid, item.id));
   const blocks = await tx.getAll(...pairs.flat());
   const blocked = new Set(blocks.filter(doc => doc.exists).map(doc => doc.ref.path));
-  return [ownerUid, ...candidates.filter((_, index) => !pairs[index].some(ref => blocked.has(ref.path))).map(item => item.id)];
+  const active = candidates.filter((_, index) => !pairs[index].some(ref => blocked.has(ref.path)));
+  for (const item of active) versions?.set(item.id,grantSnapshot(item.updateTime)!);
+  return [ownerUid, ...active.map(item => item.id)];
 }
 
 function expenseCollection(store: Firestore, tripId: string, uid: string, privateEntry: boolean) {
   return store.collection(privateEntry ? `beta2Trips/${tripId}/expensePrivate/${uid}/items` : `beta2Trips/${tripId}/expenses`);
 }
 
+function selfManaged(row:FirebaseFirestore.DocumentData, uid:string) {
+  return row.ownerUid === uid && (!twoParty() || !row.payerUid || row.payerUid === uid);
+}
+
 const actualTotals = z.record(z.string(), z.number().int()).catch(() => ({}));
 const expenseReceipt = z.object({ id: entityId, operationId });
 
-export function registerExpenses({ app, db, member }: ApiScope) {
+export function registerExpenses(scope: ApiScope) {
+  const {app, db, member} = scope;
+  registerFinance(scope);
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/expenses/overview', middleware: [member] as const, security: bearer,
     request: { params: tripParams },
@@ -98,7 +82,8 @@ export function registerExpenses({ app, db, member }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, uid, tripId);
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
-      const team = await participants(store, tx, tripId, access.ownerUid);
+      const versions = new Map<string,string>();
+      const team = await participants(store, tx, tripId, access.ownerUid,versions);
       const [ledger, own, ...profiles] = await tx.getAll(
         store.doc(`beta2Trips/${tripId}/financial/current`),
         store.doc(`beta2Trips/${tripId}/expensePrivate/${uid}`),
@@ -110,16 +95,18 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       // Historical balances outlive grants. Never add former debtors to new splits
       // or look up their current profiles. Only parties and managers see those rows.
       const active = new Set(team);
+      const canManage = await canManageFinance(store,tx,tripId,uid,access);
       const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
-        (active.has(from) && active.has(to)) || tripPermissions.editPlan(access.role) || uid === from || uid === to);
-      const former = [...new Set(split.flatMap(item => [item.from, item.to]))]
+        (active.has(from) && active.has(to)) || canManage || uid === from || uid === to);
+      const finance = twoParty() ? await financeOverview(store,tx,tripId,uid,access,versions,split) : undefined;
+      const former = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
         .filter(id => !active.has(id)).map(id => ({ uid: id, code: writeKey(tripId, id).slice(0, 6) }));
       return {
         budget: row?.budget ?? null,
         actual, sharedActual: actualTotals.parse(row?.actual), privateActual: actualTotals.parse(own.data()?.actual),
         split, ...(former.length && { former }),
         members: team.map((memberUid, index) => ({ uid: memberUid, name: profiles[index].data()?.displayName ?? 'Thành viên' })),
-        canManage: tripPermissions.editPlan(access.role),
+        canManage, finance,
       };
     }, { readOnly: true });
     return c.json(expensesOverview.parse(result), 200);
@@ -153,8 +140,8 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       if (!access || !tripPermissions.contribute(access.role) || access.trip.state === 'CLOSED') throw new ApiError(404,'unavailable');
       const ref = expenseCollection(store,tripId,uid,visibility === 'private').doc(expenseId);
       const row = (await tx.get(ref)).data();
-      if (!row || row.visibility !== visibility || (row.ownerUid !== uid &&
-          (visibility === 'private' || !tripPermissions.editPlan(access.role)))) throw new ApiError(404,'unavailable');
+      if (!row || row.visibility !== visibility || (!selfManaged(row,uid) &&
+          (visibility === 'private' || !await canManageFinance(store,tx,tripId,uid,access)))) throw new ApiError(404,'unavailable');
       return { revision:access.trip.revision, expense:expense.parse({...row,id:expenseId}) };
     },{readOnly:true});
     return c.json(result,200);
@@ -183,7 +170,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const totalRef = store.doc(isPrivate ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
       const [expenseDoc, accounting] = await tx.getAll(ref, totalRef);
       const previous = expenseDoc.data();
-      if (input.expenseId && (!previous || (previous.ownerUid !== uid && !tripPermissions.editPlan(access.role)))) {
+      if (input.expenseId && (!previous || (!selfManaged(previous,uid) && !await canManageFinance(store,tx,tripId,uid,access)))) {
         throw new ApiError(404, 'unavailable');
       }
       if (previous && (input.expectedVersion ?? 1) !== (previous.version ?? 1)) {
@@ -192,7 +179,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const team = isPrivate ? [uid] : await participants(store, tx, tripId, access.ownerUid);
       const payer = isPrivate ? uid : input.payerUid ?? previous?.payerUid ?? uid;
       const people = isPrivate ? [uid] : input.splitWith.length ? input.splitWith : team;
-      if ((payer !== uid && !tripPermissions.editPlan(access.role)) ||
+      if ((payer !== uid && !await canManageFinance(store,tx,tripId,uid,access)) ||
         ![payer, ...people].every(memberUid => team.includes(memberUid))) throw new ApiError(422, 'invalid-expense-members');
       const next = expense.parse({ ...input, id, version:(previous?.version ?? (previous ? 1 : 0)) + 1, ownerUid: previous?.ownerUid ?? uid,
         payerUid: payer, splitWith: people, createdAt: previous?.createdAt ?? Date.now() });
@@ -204,9 +191,15 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const balances: Balances = accounting.data()?.balances ?? {};
       if (previous) applyExpense(balances, totals, expense.parse({ ...previous, id }), -1);
       applyExpense(balances, totals, next, 1);
+      if (twoParty() && previous && !isPrivate) {
+        tx.create(ref.collection('adjustments').doc(writeKey(uid,input.operationId)),{
+          before:expense.parse({...previous,id}),after:next,actor:uid,createdAt:Date.now(),
+        });
+      }
       tx.set(ref, next);
       tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });
       advance?.();
+      if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       tx.set(totalRef, { actual: totals, ...(isPrivate ? {} : { balances }) }, { mergeFields: isPrivate ? ['actual'] : ['actual', 'balances'] });
       tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(fingerprint) });
     });
@@ -237,7 +230,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const totalRef = store.doc(privateEntry ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
       const [existing, ledger] = await tx.getAll(ref, totalRef);
       const row = existing.data();
-      if (!row || (row.ownerUid !== uid && !tripPermissions.editPlan(access.role))) throw new ApiError(404, 'unavailable');
+      if (!row || (!selfManaged(row,uid) && !await canManageFinance(store,tx,tripId,uid,access))) throw new ApiError(404, 'unavailable');
       // A restored tab can have a current trip revision and an older confirmation.
       if ((input.expectedVersion ?? 1) !== (row.version ?? 1)) {
         throw new ApiError(409,'conflict',{currentRevision:access.trip.revision});
@@ -249,10 +242,16 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const totals = actualTotals.parse(ledger.data()?.actual);
       const balances: Balances = ledger.data()?.balances ?? {};
       applyExpense(balances, totals, expense.parse({ ...row, id: expenseId }), -1);
+      if (twoParty() && !privateEntry) {
+        tx.create(ref.collection('adjustments').doc(writeKey(uid,input.operationId)),{
+          before:expense.parse({...row,id:expenseId}),after:null,actor:uid,createdAt:Date.now(),
+        });
+      }
       tx.delete(ref);
       tx.delete(exportEntry(store, row.ownerUid, 'expenses', ref));
       tx.update(totalRef, { actual: totals, ...(privateEntry ? {} : { balances }) });
       advance?.();
+      if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       const result = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: independent ? access.trip.revision : input.baseRevision + 1 });
       tx.create(receipt, { ...result, tripId, digest: digest(key) });
       return result;
@@ -270,7 +269,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
     const store = db();
     await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, uid, tripId);
-      if (!access || !tripPermissions.editPlan(access.role)) throw new ApiError(403, 'role-denied');
+      if (!access || !await canManageFinance(store,tx,tripId,uid,access)) throw new ApiError(403, 'role-denied');
       const receipt = receiptRef(store, uid, input.operationId);
       const key = { type: 'budget', tripId, ...input };
       if (checkReceipt((await tx.get(receipt)).data(), key)) return;
@@ -279,6 +278,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       if (!fitsCurrency(value.amount,value.currency)) throw new ApiError(422,'invalid-currency-amount');
       const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
       advance();
+      if (twoParty()) tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       tx.set(store.doc(`beta2Trips/${tripId}/financial/current`), { budget: value }, { merge: true });
       tx.create(receipt, { operationId: input.operationId, tripId, status: 'confirmed', digest: digest(key) });
     });
@@ -301,6 +301,7 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       const key = { type: 'settlement', tripId, ...input };
       const previous = checkReceipt((await tx.get(receipt)).data(), key);
       if (previous) return operationReceipt.parse(previous);
+      if (twoParty()) throw new ApiError(409, 'confirmation-required');
       const ledger = store.doc(`beta2Trips/${tripId}/financial/current`);
       const data = (await tx.get(ledger)).data();
       const balances: Balances = data?.balances ?? {};

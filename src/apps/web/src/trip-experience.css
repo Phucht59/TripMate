@@ -471,3 +471,13 @@
 
 .tm-today-timeline .tm-skipped-label {grid-column:2/-1;color:var(--tm-ink-secondary);margin-top:-6px;padding-bottom:4px}
 .tm-today-timeline .tm-skip-today {max-width:6rem;overflow-wrap:anywhere}
+
+.tm-money-state,.tm-money-event {display:grid;grid-column:1/-1;gap:.28rem;overflow-wrap:anywhere}
+.tm-money-state strong {color:var(--tm-accent-ink)}
+.tm-money-state span,.tm-money-event small,.tm-finance-details p {font-size:.88rem;color:var(--tm-ink-secondary)}
+.tm-money-state>div,.tm-money-person {display:flex;align-items:center;gap:.35rem 1rem;flex-wrap:wrap}
+.tm-money-person {justify-content:space-between;overflow-wrap:anywhere}
+.tm-money-event {padding-block:.95rem;border-bottom:1px solid var(--tm-hairline)}
+.tm-finance-details summary {cursor:pointer;padding-block:.8rem;font-weight:560}
+.tm-money-history {justify-self:start}
+.tm-money-person button,.tm-money-history,.tm-money-state button {min-height:44px}

@@ -169,11 +169,28 @@ export const expense = expenseFields.extend({
   version: revision.optional(), id: entityId, ownerUid: entityId, createdAt: z.number().int(),
 });
 export const settlement = z.object({ from: entityId, to: entityId, currency: currencyCode, minorAmount: z.number().int().positive() });
+export const financePermission = z.object({
+  operationId, uid: entityId, expected: entityId, manage: z.boolean(),
+}).strict();
+export const reconciliation = z.discriminatedUnion('action', [
+  settlement.extend({ action: z.literal('propose'), operationId, version: entityId }).strict(),
+  z.object({ action: z.enum(['cancel', 'dispute', 'confirm']), operationId, id: entityId, version: entityId }).strict(),
+]);
+export const pendingTransfer = settlement.extend({
+  id: entityId, version: entityId, status: z.enum(['pending', 'disputed']), confirmable: z.boolean(), canDispute:z.boolean(),
+});
+export const reconciliationEvent = settlement.extend({
+  id: entityId, actor: entityId, action: z.enum(['propose', 'cancel', 'dispute', 'confirm']), createdAt: z.number().int(),
+});
 export const expensesOverview = z.object({
   budget: budget.nullable(), actual: z.record(currencyCode, z.number().int().nonnegative()),
   sharedActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
   privateActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
-  split: z.array(settlement),
+  split: z.array(settlement.extend({ proposalVersion: entityId.optional() })),
+  finance: z.object({
+    version: entityId, pending: z.array(pendingTransfer), hasHistory:z.boolean(),
+    permissions: z.array(z.object({ uid: entityId, expected: entityId, manage: z.boolean() })).optional(),
+  }).optional(),
   former: z.array(z.object({ uid: entityId, code: z.string() })).optional(),
   members: z.array(z.object({ uid: entityId, name: z.string() })),
   canManage: z.boolean(),

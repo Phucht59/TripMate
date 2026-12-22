@@ -203,3 +203,27 @@ export function useChatSignal(uid: string | undefined, thread: string | undefine
   }, [uid, thread]);
   useEffect(() => { if (!busy) flush(); }, [busy]);
 }
+
+// The header carries an opaque invalidation token. Amounts and permissions
+// always come from a fresh, authorized overview.
+export function useFinanceSignal(id: string | undefined, version: string | undefined, refresh: () => void) {
+  const compare = useEffectEvent((value: string) => { if (value !== version) refresh(); });
+  useEffect(() => {
+    if (!firebaseAuth || !id) return;
+    let disposed = false;
+    let stop: (()=>void) | undefined;
+    const fallback = () => { if (!disposed) stop = poll(); };
+    const poll = () => {
+      const timer = window.setInterval(refreshVisible, 60_000);
+      return () => window.clearInterval(timer);
+    };
+    function refreshVisible() { if (!disposed && !document.hidden) compare(''); }
+    void signalStore().then(({db,onSnapshot,doc})=>{
+      if (disposed) return;
+      stop = onSnapshot(doc(db,'beta2Trips',id),{includeMetadataChanges:true}, snapshot=>{
+        if (!disposed && !snapshot.metadata.fromCache) compare(snapshot.data()?.financeVersion ?? 'initial');
+      },fallback);
+    },fallback);
+    return ()=>{disposed=true;stop?.();};
+  }, [id]);
+}

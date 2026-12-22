@@ -1,3 +1,4 @@
+import { useFinanceSignal } from '@/lib/chatSignal';
 import { useTripDenial } from './useTripDenial';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useLocation } from 'react-router-dom';
@@ -6,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
-import { equalExpenseShares, currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
+import { equalExpenseShares, currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview, type reconciliationEvent } from '@tripmate/api-contract/journey';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
@@ -532,7 +533,9 @@ function TransferCard({ transfer, names, uid, children }: {
 function Ledger({visit}: {visit:string}) {
   const t = useTranslate();
   const { data, refresh, expenseTools, recheck } = useTrip();
-  const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`);
+  const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`, undefined, true);
+  const finance = overview.data?.finance;
+  useFinanceSignal(finance ? data.trip.id : undefined, finance?.version, overview.refresh);
   const [position, setPosition] = useState(() => ledgerPositions.get(visit));
   const [visibility, setVisibility] = useState<Expense['visibility']>(position?.visibility ?? 'shared');
   const [onlyMine, setOnlyMine] = useState(false);
@@ -615,7 +618,7 @@ function Ledger({visit}: {visit:string}) {
   }
   // Receipts are scoped to a user and operation ID. A lost response must
   // preserve that ID for the exact retry, including across other actions.
-  async function record(action: 'settlements' | 'budget', input: object) {
+  async function record(action: 'settlements' | 'budget' | 'finance/permissions' | 'finance/reconcile', input: object) {
     const path = `/v1/trips/${data.trip.id}/${action}`;
     const key = JSON.stringify([generation, path, input]);
     const keys = pendingKeys.current;
@@ -623,7 +626,7 @@ function Ledger({visit}: {visit:string}) {
     keys.set(key, operationId);
     try {
       const result = await api(path, {
-        method: action === 'budget' ? 'PUT' : 'POST', body: { ...input, operationId }, generation,
+        method: action === 'budget' || action === 'finance/permissions' ? 'PUT' : 'POST', body: { ...input, operationId }, generation,
       });
       keys.delete(key);
       return result;
@@ -647,7 +650,7 @@ function Ledger({visit}: {visit:string}) {
   const memberNames = new Map(overview.data?.members.map(member => [member.uid, member.name]));
   const former = overview.data?.former ?? [];
   for (const person of former) memberNames.set(person.uid, t('Thành viên cũ') + ' · ' + person.code);
-  const group = (overview.data?.members.length ?? 0) > 1 || former.length > 0;
+  const group = (overview.data?.members.length ?? 0) > 1 || former.length > 0 || !!finance?.pending.length || !!finance?.hasHistory;
   const open = data.trip.state === 'OPEN';
   const budget = overview.data?.budget;
   const transfers = overview.data?.split ?? [];
@@ -670,7 +673,7 @@ function Ledger({visit}: {visit:string}) {
   const fullTotal = !expenseKind && selectedTotals &&
     Array.from(subtotal.keys()).every(code => selectedTotals[code] !== undefined) && selectedTotals;
   const amounts = fullTotal ? Object.entries(fullTotal) : Array.from(subtotal);
-  const single = personal.length === 1 ? personal[0] : undefined;
+  const single = personal.length === 1 && !finance?.pending.length ? personal[0] : undefined;
   const spent = budget ? totals?.[budget.currency] ?? 0 : 0;
   const limit = budget ? Math.round(budget.amount * 10 ** currencyDigits(budget.currency)) : 0;
   const percent = limit > 0 ? spent / limit * 100 : null;
@@ -724,7 +727,7 @@ function Ledger({visit}: {visit:string}) {
           }}>
           <span aria-hidden="true">{single ? single.to===uid ? <ArrowDownLeft/> : <ArrowUpRight/> : <Users/>}</span>
           <span><strong>{single ? t(single.to===uid ? 'Bạn sẽ nhận' : 'Bạn cần chuyển') : t('Cân đối nhóm')}</strong>
-            <small>{single ? t('Cân đối nhóm') : transfers.length ? t('Khoản liên quan đến tôi')+' · '+personal.length : t("Không còn khoản cần chuyển.")}</small></span>
+            <small>{finance?.pending.length ? t('Đang đối soát')+' · '+finance.pending.length : single ? t('Cân đối nhóm') : transfers.length ? t('Khoản liên quan đến tôi')+' · '+personal.length : t("Không còn khoản cần chuyển.")}</small></span>
           {single && <b>{money(single.minorAmount,single.currency,true)}</b>}
           <ArrowRight aria-hidden="true" size={18}/>
         </button>}
@@ -745,7 +748,7 @@ function Ledger({visit}: {visit:string}) {
             </div>
           </div>
           <strong className="tm-amount">{money(item.originalAmount, item.currency)}</strong>
-          {open && (item.ownerUid === uid || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
+          {open && ((item.ownerUid === uid && (!finance || !item.payerUid || item.payerUid === uid)) || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
             label={`${t('Thao tác khoản chi')} ${item.note || t(item.category)}`} trigger={<Ellipsis size={18} />}>
             <button type="button" onClick={() => setSheet(item)}>{t("Sửa")}</button>
             <button type="button" className="tm-danger-action" onClick={() => setRemove(item)}>{t("Xóa")}</button>
@@ -779,7 +782,9 @@ function Ledger({visit}: {visit:string}) {
               onClick={() => setOnlyMine(!onlyMine)}>{t("Liên quan đến tôi")} · {personal.length}</button>}
           </div>
           {former.length > 0 && <p className="tm-muted">{t('Khoản của thành viên cũ vẫn cần đối soát. Mã bên cạnh tên chỉ dùng trong chuyến này.')}</p>}
-          {shownTransfers.map(transfer => <TransferCard transfer={transfer} uid={uid} names={memberNames}
+          {finance && uid ? <FinancePanel finance={finance} transfers={shownTransfers} uid={uid} names={memberNames}
+            tripId={data.trip.id} open={open} record={record} refresh={overview.refresh} syncing={overview.refreshing}/> :
+          shownTransfers.map(transfer => <TransferCard transfer={transfer} uid={uid} names={memberNames}
             key={JSON.stringify([transfer.currency,transfer.from,transfer.to])}>
             {(data.role !== 'COMPANION' || transfer.from === uid || transfer.to === uid) &&
               <button className="tm-button" type="button" disabled={settle.pending || overview.loading}
@@ -787,7 +792,7 @@ function Ledger({visit}: {visit:string}) {
                 <CheckCircle2 size={17} aria-hidden="true"/>{t("Đánh dấu đã tất toán")}
               </button>}
           </TransferCard>)}
-          {!shownTransfers.length && <p className="tm-balance-empty">
+          {!shownTransfers.length && !finance?.pending.length && <p className="tm-balance-empty">
             <CheckCircle2 size={18}/>{transfers.length ? t("Bạn không có khoản cần chuyển hoặc nhận.") : t("Không còn khoản cần chuyển.")}
           </p>}
           <details className="tm-balance-help">
@@ -802,7 +807,7 @@ function Ledger({visit}: {visit:string}) {
     </div>
     {sheet && <ExpenseSheet recheck={recheck} overview={overview.data} data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet} />}
     {remove && <RemoveExpense data={data} item={remove} payer={remove.payerUid && memberNames.get(remove.payerUid)} close={()=>setRemove(null)} refresh={reviewRemoval}/>}
-    {shared && transferToConfirm && overview.data && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
+    {shared && transferToConfirm && overview.data && !finance && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
       close={closeTransfer}>
       <div className="tm-stack">
         {staleTransfer ? <>
@@ -819,7 +824,7 @@ function Ledger({visit}: {visit:string}) {
         </>}
       </div>
     </Modal>}
-    {budgetOpen && <Modal className="tm-budget-editor" busy={plan.pending} title={t("Ngân sách dự kiến")} close={() => { setBudgetOpen(false); setBudgetProblem(''); }}>
+    {budgetOpen && overview.data?.canManage && <Modal className="tm-budget-editor" busy={plan.pending} title={t("Ngân sách dự kiến")} close={() => { setBudgetOpen(false); setBudgetProblem(''); }}>
       <form className="tm-form" onChange={()=>setBudgetProblem('')} onSubmit={async event => {
         event.preventDefault();
         const form = new FormData(event.currentTarget);
@@ -835,4 +840,113 @@ function Ledger({visit}: {visit:string}) {
       </form>
     </Modal>}
   </div>;
+}
+
+type Finance = NonNullable<Overview['finance']>;
+type MoneyAction = {
+  action: 'grant' | 'revoke'; person: NonNullable<Finance['permissions']>[number];
+} | {
+  action: 'propose' | 'confirm' | 'dispute' | 'cancel'; transfer: Overview['split'][number]; version: string; id?: string;
+};
+
+function FinancePanel({finance,transfers,uid,names,tripId,open,record,refresh,syncing}:{
+  finance:Finance; transfers:Overview['split']; uid:string; names:Map<string,string>; tripId:string; open:boolean;
+  record:(action:'finance/permissions'|'finance/reconcile',input:object)=>Promise<unknown>; refresh:()=>void; syncing:boolean;
+}) {
+  const t=useTranslate();
+  const [intent,setIntent]=useState<MoneyAction>();
+  const [showHistory,setShowHistory]=useState(false);
+  const history=usePaged<z.infer<typeof reconciliationEvent>>(showHistory ? '/v1/trips/'+tripId+'/finance/history' : null);
+  const language=useLanguage(state=>state.language);
+  const act=useMutation((item:MoneyAction)=>{
+    if('person' in item) return record('finance/permissions',{...item.person,manage:item.action==='grant'});
+    const {action,id,version,transfer}=item;
+    const {from,to,currency,minorAmount}=transfer;
+    return record('finance/reconcile',action==='propose'
+      ? {action,from,to,currency,minorAmount,version} : {action,id,version});
+  },intent);
+  const label={
+    grant:t('Cấp quyền quản lý quỹ'), revoke:t('Thu hồi quyền quản lý quỹ'), propose:t('Đề nghị xác nhận'),
+    confirm:t('Xác nhận đã nhận tiền'), dispute:t('Báo tranh chấp'), cancel:t('Hủy đề nghị'),
+  };
+  const hint={
+    grant:t('Người này có thể đổi ngân sách, ghi thay người trả và sửa hoặc xóa khoản chung. Quyền sửa lịch giữ nguyên.'),
+    revoke:t('Người này vẫn có thể ghi và quản lý khoản của mình. Quyền sửa lịch giữ nguyên.'),
+    propose:t('Chỉ gửi khi bạn đã chuyển tiền. Số dư sẽ đổi khi người nhận xác nhận.'),
+    confirm:t('Chỉ xác nhận khi bạn đã nhận đủ. Thao tác này cập nhật số dư của cả hai.'),
+    dispute:t('Số dư giữ nguyên. Hãy trao đổi với người trả để họ hủy và gửi lại khi đã thống nhất.'),
+    cancel:t('Số dư giữ nguyên. Bạn có thể gửi đề nghị mới sau khi kiểm tra lại.'),
+  };
+  const eventLabel={propose:t('Đã gửi đề nghị'),cancel:t('Đã hủy đề nghị'),confirm:t('Đã nhận tiền'),dispute:t('Đã báo tranh chấp')};
+  const name=(id:string)=>names.get(id) ?? t('Thành viên cũ');
+  const conflict=act.error instanceof TripMateError && act.error.status===409;
+  const full=conflict && act.error instanceof TripMateError && act.error.code==='pending-limit';
+  const close=()=>{setIntent(undefined);if(conflict)refresh();};
+  return <>
+    {finance.pending.map(row=>{
+      const disputed=row.status==='disputed';
+      const choose=(action:'confirm'|'cancel'|'dispute')=>setIntent({action,transfer:row,id:row.id,version:row.version});
+      return <TransferCard key={row.id} transfer={row} uid={uid} names={names}>
+        <div className="tm-money-state" role="status">
+          <strong>{disputed ? t('Đang tranh chấp') : !row.confirmable ? t('Cần kiểm tra lại') :
+            row.to===uid ? t('Bạn đã nhận đủ chưa?') : t('Đang chờ người nhận')}</strong>
+          <span>{!disputed && !row.confirmable ? t('Số dư hoặc thành viên đã đổi. Người trả cần hủy đề nghị này.') : t('Số dư chưa thay đổi.')}</span>
+          <div>
+            {row.from===uid ? <button type="button" className="tm-text-button" onClick={()=>choose('cancel')}>{label.cancel}</button>
+              : !disputed && row.canDispute && <>
+                {row.confirmable && <button type="button" className="tm-button tm-primary" onClick={()=>choose('confirm')}>{label.confirm}</button>}
+                <button type="button" className="tm-text-button" onClick={()=>choose('dispute')}>{label.dispute}</button>
+              </>}
+          </div>
+        </div>
+      </TransferCard>;
+    })}
+    {transfers.filter(item=>!finance.pending.some(row=>row.from===item.from && row.to===item.to &&
+      row.currency===item.currency && row.minorAmount===item.minorAmount)).map(item=>{
+      const waiting=finance.pending.some(row=>row.from===item.from && row.to===item.to && row.currency===item.currency);
+      return <TransferCard transfer={item} uid={uid} names={names} key={[item.from,item.to,item.currency].join(':')}>
+        {item.proposalVersion && !waiting &&
+          <button type="button" className="tm-button" onClick={()=>setIntent({action:'propose',version:item.proposalVersion!,transfer:item})}>
+            {label.propose}
+          </button>}
+      </TransferCard>;
+    })}
+    {!!finance.permissions?.length && open && <details className="tm-finance-details">
+      <summary>{t('Quyền quản lý quỹ')}</summary>
+      <p>{t('Chỉ chủ chuyến được cấp hoặc thu hồi quyền này.')}</p>
+      {finance.permissions.map(person=><div className="tm-money-person" key={person.uid}>
+        <bdi>{name(person.uid)}</bdi>
+        <button type="button" className="tm-text-button" onClick={()=>setIntent({person,action:person.manage?'revoke':'grant'})}>
+          {person.manage ? t('Thu hồi quyền') : t('Cấp quyền')}
+        </button>
+      </div>)}
+    </details>}
+    <button type="button" className="tm-text-button tm-money-history" onClick={()=>setShowHistory(true)}>{t('Lịch sử đối soát của tôi')}</button>
+    {showHistory && <Modal title={t('Lịch sử đối soát của tôi')} close={()=>setShowHistory(false)}>
+      <Message error={history.error ?? history.more.error} loading={history.loading} retry={history.refresh}/>
+      {!history.loading && !history.error && !history.items.length && <p>{t('Chưa có đề nghị nào.')}</p>}
+      {history.items.map(row=><div className="tm-money-event" key={row.id}>
+        <strong>{eventLabel[row.action]} · {money(row.minorAmount,row.currency,true)}</strong>
+        <span><bdi>{name(row.from)}</bdi> → <bdi>{name(row.to)}</bdi></span>
+        <small>{name(row.actor)} · {new Date(row.createdAt).toLocaleString(language)}</small>
+      </div>)}
+      <More cursor={history.cursor} pending={history.more.pending} onMore={()=>void history.more.run(undefined)}/>
+      <button className="tm-text-button" type="button" onClick={history.refresh}>{t('Làm mới')}</button>
+    </Modal>}
+    {intent && <Modal title={label[intent.action]} busy={act.pending} close={close}>
+      <div className="tm-stack">
+        {'person' in intent ? <strong>{name(intent.person.uid)}</strong> : <TransferCard transfer={intent.transfer} names={names} uid={uid}/>}
+        <p>{hint[intent.action]}</p>
+        <p className="tm-muted">{t('TripMate chỉ ghi sổ, không chuyển tiền.')}</p>
+        {conflict ? <p role="alert">{full ? t('Một bên còn 40 đề nghị chưa xử lý.') :
+          t('Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.')}</p> : <>
+          <Message error={act.error}/>
+          <button type="button" className="tm-button tm-primary" disabled={act.pending || syncing} onClick={async()=>{
+            if(await act.run(intent)){ setIntent(undefined); refresh(); }
+          }}>{label[intent.action]}</button>
+        </>}
+        <button type="button" className="tm-button" disabled={act.pending} onClick={close}>{conflict ? t('Cập nhật') : t('Quay lại')}</button>
+      </div>
+    </Modal>}
+  </>;
 }
