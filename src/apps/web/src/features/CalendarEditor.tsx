@@ -1,3 +1,4 @@
+import { TaskChanges } from './IdeaDiscussion';
 import { useState } from 'react';
 import { ClockNotice } from './SlotNotice';
 import { inspectSlot, localClockIssue, maxTripDays, tripSpan } from '@tripmate/api-contract';
@@ -65,6 +66,7 @@ export function CalendarEditor({data,write,close,error,pending,openReminders,pen
           {(start!==trip.startDate || end!==(trip.automaticEnd ? null : trip.endDate)) &&
             <div>{range(trip.startDate,trip.endDate)} → {range(start,lastDay)}</div>}
           <p>{t('Quyền thành viên và phiếu ủng hộ giữ nguyên. Vé và đặt chỗ cần tự kiểm tra.')}</p>
+          {data.role!=='VIEWER' && data.teamIdeas && !!moved.length && <TaskChanges tripId={trip.id} changes={moved}/>}
           {pendingLabel && <div>{pendingLabel}</div>}
           {openReminders !== undefined && openReminders>0 && <div>{t('Việc riêng bạn cần xem lại')} · {openReminders}</div>}
           <small>{t('Lời nhắc riêng không tự đổi theo lịch.')}</small>

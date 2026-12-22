@@ -1,6 +1,8 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, pageSize } from '@tripmate/api-contract';
 import { FieldPath, type Query } from 'firebase-admin/firestore';
+import {taskMember} from './team-tasks.ts';
+import {offsetDate} from './trip-write.ts';
 import { notification, noticeVersion } from '@tripmate/api-contract/connection';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement } from './accounts.ts';
@@ -58,7 +60,13 @@ export function registerNotifications({ app, db, member }: ApiScope) {
               const plan=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/plans/current'))).data();
               if (plan && plan.revision===access.trip.revision) {
                 const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
-                if (row.roundId) {
+                if (row.taskId) {
+                  const task=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data();
+                  if(stop && task && !task.done && task.member===taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion)){
+                    href='/trips/'+row.targetId+'/planner?tasks=1';
+                    label='Việc nhóm · '+task.title+(stop.date?' · '+offsetDate(stop.date,-task.daysBefore):'');
+                  }
+                } else if (row.roundId) {
                   href='/trips/'+row.targetId+'/planner?round=1';
                   label='Nhóm đã chốt lịch · '+access.trip.title;
                 } else if (stop) {

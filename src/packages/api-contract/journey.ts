@@ -52,6 +52,21 @@ export const proposalPhoto = z.object({
   postId: entityId, mediaId: entityId, commentId: entityId.optional(),
 }).strict();
 export const tripParams = z.object({ tripId: entityId });
+
+// Details are retrieved on demand, separately from public guide projections.
+export const ideaNote=z.object({
+  text:z.string().trim().max(600), estimate:z.number().int().positive().max(1_000_000_000).optional(),
+  priority:z.boolean().optional(),
+}).strict();
+export const ideaParams=tripParams.extend({suggestionId:entityId});
+export const ideaEntry=z.object({
+  id:entityId,author:z.string(),createdAt:z.number().int(),kind:z.enum(['proposal','comment']),
+  note:ideaNote,source:z.enum(['post','comment','place','manual']).optional(),
+});
+export const ideaAction=z.discriminatedUnion('action',[
+  z.object({action:z.literal('comment'),operationId,note:ideaNote}).strict(),
+  z.object({action:z.literal('skip'),operationId,baseRevision:revision}).strict(),
+]);
 const editFields = z.object({
   priority: z.boolean().optional(),
   visit:tripStop.shape.visit,
@@ -91,7 +106,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('skip-today'), operationId, baseRevision: revision, stopId:entityId,
     date:z.iso.date(), undoOf:operationId.optional() }).strict(),
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
-  z.object({ action: z.literal('suggest'), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
+  z.object({ action: z.literal('suggest'), note:ideaNote.optional(), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
   z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId,
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
@@ -100,7 +115,7 @@ export const privateTrip = z.object({
   skipped: z.array(z.object({stopId:entityId, date:z.iso.date(), operationId})).max(250).optional(),
   reminders: z.array(z.object({ id:operationId, text:z.string().max(160), done:z.boolean() })).max(60).optional(),
   stopNotes: z.record(entityId, z.string()), visited: z.array(entityId) });
-export const suggestion = z.object({ hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted']),
+export const suggestion = z.object({ hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted','skipped']),
   votes: z.number().int().nonnegative(), supported: z.boolean(), stop: tripStop.pick({ id:true, title:true, date:true, dayIndex:true, time:true }).optional() });
 export const memory = z.object({
   role: z.enum(['OWNER','EDITOR','COMPANION']).optional(),
@@ -194,4 +209,18 @@ export const expensesOverview = z.object({
   former: z.array(z.object({ uid: entityId, code: z.string() })).optional(),
   members: z.array(z.object({ uid: entityId, name: z.string() })),
   canManage: z.boolean(),
+});
+
+export const teamTask=z.object({
+  id:entityId,version:entityId,stopId:entityId,title:z.string().trim().min(1).max(160),
+  assignee:z.string().nullable(),mine:z.boolean(),done:z.boolean(),due:z.iso.date().nullable(),
+  daysBefore:z.number().int().min(0).max(90),activity:z.string().nullable(),suggestionId:entityId,
+});
+export const taskInput=z.discriminatedUnion('action',[
+  z.object({action:z.literal('assign'),operationId,expected:entityId,suggestionId:entityId,
+    title:teamTask.shape.title,daysBefore:teamTask.shape.daysBefore,member:entityId,baseRevision:revision}).strict(),
+  z.object({action:z.literal('done'),operationId,expected:entityId,suggestionId:entityId,done:z.boolean()}).strict(),
+]);
+export const taskBoard=z.object({
+  items:z.array(teamTask),nextCursor:entityId.nullable(),members:z.array(z.object({id:entityId,name:z.string()})),
 });

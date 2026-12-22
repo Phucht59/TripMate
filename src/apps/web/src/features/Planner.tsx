@@ -1,3 +1,4 @@
+import { TeamIdeas } from './IdeaDiscussion';
 import { TripRounds } from './TripRounds';
 import { LeaveTrip } from './LeaveTrip';
 import { ArrangeDay, type DayDraft } from './ArrangeDay';
@@ -880,6 +881,7 @@ export function PlannerPage() {
     {trip.source && <p className="tm-muted">{t("Từ cẩm nang")} <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} {t("· V")}{trip.source.version}</p>}
     <div className="tm-actions tm-plan-toolbar">
       {data.groupRounds && <TripRounds/>}
+      {data.teamIdeas && <TeamIdeas/>}
       {!trip.startDate && canEdit && <button type="button" className="tm-text-button" onClick={() => setShowDates(true)}><CalendarDays size={17}/> {t("Chọn ngày đi")}</button>}
       {days.length>1 && <strong className="tm-day-city">{cities.length && cities.length<=2 ? cities.join(' → ') : dayLabel(focused)}</strong>}
       {trip.startDate && days.length<2 && <span className="tm-inline-meta"><CalendarDays size={17} />{dayLabel(trip.startDate).split(', ').pop()}

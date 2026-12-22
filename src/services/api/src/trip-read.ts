@@ -1,6 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { tripReadResult } from '@tripmate/api-contract';
-import { groupRounds, resolveTripAccess, scheduledSummary } from './trip-access.ts';
+import { teamIdeas, groupRounds, resolveTripAccess, scheduledSummary } from './trip-access.ts';
 import { writeKey } from './accounts.ts';
 import { readGuide } from './guides.ts';
 
@@ -13,6 +13,7 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
     if (!plan || plan.revision !== access.trip.revision) return null;
     const trip = access.role === 'VIEWER' ? plan.trip : access.trip;
     const result = tripReadResult.safeParse({ role: access.role,
+      ...(teamIdeas() && access.role!=='VIEWER' && {teamIdeas:true}),
       ...(groupRounds() && access.role!=='VIEWER' && {groupRounds:true}),
       ...(plan.priorOrder && plan.priorOrder.actor===writeKey(uid,id) && (access.role==='OWNER' || access.role==='EDITOR') &&
         {undoOrderFrom:plan.priorOrder.first}),

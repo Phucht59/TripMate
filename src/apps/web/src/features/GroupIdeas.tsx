@@ -345,7 +345,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
       {allowed && rows.items.map(row => showSchedule && row.stop?.id === scheduled.id ? null : <section key={row.id}>
         {row.hasPhoto && <ProposalPhoto tripId={tripId} suggestionId={row.id}/>}
         <strong>{row.stop?.title ?? row.title}</strong>
-        {row.status === 'accepted' ? <div>{row.stop ? stopLink(row.stop) : <span className="tm-muted">{t('Đã gỡ khỏi lịch trình')}</span>}</div>
+        {row.status==='skipped' ? <small>{t('Đã bỏ qua')}</small> : row.status === 'accepted' ? <div>{row.stop ? stopLink(row.stop) : <span className="tm-muted">{t('Đã gỡ khỏi lịch trình')}</span>}</div>
           : active && <><button type="button" className="tm-inline-action tm-ballot" aria-pressed={!!row.supported} disabled={locked || committed === row.id}
             onClick={()=>void submit({action:'vote',suggestionId:row.id,support:!row.supported})}>{t(row.supported?'Đã ủng hộ':'Ủng hộ')} · {row.votes ?? 0}</button>
             {canEdit && schedule(row.id,row.title,row.placeId)}

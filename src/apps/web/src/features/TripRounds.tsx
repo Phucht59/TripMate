@@ -10,6 +10,7 @@ import { api, operationKey, TripMateError, useMutation, usePaged, useResource } 
 import { watchDecisions } from '@/lib/chatSignal';
 import { useTranslate, useLanguage } from '@/lib/language';
 import { useSession } from '@/lib/session';
+import { TaskChanges } from './IdeaDiscussion';
 import { useTrip } from './Trips';
 import type { TripResult } from './journey';
 
@@ -306,6 +307,7 @@ function Preview({round:r,data,send}:{round:Round;data:TripResult;send:Send}){
     {date.available<r.total && <p>{t('Chưa đủ cả nhóm. Danh sách thành viên vẫn giữ nguyên.')}</p>}
     <strong>{t('Thay đổi lịch chung')} · {changed.length}</strong>
     {changed.map(row=><p key={row.before.id}>{row.before.title} · {row.before.date?displayDay(row.before.date):t('Ngày')+' '+row.before.dayIndex} → {row.after.date && displayDay(row.after.date)}</p>)}
+    {data.role!=='VIEWER' && data.teamIdeas && !!changed.length && <TaskChanges tripId={data.trip.id} changes={changed}/>}
     {blocked && <p role="alert">{t('Có hoạt động bị khóa hoặc vượt số ngày. Hãy xem lại lịch trước khi chốt.')}</p>}
     <label>{t('Lý do gửi nhóm')}{explain?' *':''}<textarea name="reason" maxLength={300} required={explain}/></label>
     <button className="tm-button tm-primary" disabled={blocked}>{t('Chốt và cập nhật lịch chung')}</button>

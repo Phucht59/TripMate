@@ -1,0 +1,224 @@
+import {useEffect, useRef, useState} from 'react';
+import {createPortal} from 'react-dom';
+import {useSearchParams} from 'react-router-dom';
+import {ListChecks} from 'lucide-react';
+import type {z} from 'zod';
+import type {ideaEntry,suggestion,taskBoard,teamTask} from '@tripmate/api-contract/journey';
+import {api,operationKey,TripMateError,useMutation,usePaged,useResource} from '@/lib/api';
+import {useSession} from '@/lib/session';
+import {useTranslate,useLanguage} from '@/lib/language';
+import {Message,Modal,More} from '@/components/tripmate/Controls';
+import {usePageVisibility} from '@/lib/pageVisibility';
+import {watchDecisions} from '@/lib/chatSignal';
+import {ProposalPhoto} from './ProposalPhoto';
+import {useTrip} from './Trips';
+
+type Idea=z.infer<typeof suggestion>;
+type Task=z.infer<typeof teamTask>;
+type Detail=Pick<Idea,'id'|'title'>;
+type Input={path:string;body:Record<string,unknown>};
+
+function useSave(refresh:()=>void){
+  const generation=useSession(state=>state.generation);
+  const pending=useRef(new Map<string,string>());
+  return useMutation(async({path,body}:Input)=>{
+    const key=JSON.stringify([path,body]);
+    const operationId=pending.current.get(key)??operationKey();
+    pending.current.set(key,operationId);
+    const result=await api<{ok:true}>(path,{generation,method:'POST',body:{...body,operationId}});
+    pending.current.delete(key);
+    if(generation===useSession.getState().generation)refresh();
+    return result;
+  });
+}
+
+export function TeamIdeas(){
+  const {data}=useTrip();
+  const [params,setParams]=useSearchParams();
+  const [active,setActive]=useState<'ideas'|'tasks'|null>(params.has('tasks')?'tasks':null);
+  const t=useTranslate();
+  return <>
+    <button className="tm-text-button" type="button" onClick={()=>setActive('ideas')}><ListChecks size={17}/>{t('Ý tưởng và việc nhóm')}</button>
+    {active && createPortal(<Board key={data.trip.id} tab={active} switchTab={setActive} close={()=>{
+      setActive(null);
+      if(params.has('tasks')){const next=new URLSearchParams(params);next.delete('tasks');setParams(next,{replace:true});}
+    }}/>,document.body)}
+  </>;
+}
+
+function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'|'tasks')=>void;close:()=>void}){
+  const t=useTranslate();
+  const {data,refresh,recheck}=useTrip();
+  const {trip,role}=data;
+  const base='/v1/trips/'+trip.id;
+  const [hidden,setHidden]=useState(document.hidden);
+  usePageVisibility(setHidden);
+  const [selected,select]=useState<Detail>();
+  const ideas=usePaged<Idea>(!hidden&&tab==='ideas'?base+'/suggestions':null,'loaded-pages');
+  const tasks=usePaged<Task>(!hidden&&tab==='tasks'?base+'/team-tasks':null,'loaded-pages');
+  const uid=useSession(state=>state.user?.uid);
+  const [pulse,notify]=useState(0);
+  const canEdit=role==='OWNER'||role==='EDITOR';
+  const updateIdeas=ideas.refresh,updateTasks=tasks.refresh;
+  useEffect(()=>{
+    if(hidden || !uid)return;
+    let disposed=false;
+    let timer:number|undefined;
+    let stop:(()=>void)|undefined;
+    const update=()=>{
+      if(disposed)return;
+      window.clearTimeout(timer);
+      timer=window.setTimeout(()=>{if(tab==='ideas')updateIdeas();else updateTasks();notify(n=>n+1);},200);
+    };
+    void watchDecisions(trip.id,role,uid,update,update).then(cancel=>{
+      if(disposed)cancel();else stop=cancel;
+    },update);
+    return ()=>{disposed=true;stop?.();clearTimeout(timer);};
+  },[hidden,role,uid,trip.id,tab,updateIdeas,updateTasks]);
+  const selectedIdea=ideas.items.find(item=>item.id===selected?.id);
+  const active=tab==='ideas'?ideas:tasks;
+  const refreshAll=()=>{active.refresh();refresh();};
+  const save=useSave(refreshAll);
+  const taskTitle=selected?.title??'';
+  return <Modal title={selected?taskTitle:t('Ý tưởng và việc nhóm')} busy={save.pending} close={close} className="tm-team-dialog">
+    {hidden?null:<div className="tm-stack tm-team">
+      {selected?<button className="tm-text-button" onClick={()=>select(undefined)}>← {t('Quay lại')}</button>:
+        <div className="tm-segments" role="group" aria-label={t('Nội dung nhóm')}>
+          <button aria-pressed={tab==='ideas'} onClick={()=>switchTab('ideas')}>{t('Ý tưởng')}</button>
+          <button aria-pressed={tab==='tasks'} onClick={()=>switchTab('tasks')}>{t('Việc nhóm')}</button>
+        </div>}
+      <Message error={active.error??active.more.error??save.error} loading={active.loading} retry={()=>{recheck();active.refresh();}}/>
+      {!active.error && selected && <>
+        {selectedIdea && <Discussion key={selected.id} idea={selectedIdea} base={base} canEdit={canEdit} open={trip.state==='OPEN'} revision={trip.revision} pulse={pulse} changed={refreshAll}/>}
+        {(tab==='tasks' || selectedIdea?.stop) && <Assignment key={'task-'+selected.id} idea={selected} base={base} canEdit={canEdit} open={trip.state==='OPEN'} revision={trip.revision} pulse={pulse} changed={active.refresh}/>}
+        {tab==='ideas' && !selectedIdea && !active.loading && <p>{t('Đề xuất đã thay đổi. Quay lại danh sách để xem bản mới.')}</p>}
+      </>}
+      {!selected && <>
+        {tab==='ideas' ? ideas.items.map(item=><button className="tm-team-item" key={item.id} onClick={()=>select({id:item.id,title:item.title})}>
+          {item.hasPhoto && item.status!=='skipped' && <ProposalPhoto tripId={trip.id} suggestionId={item.id}/>}
+          <strong>{item.title}</strong>
+          <small>{item.status==='skipped'?t('Đã bỏ qua'):item.status==='pending'?t('Đang bàn'):item.stop?.date||item.stop?.dayIndex?t('Đã xếp lịch'):item.stop?t('Đã chọn'):t('Đã gỡ khỏi lịch trình')} · {t('Ủng hộ')} {item.votes}</small>
+        </button>) : tasks.items.map(task=><button className="tm-team-item" key={task.id} onClick={()=>select({id:task.suggestionId,title:task.activity??task.title})}>
+          <strong>{task.title}</strong>
+          <small>{task.assignee??t('Cần phân công lại')} · {task.done?t('Đã xong'):task.due?dayLabel(task.due):t('Chưa có hạn')}</small>
+        </button>)}
+        {active.data && !active.items.length && <p>{tab==='ideas'?t('Hãy gửi đề xuất từ Lịch trình hoặc một địa điểm.'):t('Mở một ý tưởng đã chọn để phân công.')}</p>}
+        <More cursor={active.cursor} pending={active.more.pending} onMore={()=>void active.more.run(undefined)}/>
+      </>}
+    </div>}
+  </Modal>;
+}
+
+function Discussion({base,idea,open,canEdit,revision,pulse,changed}:{
+  base:string;idea:Idea;open:boolean;canEdit:boolean;revision:number;pulse:number;changed:()=>void;
+}){
+  const t=useTranslate();
+  const language=useLanguage(state=>state.language);
+  const path=base+'/suggestions/'+idea.id+'/discussion';
+  const entries=usePaged<z.infer<typeof ideaEntry>>(path,'loaded-pages');
+  const update=entries.refresh;
+  useEffect(()=>{if(pulse)update();},[pulse,update]);
+  const save=useSave(()=>{entries.refresh();changed();});
+  const [posting,setPosting]=useState(false);
+  useEffect(()=>{
+    const timer=window.setInterval(()=>{if(!document.hidden)update();},90_000);
+    return ()=>window.clearInterval(timer);
+  },[update]);
+  const [confirm,setConfirm]=useState(false);
+  const source={place:t('Địa điểm'),manual:t('Nhập tay'),post:t('Bài viết'),comment:t('Bình luận')};
+  return <>
+    <p className="tm-muted">{t('Ủng hộ')} · {idea.votes}{idea.stop?.date?' · '+dayLabel(idea.stop.date):''}</p>
+    {open && idea.status!=='skipped' && <button className="tm-text-button" type="button" aria-expanded={posting} onClick={()=>setPosting(!posting)}>{posting?t('Đóng ghi chú'):t('Thêm ghi chú nhóm')}</button>}
+    {open && posting && idea.status!=='skipped' && <form className="tm-form" onSubmit={async event=>{
+      event.preventDefault();
+      const form=event.currentTarget;
+      const fields=new FormData(form);
+      const note={text:String(fields.get('text')).trim(),priority:fields.has('priority'),
+        ...(fields.get('estimate') && {estimate:Number(fields.get('estimate'))})};
+      if(await save.run({path,body:{action:'comment',note}})){form.reset();setPosting(false);}
+    }}>
+      <label>{t('Ghi chú cho nhóm')}<textarea name="text" maxLength={600} required/></label>
+      <label>{t('Ước tính bằng VND, tùy chọn')}<input type="number" name="estimate" min={1} max={1000000000}/></label>
+      <label className="tm-check-row"><input type="checkbox" name="priority"/>{t('Rất muốn đi')}</label>
+      <button className="tm-button tm-primary" disabled={save.pending}>{t('Gửi ghi chú')}</button>
+    </form>}
+    <Message error={save.error??entries.error??entries.more.error} loading={entries.loading} retry={update}/>
+    {entries.items.map(item=><article key={item.id} className="tm-money-event">
+      <strong>{item.author}{item.source?' · '+source[item.source]:''}</strong>
+      {item.note.text && <p>{item.note.text}</p>}
+      <small>{item.note.priority?t('Rất muốn đi')+' · ':''}{item.note.estimate?item.note.estimate.toLocaleString(language)+' ₫ · ':''}
+        {new Date(item.createdAt).toLocaleDateString(language)}</small>
+    </article>)}
+    <More cursor={entries.cursor} pending={entries.more.pending} onMore={()=>void entries.more.run(undefined)}/>
+    {canEdit && open && idea.status==='pending' && (confirm?<div className="tm-actions">
+      <button className="tm-button" disabled={save.pending} onClick={()=>void save.run({path,body:{action:'skip',baseRevision:revision}})}>{t('Xác nhận bỏ qua')}</button>
+      <button className="tm-text-button" onClick={()=>setConfirm(false)}>{t('Quay lại')}</button>
+    </div>:<button className="tm-text-button" onClick={()=>setConfirm(true)}>{t('Bỏ qua đề xuất')}</button>)}
+  </>;
+}
+
+function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
+  base:string;idea:Detail;open:boolean;canEdit:boolean;revision:number;pulse:number;changed:()=>void;
+}){
+  const t=useTranslate();
+  const path=base+'/team-tasks';
+  const query=useResource<z.infer<typeof taskBoard>>(path+'?suggestionId='+idea.id,undefined,true);
+  const update=query.refresh;
+  useEffect(()=>{if(pulse)update();},[pulse,update]);
+  const task=query.data?.items[0];
+  const [editing,setEditing]=useState<{version:string;revision:number}>();
+  const save=useSave(()=>{setEditing(undefined);update();changed();});
+  return <section className="tm-stack tm-team-assignment">
+    <h3>{t('Việc nhóm')}</h3>
+    <Message error={query.error??save.error} loading={query.loading} retry={update}/>
+    {task && <>
+      <strong>{task.title}</strong>
+      <p>{task.assignee??t('Cần phân công lại')} · {task.due?dayLabel(task.due):t('Chưa có hạn')} · {task.done?t('Đã xong'):t('Chưa xong')}</p>
+      {open && (task.mine||canEdit) && <button className="tm-button" disabled={save.pending}
+        onClick={()=>void save.run({path,body:{action:'done',suggestionId:idea.id,expected:task.version,done:!task.done}})}>
+        {task.done?t('Mở lại việc'):t('Đánh dấu đã xong')}</button>}
+    </>}
+    {open && canEdit && query.data && (editing?<form className="tm-form" onSubmit={event=>{
+      event.preventDefault();
+      const fields=new FormData(event.currentTarget);
+      void save.run({path,body:{action:'assign',suggestionId:idea.id,expected:editing.version,baseRevision:editing.revision,
+        member:fields.get('member'),title:fields.get('task'),daysBefore:Number(fields.get('daysBefore'))}});
+    }}>
+      <label>{t('Việc cần làm')}<input name="task" defaultValue={task?.title} required maxLength={160}/></label>
+      <label>{t('Người phụ trách')}<select name="member" defaultValue="" required>
+        <option value="" disabled>{t('Chọn một')}</option>
+        {query.data.members.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
+      </select></label>
+      <label>{t('Hạn trước hoạt động bao nhiêu ngày?')}<input type="number" name="daysBefore" min={0} max={90} required defaultValue={task?.daysBefore??1}/></label>
+      <small>{t('Hạn đi theo ngày của hoạt động. Cả nhóm sẽ thấy nội dung này. Không ghi mã vé hay thông tin riêng.')}</small>
+      <button className="tm-button tm-primary" disabled={save.pending}>{t('Lưu phân công')}</button>
+      <button className="tm-text-button" type="button" onClick={()=>setEditing(undefined)}>{t('Hủy')}</button>
+    </form>:<button className="tm-text-button" onClick={()=>setEditing({version:task?.version??'initial',revision})}>{task?t('Phân công lại'):t('Phân công')}</button>)}
+    {save.error instanceof TripMateError && save.error.status===409 && <small>{t('Lịch hoặc phân công đã thay đổi. Hãy xem lại trước khi lưu.')}</small>}
+  </section>;
+}
+
+function dayLabel(day:string) {
+  return new Date(day+'T00:00:00Z').toLocaleDateString(useLanguage.getState().language,
+    {timeZone:'UTC',day:'2-digit',month:'2-digit',year:'numeric'});
+}
+
+export function TaskChanges({tripId,changes}:{tripId:string;changes:{before:{id:string};after:{date:string|null}}[]}){
+  const t=useTranslate();
+  const tasks=usePaged<Task>('/v1/trips/'+tripId+'/team-tasks');
+  const dates=new Map(changes.map(row=>[row.before.id,row.after.date]));
+  const affected=tasks.items.filter(task=>!task.done && dates.has(task.stopId));
+  return <>
+    <Message error={tasks.error??tasks.more.error} loading={tasks.loading} retry={tasks.refresh}/>
+    {affected.map(task=>{
+      const day=dates.get(task.stopId);
+      const next=day?new Date(Date.parse(day)-task.daysBefore*86400000).toISOString().slice(0,10):null;
+      return <div className="tm-task-change" key={task.id}>
+        <strong>{t('Hạn việc nhóm')} · {task.title}</strong>
+        <span>{task.due?dayLabel(task.due):t('Chưa có hạn')} → {next?dayLabel(next):t('Chưa có hạn')}</span>
+      </div>;
+    })}
+    {tasks.cursor && <small>{t('Còn việc nhóm cần tải để kiểm tra hạn.')}</small>}
+    <More cursor={tasks.cursor} pending={tasks.more.pending} onMore={()=>void tasks.more.run(undefined)}/>
+  </>;
+}

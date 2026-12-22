@@ -1,3 +1,4 @@
+import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
 import { checkPhoto, checkPlaceOrigin, registerProposalPhoto } from './proposal-photo.ts';
@@ -11,7 +12,7 @@ import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
-import { groupRounds, resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
+import { teamIdeas, groupRounds, resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
 import { initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
@@ -184,6 +185,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     }
     // Proposals and votes never read or modify the private itinerary.
     if (input.action === 'vote' || input.action === 'suggest') {
+      let proposalId:string|undefined;
       if (input.action === 'vote') {
         const target = ref.collection('suggestions').doc(input.suggestionId);
         const row = (await tx.get(target)).data();
@@ -200,21 +202,43 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         if (input.photo) await checkPhoto(store,pageReader(tx),uid,input.photo,input.placeId,title);
         const slotId = input.placeId ?? 'custom-' + digest(title.toLowerCase());
         const slot = ref.collection('pendingPlaces').doc(slotId);
-        if ((await tx.get(slot)).exists) throw new ApiError(409, 'suggestion-pending');
-        if (input.placeId) {
+        const locked=(await tx.get(slot)).data();
+        const enhanced=teamIdeas();
+        if(!enhanced && input.note)throw new ApiError(422,'invalid-input');
+        if(locked && (!enhanced || !input.placeId)) throw new ApiError(409, 'suggestion-pending');
+        let existing=locked?.suggestionId;
+        if(input.placeId && !existing){
           const legacy = ref.collection('suggestions').where('placeId', '==', input.placeId).where('status', '==', 'pending').limit(1);
-          if (!(await tx.get(legacy)).empty) throw new ApiError(409, 'suggestion-pending');
+          existing=(await tx.get(legacy)).docs[0]?.id;
+          if(existing && !enhanced) throw new ApiError(409,'suggestion-pending');
         }
-        tx.create(slot, { pending: true });
-        tx.create(ref.collection('suggestions').doc(writeKey(uid, input.operationId)), {
-          ...(input.photo && {photo:input.photo}),
-          placeId: input.placeId ?? null, slotId, title, status: 'pending', uid, votes: [],
-        });
+        if(locked && !existing)throw new ApiError(409,'suggestion-pending');
+        const key=writeKey(uid,input.operationId);
+        const target=ref.collection('suggestions').doc(existing??key);
+        if(existing){
+          const row=(await tx.get(target)).data();
+          if(!row || row.status!=='pending' || row.placeId!==input.placeId) throw new ApiError(409,'conflict');
+          if(input.photo && !row.photo) tx.update(target,{photo:input.photo});
+        }else {
+          tx.create(slot, {pending:true,...(enhanced && {suggestionId:target.id})});
+          tx.create(target, {
+            ...(input.photo && {photo:input.photo}),...(enhanced && {discussion:true}),
+            placeId:input.placeId??null,slotId,title,status:'pending',uid,votes:[],
+          });
+        }
+        if(enhanced) {
+          proposalId=target.id;
+          const createdAt=Date.now();
+          const source=input.placeOrigin??(input.photo && {postId:input.photo.postId,...(input.photo.commentId && {commentId:input.photo.commentId})});
+          tx.create(target.collection('discussion').doc(entryKey(createdAt,key)),{
+            uid,kind:'proposal',note:input.note??{text:''},createdAt,...(source && {source}),
+          });
+        }
       }
       // Wake open group discussions without changing the itinerary revision.
       // No voter, destination or ballot is included in the signal.
       tx.update(ref, { decisionVersion: writeKey(uid, input.operationId) });
-      const data = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: summary.revision });
+      const data = operationReceipt.parse({ ...(proposalId && {proposalId}),operationId: input.operationId, status: 'confirmed', revision: summary.revision });
       tx.create(receipt, { ...data, tripId, digest: digest({ tripId, ...input }) });
       return data;
     }
@@ -555,7 +579,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         ],
       });
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(input) });
-      return tripReadResult.parse({...plan,...(groupRounds() && {groupRounds:true})});
+      return tripReadResult.parse({...plan,...(teamIdeas() && {teamIdeas:true}),...(groupRounds() && {groupRounds:true})});
     });
     return c.json({ id, initial }, 200);
   });
@@ -641,7 +665,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
   registerProposalPhoto({app,member,db});
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/suggestions', middleware: [member] as const, security: bearer,
-    request: { params: tripParams, query: pageQuery.extend({ status: z.enum(['pending', 'accepted']).optional() }) },
+    request: { params: tripParams, query: pageQuery.extend({ status: z.enum(['pending', 'accepted','skipped']).optional() }) },
     responses: responses(pageOf(suggestion), 'Member suggestions'),
   }), async c => {
     const uid = c.get('actor').uid;

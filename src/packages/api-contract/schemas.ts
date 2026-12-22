@@ -157,6 +157,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
   }),
   z.object({
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
+    teamIdeas:z.literal(true).optional(),
     groupRounds:z.literal(true).optional(),
     undoOrderFrom: entityId.optional(),
     grantVersion: grantVersion.optional(),
@@ -166,6 +167,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
 ]);
 
 export const operationReceipt = z.object({
+  proposalId:entityId.optional(),
   maxOverlapMinutes: z.number().int().positive().max(1440).optional(),
   operationId,
   status: z.enum(['pending', 'confirmed', 'rejected']),

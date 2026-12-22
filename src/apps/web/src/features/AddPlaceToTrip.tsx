@@ -173,7 +173,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       const addedIdea = body.action === 'save-stop' && target === ideas ? body.stopId : undefined;
       const uid = useSession.getState().user?.uid;
       const proposalId = body.action === 'suggest' && uid
-        ? await signalKey(uid, body.operationId).catch(() => undefined) : undefined;
+        ? receipt.proposalId ?? await signalKey(uid, body.operationId).catch(() => undefined) : undefined;
       return { target, finish, addedIdea, proposalId, suggestion: body.action === 'suggest' };
     } catch (error) {
       if (error instanceof TripMateError && [400,403,404,409,422].includes(error.status)) {

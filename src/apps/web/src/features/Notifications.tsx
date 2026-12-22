@@ -31,7 +31,7 @@ function noticeLabel(item: Notice, english: boolean) {
   if (item.type==='schedule' && item.label==='Hoạt động này không còn trong lịch trình.')
     return english ? 'This activity is no longer on the itinerary.' : item.label;
   if (item.type==='schedule' && item.href && english)
-    return item.label.replace(/^Nhóm đã chốt lịch · /,'Group decision · ').replace(/^Lịch đã đổi · /,'Schedule changed · ').replace(/ · Ngày (\d+)(?= · \d\d:\d\d$|$)/,' · Day $1');
+    return item.label.replace(/^Việc nhóm · /,'Task · ').replace(/^Nhóm đã chốt lịch · /,'Group decision · ').replace(/^Lịch đã đổi · /,'Schedule changed · ').replace(/ · Ngày (\d+)(?= · \d\d:\d\d$|$)/,' · Day $1');
   if (item.type === 'invite' && !item.href)
     return english ? 'This invitation has expired or is no longer available.' : 'Lời mời đã hết hạn hoặc không còn khả dụng.';
   if (!item.href) return english ? 'This content is unavailable.' : 'Nội dung này hiện không khả dụng.';
