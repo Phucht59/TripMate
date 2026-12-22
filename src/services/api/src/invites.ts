@@ -1,19 +1,19 @@
 import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
-import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { bearer, entityId, operationId, operationReceipt, pageQuery, tripSummary } from '@tripmate/api-contract';
-import { assignableRole, invite, inviteInput, pendingInvite, tripMember } from '@tripmate/api-contract/connection';
+import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
+import { bearer, entityId, grantVersion, operationId, operationReceipt, pageQuery, tripSummary } from '@tripmate/api-contract';
+import { assignableRole, invite, inviteInput, leaveMembership, pendingInvite, tripMember } from '@tripmate/api-contract/connection';
 import { tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { enabledAuthor, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked, resolveTripAccess } from './trip-access.ts';
+import { blocked, grantSnapshot, resolveTripAccess } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { writePlan } from './trip-write.ts';
 
 function recordAccess(tx: Transaction, store: Firestore, tripId: string, actor: string, subject: string,
-  action: 'invited' | 'cancelled' | 'declined' | 'accepted' | 'transferred' | 'revoked' | 'role-changed', role: string | null) {
+  action: 'invited' | 'cancelled' | 'declined' | 'accepted' | 'transferred' | 'left' | 'revoked' | 'role-changed', role: string | null) {
   tx.create(store.collection(`beta2Trips/${tripId}/audit`).doc(), { actor, subject, action, role, at: Date.now() });
 }
 
@@ -100,19 +100,24 @@ export function registerInvites({ app, db, member }: ApiScope) {
     const store = db();
     const { tripId } = c.req.valid('param');
     const uid = c.get('actor').uid;
-    const role = await store.runTransaction(tx => resolveTripAccess(store, tx, uid, tripId), { readOnly: true });
-    if (!role || role.role === 'VIEWER') throw new ApiError(404, 'unavailable');
-    const cursor = c.req.valid('query').cursor;
-    const page = await readPage(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE').limit(cursor ? 20 : 19), cursor, cursor ? 20 : 19);
-    const grants = page.rows.filter(row => row.data().expiresAt == null || row.data().expiresAt.toMillis() > Date.now());
-    const identities = grants.map(row => ({ uid: row.id, role: assignableRole.parse(row.data().role) }));
-    const rows: { uid: string; role: z.infer<typeof tripMember>['role'] }[] = cursor ? identities : [{ uid: role.ownerUid, role: 'OWNER' }, ...identities];
-    const items = await Promise.all(rows.map(async row => {
-      if (await blocked(store, store, uid, row.uid)) return null;
-      const account = (await store.doc(`beta2Accounts/${row.uid}`).get()).data();
-      return tripMember.parse({ ...row, name: account?.displayName ?? 'Thành viên', handle: account?.handle });
-    }));
-    return c.json({ items: items.filter(item => item !== null), nextCursor: page.nextCursor }, 200);
+    const result = await store.runTransaction(async tx => {
+      const reader = pageReader(tx);
+      const role = await resolveTripAccess(store, reader, uid, tripId);
+      if (!role || role.role === 'VIEWER') throw new ApiError(404, 'unavailable');
+      const cursor = c.req.valid('query').cursor;
+      const page = await readPage(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE').limit(cursor ? 20 : 19), cursor, cursor ? 20 : 19, tx);
+      const grants = page.rows.filter(row => row.data().expiresAt == null || row.data().expiresAt.toMillis() > Date.now());
+      const identities = grants.map(row => ({ uid: row.id,
+        grantVersion: role.role === 'OWNER' ? grantSnapshot(row.updateTime) : undefined, role: assignableRole.parse(row.data().role) }));
+      const rows: { uid: string; role: z.infer<typeof tripMember>['role'] }[] = cursor ? identities : [{ uid: role.ownerUid, role: 'OWNER' }, ...identities];
+      const items = await Promise.all(rows.map(async row => {
+        if (await blocked(store, reader, uid, row.uid)) return null;
+        const account = (await reader.get(store.doc(`beta2Accounts/${row.uid}`))).data();
+        return tripMember.parse({ ...row, name: account?.displayName ?? 'Thành viên', handle: account?.handle });
+      }));
+      return { items: items.filter(item => item !== null), nextCursor: page.nextCursor };
+    }, { readOnly: true });
+    return c.json(result, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/trips/{tripId}/invites', middleware: [member] as const, security: bearer,
@@ -201,8 +206,33 @@ export function registerInvites({ app, db, member }: ApiScope) {
     return c.json({ id: tripId }, 200);
   });
   app.openapi(createRoute({
+    method: 'post', path: '/v1/trips/{tripId}/leave', middleware: [member] as const, security: bearer,
+    request: { params: tripParams, body: jsonBody(leaveMembership) },
+    responses: responses(acknowledgement, 'Leave this grant only. Preserve private records, expenses and separate chat membership.'),
+  }), async c => {
+    const { tripId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const uid = c.get('actor').uid;
+    const store = db();
+    await store.runTransaction(async tx => {
+      const receipt = receiptRef(store, uid, input.operationId);
+      const intent = { action: 'leave-trip', tripId, ...input };
+      if (checkReceipt((await tx.get(receipt)).data(), intent)) return;
+      if (process.env.TRIPMATE_SELF_LEAVE === 'off') throw new ApiError(404, 'unavailable');
+      const access = await resolveTripAccess(store, tx, uid, tripId);
+      if (!access) throw new ApiError(404, 'unavailable');
+      if (access.role === 'OWNER') throw new ApiError(403, 'role-denied');
+      if (access.grantVersion !== input.grantVersion) throw new ApiError(409, 'membership-changed');
+      const grant = store.doc('beta2Trips/' + tripId + '/grants/' + uid);
+      tx.update(grant, { state: 'REVOKED', revokedAt: Date.now(), epoch: FieldValue.increment(1) });
+      recordAccess(tx, store, tripId, uid, uid, 'left', null);
+      tx.create(receipt, { operationId: input.operationId, tripId, digest: digest(intent), status: 'confirmed' });
+    });
+    return c.json({ ok: true as const }, 200);
+  });
+  app.openapi(createRoute({
     method: 'post', path: '/v1/trips/{tripId}/transfer', middleware: [member] as const, security: bearer,
-    request: { params: tripParams, body: jsonBody(z.object({ uid: entityId, operationId, baseRevision: z.number().int().positive() }).strict()) },
+    request: { params: tripParams, body: jsonBody(z.object({ uid: entityId, operationId, grantVersion: grantVersion.optional(), baseRevision: z.number().int().positive() }).strict()) },
     responses: responses(operationReceipt, 'Ownership transferred to a verified active member'),
   }), async c => {
     const { tripId } = c.req.valid('param');
@@ -220,6 +250,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const candidate = await resolveTripAccess(store, tx, input.uid, tripId);
       const member = (await tx.get(store.doc(`members/${input.uid}`))).data();
       if (!candidate || member?.enabled !== true || member.status === 'disabling') throw new ApiError(404, 'unavailable');
+      if (input.grantVersion && input.grantVersion !== candidate.grantVersion) throw new ApiError(409, 'membership-changed');
       const root = store.doc(`beta2Trips/${tripId}`);
       const plan = (await tx.get(root.collection('plans').doc('current'))).data();
       if (!plan || plan.revision !== input.baseRevision) throw new ApiError(503, 'authority-unavailable');
@@ -238,21 +269,23 @@ export function registerInvites({ app, db, member }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/trips/{tripId}/members/{uid}', middleware: [member] as const, security: bearer,
-    request: { params: tripParams.extend({ uid: entityId }), body: jsonBody(z.object({ role: assignableRole.nullable(), removeFromChat: z.boolean().optional() }).strict()) },
+    request: { params: tripParams.extend({ uid: entityId }), body: jsonBody(z.object({ role: assignableRole.nullable(), grantVersion: grantVersion.optional(), removeFromChat: z.boolean().optional() }).strict()) },
     responses: responses(acknowledgement, 'Role changed or grant revoked'),
   }), async c => {
     const { tripId, uid } = c.req.valid('param');
-    const { role, removeFromChat } = c.req.valid('json');
+    const { role, removeFromChat, grantVersion: expected } = c.req.valid('json');
     const actor = c.get('actor').uid;
     const store = db();
     await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, actor, tripId);
       if (!access || access.role !== 'OWNER' || uid === actor) throw new ApiError(403, 'role-denied');
       const ref = store.doc(`beta2Trips/${tripId}/grants/${uid}`);
-      const existing = (await tx.get(ref)).data();
+      const snapshot = await tx.get(ref);
+      const existing = snapshot.data();
       if (!existing) throw new ApiError(404, 'unavailable');
       if (role && existing.state !== 'ACTIVE') throw new ApiError(409, 'invite-required');
       if (role ? existing.role === role : existing.state === 'REVOKED') return;
+      if (expected && expected !== grantSnapshot(snapshot.updateTime)) throw new ApiError(409, 'membership-changed');
       if (!role && removeFromChat) {
         const id = writeKey(actor, `trip-chat:${tripId}`);
         const thread = store.doc(`beta2Threads/${id}`);

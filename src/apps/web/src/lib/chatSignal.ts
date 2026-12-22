@@ -12,7 +12,8 @@ async function signalStore() {
   if (!connected && firebaseAuth.app.options.projectId?.startsWith('demo-')) {
     if (location.hostname !== '127.0.0.1') throw new Error('Local only');
     // The isolated social test suite pairs Auth 19829 with Firestore 19830.
-    const isolated = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL === 'http://127.0.0.1:19829';
+    const isolated = (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_AUTH_EMULATOR_URL === 'http://127.0.0.1:19829') ||
+      (import.meta.env.MODE === 'device-review' && import.meta.env.VITE_FIRESTORE_EMULATOR_PORT === '19830');
     connectFirestoreEmulator(db, '127.0.0.1', isolated ? 19830 : 8080);
     connected = true;
   }

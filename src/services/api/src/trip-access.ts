@@ -5,6 +5,7 @@ import { tripRoles, tripSummary, type TripRole } from '@tripmate/api-contract';
 
 type TripAccess = {
   role: TripRole;
+  grantVersion?: string;
   ownerUid: string;
   trip: FirebaseFirestore.DocumentData;
 };
@@ -39,6 +40,12 @@ export async function blocked(db: Firestore, reader: BatchReader, first: string,
   return both.some(snapshot => snapshot.exists);
 }
 
+// Use the snapshot, not a role name or plan revision. A person can leave
+// and be invited back to the same role without any change to the itinerary.
+export function grantSnapshot(time?: FirebaseFirestore.Timestamp) {
+  return time ? time.seconds + '_' + time.nanoseconds : undefined;
+}
+
 export async function resolveTripAccess(db: Firestore, tx: PageReader, uid: string, id: string): Promise<TripAccess | null> {
   const root = db.collection('beta2Trips').doc(id);
   const row = (await tx.get(root)).data();
@@ -52,7 +59,7 @@ export async function resolveTripAccess(db: Firestore, tx: PageReader, uid: stri
   const parsed = tripRoles.safeParse(grant?.role);
   if (grant?.state !== 'ACTIVE' || !parsed.success || parsed.data === 'OWNER') return null;
   if (grant.expiresAt != null && (typeof grant.expiresAt.toMillis !== 'function' || grant.expiresAt.toMillis() <= Date.now())) return null;
-  return { role: parsed.data, ownerUid: row.ownerUid, trip: row };
+  return { role: parsed.data, ownerUid: row.ownerUid, trip: row, grantVersion: grantSnapshot(permission.updateTime) };
 }
 
 // A missing end date leaves a flexible trip open through its last scheduled stop.

@@ -30,6 +30,7 @@ const deliberatelyEmpty = {
   'post-unavailable': 'Nội dung này hiện không khả dụng.',
   'recipient-unavailable': 'Không thể gửi bài nhóm cho người này. Hãy chọn lại người nhận.',
   'collection-unavailable': 'Bộ sưu tập không còn khả dụng. Hãy chọn bộ khác.',
+  'membership-changed': 'Quyền tham gia đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.',
   'request-changed': 'Yêu cầu này đã thay đổi. Hãy tải lại hội thoại.',
   'changed-intent': 'Nội dung đã thay đổi. Hãy lưu lại bằng một thao tác mới.',
   'role-denied': 'Vai trò của bạn không có quyền thực hiện thao tác này.',

@@ -112,14 +112,17 @@ export const previousSlot = z.object({
   date: tripStop.shape.date, dayIndex: tripStop.shape.dayIndex, time: tripStop.shape.time,
   revision: z.number().int().positive(), source: z.enum(['OWNER','EDITOR']),
 });
+export const grantVersion = z.string().regex(/^\d{1,12}_\d{1,9}$/);
 export const tripReadResult = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('VIEWER'),
+    grantVersion: grantVersion.optional(),
     trip: tripSummary,
     activities: z.array(tripStop),
   }),
   z.object({
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
+    grantVersion: grantVersion.optional(),
     trip: tripSummary,
     activities: z.array(tripStop.extend({ photoSuggestionId: entityId.optional(), previousSlot: previousSlot.optional(), sharedNote: z.string().max(2000).optional() })),
   }),

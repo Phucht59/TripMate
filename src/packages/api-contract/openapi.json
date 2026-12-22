@@ -7814,6 +7814,10 @@
                                 "VIEWER"
                               ]
                             },
+                            "grantVersion": {
+                              "type": "string",
+                              "pattern": "^\\d{1,12}_\\d{1,9}$"
+                            },
                             "trip": {
                               "type": "object",
                               "properties": {
@@ -8053,6 +8057,10 @@
                                 "EDITOR",
                                 "COMPANION"
                               ]
+                            },
+                            "grantVersion": {
+                              "type": "string",
+                              "pattern": "^\\d{1,12}_\\d{1,9}$"
                             },
                             "trip": {
                               "type": "object",
@@ -8535,6 +8543,10 @@
                             "VIEWER"
                           ]
                         },
+                        "grantVersion": {
+                          "type": "string",
+                          "pattern": "^\\d{1,12}_\\d{1,9}$"
+                        },
                         "trip": {
                           "type": "object",
                           "properties": {
@@ -8774,6 +8786,10 @@
                             "EDITOR",
                             "COMPANION"
                           ]
+                        },
+                        "grantVersion": {
+                          "type": "string",
+                          "pattern": "^\\d{1,12}_\\d{1,9}$"
                         },
                         "trip": {
                           "type": "object",
@@ -12629,6 +12645,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "grantVersion": {
+                            "type": "string",
+                            "pattern": "^\\d{1,12}_\\d{1,9}$"
+                          },
                           "uid": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -13016,6 +13036,105 @@
         }
       }
     },
+    "/v1/trips/{tripId}/leave": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "grantVersion": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}_\\d{1,9}$"
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "grantVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Leave this grant only. Preserve private records, expenses and separate chat membership.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/trips/{tripId}/transfer": {
       "post": {
         "security": [
@@ -13048,6 +13167,10 @@
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "grantVersion": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}_\\d{1,9}$"
                   },
                   "baseRevision": {
                     "type": "integer",
@@ -13191,6 +13314,10 @@
                       "VIEWER",
                       null
                     ]
+                  },
+                  "grantVersion": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}_\\d{1,9}$"
                   },
                   "removeFromChat": {
                     "type": "boolean"
@@ -13445,6 +13572,10 @@
                                 "enum": [
                                   "trip"
                                 ]
+                              },
+                              "grantVersion": {
+                                "type": "string",
+                                "pattern": "^\\d{1,12}_\\d{1,9}$"
                               },
                               "title": {
                                 "type": "string"
@@ -13824,6 +13955,105 @@
         }
       }
     },
+    "/v1/inbox/{threadId}/leave": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "threadId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "grantVersion": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}_\\d{1,9}$"
+                  }
+                },
+                "required": [
+                  "operationId",
+                  "grantVersion"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Leave a chat and its group posts without changing trip grants",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/inbox/{threadId}/members/{handle}": {
       "put": {
         "security": [
@@ -13858,6 +14088,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "grantVersion": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}_\\d{1,9}$"
+                  },
                   "enabled": {
                     "type": "boolean"
                   }
@@ -14074,6 +14308,10 @@
                           "enum": [
                             "trip"
                           ]
+                        },
+                        "grantVersion": {
+                          "type": "string",
+                          "pattern": "^\\d{1,12}_\\d{1,9}$"
                         },
                         "title": {
                           "type": "string"

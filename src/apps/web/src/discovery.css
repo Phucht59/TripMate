@@ -326,3 +326,5 @@
 .tm-receipt-code code {white-space:normal;overflow-wrap:anywhere;user-select:all;letter-spacing:.015em;line-height:1.55}
 .tm-receipt-code .tm-inline-action,.tm-privacy-actions>.tm-inline-action {justify-self:start;min-height:44px;display:flex;align-items:center;gap:8px}
 .tm-receipt-code small {color:var(--tm-ink-secondary)}
+
+.tm-inline-action.tm-leave-trip {display:inline-flex;gap:8px;align-items:center;justify-self:start;min-height:44px;font-weight:550;color:var(--tm-danger-ink)}

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { entityId, operationId } from './schemas.ts';
+import { entityId, grantVersion, operationId } from './schemas.ts';
 import { author, handle, meetingPoint } from './social.ts';
 
 export const assignableRole = z.enum(['EDITOR', 'COMPANION', 'VIEWER']);
@@ -13,13 +13,14 @@ export const invite = z.object({
   destination: z.string().optional(), startDate: z.iso.date().nullish(), endDate: z.iso.date().nullish(),
   note: invitationNote, expiresAt: z.number().int(), state: z.enum(['pending', 'accepted']),
 });
-export const tripMember = z.object({ uid: entityId, name: z.string(), handle: handle.optional(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
+export const leaveMembership = z.object({ operationId, grantVersion }).strict();
+export const tripMember = z.object({ grantVersion: grantVersion.optional(), uid: entityId, name: z.string(), handle: handle.optional(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
 export const messageHeadRepresentation = 'application/vnd.tripmate.message-head+json';
 export const messageHead = z.object({ items: z.array(z.object({ id: entityId, createdAt: z.number().int() })).max(1) });
 export const shortcutRepresentation = 'application/vnd.tripmate.inbox-preview+json';
 export const inboxShortcut = z.object({ firstId: entityId.optional(), items: z.array(author).max(3) });
 export const chatInput = z.union([z.object({ handle }).strict(), z.object({ tripId: entityId }).strict()]);
-export const chatMemberChange = z.object({ enabled: z.boolean() }).strict();
+export const chatMemberChange = z.object({ grantVersion: grantVersion.optional(), enabled: z.boolean() }).strict();
 export const attachment = z.object({ type: z.enum(['place', 'guide', 'trip', 'post']), id: entityId }).strict();
 export const attachmentResolution = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false) }),
@@ -40,7 +41,7 @@ const chatState = z.object({
   unreadNotice: z.object({ id: entityId, version: noticeVersion }).optional(), id: entityId, pending: z.boolean(), canAccept: z.boolean() });
 export const chatThread = z.discriminatedUnion('kind', [
   chatState.extend({ kind: z.literal('direct'), participant: author }),
-  chatState.extend({ kind: z.literal('trip'), title: z.string(), members: z.array(author), canManage: z.boolean(), hasPosts: z.boolean().optional(), tripId: entityId.optional() }),
+  chatState.extend({ kind: z.literal('trip'), grantVersion: grantVersion.optional(), title: z.string(), members: z.array(author), canManage: z.boolean(), hasPosts: z.boolean().optional(), tripId: entityId.optional() }),
 ]);
 export const notification = z.object({
   version: noticeVersion.optional(),

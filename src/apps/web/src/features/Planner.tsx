@@ -1,3 +1,4 @@
+import { LeaveTrip } from './LeaveTrip';
 import { CalendarEditor } from './CalendarEditor';
 import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
@@ -760,6 +761,7 @@ export function PlannerPage() {
             <iframe className="tm-map" title={`${t('Bản đồ')} ${marker.name}`} referrerPolicy="no-referrer" loading="lazy" src={mapEmbed(marker.coordinates)} />
           </>}
           <Link className="tm-inline-action" to="/trips">{t("Quay lại Chuyến đi của tôi")}</Link>
+          <LeaveTrip />
         </aside>
       </div>
     </section>;

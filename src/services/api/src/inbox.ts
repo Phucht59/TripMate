@@ -3,24 +3,26 @@ import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { messageHead, messageHeadRepresentation, inboxShortcut, shortcutRepresentation, attachment, attachmentResolution, chatInput, chatMemberChange, chatMessage, chatThread, messageInput } from '@tripmate/api-contract/connection';
+import { messageHead, messageHeadRepresentation, inboxShortcut, shortcutRepresentation, attachment, attachmentResolution, chatInput, chatMemberChange, leaveMembership, chatMessage, chatThread, messageInput } from '@tripmate/api-contract/connection';
 import { author, created, handle, pageOf, restorablePageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
 import { enabledAuthors, readPage, readAttachedPost } from './community.ts';
 import { readGuide } from './guides.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blockRefs, blocked, resolveTripAccess } from './trip-access.ts';
+import { checkReceipt, receiptRef } from './trips.ts';
+import { blockRefs, blocked, grantSnapshot, resolveTripAccess } from './trip-access.ts';
 
 const params = z.object({ threadId: entityId });
 type MessageInput = z.infer<typeof messageInput>;
 type Attachment = z.infer<typeof attachment>;
 
 async function chatMembers(store: Firestore, tx: PageReader, threadId: string, uid: string) {
-  const row = (await tx.get(store.doc(`beta2Threads/${threadId}`))).data();
+  const snapshot = await tx.get(store.doc(`beta2Threads/${threadId}`));
+  const row = snapshot.data();
   if (!row || !row.people.includes(uid)) throw new ApiError(404, 'unavailable');
   const others = (row.people as string[]).filter(id => id !== uid);
-  return { row, others };
+  return { row, others, version: grantSnapshot(snapshot.updateTime) };
 }
 
 async function eligibleRecipients(store: Firestore, tx: PageReader, uid: string, others: string[]) {
@@ -66,7 +68,7 @@ async function threadView(store: Firestore, tx: PageReader, id: string, uid: str
 }
 
 async function authorizedThread(store: Firestore, tx: PageReader, id: string, uid: string) {
-  const {row, others} = await chatMembers(store, tx, id, uid);
+  const {row, others, version} = await chatMembers(store, tx, id, uid);
   if (typeof row.tripId !== 'string') {
     if (others.length !== 1) throw new ApiError(404, 'unavailable');
     const [person] = await enabledAuthors(store, others, uid, tx);
@@ -82,6 +84,7 @@ async function authorizedThread(store: Firestore, tx: PageReader, id: string, ui
     resolveTripAttachment(store, tx, uid, row.tripId),
   ]);
   return chatThread.parse({ id, kind: 'trip', title: trip?.available ? `Nhóm ${trip.title}` : 'Nhóm chuyến đi', members: members.filter(Boolean),
+    grantVersion: process.env.TRIPMATE_SELF_LEAVE === 'off' ? undefined : version,
     canManage: row.startedBy === uid, ...(row.hasPosts === true && { hasPosts: true }), ...(trip?.available && { tripId: trip.id }), pending: false, canAccept: false });
 }
 
@@ -377,32 +380,64 @@ export function registerInbox({ app, db, member }: ApiScope) {
     return c.json({ id: await startChat(store, uid, target.uid) }, 200);
   });
   app.openapi(createRoute({
+    method: 'post', path: '/v1/inbox/{threadId}/leave', middleware: [member] as const, security: bearer,
+    request: { params, body: jsonBody(leaveMembership) },
+    responses: responses(acknowledgement, 'Leave a chat and its group posts without changing trip grants'),
+  }), async c => {
+    const { threadId } = c.req.valid('param');
+    const input = c.req.valid('json');
+    const store = db();
+    const uid = c.get('actor').uid;
+    await store.runTransaction(async tx => {
+      const receipt = receiptRef(store, uid, input.operationId);
+      const intent = { action: 'leave-chat', threadId, ...input };
+      if (checkReceipt((await tx.get(receipt)).data(), intent)) return;
+      if (process.env.TRIPMATE_SELF_LEAVE === 'off') throw new ApiError(404, 'unavailable');
+      const { row, others, version } = await chatMembers(store, tx, threadId, uid);
+      if (!row.tripId) throw new ApiError(404, 'unavailable');
+      if (row.startedBy === uid) throw new ApiError(403, 'role-denied');
+      if (version !== input.grantVersion) throw new ApiError(409, 'membership-changed');
+      tx.update(store.doc('beta2Threads/' + threadId), { people: others });
+      tx.delete(store.doc('beta2Accounts/' + uid + '/threads/' + threadId));
+      tx.delete(store.doc('beta2Accounts/' + uid + '/notifications/' + writeKey(threadId, 'message')));
+      tx.create(receipt, { operationId: input.operationId, digest: digest(intent), status: 'confirmed' });
+    });
+    return c.json({ ok: true as const }, 200);
+  });
+  app.openapi(createRoute({
     method: 'put', path: '/v1/inbox/{threadId}/members/{handle}', middleware: [member] as const, security: bearer,
     request: { params: params.extend({ handle }), body: jsonBody(chatMemberChange) },
     responses: responses(acknowledgement, 'Update group chat membership independently of trip grants'),
   }), async c => {
     const { threadId, handle } = c.req.valid('param');
-    const { enabled } = c.req.valid('json');
+    const { enabled, grantVersion } = c.req.valid('json');
     const store = db();
     const uid = c.get('actor').uid;
     await store.runTransaction(async tx => {
       const base = store.doc(`beta2Threads/${threadId}`);
-      const row = (await tx.get(base)).data();
+      const snapshot = await tx.get(base);
+      const row = snapshot.data();
       if (!row?.tripId || row.startedBy !== uid) throw new ApiError(404, 'unavailable');
       const profile = await tx.get(store.doc(`beta2Profiles/${handle}`));
       const target = profile.data()?.uid;
       if (!target || target === uid || (profile.data()?.groupId && profile.data()?.groupId !== threadId)) throw new ApiError(404, 'unavailable');
       const people = new Set<string>(row.people);
+      if (!enabled && !people.has(target)) return;
+      if (grantVersion && grantVersion !== grantSnapshot(snapshot.updateTime)) throw new ApiError(409, 'membership-changed');
       if (enabled) {
         const member = (await tx.get(store.doc(`members/${target}`))).data();
         if (member?.enabled !== true || member.status === 'disabling' || await blocked(store, tx, uid, target)) throw new ApiError(404, 'unavailable');
-        if (!people.has(target) && people.size >= 12) throw new ApiError(422, 'chat-member-limit');
+        if (people.has(target)) return;
+        if (people.size >= 12) throw new ApiError(422, 'chat-member-limit');
         people.add(target);
       } else people.delete(target);
       const pointer = store.doc(`beta2Accounts/${target}/threads/${threadId}`);
       tx.update(base, { people: [...people] });
       if (enabled) tx.set(pointer, { box: 'main' });
-      else tx.delete(pointer);
+      else {
+        tx.delete(pointer);
+        tx.delete(store.doc('beta2Accounts/' + target + '/notifications/' + writeKey(threadId, 'message')));
+      }
     });
     return c.json({ ok: true as const }, 200);
   });

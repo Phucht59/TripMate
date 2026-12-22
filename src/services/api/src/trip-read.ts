@@ -11,7 +11,9 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
     const plan = (await tx.get(db.doc(`beta2Trips/${id}/${path}/current`))).data();
     if (!plan || plan.revision !== access.trip.revision) return null;
     const trip = access.role === 'VIEWER' ? plan.trip : access.trip;
-    const result = tripReadResult.safeParse({ role: access.role, trip: scheduledSummary({ ...trip, id }, plan.activities), activities: plan.activities });
+    const result = tripReadResult.safeParse({ role: access.role,
+      grantVersion: process.env.TRIPMATE_SELF_LEAVE === 'off' ? undefined : access.grantVersion,
+      trip: scheduledSummary({ ...trip, id }, plan.activities), activities: plan.activities });
     if (!result.success) return null;
     // Copied activities belong to this trip. A live attribution link is
     // separate and must be checked for the current reader on each read.

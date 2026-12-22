@@ -1,4 +1,5 @@
 import { updateSocialAccess } from '@/lib/socialAccess';
+import { LeaveTrip, LeaveMembership } from './LeaveTrip';
 import { useTripDenial } from './useTripDenial';
 import { needsDestination } from '@/lib/placeLabels';
 import { MeetingSearchField } from './MeetingSearchField';
@@ -67,16 +68,26 @@ function TripMembers() {
   const path = `/v1/trips/${data.trip.id}`;
   const members = usePaged<Member>(data.role === 'VIEWER' ? null : path + '/members');
   const [confirm, setConfirm] = useState<Member | null>(null);
-  const [transfer, setTransfer] = useState<Member | null>(null);
-  const [operationId, setOperationId] = useState(operationKey);
+  const [transfer, setTransfer] = useState<(Member & { operationId: string; baseRevision: number }) | null>(null);
+  const [scope, setScope] = useState({});
   const [expanded, setExpanded] = useState('');
   const [removeFromChat, setRemoveFromChat] = useState(true);
-  const change = useMutation(async ({ uid, role }: { uid: string; role: string | null }) => api(path + `/members/${uid}`, {
-    method: 'PUT', body: { role, ...(role === null && { removeFromChat }) },
-  }));
-  const assignOwner = useMutation(async (uid: string) => api(path + '/transfer', {
-    method: 'POST', body: { uid, operationId, baseRevision: data.trip.revision },
-  }));
+  const change = useMutation(async ({ member: { uid, grantVersion }, role }: { member: Member; role: string | null }) => api(path + `/members/${uid}`, {
+    method: 'PUT', body: { role, grantVersion, ...(role === null && { removeFromChat }) },
+  }), scope);
+  const assignOwner = useMutation(async ({ uid, grantVersion, operationId, baseRevision }: NonNullable<typeof transfer>) => api(path + '/transfer', {
+    method: 'POST', body: { uid, operationId, baseRevision, grantVersion },
+  }), transfer ?? undefined);
+  const busy = assignOwner.pending || change.pending;
+  const stale = [change.error, assignOwner.error].some(error => error instanceof TripMateError && error.status === 409);
+  function refresh() {
+    setScope({});
+    setTransfer(null);
+    setConfirm(null);
+    setExpanded('');
+    members.refresh();
+    if (stale) recheck();
+  }
   useTripDenial(recheck, members.error ?? members.more.error, members.loading);
   useTripDenial(recheck, change.error);
   useTripDenial(recheck, assignOwner.error);
@@ -87,7 +98,7 @@ function TripMembers() {
     {canInvite && <TripInvitations members={members.items} refreshMembers={members.refresh} />}
     <section className="tm-member-list">
     <h2>{t("Thành viên")}{!members.cursor && members.items.length > 0 && ' · ' + members.items.length}</h2>
-    <Message loading={members.loading} error={members.error ?? members.more.error ?? change.error} retry={members.refresh} />
+    <Message loading={members.loading} error={members.error ?? members.more.error ?? (confirm ? undefined : change.error)} retry={refresh} />
     {members.items.map(member => <div className="tm-member" key={member.uid}>
       <Avatar handle={member.handle ?? member.uid} name={member.name}/>
       <div><strong>{member.name}</strong><p className="tm-muted">{t(roles[member.role])}{member.handle && " · @" + member.handle}</p></div>
@@ -95,23 +106,26 @@ function TripMembers() {
         <button type="button" className="tm-icon-button" aria-label={t('Quản lý')+' ' + member.name}
           aria-expanded={expanded === member.uid} onClick={() => setExpanded(expanded === member.uid ? '' : member.uid)}><Ellipsis size={20}/></button>
         {expanded === member.uid && <div className="tm-actions tm-member-actions">
-        <select aria-label={`${t('Vai trò của')} ${member.name}`} value={member.role} disabled={change.pending} onChange={async event => {
-          if (await change.run({ uid: member.uid, role: event.target.value })) members.refresh();
+        <select aria-label={`${t('Vai trò của')} ${member.name}`} value={member.role} disabled={busy || stale} onChange={async event => {
+          if (await change.run({ member, role: event.target.value })) members.refresh();
         }}>{roleOptions.map(role => <option key={role} value={role}>{t(roles[role])}</option>)}</select>
-        <button className="tm-button" type="button" onClick={() => { setRemoveFromChat(true); setConfirm(member); }}>{t("Thu hồi")}</button>
-        <button className="tm-button" type="button" onClick={() =>  { setOperationId(operationKey()); setTransfer(member); }}>{t("Chuyển quyền chủ chuyến")}</button>
+        <button className="tm-button" type="button" disabled={busy || stale} onClick={() => { setScope({}); setRemoveFromChat(true); setConfirm(member); }}>{t("Thu hồi")}</button>
+        <button className="tm-button" type="button" disabled={busy || stale} onClick={() => setTransfer({ ...member, operationId: operationKey(), baseRevision: data.trip.revision })}>{t("Chuyển quyền chủ chuyến")}</button>
       </div>}</>}
     </div>)}
     <More cursor={members.cursor} pending={members.more.pending} onMore={() => void members.more.run(undefined)} />
+      <LeaveTrip />
     </section>
     {confirm && <ConfirmRemoval title={t("Thu hồi quyền truy cập")} pending={change.pending} error={change.error}
-      label={t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setConfirm(null)} confirm={async () => {
-        if (await change.run({ uid: confirm.uid, role: null })) { setConfirm(null); members.refresh(); }
-      }}>{confirm.name} {t("sẽ mất quyền truy cập chuyến đi.")}<br/>{t("Các khoản chưa tất toán vẫn nằm trong sổ. Hãy đối chiếu với người này khi cần.")}<br/><label><input type="checkbox" checked={removeFromChat} onChange={event => setRemoveFromChat(event.target.checked)}/> {t("Gỡ khỏi nhóm chat chuyến đi do tôi tạo")}</label>{!removeFromChat && <small>{t("Thành viên vẫn có thể đọc và gửi tin nhắn trong nhóm.")}</small>}</ConfirmRemoval>}
+      label={stale ? t("Kiểm tra lại") : t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => stale ? refresh() : setConfirm(null)} confirm={async () => {
+        if (stale) return refresh();
+        if (await change.run({ member: confirm, role: null })) { setConfirm(null); members.refresh(); }
+      }}>{!stale && <>{confirm.name} {t("sẽ mất quyền truy cập chuyến đi.")}<br/>{t("Các khoản chưa tất toán vẫn nằm trong sổ. Hãy đối chiếu với người này khi cần.")}<br/><label><input type="checkbox" checked={removeFromChat} onChange={event => setRemoveFromChat(event.target.checked)}/> {t("Gỡ khỏi nhóm chat chuyến đi do tôi tạo")}</label>{!removeFromChat && <small>{t("Thành viên vẫn có thể đọc và gửi tin nhắn trong nhóm.")}</small>}</>}</ConfirmRemoval>}
     {transfer && <ConfirmRemoval title={t("Chuyển quyền chủ chuyến")} pending={assignOwner.pending} error={assignOwner.error}
-      label={t("Xác nhận chuyển quyền")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setTransfer(null)} confirm={async () => {
-        if (await assignOwner.run(transfer.uid)) { setTransfer(null); setOperationId(operationKey()); recheck(); }
-      }}>{transfer.name} {t("sẽ trở thành chủ chuyến đi. Vai trò của bạn chuyển thành người chỉnh sửa.")}</ConfirmRemoval>}
+      label={stale ? t("Kiểm tra lại") : t("Xác nhận chuyển quyền")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => stale ? refresh() : setTransfer(null)} confirm={async () => {
+        if (stale) return refresh();
+        if (await assignOwner.run(transfer)) { setTransfer(null); recheck(); }
+      }}>{!stale && <>{transfer.name} {t("sẽ trở thành chủ chuyến đi. Vai trò của bạn chuyển thành người chỉnh sửa.")}<br/>{t("Lời mời đang chờ sẽ hết hiệu lực. Quyền trong nhóm chat vẫn giữ nguyên.")}</>}</ConfirmRemoval>}
   </div>;
 }
 
@@ -867,6 +881,15 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     ? [[message.attachment.type + message.attachment.id, message.attachment] as const] : [])).values()];
   const threadInfo = !denied && current.data && <>
     {current.data.kind === 'trip' ? <GroupMembers key={current.data.id} thread={current.data}
+      onLeft={() => {
+        probe.current?.abort();
+        setMobileInfo(false);
+        setInfo(false);
+        setPending(undefined);
+        messages.discard();
+        threads.refresh();
+        navigate('/inbox', { replace: true });
+      }}
       refresh={() => { current.refresh(); threads.refresh(); messages.refresh(); }} /> :
       <><Link className="tm-inbox-member" to={`/u/${current.data.participant.handle}`}>
         <Avatar handle={current.data.participant.handle} name={current.data.participant.displayName} />
@@ -1158,14 +1181,16 @@ function MuteConversation({ threadId }: { threadId: string }) {
   </label>;
 }
 
-function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'trip' }>; refresh: () => void }) {
+function GroupMembers({ thread, refresh, onLeft }: { onLeft: () => void; thread: Extract<Thread, { kind: 'trip' }>; refresh: () => void }) {
   const t = useTranslate();
   const [handle, setHandle] = useState('');
   const [adding, setAdding] = useState(false);
-  const [removeMember, setRemoveMember] = useState('');
+  const [removing, setRemoving] = useState<{ handle: string; version?: string }>();
+  const removeMember = removing?.handle;
   const write = useMutation(async ({ target, enabled }: { target: string; enabled: boolean }) => api(
-    `/v1/inbox/${thread.id}/members/${encodeURIComponent(target.trim())}`, { method: 'PUT', body: { enabled } },
-  ));
+    `/v1/inbox/${thread.id}/members/${encodeURIComponent(target.trim())}`, { method: 'PUT', body: { enabled, grantVersion: enabled ? undefined : removing?.version } },
+  ), removing);
+  const stale = write.error instanceof TripMateError && write.error.status === 409;
   return <>
     <h3>{t("Thành viên chat")}</h3>
     <p className="tm-muted">{t("Nhóm chat và bài viết nhóm dùng chung danh sách này. Quyền mở chuyến đi được cấp riêng.")}</p>
@@ -1175,12 +1200,15 @@ function GroupMembers({ thread, refresh }: { thread: Extract<Thread, { kind: 'tr
       </Link>
       {thread.canManage && index > 0 && <ActionMenu label={t('Quản lý')+' ' + person.handle} trigger={<Ellipsis size={17} />}>
         <button type="button" className="tm-danger-action" disabled={write.pending}
-          onClick={() => setRemoveMember(person.handle)}>{t("Xóa khỏi nhóm chat")}</button></ActionMenu>}
+          onClick={() => setRemoving({ handle: person.handle, version: thread.grantVersion })}>{t("Xóa khỏi nhóm chat")}</button></ActionMenu>}
     </div>)}
+    {!thread.canManage && thread.grantVersion && <LeaveMembership type="chat" title={thread.title} id={thread.id}
+      version={thread.grantVersion} recheck={refresh} onLeft={onLeft} />}
     {thread.canManage && removeMember && thread.members.slice(1).some(person => person.handle === removeMember) &&
       <ConfirmRemoval title={t("Xóa khỏi nhóm chat?")} pending={write.pending} error={write.error}
-        cancel={() => setRemoveMember('')} confirm={async () => {
-          if (await write.run({ target: removeMember, enabled: false })) { setRemoveMember(''); refresh(); }
+        label={stale ? 'Kiểm tra lại' : 'Xác nhận xóa'} cancel={() => { setRemoving(undefined); if (stale) refresh(); }} confirm={async () => {
+          if (stale) { setRemoving(undefined); refresh(); return; }
+          if (await write.run({ target: removeMember, enabled: false })) { setRemoving(undefined); refresh(); }
         }}>@{removeMember} {t("sẽ mất quyền vào nhóm chat. Quyền truy cập chuyến đi không thay đổi.")}</ConfirmRemoval>}
     {thread.canManage && <button type="button" className="tm-button" onClick={() => setAdding(true)}><Plus size={17} />{t("Thêm thành viên")}</button>}
     {adding && <Modal title={t("Thêm thành viên vào nhóm chat")} close={() => setAdding(false)} sheet>
