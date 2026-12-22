@@ -37,10 +37,14 @@ function noticeLabel(item: Notice, english: boolean) {
   if (!item.href) return english ? 'This content is unavailable.' : 'Nội dung này hiện không khả dụng.';
   const { type, label } = item;
   if (type === 'guide') {
+    const copies=/^(\d+) lượt tạo chuyến · Bản (\d+) · ([\s\S]+)$/.exec(label);
+    if(copies)return english
+      ? copies[1]+' '+(copies[1]==='1'?'trip':'trips')+' created · Version '+copies[2]+' · '+copies[3]
+      : label;
     const count = /^(\d+) người vừa dùng Living Guide của bạn\.$/.exec(label)?.[1];
     if (count) return english
-      ? `${count} ${count === '1' ? 'person' : 'people'} used your guide.`
-      : `${count} người vừa dùng cẩm nang của bạn.`;
+      ? `${count} ${count === '1' ? 'trip' : 'trips'} created from your guide.`
+      : `${count} lượt tạo chuyến từ cẩm nang của bạn.`;
   }
   if (!english) return label;
   if (type === 'message' && label === 'Bạn có tin nhắn mới.') return 'You have a new message.';

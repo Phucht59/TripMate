@@ -273,9 +273,11 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         }))),
       });
       tx.create(intent, { id, digest: digest(input) });
-      if (guide.ownerUid !== uid) {
-        tx.set(store.doc(`beta2Accounts/${guide.ownerUid}/notifications/${writeKey(guide.data.id, 'guide-copy')}`), {
-          type: 'guide', targetId: guide.data.id, count: FieldValue.increment(1), read: false, createdAt: Date.now(),
+      if (guide.ownerUid !== uid && process.env.TRIPMATE_COPY_NOTICES!=='off') {
+        // Count committed copies, not readers. Each edition has its own replaceable notice.
+        const noticeId=writeKey(guide.data.id,'guide-copy-'+guide.data.version);
+        tx.set(store.doc('beta2Accounts/'+guide.ownerUid+'/notifications/'+noticeId), {
+          type: 'guide', targetId: guide.data.id, guideVersion:guide.data.version, count: FieldValue.increment(1), read: false, createdAt: Date.now(),
         }, { merge: true });
       }
     });

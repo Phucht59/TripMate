@@ -514,6 +514,10 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(await status()).toEqual({id:copyId});
     expect(await status(owner)).toBeNull();
     expect(await status(reader,{...copy,version:2})).toBeNull();
+    const noticePath='/v1/notifications?mode=all';
+    const noticeForCopy=async()=> (await (await call(owner,noticePath)).json()).items
+      .find((row:{href:string|null})=>row.href==='/guides/'+guideId+'?version=1');
+    expect(await noticeForCopy()).toMatchObject({label:'1 lượt tạo chuyến · Bản 1 · Ngày quanh phố cổ'});
     const snapshot = await (await call(reader, `/v1/trips/${copyId}`)).json();
     expect(snapshot.trip).toMatchObject({ title: 'Ngày quanh phố cổ', source: { version: 1, author: handle } });
     const post = { operationId: key(), body: 'Bạn gợi ý gì ở Hội An?', kind: 'status', visibility: 'followers', placeIds: ['hoi-an'], mediaIds: [], guideId: null };

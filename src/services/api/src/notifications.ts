@@ -7,6 +7,7 @@ import { acknowledgement } from './accounts.ts';
 import { blocked, resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, responses, type ApiScope } from './http.ts';
+import { readGuide } from './guides.ts';
 import { resolveChat } from './inbox.ts';
 import { pageReader } from './page-reader.ts';
 import { recipientInvite } from './invites.ts';
@@ -95,10 +96,16 @@ export function registerNotifications({ app, db, member }: ApiScope) {
               }
             }
           } else if (row.type === 'guide') {
-            const guide = (await tx.get(store.doc(`beta2Guides/${row.targetId}`))).data();
-            if (guide?.ownerUid === uid && guide.withdrawn !== true) {
-              label = `${row.count} người vừa dùng Living Guide của bạn.`;
-              href = `/guides/${row.targetId}`;
+            // A legacy aggregate has an unambiguous target only while the original
+            // first edition is the sole publication. Never infer a later edition.
+            const version=row.guideVersion;
+            if((version===undefined || (Number.isSafeInteger(version) && version>0)) &&
+              Number.isSafeInteger(row.count) && row.count>0){
+              const guide=await readGuide(store,row.targetId,uid,version,tx);
+              if(guide?.ownerUid===uid && (version!==undefined || (guide.data.version===1 && !guide.republished))){
+                label=row.count+' lượt tạo chuyến · Bản '+guide.data.version+' · '+guide.data.title;
+                href='/guides/'+row.targetId+'?version='+guide.data.version;
+              }
             }
           }
         } catch (error) {
