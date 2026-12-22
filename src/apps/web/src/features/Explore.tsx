@@ -2,7 +2,7 @@ import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { announceGuideWithdrawal, useGuideRecheck } from '@/lib/guideAccess';
 import { TravelMap, useSideMap } from './TravelMap';
 import type { ReviewDraft } from '@/state/reviewRecovery';
-import { usePageVisibility } from '@/lib/pageVisibility';
+import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { ShareDiscovery } from './ShareDiscovery';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { useTranslate } from '@/lib/language';
@@ -835,7 +835,12 @@ function GuideVisit({ guideId }: { guideId: string }) {
     // published while the date picker is open on an unversioned link.
     setVisit({ hidden, version: copyVersion?.toString() ?? visit.version });
   });
-  const guide = useResource<Guide>(visit.hidden ? null : endpoint(`/v1/guides/${guideId}`, { version: visit.version }));
+  const disconnected=useDisconnected(()=>{
+    if(copyVersion!==undefined)setVisit(previous=>({...previous,version:String(copyVersion)}));
+  });
+  const guide = useResource<Guide>(visit.hidden || disconnected ? null : endpoint(`/v1/guides/${guideId}`, {
+    version:visit.version,
+  }),undefined,false,0,edition=>endpoint(`/v1/guides/${guideId}`,{version:String(edition.version)}));
   useGuideRecheck(!!guide.data, () => {
     restore.current = window.scrollY;
     if (copyVersion !== undefined && visit.version !== String(copyVersion))
@@ -855,7 +860,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
   const [withdraw, setWithdraw] = useState(false);
   const user = useSession(state => state.verified ? state.user : null);
   const account = useResource<{ profile: { handle: string } | null }>(user ? '/v1/account' : null);
-  const unavailable = guide.error instanceof TripMateError && [404,410].includes(guide.error.status);
+  const unavailable = guide.error instanceof TripMateError && [401,403,404,410].includes(guide.error.status);
   const previous = user && guideId && (guide.data || unavailable)
     ? pendingCopies.previous(guideId, guide.data?.version) : undefined;
   const deletion = useMutation(async () => api(`/v1/guides/${guideId}`, { method: 'DELETE' }));
@@ -869,6 +874,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
       {(!user || !guide.data) && <span>{t("Cẩm nang", 1)}</span>}
     </header>
     <div className="tm-screen-body tm-guide-story">
+      {disconnected && <p role="status">{t('Mất kết nối')}</p>}
       {previous && <PreviousCopy key={previous.operationId} intent={previous} removed={unavailable} />}
       {previous && unavailable
         ? <p className="tm-muted">{t("Cẩm nang gốc không còn khả dụng. Chuyến đi đã tạo vẫn thuộc về bạn.")}</p>

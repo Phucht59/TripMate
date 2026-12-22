@@ -260,7 +260,8 @@ export function useCatalog<T>(enabled = true) {
   return useResource<Page<T>>(enabled ? '/v1/places' : null, fetchCatalog<T>);
 }
 
-export function useResource<T>(path: string | null, load?: (path: string, signal: AbortSignal) => Promise<T>, keepOnRefresh = false, visit = 0) {
+export function useResource<T>(path: string | null, load?: (path: string, signal: AbortSignal) => Promise<T>, keepOnRefresh = false, visit = 0,
+  recheckPath?: (value:T)=>string) {
   const generation = useSession(state => state.generation);
   const [resource, setResource] = useState<Resource<T> | null>(null);
   const [revision, setRevision] = useState(0);
@@ -326,6 +327,36 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
   // A retained result stays visible during revalidation. Background work
   // must still be able to distinguish that read from an idle resource.
   const refreshing = Boolean(path && current && current.revision !== revision);
+  // Bound the time a foreground detail can retain a withdrawn source when
+  // another device edits it. No timer for list rows, hidden visits or retries.
+  const verify = !refreshing && current?.data && recheckPath && import.meta.env.VITE_TRIPMATE_SOURCE_RECHECK!=='off'
+    ? recheckPath(current.data) : undefined;
+  useEffect(() => {
+    if (!verify || !current) return;
+    const controller = new AbortController();
+    let deadline: number | undefined;
+    const timer = window.setTimeout(() => {
+      if (document.hidden) return;
+      const expire = (error:Error) => {
+        setResource(previous => previous === current ? {key,revision,error} : previous);
+      };
+      deadline = window.setTimeout(() => {
+        controller.abort();
+        expire(new TripMateError(503,'authority-unavailable'));
+      },10_000);
+      void api<T>(verify,{generation,signal:controller.signal}).then(data=>{
+        if (controller.signal.aborted) return;
+        setResource(previous => previous === current ? {key,revision,data} : previous);
+      },error=>{
+        if (!controller.signal.aborted) expire(error);
+      }).finally(()=>window.clearTimeout(deadline));
+    },90_000);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      window.clearTimeout(deadline);
+    };
+  },[current,verify,generation,key,revision]);
   return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refreshing, refresh, discard };
 }
 

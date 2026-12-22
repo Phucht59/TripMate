@@ -1164,7 +1164,8 @@ function PostDetail({ postId }: { postId: string }) {
   const [fromTile] = useState(() => hasLiveTile(opening, postId));
   const load = useCallback((path: string, signal: AbortSignal) => readPostOpen(path, signal, opening), [opening]);
   const [meeting, setMeeting] = useState<MeetingDraft>();
-  const detail = useResource<Post>(disconnected || visit.hidden || threadDenial ? null : `/v1/posts/${postId}`, load, true, visit.revision);
+  const detail = useResource<Post>(disconnected || visit.hidden || threadDenial ? null : `/v1/posts/${postId}`, load, true, visit.revision,
+    item => `/v1/posts/${item.id}`);
   // A comment request also checks the parent. A denial supersedes an older
   // successful detail response, even if that response finishes later.
   const post = threadDenial ? {
