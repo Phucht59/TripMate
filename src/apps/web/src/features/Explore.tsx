@@ -1,3 +1,4 @@
+import {OfferPlace} from './PlaceOffers';
 import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { announceGuideWithdrawal, useGuideRecheck } from '@/lib/guideAccess';
 import { TravelMap, useSideMap } from './TravelMap';
@@ -38,6 +39,7 @@ function useVisitLabels() {
   };
 }
 type Place = CatalogPlace & {
+  placeOffers?:true;
   notes?: {subject:string; text:string; source:string; checkedAt:string}[];
   sameArea?: Pick<CatalogPlace,'id'|'name'>[];
   photoCredit: { title: string; url: string; license: string; author: string };
@@ -645,7 +647,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               onClick={()=>showDetailMap(!detailMap)}><MapIcon size={17}/>{t(detailMap?'Ẩn bản đồ':'Xem bản đồ')}</button>}
             <div className="tm-actions">
               {user ? <><button className="tm-button tm-primary" type="button" onClick={() => setAdding(true)}>
-                <Plus size={17} /> {t("Thêm vào chuyến đi")}</button><SaveButton short kind="place" id={place.data.id} /></>
+                <Plus size={17} /> {t("Thêm vào chuyến đi")}</button><SaveButton short kind="place" id={place.data.id} />
+                {place.data.placeOffers && <OfferPlace place={place.data}/>}</>
                 : <Link to="/auth" className="tm-button tm-primary" state={{ returnTo: pathname }}>{t("Đăng nhập để lưu")}</Link>}
             </div>
           </div>

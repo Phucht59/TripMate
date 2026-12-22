@@ -11,7 +11,7 @@ import { enabledAuthors, readPage, readAttachedPost } from './community.ts';
 import { readGuide } from './guides.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
-import { blockRefs, blocked, grantSnapshot, resolveTripAccess } from './trip-access.ts';
+import { placeOffers, blockRefs, blocked, grantSnapshot, resolveTripAccess } from './trip-access.ts';
 
 const params = z.object({ threadId: entityId });
 type MessageInput = z.infer<typeof messageInput>;
@@ -329,6 +329,7 @@ async function shortcutView(store: Firestore, transaction: Transaction, uid: str
 
 export function registerInbox({ app, db, member }: ApiScope) {
   const directory = responses(pageOf(chatThread).extend({
+    placeOffers:z.literal(true).optional(),
     opening: z.object({ threadId: entityId, messages: pageOf(chatMessage) }).optional(),
   }), 'Actor-scoped conversations or message requests. Exact inbox-preview Accept returns only main shortcut avatars and an optional navigation hint.');
   app.openapi(createRoute({
@@ -383,7 +384,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
     } : undefined;
     if (timing) c.set('readTiming', timing +
       `, directory;dur=${Math.round(listed - started)}, access;dur=${Math.round(authorized - listed)}, history;dur=${Math.round(fetched - authorized)}, enrich;dur=${Math.round(performance.now() - fetched)}`);
-    return c.json({ items, nextCursor: page.nextCursor, ...(opening && { opening }) }, 200);
+    return c.json({ items, nextCursor: page.nextCursor, ...(placeOffers() && {placeOffers:true as const}), ...(opening && { opening }) }, 200);
   });
   app.openapi(createRoute({
     method: 'post', path: '/v1/inbox', middleware: [member] as const, security: bearer,

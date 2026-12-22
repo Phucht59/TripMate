@@ -5,6 +5,7 @@ const note = z.object({
   subject: z.string(), text: z.string(), source: z.url(), checkedAt: z.iso.date(),
 });
 export const detailSchema = placeSchema.extend({
+  placeOffers:z.literal(true).optional(),
   notes: z.array(note).optional(),
   sameArea: z.array(placeSchema.pick({ id: true, name: true })).max(3).optional(),
 });

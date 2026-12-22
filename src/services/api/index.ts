@@ -24,6 +24,7 @@ import {registerPreparation} from './src/preparation.ts';
 import {registerDiscussion} from './src/idea-discussion.ts';
 import {registerRounds} from './src/rounds.ts';
 import {registerExpenses} from './src/expenses.ts';
+import {registerPlaceOffers} from './src/place-offers.ts';
 import {registerRecommendations} from './src/recommendations.ts';
 import {registerFootprints} from './src/footprints.ts';
 import {registerRecap} from './src/recap.ts';
@@ -320,6 +321,7 @@ export function createAuthority({
   registerRecap(scope);
   registerFootprints(scope);
   registerRecommendations(scope);
+  registerPlaceOffers(scope);
   registerInvites(scope);
   registerInbox(scope);
   registerNotifications(scope);

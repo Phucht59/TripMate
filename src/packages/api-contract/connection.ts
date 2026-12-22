@@ -2,6 +2,23 @@ import { z } from 'zod';
 import { entityId, grantVersion, operationId } from './schemas.ts';
 import { author, handle, meetingPoint } from './social.ts';
 
+export const invitationPrefs=z.object({muted:z.boolean(),version:entityId});
+export const placeOffer=z.object({
+  id:entityId,threadId:entityId,person:author,placeId:entityId,createdAt:z.number().int(),
+});
+export const offerContact=z.object({
+  threadId:entityId,person:author,version:entityId,
+  optedIn:z.boolean(),common:z.boolean(),
+});
+export const offerChange=z.discriminatedUnion('action',[
+  z.object({action:z.literal('mute'),operationId,expected:entityId,muted:z.boolean()}).strict(),
+  z.object({action:z.literal('interest'),operationId,threadId:entityId,placeId:entityId,enabled:z.boolean(),expected:entityId}).strict(),
+  z.object({action:z.literal('send'),operationId,threadId:entityId,placeId:entityId,expected:entityId}).strict(),
+  z.object({action:z.literal('decline'),operationId,id:entityId}).strict(),
+  z.object({action:z.literal('accept'),operationId,id:entityId}).strict(),
+  z.object({action:z.literal('block'),operationId,id:entityId}).strict(),
+  z.object({action:z.literal('report'),operationId,id:entityId,reason:z.string().trim().min(10).max(500)}).strict(),
+]);
 export const assignableRole = z.enum(['EDITOR', 'COMPANION', 'VIEWER']);
 const invitationNote = z.string().trim().max(160).optional();
 export const inviteInput = z.object({ operationId, handle, role: assignableRole, note: invitationNote }).strict();

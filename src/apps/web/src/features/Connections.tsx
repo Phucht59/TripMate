@@ -1,3 +1,4 @@
+import {OfferInbox} from './PlaceOffers';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { LeaveTrip, LeaveMembership } from './LeaveTrip';
 import { useTripDenial } from './useTripDenial';
@@ -532,14 +533,17 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     requestedRoom.current = undefined;
     handoff.current = null;
   }, [resume, returning]);
+  const [offers,setOffers]=useState(false);
   const loadThreads = useCallback(async (path: string, signal: AbortSignal) => {
     const started = performance.now();
     const room = requestedRoom.current;
     const source = room && path === '/v1/inbox?box=main' ? path + '&openThread=' + encodeURIComponent(room) : path;
-    const { opening, ...page } = await api<Page<Thread> & {
+    const { opening, placeOffers, ...page } = await api<Page<Thread> & {
+      placeOffers?:true;
       opening?: { threadId: string; messages: Page<ChatMessage> };
     }>(source + '&unread=1', { signal });
     if (signal.aborted) return page;
+    setOffers(!!placeOffers);
     if (room !== requestedRoom.current) return page;
     requestedRoom.current = undefined;
     if (opening && opening.threadId === (room ?? page.items[0]?.id) && page.items.some(row => row.id === opening.threadId)) {
@@ -919,6 +923,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
         {box === 'waiting' && threads.items.some(item => item.requestState === 'declined') &&
           <button type="button" className="tm-inline-action tm-declined-toggle" aria-pressed={showDeclined}
             onClick={() => setShowDeclined(!showDeclined)}>{showDeclined ? t("Ẩn tin đã từ chối") : t("Hiện tin đã từ chối")}</button>}
+        {offers && box==='main' && !selecting && <OfferInbox/>}
         <Message error={threads.error} loading={threads.loading} retry={threads.refresh} />
         {matching.map(thread => {
           const latest = current.data && thread.id === threadId ? messages.items[0] : undefined;

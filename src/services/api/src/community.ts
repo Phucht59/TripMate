@@ -9,7 +9,7 @@ import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { detailSchema, placeDetail } from './place-detail.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
+import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
@@ -468,7 +468,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   }), c => {
     const place = catalog.get(c.req.valid('param').placeId);
     if (!place) throw new ApiError(404, 'unavailable');
-    return c.json(placeDetail(place), 200);
+    return c.json({...placeDetail(place),...(placeOffers() && {placeOffers:true as const})}, 200);
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places/{placeId}/reviews', middleware: [browse] as const, security: browseSecurity,

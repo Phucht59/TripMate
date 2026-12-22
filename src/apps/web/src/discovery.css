@@ -625,3 +625,20 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
   .tm-question-has-map .tm-question-layout .tm-atlas {height:clamp(320px,48svh,460px);position:sticky;top:0}
   .tm-question-tip label img {width:108px;height:86px}
 }
+
+.tm-offer-trigger,.tm-place-offer .tm-text-button {min-height:44px}
+.tm-offer-trigger {display:inline-flex;align-items:center;gap:6px}
+.tm-place-offer .tm-stack {gap:14px}
+.tm-place-offer .tm-actions {gap:12px}
+.tm-place-offer article {padding-top:12px;border-top:1px solid var(--tm-hairline)}
+.tm-place-offer small {display:block;font-size:.92rem;color:var(--tm-ink-secondary);line-height:1.45}
+.tm-offer-pin {display:flex;align-items:center;gap:14px}
+.tm-offer-pin img {width:32%;aspect-ratio:1.24;object-fit:cover;border-radius:14px}
+.tm-place-offer .tm-form .tm-offer-check,.tm-offer-match {display:flex;flex-direction:row;align-items:center;gap:10px;min-height:44px}
+.tm-place-offer .tm-form .tm-offer-check input {flex:0 0 20px;width:20px;height:20px;min-height:0;accent-color:var(--tm-accent)}
+.tm-offer-match {color:var(--tm-accent-ink)}
+.tm-place-offer select {max-width:100%;min-width:0}
+
+.tm-place-offer .tm-offer-answer {display:grid;grid-template-columns:auto 1fr;justify-items:start}
+.tm-place-offer .tm-offer-check span {padding-inline-start:6px}
+.tm-place-offer .tm-offer-answer .tm-text-button {min-width:48px}

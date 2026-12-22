@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
 import { account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { privateTrip } from '@tripmate/api-contract/journey';
-import { profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
+import { placeOffers, profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readCommunityPage, readPage } from './community.ts';
 
@@ -13,6 +13,11 @@ const profileParams = z.object({ handle });
 
 export function writeKey(actor: string, operation: string) {
   return createHash('sha256').update(JSON.stringify([actor, operation])).digest('hex').slice(0, 32);
+}
+
+export function offerEpoch(store: FirebaseFirestore.Firestore, left:string, right:string){
+  const [a,b]=[left,right].sort();
+  return store.doc('beta2OfferEpochs/'+writeKey(a,b));
 }
 
 export function digest(value: unknown) {
@@ -138,6 +143,9 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if (!target || target.uid === uid || (target.groupId && !await inDiscussion(store, tx, target.groupId, uid))) throw new ApiError(404, 'unavailable');
         if (action === 'follow' && await blocked(store, tx, uid, target.uid)) throw new ApiError(404, 'unavailable');
         const relation = store.doc(`beta2Accounts/${uid}/${action === 'follow' ? 'following' : 'blocks'}/${target.uid}`);
+        if (action==='block' && enabled && placeOffers()){
+          tx.set(offerEpoch(store,uid,target.uid),{version:randomBytes(16).toString('hex')});
+        }
         if (!enabled) tx.delete(relation);
         else tx.set(relation, { since: Date.now(), ...(action === 'block' && { handle: c.req.valid('param').handle }) });
       });
