@@ -72,3 +72,9 @@ Từ chi tiết hồ, mở Rủ bạn đi, chọn người, xem trước rồi m
 - Mức tự chọn cho bản thử là 7 ngày, tối đa 5 người trong 24 giờ và tối đa một lời cho cùng người nhận trong khoảng đó. Mỗi trang 12, kiểm lại quyền, người tham gia và chặn khi đọc và ghi. Tắt TRIPMATE_PLACE_OFFERS=off để dừng API và ẩn lối vào. Trước phát hành cần chốt hạn mức, thời hạn lưu, xử lý báo cáo và kiểm tải dữ liệu.
 
 Bản kiểm tra gồm chỉnh sửa cuối của Hỏi đáp và lời rủ đã qua typecheck, lint và build. Hai ca hợp đồng lời rủ sẽ được chạy trong bộ kiểm tra dấu mốc hồ sơ kế tiếp.
+
+## Dấu mốc riêng trên bản đồ · 22/12/2026 · 768557ce
+
+Đã bổ sung hai mốc còn thiếu của 74ca6cc0. [Ảnh 350 px](footprints/first-abroad.png) và [kiểm tra](footprints/result.json). Chỉ tính các dấu ghé đang hiển thị và chưa ghi nhận mốc đầu tiên nếu còn trang. Lần ghé ở nước ngoài do người dùng tự đánh dấu khi sửa. Tài khoản thử xác nhận lần ghé Hạ Long là ở nước ngoài đối với mình. Không đoán nơi cư trú theo ngôn ngữ, quốc tịch hay GPS. Ẩn hoặc xóa dấu ghé cũng loại nó khỏi mốc này. Thống kê địa lý vẫn dùng danh mục chuẩn. Lần chạy lại bao gồm 20+1, ngày sai, xung đột, thu quyền, năm, ẩn và gỡ. Dữ liệu chỉ có một quốc gia trong danh mục, chưa kiểm chuyến đi qua nhiều nước.
+
+[204 ca qua](footprints/tests.txt) gồm 114 web, 8 môi trường, 82 API có cả hai ca hợp đồng lời rủ. OpenAPI, typecheck, lint, build và đồng bộ token qua trên bản có các dấu mốc.

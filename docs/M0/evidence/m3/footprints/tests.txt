@@ -1,5 +1,5 @@
       Tests  114 passed (114)
 ℹ pass 8
-      Tests  78 passed (78)
+      Tests  82 passed (82)
 > node sync.mjs --check
 +  Script exited successfully (code 0)

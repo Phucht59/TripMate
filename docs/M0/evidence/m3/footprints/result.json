@@ -24,6 +24,9 @@
   ],
   "checks": {
     "footprints": {
+      "abroadOptIn": true,
+      "hiddenMilestoneRemoved": true,
+      "partialPageNoFirst": true,
       "pages": [
         20,
         1
