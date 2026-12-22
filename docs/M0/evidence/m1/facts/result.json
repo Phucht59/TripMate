@@ -1,0 +1,24 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "pending": [
+      207,
+      400,
+      549,
+      887
+    ],
+    "ready": [
+      207,
+      400,
+      549,
+      887
+    ],
+    "towns": [
+      "Phong Điền, Huế",
+      "Phong Điền, Cần Thơ"
+    ],
+    "places": "Ho Xuan Huong, Hoi An, Dinh Doc Lap, Dai Noi to Thien Mu and back"
+  },
+  "errors": []
+}

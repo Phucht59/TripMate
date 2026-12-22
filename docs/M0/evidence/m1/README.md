@@ -86,3 +86,19 @@ Kịch bản `./scripts/check-m1.ps1 -Case filters` trên Edge. [Ở 390 px](fil
 Một cẩm nang thử công khai khoảng 2–5 triệu đồng mỗi chuyến. [Lọc 2 triệu](filters/under.png) cho rỗng cả với cẩm nang thiếu giá. Ở mức 5 triệu [ảnh ban đầu](filters/within-first.png) đẩy thông tin cần so sánh xuống dưới. [Ảnh sau](filters/within.png) có tiêu đề, giá và người viết trước dock, không cần cuộn. Back vẫn giữ 5 triệu. Đây là giá tham khảo đã công bố, không truy vấn sổ chi. Gu dựa vào từ khóa hoặc mức chi có công bố. Chưa có phân loại ngữ nghĩa.
 
 [155 ca và đồng bộ token](filters/tests.txt) đạt cùng với tạo lại OpenAPI, typecheck, lint và build.
+
+## Từ địa danh tới điểm dừng • 22/12/2026 • 1afb8619
+
+Kịch bản `./scripts/check-m1.ps1 -Case facts` trên Edge. Ở 350 px, [Phong Điền có hai vùng](facts/two-towns.png). Hai nút từng cùng chuyển chuỗi Phong Điền sang form. Giờ chọn dòng thứ hai đưa [Phong Điền, Cần Thơ](facts/town-selected.png) vào đúng ô, kể cả khi chỉ lọc còn một vùng trong kiểm thử hàm tạo nhãn.
+
+Tại 1440 px, [lúc chờ](facts/waiting.png) và [sau tải](facts/ready.png) có [cùng tọa độ dọc](facts/result.json) ở tiêu đề, nút thêm, thông tin và hàng tab. Khối kinh nghiệm nằm dưới tab để khi dữ liệu đến muộn các đích chạm không nhảy. Ở Huế, từ Đại Nội mở [Chùa Thiên Mụ](facts/nearby.png) và về đúng Đại Nội. Chỉ lấy tối đa ba nơi khác trong cùng thành phố và vùng, ưu tiên gần theo đường chim bay. Đà Lạt không chèn nơi ở tỉnh khác. Có thể tắt ghi chú và gợi ý cùng vùng bằng `TRIPMATE_VISITOR_NOTES=off`. Khôi phục danh mục tĩnh bằng bản trước, không có dữ liệu người dùng cần đổi.
+
+- [Đà Lạt](facts/dalat.png) có gợi ý từ [Vietnam Tourism về đi bộ và cà phê](https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/) và [ăn sáng khu Hòa Bình](https://vietnam.travel/node/829). Giờ, giá tại hồ vẫn chưa xác nhận.
+- [Hội An](facts/hoi-an.png) tách hai hạng vé khỏi [quy định phố đi bộ](facts/walking.png) theo [Trung tâm Bảo tồn Di sản văn hóa thế giới Hội An](https://hoianheritage.net/index.php/vi/news/Tin-tuc-su-kien/thong-bao-ve-hoat-dong-tham-quan-khu-pho-co-hoi-an-1711.html). [Buổi sáng trong phố cổ](https://vietnam.travel/things-to-do/girls-guide-weekend-hoi-an/) và [quán cà phê](https://vietnam.travel/things-to-do/top-things-to-do-hoi-an/) là gợi ý cấp thành phố.
+- [Phân biệt hai vé tại Dinh](facts/tickets.png) theo [nguồn giá và giờ chính thức](https://dinhdoclap.gov.vn/gio-tham-quan/). Đã thay liên kết Hỏa Lò cũ bằng [thông báo vé ban ngày](https://hoalo.vn/Articles/4/26034/thong-tin-ve-gia-ve-tham-quan-ban-ngay.html). Ngày kiểm tra là ngày đọc nguồn. Chưa xác minh tại chỗ.
+
+[Danh mục](facts/places.csv) và [độ phủ](facts/needs.csv) tạo bằng `node --experimental-strip-types scripts/catalog-coverage.mjs` và thêm `--needs`. Tám điểm đến, chín hồ sơ. Ba hồ sơ có thông tin vé, hai có giờ. Cột theo loại đếm hồ sơ được phân loại rõ ràng. Gợi ý ăn sáng, cà phê và đi bộ đếm riêng. Không chuyển lời gợi ý thành tọa độ, giá hay giờ.
+
+Khi bổ sung, đối chiếu nguồn chính thức, ngày và phạm vi vé, quyền dùng ảnh và tọa độ. Kiểm trùng ID, tên chuẩn hóa theo vùng, tọa độ và tên khác trước khi cấp ID mới. Với chỉnh sửa giữ nguyên ID để bảo toàn lịch, cập nhật nguồn và chạy lại hai báo cáo. Khi có thay đổi giá hoặc nguồn chết, đối chiếu lại trước khi công bố. Đưa trường chưa xác nhận về null. Không đưa dữ liệu từ seed vào danh mục.
+
+[156 ca tự động và kiểm token](facts/tests.txt) đạt cùng OpenAPI, typecheck, lint và build. Bổ sung một ca địa danh trùng vùng hiển thị.
