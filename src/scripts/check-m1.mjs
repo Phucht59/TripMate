@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const exportCase=process.argv.includes('--export');
 const ledgerCase=process.argv.includes('--ledger');
 const clashCase=process.argv.includes('--clash'),priorClash=process.argv.includes('--prior-clash');
 const editCase=process.argv.includes('--edit-post');
@@ -35,7 +36,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -93,7 +94,124 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(ledgerCase){
+ if(exportCase){
+  const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
+  const {exportGroups}=await import('../packages/api-contract/social.ts');
+  const roles=['OWNER','EDITOR','COMPANION'];
+  const users=await Promise.all([4,5,6].map(async n=>{
+    const loginData=await login(n-1);
+    return {...loginData,uid:'beta2-demo-ux'+n,n,handle:'demo-ux'+n};
+  }));
+  const count=66,key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const code=i=>'qa-export-'+String(i).padStart(3,'0');
+  const label=({n},i)=>'Ghi chú cá nhân '+n+' mã '+code(i);
+  for(let start=0;start<count;start+=10){
+    const batch=db.batch();
+    for(let i=start;i<Math.min(count,start+10);i++){
+      const id=code(i),trip=db.doc('beta2Trips/'+id);
+      const owner=users[i%3];
+      batch.create(trip,{title:'Nội dung chung '+id,destination:'Hội An',timezone:'Asia/Ho_Chi_Minh',startDate:null,endDate:null,state:'OPEN',revision:1,ownerUid:owner.uid,
+          source:{title:'Withdrawn source',author:'old-handle',version:1,guideId:'unavailable'},grantVersion:5});
+      batch.create(trip.collection('plans').doc('current'),{revision:1,priorOrder:{actor:users[(i+1)%3].uid},activities:[
+          {id:'pin',title:'Hồ',placeId:null,date:null,time:null,sharedNote:'Chung '+id,photoSuggestionId:'private-link'},
+        ]});
+      for(const [j,user] of users.entries()){
+        const role=roles[(3+j-i%3)%3];
+        batch.create(db.doc('beta2Accounts/'+user.uid+'/trips/'+id),{id});
+        if(role!=='OWNER')batch.create(trip.collection('grants').doc(user.uid),{state:i<3?'REVOKED':'ACTIVE',role});
+        batch.create(trip.collection('private').doc(user.uid),{
+          ownerUid:user.uid,stopNotes:{pin:label(user,i)},visited:i%2?['pin']:[],
+          reminders:[{id:key(),text:'Nhắc · '+label(user,i),done:i%2===0}],
+        });
+      }
+    }
+    await batch.commit();
+  }
+  c.exports=[];
+  for(const [j,user] of users.entries()){
+    const {tab,headers}=user;
+    const revoked=(j+1)%3;
+    assert.equal((await tab.request.get('/v1/trips/'+code(revoked),{headers})).status(),404);
+    const downloads=[],reads={};
+    tab.on('download',d=>downloads.push(d));
+    tab.on('response',r=>{
+      const u=new URL(r.url());
+      if(u.pathname!=='/v1/account/export'||r.status()!==200)return;
+      const g=u.searchParams.get('group');reads[g]=(reads[g]??0)+1;
+    });
+    await tab.goto('/settings/privacy');
+    const save=tab.getByRole('button',{name:'Xuất dữ liệu cá nhân',exact:true});
+    await save.waitFor();
+    if(j===0){
+      await tab.route(/\/v1\/account\/export\?group=privateTrips&cursor=/,r=>r.abort('internetdisconnected'),{times:1});
+      await save.click();await tab.locator('.tm-privacy-actions [role=alert]').waitFor();
+      assert.equal(downloads.length,0);await tab.screenshot({path:out+'interrupted.png'});
+      for(const k of Object.keys(reads))delete reads[k];
+    }
+    const pending=tab.waitForEvent('download',{timeout:40000});
+    await save.click();const download=await pending;
+    const chunks=[];for await(const part of await download.createReadStream())chunks.push(part);
+    const bytes=Buffer.concat(chunks).toString('utf8'),result=JSON.parse(bytes);
+    await download.delete();assert.equal(downloads.length,1);assert.deepEqual(Object.keys(result),exportGroups);
+    assert.equal(result.profile.length,1);assert.equal(result.profile[0].handle,user.handle);
+    const owned=result.trips.filter(row=>row.id.startsWith('qa-export-'));
+    const privateRows=result.privateTrips.filter(row=>row.id.startsWith('qa-export-'));
+    assert.equal(owned.length,22);assert.equal(privateRows.length,44);
+    assert.equal(reads.privateTrips,4);assert.equal(reads.trips,2);
+    for(const other of users.filter(x=>x!==user)){
+      assert(!bytes.includes('Ghi chú cá nhân '+other.n+' mã'));
+      assert(!bytes.includes(other.uid));
+    }
+    const all=[...owned,...privateRows];
+    assert.equal(new Set(all.map(row=>row.id)).size,count);
+    for(let i=0;i<count;i++){
+      const entry=all.find(row=>row.id===code(i));
+      assert.equal(entry.private.reminders.length,1);
+      assert.equal(entry.private.reminders[0].text,'Nhắc · '+label(user,i));
+      assert.equal(entry.private.stopNotes.pin,label(user,i));
+      assert.deepEqual(entry.private.visited,i%2?['pin']:[]);
+      if(i%3===j){
+        assert.equal(entry.trip.ownerUid,user.uid);
+        assert.equal(entry.plan.activities[0].sharedNote,'Chung '+code(i));
+        assert(!entry.trip.source && !entry.plan.priorOrder && !entry.plan.activities[0].photoSuggestionId);
+      }
+      else {assert.deepEqual(Object.keys(entry).sort(),['id','private']);assert(!bytes.includes('Nội dung chung '+code(i)))}
+    }
+    assert(!bytes.includes('grantVersion')&&!bytes.includes('REVOKED'));
+    c.exports.push({account:j+1,downloads:1,groups:exportGroups.length,owned:owned.length,editor:22,companion:22,privateRows:privateRows.length,unique:all.length,privatePages:reads.privateTrips,ownedPages:reads.trips,otherNotes:0,otherProfiles:0,otherGrants:0,revokedTripStatus:404});
+    if(j<2){
+      const en=j===1, lang=en?'en':'vi', article=en?'#english':'#tieng-viet';
+      if(en){await tab.evaluate(()=>localStorage.setItem('tripmate.language','en'));await tab.reload()}
+      const policy=tab.getByRole('link',{name:en?'Privacy policy':'Chính sách quyền riêng tư',exact:true});
+      await policy.waitFor();await policy.scrollIntoViewIfNeeded();await wait(400);
+      await tab.locator('.tm-privacy-actions').screenshot({path:out+'actions-'+lang+'.png'});
+      await policy.click();
+      await tab.waitForURL('**/privacy'+article);
+      const content=await tab.locator(article).innerText();
+      for(const term of ['Supabase','Firebase','Resend','Google Maps','JSON','Vercel','Photon','Valhalla'])assert(content.includes(term));
+      await tab.locator(article+' a[href="/settings/privacy"]').click();
+      const help=tab.getByRole('link',{name:en?'Data deletion instructions':'Hướng dẫn xóa dữ liệu',exact:true});
+      await help.click();await tab.waitForURL('**/data-deletion'+article);
+      const form=tab.locator(article+' form'),requests=[];
+      await tab.route('**/auth/otp/*data-deletion',route=>{
+        const req=route.request(),url=new URL(req.url());
+        requests.push({local:url.origin===new URL(baseURL).origin,path:url.pathname,locale:req.postDataJSON().locale});
+        return route.fulfill({json:{status:requests.length===1?'sent':'requested',receiptId:'demo-only'}});
+      });
+      await form.locator('[name=email]').fill('demo@example.invalid');
+      await form.locator('button[type=submit]').click();
+      await form.locator('[name=code]').fill('111111');
+      await form.locator('button[type=submit]').click();
+      await form.getByText(/demo-only/).waitFor();
+      assert.deepEqual(requests,['request','confirm'].map(action=>({local:true,path:'/v1/auth/otp/'+action+'-data-deletion',locale:lang})));
+      await tab.locator(article+' .action').click();await policy.waitFor();
+      assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+      (c.policy??=[]).push({lang,links:2,returned:true,simulated:requests});
+    }
+    await tab.context().close();
+  }
+  c.partialDownloads=0;
+ }else if(ledgerCase){
   const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
   const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
@@ -2266,7 +2384,7 @@ try{
    }
   }
  }
- if(!ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

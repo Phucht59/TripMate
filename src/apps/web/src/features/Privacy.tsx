@@ -61,6 +61,7 @@ export function PrivacyPage() {
   const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const ready = user !== null;
+  const article = useLanguage(state => state.language === 'en' ? '#english' : '#tieng-viet');
   const { hash, key, search } = useLocation();
   const post = new URLSearchParams(search).get('post') ?? '';
   useEffect(() => {
@@ -125,6 +126,11 @@ export function PrivacyPage() {
       <section className="tm-stack">
         <h2>{t("Dữ liệu cá nhân & Xóa tài khoản")}</h2>
         <div className="tm-card tm-stack tm-privacy-actions">
+        <p className="tm-muted">{t("Tệp JSON chứa thông tin cá nhân và ghi chú riêng. Hãy lưu ở nơi an toàn.")}</p>
+        <div className="tm-actions tm-policy-links">
+          <a className="tm-inline-action" href={'/privacy'+article}>{t("Chính sách quyền riêng tư")}</a>
+          <a className="tm-inline-action" href={'/data-deletion'+article}>{t("Hướng dẫn xóa dữ liệu")}</a>
+        </div>
         <div className="tm-actions">
         {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
           <Download size={16} />{exportData.pending ? t("Đang xuất dữ liệu…") : t("Xuất dữ liệu cá nhân")}

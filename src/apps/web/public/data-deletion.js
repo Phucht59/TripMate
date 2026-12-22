@@ -1,4 +1,6 @@
-const endpoint = 'https://api.heytripmate.me/v5/auth/otp/';
+// The cloud build substitutes the paired web and API origins for staging.
+const endpoint = location.origin === 'https://heytripmate.me'
+  ? 'https://api.heytripmate.me/v5/auth/otp/' : '/v1/auth/otp/';
 const copy = {
   vi: {
     confirm: 'Xác minh và gửi yêu cầu',
@@ -27,6 +29,7 @@ for (const form of document.querySelectorAll('[data-deletion-form]')) {
   const submit = form.querySelector('[type=submit]');
   const reset = form.querySelector('[type=reset]');
   const status = form.querySelector('[role=status]');
+  submit.disabled = false;
   const sendLabel = submit.textContent;
   let step = 'email';
 

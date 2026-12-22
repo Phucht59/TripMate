@@ -31,10 +31,10 @@
       <p><a class="action" href="/settings/privacy">Mở Cài đặt TripMate</a></p>
       <h3 id="deletion-request-vi">Gửi yêu cầu khi không đăng nhập được</h3>
       <p>Dùng địa chỉ email của tài khoản TripMate. Sau khi xác minh email bằng mã OTP, yêu cầu sẽ được gửi để xử lý.</p>
-      <form data-deletion-form lang="vi" aria-labelledby="deletion-request-vi">
+      <form method="post" data-deletion-form lang="vi" aria-labelledby="deletion-request-vi">
         <label>Email tài khoản <input name="email" type="email" required autocomplete="email" maxlength="254"></label>
         <label data-code hidden>Mã OTP <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></label>
-        <button type="submit">Gửi mã xác minh</button>
+        <button type="submit" disabled>Gửi mã xác minh</button>
         <button type="reset" hidden>Dùng email khác hoặc gửi lại mã</button>
         <p class="status" role="status"></p>
       </form>
@@ -52,15 +52,15 @@
       <p><a class="action" href="/settings/privacy">Open TripMate Settings</a></p>
       <h3 id="deletion-request-en">Request deletion when you cannot sign in</h3>
       <p>Use the email address associated with your TripMate account. Verify the address with a one-time code to submit your request for review.</p>
-      <form data-deletion-form lang="en" aria-labelledby="deletion-request-en">
+      <form method="post" data-deletion-form lang="en" aria-labelledby="deletion-request-en">
         <label>Account email <input name="email" type="email" required autocomplete="email" maxlength="254"></label>
         <label data-code hidden>One-time code <input name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" disabled></label>
-        <button type="submit">Send verification code</button>
+        <button type="submit" disabled>Send verification code</button>
         <button type="reset" hidden>Use another email or resend code</button>
         <p class="status" role="status"></p>
       </form>
     </article>
   </main>
-  <footer><span>TripMate</span><a href="/privacy">Chính sách quyền riêng tư</a></footer>
+  <footer><span>TripMate</span><a href="/privacy">Chính sách quyền riêng tư</a><a href="/privacy#english" lang="en">Privacy policy</a></footer>
 </body>
 </html>

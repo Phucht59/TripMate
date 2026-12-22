@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
-import { bearer, entityId, pageQuery } from '@tripmate/api-contract';
+import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
 import { account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { privateTrip } from '@tripmate/api-contract/journey';
 import { blocked, blockRefs, inDiscussion } from './trip-access.ts';
@@ -8,6 +8,7 @@ import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { readCommunityPage, readPage } from './community.ts';
 
 export const acknowledgement = z.object({ ok: z.literal(true) });
+const exportStops = z.array(tripStop.extend({ sharedNote: z.string().optional() }));
 const profileParams = z.object({ handle });
 
 export function writeKey(actor: string, operation: string) {
@@ -216,12 +217,30 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       return c.json({ items, nextCursor: page.nextCursor }, 200);
     }
     if (group === 'trips') {
-      const page = await readPage(store.collection('beta2Trips').where('ownerUid', '==', uid), cursor);
-      const items = await Promise.all(page.rows.map(async row => ({
-        id: row.id, trip: row.data(), plan: (await row.ref.collection('plans').doc('current').get()).data() ?? null,
-        private: (await row.ref.collection('private').doc(uid).get()).data() ?? null,
-      })));
-      return c.json({ items, nextCursor: page.nextCursor }, 200);
+      // Ownership and both child documents must describe the same snapshot.
+      // Do not export raw storage fields (undo actor, grant history, withdrawn guide).
+      const result = await store.runTransaction(async tx => {
+        const page = await readPage(store.collection('beta2Trips').where('ownerUid', '==', uid), cursor, undefined, tx);
+        const refs = page.rows.flatMap(row => [row.ref.collection('plans').doc('current'), row.ref.collection('private').doc(uid)]);
+        const children = refs.length ? await tx.getAll(...refs) : [];
+        const items = page.rows.map((row, index) => {
+          const data = row.data();
+          const plan = children[index * 2].data();
+          const personal = children[index * 2 + 1].data();
+          const deleted = data.state === 'DELETED';
+          const trip = deleted ? { state: data.state, deletedAt: data.deletedAt, revision: data.revision }
+            : tripSummary.omit({ source: true }).parse({ ...data, id: row.id });
+          return {
+            id: row.id, trip: { ...trip, ownerUid: uid },
+            plan: !deleted && plan ? { revision: plan.revision, activities: exportStops.parse(plan.activities) } : null,
+            private: personal?.ownerUid === uid ? privateTrip.parse({
+              reminders: personal.reminders ?? [], stopNotes: personal.stopNotes ?? {}, visited: personal.visited ?? [],
+            }) : null,
+          };
+        });
+        return { items, nextCursor: page.nextCursor };
+      }, { readOnly: true });
+      return c.json(result, 200);
     }
     if (group === 'comments' || group === 'reviews' || group === 'expenses' || group === 'messages') {
       const page = await readPage(account.collection('exportEntries').where('kind', '==', group), cursor);
