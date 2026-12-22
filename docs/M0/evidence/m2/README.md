@@ -211,3 +211,10 @@ Cùng chín mục, cùng ngày chuyến. Lần sau cố định 07:40 ngày 24/1
 - [Bản in thử](prep/output/pdf/checklist.pdf) đã chọn thêm nhóm đặt chỗ, bỏ mã, liên hệ và ghi chú. [Đối chiếu chữ](prep/pdf-check.json) xác nhận 51 tiêu đề đánh số xuất hiện đúng một lần và ba chuỗi riêng không xuất hiện. Xem [trang 1](prep/review-1.png), [trang 2](prep/review-2.png), [trang 3](prep/review-3.png). Kiểm QA gọi hàm in giả lập, dùng Chromium tạo PDF từ HTML và CSS của khung xem trước. Chưa thao tác hộp thoại in hệ điều hành hay gửi ra máy in.
 
 [186 kiểm thử và kiểm đồng bộ token](prep/tests.txt) đã qua. OpenAPI, typecheck, lint và build thành công.
+
+## Chuyển chủ trong bình chọn · 22/12/2026 · 19c9c484
+
+- [Trước sửa](handoff/before.json), chuyển chủ lúc đang viết nháp làm chủ mới đọc được phương án chưa công bố. [Sau sửa](handoff/result.json), bản nháp được lưu riêng ở server, không có trong lịch sử chung. Cả khi tắt cờ bình chọn lúc chuyển rồi bật lại, chủ mới không nhận bản nháp cũ.
+- Quy tắc thử nghiệm do mình chọn trên demo. Mỗi vòng gắn với một lần giữ quyền chủ chuyến. [Hộp thoại báo trước ở 350 px](handoff/handoff-warning.png). Khi bật cờ, vòng đang mở hoặc đã đóng chưa chốt được lưu riêng và [ghi lý do hủy ở lịch sử](handoff/handoff-history.png). Không ghi phiếu cá nhân vào lịch sử này. Gửi lại lệnh chuyển quyền không nhân đôi sự kiện. Khi tắt cờ, không ghi thêm lịch sử bình chọn và không khôi phục phiếu cũ khi bật lại. Bản nháp đã cất chưa có UI lấy lại.
+- Chốt dời hoạt động từ 26 sang 28/12 bị từ chối vì khóa giờ. Mở khóa, thử phiên bản cũ vẫn bị từ chối, chốt theo bản mới thành công. Hai phiên cùng chốt chỉ tạo một kết quả. Vòng mới từ chối phiếu vòng trước. Cờ và API chỉ ở demo. Đã chạy OpenAPI, typecheck, lint, build và hai lượt Edge sau sửa.
+- [Chạy lại T17](prep/group-regression.json) trên 70138810 sau bổ sung chuẩn bị. Một phân công, một lời nhắc, hoàn thành không còn nhắc. Gỡ người nhận mất quyền đọc và mời lại không khôi phục quyền đánh dấu cũ.
