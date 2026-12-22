@@ -88,3 +88,23 @@ Dùng `src/scripts/check-m1.ps1 -Case split` với dữ liệu giả. [Kịch b�
 - Thử bằng Edge mô phỏng và API cùng phiên. Chỉ áp dụng khoản nâng cao mới khi bật X06 trên demo. Tắt cờ vẫn đọc được trong phiên bản này, không dùng ứng dụng cũ sửa dòng có phân bổ. Hoàn theo tỷ lệ còn lại, không hỗ trợ chỉ định người hoàn khác. Không có chuyển tiền. Chưa mở hoàn cho dòng cũ và không cập nhật ngược sổ cũ. Còn quỹ, đặt cọc, ngưỡng theo hạng mục, quyền với số dư khi đã rời và thử nối lại dài.
 
 [177 kiểm thử và đồng bộ token](split/tests.txt) đã qua, cùng OpenAPI, lint, typecheck và build.
+
+## Quỹ chung · 22/12/2026 · 04510a41
+
+Chạy `src/scripts/check-m1.ps1 -Case fund` trên Edge mô phỏng, tài khoản và tiền thử. [Kịch bản](../../../../src/scripts/check-m2-fund.mjs) · [Kết quả](fund/result.json) · [Đóng quỹ](fund/contribute.png) · [Trả lại](fund/return.png) · [Tiền được giữ riêng](fund/held.png).
+
+- Đề nghị, xác nhận, tranh chấp và hủy theo X06. Chủ chuyến muốn đóng vào quỹ cần một quản lý khác xác nhận. Người quản lý không tự xác nhận khoản của mình. Khi thu hồi quyền, không thể xác nhận (403). Cấp lại vẫn không hợp lệ với đề nghị cũ (409). Cùng lúc xác nhận và hủy chỉ một bên ghi được. Gửi lại cùng mã không ghi thêm. Không chuyển tiền.
+- Quy ước thử nghiệm cho VND do nhóm phát triển chọn, chưa phải chính sách được duyệt cho phát hành. Mức đóng chỉ để nhắc. Quỹ gộp theo chuyến. Tiền còn của từng người bằng đã đóng trừ phần đã chi và khoản đã trả lại. Chi theo tỷ lệ số còn, phần chịu chia đều cho người được chọn. Ví dụ hai người đóng 300.000 và 200.000 ₫, ba người ăn sáng 150.000 ₫. Hai người ứng lần lượt 90.000 và 60.000 ₫, mỗi người chịu 50.000 ₫. Hoàn 50.000 ₫ khôi phục phần của hai người. Trả lại 240.000 ₫ không đổi cân đối. Còn 160.000 ₫ và chi ròng 100.000 ₫. Không ghi đè dòng gốc.
+- [Quỹ trên điện thoại](fund/balance-390.png) · [Desktop](fund/balance-1440.png). Mở quỹ rồi chọn chi. Ô có thể chạm cả hàng để chọn người. Xem ngay phần trừ và phần chịu. Đóng bằng nút X hoặc Escape. Khi chưa có đóng góp, không đưa nút chi. So sánh cùng dữ liệu trước và sau khi thu gọn khoảng cách, làm rõ phần còn sau chi. 350 px thấy luôn hành động chính, có thể cuộn tới Quay lại. Cả hai màn không tràn ngang.
+
+| Rộng | Bản đầu | Bản chọn |
+| --- | --- | --- |
+| 1440 | [Trước](fund-first/preview-1440.png) | [Sau](fund/preview-1440.png) |
+| 1280 | [Trước](fund-first/preview-1280.png) | [Sau](fund/preview-1280.png) |
+| 768 | [Trước](fund-first/preview-768.png) | [Sau](fund/preview-768.png) |
+| 390 | [Trước](fund-first/preview-390.png) | [Sau](fund/preview-390.png) |
+| 350 | [Trước](fund-first/preview-350.png) | [Sau](fund/preview-350.png) |
+
+- Giới hạn hiện tại gồm 20 người có tiền còn và 100 tài khoản đã từng đóng. Trước khi xác nhận trả vẫn có thể chi, nên kiểm lại số khả dụng ở lúc xác nhận. Tối đa một đề nghị trả đang chờ mỗi người. Khi mất quyền tham gia, giữ riêng số còn và không mở hồ sơ. Chưa có kênh xử lý riêng cho thành viên cũ. Mỗi lần đọc tổng quan cần thêm tối đa 19 bản ghi quyền cho danh sách quản lý. Cờ X06 chỉ bật trong demo. Tắt cờ ẩn quỹ và ngừng ghi mới, giữ dữ liệu và các khoản chia. Không dùng phiên bản cũ để sửa sổ đã có phân bổ.
+
+[179 kiểm thử và đồng bộ token](fund/tests.txt) đã qua, cùng OpenAPI, lint, typecheck, build và `-Case split`. Lần chạy lại `-Case finance` gặp hai phần cùng dùng kiểu hiển thị chi tiết. Đã đổi kịch bản sang chọn theo tên Quyền quản lý quỹ ở `93701051`. Kết quả chạy lại ghi ở phần tiếp theo.
