@@ -84,14 +84,22 @@ export async function verifyFootprints({p,f,c,out,login,wait,go,data}){
   await btn('Sửa dấu ghé',region).click();
   await p.locator('dialog select[name=place]').selectOption('ha-long');
   await p.locator('dialog input[name=day]').fill('2025-12-20');
+  await p.locator('dialog input[name=abroad]').check();
   await post(()=>btn('Lưu dấu ghé').click());
+  const marker=region.getByText('Lần đầu đi nước ngoài đã xác nhận · 20/12/2025');
+  await marker.waitFor();await marker.scrollIntoViewIfNeeded();await wait(400);
+  await p.screenshot({path:out+'first-abroad.png'});
+  assert((await history()).find(row=>row.id===one.id).abroad);
   assert.deepEqual(await counts(),['2','2','1']);
   const row=region.locator('.tm-atlas-entry').filter({hasText:'20/12/2025'});
   await post(()=>btn('Ẩn',row).click());
+  assert.equal(await marker.count(),0);
   await btn('Xem dấu ghé đã ẩn').click();
   await post(()=>btn('Hiện lại',row).click());
+  await marker.waitFor();
   await btn('Xóa dấu ghé',row).click();
   await post(()=>btn('Xóa dấu ghé',p.locator('dialog')).click());
+  assert.equal(await marker.count(),0);
   assert.equal((await history()).length,2);
   assert.deepEqual((await get('/v1/memories')).items,album);
   assert.deepEqual((await get(url,headers)).lists.upcoming,[]);
@@ -120,7 +128,9 @@ export async function verifyFootprints({p,f,c,out,login,wait,go,data}){
   assert(!JSON.stringify(last).includes('PRIVATE TEXT'));
   await tab.goto(map);await tab.locator('.tm-atlas-entry').first().waitFor();
   assert.deepEqual(await tab.locator('.tm-atlas-stats b').allTextContents(),['1','1','1']);
+  assert.equal(await tab.locator('.tm-atlas-first').count(),0);
   await btn('Tải thêm',tab.locator('.tm-atlas-profile')).click();
+  await tab.locator('.tm-atlas-first').waitFor();
   await tab.getByText('Chưa gắn địa điểm chuẩn',{exact:true}).waitFor();
   await tab.context().setOffline(true);
   await tab.locator('.tm-atlas-profile').waitFor({state:'hidden'});
@@ -138,5 +148,5 @@ export async function verifyFootprints({p,f,c,out,login,wait,go,data}){
   await block.set({createdAt:Date.now()});await get(profile,headers,404);
   await send(change,headers,404);
   assert.equal((await history(headers)).length,0);
-  c.footprints={pages:[20,1],unknownOmitted:true,viewerOfflineRevocation:true,initial:[3,3,1],sameProvince:[2,1,1],countsAfterEditedRepeat:[2,2,1],albumUnchanged:true,otherAccount:404,guest:401,blocked:404,race,replay:true,hiddenList:true};
+  c.footprints={abroadOptIn:true,hiddenMilestoneRemoved:true,partialPageNoFirst:true,pages:[20,1],unknownOmitted:true,viewerOfflineRevocation:true,initial:[3,3,1],sameProvince:[2,1,1],countsAfterEditedRepeat:[2,2,1],albumUnchanged:true,otherAccount:404,guest:401,blocked:404,race,replay:true,hiddenList:true};
 }

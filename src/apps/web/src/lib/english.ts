@@ -1,4 +1,8 @@
 export const english: Readonly<Record<string, string>> = {
+  "Chuyến đầu tiên có dấu ghé":"First trip with a visit",
+  "Lần đầu đi nước ngoài đã xác nhận":"First confirmed visit abroad",
+  "Chỉ tính các dấu ghé đang hiển thị.":"Only visible visits count.",
+  "Tôi xác nhận đây là lần ghé ở nước ngoài.":"I confirm that this was a visit abroad.",
   "Rủ bạn đi":"Invite a friend",
   "Lời rủ đi chơi":"Place invitations",
   "Đã gửi lời rủ":"Invitation sent",

@@ -19219,6 +19219,9 @@
                       "day": {
                         "type": "string",
                         "format": "date"
+                      },
+                      "abroad": {
+                        "type": "boolean"
                       }
                     },
                     "required": [
@@ -19387,6 +19390,12 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "abroad": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
+                          },
                           "id": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"

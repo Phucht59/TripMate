@@ -44,6 +44,7 @@ async function project(db:Firestore,reader:PageReader,uid:string,id:string,row?:
   const version=digest([source,access.grantVersion,access.trip.ownerEpoch,active?.version,day]);
   const placeId=active?.placeId??row.placeId;
   return {source,today:clock.format(Date.now()),visit:footprintVisit.parse({
+    ...(active?.abroad===true && {abroad:true}),
     id,day,version,tripKey:writeKey(uid,row.tripId),hidden:!!active?.hidden,placeId:provinces.has(placeId)?placeId:null,
   })};
 }
@@ -94,6 +95,7 @@ export function registerFootprints({app,member,db}:ApiScope){
         if(input.expected!==visit.version)throw conflict();
         if(input.action==='edit' && (input.day>today || input.day<'1900-01-01'))throw new ApiError(422,'invalid-date');
         tx.set(mark(store,uid,input.id),input.action==='remove'?{version,source,removed:true}:{
+          abroad:input.action==='edit'?input.abroad??(input.placeId===visit.placeId && !!visit.abroad):!!visit.abroad,
           version,source,hidden:input.action==='hide'?input.hidden:visit.hidden,
           day:input.action==='edit'?input.day:visit.day,placeId:input.action==='edit'?input.placeId:visit.placeId,
         });

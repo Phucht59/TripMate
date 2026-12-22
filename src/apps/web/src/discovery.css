@@ -642,3 +642,7 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-place-offer .tm-offer-answer {display:grid;grid-template-columns:auto 1fr;justify-items:start}
 .tm-place-offer .tm-offer-check span {padding-inline-start:6px}
 .tm-place-offer .tm-offer-answer .tm-text-button {min-width:48px}
+
+.tm-atlas-first {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;font-size:.9rem}
+.tm-atlas-first span {font-weight:600}
+.tm-atlas-first small {color:var(--tm-ink-secondary)}

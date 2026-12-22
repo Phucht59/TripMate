@@ -175,13 +175,14 @@ export const mapSettings=z.object({
   places:z.array(recapPlace.extend({province:z.string(),country:z.string()})),
 });
 export const footprintVisit=z.object({
+  abroad:z.literal(true).optional(),
   id:entityId,version:entityId,placeId:entityId.nullable(),day:z.iso.date(),hidden:z.boolean(),tripKey:entityId,
 });
 const mapWrite={operationId,expected:entityId};
 export const mapChange=z.discriminatedUnion('action',[
   z.object({...mapWrite,action:z.literal('list'),list:pinList,placeId:entityId,enabled:z.boolean()}).strict(),
   z.object({...mapWrite,action:z.literal('visibility'),list:pinGroup,hidden:z.boolean()}).strict(),
-  z.object({...mapWrite,action:z.literal('edit'),id:entityId,placeId:entityId,day:z.iso.date()}).strict(),
+  z.object({...mapWrite,action:z.literal('edit'),id:entityId,placeId:entityId,day:z.iso.date(),abroad:z.boolean().optional()}).strict(),
   z.object({...mapWrite,action:z.literal('hide'),id:entityId,hidden:z.boolean()}).strict(),
   z.object({...mapWrite,action:z.literal('remove'),id:entityId}).strict(),
 ]);

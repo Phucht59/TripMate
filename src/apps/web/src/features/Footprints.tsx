@@ -75,6 +75,9 @@ function MapContent(){
   const places=visible?map.places.filter(row=>list.includes(row.id)).sort((a,b)=>list.indexOf(a.id)-list.indexOf(b.id)):[];
   const pins=places.filter(p=>p.coordinates);
   const current=pins.find(p=>p.id===selected)??pins[0];
+  // A visit abroad is self-declared. Never guess residence from locale, IP or a destination.
+  const first=visits.cursor?undefined:rows.at(-1);
+  const international=visits.cursor?undefined:rows.filter(row=>row.abroad).at(-1);
   const years=new Map<string,Set<string>>();
   for(const visit of rows){
     const year=visit.day.slice(0,4);
@@ -135,6 +138,11 @@ function MapContent(){
         </form>}
       </> : <>
         {years.size>0 && <p className="tm-muted">{[...years].sort(([a],[b])=>b.localeCompare(a)).map(([year,trips])=>year+' · '+trips.size+' '+t('chuyến đi')).join('   /   ')}</p>}
+        {first && <div className="tm-atlas-first">
+          <span>{t('Chuyến đầu tiên có dấu ghé')} · {date(first.day)}</span>
+          {international && <span>{t('Lần đầu đi nước ngoài đã xác nhận')} · {date(international.day)}</span>}
+          <small>{t('Chỉ tính các dấu ghé đang hiển thị.')}</small>
+        </div>}
         {!rows.length && !visits.cursor && <p>{t('Chưa có dấu ghé hiển thị. Đánh dấu Đã ghé trong Hôm nay để bắt đầu.')}</p>}
         {visits.items.some(v=>v.hidden) && <button type="button" className="tm-text-button" aria-expanded={showHidden} onClick={()=>show(!showHidden)}>{t(showHidden?'Đóng danh sách đã ẩn':'Xem dấu ghé đã ẩn')}</button>}
         {visits.items.filter(row=>row.hidden?showHidden:!row.placeId || row.placeId===current?.id).map(row=>{
@@ -160,7 +168,7 @@ function MapContent(){
     {visit && <Modal title={t('Sửa dấu ghé')} close={()=>setEdit(undefined)}>
       <form className="tm-form" onSubmit={e=>{
         e.preventDefault();const fields=new FormData(e.currentTarget);
-        void apply({action:'edit',expected:visit.version,id:visit.id,placeId:String(fields.get('place')),day:String(fields.get('day'))});
+        void apply({action:'edit',expected:visit.version,id:visit.id,placeId:String(fields.get('place')),day:String(fields.get('day')),abroad:fields.has('abroad')});
       }}>
         <label>{t('Ngày ghé')}<input name="day" type="date" required min="1900-01-01" defaultValue={visit.day}/></label>
         <label>{t('Địa điểm')}<select required name="place" defaultValue={visit.placeId??''}>
@@ -168,6 +176,7 @@ function MapContent(){
           {map.places.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}
         </select></label>
         <small>{t('Chỉnh sửa ở đây chỉ đổi bản đồ hồ sơ. Album, lịch và tổng kết vẫn giữ nguyên.')}</small>
+        <label className="tm-check-row"><input type="checkbox" name="abroad" defaultChecked={!!visit.abroad}/>{t('Tôi xác nhận đây là lần ghé ở nước ngoài.')}</label>
         {status}<button className="tm-button tm-primary" disabled={pending}>{t('Lưu dấu ghé')}</button>
       </form>
     </Modal>}
