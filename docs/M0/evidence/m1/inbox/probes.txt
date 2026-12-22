@@ -1,0 +1,24 @@
+NOTICE pair 42 10 113
+NOTICE pair 42 10 106
+NOTICE pair 42 10 126
+NOTICE pair 42 10 125
+NOTICE pair 42 10 123
+NOTICE sorted ms [ 106, 113, 123, 125, 126 ]
+NOTICE denied 38 8
+NOTICE denied 38 8
+PASS notice chronology, timestamp ties, changed anchor, unread and legacy cursor
+PASS same-time replacement, ownership, concurrent retry, new copy and legacy acknowledgement
+PASS notice links, blocks, disabled author, private audience, retired guide and invitation
+RECEIPTS rooms / before / after / requests 1 45 46 6
+RECEIPTS rooms / before / after / requests 1 45 46 6
+RECEIPTS rooms / before / after / requests 1 45 46 6
+PASS scoped hearts, both block directions, disabled and disabling authors and direct thread denial
+chromium dark 28
+BACK chromium vi dark 376.21875 375.90625 [ 'head', 'note17' ]
+MARK chromium vi dark 375.90625 375.90625 [ 'head', 'note17' ]
+RESIZE chromium vi dark 1440 438.1875 [ 'head', 'note17' ]
+RESIZE chromium vi dark 390 375.90625 [ 'head', 'note17' ]
+BACK chromium en dark 406.4375 406.875 [ 'head', 'note17' ]
+MARK chromium en dark 406.875 406.875 [ 'head', 'note17' ]
+RESIZE chromium en dark 390 345.15625 [ 'head', 'note17' ]
+RESIZE chromium en dark 1440 406.875 [ 'head', 'note17' ]
