@@ -1,0 +1,19 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "afterPin": [
+      [
+        "detail",
+        "/v1/saved/place/thien-mu"
+      ],
+      [
+        "library",
+        "/v1/saved"
+      ]
+    ],
+    "undoAndNewerChoice": true,
+    "writes": 7
+  },
+  "errors": []
+}
