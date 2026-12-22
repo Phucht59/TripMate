@@ -1,0 +1,80 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "action": 778,
+      "dates": 562,
+      "overlap": 648,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "action": 761,
+      "dates": 545,
+      "overlap": 631,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "action": 777,
+      "dates": 561,
+      "overlap": 647,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "action": 811,
+      "dates": 540,
+      "overlap": 626,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "action": 668,
+      "dates": 460,
+      "overlap": 546,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "dates": {
+      "members": [
+        "OWNER"
+      ],
+      "countdownAfterReload": 5,
+      "automatic": [
+        1,
+        2
+      ],
+      "more": 3,
+      "revokedExcluded": true,
+      "retry": true,
+      "staleResponseIgnored": true,
+      "flexibleEnd": "2028-03-02",
+      "sameOverlap": "Bạn có chuyến trùng ngày · 29 thg 2, 2028\nĐường hoa Đà Lạt",
+      "flows": [
+        "manual",
+        "saved",
+        "guide"
+      ],
+      "daysAllowed": [
+        364,
+        365,
+        366
+      ],
+      "blocked": 367,
+      "weekend": [
+        "2026-12-26",
+        "2026-12-27"
+      ],
+      "submissions": 1
+    }
+  },
+  "errors": []
+}

@@ -259,3 +259,21 @@ Chỉ tạo thông báo khi tài khoản khác tạo chuyến thành công. Khó
 - Menu tác giả mở trình sửa tại chỗ. Phân biệt đối tượng trước và sau khi lưu ở [1440](edit-post/privacy-1440.png), [1280](edit-post/privacy-1280.png), [768](edit-post/privacy-768.png), [390](edit-post/privacy-390.png), [350](edit-post/privacy-350.png). Ảnh, dòng nguồn ảnh kiểu cũ, ghim, nhóm và liên kết giữ nguyên. Chỉnh chữ không gửi thông báo nhắc tên mới. Mở rộng người xem yêu cầu [xác nhận](edit-post/confirm.png). Chặn khi [đã có bình luận](edit-post/replies.png) hoặc ảnh thuộc album chuyến. Bài nhóm kín chỉ sửa chữ khi còn là thành viên nhóm.
 - [Trước khi đổi quyền](edit-post/before-access.png) và [sau khi trở lại](edit-post/after-access.png) cùng khung 1528 × 694. Mô phỏng pagehide/pageshow có lưu trang. Khi chuyển sang riêng tư, khách và tài khoản từng lưu bài nhận 404, danh sách hồ sơ mất bài, bản lưu không còn nội dung và không còn ảnh trong hộp đọc. [Tác giả sau khi tải lại](edit-post/private.png) vẫn thấy bài. Không có cơ chế xóa ảnh đã được tải xuống thiết bị của người đọc hay đẩy tức thì đến thiết bị khác đang mở liên tục.
 - Mất phản hồi sau ghi, gửi lại cùng mã chỉ tăng một phiên bản. [Mở lại sau mất mạng](edit-post/resumed.png) khôi phục phần chữ gần nhất trong bộ nhớ của tài khoản ở tab này, không giữ sau tải lại. [So bản cũ và mới](edit-post/compare.png) khi lưu cạnh tranh trả 409, cho giữ chữ đang viết rồi xem lại, bảo toàn phạm vi hẹp mới nhất. Bài cũ bắt đầu ở phiên bản 0. `TRIPMATE_POST_EDITS=off` dừng sửa mới, giữ đọc bài cũ và biên nhận. Chỉ đọc thêm tối đa một bình luận để kiểm tra khi mở rộng người xem. Chưa có lịch sử khôi phục từng bản bài viết.
+
+## Ngày trùng trên ba đường tạo chuyến · 22/12/2026 · eae619c8
+
+`./scripts/check-m1.ps1 -Case clash` trên Edge giả lập. [M0](clash-m0/result.json) dùng giao diện 4149b3fd với API giả lập cùng dữ liệu, [sau sửa](clash/result.json) đo từ đầu màn hình đến đáy nút Tạo chuyến đi bằng px. Ảnh cùng Đà Lạt 20/4/2028, một ngày.
+
+| Khung | M0 | Sau |
+| --- | --- | --- |
+| 1440 × 900 | [854](clash-m0/dates-1440.png) | [778](clash/dates-1440.png) |
+| 1280 × 800 | [854](clash-m0/dates-1280.png) | [761](clash/dates-1280.png) |
+| 768 × 1024 | [905](clash-m0/dates-768.png) | [777](clash/dates-768.png) |
+| 390 × 844 tối | [832](clash-m0/dates-390.png) | [811](clash/dates-390.png) |
+| 350 × 680 | [668](clash-m0/dates-350.png) | [668](clash/dates-350.png) |
+
+Giữ tên nơi và hai ngày ở trung tâm. Đặt Mời sau và Tên chuyến cạnh nhau trên màn lớn, thu gọn ảnh, bỏ ảnh trang trí ở điện thoại thấp. Ở 350 px đáy cảnh báo từ 645 lên 546 px để không bị nút dính che. Kiểm tâm nút nhận bấm, chiều ngang không tràn cả năm khung. Khi chưa chọn ngày, không chạy dò trùng. Dò trùng chỉ tư vấn, không tự thêm người hay sửa chuyến cũ.
+
+- 43 mục thử thêm vào chỉ mục, gồm một mục không có quyền và một chuyến có thời điểm cuối suy ra từ lịch. [Bản 09fad40d](clash-before/result.json) tự đọc ba trang. [Sau sửa](clash/bounded.png) tự kiểm tối đa hai trang, có thể [kiểm tiếp](clash/continue-small.png) mỗi lần một trang. Thêm một lần bấm để tìm chuyến ở trang ba. Trang đầu trùng thì chỉ đọc một trang. Giới hạn áp dụng cho danh sách đang tải, không ảnh hưởng quyền truy cập hay buộc kiểm xong mới cho tạo. [Thử lại sau lỗi mạng trang hai](clash/retry.png). Đổi ngày trong khi chờ ngăn đáp án cũ thay thế ngày mới. Tận dụng trang đã nhận vì API danh sách không phụ thuộc ngày.
+- [Tạo tay](clash/manual.png), [từ Đã lưu](clash/saved.png) và [từ cẩm nang](clash/guide.png) cùng hiển thị trùng ngày 29/2/2028. Còn trùng đến 2/3 theo lịch, hết trùng ngày 3/3. Kiểm form chấp nhận 364–366 và chặn 367 ngày. Chưa thử đủ ghép và dời từng độ dài.
+- [Hôm nay sau tải lại](clash/countdown.png) còn 5 ngày. Đồng hồ Edge đặt 21/12/2026, chọn Cuối tuần tới 26–27/12 tại Asia/Ho_Chi_Minh. Bấm đúp chỉ có một POST. Đọc lại đúng một OWNER. [Kiểm thử](clash/tests.txt) 105 + 8 + 54 ca, đồng bộ token, kiểm kiểu, lint và build đạt. Dùng `--clash --prior-clash --before` trong trình chạy với biến TRIPMATE_REVIEW_BASE trỏ tới thư mục src của M0 nếu cần dựng lại mốc so sánh.

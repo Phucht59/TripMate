@@ -1,0 +1,49 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "action": 854,
+      "dates": 603,
+      "overlap": 677,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "action": 854,
+      "dates": 603,
+      "overlap": 677,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "action": 905,
+      "dates": 654,
+      "overlap": 728,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "action": 832,
+      "dates": 585,
+      "overlap": 659,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "action": 668,
+      "dates": 570,
+      "overlap": 645,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "unbounded": 3
+  },
+  "errors": []
+}
