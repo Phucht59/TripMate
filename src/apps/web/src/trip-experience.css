@@ -574,3 +574,8 @@
 .tm-team .tm-manual-idea fieldset {min-width:0;margin:0;border:1px solid var(--tm-hairline);border-radius:.85rem;padding:.7rem;overflow-wrap:anywhere}
 .tm-team .tm-manual-idea .tm-check-row {min-height:44px;cursor:pointer}
 .tm-team .tm-manual-idea input[type=radio] {width:1.15rem;flex:none;accent-color:var(--tm-accent)}
+
+.tm-dialog.tm-personal-balance {width:min(100%,30rem);overflow-wrap:anywhere}
+.tm-personal-balance button {min-height:44px}
+.tm-personal-balance .tm-money-event bdi {font-variant-numeric:tabular-nums;letter-spacing:.05em;color:var(--tm-ink-primary)}
+.tm-trip-row:has(.tm-money-history) {flex-wrap:wrap}

@@ -79,7 +79,7 @@ export function fundState(raw:unknown){
   return book;
 }
 
-function changeFund(book:FundBook,person:string,amount:number,direction:'contribute'|'return'){
+export function changeFund(book:FundBook,person:string,amount:number,direction:'contribute'|'return'){
   if(amount>1_000_000_000) throw new ApiError(422,'expense-limit');
   const previous=book.accounts.find(row=>row.uid===person)??{uid:person,incoming:0,spent:0,returned:0};
   const change=direction==='contribute'?{incoming:previous.incoming+amount}:{returned:previous.returned+amount};
@@ -87,8 +87,8 @@ function changeFund(book:FundBook,person:string,amount:number,direction:'contrib
   return fundState({...book,accounts:[...book.accounts.filter(row=>row.uid!==person),{...previous,...change}]});
 }
 
-const maxPending = 40;
-function activeFor(root: FirebaseFirestore.DocumentReference, uid: string) {
+export const maxPending = 40;
+export function activeFor(root: FirebaseFirestore.DocumentReference, uid: string) {
   return root.collection('pendingTransfers').where('parties','array-contains',uid).limit(maxPending);
 }
 
@@ -114,7 +114,7 @@ export async function financeOverview(store: Firestore, tx: Transaction, tripId:
       item.proposalVersion = digest([version,key(uid),key(item.to)]);
     }
   }
-  const pending = pendingRows.docs.map(doc=>{
+  const pending = pendingRows.docs.filter(doc=>!doc.get('personal')).map(doc=>{
     const row = doc.data();
     const payment = transferCase.parse(row);
     const valid = key(payment.from) === row.payer && key(payment.to) === row.recipient &&
@@ -206,6 +206,7 @@ export function registerFinance({ app, db, member }: ApiScope) {
       const id=input.action==='propose' ? digest([input.from,input.to,input.currency,...(input.fund?[input.fund]:[])]) : input.id;
       const ref=root.collection('pendingTransfers').doc(id);
       const current=(await tx.get(ref)).data();
+      if(current?.personal)throw new ApiError(409,'conflict');
       if(input.action==='propose' ? !!current : !current || current.version!==input.version) throw new ApiError(409,'conflict');
       const payment=transferCase.parse(input.action==='propose' ? input : current);
       const {from,to,minorAmount,currency}=payment;

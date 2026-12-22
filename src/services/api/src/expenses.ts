@@ -1,3 +1,4 @@
+import {registerOwnCases} from './personal-balance.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
@@ -112,6 +113,7 @@ export function updateCategories(data:LedgerData,version:string,before?:Expense,
 export function registerExpenses(scope: ApiScope) {
   const {app, db, member} = scope;
   registerFinance(scope);
+  registerOwnCases(scope);
   app.openapi(createRoute({
     method:'put',path:'/v1/trips/{tripId}/finance/limits',middleware:[member] as const,security:bearer,
     request:{params:tripParams,body:jsonBody(limitInput)},responses:responses(acknowledgement,'Set a private or shared category limit'),

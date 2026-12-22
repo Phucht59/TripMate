@@ -1,3 +1,4 @@
+import {PersonalBalance} from './PersonalBalance';
 import { useFinanceSignal } from '@/lib/chatSignal';
 import { useTripDenial } from './useTripDenial';
 import { useLanguage, useTranslate } from '@/lib/language';
@@ -907,6 +908,7 @@ function FinancePanel({finance,transfers,uid,names,tripId,open,record,refresh,sy
   const full=conflict && act.error instanceof TripMateError && act.error.code==='pending-limit';
   const close=()=>{setIntent(undefined);if(conflict)refresh();};
   return <>
+    <PersonalBalance tripId={tripId} changed={refresh}/>
     {finance.pending.map(row=>{
       const disputed=row.status==='disputed';
       const choose=(action:'confirm'|'cancel'|'dispute')=>setIntent({action,transfer:row,id:row.id,version:row.version});

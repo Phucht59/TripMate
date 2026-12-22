@@ -1,0 +1,104 @@
+import {useEffect,useRef,useState} from 'react';
+import type {z} from 'zod';
+import type {myPayment,myBalance,myDecision} from '@tripmate/api-contract/journey';
+import {Message,Modal} from '@/components/tripmate/Controls';
+import {api,operationKey,TripMateError,useMutation,useResource} from '@/lib/api';
+import {useLanguage,useTranslate} from '@/lib/language';
+import {usePageHidden} from '@/lib/pageVisibility';
+import {useSession} from '@/lib/session';
+import {money} from './expenseMoney';
+
+type Payment=z.infer<typeof myPayment>;
+type Intent=Pick<z.infer<typeof myDecision>,'token'|'action'>;
+
+export function PersonalBalance({tripId,changed}:{tripId:string;changed?:()=>void}){
+  const t=useTranslate();
+  const [open,setOpen]=useState(false);
+  const title=t('Đối soát sau khi rời nhóm');
+  return <>
+    <button type="button" className="tm-text-button tm-money-history" onClick={()=>setOpen(true)}>{title}</button>
+    {open && <PersonalPanel tripId={tripId} title={title} close={()=>setOpen(false)} changed={changed}/>}
+  </>;
+}
+
+function PersonalPanel({tripId,title,close,changed}:{tripId:string;title:string;close:()=>void;changed?:()=>void}){
+  const t=useTranslate();
+  const language=useLanguage(state=>state.language);
+  const generation=useSession(state=>state.generation);
+  const hidden=usePageHidden();
+  const path='/v1/trips/'+tripId+'/finance/mine';
+  const query=useResource<z.infer<typeof myBalance>>(hidden?null:path);
+  const [intent,choose]=useState<Intent>();
+  const [message,setMessage]=useState('');
+  const keys=useRef(new Map<string,string>());
+  const save=useMutation(async(input:Intent)=>{
+    const key=JSON.stringify([generation,input]);
+    const operationId=keys.current.get(key)??operationKey();
+    keys.current.set(key,operationId);
+    const result=await api(path,{method:'POST',generation,body:{...input,operationId}});
+    keys.current.delete(key);
+    return result;
+  },intent);
+  const refresh=query.refresh;
+  useEffect(()=>{
+    if(hidden || save.pending)return;
+    const timer=window.setInterval(refresh,30000);
+    const online=()=>refresh();
+    window.addEventListener('online',online);
+    return ()=>{window.clearInterval(timer);window.removeEventListener('online',online);};
+  },[hidden,refresh,save.pending]);
+  const label={propose:t('Đề nghị xác nhận'),cancel:t('Hủy đề nghị'),confirm:t('Xác nhận đã nhận tiền'),dispute:t('Báo tranh chấp')};
+  const hint={
+    propose:t('Chỉ gửi sau khi đã chuyển tiền và đối chiếu mã với bên nhận.'),
+    cancel:t('Số dư giữ nguyên. Bạn có thể gửi đề nghị mới sau khi kiểm tra lại.'),
+    confirm:t('Chỉ xác nhận khi bạn đã nhận đủ. Thao tác này cập nhật số dư.'),
+    dispute:t('Số dư giữ nguyên. Hãy trao đổi với người trả để họ hủy và gửi lại khi đã thống nhất.'),
+  };
+  const kind={balance:t('Cân đối'),return:t('Trả tiền dư'),contribute:t('Đóng quỹ')};
+  const state={ready:t('Chưa có đề nghị'),stale:t('Dữ liệu đã đổi. Người trả cần hủy đề nghị cũ.'),
+    pending:t('Đang chờ người nhận'),disputed:t('Đang tranh chấp')};
+  const description=(row:Pick<Payment,'direction'|'minorAmount'|'currency'|'code'|'kind'>)=><>
+    <strong>{row.direction==='pay'?t('Bạn trả'):t('Bạn nhận')} · {money(row.minorAmount,row.currency,true)}</strong>
+    <small>{kind[row.kind]} · {t('Mã đối chiếu')} <bdi>{row.code.slice(0,5)} {row.code.slice(5)}</bdi></small>
+  </>;
+  const data=query.data;
+  const last=data?.last;
+  const selected=data?.items.find(row=>row.token===intent?.token);
+  const stale=save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
+  const back=()=>{choose(undefined);setMessage('');refresh();};
+  const act=(row:Payment,action:Intent['action'])=><button className={action==='confirm'||action==='propose'?'tm-button tm-primary':'tm-text-button'} type="button"
+    onClick={()=>{setMessage('');choose({action,token:row.token});}}>{label[action]}</button>;
+  return <Modal title={title} busy={save.pending} close={close} className="tm-personal-balance">
+    {!hidden && <div className="tm-stack">
+      <Message loading={query.loading} error={query.error} retry={back}/>
+      {data && (intent?<div className="tm-stack">
+        {!selected || stale?<p role="alert">{t('Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.')}</p>:<>
+          {description(selected)}
+          <p>{hint[intent.action]}</p><small>{t('TripMate chỉ ghi sổ, không chuyển tiền.')}</small>
+          <Message error={save.error}/>
+          <button type="button" className="tm-button tm-primary" disabled={save.pending} onClick={async()=>{
+            if(await save.run(intent)){
+              choose(undefined);setMessage(t('Đã ghi nhận.'));refresh();changed?.();
+            }
+          }}>{label[intent.action]}</button>
+        </>}
+        <button className="tm-text-button" type="button" disabled={save.pending} onClick={back}>{t('Quay lại')}</button>
+      </div>:<>
+        <p>{t('Chỉ các khoản của bạn. Hãy đối chiếu mã và số tiền với bên kia trước khi ghi nhận.')}</p>
+        {message && <strong role="status">{message}</strong>}
+        {data.items.map(row=><div key={row.token} className="tm-money-event">
+          {description(row)}
+          <small>{row.state==='ready'&&row.direction==='receive'?t('Chờ bên trả gửi đề nghị'):state[row.state]}</small>
+          <div className="tm-actions">
+            {row.direction==='pay'?act(row,row.state==='ready'?'propose':'cancel'):
+              row.state==='pending'&&<>{act(row,'confirm')}{act(row,'dispute')}</>}
+          </div>
+        </div>)}
+        {!data.items.length && <p>{t('Không có khoản khả dụng cần xử lý.')}</p>}
+        {data.more && <p>{t('Xử lý các khoản đang hiện rồi làm mới để xem tiếp.')}</p>}
+        {last && <div className="tm-money-event"><small>{t('Xác nhận gần nhất')} · {new Date(last.createdAt).toLocaleString(language)}</small>{description(last)}</div>}
+        <button type="button" className="tm-text-button" onClick={back}>{t('Làm mới')}</button>
+      </>)}
+    </div>}
+  </Modal>;
+}

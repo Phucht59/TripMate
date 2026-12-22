@@ -1,3 +1,4 @@
+import {leftVoluntarily} from './personal-balance.ts';
 import {relatedIdeas} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
@@ -539,7 +540,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         const retainedTrip = access?.role === 'VIEWER'
           ? (await tx.get(store.doc(`beta2Trips/${row.id}/projections/current`))).data() : null;
         if (!access || (access.role === 'VIEWER' && retainedTrip?.revision !== access.trip.revision)) {
-          return { id: row.id, available: false as const };
+          const mine=totals && !access && await leftVoluntarily(store,tx,row.id,uid);
+          return { id: row.id, available: false as const,...(mine&&{personalBalance:true as const}) };
         }
         const data = retainedTrip ? retainedTrip.trip : access.trip;
         const flexible = data.startDate && !data.endDate;

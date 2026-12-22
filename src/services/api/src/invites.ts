@@ -1,3 +1,4 @@
+import {twoParty} from './finance.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Transaction } from 'firebase-admin/firestore';
@@ -224,7 +225,9 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (access.role === 'OWNER') throw new ApiError(403, 'role-denied');
       if (access.grantVersion !== input.grantVersion) throw new ApiError(409, 'membership-changed');
       const grant = store.doc('beta2Trips/' + tripId + '/grants/' + uid);
-      tx.update(grant, { state: 'REVOKED', revokedAt: Date.now(), epoch: FieldValue.increment(1) });
+      const personal=twoParty() && access.role!=='VIEWER';
+      tx.update(grant, { state: 'REVOKED', revokedAt: Date.now(), epoch: FieldValue.increment(1), ...(personal&&{selfLeft:true}) });
+      if(personal)tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       recordAccess(tx, store, tripId, uid, uid, 'left', null);
       tx.create(receipt, { operationId: input.operationId, tripId, digest: digest(intent), status: 'confirmed' });
     });

@@ -1,3 +1,4 @@
+import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
 import { entityId, maxTripDays } from '@tripmate/api-contract';
 import { useTripChoices } from './useTripChoices';
@@ -149,6 +150,7 @@ export function TripsPage() {
       })}</div>
       {trips.items.filter(entry => !entry.available).map(entry => <div className="tm-card tm-trip-row" key={entry.id}>
         <LockKeyhole size={18} /> {t("Chuyến đi không còn khả dụng")}
+        {entry.personalBalance && <PersonalBalance tripId={entry.id}/>}
       </div>)}
       <More cursor={trips.cursor} pending={trips.more.pending} onMore={() => void trips.more.run(undefined)} />
     </div>

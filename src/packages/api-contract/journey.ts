@@ -263,7 +263,7 @@ const expenseFields = z.object({
   splitWith: z.array(entityId).max(20),
 });
 export const tripListEntry = z.discriminatedUnion('available', [
-  z.object({ available: z.literal(false), id: entityId }),
+  z.object({ available: z.literal(false), id: entityId, personalBalance:z.literal(true).optional() }),
   z.object({ available: z.literal(true), id: entityId, trip: tripSummary,
     finances: z.object({ budget: budget.nullable(), sharedActual: z.record(currencyCode, z.number().int().nonnegative()) }).optional(),
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) }),
@@ -281,6 +281,18 @@ export const expense = expenseFields.extend({
 export const settlement = z.object({ from: entityId, to: entityId, currency: currencyCode, minorAmount: z.number().int().positive() });
 export const financePermission = z.object({
   operationId, uid: entityId, expected: entityId, manage: z.boolean(),
+}).strict();
+export const myPayment=z.object({
+  code:z.string(),token:entityId,direction:z.enum(['pay','receive']),currency:currencyCode,
+  minorAmount:z.number().int().positive(),kind:z.enum(['balance','return','contribute']),
+  state:z.enum(['ready','pending','disputed','stale']),
+});
+export const myBalance=z.object({
+  items:z.array(myPayment),more:z.boolean(),
+  last:myPayment.omit({state:true,token:true}).extend({createdAt:z.number().int()}).optional(),
+});
+export const myDecision=z.object({
+  token:entityId,action:z.enum(['propose','confirm','cancel','dispute']),operationId,
 }).strict();
 export const transferCase=settlement.extend({fund:fundMove.optional()});
 export const reconciliation = z.discriminatedUnion('action', [
