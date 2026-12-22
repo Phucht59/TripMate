@@ -1,0 +1,48 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "offers": {
+      "dailyLimit": 429,
+      "noRevivalAfterUnblock": true,
+      "stalePreview": 409,
+      "pendingExcluded": true,
+      "forged": 404,
+      "privateListIgnored": true,
+      "bilateralOnly": true,
+      "muteBeforeSend": 404,
+      "noRevival": true,
+      "previewNoWrite": true,
+      "replayedOnce": true,
+      "duplicate": 429,
+      "thirdParty": 404,
+      "decline": true,
+      "expiry": true,
+      "acceptGrantsNothing": true,
+      "reportOnce": true,
+      "block": 404
+    }
+  },
+  "errors": []
+}

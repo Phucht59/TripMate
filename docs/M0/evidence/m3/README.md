@@ -61,3 +61,14 @@ Edge mô phỏng ở 1440, 1280, 768, 390, 350 px. Trước đây phải đọc 
 - Lưu riêng tối đa 12 nơi trong một giao dịch. Không đổi bộ sưu tập cũ. Bỏ một bình luận ngay trước khi lưu hai nơi trả 404, không lưu dở, danh sách phía sau cũng bỏ bình luận cũ. Thử gỡ bình luận của người khác bị từ chối, người viết tự gỡ, đổi bài thành riêng tư, chặn tác giả, thử lại phiếu cũ. Đã mở Sơn Trà, chọn chuyến, lưu vào Ý tưởng, đọc lại không có lịch hoặc lời bình. Không gửi thông báo ra ngoài emulator.
 
 [202 ca qua](questions/tests.txt) gồm 114 web, 8 môi trường, 80 API. Kiểm tra đồng bộ token, xuất OpenAPI, typecheck, lint và build qua. Kiểm tra tương tác bằng Edge thực hiện riêng trên bản dựng cuối đã sửa nút chuyển ghim và làm mới lớp bình luận khi mất quyền. Cần chạy lại lint, typecheck và build toàn dự án sau các chỉnh sửa cuối này.
+
+## Rủ bạn đi · 22/12/2026 · 7c86e729
+
+[Trước](offers/first-1440.png) · [Chọn người](offers/after-1440.png) · [390 tối](offers/after-390.png) · [Xem trước 350](offers/preview.png) · [Hộp thư](offers/inbox.png) · [Kết quả](offers/result.json)
+
+Từ chi tiết hồ, mở Rủ bạn đi, chọn người, xem trước rồi mới gửi. Trước đây chia sẻ liên kết không có luồng xử lý lời rủ riêng. Ở 350 px tách nội dung xác nhận khỏi phần chọn. Trong Tin nhắn, thao tác đồng ý và từ chối cùng hàng, báo cáo và chặn ở hàng kế. Đồng ý mở trang nơi, không ghi quyền chuyến hay nội dung trò chuyện. So sánh năm cỡ Edge như trên, bước đầu là màn chi tiết, bước sau là chọn người từ đúng màn đó.
+
+- Chỉ có người đã chấp nhận trò chuyện trực tiếp. Lựa chọn cùng thích tách riêng cho từng cặp và địa điểm. Cả hai phải bật. Hồ sơ và bộ sưu tập không tham gia. Khi tắt lời rủ hoặc chặn, các lựa chọn cũ của người tắt và các lời nhận cũ không còn hợp lệ. Chặn làm mất hiệu lực cả hai phía ngay cả sau khi bỏ chặn. Kiểm 404 trước gửi, 409 với bản xem trước cũ, 429 khi gửi lặp hoặc vượt hạn mức, từ chối, báo cáo lặp chỉ có một bản, khách thứ ba và so sánh toàn bộ quyền chuyến. Chỉ ghi dữ liệu giả trong emulator. Không có thư, push hay cuộc gọi ra bên ngoài.
+- Mức tự chọn cho bản thử là 7 ngày, tối đa 5 người trong 24 giờ và tối đa một lời cho cùng người nhận trong khoảng đó. Mỗi trang 12, kiểm lại quyền, người tham gia và chặn khi đọc và ghi. Tắt TRIPMATE_PLACE_OFFERS=off để dừng API và ẩn lối vào. Trước phát hành cần chốt hạn mức, thời hạn lưu, xử lý báo cáo và kiểm tải dữ liệu.
+
+Bản kiểm tra gồm chỉnh sửa cuối của Hỏi đáp và lời rủ đã qua typecheck, lint và build. Hai ca hợp đồng lời rủ sẽ được chạy trong bộ kiểm tra dấu mốc hồ sơ kế tiếp.
