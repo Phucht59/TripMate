@@ -1,0 +1,100 @@
+{
+  "scenarios": [
+    {
+      "engine": "chromium",
+      "version": "159.0.4402.72",
+      "mode": "normal",
+      "guest": true,
+      "afterReload": "light",
+      "systemChange": true
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.4402.72",
+      "mode": "theme",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.4402.72",
+      "mode": "write",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "chromium",
+      "version": "159.0.4402.72",
+      "mode": "storage",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "normal",
+      "guest": true,
+      "afterReload": "light",
+      "systemChange": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "theme",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "write",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "mode": "storage",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "normal",
+      "guest": true,
+      "afterReload": "light",
+      "systemChange": true
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "theme",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "write",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "mode": "storage",
+      "guest": true,
+      "afterReload": "dark",
+      "systemChange": true
+    }
+  ]
+}

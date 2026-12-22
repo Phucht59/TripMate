@@ -315,3 +315,10 @@ Chạy `./scripts/check-m1.ps1 -Case export` rồi `-Case account` trong môi tr
 | Tùy chọn, tệp xuất, xóa | Lưu lựa chọn trong trình duyệt. API phân trang JSON, trình duyệt tạo tệp. Gửi yêu cầu xóa có OTP và mã tra cứu, trạng thái tiếp nhận tách khỏi hoàn tất. | apps/web/src/features/Privacy.tsx, apps/web/public/privacy.html, data-deletion.html, data-deletion.js, services/api/src/accounts.ts |
 
 Đối chiếu luồng kỹ thuật trên bản phát triển. Chưa xác nhận cấu hình đang chạy, cam kết lưu giữ của nhà cung cấp hoặc phê duyệt chính sách. Không truy cập dịch vụ thật.
+
+## Mở app khi không lưu được tùy chọn · 22/12/2026 · 753f86e8
+
+Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 dùng API và cơ sở dữ liệu giả lập. [12 tổ hợp](storage/result.json) tại 390 × 844. [Edge](storage/chromium.png), [WebKit](storage/webkit.png), [Firefox](storage/firefox.png) sau tải lại khi không đọc được localStorage. Không đổi mã sản phẩm cho ca này.
+
+- Thử bình thường, chặn riêng đọc giao diện, chặn ghi, chặn toàn bộ localStorage. Kiểm màn đăng nhập trước và sau tải lại. Từ nút khách vào được bài thật trong dữ liệu mẫu, chọn tối, sáng, theo hệ thống, giả lập hệ thống chuyển sang tối. Chọn lại sáng và tải lại. Bình thường giữ sáng, ba chế độ hạn chế dùng tối của hệ thống, không màn trắng.
+- Khi thay toàn bộ tài liệu ngay lúc bài đầu tiên vừa hiện, WebKit báo ngắt yêu cầu cùng origin cho danh mục và cẩm nang kể cả khi lưu bình thường. Đã đợi tải xong trước khi thay tài liệu để tách riêng phép thử lưu trữ. Giữ kiểm tra lỗi trang. Chưa xác nhận WebKit im lặng khi hủy tải giữa chừng.
