@@ -220,3 +220,12 @@ So hai giao diện trên cùng lịch và API thử. Trước đây hai giờ tr
 - Còn kiểm ngày nhiều chặng, ưu tiên điểm cuối, lịch qua đêm, chuyển giờ mùa hè và cách sửa khi thiếu dữ liệu tuyến chứ không thiếu ghim. Chưa coi đây là đạt toàn bộ T11–12 hoặc F03.
 
 Đã tạo lại OpenAPI, chạy kiểm kiểu, lint, build, kiểm token và bộ ca 104 + 8 + 50. Tất cả đạt trên bản thử.
+
+## Giờ địa phương, qua đêm và hai người cùng sửa · 22/12/2026 · 035803d4
+
+Chạy `./scripts/check-m1.ps1 -Case calendar` trên Edge giả lập ở 1440 và 390 px, hai ngữ cảnh đăng nhập độc lập. [Kết quả](calendar/result.json) và [bộ kiểm thử](calendar/tests.txt) đã đạt 105 + 8 + 51 ca, đồng bộ token, kiểm kiểu, lint và build. Giữ dữ liệu thử trong Firebase Emulator.
+
+- [Xem trước đổi múi giờ](calendar/gap.png). 02:30 ngày 08/03/2026 có ở Việt Nam và bị bỏ qua tại New York. Máy chủ trả 422 và so lại lịch giống hệt trước khi gửi. Chủ chuyến sửa thành 03:30 rồi đổi được. [Thử nhập lại 02:15](calendar/editor.png) chặn ngay trong trình sửa. Hợp đồng dùng chung cho thêm, chốt đề xuất, lịch trình và máy chủ. Kiểm cả ngày bị bỏ qua ở Apia và chuyển nửa giờ ở Lord Howe bằng dữ liệu múi giờ của môi trường chạy.
+- [Hai phiên](calendar/conflict.png) một bên đang soạn ghi chú khi bên kia đổi 03:30 thành 04:15. Người soạn nhận 409, xem hai bản, lấy giờ mới và giữ ghi chú. Đọc trước khi lưu chưa có ghi chú, sau xác nhận có đủ cả hai thay đổi.
+- [Giờ lặp](calendar/repeat.png) ngày 01/11 và [sau tải lại](calendar/repeat-after.png). Lưu đúng 01:30 giờ địa phương với cảnh báo, chưa phân biệt lần đầu hay lần sau. Chỉ rút gọn lịch sử giờ khi vẫn cùng ngày. [Qua nửa đêm](calendar/midnight.png) 23:45 và 00:00 trùng 45 phút cả ở biên nhận và lịch ngày sau. [Rút ngắn](calendar/shrink.png) đưa mục cuối về Ý tưởng, lưu ngày cũ, còn đủ ba hoạt động kể cả ghi chú.
+- Không đổi dữ liệu cũ hay tự điều chỉnh giờ. `TRIPMATE_LOCAL_CLOCK=off` tắt chặn giờ khuyết phía máy chủ, có thể lùi giao diện độc lập. Quy tắc mới chỉ kiểm giờ bắt đầu khi gán hoặc đổi. Khoảng thời gian đi qua lúc đổi giờ vẫn tính theo phút trên lịch. Chưa quy đổi thời gian thực cho hai lần xuất hiện của cùng một giờ. Cần kiểm kéo thả, giờ di chuyển và đổi ngày kèm lời nhắc/bình chọn.
