@@ -28,3 +28,13 @@ Edge headless, màn hình mô phỏng, tài khoản và dữ liệu thử. Chỉ
 - Tắt TRIPMATE_GROUP_ALBUM=off để ẩn và từ chối API chia sẻ, giữ luồng ảnh riêng. Không chuyển ảnh cũ. Mỗi trang đọc tối đa 8 liên kết, kiểm tác giả, hai chiều chặn, vai trò, ảnh và kỷ niệm tại cùng snapshot. Không đọc trang nhóm khi chỉ xem cá nhân. Làm mới khi mở lại và mỗi 60 giây lúc đang xem, có thể còn hình đã tải trong khoảng đó ở thiết bị khác. Kiểm tổng kết và quyền ảnh tại F09. Đã chạy OpenAPI, typecheck, lint, build.
 
 [195 ca và kiểm tra token](consent/tests.txt) đạt trên bộ kiểm thử khi tích hợp album nhóm. Lệnh tái hiện scripts/check-m1.ps1 -Case consent và -Case album.
+
+## Tổng kết sau chuyến · 22/12/2026 · 994f08d7
+
+[Trước 1440](recap/first-1440.png) · [Sau 1440](recap/after-1440.png) · [390 tối](recap/after-390.png) · [350 sáng](recap/after-350.png) · [Story](recap/story.png) · [Xung đột](recap/conflict.png) · [Kết quả](recap/result.json)
+
+Cùng chuyến đã đóng, cùng hai ảnh của Minh. Trước đây ở Kỷ niệm chỉ có album và bản đồ, chưa có đường làm tổng kết. Nay mở Tổng kết trong một lần bấm, chọn ảnh và địa điểm, lưu nháp rồi mới có thể chia sẻ riêng với người có quyền đóng góp. Ảnh giữ tên Minh, lời kể thuộc Linh. Ở 350 px rút gọn nhãn để giữ bốn tab trên một hàng. Escape đóng Story. Có đường về nháp và gỡ bản nhóm. Các ảnh first và after chụp trên Edge mô phỏng 1440, 1280, 768, 390 và 350 px. Ảnh thử WebP dùng kho tạm trong bộ nhớ như ca consent.
+
+- Chỉ lấy lần ghé đã xác nhận của chính người viết, không lấy lịch, mã đặt chỗ, ghi chú hoặc tọa độ tự nhập. Số ngày là độ dài chuyến. Khoảng cách cộng các đoạn thẳng ước tính theo thứ tự ghé. Thiếu tọa độ hay chưa đủ hai lần ghé thì hiện dấu gạch. 0 là giá trị có thật. Tối đa 250 lần ghé, nếu còn dữ liệu thì báo thiếu và không công bố tổng. Giới hạn 8 ảnh tự chọn, album 8 ảnh/trang, bản nhóm 3 bài/trang.
+- Quyền dùng ảnh trong album không đủ để thêm vào tổng kết. Kiểm lại ở lúc lưu, chia sẻ và tải ảnh. Xung đột chặn cả ảnh đang xem. Cấp lại quyền yêu cầu chọn lại. Bản nhóm không đổi khi sửa nháp. Gửi lại biên nhận cũ sau khi gỡ không tái đăng. Thử bỏ ảnh sau khi đăng, xem bằng tài khoản khác và từ chối Viewer. Chỉ chủ chuyến mới được xác nhận khoảng chi chung, nếu đổi khoảng trước chia sẻ thì bị chặn. Không có số tiền gốc.
+- Khôi phục lời kể chưa lưu khi nối lại trong cùng tab và đúng phiên bản. Các lựa chọn ảnh chưa lưu cần kiểm lại. Cẩm nang chỉ nhận các điểm đã chọn. Story là bản xem trong ứng dụng, không phát ra ngoài. Đóng góp thể hiện qua ghi công ảnh và lời kể. Chưa kiểm tải thực hay phát video. Tắt TRIPMATE_RECAP=off trên demo để trở lại giao diện album và ngừng cả đọc lẫn ghi tổng kết. Giữ nguyên sổ, ảnh, lịch và dữ liệu nháp.
