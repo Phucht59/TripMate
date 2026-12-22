@@ -154,7 +154,7 @@ export async function verifyFinance({p,f,c,out,login,wait,shot,go,data}){
   await p.keyboard.press('Escape');
   c.ui=true;
   await p.setViewportSize({width:1440,height:900});
-  await p.locator('.tm-finance-details summary').click();
+  await p.getByText('Quyền quản lý quỹ',{exact:true}).click();
   const action=p.locator('.tm-money-person').nth(1);
   await button(action,'Cấp quyền').click();await button(p.getByRole('dialog'),'Cấp quyền quản lý quỹ').click();
   await button(C.tab,'Sửa ngân sách').waitFor();
