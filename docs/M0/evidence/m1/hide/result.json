@@ -1,0 +1,35 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "hidden": {
+      "reportRequests": 2,
+      "reportRecords": 1,
+      "sameReceipt": true,
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "twoTabs": true,
+      "undo": true,
+      "reload": true,
+      "permalink": 200,
+      "placeAndProfile": true,
+      "bookmarkAvailable": [
+        true,
+        false
+      ],
+      "hideOwn": 403,
+      "deleteOther": 404,
+      "staleUndo": 409,
+      "authorRemoved": true,
+      "removedLink": false,
+      "removedHandle": false,
+      "remaining": 0
+    }
+  },
+  "errors": []
+}

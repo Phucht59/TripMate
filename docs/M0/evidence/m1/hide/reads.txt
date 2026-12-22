@@ -1,0 +1,12 @@
+Before batching
+READS group-feed 5 42 10
+After batching
+READS signed feed 4 10 plus account vs combined 4 11
+PASS combined feed membership, onboarding, block and parity
+READS feed 4 11 10
+READS group-feed 4 42 10
+READS direct 3 6 direct
+READS group 4 45 11
+READS messages 4 5 1
+READS group-messages 5 43 10
+PASS scoped hearts, both block directions, disabled and disabling authors and direct thread denial
