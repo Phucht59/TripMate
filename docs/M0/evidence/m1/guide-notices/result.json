@@ -1,0 +1,60 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "copyNotice": {
+      "initialHref": "/guides/7a5fd1f00fe2e79c02bab0dae02314d0?version=1",
+      "secondLabel": "3 lượt tạo chuyến · Bản 1 · Từ Đà Lạt đến Vịnh Hạ Long",
+      "seedTrips": 1,
+      "additionalTrips": 2,
+      "copiers": 1,
+      "staleRead": 409,
+      "afterRepublish": null,
+      "editions": [
+        2,
+        3
+      ],
+      "afterSecondWithdrawal": 0,
+      "legacySuppressed": true,
+      "disabledKeepsCopy": true
+    },
+    "copyOpenWhenWithdrawn": {
+      "status": 404,
+      "detailCleared": true,
+      "dialogClosed": true
+    },
+    "rollback": {
+      "republish": 409,
+      "old": 404
+    },
+    "afterNewEdition": {
+      "old": 404,
+      "restoredCredit": false,
+      "restoredPost": false,
+      "current": 2
+    },
+    "chat": {
+      "sentVersion": 1,
+      "afterEdits": [
+        3,
+        2,
+        null
+      ],
+      "afterWithdrawal": 0,
+      "disabled": 409
+    },
+    "history": {
+      "previousUnwithdrawn": 200,
+      "closed": [
+        1,
+        2,
+        3
+      ],
+      "current": 4,
+      "independentPlanKept": true,
+      "receiptReplay": 200,
+      "newCopyOfOld": 404
+    }
+  },
+  "errors": []
+}

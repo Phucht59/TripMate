@@ -1,0 +1,27 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "copyNotice": {
+      "initialHref": "/guides/7a5fd1f00fe2e79c02bab0dae02314d0",
+      "secondLabel": "3 người vừa dùng Living Guide của bạn.",
+      "seedTrips": 1,
+      "additionalTrips": 2,
+      "copiers": 1,
+      "staleRead": 409,
+      "afterRepublish": "/guides/7a5fd1f00fe2e79c02bab0dae02314d0"
+    },
+    "copyOpenWhenWithdrawn": {
+      "status": 404,
+      "detailCleared": true,
+      "dialogClosed": true
+    },
+    "rollback": {
+      "republish": 409,
+      "old": 404
+    }
+  },
+  "errors": [
+    "Expected values to be strictly equal:\n+ actual - expected\n\n+ '/guides/7a5fd1f00fe2e79c02bab0dae02314d0'\n- null\n"
+  ]
+}
