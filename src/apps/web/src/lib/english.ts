@@ -1183,6 +1183,8 @@ export const english: Readonly<Record<string, string>> = {
   "Mở nhóm chuyến đi": "Open trip chat",
   "Chọn người nhận và vai trò dành cho chuyến đi này.": "Choose a recipient and their role for this trip.",
   "Xem trước: Người khác sẽ thấy gì": "Preview what others will see",
+  "Kiểm tra lại trước khi đăng.": "Review your post before publishing.",
+  "Chưa rõ bài đã đăng chưa. Thử lại với nội dung cũ để tránh đăng trùng.": "The post may have been published. Retry without editing to avoid a duplicate.",
   "Bản xem trước": "Preview",
   "Hãy xếp ít nhất một địa điểm vào lịch trình.": "Schedule at least one place.",
   "Thông tin sẽ xuất bản": "What will be published",

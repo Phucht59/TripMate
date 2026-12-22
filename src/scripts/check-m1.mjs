@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const community=process.argv.includes('--community');
 const access=process.argv.includes('--access');
 const faults=process.argv.includes('--faults');
 const flow=process.argv.includes('--flow');
@@ -16,7 +17,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -49,7 +50,85 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(access){
+ if(community){
+  await p.clock.setFixedTime(new Date('2026-12-21T12:00:00+07:00'));
+  await p.setViewportSize({width:390,height:844});
+  await go('/');await p.waitForURL('**/community');
+  await l('.tm-page-tabs button').filter({hasText:'Đang theo dõi'}).first().click();
+  await l('.tm-discover-authors').waitFor();await wait();await shot('following');
+  await l('.tm-page-tabs button').filter({hasText:'Nhóm'}).first().click();await l('.tm-group-boards').first().waitFor();
+  await wait();await shot('groups');c.tabs=true;
+  const menu=l('.tm-create-popover');
+  await go('/community');
+  for(const [label,target] of [['Viết bài','.tm-composer-form'],['Bài viết gắn địa điểm','.tm-composer-form'],
+      ['Viết cẩm nang','select[name=visibility]'],['Tạo chuyến đi mới','[name=destination]']]){
+    await btn('Tạo').focus();await p.keyboard.press('Enter');await menu.waitFor();
+    await p.keyboard.press('End');assert.equal(await p.evaluate(()=>document.activeElement.getAttribute('aria-label')),'Viết cẩm nang');
+    await menu.getByRole('link',{name:label,exact:true}).click();await l(target).first().waitFor();
+    assert.equal(await menu.count(),0);
+    if(label==='Tạo chuyến đi mới')break;
+    await p.goBack();await menu.waitFor({state:'hidden'});await wait();
+  }
+  c.menu=true;console.log('tabs + menu');
+  await l('[name=destination]').fill('Hội An');await btn('Cuối tuần tới').click();
+  await l('.tm-create-submit').click();await p.waitForURL('**/planner');
+  const id=new URL(p.url()).pathname.split('/')[2];
+  await p.setViewportSize({width:1280,height:900});await go('/explore');
+  await l('.tm-moment[data-kind=post] a').first().click();await p.waitForURL('**/posts/*');
+  const add=l('.tm-reply button[title="Thêm vào chuyến đi"]').first();
+  await add.waitFor();
+  const sheet=l('.tm-schedule-sheet');
+  await add.click();await sheet.waitFor();await p.keyboard.press('Escape');await sheet.waitFor({state:'hidden'});
+  await add.waitFor();await shot('comment');await add.click();
+  await sheet.locator('select').first().selectOption(id);
+  const date=sheet.locator('input[type=date]');await date.fill('2026-12-28');await btn('Bỏ ngày và giờ').click();
+  assert.equal(await date.inputValue(),'');assert.match(await sheet.innerText(),/không kèm bình luận hay tên người viết/);
+  await shot('idea');
+  const write=p.waitForRequest(r=>r.url().endsWith('/v1/trips/'+id+'/apply'));
+  await btn('Lưu vào ý tưởng').click();const body=(await write).postDataJSON();
+  assert.doesNotMatch(JSON.stringify(body),/demo-viewer|An Phạm|chạng vạng/);
+  await p.waitForURL('**/planner?ideas=1*');await p.reload();
+  const ideas=l('.tm-plan-ideas .tm-plan-row').filter({hasText:'Phố cổ Hội An'});
+  await ideas.first().waitFor();assert.equal(await ideas.count(),1);await shot('confirmed');c.idea='one after reload';
+  await p.setViewportSize({width:350,height:820});await go('/community?create=post');
+  const text=l('[aria-labelledby=tm-post-composer-body]');
+  const draft='Ghi chú dạo hồ lúc sáng sớm, chỉ lưu cho mình.';
+  await text.fill(draft);await l('.tm-audience-picker summary').click();await btn('Chỉ mình tôi').click();
+  await btn('Lưu nháp').click();await text.waitFor({state:'hidden'});await p.reload();await btn('Viết tiếp bản nháp').click();
+  assert.equal(await text.inputValue(),draft);await shot('draft');
+  await btn('Xem trước').click();const preview=l('.tm-draft-preview');
+  assert.match(await preview.innerText(),/Chỉ mình tôi/);await shot('preview');
+  await btn('Chỉnh sửa').click();await text.fill(draft+' Đi bộ.');
+  await btn('Xem trước').click();assert.match(await preview.innerText(),/Đi bộ/);
+  let writes=0,prior,firstId;
+  await p.route('**/v1/community',async route=>{
+    if(route.request().method()!=='POST')return route.continue();
+    const req=route.request().postDataJSON();writes++;
+    const response=await route.fetch();
+    if(writes===1){prior=req.operationId;firstId=(await response.json()).id;return route.abort()}
+    c.replayed=prior===req.operationId && (await response.json()).id===firstId;
+    await route.fulfill({response});
+  });
+  await btn('Đăng bài').click();await l('.tm-dialog-composer [role=alert]').first().waitFor();
+  await shot('uncertain');await p.reload();await text.waitFor();assert.equal(await text.inputValue(),draft+' Đi bộ.');
+  await btn('Thử lại').click();await p.waitForURL('**/posts/*');
+  assert.equal(writes,2);assert.equal(c.replayed,true);assert.equal(new URL(p.url()).pathname,'/posts/'+firstId);
+  const other=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN'});
+  const request=other.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await other.goto('/trips');await other.locator('[name=email]').fill(f.accounts[1]);await other.locator('[name=password]').fill(f.password);
+  await other.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const denied=await other.request.get('/v1/posts/'+firstId,{headers:{authorization:(await request).headers().authorization}});
+  assert.ok([403,404].includes(denied.status()));c.privateDenied=denied.status();await other.close();
+  await go('/community');await btn('Chia sẻ ảnh').click();
+  const files=l('.tm-composer-form input[type=file]').first();
+  await files.setInputFiles(['apps/web/public/assets/catalog/da-lat.webp','apps/web/public/assets/catalog/hoi-an-evening.webp']);
+  await text.fill('Hai lần dừng chân trong chuyến đi.');
+  await btn('Xem trước').click();await preview.waitFor();await wait();
+  const pictures=preview.locator('figure img');assert.equal(await pictures.count(),2);
+  assert.ok(await pictures.evaluateAll(images=>images.every(i=>i.naturalWidth>0 && i.getBoundingClientRect().height>50)));
+  await shot('photos');await p.keyboard.press('Escape');await text.waitFor();assert.equal(await text.inputValue(),'Hai lần dừng chân trong chuyến đi.');
+  c.photoPreview=2;
+ }else if(access){
   const trip='Từ Đà Lạt đến Vịnh Hạ Long',other='Hội An cuối tuần';
   await p.setViewportSize({width:390,height:844});
   const choose=async title=>{
@@ -348,7 +427,7 @@ try{
    }
   }
  }
- if(!access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

@@ -222,3 +222,13 @@
 .tm-today-header .tm-today-option small {font-size:.81rem;font-weight:450;line-height:1.4}
 
 .tm-story-compose .tm-story-audience {margin:0;font-size:.92rem;font-weight:600;color:var(--tm-ink-primary)}
+
+.tm-dialog-composer .tm-composer-form fieldset[hidden] {display:none}
+.tm-dialog-composer .tm-draft-preview {overflow-wrap:anywhere;min-width:0}
+.tm-dialog-composer .tm-draft-preview p {white-space:pre-wrap}
+.tm-dialog-composer .tm-draft-preview img {object-fit:contain;max-height:40dvh;max-width:100%;border-radius:12px}
+.tm-dialog-composer .tm-dialog-footer {gap:6px;flex-wrap:wrap}
+.tm-dialog-composer .tm-dialog-footer button {min-height:44px}
+@media(max-width:440px) {
+  .tm-dialog-composer .tm-dialog-footer button {padding-inline:7px;font-size:.88rem}
+}

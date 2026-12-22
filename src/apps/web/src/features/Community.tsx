@@ -322,7 +322,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const audience = groupId ? group?.title || (thread.error ? t('Chọn lại người xem') : t('Nhóm kín')) : t(audiences[draft.visibility]);
   const [confirmClose, setConfirmClose] = useState(false);
   const author = useRef<HTMLDivElement>(null);
-  const showAuthor = !confirmClose && Boolean(user.data?.profile);
+  const [preview,setPreview]=useState(false);
+  const showAuthor = !preview && !confirmClose && Boolean(user.data?.profile);
   const [authorClipped, setAuthorClipped] = useState(false);
   useLayoutEffect(() => {
     const row = author.current;
@@ -382,6 +383,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   }
   function requestClose() {
     if (write.pending || keep.pending) return;
+    if (preview) return setPreview(false);
     if (confirmClose) return close();
     if (draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId) setConfirmClose(true);
     else close();
@@ -408,11 +410,19 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
                 event.target.value = '';
               }}/>;
   const saveError = keep.error && <small role="alert">{t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
-  return <Modal title={confirmClose ? t("Lưu bản nháp?") : t("Tạo bài viết mới")} busy={busy} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
-    {saveError}{save}
-    <button className="tm-button tm-primary" aria-busy={write.pending} type="submit" form={composeForm} disabled={busy || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) || (draft.kind === 'status' && !draft.body.trim()) ||
-      (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId)}>
-      {write.pending ? t("Đang đăng…") : t("Đăng bài")}
+  const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
+    (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
+  const cannotPost=busy || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+    (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId);
+  return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
+    {saveError}{!preview && save}
+    <button type="button" className="tm-text-button" disabled={preview ? busy : cannotPost || !user.data?.profile || (draft.kind==='trip' && !guide)}
+      onClick={()=>{
+        if (!preview && hasPhotos && draft.albumTripId === undefined) edit({albumTripId:albumId});
+        setPreview(!preview);
+      }}>{t(preview?'Chỉnh sửa':'Xem trước')}</button>
+    <button className="tm-button tm-primary" aria-busy={write.pending} type="submit" form={composeForm} disabled={cannotPost}>
+      {write.pending ? t("Đang đăng…") : awaitingReceipt ? t("Thử lại") : t("Đăng bài")}
     </button>
   </>}>
     {confirmClose ? <div className="tm-stack">
@@ -427,7 +437,23 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         <button type="button" className="tm-text-button" disabled={busy} onClick={() => setConfirmClose(false)}>{t("Viết tiếp")}</button>
       </div>
     </div> : <form className="tm-form tm-composer-form" data-photo={draft.kind==='photo'} id={composeForm} onSubmit={submit}>
-      <fieldset disabled={busy} className="tm-form">
+      {preview && <article className="tm-draft-preview tm-stack" aria-label={t("Bản xem trước")}>
+        <header className="tm-inline-meta">{user.data?.profile && <>
+          <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName}/>
+          <strong>{user.data.profile.displayName}</strong></>}
+        </header>
+        <small className="tm-inline-meta">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
+        {draft.body.trim() && <p>{draft.body}</p>}
+        {hasPhotos && <div className="tm-roll" data-single={draft.files.length===1}>
+          {draft.files.map((file,i)=><figure key={i}><PhotoPreview file={file} alt={descriptions[i] || t("Ảnh")}/></figure>)}
+        </div>}
+        {draft.kind==='trip' && <strong>{guide?.title ?? t('Lịch trình')}</strong>}
+        {attached.map(place=>place && <span className="tm-inline-meta" key={place.id}><MapPin size={16}/>{placeLabel(place,labels)}</span>)}
+        {address.label && <span className="tm-inline-meta"><MapPin size={16}/>{address.label}</span>}
+        {albumId && album?.available && <small>{t('Album chuyến đi')} · {album.trip.title}</small>}
+        {cannotPost && !busy && <p role="alert">{t('Kiểm tra lại trước khi đăng.')}</p>}
+      </article>}
+      <fieldset hidden={preview} disabled={busy} className="tm-form">
         {user.data?.profile && <div ref={author} className="tm-composer-author">
           <Avatar handle={user.data.profile.handle} name={user.data.profile.displayName} />
           <div><strong>{user.data.profile.displayName}</strong>
@@ -592,7 +618,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           {locating && <DestinationMatches query={address.label} pick={location=>{edit({location});setLocating(false);}}/>}
         </div>
       </fieldset>
-      <Message error={write.error} />
+      {awaitingReceipt ? <p className="tm-message" role="alert">{t("Chưa rõ bài đã đăng chưa. Thử lại với nội dung cũ để tránh đăng trùng.")}</p> : <Message error={write.error} />}
     </form>}
   </Modal>;
 }
