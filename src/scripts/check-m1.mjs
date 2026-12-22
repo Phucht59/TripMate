@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const townsCase=process.argv.includes('--towns');
 const shelfCase=process.argv.includes('--shelf'),observeShelf=process.argv.includes('--observe-shelf');
 const starterCase=process.argv.includes('--starter'),observeStarter=process.argv.includes('--observe-starter');
 const filmCase=process.argv.includes('--film');
@@ -47,7 +48,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -116,7 +117,70 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(shelfCase){
+ if(townsCase){
+  const {catalog}=await import('../services/api/src/catalog.ts');
+  const names=[...catalog.values()];
+  assert.equal(names.length,9);
+  const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase();
+  const find=async(query,destination)=>{
+    const response=await p.request.get('/v1/places',{params:{query,...(destination && {destination})}});
+    assert.equal(response.status(),200);return (await response.json()).items.map(row=>row.id);
+  };
+  c.catalog=[];
+  for(const {id,name,destination,aliases=[]} of names){
+    for(const q of [name,fold(name),...aliases])assert.deepEqual(await find(q),[id]);
+    const byCity=await find(destination);
+    assert(byCity.includes(id));assert.deepEqual(await find(fold(destination)),byCity);
+    c.catalog.push({id,name,destination,aliases,byCity});
+  }
+  await p.setViewportSize({width:390,height:844});await go('/explore');
+  const search=l('.tm-explore-search input'),tiles=l('.tm-moment[data-kind=place]'),bar=l('#explore-filters');
+  await bar.getByRole('button',{name:'Địa điểm',exact:true}).click();
+  const queryIs=(r,q)=>{const url=new URL(r.url());return url.pathname==='/v1/places' && url.searchParams.get('query')===q};
+  let release,started;
+  const gate=new Promise(ok=>release=ok),ready=new Promise(ok=>started=ok);
+  await p.route('**/v1/places?*',async route=>{
+    if(!queryIs(route.request(),'Hà Nội'))return route.continue();
+    const response=await route.fetch();started();await gate;await route.fulfill({response});
+  });
+  const aborted=p.waitForEvent('requestfailed',r=>queryIs(r,'Hà Nội'));
+  await search.fill('Hà Nội');await ready;
+  await search.fill('  Đà    Lạt  ');await tiles.filter({hasText:'Hồ Xuân Hương'}).waitFor();
+  release();await aborted;await wait();
+  assert.equal(await tiles.count(),1);assert.match(await tiles.first().innerText(),/Hồ Xuân Hương/);c.superseded='aborted';
+  await shot('latest');
+  await search.fill('Măng Đen');await l('.tm-geo-row a[aria-label="Lên lịch ở Măng Đen"]').waitFor();
+  assert.equal(await tiles.count(),0);await shot('gazetteer');
+  await search.fill('Đèo Sương Trắng QA');const manual=l('.tm-manual-destination a');await manual.waitFor();
+  assert.equal(await tiles.count(),0);await shot('outside');await manual.click();
+  await l('.tm-manual-hint').waitFor();assert.equal(await l('input[name=destination]').inputValue(),'Đèo Sương Trắng QA');await shot('manual');
+  await p.goBack();await search.waitFor();assert.equal(await search.inputValue(),'Đèo Sương Trắng QA');
+  // Same names in two areas, no inferred coordinates, prices or hours. In memory only.
+  const sample=(original,id,title)=>({...original,id,name:title,aliases:[],coordinates:null,hours:null,admission:null,checkedAt:null,coordinatesSource:undefined,visitorSource:undefined});
+  catalog.set('qa-north',sample(catalog.get('hoa-lo'),'qa-north','Sân chung QA'));
+  catalog.set('qa-south',sample(catalog.get('da-lat'),'qa-south','Sân chung QA'));
+  await search.fill('san chung qa');await tiles.nth(1).waitFor();assert.equal(await tiles.count(),2);
+  for(const city of ['Đà Lạt','Hà Nội'])assert.equal(await tiles.filter({hasText:city}).count(),1);
+  await shot('same-name');
+  await l('.tm-filter-toggle').click();await l('.tm-explore-search select').selectOption('Miền Bắc');
+  await wait(700);assert.equal(await tiles.count(),1);assert.match(await tiles.first().innerText(),/Hà Nội/);
+  assert.equal(await tiles.first().locator('a').first().getAttribute('href'),'/places/qa-north');await shot('north');
+  c.homonyms=true;
+  const fixture='Điểm thử phân trang';
+  for(let i=0;i<61;i++){
+    const id='qa-page-'+String(i).padStart(2,'0');
+    catalog.set(id,sample(catalog.get('hoi-an'),id,fixture+' '+i));
+  }
+  c.pages=[];const seen=new Set();let cursor;
+  do{
+    const response=await p.request.get('/v1/places',{params:{query:fixture,...(cursor && {cursor})}});
+    assert.equal(response.status(),200);
+    const {items,nextCursor}=await response.json();c.pages.push(items.length);
+    for(const {id} of items){assert(!seen.has(id));seen.add(id)}
+    cursor=nextCursor;
+  }while(cursor);
+  assert.equal(seen.size,61);assert(c.pages.length>1);console.log(c.pages);
+ }else if(shelfCase){
   const lib=await context.newPage(),detail=await context.newPage();
   const marker='/v1/saved/place/thien-mu',name='Chùa Thiên Mụ';
   const pathOf=r=>new URL(r.url()).pathname;
@@ -3031,7 +3095,7 @@ try{
    }
   }
  }
- if(!shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!townsCase && !shelfCase && !starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
