@@ -1,0 +1,45 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "limits": [
+      {
+        "span": 364,
+        "width": 1440,
+        "start": "2028-01-01",
+        "end": "2028-12-29",
+        "moved": "2028-02-29",
+        "last": "2029-02-26",
+        "activities": 3,
+        "confirmedOnFinalDay": 2,
+        "beyondEndDisabled": true,
+        "day367Disabled": true
+      },
+      {
+        "span": 365,
+        "width": 768,
+        "start": "2028-01-01",
+        "end": "2028-12-30",
+        "moved": "2028-02-29",
+        "last": "2029-02-27",
+        "activities": 3,
+        "confirmedOnFinalDay": 2,
+        "beyondEndDisabled": true,
+        "day367Disabled": true
+      },
+      {
+        "span": 366,
+        "width": 390,
+        "start": "2028-01-01",
+        "end": "2028-12-31",
+        "moved": "2028-02-29",
+        "last": "2029-02-28",
+        "activities": 3,
+        "confirmedOnFinalDay": 2,
+        "beyondEndDisabled": true,
+        "day367Disabled": true
+      }
+    ]
+  },
+  "errors": []
+}

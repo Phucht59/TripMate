@@ -338,3 +338,16 @@ Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 d�
 - [Số đo trước](navigation-old/result.json) cho thấy bảng tin tràn ngang 8 và 16 px ở 150 và 200%. Lề ảnh co giãn theo chữ trong khi lề trang là 16 px cố định. Đã dùng chung độ rộng lề. Khi chữ lớn, cho tab vừa từ dài nhất, giữ viền tiêu điểm trong thanh điều hướng.
 - [320 trước](navigation-old/en-320-200.png) và [sau](navigation/en-320-200.png), [390 trước](navigation-old/en-390-200.png) và [sau](navigation/en-390-200.png). Hai nhãn Following và Groups không còn đè nhau. [Tiếng Việt 320](navigation/vi-320-200.png) xuống ba dòng khi cần. Không rút gọn nhãn theo chiều ngang.
 - [12 tổ hợp sau sửa](navigation/result.json) không tràn trang. Mỗi vùng điều hướng trên, dưới và nhóm nguồn bài viết có thể nhận tiêu điểm. Dùng phím Tab qua năm nút dưới theo thứ tự. Nhấn Enter đổi ghim khi giảm chuyển động ở cả hai ngôn ngữ và hai độ rộng. [320 px](navigation/map-vi-320.png) rút gọn tên địa điểm dài trong thẻ, ghim có tên đầy đủ. [390 px](navigation/map-en-390.png) hiện đủ tên hồ.
+
+## Lịch dài, năm nhuận và ghép nơi · 22/12/2026 · 3040e433
+
+`./scripts/check-m1.ps1 -Case year` dùng bản build a61818e0 và API giả lập. [Đối chiếu dữ liệu](year/result.json). Không cần thay đổi quy tắc giới hạn ngày.
+
+| Số ngày | Tạo từ 01/01/2028 và thêm cuối chuyến | Ghép từ Đã lưu | Dời đến 29/02/2028 | Ngày cuối sau tải lại |
+| --- | --- | --- | --- | --- |
+| 364 · 1440 px | [29/12](year/day-364.png) | [2 nơi](year/merge-364.png) | [Xem trước](year/shift-364.png) | [26/02/2029](year/reload-364.png) |
+| 365 · 768 px | [30/12](year/day-365.png) | [2 nơi](year/merge-365.png) | [Xem trước](year/shift-365.png) | [27/02/2029](year/reload-365.png) |
+| 366 · 390 px | [31/12](year/day-366.png) | [2 nơi](year/merge-366.png) | [Xem trước](year/shift-366.png) | [28/02/2029](year/reload-366.png) |
+
+- Bộ chọn có đủ ngày và mục Ý tưởng. Chọn một ngày sau mốc cuối khiến nút lưu hoạt động bị vô hiệu hóa. Dời lịch vượt 366 ngày cũng không thể áp dụng.
+- Ghi hoạt động 08:00 ngày cuối, ghép Sơn Trà vào cùng ngày và Thiên Mụ vào ngày thứ hai. Dời cả chuyến và đọc lại ba hoạt động từ API. Giao diện vẫn có hai dòng ngày cuối cùng lịch sử trước và sau khi đổi ngày.
