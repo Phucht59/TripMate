@@ -737,6 +737,13 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "purpose": {
+                                "type": "string",
+                                "enum": [
+                                  "question",
+                                  "review"
+                                ]
+                              },
                               "placeHints": {
                                 "type": "array",
                                 "items": {
@@ -2857,6 +2864,13 @@
                             "type": "integer",
                             "minimum": 0
                           },
+                          "purpose": {
+                            "type": "string",
+                            "enum": [
+                              "question",
+                              "review"
+                            ]
+                          },
                           "placeHints": {
                             "type": "array",
                             "items": {
@@ -3142,6 +3156,13 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "purpose": {
+                    "type": "string",
+                    "enum": [
+                      "question",
+                      "review"
+                    ]
+                  },
                   "albumTripId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -3407,6 +3428,13 @@
                     "heartCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "purpose": {
+                      "type": "string",
+                      "enum": [
+                        "question",
+                        "review"
+                      ]
                     },
                     "placeHints": {
                       "type": "array",
@@ -4070,6 +4098,13 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "purpose": {
+                      "type": "string",
+                      "enum": [
+                        "question",
+                        "review"
+                      ]
+                    },
                     "placeHints": {
                       "type": "array",
                       "items": {
@@ -4301,6 +4336,13 @@
                         "heartCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "purpose": {
+                          "type": "string",
+                          "enum": [
+                            "question",
+                            "review"
+                          ]
                         },
                         "placeHints": {
                           "type": "array",

@@ -220,6 +220,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const captureTrip = origin?.captureTrip;
   const scope = board ? 'group:'+board : captureTrip ? 'trip:'+captureTrip : 'main';
   const draft = useWorkspace(state => scope==='main' ? state.composer : state.scopedPosts[scope]) ?? blankPost();
+  const purpose = draft.kind==='trip' ? undefined : draft.purpose;
+  const missingPlace = purpose==='review' && draft.placeIds.length!==1;
   const [tagging,setTagging]=useState(false);
   const query = draft.body.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/)?.[1];
   const [showAudience, setShowAudience] = useState(false);
@@ -360,13 +362,13 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     const operationId = draft.operationId || operationKey();
     edit({ operationId,albumTripId:albumId });
     return api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
-      operationId, kind: draft.kind, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
+      operationId, kind: draft.kind, purpose, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
   });
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy || unresolved || address.excess || (groupId && !group)) return;
+    if (cannotPost) return;
     if (draft.kind === 'photo') {
       if (!hasPhotos || albumUnchecked || unavailable) return;
       enqueue({...draft, location:address.label, operationId:draft.operationId || operationKey(), albumTripId:albumId, groupId}, scope);
@@ -412,7 +414,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const saveError = keep.error && <small role="alert">{t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
-  const cannotPost=busy || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const cannotPost=busy || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId);
   return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
     {saveError}{!preview && save}
@@ -443,6 +445,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           <strong>{user.data.profile.displayName}</strong></>}
         </header>
         <small className="tm-inline-meta">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
+        {purpose && <strong>{t(purpose==='review'?'Đánh giá địa điểm':'Hỏi đáp')}</strong>}
         {draft.body.trim() && <p>{draft.body}</p>}
         {hasPhotos && <div className="tm-roll" data-single={draft.files.length===1}>
           {draft.files.map((file,i)=><figure key={i}><PhotoPreview file={file} alt={descriptions[i] || t("Ảnh")}/></figure>)}
@@ -480,6 +483,22 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             {selectedHint && <small className="tm-muted tm-selected-group">{t("Có {people} trong nhóm").replace('{people}',selectedHint)}</small>}
           </div>
         </div>}
+        {draft.kind!=='trip' && (import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' || purpose) &&
+          <div className="tm-post-purpose">
+            <label>{t("Loại bài viết")}
+              <select value={purpose ?? ''} onChange={event=>{
+                const value=event.target.value;
+                edit({purpose:value==='review' || value==='question' ? value : undefined});
+                if(value==='review' && !draft.placeIds.length) setLocating(true);
+              }}>
+                <option value="">{t(draft.kind==='photo'?'Khoảnh khắc':'Chia sẻ, mẹo du lịch')}</option>
+                <option value="question">{t("Hỏi đáp")}</option>
+                <option value="review">{t("Đánh giá địa điểm")}</option>
+              </select>
+            </label>
+            {purpose && <small role="status">{t(purpose==='question' ? 'Người xem có thể gợi ý địa điểm trong bình luận.' :
+              missingPlace ? 'Chọn đúng một địa điểm trong danh mục để đánh giá.' : 'Bài viết này không làm thay đổi điểm sao của địa điểm.')}</small>}
+          </div>}
         {draft.kind==='photo' && <div className="tm-roll" data-single={draft.files.length===1}>
             {draft.files.map((file, index) => <figure key={index}>
               <PhotoPreview file={file}/>
@@ -502,7 +521,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         </details>}
         <label><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
           value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
-          placeholder={prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
+          placeholder={purpose==='question' ? t("Bạn cần gợi ý gì cho chuyến đi?") : purpose==='review' ?
+            t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
         {groupId && !group && thread.error && (thread.error instanceof TripMateError && [403,404,410].includes(thread.error.status)
           ? <div role="alert" className="tm-message">
             <p>{t("Nhóm này không còn khả dụng. Chọn lại người xem hoặc lưu nháp.")}</p>
@@ -611,7 +631,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           {address.notice}
           {address.label && <small className="tm-muted">{t("Bài viết chỉ hiển thị tên này, không gắn tọa độ.")}</small>}
           {locating && address.label.length>=2 && places.filter(place => !draft.placeIds.includes(place.id) && searchText(place.name+' '+place.destination).includes(searchText(address.label))).slice(0,4).map(place =>
-            <button key={place.id} type="button" className="tm-place-match" disabled={draft.placeIds.length >= 8}
+            <button key={place.id} type="button" className="tm-place-match" disabled={draft.placeIds.length >= (purpose==='review'?1:8)}
               onClick={() => {edit({placeIds:[...draft.placeIds,place.id],location:''}); setLocating(false);}}>
               <img src={place.photo} alt=""/>{placeLabel(place, places)}
             </button>)}
@@ -1270,8 +1290,8 @@ function CommentPin({name, edit, remove, catalog}: {catalog?:boolean;name: strin
   </div>;
 }
 
-function CommentPlaces({ pinSearchRef, catalog: incoming, requestCatalog, suggested, location, ids, names, change, edit }: {
-  pinSearchRef: DiscussionContext['pinSearchRef'];
+function CommentPlaces({ prompt, pinSearchRef, catalog: incoming, requestCatalog, suggested, location, ids, names, change, edit }: {
+  prompt?: boolean; pinSearchRef: DiscussionContext['pinSearchRef'];
   requestCatalog: () => void; edit: Ref<(name: string, id?: string) => void>;
   catalog: ReturnType<typeof useCatalog<CatalogPlace>>; suggested: string[]; location?: string; ids: string[]; names: string[];
   change: (patch: { placeIds?: string[]; placeNames?: string[] }) => void;
@@ -1281,6 +1301,16 @@ function CommentPlaces({ pinSearchRef, catalog: incoming, requestCatalog, sugges
   const [browse, setBrowse] = useState(false);
   const meeting = useMeetingSearch();
   const { search, query, setQuery, suggest, label, term } = meeting;
+  const prompted = useRef(false);
+  useLayoutEffect(() => {
+    if (!prompt || prompted.current) return;
+    const input = search.current;
+    const picker = input?.closest('details');
+    if (!picker || !input) return;
+    prompted.current = true;
+    picker.open = true;
+    input.focus({ preventScroll:true });
+  }, [prompt, search]);
   const [target, setTarget] = useState<{ name: string; id?: string }>();
   const editing = target?.name ?? '';
   const editingId = target?.id;
@@ -1305,8 +1335,10 @@ function CommentPlaces({ pinSearchRef, catalog: incoming, requestCatalog, sugges
   const original = editingId && directory.find(place => place.id === editingId);
   const replacing = original ? placeLabel(original, directory) : editing;
   const matches = matchingVenues(directory);
-  const tagged = matches.filter(place => suggested.includes(place.id));
-  const other = matches.filter(place => !suggested.includes(place.id));
+  const exact = term ? matches.filter(place => searchText(place.name) === term) : [];
+  const rest = matches.filter(place => !exact.includes(place));
+  const tagged = rest.filter(place => suggested.includes(place.id));
+  const other = rest.filter(place => !suggested.includes(place.id));
   const address = location?.trim().replace(/\s+/g, ' ');
   const addressTerm = searchText(address ?? '');
   const key = placeKey(label);
@@ -1368,6 +1400,7 @@ function CommentPlaces({ pinSearchRef, catalog: incoming, requestCatalog, sugges
     {!meeting.excess && <>
     {pickerOpen && !full && !query && <NearbySearch key={browse ? 'directory' : 'search'} suggest={suggest}/>}
     {full && <small role="status">{t("Đã chọn 4 nơi.")}</small>}
+    {exact.map(placeButton)}
     {label && !attached && <button type="button" className="tm-comment-custom" disabled={full || selected || label === editing}
       onClick={() => change({
         ...(editingId && {placeIds: ids.filter(id => id !== editingId)}),
@@ -1534,7 +1567,9 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
           <p className="tm-muted">{t('Chưa có bình luận. Khi có người phản hồi, bạn sẽ thấy trong Thông báo.')}</p>
           <Link className="tm-inline-action" to="/community">{t('Xem bảng tin')}</Link>
         </div>
-      : <p className="tm-muted tm-first-comment">{t("Bạn muốn hỏi")} {post.author.displayName} {t("điều gì về chuyến đi?")}</p>)}
+      : <p className="tm-muted tm-first-comment">{post.purpose==='question'
+        ? t("Bạn biết nơi nào phù hợp? Gắn địa điểm để người hỏi mở bản đồ hoặc thêm vào chuyến.")
+        : <>{t("Bạn muốn hỏi")} {post.author.displayName} {t("điều gì về chuyến đi?")}</>}</p>)}
     {replies.items.map(reply => <article className="tm-reply" key={reply.id} data-reply-id={reply.id}>
       <Avatar handle={reply.author.handle} name={reply.author.displayName} />
       <div className="tm-reply-copy">
@@ -1555,9 +1590,9 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     </div>
     <PostActions item={post} detail />
     {user ? <form aria-busy={send.pending} className="tm-form tm-discussion-compose" onSubmit={submit}>
-      <CommentPlaces pinSearchRef={pinSearchRef} edit={editPlace} requestCatalog={requestCatalog} catalog={places} suggested={post.placeIds} location={post.location} ids={placeIds} names={placeNames} change={editComment}/>
+      <CommentPlaces prompt={visible && post.purpose==='question' && location.state?.suggestFor===post.id} pinSearchRef={pinSearchRef} edit={editPlace} requestCatalog={requestCatalog} catalog={places} suggested={post.placeIds} location={post.location} ids={placeIds} names={placeNames} change={editComment}/>
       <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
-        placeholder={t("Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
+        placeholder={t(post.purpose==="question" ? "Gợi ý một địa điểm…" : "Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
       <button className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}><Send size={20} /></button></div>
       {showPins && <div ref={strip} className="tm-actions tm-comment-chips">
         {placeIds.map((id,index) => {

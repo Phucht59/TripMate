@@ -10,6 +10,7 @@ import { useSession } from './session';
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const deliberatelyEmpty = {
+  'purpose-unavailable': 'Loại bài này đang tạm tắt. Chọn bài thông thường hoặc giữ lại nháp.',
   'saved-place-unavailable': 'Một điểm vừa bị bỏ lưu. Kiểm tra lại lựa chọn trước khi thêm.',
   'sign-in-required': 'Đăng nhập để tiếp tục.',
   'account-unavailable': 'Tài khoản chưa có quyền truy cập.',

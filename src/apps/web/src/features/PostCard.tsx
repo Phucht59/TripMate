@@ -407,6 +407,15 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
+    {item.purpose && <div className="tm-post-intent">
+      <strong>{t(item.purpose==='review' ? 'Đánh giá địa điểm' : 'Hỏi đáp')}</strong>
+      {!detail && item.purpose==='question' && <Link {...postLink(navigate, location, item.id, undefined, false, true)}>
+        <MapPin size={16} aria-hidden="true"/>{t('Gợi ý địa điểm')}
+      </Link>}
+      {!detail && item.purpose==='review' && onlyPlace && <Link to={'/places/'+onlyPlace.id} state={{fromPostId:item.id}}>
+        <MapPin size={16} aria-hidden="true"/>{t('Xem địa điểm')}
+      </Link>}
+    </div>}
     {adding && createPortal(<AddPlaceToTrip placeOrigin={{postId:item.id}} place={adding} close={() => setAdding(undefined)} />, document.body)}
     {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
       full={detail && !item.mediaIds.length}/>}

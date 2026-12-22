@@ -363,7 +363,7 @@ export function readPostOpen(path: string, signal: AbortSignal, id?: string) {
 
 // The same tap intent in a feed, a profile grid and a saved collection.
 // Text-only links open discussion. Modified clicks retain native link behavior.
-export function postLink(navigate: NavigateFunction, location: Location, id: string, photoId?: string, restricted = false) {
+export function postLink(navigate: NavigateFunction, location: Location, id: string, photoId?: string, restricted = false, suggestPlace = false) {
   const to = '/posts/' + id;
   const state = location.pathname === '/notifications'
     ? { fromNotices: true, background: location.state?.background }
@@ -374,6 +374,6 @@ export function postLink(navigate: NavigateFunction, location: Location, id: str
     const albumOrder = photoId && location.pathname==='/community'
       ? Array.from(document.querySelectorAll<HTMLElement>('[data-feed-id]:has(.tm-photo-story)')).map(el=>el.dataset.feedId)
       : undefined;
-    navigate(to, { state: { ...state, albumOrder, opening: startPostOpen(id, operationKey(), { photoId, restricted, link: event.currentTarget }) } });
+    navigate(to, { state: { ...state, ...(suggestPlace && {suggestFor:id}), albumOrder, opening: startPostOpen(id, operationKey(), { photoId, restricted, link: event.currentTarget }) } });
   } };
 }

@@ -535,6 +535,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       if (current.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
       return c.json({ id: String(current.id) }, 200);
     }
+    if (input.purpose && process.env.TRIPMATE_POST_PURPOSE === 'off') throw new ApiError(422, 'purpose-unavailable');
     const owner = await enabledAuthor(store, uid);
     if (!owner) throw new ApiError(403, 'onboarding-required');
     const card = input.guideId ? await readGuideCard(store, input.guideId, uid, uid) : null;
@@ -575,6 +576,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       tx.create(store.doc(`beta2Posts/${id}`), {
         ...(input.groupId && { groupId: input.groupId }),
         ...(input.albumTripId && {albumKey:writeKey(uid,'album:'+input.albumTripId)}),
+        ...(input.purpose && { purpose: input.purpose }),
         uid, createdAt: now, body: input.body, ...(input.location && { location: input.location }), kind: input.kind, visibility: input.visibility, placeIds: input.placeIds,
         ...(input.photoDescriptions && { photoDescriptions: input.photoDescriptions }),
         // Only single-photo cards use a natural aspect ratio. Record it

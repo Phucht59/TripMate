@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const purposeCase=process.argv.includes('--purpose');
 const guidesCase=process.argv.includes('--guides');
 const saved=process.argv.includes('--saved');
 const facts=process.argv.includes('--facts');
@@ -21,7 +22,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -54,7 +55,53 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(guidesCase){
+ if(purposeCase){
+  await p.setViewportSize({width:390,height:844});await go('/community?create=post');
+  const type=l('.tm-post-purpose select'),writer=l('[aria-labelledby=tm-post-composer-body]');
+  const send=async purpose=>{
+    await btn('Xem trước').click();await l('.tm-draft-preview').waitFor();await shot('preview-'+purpose);
+    const posted=p.waitForResponse(r=>r.url().endsWith('/v1/community') && r.request().method()==='POST');
+    await btn('Đăng bài').click();const response=await posted;
+    assert.equal(response.status(),200);const req=response.request().postDataJSON();assert.equal(req.purpose,purpose);
+    const {id}=await response.json();await p.waitForURL('**/posts/'+id);return {id,req,headers:{authorization:response.request().headers().authorization}};
+  };
+  await type.selectOption('question');await writer.fill('Sáng sớm ở Đà Lạt, nên bắt đầu đi bộ ở đâu?');
+  await btn('Lưu nháp').click();await writer.waitFor({state:'hidden'});await p.reload();await btn('Viết tiếp bản nháp').click();
+  assert.equal(await type.inputValue(),'question');const question=await send('question');
+  assert.equal(question.req.visibility,'followers');assert.deepEqual(question.req.placeIds,[]);
+  const other=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',viewport:{width:390,height:844}});
+  const login=other.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await other.goto('/trips');await other.locator('[name=email]').fill(f.accounts[1]);await other.locator('[name=password]').fill(f.password);
+  await other.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+  const headers={authorization:(await login).headers().authorization};
+  await other.goto('/community');
+  const suggest=other.locator('.tm-post-intent a[href="/posts/'+question.id+'"]');
+  await suggest.waitFor({timeout:8000});await suggest.scrollIntoViewIfNeeded();await wait();await other.screenshot({path:out+'feed.png'});
+  await suggest.click();const picker=other.locator('.tm-discussion-picker[open]');
+  await picker.waitFor({timeout:5000});await picker.locator('input[type=search]').first().fill('hồ xuân hương');
+  const place=picker.locator('[data-meeting-venue]').filter({hasText:'Hồ Xuân Hương'});
+  await place.waitFor({timeout:6000});
+  assert.ok(await place.evaluate(node=>node.getBoundingClientRect().top<document.querySelector('.tm-comment-custom').getBoundingClientRect().top));
+  await other.screenshot({path:out+'suggest.png'});await place.click();
+  const submitted=other.waitForResponse(r=>r.url().endsWith('/v1/posts/'+question.id+'/comments') && r.request().method()==='POST');
+  await other.getByRole('button',{name:'Gửi bình luận'}).click();assert.equal((await submitted).status(),200);
+  await p.reload();await l('.tm-reply button[title="Thêm vào chuyến đi"]').first().waitFor();await shot('received');
+  await go('/community?create=post');await type.selectOption('review');await writer.fill('Đường ven hồ hợp với một buổi đi bộ thong thả.');
+  await l('.tm-audience-picker summary').click();await btn('Chỉ mình tôi').click();
+  assert.equal(await btn('Đăng bài').isDisabled(),true);await shot('missing');
+  await l('.tm-location-field input').fill('Hồ Xuân Hương');await l('.tm-place-match').filter({hasText:'Hồ Xuân Hương'}).first().click();
+  const review=await send('review');assert.equal(review.req.visibility,'private');assert.deepEqual(review.req.placeIds,['da-lat']);
+  const invalid={...review.req,placeIds:[],operationId:crypto.randomUUID().replaceAll('-','').slice(0,20)};
+  const rejected=await p.request.post('/v1/community',{headers:review.headers,data:invalid});assert.ok([400,422].includes(rejected.status()));
+  const denied=await other.request.get('/v1/posts/'+review.id,{headers});assert.equal(denied.status(),404);
+  await p.setViewportSize({width:1440,height:900});await go('/community');
+  const reading=l('.tm-feed-entry').filter({hasText:'Đường ven hồ hợp với một buổi'});
+  await reading.first().waitFor();await reading.first().scrollIntoViewIfNeeded();await shot('review');
+  await reading.locator('.tm-post-intent a').first().click();await p.waitForURL('**/places/da-lat');
+  await btn('Thêm vào chuyến đi').click();await l('.tm-schedule-sheet').waitFor();await shot('schedule');
+  c.purpose={question:'followers',pin:'da-lat',comment:200,review:'private',invalid:rejected.status(),denied:denied.status()};
+  await other.close();
+ }else if(guidesCase){
   await p.setViewportSize({width:390,height:844});await go('/guides/new');
   const list=l('.tm-guide-checklist'),rows=l('.tm-guide-row input[type=text]'),scope=l('select[name=visibility]');
   const heading='Sáng bên hồ, qua phố rồi ghé quán';
@@ -658,7 +705,7 @@ try{
    }
   }
  }
- if(!guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

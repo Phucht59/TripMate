@@ -45,7 +45,9 @@ export const travelMonth = z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/);
 export const guideCostRange = z.object({ currency: z.literal('VND'), min: z.number().int().nonnegative(), max: z.number().int().positive() });
 export const heartState = z.object({ hearted: z.boolean(), heartCount: z.number().int().nonnegative() });
 const photoDescriptions = z.array(z.string().trim().max(500)).max(5).optional();
+const postPurpose = z.enum(['question','review']);
 export const postBody = z.object({
+  purpose: postPurpose.optional(),
   albumTripId: entityId.optional(),
   groupId: entityId.optional(),
   operationId,
@@ -57,6 +59,8 @@ export const postBody = z.object({
   mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
 }).strict().refine(post => (
+  (!post.purpose || (post.kind!=='trip' && post.body.length > 0)) &&
+  (post.purpose!=='review' || post.placeIds.length===1) &&
   (!post.albumTripId || post.kind==='photo') &&
   (!post.groupId || post.visibility === 'private') &&
   (post.kind !== 'status' || post.body.length > 0) &&
@@ -76,6 +80,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  purpose: postPurpose.optional(),
   placeHints: z.array(placeHint).optional(),
   id: entityId, groupId: entityId.optional(), author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),
   location: z.string().optional(), body: z.string(), createdAt: z.number().int(), visibility: postVisibility,

@@ -272,3 +272,11 @@
 .tm-main .tm-guide-checklist li span+span {margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .tm-main .tm-guide-checklist li[data-met=true] svg {color:var(--tm-accent-ink)}
 .tm-main .tm-guide-checklist li[data-met=false] svg,.tm-main .tm-guide-checklist small,.tm-main .tm-guide-published {color:var(--tm-ink-secondary)}
+
+.tm-main .tm-post-intent,.tm-dialog .tm-post-intent,.tm-dialog .tm-form .tm-post-purpose label {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;
+  color:var(--tm-ink-secondary);font-size:.875rem;line-height:1.4
+}
+.tm-post-intent a {display:inline-flex;align-items:center;gap:4px;color:var(--tm-accent-ink);min-height:44px;font-weight:600}
+.tm-dialog .tm-form .tm-post-purpose select {background:var(--tm-mist);color:var(--tm-ink-primary);width:auto;max-width:100%;min-height:44px;border:0;border-radius:22px;padding-inline:14px;font-weight:600}
+.tm-dialog .tm-post-purpose small {display:block;margin-block-start:6px;line-height:1.45;color:var(--tm-ink-secondary)}
