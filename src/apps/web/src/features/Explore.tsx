@@ -34,6 +34,8 @@ function useVisitLabels() {
   };
 }
 type Place = CatalogPlace & {
+  notes?: {subject:string; text:string; source:string; checkedAt:string}[];
+  sameArea?: Pick<CatalogPlace,'id'|'name'>[];
   photoCredit: { title: string; url: string; license: string; author: string };
   hours: string | null; admission: string | null; checkedAt: string | null; visitorSource?: string; coordinates: [number, number] | null; coordinatesSource?: string;
 };
@@ -438,6 +440,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     const previous = useWorkspace.getState().placeView;
     return previous.key === key ? previous : undefined;
   });
+  const [notesOpen, setNotesOpen] = useState(view?.notesOpen ?? false);
   const [failedPhoto, setFailedPhoto] = useState('');
   const comesFromPost = state?.fromPostId as string | undefined;
   const place = useResource<Place>(`/v1/places/${placeId}`);
@@ -450,6 +453,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const reviews = usePaged<Review>(visit.hidden ? null : `/v1/places/${placeId}/reviews`, false, visit.reviewDepth, readFeedPage<Review>);
   const tip = guides.items.find(item => item.tips?.trim()) ?? guides.items.find(item=>item.summary?.trim() && item.itinerary.some(day=>day.placeIds.includes(placeId)));
   const sample = reviews.items.find(item => item.text.trim());
+  const duration = reviews.items.find(item => item.visitLength);
   const wide=useSideMap();
   const coords = place.data?.coordinates;
   const hasMap = hasCoordinates(coords);
@@ -505,7 +509,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const snapshot = useRef(view);
   useLayoutEffect(() => {
     snapshot.current = {
-      key, tab, scrollTop: 0,
+      key, tab, notesOpen, scrollTop: 0,
       guideDepth: guides.data ? guides.depth : visit.guideDepth ?? 0,
       postDepth: posts.data ? posts.depth : visit.postDepth ?? 0,
       reviewDepth: reviews.data ? reviews.depth : visit.reviewDepth ?? 0,
@@ -555,7 +559,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   }, draft);
   return <section className="tm-screen tm-place-page">
     <header className="tm-page-header tm-guide-nav">
-      {state?.fromExplore && window.history.state?.idx>0 ? <button type="button" className="tm-inline-action" onClick={()=>navigate(-1)}>
+      {state?.nearbyId && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}>
+        <ArrowLeft size={18}/>{t("Quay lại")} · {state.nearbyName}
+      </button> : state?.fromExplore && window.history.state?.idx>0 ? <button type="button" className="tm-inline-action" onClick={()=>navigate(-1)}>
         <ArrowLeft size={18}/>{t("Quay lại Khám phá")}
       </button> : state?.fromGuide && window.history.state?.idx>0 ? <button className="tm-inline-action" type="button" onClick={()=>navigate(-1)}>
         <ArrowLeft size={18}/>{t("Cẩm nang",1)}
@@ -581,7 +587,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </figure>}
           <div className="tm-stack">
             <h1>{place.data.name}</h1>
-            <p className="tm-inline-meta"><MapPin size={18} />{place.data.destination} · {t(place.data.category)}</p>
+            <p className="tm-inline-meta"><MapPin size={18} />{place.data.destination} · {t(place.data.region)} · {t(place.data.category)}</p>
+            {!!place.data.notes?.length && <p className="tm-place-summary">{place.data.notes[0].text}</p>}
             {hasMap && <button type="button" className="tm-inline-action tm-place-map-toggle" aria-expanded={detailMap}
               onClick={()=>showDetailMap(!detailMap)}><MapIcon size={17}/>{t(detailMap?'Ẩn bản đồ':'Xem bản đồ')}</button>}
             <div className="tm-actions">
@@ -602,10 +609,25 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 <div><dt><Clock3 size={17}/>{t("Giờ mở cửa")}</dt><dd>{place.data.hours?.trim() || t("Chưa xác nhận")}</dd></div>
                 <div><dt><Ticket size={17}/>{t("Giá tham quan")}</dt><dd>{place.data.admission?.trim() || t("Chưa xác nhận")}</dd></div>
               </>}
+            <div className="tm-visit-length"><dt><Clock3 size={17}/>{t("Thời gian ghé")}</dt>
+              <dd>{duration?.visitLength ? <button className="tm-inline-action" type="button" onClick={() => {
+                if (tab === 'Đánh giá') {
+                  reviewsPanel.current?.focus({ preventScroll: true });
+                  reviewsPanel.current?.scrollIntoView({block:'center'});
+                } else {
+                  focusReviews.current = true;
+                  setTab('Đánh giá');
+                }
+              }}>{lengths[duration.visitLength]} · @{duration.author.handle}</button> : reviews.loading ? '…' : t('Chưa xác nhận')}</dd>
+            </div>
+            {hasMap && coords && <div><dt><MapPin size={17}/>{t("Vị trí bản đồ")}</dt>
+              <dd>{place.data.coordinatesSource ? <a href={place.data.coordinatesSource} target="_blank" rel="noopener noreferrer">
+                {coords.join(', ')} ↗</a> : coords.join(', ')}</dd>
+            </div>}
             {!hasMap && <div><dt><MapPin size={17} />{t("Vị trí bản đồ")}</dt><dd>{t("Chưa có tọa độ")}</dd></div>}
           </dl>
           {place.data.visitorSource && <a className="tm-inline-action" target="_blank" rel="noopener noreferrer" href={place.data.visitorSource}>
-            {place.data.checkedAt ? t('Vé người lớn · Nguồn và ưu đãi') + ' · ' + place.data.checkedAt.split('-').reverse().join('/') : t('Thông tin du lịch chính thức')}
+            {place.data.checkedAt ? t('Nguồn vé và ưu đãi') + ' · ' + place.data.checkedAt.split('-').reverse().join('/') : t('Thông tin du lịch chính thức')}
           </a>}
           {(!place.data.hours?.trim() || !place.data.admission?.trim()) &&
             <a className="tm-inline-action" target="_blank" rel="noopener noreferrer"
@@ -613,6 +635,27 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               <MapPin size={16}/>{t('Kiểm tra trên Google Maps')}
             </a>}
         </section>
+        {!!place.data.notes?.length && <details className="tm-city-notes" open={notesOpen}
+          onToggle={event=>setNotesOpen(event.currentTarget.open)}>
+          <summary>{t("Gợi ý và nguồn")} · {place.data.destination}</summary>
+          <div>{place.data.notes.map(note=><article key={note.subject}>
+            <strong>{note.subject}</strong>
+            <p>{note.text}</p>
+            <a target="_blank" rel="noopener noreferrer" href={note.source}>
+              {new URL(note.source).hostname} · {note.checkedAt.split('-').reverse().join('/')} ↗
+            </a>
+          </article>)}</div>
+          <small>{t("Gợi ý trong thành phố. Hãy kiểm tra địa chỉ và giờ mở cửa trước khi đi.")}</small>
+        </details>}
+        {!state?.nearbyId && !!place.data.sameArea?.length && <nav className="tm-actions tm-local-places" aria-label={t('Cùng điểm đến')}>
+          <span>{t('Cùng điểm đến')}</span>
+          {place.data.sameArea.map(other=><Link key={other.id} to={'/places/'+other.id}
+            state={{nearbyId:placeId, nearbyName:place.data?.name}}><MapPin size={16}/>{other.name}</Link>)}
+        </nav>}
+        <div className="tm-page-tabs" role="group" aria-label={t("Nội dung địa điểm")}>
+          {['Bài viết', 'Cẩm nang', 'Đánh giá'].map(label => <button key={label} type="button" aria-pressed={tab === label}
+            onClick={() => setTab(label)}>{t(label)}</button>)}
+        </div>
         {sample && tab !== 'Đánh giá' ? <aside className="tm-place-insight">
           <Link to={'/u/' + sample.author.handle}>@{sample.author.handle}</Link>
           <span aria-label={sample.stars + ' ' + t('trên 5 sao')}><Star size={14} fill="currentColor" /> {sample.stars}/5</span>
@@ -625,10 +668,6 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           <blockquote>{tip.tips?.trim() || tip.summary}</blockquote>
           <Link state={{ placeKey: key, fromPlace: place.data.id, fromPostId: comesFromPost }} to={'/guides/' + tip.id+'?place='+encodeURIComponent(placeId)}>{tip.title}</Link>
         </aside>}
-        <div className="tm-page-tabs" role="group" aria-label={t("Nội dung địa điểm")}>
-          {['Bài viết', 'Cẩm nang', 'Đánh giá'].map(label => <button key={label} type="button" aria-pressed={tab === label}
-            onClick={() => setTab(label)}>{t(label)}</button>)}
-        </div>
         {tab === 'Bài viết' && (posts.loading || posts.error || posts.cursor || posts.items.length > 0 || (!sample && !tip)) && <section className="tm-stack">{!!posts.items.length && <h2>{t("Bài viết về địa điểm")}</h2>}
           <Message error={posts.error} loading={posts.loading} retry={posts.refresh} />
           {posts.data && !posts.items.length && !sample && !tip && !guides.loading && !reviews.loading && <Empty>{t("Chưa có bài viết về địa điểm này.")}</Empty>}

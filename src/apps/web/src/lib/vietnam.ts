@@ -17,6 +17,19 @@ export const destinations = (raw as [number,string,string,number,number,number?]
   return {id,name,area,lat,lon,populated:!!populated,terms,region:searchText(area)};
 });
 
+// Resolve names against the full local index, including matches outside
+// the current region or the first page of suggestions.
+const firstAreas = new Map<string,string>();
+const ambiguous = new Set<string>();
+for (const place of destinations) {
+  const key = place.terms[0];
+  if (!firstAreas.has(key)) firstAreas.set(key,place.region);
+  else if (firstAreas.get(key)!==place.region) ambiguous.add(key);
+}
+export function destinationLabel(place: typeof destinations[number]) {
+  return ambiguous.has(place.terms[0]) && place.name!==place.area ? place.name+', '+place.area : place.name;
+}
+
 const alternateNames = destinations.flatMap(place =>
   place.terms.slice(1).map(alias => ({alias, town:place.terms[0], landmarkRegion:landmarkNames.has(place.id) ? place.region : undefined})));
 

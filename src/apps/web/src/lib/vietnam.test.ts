@@ -1,5 +1,5 @@
 import {expect,it} from 'vitest';
-import { catalogTowns,destinations,findDestinations,nearbyLabel,typedLocality,venueNearAlias } from './vietnam';
+import { catalogTowns,destinationLabel,destinations,findDestinations,nearbyLabel,typedLocality,venueNearAlias } from './vietnam';
 it('limits suggestions to nearby fixes without sending coordinates',()=>{
   const city=findDestinations('mang den')[0];
   expect(nearbyLabel(city.lat,city.lon)).toContain(city.name);
@@ -72,4 +72,12 @@ it('avoids specific landmark labels for distant or imprecise fixes',()=>{
   const tomb = destinations.find(d=>d.id===8656274)!;
   expect(nearbyLabel(tomb.lat,tomb.lon,1200)).toBe('Huế');
   expect(nearbyLabel(tomb.lat,tomb.lon,15)).toContain(tomb.name);
+});
+
+it('keeps ambiguous destinations distinct even when filtered to one region',()=>{
+  for(const area of ['Huế','Cần Thơ']){
+    const selected=findDestinations('phong dien',area,1)[0];
+    expect(destinationLabel(selected)).toBe('Phong Điền, '+area);
+  }
+  expect(destinationLabel(findDestinations('mang den')[0])).toBe('Măng Đen');
 });

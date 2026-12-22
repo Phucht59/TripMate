@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const facts=process.argv.includes('--facts');
 const filters=process.argv.includes('--filters');
 const community=process.argv.includes('--community');
 const access=process.argv.includes('--access');
@@ -18,7 +19,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -51,7 +52,48 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(filters){
+ if(facts){
+  const info=l('.tm-place-information'),notes=l('.tm-city-notes');
+  const checkFit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  const positions=()=>p.evaluate(()=>['.tm-place-intro h1','.tm-place-intro .tm-primary','.tm-place-information','.tm-place-content .tm-page-tabs'].map(s=>Math.round(document.querySelector(s).getBoundingClientRect().top+scrollY)));
+  let release;
+  const gate=new Promise(r=>{release=r});
+  const hold=async route=>{await gate;await route.continue()};
+  await p.route('**/v1/guides?placeId=da-lat*',hold);
+  await p.route('**/v1/places/da-lat/reviews*',hold);
+  await p.setViewportSize({width:1440,height:900});await go('/places/da-lat');
+  await info.waitFor();await p.evaluate(()=>document.fonts.ready);
+  assert.match(await info.innerText(),/Chưa xác nhận/);
+  assert.match(await info.locator('dd a').innerText(),/11.9418694, 108.4466611/);
+  assert.equal(await l('.tm-local-places').count(),0);
+  c.pending=await positions();await shot('waiting');
+  release();await l('.tm-place-insight').waitFor();await wait();
+  c.ready=await positions();assert.deepEqual(c.ready,c.pending);await shot('ready');
+  await notes.locator('summary').click();await notes.scrollIntoViewIfNeeded();await checkFit();
+  assert.equal(await notes.locator('a').count(),3);
+  assert.match(await notes.innerText(),/bánh căn/);await shot('dalat');
+  await p.setViewportSize({width:390,height:844});await go('/places/hoi-an');await info.waitFor();
+  assert.match(await info.innerText(),/80.000 ₫ hoặc 120.000 ₫/);assert.match(await info.innerText(),/Chưa xác nhận/);
+  await checkFit();await shot('hoi-an');
+  await notes.locator('summary').click();await notes.scrollIntoViewIfNeeded();await wait();await checkFit();await shot('walking');
+  await p.setViewportSize({width:350,height:740});await go('/places/dinh-doc-lap');await info.waitFor();
+  assert.match(await info.innerText(),/40.000 ₫.*80.000 ₫/);
+  await info.scrollIntoViewIfNeeded();await checkFit();await shot('tickets');
+  await go('/places/dai-noi');await l('.tm-local-places a').click();
+  await p.waitForURL('**/places/thien-mu');await info.waitFor();await checkFit();await shot('nearby');
+  assert.equal(await l('.tm-local-places').count(),0);
+  await btn('Quay lại · Đại Nội Huế').click();await p.waitForURL('**/places/dai-noi');await info.waitFor();
+  await go('/explore');await l('.tm-explore-search input').fill('phong dien');
+  const routes=l('.tm-geo-row a[href*="/trips/new"]');
+  await routes.first().waitFor();await checkFit();await shot('two-towns');
+  const choices=await routes.evaluateAll(nodes=>nodes.map(a=>new URL(a.href).searchParams.get('destination')));
+  for(const city of ['Huế','Cần Thơ'])assert.ok(choices.includes('Phong Điền, '+city));
+  await p.getByRole('link',{name:'Lên lịch ở Phong Điền, Cần Thơ',exact:true}).click();
+  const city=l('input[name=destination]');await city.waitFor();assert.equal(await city.inputValue(),'Phong Điền, Cần Thơ');
+  await checkFit();await shot('town-selected');
+  c.towns=choices;
+  c.places='Ho Xuan Huong, Hoi An, Dinh Doc Lap, Dai Noi to Thien Mu and back';
+ }else if(filters){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   // Isolated fixture with an explicit range. Other guides keep an unknown budget.
   await getFirebaseAdmin().db.doc('beta2Guides/'+f.guideId).update({costRange:{min:2000000,max:5000000,currency:'VND'}});
@@ -492,7 +534,7 @@ try{
    }
   }
  }
- if(!filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

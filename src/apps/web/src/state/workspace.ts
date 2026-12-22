@@ -84,7 +84,7 @@ const drafts = () => ({
   checkingPosts: [] as string[],
   pausedPosts: [] as string[],
   withdrawnPosts: [] as string[],
-  placeView: { key: '', tab: '', scrollTop: 0, guideDepth: 0, postDepth: 0, reviewDepth: 0 },
+  placeView: { key: '', tab: '', notesOpen: false, scrollTop: 0, guideDepth: 0, postDepth: 0, reviewDepth: 0 },
   reviewDrafts: new Map<string, ReviewDraft>(),
   savedView: { key: '', query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
   savedSelection: [] as string[],

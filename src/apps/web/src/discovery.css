@@ -242,3 +242,18 @@
 .tm-main .tm-guide-budget small {color:var(--tm-ink-secondary)}
 .tm-main .tm-filter-bar .tm-reset-discovery {min-height:44px;white-space:normal;font-size:.88rem}
 .tm-main .tm-moment a>p {font-size:.83rem;margin:4px}
+
+.tm-place-summary {max-width:45ch;line-height:1.45;text-wrap:pretty}
+.tm-main .tm-place-information dd {overflow-wrap:anywhere}
+.tm-main .tm-place-information dd a,.tm-main .tm-local-places a,.tm-main .tm-city-notes a {
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--tm-accent-ink)
+}
+.tm-main .tm-city-notes {padding:0 0 8px;border-block-end:1px solid var(--tm-hairline)}
+.tm-main .tm-city-notes summary {cursor:pointer;min-height:44px;line-height:1.5;padding-block:10px;font-weight:620}
+.tm-main .tm-city-notes>div {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(15rem,100%),1fr));gap:10px 24px;padding:12px 0}
+.tm-main .tm-city-notes p {margin-top:4px;line-height:1.5;max-width:52ch}
+.tm-main .tm-city-notes :is(a,small),.tm-main .tm-local-places {font-size:.875rem;overflow-wrap:anywhere}
+.tm-main .tm-city-notes small {color:var(--tm-ink-secondary)}
+
+.tm-main .tm-place-information .tm-visit-length dd {min-height:44px;display:flex;align-items:center;overflow-wrap:anywhere}
+.tm-main .tm-visit-length button {min-height:44px;white-space:normal}

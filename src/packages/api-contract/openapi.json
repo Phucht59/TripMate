@@ -2217,7 +2217,7 @@
         ],
         "responses": {
           "200": {
-            "description": "Place facts and image source",
+            "description": "Place facts, sources and local suggestions",
             "content": {
               "application/json": {
                 "schema": {
@@ -2317,6 +2317,54 @@
                     "visitorSource": {
                       "type": "string",
                       "format": "uri"
+                    },
+                    "notes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "subject": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string",
+                            "format": "uri"
+                          },
+                          "checkedAt": {
+                            "type": "string",
+                            "format": "date"
+                          }
+                        },
+                        "required": [
+                          "subject",
+                          "text",
+                          "source",
+                          "checkedAt"
+                        ]
+                      }
+                    },
+                    "sameArea": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name"
+                        ]
+                      },
+                      "maxItems": 3
                     }
                   },
                   "required": [

@@ -20,13 +20,15 @@ export const placeSchema = z.object({
 });
 
 export type Place = z.infer<typeof placeSchema>;
+export const hoiAnSource = 'https://hoianheritage.net/index.php/vi/news/Tin-tuc-su-kien/thong-bao-ve-hoat-dong-tham-quan-khu-pho-co-hoi-an-1711.html';
 const places: Place[] = [
   { id: 'hoi-an', name: 'Phố cổ Hội An', destination: 'Hội An', region: 'Miền Trung', category: 'Văn hóa',
     photo: '/assets/catalog/hoi-an.webp',
     photoCredit: { title: 'Lanterns in Hoi An 1', url: 'https://commons.wikimedia.org/wiki/File:Lanterns_in_Hoi_An_1.jpg',
       license: 'CC BY-SA 4.0', author: 'Christophe95' },
     coordinates: [15.883, 108.333], coordinatesSource: 'https://whc.unesco.org/document/217504',
-    hours: null, admission: null, checkedAt: null },
+    hours: null, admission: '80.000 ₫ hoặc 120.000 ₫ tùy loại vé', checkedAt: '2026-12-22',
+    visitorSource: hoiAnSource },
   { id: 'da-lat', aliases: ['Xuan Huong Lake'], name: 'Hồ Xuân Hương', destination: 'Đà Lạt', region: 'Miền Nam', category: 'Thiên nhiên',
     photo: '/assets/catalog/da-lat.webp',
     photoCredit: { title: 'Da Lat - Xuan Huong Lake', url: 'https://commons.wikimedia.org/wiki/File:Da_Lat_-_Xuan_Huong_Lake.jpg',
@@ -57,13 +59,13 @@ const places: Place[] = [
     photoCredit: { title: 'Hỏa Lò Prison', url: 'https://commons.wikimedia.org/wiki/File:H%E1%BB%8Fa_L%C3%B2_Prison.jpg',
       license: 'CC BY-SA 4.0', author: 'Christophe95' },
     coordinates: [21.02538, 105.84643], coordinatesSource: 'https://mapcarta.com/W340128580',
-    hours: '08:00 – 17:00', admission: '50.000 ₫', checkedAt: '2026-12-21', visitorSource: 'https://hoalo.vn/Home/Ve' },
+    hours: '08:00 – 17:00', admission: '50.000 ₫', checkedAt: '2026-12-22', visitorSource: 'https://hoalo.vn/Articles/4/26034/thong-tin-ve-gia-ve-tham-quan-ban-ngay.html' },
   { id: 'dinh-doc-lap', aliases: ['Independence Palace'], name: 'Dinh Độc Lập', destination: 'TP. Hồ Chí Minh', region: 'Miền Nam', category: 'Văn hóa',
     photo: '/assets/catalog/dinh-doc-lap.webp',
     photoCredit: { title: 'Ho Chi Minh City - Independence Palace', url: 'https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_-_Independence_Palace.jpg',
       license: 'CC BY 4.0', author: 'P. Hughes' },
     coordinates: [10.776944, 106.695274], coordinatesSource: 'https://www.latlong.net/place/independence-palace-ho-chi-minh-city-vietnam-1279.html',
-    hours: '07:00 – 18:00', admission: '80.000 ₫', checkedAt: '2026-12-21', visitorSource: 'https://dinhdoclap.gov.vn/gio-tham-quan/' },
+    hours: '07:00 – 18:00', admission: '40.000 ₫ chỉ vào Dinh · 80.000 ₫ gồm khu trưng bày', checkedAt: '2026-12-22', visitorSource: 'https://dinhdoclap.gov.vn/gio-tham-quan/' },
   { id: 'bai-sao', name: 'Bãi Sao', destination: 'Phú Quốc', region: 'Miền Nam', category: 'Thiên nhiên',
     photo: '/assets/catalog/bai-sao.webp',
     photoCredit: { title: 'Bai-sao-phu-quoc-tuonglamphotos', url: 'https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg',

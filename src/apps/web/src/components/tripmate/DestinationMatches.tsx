@@ -15,15 +15,16 @@ export function DestinationMatches({query, area, fallback, pick}:Props) {
   if(!enabled) return fallback;
   if(!directory) return null;
   const results=directory.findDestinations(term,area,pick?3:5);
-  if(pick && results[0]?.name===query) return null;
+  if(pick && results[0] && directory.destinationLabel(results[0])===query) return null;
   if(!results.length) return fallback;
   return <section className="tm-geo" aria-label={t("Địa danh Việt Nam")}>
     {results.map(place=>{
+      const label=directory.destinationLabel(place);
       const text=<><MapPin size={18}/><span>{place.name}<small>{place.area===place.name?t("Việt Nam"):place.area}</small></span></>;
       return <div className="tm-geo-row" key={place.id}>
-        {pick ? <button type="button" onClick={()=>pick(place.name,[place.lat,place.lon])}>{text}</button>
-          : <Link state={{ fromExplore: true }} aria-label={t('Lên lịch ở')+' '+place.name} to={endpoint('/trips/new',{destination:place.name})}>{text}<small>{t("Lên lịch")}</small></Link>}
-        <a href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}`} target="_blank" rel="noreferrer" aria-label={t('Mở bản đồ')+' '+place.name}>
+        {pick ? <button type="button" onClick={()=>pick(label,[place.lat,place.lon])}>{text}</button>
+          : <Link state={{ fromExplore: true }} aria-label={t('Lên lịch ở')+' '+label} to={endpoint('/trips/new',{destination:label})}>{text}<small>{t("Lên lịch")}</small></Link>}
+        <a href={`https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lon}`} target="_blank" rel="noreferrer" aria-label={t('Mở bản đồ')+' '+label}>
           <ArrowUpRight size={18}/>
         </a>
       </div>;
