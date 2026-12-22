@@ -8,13 +8,14 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const faults=process.argv.includes('--faults');
 const flow=process.argv.includes('--flow');
 const deep=process.argv.includes('--deep');
 const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -47,7 +48,34 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(stories){
+ if(faults){
+  await p.setViewportSize({width:350,height:816});
+  const unavailable=route=>route.fulfill({status:503,contentType:'application/json',body:'{"code":"authority-unavailable"}'});
+  const guidePath='**/v1/guides*',placePhoto='**/assets/catalog/da-lat.webp',baseMap='**/assets/catalog/vn-map.json';
+  for(const route of [guidePath,placePhoto,baseMap])await p.route(route,unavailable);
+  await go('/explore');
+  const query=l('.tm-explore-search input');
+  await query.fill('dalat');await wait(850);
+  const lake=l('.tm-moment[data-kind=place]').filter({hasText:'Hồ Xuân Hương'});
+  await lake.locator('[data-text=true]').waitFor();
+  await l('main [role=alert]').first().waitFor();
+  await shot('partial');assert.equal(await l('.tm-moment[data-kind=guide]').count(),0);
+  c.partial='title present with image and guides unavailable';
+  await btn('Xem bản đồ').click();await l('.tm-atlas [role=alert]').waitFor();
+  await lake.waitFor();assert.equal(await query.inputValue(),'dalat');await shot('no-map');
+  await p.unroute(baseMap);await btn('Tải lại bản đồ').click();await l('.tm-atlas[data-ready=true]').waitFor();
+  await btn('Ẩn bản đồ').click();assert.equal(await query.inputValue(),'dalat');c.map='failed, recovered';
+  await p.unroute(guidePath);await p.unroute(placePhoto);
+  await p.reload();await query.waitFor();await query.fill('dalat');await wait(950);
+  await lake.locator('img').waitFor();await l('.tm-moment[data-kind=guide]').first().waitFor();
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);await shot('restored');
+  await p.setViewportSize({width:1440,height:900});
+  const tip=l('.tm-moment[data-kind=post] a').filter({hasText:'Đà Lạt sáng sớm'}).first();
+  await tip.click();const chip=l('dialog[open] a[href="/places/da-lat"]').first();await chip.waitFor();await shot('tip');
+  await chip.click();await p.waitForURL('**/places/da-lat');await wait(700);
+  await p.goBack();await chip.waitFor();await p.goBack();await query.waitFor();assert.equal(await query.inputValue(),'dalat');
+  await tip.waitFor();c.back='place to post to query';
+ }else if(stories){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   const {auth,db}=getFirebaseAdmin();
   const {uid}=await auth.getUserByEmail(f.accounts[0]);
@@ -264,7 +292,7 @@ try{
    }
   }
  }
- if(!before && !flow && !deep && !review && !stories){
+ if(!faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

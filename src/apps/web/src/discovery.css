@@ -211,3 +211,9 @@
   .tm-main .tm-page-header.tm-today-header .tm-action-menu summary {min-height:44px;padding-inline-start:0}
   .tm-main .tm-today-layout>.tm-stack {gap:12px}
 }
+
+/* Keep a text-only thread on one readable column. Photos use the split view. */
+@media(min-width:768px) {
+  .tm-dialog.tm-dialog-post-detail:has(.tm-post-detail[data-photo=false]) {inline-size:min(90vw,43rem)}
+  .tm-dialog.tm-dialog-post-detail .tm-post-detail[data-photo=false] {grid-template-columns:minmax(0,1fr)}
+}
