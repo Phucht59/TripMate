@@ -1,0 +1,721 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "items": [
+      {
+        "tag": "vi-320-100",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-320-150",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 8,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            235,
+            436
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            235,
+            436
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            235,
+            436
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            235,
+            436
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            235,
+            436
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -8,
+            328
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -8,
+            328
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -8,
+            328
+          ]
+        ]
+      },
+      {
+        "tag": "vi-320-200",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 16,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            240,
+            438
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            240,
+            438
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            240,
+            438
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            240,
+            438
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            240,
+            438
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -16,
+            336
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -16,
+            336
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -16,
+            336
+          ]
+        ]
+      },
+      {
+        "tag": "vi-390-100",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-150",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 8,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            286,
+            537
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            286,
+            537
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            286,
+            537
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            286,
+            537
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            286,
+            537
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -8,
+            398
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -8,
+            398
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -8,
+            398
+          ]
+        ]
+      },
+      {
+        "tag": "vi-390-200",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 16,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            291,
+            539
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            291,
+            539
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            291,
+            539
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            291,
+            539
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            291,
+            539
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -16,
+            406
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -16,
+            406
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -16,
+            406
+          ]
+        ]
+      },
+      {
+        "tag": "en-320-100",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-150",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 8,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            235,
+            436
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            235,
+            436
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            235,
+            436
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            235,
+            436
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            235,
+            436
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -8,
+            328
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -8,
+            328
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -8,
+            328
+          ]
+        ]
+      },
+      {
+        "tag": "en-320-200",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [
+          {
+            "name": "Following",
+            "x": 112,
+            "y": 68,
+            "w": 96,
+            "h": 44,
+            "overflow": 18
+          }
+        ],
+        "overflow": 16,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            240,
+            438
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            240,
+            438
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            240,
+            438
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            240,
+            438
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            240,
+            438
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -16,
+            336
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -16,
+            336
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -16,
+            336
+          ]
+        ]
+      },
+      {
+        "tag": "en-390-100",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-390-150",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 8,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            286,
+            537
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            286,
+            537
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            286,
+            537
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            286,
+            537
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            286,
+            537
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -8,
+            398
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -8,
+            398
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -8,
+            398
+          ]
+        ]
+      },
+      {
+        "tag": "en-390-200",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [
+          {
+            "name": "Following",
+            "x": 135.328125,
+            "y": 68,
+            "w": 119.34375,
+            "h": 44,
+            "overflow": 13
+          }
+        ],
+        "overflow": 16,
+        "excess": [
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            291,
+            539
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            291,
+            539
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            291,
+            539
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            291,
+            539
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            291,
+            539
+          ],
+          [
+            "tm-card tm-post",
+            "tm-media-grid tm-photo-story",
+            "DIV",
+            -16,
+            406
+          ],
+          [
+            "tm-media-grid tm-photo-story",
+            "",
+            "A",
+            -16,
+            406
+          ],
+          [
+            "",
+            "tm-photo-status",
+            "SPAN",
+            -16,
+            406
+          ]
+        ]
+      }
+    ],
+    "pins": [
+      {
+        "lang": "vi",
+        "width": 320,
+        "chosen": "Hồ Xuân Hương"
+      },
+      {
+        "lang": "vi",
+        "width": 390,
+        "chosen": "Hồ Xuân Hương"
+      },
+      {
+        "lang": "en",
+        "width": 320,
+        "chosen": "Hồ Xuân Hương"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "chosen": "Hồ Xuân Hương"
+      }
+    ]
+  },
+  "errors": []
+}

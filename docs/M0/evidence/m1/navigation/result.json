@@ -1,0 +1,247 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "items": [
+      {
+        "tag": "vi-320-100",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-320-150",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-320-200",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-100",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-150",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-200",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-100",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-150",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-200",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-390-100",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-390-150",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-390-200",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      }
+    ],
+    "pins": [
+      {
+        "lang": "vi",
+        "width": 320,
+        "chosen": "Hồ Xuân Hương"
+      },
+      {
+        "lang": "vi",
+        "width": 390,
+        "chosen": "Hồ Xuân Hương"
+      },
+      {
+        "lang": "en",
+        "width": 320,
+        "chosen": "Hồ Xuân Hương"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "chosen": "Hồ Xuân Hương"
+      }
+    ]
+  },
+  "errors": []
+}

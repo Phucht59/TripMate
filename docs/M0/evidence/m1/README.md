@@ -330,3 +330,11 @@ Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 d�
 - [Trước](midnight-old/hub.png), thẻ chuyến chưa chốt ngày về vẫn là ngày 2 trong khi [Hôm nay](midnight-old/today.png) đã là ngày 3. Chuyến một ngày chưa sang quá khứ, chuyến bắt đầu ngày 23 chưa sang đang đi.
 - [Sau](midnight/hub.png), ba màn hình sử dụng cùng cách cập nhật giờ khi đến phút mới và khi trở lại tab. Mỗi màn hình có một bộ hẹn giờ, không thêm truy vấn. So với lịch sử chuyến, trạng thái tiêu đề lịch đã đổi trong DOM. Trên [bản hẹp](midnight/planner.png), dòng trạng thái phụ được ẩn để dành chỗ cho lịch. Không tự chuyển ngày đang đọc.
 - Đối chiếu API danh sách và chi tiết. Chuyến 22/12 kết thúc, chuyến 22–23 vẫn đang đi, chuyến 21/12 không đặt ngày cuối suy ra 23/12 từ 3 hoạt động. Chuyến 23/12 không có ngày cuối và có 1 hoạt động bắt đầu. Mở cả 7 ngày có lịch, tải lại từng trang và thấy đúng hoạt động. [Hôm nay sau tải lại](midnight/reload.png) vẫn là đi bộ sáng 23 lúc 07:00.
+
+## Điều hướng và cỡ chữ lớn · 22/12/2026 · a61818e0
+
+`./scripts/check-m1.ps1 -Case navigation` dùng Edge, tài khoản thử, giảm chuyển động. Tiếng Việt và Anh tại 320 × 640 và 390 × 844, tăng cỡ chữ gốc 100%, 150%, 200%. Đo tràn trang, vùng bấm, chồng lấn, tên truy cập và tiêu điểm. Typecheck, lint và build đạt.
+
+- [Số đo trước](navigation-old/result.json) cho thấy bảng tin tràn ngang 8 và 16 px ở 150 và 200%. Lề ảnh co giãn theo chữ trong khi lề trang là 16 px cố định. Đã dùng chung độ rộng lề. Khi chữ lớn, cho tab vừa từ dài nhất, giữ viền tiêu điểm trong thanh điều hướng.
+- [320 trước](navigation-old/en-320-200.png) và [sau](navigation/en-320-200.png), [390 trước](navigation-old/en-390-200.png) và [sau](navigation/en-390-200.png). Hai nhãn Following và Groups không còn đè nhau. [Tiếng Việt 320](navigation/vi-320-200.png) xuống ba dòng khi cần. Không rút gọn nhãn theo chiều ngang.
+- [12 tổ hợp sau sửa](navigation/result.json) không tràn trang. Mỗi vùng điều hướng trên, dưới và nhóm nguồn bài viết có thể nhận tiêu điểm. Dùng phím Tab qua năm nút dưới theo thứ tự. Nhấn Enter đổi ghim khi giảm chuyển động ở cả hai ngôn ngữ và hai độ rộng. [320 px](navigation/map-vi-320.png) rút gọn tên địa điểm dài trong thẻ, ghim có tên đầy đủ. [390 px](navigation/map-en-390.png) hiện đủ tên hồ.
