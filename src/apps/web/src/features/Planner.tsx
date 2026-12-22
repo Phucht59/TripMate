@@ -22,7 +22,7 @@ import { searchText } from '@tripmate/api-contract/search';
 import { createPortal } from 'react-dom';
 import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, NotebookPen, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
+import { Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, NotebookPen, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -70,14 +70,15 @@ function SavedStops({places,pick}:{places:CatalogPlace[];pick:(place:CatalogPlac
 
 function StopRow({ stop, open, active, photo, idea, metadata, linked,tripId }: { tripId:string; linked?: boolean; stop: Stop; open?: () => void; active?: boolean; photo?: string; idea?: boolean; metadata?: string }) {
   const t = useTranslate();
+  const priority=stop.priority && <small className="tm-stop-priority"><Flag size={13} aria-hidden="true"/>{t('Ưu tiên của nhóm')}</small>;
   const content = idea ? <>
     {"photoSuggestionId" in stop && stop.photoSuggestionId ? <ProposalPhoto tripId={tripId} suggestionId={stop.photoSuggestionId}/> : photo ? <img className="tm-plan-thumb" src={photo} alt="" /> :
       <span className="tm-idea-icon"><Lightbulb aria-hidden="true" /></span>}
-    <span><strong>{stop.title}</strong><small>{metadata && metadata !== stop.title ? metadata : stop.sharedNote || t("Chưa chọn ngày")}</small></span>
+    <span><strong>{stop.title}</strong>{priority}<small>{metadata && metadata !== stop.title ? metadata : stop.sharedNote || t("Chưa chọn ngày")}</small></span>
   </> : <>
     {stop.time && <time className="tm-tabular-nums">{stop.time}</time>}
     {"photoSuggestionId" in stop && stop.photoSuggestionId ? <ProposalPhoto tripId={tripId} suggestionId={stop.photoSuggestionId}/> : photo ? <img className="tm-plan-thumb" src={photo} alt="" /> : <span className="tm-waypoint">{stop.placeId || stop.coordinates ? <MapPin size={19}/> : <NotebookPen size={19}/>}</span>}
-    <span className="tm-stop-description">{linked && <LinkedDay stop={stop}/>}<strong>{stop.title}</strong><SlotChange stop={stop}/>
+    <span className="tm-stop-description">{linked && <LinkedDay stop={stop}/>}<strong>{stop.title}</strong>{priority}<SlotChange stop={stop}/>
       {(stop.location || metadata) && (stop.location || metadata) !== stop.title && <small>{stop.location && parsePin(stop.location) ? t("Đã ghim") : stop.location || metadata}</small>}
       {stop.timeLocked && <small>{t('Đã cố định giờ')}</small>}
       {stop.visit && <small>{stop.visit.minutes} {t('phút')}{stop.visit.windows && ' · '+(hoursText(stop.visit)||t('Đóng cả ngày'))}</small>}
@@ -103,7 +104,7 @@ function ConflictVersion({ title, fields, version }: { title: string; fields: Co
 
 function stopFields(stop: Stop | undefined, privateNote: string): PlannerFields {
   return {
-    visit:stop?.visit, title: stop?.title ?? '', time: stop?.time ?? '', date: stop?.date ?? '',
+    priority:!!stop?.priority, visit:stop?.visit, title: stop?.title ?? '', time: stop?.time ?? '', date: stop?.date ?? '',
     dayIndex: stop?.date ? '' : stop?.dayIndex?.toString() ?? '',
     placeId: stop?.placeId ?? '', location: stop?.location ?? '', coordinates:stop?.coordinates, privateNote, sharedNote: stop?.sharedNote ?? '',
   };
@@ -117,6 +118,7 @@ function rebaseStop(draft: PlannerDraft, latest: PlannerFields, useLatestNote: b
   const sameMode = !(base.date && latest.dayIndex || base.dayIndex && latest.date);
   return {
     base: latest,
+    ...(draft.priority === base.priority && { priority:latest.priority }),
     ...(draft.title === base.title && { title: latest.title }),
     ...(draft.sharedNote === base.sharedNote && { sharedNote: latest.sharedNote }),
     ...((useLatestNote || draft.privateNote === base.privateNote) && { privateNote: latest.privateNote }),
@@ -209,6 +211,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     const input: TripMutation = action === 'remove-stop' ? { action, ...base } : {
       action, ...base, privateNote: draft.privateNote,
       fields: {
+        ...(!!draft.priority!==!!draft.base?.priority && {priority:draft.priority}),
         ...(draft.visit && {visit:draft.visit}), title: draft.title, time: draft.time || null, date: draft.date || null, placeId: draft.placeId || null, ...(!draft.placeId && address.label && {location:address.label,...(draft.coordinates && {coordinates:draft.coordinates})}),
         dayIndex: Number(draft.dayIndex) || null, sharedNote: draft.sharedNote,
       },
@@ -256,6 +259,7 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     const day = (date: string | null | undefined, index: string | number | null | undefined) => date || (index ? `${t('Ngày')} ${index}` : '');
     const describeVisit=(v?:VisitPlan)=>v?v.minutes+' '+t('phút')+' · '+(v.windows?hoursText(v)||t('Đóng cả ngày'):t('Chưa xác nhận')):'';
     const fields: ConflictField[] = [
+      {label:'Ưu tiên của nhóm',server:newer?.priority?t('Có'):t('Không'),draft:draft.priority?t('Có'):t('Không')},
       {label:'Thời gian tham quan',server:describeVisit(newer?.visit),draft:describeVisit(draft.visit)},
       { label: 'Hoạt động', server: newer?.title ?? '', draft: draft.title },
       { label: 'Ngày', server: day(newer?.date, newer?.dayIndex), draft: day(draft.date, draft.dayIndex) },
@@ -358,6 +362,10 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
       </button>}
         </div>
       </details>
+      <label className="tm-priority-choice"><Flag size={18} aria-hidden="true"/>
+        <span>{t('Ưu tiên của nhóm')}<small>{t('Đánh dấu để cả nhóm dễ thấy. Giờ và thứ tự giữ nguyên.')}</small></span>
+        <input type="checkbox" checked={!!draft.priority} onChange={event=>change({priority:event.target.checked})}/>
+      </label>
       <VisitFields locked={locked} time={draft.time} visit={draft.visit} change={visit=>change({visit})}/>
       <details className="tm-stop-field">
         <summary><StickyNote size={18}/>{t('Ghi chú')}<span>{draft.sharedNote && draft.privateNote?t('Chung và riêng'):draft.privateNote?t('Chỉ mình tôi'):draft.sharedNote?t('Cả nhóm'):t('Thêm ghi chú')}</span><ChevronDown size={17}/></summary>

@@ -8305,6 +8305,12 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "priority": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
                                   "timeLocked": {
                                     "type": "boolean",
                                     "enum": [
@@ -8559,6 +8565,12 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "priority": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
                                   "timeLocked": {
                                     "type": "boolean",
                                     "enum": [
@@ -9050,6 +9062,12 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "priority": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "timeLocked": {
                                 "type": "boolean",
                                 "enum": [
@@ -9304,6 +9322,12 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "priority": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "timeLocked": {
                                 "type": "boolean",
                                 "enum": [
@@ -10013,6 +10037,9 @@
                       "fields": {
                         "type": "object",
                         "properties": {
+                          "priority": {
+                            "type": "boolean"
+                          },
                           "visit": {
                             "type": "object",
                             "properties": {

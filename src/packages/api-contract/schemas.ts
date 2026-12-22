@@ -126,6 +126,7 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, ti
 }
 
 export const tripStop = z.object({
+  priority: z.literal(true).optional(),
   timeLocked: z.literal(true).optional(),
   visit:visitPlan.optional(),
   coordinates: z.tuple([z.number().min(-85).max(85),z.number().min(-180).max(180)])

@@ -53,6 +53,7 @@ export const proposalPhoto = z.object({
 }).strict();
 export const tripParams = z.object({ tripId: entityId });
 const editFields = z.object({
+  priority: z.boolean().optional(),
   visit:tripStop.shape.visit,
   coordinates: tripStop.shape.coordinates,
   title: tripStop.shape.title.trim(), placeId: tripStop.shape.placeId, location: tripStop.shape.location,

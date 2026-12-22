@@ -319,7 +319,12 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const previous = activities.find(item=>item.id===input.stopId);
       if (date && date !== previous?.date && tripSpan(summary.startDate, date) >
           Math.max(maxTripDays, tripSpan(summary.startDate, summary.endDate))) throw new ApiError(422, 'activity-outside-trip');
-      const stop:PlanStop = { ...input.fields, id: input.stopId };
+      // Legacy clients omit priority when editing unrelated fields. Keep it
+      // until a planner explicitly clears it. A priority is not a time lock.
+      const {priority, ...fields} = input.fields;
+      if(priority && !previous?.priority && process.env.TRIPMATE_STOP_PRIORITY==='off')
+        throw new ApiError(422,'priority-disabled');
+      const stop:PlanStop = { ...fields, id: input.stopId, ...((priority ?? previous?.priority) && {priority:true}) };
       if(previous?.timeLocked)stop.timeLocked=true;
       if(previous?.arrival)stop.arrival=previous.arrival;
       if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
@@ -588,7 +593,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       initializeTrip(store, tx, uid, {
         id, title: summary.title, destination: summary.destination, timezone: summary.timezone,
         startDate: summary.startDate, endDate: summary.endDate,
-        activities: z.array(tripStop.omit({timeLocked:true})).parse(projection.activities),
+        activities: z.array(tripStop.omit({timeLocked:true,priority:true})).parse(projection.activities),
       });
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(fingerprint) });
     });

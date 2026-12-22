@@ -60,6 +60,7 @@ const deliberatelyEmpty = {
   'day-tools-disabled': 'Tạm thời chưa thể sắp xếp hoặc sao chép ngày.',
   'clock-gap': 'Giờ này không tồn tại ở múi giờ chuyến đi. Hãy chọn giờ khác.',
   'stop-time-locked': 'Mở khóa giờ trên lịch chung trước khi thay đổi.',
+  'priority-disabled': 'Tạm thời chưa thể thêm ưu tiên mới.',
   'lock-disabled': 'Tạm thời chưa thể khóa giờ mới.',
   'activity-outside-trip': 'Chọn một ngày trong lịch hiện tại của chuyến đi.',
   'block-changed': 'Danh sách đã chặn đã thay đổi. Hãy đóng và mở lại danh sách.',

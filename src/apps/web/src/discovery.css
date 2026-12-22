@@ -447,3 +447,9 @@
 .tm-dialog.tm-confirm-balance .tm-stack>.tm-button.tm-primary:enabled {background:var(--tm-accent);color:var(--tm-on-accent)}
 
 .tm-privacy-actions .tm-policy-links a {min-height:44px;display:inline-flex;align-items:center;text-decoration:underline;text-underline-offset:4px}
+
+.tm-main .tm-plan-row .tm-stop-priority {color:var(--tm-accent-ink);display:flex;align-items:center;gap:5px;font-weight:600}
+.tm-activity-note label.tm-priority-choice {display:grid;grid-template-columns:18px 1fr 23px;gap:8px;min-height:48px;align-items:center;padding-block:8px;color:var(--tm-ink-primary);font-size:.9375rem;cursor:pointer}
+.tm-activity-note .tm-priority-choice:has(input:checked)>svg {color:var(--tm-accent-ink);fill:var(--tm-accent-soft)}
+.tm-activity-note .tm-priority-choice small {display:block;font-size:.85rem;line-height:1.4;font-weight:400;color:var(--tm-ink-secondary)}
+.tm-activity-note .tm-priority-choice input[type=checkbox] {width:21px;height:21px;accent-color:var(--tm-accent);padding:0}

@@ -147,7 +147,7 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const read=async()=> (await app.request(path,{headers})).json();
     const apply=(baseRevision:number,body:object,status=200)=>post(path+'/apply',{baseRevision,...body},status);
     const save=(stopId:string,time:string|null)=>({action:'save-stop',stopId,privateNote:'private',
-      fields:{title:stopId,time,date:null,dayIndex:1,placeId:null,location:'Huế',sharedNote:'meeting',
+      fields:{title:stopId,time,date:null,dayIndex:1,placeId:null,location:'Huế',sharedNote:'meeting',priority:stopId==='b',
         visit:{minutes:30,windows:[{open:'08:00',close:'17:00'}]}}});
     await apply(1,save('a','08:00'));await apply(2,save('b','09:30'));await apply(3,save('c',null));
     await apply(4,{action:'set-transport',stopId:'b',arrival:{from:'a',mode:'pedestrian'}});
@@ -175,8 +175,8 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect(first.id).not.toBe('b');
     expect(second.arrival).toEqual({from:first.id,mode:'pedestrian'});
     expect(last.time).toBeNull();
-    for(const field of ['visited','sharedNote','previousSlot','timeLocked','photoSuggestionId'])expect(first).not.toHaveProperty(field);
-    expect(plan.activities[0]).toMatchObject({sharedNote:'meeting',timeLocked:true});
+    for(const field of ['visited','sharedNote','previousSlot','timeLocked','photoSuggestionId','priority'])expect(first).not.toHaveProperty(field);
+    expect(plan.activities[0]).toMatchObject({sharedNote:'meeting',timeLocked:true,priority:true});
     await apply(8,{...arrange,stopIds:['b','a',last.id]},422);
     await apply(8,{action:'set-transport',stopId:first.id,arrival:{from:'c',mode:'motorcycle'}});
     await apply(9,{...arrange,stopIds:[second.id,first.id,last.id]});

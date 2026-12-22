@@ -38,6 +38,7 @@ export type PhotoJob = {
 export type ChatDraft = z.infer<typeof messageInput>;
 
 export type PlannerFields = {
+    priority?:boolean;
     visit?:import('@tripmate/api-contract').VisitPlan;
     title: string; time: string; date: string; dayIndex: string; placeId: string; location?: string; coordinates?: [number,number];
     privateNote: string; sharedNote: string;

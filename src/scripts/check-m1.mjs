@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const priorityCase=process.argv.includes('--priority'),oldPriority=process.argv.includes('--old-priority');
 const pinCase=process.argv.includes('--pin'),observePin=process.argv.includes('--observe-pin');
 const totalsCase=process.argv.includes('--totals'),oldTotals=process.argv.includes('--old-totals');
 const readerCase=process.argv.includes('--reader');
@@ -43,7 +44,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -101,7 +102,81 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(pinCase){
+ if(priorityCase){
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await go('/trips/'+f.tripId+'/planner');
+  const self={authorization:(await watch).headers().authorization};
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(as,url,expected=200,body)=>{
+    const res=await p.request.fetch(url,{headers:as,method:body?'POST':'GET',data:body});
+    assert.equal(res.status(),expected,url+' got '+res.status());return res.json();
+  };
+  const day='2026-12-26',title='Vé vào vườn hoa';
+  const {id}=await call(self,'/v1/trips',200,{operationId:key(),title:'Cuối tuần ở Đà Lạt',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',startDate:day,endDate:'2026-12-27',savedPlaceIds:[]});
+  const trip='/v1/trips/'+id,path='/trips/'+id+'/planner',read=(as=self)=>call(as,trip);
+  const save=(extra={})=>({action:'save-stop',stopId:'ticket',privateNote:'',fields:{time:'08:00',title,date:day,dayIndex:null,placeId:null,sharedNote:'Cổng chính',...extra}});
+  const apply=async(edit,as=self,expected=200)=>call(as,trip+'/apply',expected,{operationId:key(),baseRevision:(await read(as)).trip.revision,...edit});
+  await apply(save());await apply({action:'set-time-lock',stopId:'ticket',locked:true});
+  await apply({...save({title:'Ăn sáng cùng cả nhóm',time:'07:00',sharedNote:''}),stopId:'meal'});
+  const actors=[];
+  for(const [which,handle,role] of [[1,'demo-companion','EDITOR'],[2,'demo-viewer','VIEWER'],[3,'demo-ux4','COMPANION']]){
+    const user=await login(which);
+    const invite=await call(self,trip+'/invites',200,{operationId:key(),role,handle});
+    await call(user.headers,'/v1/invites/'+invite.id+'/accept',200,{});
+    actors.push(user);
+  }
+  const [editor,viewer,friend]=actors;
+  const row=l('.tm-plan-row').filter({hasText:title}),form=l('form.tm-activity-note'),box=form.locator('.tm-priority-choice input');
+  const open=async()=>{await row.click();await form.waitFor()};
+  await p.setViewportSize({width:1440,height:900});await go(path);await open();
+  if(!oldPriority)await box.check();
+  for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844],[350,680]]){
+    await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});await wait(400);
+    if(!oldPriority){
+      await box.waitFor();assert(await box.isChecked());
+      await box.scrollIntoViewIfNeeded();
+    }
+    const rect=await form.evaluate(n=>({page:document.documentElement.scrollWidth-innerWidth,form:n.scrollWidth-n.clientWidth}));
+    data.metrics.push({width,...rect});assert.equal(rect.page,0);assert.equal(rect.form,0);await shot('editor-'+width);
+  }
+  if(!oldPriority){
+    const submit=l('.tm-plan-save button[type=submit]');
+    const response=p.waitForResponse(r=>r.url().endsWith(trip+'/apply')&&r.request().method()==='POST');
+    await submit.click();const result=await response;assert.equal(result.status(),200);
+    const packet=result.request().postDataJSON();
+    assert.equal(packet.fields.priority,true);
+    await form.waitFor({state:'detached'});await p.reload();
+    await row.locator('.tm-stop-priority').waitFor();await shot('saved');
+    const before=await read();
+    await call(self,trip+'/apply',200,packet);
+    assert.deepEqual((await read()).activities,before.activities);
+    for(const actor of actors){
+      const ticket=(await read(actor.headers)).activities.find(x=>x.id==='ticket');
+      assert(ticket.priority&&ticket.timeLocked&&ticket.time==='08:00');
+    }
+    await apply(save({priority:false}),viewer.headers,403);await apply(save({priority:false}),friend.headers,403);
+    await apply(save({time:'08:15',priority:false}),editor.headers,409);
+    const copy=await call(self,trip+'/copy',200,{operationId:key()});
+    const cloned=await call(self,'/v1/trips/'+copy.id);assert(!cloned.activities.some(a=>a.priority||a.timeLocked));
+    await open();await box.uncheck();
+    await apply(save({sharedNote:'Gặp ở cổng B'}),editor.headers);
+    assert((await read()).activities.find(a=>a.id==='ticket').priority);
+    const conflict=p.waitForResponse(r=>r.url().endsWith(trip+'/apply')&&r.request().method()==='POST');
+    await submit.click();assert.equal((await conflict).status(),409);
+    const rebase=btn('Dùng bản mới làm mốc');await rebase.waitFor();
+    await l('.tm-conflict-version').filter({hasText:'Gặp ở cổng B'}).waitFor();await shot('conflict');
+    await rebase.click();await box.waitFor();assert(!(await box.isChecked()));
+    const next=p.waitForResponse(r=>r.url().endsWith(trip+'/apply')&&r.request().method()==='POST');
+    await submit.click();assert.equal((await next).status(),200);await form.waitFor({state:'detached'});
+    const ticket=(await read()).activities.find(s=>s.id==='ticket');
+    assert(!ticket.priority && ticket.timeLocked && ticket.sharedNote==='Gặp ở cổng B');
+    await p.reload();await row.waitFor();assert.equal(await row.locator('.tm-stop-priority').count(),0);
+    process.env.TRIPMATE_STOP_PRIORITY='off';
+    try{await apply(save({priority:true}),editor.headers,422)}finally{delete process.env.TRIPMATE_STOP_PRIORITY}
+    c.priority={accepted:true,receiptReplay:true,legacyPreserved:true,stale:409,latestNotePreserved:true,lockRemained:true,viewer:403,companion:403,changeLockedTime:409,copy:false,removed:true,flagOff:422};
+  }
+  for(const actor of actors)await actor.tab.context().close();
+ }else if(pinCase){
   await p.emulateMedia({reducedMotion:'reduce'});
   const atlas=l('.tm-atlas'),callout=l('.tm-place-callout a'),active=l('.tm-map-pin[aria-pressed=true]'),save=l('.tm-pin-actions .tm-save-action');
   const grid=l('.tm-moment[data-kind=place]'),input=l('.tm-explore-search input');
@@ -2767,7 +2842,7 @@ try{
    }
   }
  }
- if(!pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
