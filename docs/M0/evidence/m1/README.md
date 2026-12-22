@@ -277,3 +277,21 @@ Giữ tên nơi và hai ngày ở trung tâm. Đặt Mời sau và Tên chuyến
 - 43 mục thử thêm vào chỉ mục, gồm một mục không có quyền và một chuyến có thời điểm cuối suy ra từ lịch. [Bản 09fad40d](clash-before/result.json) tự đọc ba trang. [Sau sửa](clash/bounded.png) tự kiểm tối đa hai trang, có thể [kiểm tiếp](clash/continue-small.png) mỗi lần một trang. Thêm một lần bấm để tìm chuyến ở trang ba. Trang đầu trùng thì chỉ đọc một trang. Giới hạn áp dụng cho danh sách đang tải, không ảnh hưởng quyền truy cập hay buộc kiểm xong mới cho tạo. [Thử lại sau lỗi mạng trang hai](clash/retry.png). Đổi ngày trong khi chờ ngăn đáp án cũ thay thế ngày mới. Tận dụng trang đã nhận vì API danh sách không phụ thuộc ngày.
 - [Tạo tay](clash/manual.png), [từ Đã lưu](clash/saved.png) và [từ cẩm nang](clash/guide.png) cùng hiển thị trùng ngày 29/2/2028. Còn trùng đến 2/3 theo lịch, hết trùng ngày 3/3. Kiểm form chấp nhận 364–366 và chặn 367 ngày. Chưa thử đủ ghép và dời từng độ dài.
 - [Hôm nay sau tải lại](clash/countdown.png) còn 5 ngày. Đồng hồ Edge đặt 21/12/2026, chọn Cuối tuần tới 26–27/12 tại Asia/Ho_Chi_Minh. Bấm đúp chỉ có một POST. Đọc lại đúng một OWNER. [Kiểm thử](clash/tests.txt) 105 + 8 + 54 ca, đồng bộ token, kiểm kiểu, lint và build đạt. Dùng `--clash --prior-clash --before` trong trình chạy với biến TRIPMATE_REVIEW_BASE trỏ tới thư mục src của M0 nếu cần dựng lại mốc so sánh.
+
+## Số dư và phần chia từng người · 22/12/2026 · bb2d229a
+
+`./scripts/check-m1.ps1 -Case ledger` chạy bốn phiên Edge đăng nhập trong giả lập. So [M0](ledger-m0/result.json) và [bản mới](ledger/result.json) với cùng API, cùng giá trị thử. Không có giao dịch thật. [Kiểm thử](ledger/tests.txt) đạt 105 + 8 + 55 ca, đồng bộ token, typecheck, lint và build. Kiểm cả phần dư theo mã và tổng nguyên với 1–20 người.
+
+| Bữa sáng 200.000 ₫ | M0 | Sau |
+| --- | --- | --- |
+| 1440 px | [Trước](ledger-m0/meal-1440.png) | [Sau](ledger/meal-1440.png) |
+| 1280 px | [Trước](ledger-m0/meal-1280.png) | [Sau](ledger/meal-1280.png) |
+| 768 px | [Trước](ledger-m0/meal-768.png) | [Sau](ledger/meal-768.png) |
+| 390 px tối | [Trước](ledger-m0/meal-390.png) | [Sau](ledger/meal-390.png) |
+| 350 px | [Trước](ledger-m0/meal-350.png) | [Sau](ledger/meal-350.png) |
+
+- Ngay dưới tên người trả là phần của người xem trong hóa đơn. [Cách tính số dư](ledger/formula.png) giải thích phần dư và bù trừ từng đồng tiền. Dùng chung phép chia cũ giữa API và giao diện, giữ cách phân bổ và quyền hiện hành. Không đọc thêm hồ sơ hay truy vấn từng hóa đơn.
+- TM-01 đạt trong 9 tổ hợp. Thêm 19, 20 hoặc 21 quyền đã thu hồi có mã nằm trước, sau hoặc xen hai phía người đang tham gia. Có cả viewer và quyền hết hạn. Bạn đồng hành vẫn ghi được, chia đúng hai phần 100.000 ₫, gửi lại một lần chỉ có một dòng.
+- TM-02 đạt trên sổ hiện hành. Hạ quyền rồi rời nhóm khiến API từ chối đọc. Chủ vẫn thấy [số dư người đã rời](ledger/former.png) với mã trong chuyến. Mời thành viên mới không chuyển nợ cũ sang họ, can thiệp tất toán bị từ chối. Mời lại đúng người cũ thấy lại 100.000 ₫. Hai phiên [cùng xác nhận](ledger/confirmation.png) trả 200 và 409. [Phiên chậm](ledger/stale.png) có thể cập nhật số dư, không còn nhắc chuyển số cũ. Phát lại yêu cầu đã thành công vẫn chỉ một bản ghi. [Sau tải lại](ledger/complete.png) hết số dư, tổng chung giữ 200.000 ₫.
+- T14 nối [kiểm lỗi nhập tại form](journey/result.json) với kiểm API và [lượt riêng](ledger/personal.png). Máy chủ từ chối rỗng, âm, 0, chuỗi phân cách và phần lẻ VND. Người ghi thấy riêng 125.000 ₫, chung 200.000 ₫. Chủ không nhận khoản riêng của bạn. Thêm 20 khoản riêng 1.000 ₫. Khi mới tải trang đầu, [M0 chỉ tạm tính](ledger-m0/partial.png), [bản mới](ledger/partial.png) đã có tổng đúng 145.000 ₫. Thứ tự dòng phụ thuộc mã phát sinh. Lọc theo loại vẫn ghi tạm tính khi thiếu trang, tải đủ loại Khác là 20.000 ₫.
+- Chưa áp dụng mô hình xác nhận hai phía. X06 vẫn cần quyết định về người bổ nhiệm và thu hồi quyền quản lý tài chính, ai mở và xác nhận, quy trình tranh chấp, hủy và xử lý sổ cũ. Editor vẫn có quyền tài chính hiện hành. T15 còn quỹ, nhiều người trả, hoàn tiền và điều chỉnh sau đối soát.
