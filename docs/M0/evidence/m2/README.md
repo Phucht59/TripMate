@@ -218,3 +218,18 @@ Cùng chín mục, cùng ngày chuyến. Lần sau cố định 07:40 ngày 24/1
 - Quy tắc thử nghiệm do mình chọn trên demo. Mỗi vòng gắn với một lần giữ quyền chủ chuyến. [Hộp thoại báo trước ở 350 px](handoff/handoff-warning.png). Khi bật cờ, vòng đang mở hoặc đã đóng chưa chốt được lưu riêng và [ghi lý do hủy ở lịch sử](handoff/handoff-history.png). Không ghi phiếu cá nhân vào lịch sử này. Gửi lại lệnh chuyển quyền không nhân đôi sự kiện. Khi tắt cờ, không ghi thêm lịch sử bình chọn và không khôi phục phiếu cũ khi bật lại. Bản nháp đã cất chưa có UI lấy lại.
 - Chốt dời hoạt động từ 26 sang 28/12 bị từ chối vì khóa giờ. Mở khóa, thử phiên bản cũ vẫn bị từ chối, chốt theo bản mới thành công. Hai phiên cùng chốt chỉ tạo một kết quả. Vòng mới từ chối phiếu vòng trước. Cờ và API chỉ ở demo. Đã chạy OpenAPI, typecheck, lint, build và hai lượt Edge sau sửa.
 - [Chạy lại T17](prep/group-regression.json) trên 70138810 sau bổ sung chuẩn bị. Một phân công, một lời nhắc, hoàn thành không còn nhắc. Gỡ người nhận mất quyền đọc và mời lại không khôi phục quyền đánh dấu cũ.
+
+## Ảnh theo từng đóng góp · 22/12/2026 · 4ad3f80d
+
+Hai đề xuất phố cổ Hội An trong cùng chuyến thử. Mở Ý tưởng và việc nhóm rồi chọn đề xuất. [Lần đầu](photos/before.json) chỉ có hai ghi chú trong thảo luận. Sau sửa, ảnh đi ngay dưới tên người đề xuất, trước ghi chú. Trên điện thoại cần cuộn tới ghi chú thứ hai. Nút Quay lại giữ trong hộp thoại. Dùng hai ảnh có sẵn trong danh mục của repo. Cùng dữ liệu thử ở năm kích thước Edge mô phỏng.
+
+| px | Trước | Sau |
+| --- | --- | --- |
+| 1440 sáng | [Trước](photos/album-first-1440.png) | [Sau](photos/album-1440.png) |
+| 1280 sáng | [Trước](photos/album-first-1280.png) | [Sau](photos/album-1280.png) |
+| 768 sáng | [Trước](photos/album-first-768.png) | [Sau](photos/album-768.png) |
+| 390 tối | [Trước](photos/album-first-390.png) | [Sau](photos/album-390.png) |
+| 350 sáng | [Trước](photos/album-first-350.png) | [Sau](photos/album-350.png) |
+
+- [Kết quả](photos/result.json) gồm 2 ảnh có nội dung khác nhau, 1 đề xuất và 2 ghi chú. Khi đã vào lịch, [gỡ bài của Minh](photos/album-withdrawn.png) chỉ ảnh của Mai còn hiển thị sau khi mở lại. [Gỡ tiếp ảnh](photos/album-removed.png) vẫn giữ cả hai ghi chú tự nhập. Không đưa mã nguồn, mã ảnh hoặc nội dung bài vào phản hồi thảo luận. Viewer, ảnh thuộc mục khác và ảnh nguồn đã gỡ trả 404. Thử cả khi tắt cờ Ý tưởng nhóm.
+- Phân trang thảo luận tối đa 10 dòng. Gộp các lượt đọc chung trong một yêu cầu, kiểm tác giả, quyền xem bài và metadata, tải ảnh gần vùng nhìn và kiểm quyền lại sau khi tải. Chi phí tăng theo số nguồn khác nhau. Danh sách và lịch dùng một ảnh đại diện, có thể không còn ảnh đại diện khi nguồn đầu bị gỡ. Thảo luận kiểm lại sau 90 giây khi đang hiện. Cờ tắt ẩn ảnh theo từng đóng góp. Không điền lại ảnh đã mất từ bản cũ. OpenAPI, typecheck, lint, build và Edge đã qua.
