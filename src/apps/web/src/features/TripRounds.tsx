@@ -10,6 +10,7 @@ import { api, operationKey, TripMateError, useMutation, usePaged, useResource } 
 import { watchDecisions } from '@/lib/chatSignal';
 import { useTranslate, useLanguage } from '@/lib/language';
 import { useSession } from '@/lib/session';
+import { PreparationChanges } from './Preparation';
 import { TaskChanges } from './IdeaDiscussion';
 import { useTrip } from './Trips';
 import type { TripResult } from './journey';
@@ -266,6 +267,7 @@ function AnswerForm({round:r,send}:{round:Round;send:Send}){
       <input type={s.multiple?'checkbox':'radio'} name="choice" value={i} defaultChecked={r.mine?.choices.includes(i)}/>{name}
     </label>)}
     <strong>{displayDay(s.start)} – {displayDay(s.end)}</strong>
+    <small>{t('Chỉ chọn những ngày bạn muốn đề xuất. Nhóm nhỏ có thể đoán ngày bạn rảnh từ số người tham gia.')}</small>
     <small>{t('Để trống khoảng rảnh nếu bạn không đi được. Ngày bận luôn được trừ ra.')}</small>
     <Ranges kind="free" round={r}/><Ranges kind="busy" round={r}/>
     <label>{t('Đi được tối đa bao nhiêu ngày?')}<input type="number" name="maxDays" min={1} max={14} required defaultValue={r.mine?.maxDays??s.days}/></label>
@@ -308,6 +310,8 @@ function Preview({round:r,data,send}:{round:Round;data:TripResult;send:Send}){
     <strong>{t('Thay đổi lịch chung')} · {changed.length}</strong>
     {changed.map(row=><p key={row.before.id}>{row.before.title} · {row.before.date?displayDay(row.before.date):t('Ngày')+' '+row.before.dayIndex} → {row.after.date && displayDay(row.after.date)}</p>)}
     {data.role!=='VIEWER' && data.teamIdeas && !!changed.length && <TaskChanges tripId={data.trip.id} changes={changed}/>}
+    {data.role!=='VIEWER' && data.preparation && data.trip.startDate!==date.start &&
+      <PreparationChanges tripId={data.trip.id} start={data.trip.startDate} next={date.start}/>}
     {blocked && <p role="alert">{t('Có hoạt động bị khóa hoặc vượt số ngày. Hãy xem lại lịch trước khi chốt.')}</p>}
     <label>{t('Lý do gửi nhóm')}{explain?' *':''}<textarea name="reason" maxLength={300} required={explain}/></label>
     <button className="tm-button tm-primary" disabled={blocked}>{t('Chốt và cập nhật lịch chung')}</button>

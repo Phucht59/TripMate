@@ -1,4 +1,5 @@
 export const english: Readonly<Record<string, string>> = {
+  "Chỉ chọn những ngày bạn muốn đề xuất. Nhóm nhỏ có thể đoán ngày bạn rảnh từ số người tham gia.":"Only add dates you want to propose. Small groups may infer when you are free from the counts.",
   "Trang trước":"Previous page",
   "Trang tiếp":"Next page",
   "Trang":"Page",
