@@ -1,0 +1,68 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "prefix": "after",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "cache": 14,
+    "offline": {
+      "reload": true,
+      "reopen": true,
+      "personalOnly": true,
+      "validation": true
+    },
+    "retry": {
+      "attempts": 2,
+      "rows": 1,
+      "unchangedItinerary": true
+    },
+    "conflict": {
+      "stale": 409,
+      "explicit": true,
+      "viewerExcluded": true,
+      "wrongActor": 403,
+      "changedAmount": 409
+    },
+    "revoke": {
+      "beforeOnline": true,
+      "sends": 0,
+      "lockedOnReload": true,
+      "regrant": 403
+    },
+    "logout": {
+      "locked": true,
+      "viewerNoData": true
+    },
+    "storage": {
+      "quotaNoFalseSuccess": true,
+      "expired": true,
+      "removed": true,
+      "unavailable": true
+    }
+  },
+  "errors": []
+}
