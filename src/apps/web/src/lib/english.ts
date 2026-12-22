@@ -1075,6 +1075,7 @@ export const english: Readonly<Record<string, string>> = {
   "Nhóm tiếp theo": "Next categories",
   "Báo cáo tài khoản": "Report account",
   "Người này sẽ không thể nhắn tin trực tiếp cho bạn. Bạn có thể bỏ chặn trong cài đặt.": "This person can’t message you directly. You can unblock them in settings.",
+  "Đã đánh dấu thông báo là đã đọc.": "Notification marked as read.",
   "Đánh dấu đã đọc": "Mark as read",
   "Thông báo": "Notifications",
   "Chưa chọn ngày": "Date not set",

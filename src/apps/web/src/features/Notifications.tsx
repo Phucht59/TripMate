@@ -119,7 +119,9 @@ export function NotificationsPage() {
   const [retired, setRetired] = useState<string[]>([]);
   if (!notices.data && retired.length) setRetired([]);
   const [changed, setChanged] = useState<string>();
-  const refresh = (changedId?: string) => {
+  const [confirmation, setConfirmation] = useState<{visit:string; sequence:number}>();
+  const refresh = (changedId?: string, read = false) => {
+    setConfirmation(previous => read ? {visit, sequence:(previous?.sequence ?? 0)+1} : undefined);
     setChanged(changedId);
     setBookmark({ visit, position: positions.get(visit) });
     notices.refresh();
@@ -180,7 +182,9 @@ export function NotificationsPage() {
     const panel = row.closest('.tm-dialog-body');
     const top = row.getBoundingClientRect().top - (panel?.getBoundingClientRect().top ?? 0);
     (panel ?? window).scrollBy({top:top-resume.offset,behavior:'instant'});
-    if (resume.focus) (row.querySelector<HTMLElement>('a,button') ?? row).focus({preventScroll:true});
+    // A redacted row may have only a mark-read button. Repeated Enter
+    // must never mark another notice or accept its invitation.
+    if (resume.focus) (row.querySelector<HTMLElement>('a') ?? row).focus({preventScroll:true});
     restored.current=resume;
   },[resume, rows, notices.data, cursor]);
   const content = <div className="tm-notice-list tm-stack">
@@ -199,6 +203,9 @@ export function NotificationsPage() {
           <button key={value} className="tm-chip" type="button" aria-pressed={filter === value} onClick={() => change('type',value)}>{t(label)}</button>)}
       </div>
       <button className="tm-icon-button" type="button" aria-label={t("Nhóm tiếp theo")} disabled={!edges.right} onClick={() => moveFilters(1)}><ChevronRight size={18}/></button>
+    </div>
+    <div className="sr-only" role="status" aria-atomic="true">
+      {confirmation?.visit === visit && <span key={confirmation.sequence}>{t('Đã đánh dấu thông báo là đã đọc.')}</span>}
     </div>
     {disconnected && <p role="status">{t('Mất kết nối')}</p>}
     <Message loading={notices.loading} error={notices.error} retry={notices.refresh} />
@@ -220,7 +227,7 @@ export function NotificationsPage() {
   return <section className="tm-screen"><header className="tm-page-header"><h1>{t("Thông báo")}</h1></header><div className="tm-screen-body">{content}</div></section>;
 }
 
-function NotificationRow({ item, changed, refresh, remember, retire, position }: { position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string) => void; remember:(row:HTMLElement)=>void }) {
+function NotificationRow({ item, changed, refresh, remember, retire, position }: { position:number; item: Notice; retire:()=>void; changed:boolean; refresh: (changedId?:string, read?:boolean) => void; remember:(row:HTMLElement)=>void }) {
   const t = useTranslate();
   const english = useLanguage(store => store.language === 'en');
   const navigate = useNavigate();
@@ -242,7 +249,7 @@ function NotificationRow({ item, changed, refresh, remember, retire, position }:
   }
   async function markRead() {
     const result = await mark.run(item);
-    if (result) refresh(result === 'changed' ? item.id : undefined);
+    if (result && currentVisit()) refresh(result === 'changed' ? item.id : undefined, result === 'read');
   }
   async function accept() {
     if (!item.href?.startsWith('/invites/')) return;
