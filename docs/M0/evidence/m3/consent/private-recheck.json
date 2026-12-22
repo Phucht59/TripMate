@@ -1,0 +1,39 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "album": {
+      "planned": 10,
+      "visits": 1,
+      "uploadAttempts": 2,
+      "photos": 2,
+      "ownerPrivatePhoto": 404,
+      "staleEdit": 409,
+      "reuseRemoved": 422,
+      "removed": 1,
+      "remaining": 1,
+      "draftKept": true
+    },
+    "disable": {
+      "missingActions": true,
+      "detach": 409,
+      "existingPhoto": 200
+    },
+    "baselineWidths": [
+      1280,
+      1440,
+      768,
+      390,
+      350
+    ],
+    "revoke": {
+      "openPhotoClosed": true,
+      "profileCards": 0,
+      "mapPins": 0,
+      "notes": 0,
+      "media": 404,
+      "entry": 404
+    }
+  },
+  "errors": []
+}
