@@ -222,6 +222,8 @@ export function ExplorePage() {
     restore.current = 0;
     anchor.current = undefined;
     savedLeft.current = 0;
+    setListTop(0);
+    setZoom(0);
     set('explore', { ...useWorkspace.getState().explore, placesLeft: 0, scrollTop: 0, ...value });
   };
   const wide=useSideMap();
@@ -230,7 +232,10 @@ export function ExplorePage() {
   const position = useWorkspace.getState().explorePin;
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
-  const listTop = useRef(0);
+  // A detail page can unmount the atlas. The grid position is distinct
+  // from the current map scroll and belongs to this history entry.
+  const [listTop,setListTop] = useState(position?.entry===entry && position.open ? position.listTop : 0);
+  const [zoom,setZoom] = useState(position?.entry===entry && position.open ? position.zoom : 0);
   const [planningPin,planPin] = useState<CatalogPlace>();
   const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category));
   useInterestPage(result, Boolean(interest && !settling && !matches.length));
@@ -316,13 +321,34 @@ export function ExplorePage() {
   const selectedPin=matches.find(place=>place.id===pin && hasCoordinates(place.coordinates))?.id ?? ranked.find(place=>hasCoordinates(place.coordinates))?.id;
   // Match the history entry, so Back from a save, detail or planner restores the same pin.
   useEffect(() => {
-    if (!hidden && selectedPin && !settling) set('explorePin', {entry, id:selectedPin, open:mapOpen});
-  }, [hidden, entry, selectedPin, mapOpen, settling, set]);
+    if (!hidden && selectedPin && !settling) set('explorePin', {entry, id:selectedPin, open:mapOpen, listTop, zoom});
+  }, [hidden, entry, selectedPin, mapOpen, settling, listTop, zoom, set]);
   const mapped=filter!=='Cẩm nang' && filter!=='Bài viết' && !!selectedPin;
+  const closingAtlas = useRef(false);
+  useLayoutEffect(()=>{
+    if(mapOpen || !closingAtlas.current)return;
+    closingAtlas.current=false;
+    // The map and the grid can have different column widths. Let the
+    // masonry ResizeObservers recompute row spans before final alignment.
+    window.scrollTo({top:listTop,behavior:'instant'});
+    let frame=requestAnimationFrame(()=>{
+      frame=requestAnimationFrame(()=>window.scrollTo({top:listTop,behavior:'instant'}));
+    });
+    const cancel=()=>cancelAnimationFrame(frame);
+    window.addEventListener('wheel',cancel,{once:true});
+    window.addEventListener('touchstart',cancel,{once:true});
+    return ()=>{
+      cancel();
+      window.removeEventListener('wheel',cancel);
+      window.removeEventListener('touchstart',cancel);
+    };
+  },[mapOpen,listTop]);
   function toggleMap(open:boolean) {
-    if(open && !mapOpen) listTop.current = window.scrollY;
+    if(open && !mapOpen) setListTop(window.scrollY);
+    closingAtlas.current=!open;
+    if(!open) setZoom(0);
     setMapOpen(open);
-    requestAnimationFrame(()=>window.scrollTo(0,open ? 0 : listTop.current));
+    if(open)requestAnimationFrame(()=>window.scrollTo(0,0));
   }
   function focusPlace(id:string){
     setPin(id);
@@ -357,7 +383,7 @@ export function ExplorePage() {
           aria-label={t("Bỏ lọc")+' · '+draft.destination}>{t(draft.destination)} ×</button>}
       </div>
     </header>
-    {mapped && mapOpen && <TravelMap places={ranked} selected={selectedPin} choose={setPin}
+    {mapped && mapOpen && <TravelMap places={ranked} selected={selectedPin} choose={setPin} zoomLevel={zoom} onZoom={setZoom}
       actions={signedIn && !hidden && selectedPin && <div className="tm-pin-actions">
         <SaveButton key={selectedPin} compact onMap kind="place" id={selectedPin}/>
         <button type="button" className="tm-icon-button tm-add-pin" aria-haspopup="dialog" aria-label={t("Thêm vào chuyến đi")} title={t("Thêm vào chuyến đi")}

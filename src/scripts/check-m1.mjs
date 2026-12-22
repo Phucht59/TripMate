@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const pinCase=process.argv.includes('--pin'),observePin=process.argv.includes('--observe-pin');
 const totalsCase=process.argv.includes('--totals'),oldTotals=process.argv.includes('--old-totals');
 const readerCase=process.argv.includes('--reader');
 const yearCase=process.argv.includes('--year');
@@ -42,7 +43,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -100,7 +101,66 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(totalsCase){
+ if(pinCase){
+  await p.emulateMedia({reducedMotion:'reduce'});
+  const atlas=l('.tm-atlas'),callout=l('.tm-place-callout a'),active=l('.tm-map-pin[aria-pressed=true]'),save=l('.tm-pin-actions .tm-save-action');
+  const grid=l('.tm-moment[data-kind=place]'),input=l('.tm-explore-search input');
+  const waitForPlace=async()=>{
+    await callout.waitFor();await wait(300);
+    const label=await callout.locator('strong').innerText();
+    assert.equal(await active.getAttribute('title'),label);
+    assert.equal(await grid.filter({hasText:label}).first().getAttribute('data-selected'),'true');
+    return label;
+  };
+  const ready=value=>l('.tm-pin-actions .tm-save-action[aria-disabled=false][aria-pressed='+value+']').waitFor();
+  c.pin=[];
+  for(const [width,height] of [[390,844],[1440,900]]){
+    await p.setViewportSize({width,height});await go('/explore');
+    const place=grid.last(),mapLink=place.locator('button[aria-label^="Xem trên bản đồ"]');
+    await mapLink.waitFor();await mapLink.scrollIntoViewIfNeeded();await wait(500);
+    await shot('start-'+width);
+    await mapLink.evaluate(n=>n.addEventListener('click',()=>{window.qaAnchor={atClick:scrollY,origin:n.getBoundingClientRect().y}},{once:true,capture:true}));
+    const name=(await mapLink.getAttribute('aria-label')).split(' · ').at(-1);
+    await mapLink.click();await atlas.waitFor();assert.equal(await waitForPlace(),name);
+    const cluster=l('.tm-map-pin[aria-label*="gần nhau"]').first();
+    const grouped=await cluster.count();
+    if(grouped){await cluster.focus();await p.keyboard.press('Enter');await waitForPlace();}
+    const canvas=atlas.locator('canvas[data-level]');
+    if(await canvas.getAttribute('data-level')==='0')await btn('Phóng to').click();
+    const zoom=Number(await canvas.getAttribute('data-level'));assert(zoom>0);
+    await shot('atlas-'+width);
+    const chosen=await waitForPlace();
+    await btn('Điểm tiếp theo').click();assert.notEqual(await waitForPlace(),chosen);
+    await btn('Điểm trước').click();assert.equal(await waitForPlace(),chosen);
+    const href=await callout.getAttribute('href'),id=href.split('/').at(-1),path='/v1/saved/place/'+id;
+    await l('.tm-pin-actions .tm-save-action[aria-disabled=false]').waitFor();
+    const previous=await save.getAttribute('aria-pressed')==='true';
+    const mutate=()=>p.waitForResponse(r=>new URL(r.url()).pathname===path && r.request().method()==='PUT');
+    const write=mutate();await save.click();assert.equal((await write).status(),200);
+    await ready(!previous);await shot('save-'+width);
+    await callout.click();await p.waitForURL('**'+href);
+    const undo=l('.tm-place-intro button[aria-pressed="'+(!previous)+'"][aria-disabled=false]');
+    await undo.waitFor();const restored=mutate();await undo.click();assert.equal((await restored).status(),200);
+    await p.goBack();await atlas.waitFor();await ready(previous);
+    assert.equal(await waitForPlace(),chosen);
+    assert.equal(Number(await canvas.getAttribute('data-level')),zoom);
+    await shot('back-'+width);
+    await btn('Ẩn bản đồ').click();await atlas.waitFor({state:'hidden'});await wait(550);
+    const {atClick:top,origin}=await p.evaluate(()=>window.qaAnchor);
+    const returned=await p.evaluate(()=>scrollY),y=await mapLink.evaluate(n=>n.getBoundingClientRect().y);await shot('list-'+width);
+    const row=grid.filter({hasText:chosen}).first();
+    await row.scrollIntoViewIfNeeded();
+    await row.locator('.tm-save-action[aria-pressed="'+previous+'"]').waitFor();
+    c.pin.push({width,top,returned,origin,y,delta:returned-top,chosen,grouped,zoom,write:true,undo:true});
+    await input.fill('da lat');await wait(650);
+    await btn('Xem bản đồ').click();await atlas.waitFor();assert.equal(await waitForPlace(),'Hồ Xuân Hương');
+    await callout.click();await p.waitForURL('**/places/da-lat');
+    await p.goBack();await atlas.waitFor();assert.equal(await input.inputValue(),'da lat');
+    assert.equal(await waitForPlace(),'Hồ Xuân Hương');assert.equal(await grid.count(),1);
+    await btn('Ẩn bản đồ').click();await input.fill('');await wait(600);
+  }
+  if(!observePin)assert(c.pin.every(r=>Math.abs(r.delta)<=2 && Math.abs(r.origin-r.y)<=2));
+ }else if(totalsCase){
   const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
   const id=i=>'qa-wallet-'+String(i).padStart(3,'0'),actor='beta2-demo-ux7';
   const {tab,headers}=await login(6);
@@ -2707,7 +2767,7 @@ try{
    }
   }
  }
- if(!totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

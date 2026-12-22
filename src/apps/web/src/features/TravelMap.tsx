@@ -59,9 +59,9 @@ function useCamera(latitude:number,longitude:number,scale:number) {
   return frame;
 }
 
-export function TravelMap({places,selected,choose,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
+export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
-  localOnly?:boolean; actions?:ReactNode;
+  localOnly?:boolean; actions?:ReactNode; zoomLevel?:number; onZoom?:(level:number)=>void;
   repairPin?:(id:string)=>void;
   placePin?:(point:Point,id?:string)=>void;
   changeMode?:(from:string,to:string,mode:Mode)=>void;saving?:boolean;transportError?:boolean
@@ -71,7 +71,9 @@ export function TravelMap({places,selected,choose,route,driving,activeDay,detail
   const [data,setData]=useState<Geography>();
   const [failed,setFailed]=useState(false);
   const [attempt,setAttempt]=useState(0);
-  const [manualZoom,setZoom]=useState<number>();
+  const [localZoom,changeZoom]=useState<number>();
+  const manualZoom=zoomLevel??localZoom;
+  const setZoom=onZoom??changeZoom;
   const [size,setSize]=useState({w:0,h:0});
   const surface=useRef<HTMLCanvasElement>(null);
   const callout = useRef<HTMLDivElement>(null);
@@ -291,7 +293,7 @@ export function TravelMap({places,selected,choose,route,driving,activeDay,detail
   const custom=current.id.startsWith('custom:');
   const label=<span key={current.id} className="tm-pin-label"><strong>{current.name}</strong><small>{current.destination}{!custom && ' · '+t(current.category)}</small></span>;
   return <section className="tm-atlas" data-route={!!route} data-streets={!streetLayer?'off':!tiles?'loading':tiles.length?'ready':'error'} data-legs={complete.length} data-detail={detail} data-ready={!!data && towns.length>0} aria-label={t('Bản đồ')}>
-    <canvas ref={surface} aria-hidden="true" data-zoomed={zoom>0}
+    <canvas ref={surface} aria-hidden="true" data-zoomed={zoom>0} data-level={zoom}
       onPointerDown={event=>{
         if(!event.isPrimary || event.button!==0)return;
         if(placePin)tap.current={id:event.pointerId,x:event.clientX,y:event.clientY};
