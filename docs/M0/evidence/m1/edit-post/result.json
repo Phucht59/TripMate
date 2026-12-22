@@ -1,0 +1,29 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "edits": {
+      "twoAuthorSessions": true,
+      "readerResumed": 404,
+      "remainingImages": 0,
+      "reconnectedText": true,
+      "unauthorized": 404,
+      "lostReplyRetries": 2,
+      "revisionAfterRetry": 1,
+      "stale": 409,
+      "keptLatestAudience": true,
+      "finalRevision": 2,
+      "readerAfterNarrowing": {
+        "post": 404,
+        "comments": 404,
+        "media": 404,
+        "bookmark": false,
+        "profile": false
+      },
+      "guestMedia": 404,
+      "widenWithReplies": 409,
+      "widenWithoutReplies": 200
+    }
+  },
+  "errors": []
+}
