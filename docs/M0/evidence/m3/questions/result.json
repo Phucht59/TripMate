@@ -1,0 +1,43 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "questions": {
+      "independent": [
+        2,
+        1
+      ],
+      "voteReplay": true,
+      "batchPreservesCollection": true,
+      "withdrawnBatch": 404,
+      "atomic": true,
+      "blockedExcluded": true,
+      "withdrawnCommentExcluded": true,
+      "idea": "son-tra",
+      "authorRemoval": true,
+      "privateSource": 404
+    }
+  },
+  "errors": []
+}

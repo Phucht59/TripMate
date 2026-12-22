@@ -50,3 +50,14 @@ So sánh cùng ba dấu ghé, cùng tài khoản trên Edge mô phỏng ở 1440
 - Mỗi trang tối đa 20 bản ghi chỉ đọc trường cần thiết, quyền cùng chuyến được dùng chung trong yêu cầu. Mỗi dấu được kiểm tra bản chỉnh sửa riêng. Khi trang đang mở, làm mới sau 60 giây, ẩn khi mất mạng rồi tải lại. Đã kiểm tranh chấp 200/409, hai lần ghé cùng nơi, hai nơi cùng tỉnh, sửa ngày tương lai bị từ chối, 20+1, đổi quyền giữa trang, chặn và biên nhận lặp. Hồ sơ ngoài tài khoản không gọi hai API bản đồ. Chưa kiểm thiết bị vật lý.
 
 [Nhật ký kiểm thử](footprints/tests.txt) ghi 114 ca web, 8 ca môi trường và 78 ca API. Kiểm tra kiểu dữ liệu, lint, build, đồng bộ token và xuất OpenAPI đều qua. Kiểm tra bằng Edge là ca riêng.
+
+## Hỏi đáp · 22/12/2026 · a9dba32c
+
+[Trước](questions/first-1440.png) · [Sau](questions/after-1440.png) · [390 tối](questions/after-390.png) · [Bản đồ 350](questions/map.png) · [Thu hồi](questions/withdrawn.png) · [Kết quả](questions/result.json)
+
+Edge mô phỏng ở 1440, 1280, 768, 390, 350 px. Trước đây phải đọc ba bình luận để biết có hai người nhắc đến hồ. Bây giờ mở bảng một lần từ câu hỏi. Desktop đặt danh sách cạnh bản đồ, điện thoại ưu tiên ảnh và số người, có nút mở bản đồ. Chọn ghim thứ hai bằng bàn phím hoặc nút duyệt. Escape quay về thảo luận. Mỗi người chỉ tính một lần mỗi nơi, ghim trùng tên chỉ gộp theo ID. Địa chỉ gõ tay vẫn dùng riêng từ bình luận, không tự suy ra tọa độ.
+
+- API kiểm bài, tác giả, chặn, bình luận và nguồn khi ghi. Mỗi lần đọc 20 bình luận chỉ sử dụng trường người gửi, mã điểm và trạng thái gỡ. Chỉ mở bảng mới truy vấn tổng hợp. Làm mới khi hiển thị mỗi 30 giây. Số người tính trên phần đã tải. Tắt bằng TRIPMATE_QUESTION_PLACES=off. Tùy chọn Hữu ích gắn với điểm trong câu hỏi, một phiếu mỗi tài khoản. Demo giới hạn 50 người bỏ phiếu/câu hỏi, cần đo chi phí đọc kiểm lại quyền người bỏ phiếu trước mở rộng.
+- Lưu riêng tối đa 12 nơi trong một giao dịch. Không đổi bộ sưu tập cũ. Bỏ một bình luận ngay trước khi lưu hai nơi trả 404, không lưu dở, danh sách phía sau cũng bỏ bình luận cũ. Thử gỡ bình luận của người khác bị từ chối, người viết tự gỡ, đổi bài thành riêng tư, chặn tác giả, thử lại phiếu cũ. Đã mở Sơn Trà, chọn chuyến, lưu vào Ý tưởng, đọc lại không có lịch hoặc lời bình. Không gửi thông báo ra ngoài emulator.
+
+[202 ca qua](questions/tests.txt) gồm 114 web, 8 môi trường, 80 API. Kiểm tra đồng bộ token, xuất OpenAPI, typecheck, lint và build qua. Kiểm tra tương tác bằng Edge thực hiện riêng trên bản dựng cuối đã sửa nút chuyển ghim và làm mới lớp bình luận khi mất quyền. Cần chạy lại lint, typecheck và build toàn dự án sau các chỉnh sửa cuối này.
