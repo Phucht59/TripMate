@@ -155,15 +155,18 @@ export function ExplorePage() {
   const savedLeft = useRef(draft.placesLeft);
   const [expanded, setExpanded] = useState(false);
   const filtersRow = useRef<HTMLDivElement>(null);
-  const places = useCatalog<CatalogPlace>(expanded || !!draft.destination || !!draft.query.trim());
+  const areas = useResource<{items: Pick<CatalogPlace, 'destination'|'region'>[]}>(expanded ? '/v1/place-areas' : null);
   const { state } = useLocation();
   const filter = draft.filter || filters[0];
+  const interest = interests[draft.interest];
+  const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
+  const activeFilter = !!(draft.destination || interest || budget || filter!=='Tất cả');
   const [query, setQuery] = useState(draft.query.trim());
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(draft.query.trim()), 240);
     return () => window.clearTimeout(timer);
   }, [draft.query]);
-  const depthKey = JSON.stringify([filter, query, draft.destination]);
+  const depthKey = JSON.stringify([filter, draft.interest, budget, query, draft.destination]);
   const [depth, setDepth] = useState(() => {
     const previous = useWorkspace.getState().exploreDepth;
     return previous.key === depthKey ? previous : null;
@@ -192,15 +195,22 @@ export function ExplorePage() {
     if (hidden || result.loading || guides.loading || posts.loading || result.error || guides.error || posts.error) return;
     set('exploreDepth', { key: depthKey, places: result.depth, guides: guides.depth, posts: posts.depth });
   }, [hidden, depthKey, result.depth, guides.depth, posts.depth, result.loading, guides.loading, posts.loading, result.error, guides.error, posts.error, set]);
-  const searching = Boolean(query || draft.destination);
+  const searching = Boolean(query || draft.destination || interest || budget);
   const settling = draft.query.trim() !== query;
-  const interest = interests[filter];
-  const matchingGuides = interest ? guides.items.filter(guide =>
-    interest.test([guide.title, guide.summary, guide.tips].join(' ')) ||
-    filter === 'Tiết kiệm' && (guide.costRange?.max ?? Infinity) <= 2_000_000) : guides.items;
-  const showGuides = filter === 'Tất cả' || filter === 'Cẩm nang' || Boolean(interest && (matchingGuides.length || guides.cursor || guides.error || guides.loading));
+  const matchingGuides = guides.items.filter(guide => {
+    const upper = guide.costRange?.max ?? Infinity;
+    return (!budget || upper<=budget) && (!interest ||
+      interest.test([guide.title, guide.summary, guide.tips].join(' ')) ||
+      (draft.interest==='Tiết kiệm' && upper<=2_000_000));
+  });
+  const showGuides = filter === 'Tất cả' || filter === 'Cẩm nang';
+  // Older servers do not project place labels on the feed. Keep the catalog fallback
+  // only for those responses, so a search never crawls every page on upgraded servers.
+  const legacy = Boolean((query || draft.destination) && posts.items.some(item => item.placeIds.length && !item.placeHints));
+  const places = useCatalog<CatalogPlace>(legacy || (expanded && !!areas.error));
+  const destinations = areas.data?.items ?? places.data?.items ?? [];
   const destinationPresent = regions.includes(draft.destination) ||
-    places.data?.items.some(place => place.destination === draft.destination);
+    destinations.some(place => place.destination === draft.destination);
   const changeFilter = (value: Partial<typeof draft>) => {
     restore.current = 0;
     anchor.current = undefined;
@@ -217,21 +227,24 @@ export function ExplorePage() {
   const [planningPin,planPin] = useState<CatalogPlace>();
   const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category));
   useInterestPage(result, Boolean(interest && !settling && !matches.length));
-  useInterestPage(guides, Boolean(interest && !settling && !matchingGuides.length));
+  useInterestPage(guides, Boolean((interest || budget) && !settling && !matchingGuides.length));
   const catalog = new Map((places.data?.items ?? result.items).map(place => [place.id, place]));
   const term = searchText(query);
   const matchingPosts = posts.items.filter(item => {
-    const tagged = item.placeIds.map(id => catalog.get(id));
+    const tagged = item.placeHints ?? item.placeIds.map(id => catalog.get(id));
     const text = [item.body, item.location, item.trip?.destination, item.author.displayName, item.author.handle,
-      ...tagged.flatMap(place => [place?.name, place?.destination, place?.region])];
-    return (!term || matchesSearch(term,...text)) &&
+      ...tagged.flatMap(place => place ? [place.name, place.destination, place.region,
+        place.name+' '+place.destination, ...place.aliases ?? []] : [])];
+    return (!interest || interest.test([item.body,item.location,item.trip?.title].join(' ')) ||
+      (draft.interest==='Tiết kiệm' && (item.trip?.costRange?.max ?? Infinity)<=2_000_000)) &&
+      (!term || matchesSearch(term,...text)) &&
       (!draft.destination || item.trip?.destination === draft.destination || item.location === draft.destination ||
         tagged.some(place => place?.destination === draft.destination || place?.region === draft.destination));
   });
   // Empty pages are possible even in the middle of the feed after visibility checks.
   // Follow cursors automatically, but bound reads for very broad or fruitless searches.
   const scan = useRef({ key: '', seen: new Set<string>() });
-  const scanKey = JSON.stringify([term, draft.destination, showPosts]);
+  const scanKey = JSON.stringify([term, draft.destination, draft.interest, showPosts]);
   const [paused, setPaused] = useState('');
   const canScan = showPosts && searching && !settling && !places.loading && !places.error &&
     !posts.more.error && !matchingPosts.length && Boolean(posts.cursor);
@@ -325,8 +338,8 @@ export function ExplorePage() {
           {draft.destination && !destinationPresent && <option value={draft.destination}>{draft.destination}</option>}
           {regions.map(region => <optgroup key={region} label={t(region)}>
             <option value={region}>{t(region)}</option>
-            {(places.data?.items ?? []).filter((place, i, all) => place.region === region && all.findIndex(p => p.destination === place.destination) === i).map(place =>
-              <option key={place.id} value={place.destination}>{place.destination}</option>)}
+            {destinations.filter((place, i, all) => place.region === region && all.findIndex(p => p.region === region && p.destination === place.destination) === i).map(place =>
+              <option key={place.destination} value={place.destination}>{place.destination}</option>)}
           </optgroup>)}
         </select>}
         {!expanded && draft.destination && <button className="tm-clear-area" type="button" onClick={()=>changeFilter({destination:''})}
@@ -348,13 +361,26 @@ export function ExplorePage() {
       <div className="tm-filter-bar" data-expanded={expanded}>
         <div id="explore-filters" ref={filtersRow} className="tm-actions tm-explore-filters" role="group"
           onFocus={event => revealFilter(event.currentTarget, event.target)} aria-label={t("Loại nội dung và gu du lịch")}>
-          {filters.map(name => <button type="button" key={name} className="tm-chip" aria-pressed={filter === name}
+          {filters.map(name => <button type="button" key={name} className="tm-chip" aria-pressed={interests[name] ? draft.interest===name : filter===name}
             onClick={event => {
               if (filtersRow.current) revealFilter(filtersRow.current, event.currentTarget);
               setExpanded(false);
-              changeFilter({ filter: name });
-            }}>{t(name)}</button>)}
+              changeFilter(interests[name] ? {interest:draft.interest===name?'':name} : {
+                filter:name, guideBudget:name==='Cẩm nang' ? budget : 0,
+              });
+            }}>{t(name)}{interests[name] && name===draft.interest && ' ×'}</button>)}
         </div>
+        {filter==='Cẩm nang' && <label className="tm-guide-budget">{t('Chi phí tối đa mỗi chuyến')}
+          <select value={budget} onChange={event=>changeFilter({guideBudget:Number(event.target.value)})}>
+            <option value="0">{t("Không giới hạn")}</option>
+            {[1000000,2000000,5000000,10000000].map(limit=><option key={limit} value={limit}>{limit.toLocaleString('vi-VN')} ₫</option>)}
+          </select>
+          {!!budget && <small>{t('Chỉ hiện cẩm nang có khoảng chi nằm trong ngân sách.')}</small>}
+        </label>}
+        {activeFilter && <button className="tm-inline-action tm-reset-discovery" type="button"
+          onClick={()=>{changeFilter({filter:'Tất cả',destination:'',interest:'',guideBudget:0});setExpanded(false)}}>
+          {t('Xóa mọi bộ lọc')}
+        </button>}
       </div>
       {settling || result.loading || guides.loading || posts.loading || (searching && places.loading)
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
@@ -365,7 +391,7 @@ export function ExplorePage() {
         {result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest ? '' : query} area={draft.destination} fallback={
           <div className="tm-manual-destination">
             <p>{t("Chưa tìm thấy địa điểm phù hợp.")}</p>
-            {interest && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({filter:'Tất cả'})}>{t('Bỏ lọc')} · {t(filter)}</button>}
+            {interest && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({interest:''})}>{t('Bỏ lọc')} · {t(draft.interest)}</button>}
             {query && <><Link className="tm-inline-action" state={{ fromExplore: true }} to={endpoint('/trips/new', { destination: query, manual: '1' })}>
               <Plus size={17} aria-hidden="true" /> <span>{t("Thêm điểm tự nhập")} “{query}”</span>
             </Link><small>{t("Chỉ dùng tên để tạo chuyến đi. Chưa có tọa độ để chỉ đường.")}</small></>}
@@ -375,7 +401,7 @@ export function ExplorePage() {
       </section>}
       {showGuides && <section className="tm-stack">
         <Message error={guides.error} retry={guides.refresh} />
-        {filter === 'Cẩm nang' && guides.data && !guides.items.length && <Empty>{t("Chưa có cẩm nang phù hợp.")}</Empty>}
+        {filter === 'Cẩm nang' && guides.data && !matchingGuides.length && !guides.cursor && !guides.error && <Empty>{t("Chưa có cẩm nang phù hợp.")}</Empty>}
         <MoreResults page={guides} label={t("Tìm thêm cẩm nang")} />
       </section>}
       {showPosts && <section className="tm-stack">
@@ -383,7 +409,7 @@ export function ExplorePage() {
           retry={places.error ? places.refresh : posts.refresh} />
         {scanning && <p role="status" className="tm-muted">{t("Đang tìm trong các bài viết cũ hơn…")}</p>}
         {(filter === "Bài viết" || (!matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t("Chưa tìm thấy bài viết phù hợp.")}
-          {!posts.cursor && (query || draft.destination) && <button className="tm-button" onClick={() => changeFilter({ query: '', destination: '', filter: 'Bài viết' })}>{t("Xem mọi bài viết")}</button>}
+          {!posts.cursor && searching && <button className="tm-button" onClick={() => changeFilter({ query: '', destination: '', filter: 'Bài viết',interest:'',guideBudget:0 })}>{t("Xem mọi bài viết")}</button>}
         </Empty>}
         {posts.cursor && searching && !scanning && matchingPosts.length>0 && <small>{t('Chỉ tìm trong các bài đã tải.')}</small>}
         {!scanning && !settling && <MoreResults page={posts} label={t('Tìm thêm bài viết')} run={() => {

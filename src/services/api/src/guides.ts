@@ -117,9 +117,14 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
         if (data.withdrawn || (!uid && data.visibility !== 'public')) return false;
-        if (input.destination && data.destination !== input.destination &&
-            !(data.placeIds as string[]).some(id => catalog.get(id)?.region === input.destination)) return false;
-        return !input.query || matchesSearch(input.query,data.title,data.destination,data.title+' '+data.destination);
+        const { destination, query: term } = input;
+        if (!destination && !term) return true;
+        const ids: string[] = Array.isArray(data.placeIds) ? data.placeIds : [];
+        const tagged = ids.map(id => catalog.get(id));
+        if (destination && data.destination !== destination &&
+            !tagged.some(place => place?.region === destination || place?.destination === destination)) return false;
+        return !term || matchesSearch(term, data.title, data.destination, data.title + ' ' + data.destination) ||
+          tagged.some(place => place && matchesSearch(term, place.name, place.destination, place.name + ' ' + place.destination, ...place.aliases ?? []));
       };
       // Keep a single authorization snapshot across batches. Short pages
       // containing hidden guides must produce the same teasers as Explore.

@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const filters=process.argv.includes('--filters');
 const community=process.argv.includes('--community');
 const access=process.argv.includes('--access');
 const faults=process.argv.includes('--faults');
@@ -17,7 +18,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -50,7 +51,46 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(community){
+ if(filters){
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  // Isolated fixture with an explicit range. Other guides keep an unknown budget.
+  await getFirebaseAdmin().db.doc('beta2Guides/'+f.guideId).update({costRange:{min:2000000,max:5000000,currency:'VND'}});
+  const catalogs=[];
+  p.on('request',req=>{const u=new URL(req.url());if(u.pathname==='/v1/places')catalogs.push(u.search);});
+  await p.setViewportSize({width:390,height:844});await go('/explore');
+  const query=l('.tm-explore-search input'),toggle=l('.tm-filter-toggle'),bar=l('#explore-filters');
+  const select=name=>bar.getByRole('button',{name,exact:true}).click();
+  const places=l('.tm-moment[data-kind=place]'),guides=l('.tm-moment[data-kind=guide]'),posts=l('.tm-moment[data-kind=post]');
+  const initial=catalogs.length;
+  await query.fill('xuan huong lake');await wait(850);await places.first().waitFor();
+  assert.equal(await places.count(),1);assert.match(await places.first().innerText(),/Hồ Xuân Hương/);
+  assert.ok(await posts.count()>0);assert.ok(await guides.count()>0);
+  await query.fill('  ĐÀ    LẠT  ');await wait(900);await places.first().waitFor();
+  await toggle.click();await l('.tm-explore-search select').selectOption('Đà Lạt');
+  await select('Đi tự túc');await select('Bài viết');await wait(800);
+  assert.ok(await posts.count()>0);assert.equal(await places.count(),0);assert.equal(await guides.count(),0);
+  assert.equal(await bar.locator('button[aria-pressed=true]').count(),2);
+  await shot('combined');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  await select('Tất cả');await wait(600);assert.equal(await places.count(),0);
+  await btn('Bỏ lọc · Đi tự túc').click();await places.first().waitFor();assert.equal(await places.count(),1);
+  await select('Cẩm nang');await guides.first().waitFor();const budget=l('.tm-guide-budget select');
+  await budget.selectOption('2000000');await wait();assert.equal(await guides.count(),0);
+  await shot('under');await budget.selectOption('5000000');await wait();assert.equal(await guides.count(),1);
+  const price=guides.locator('p span[title]');
+  assert.match(await price.innerText(),/₫\/chuyến/);
+  assert.ok(await price.evaluate(el=>el.getBoundingClientRect().bottom<innerHeight-72));
+  c.openCatalogRequests=catalogs.slice(initial).filter(search=>!search).length;
+  assert.equal(c.openCatalogRequests,0);
+  await shot('within');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  await guides.first().locator('a').click();await p.waitForURL('**/guides/*');await wait(700);await p.goBack();
+  await budget.waitFor();assert.equal(await budget.inputValue(),'5000000');
+  await btn('Xóa mọi bộ lọc').click();await places.first().waitFor();
+  assert.equal((await query.inputValue()).trim(),'ĐÀ    LẠT');assert.equal(await bar.locator('[aria-pressed=true]').first().innerText(),'Tất cả');
+  await query.fill('Hà Nội');await wait(260);await query.fill('dalat');await wait(1000);
+  assert.equal(await places.count(),1);assert.match(await places.first().innerText(),/Hồ Xuân Hương/);
+  await p.setViewportSize({width:1440,height:900});await toggle.click();await shot('desktop');
+  c.filters='content + interest + destination, 2/5 million, Back, reset, last query';
+ }else if(community){
   await p.clock.setFixedTime(new Date('2026-12-21T12:00:00+07:00'));
   await p.setViewportSize({width:390,height:844});
   await go('/');await p.waitForURL('**/community');
@@ -452,7 +492,7 @@ try{
    }
   }
  }
- if(!community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

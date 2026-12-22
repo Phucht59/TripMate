@@ -724,7 +724,7 @@ export function CommunityPage() {
   const guideShelf = shelf && guides.data?.items.length ? (
     <section className="tm-pocket-guides" aria-label={t("Gợi ý cẩm nang")}>
       <Link className="tm-guide-more" to="/explore" onClick={() => {
-        update('explore', { ...useWorkspace.getState().explore, query: '', destination: '', filter: 'Cẩm nang', scrollTop: 0 });
+        update('explore', { ...useWorkspace.getState().explore, query: '', destination: '', filter: 'Cẩm nang', interest:'', guideBudget:0, scrollTop: 0 });
       }}>{t("Cẩm nang từ cộng đồng")} <ChevronRight size={18} /></Link>
       <div>{guides.data.items.slice(0, 4).map(guide => <GuideTeaser pocket key={guide.id} guide={guide} />)}</div>
     </section>

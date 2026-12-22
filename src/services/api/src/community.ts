@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { matchesSearch } from '@tripmate/api-contract/search';
-import { feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
@@ -225,7 +225,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
@@ -413,12 +413,27 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   signal?.throwIfAborted();
   const posts = visible.map((doc, index) => {
     const snapshot = snapshots[index];
-    return snapshot ? projectPost(store, doc.id, doc.data(), snapshot, cards[index], uid) : null;
+    if (!snapshot) return null;
+    const visible = projectPost(store, doc.id, doc.data(), snapshot, cards[index], uid);
+    // Project only public labels for references on this authorized page.
+    visible.placeHints = visible.placeIds.flatMap(id => {
+      const place = catalog.get(id);
+      return place ? [placeHint.parse(place)] : [];
+    });
+    return visible;
   });
   return { items: posts.filter(post => post !== null), nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) };
 }
 
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {
+  app.openapi(createRoute({
+    method: 'get', path: '/v1/place-areas',
+    responses: responses(z.object({ items: z.array(placeHint.pick({ destination: true, region: true })) }), 'Catalog destinations grouped by region'),
+  }), c => {
+    const areas = new Map<string, { destination: string; region: string }>();
+    for (const { destination, region } of catalog.values()) areas.set(region + '/' + destination, { destination, region });
+    return c.json({ items: [...areas.values()].sort((a, b) => a.destination.localeCompare(b.destination, 'vi')) }, 200);
+  });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places',
     request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional() }) },
@@ -427,7 +442,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const { query, destination, cursor } = c.req.valid('query');
     const items = [...catalog.values()].filter(place => (
       (!destination || place.destination === destination || place.region === destination) &&
-      (!query || matchesSearch(query,place.name,place.destination,place.name+" "+place.destination))
+      (!query || matchesSearch(query,place.name,place.destination,place.name+" "+place.destination,...place.aliases ?? []))
     )).sort((first, second) => first.id.localeCompare(second.id));
     const remaining = cursor ? items.filter(item => item.id.localeCompare(cursor) > 0) : items;
     return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);

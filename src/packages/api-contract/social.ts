@@ -71,7 +71,11 @@ export const guideCard = z.object({
   cover: z.string().nullable(),
   travelMonth: travelMonth.optional(), costRange: guideCostRange.optional(),
 });
+export const placeHint = z.object({
+  id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
+});
 export const post = heartState.extend({
+  placeHints: z.array(placeHint).optional(),
   id: entityId, groupId: entityId.optional(), author, canDelete: z.boolean(), kind: z.enum(['status', 'photo', 'trip']),
   location: z.string().optional(), body: z.string(), createdAt: z.number().int(), visibility: postVisibility,
   placeIds: z.array(entityId), mediaIds: z.array(entityId), photoDescriptions,

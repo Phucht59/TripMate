@@ -427,7 +427,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         <button type="button" aria-pressed={mode === 'blank'} onClick={() => setParams({}, {state, replace: !!origin})}><Plus size={21} />{t("Tự lên lịch")}</button>
         <button type="button" aria-pressed={mode === 'saved'} onClick={() => setParams({ from: 'saved' }, {state, replace: !!origin})}><Bookmark size={21} />{t("Từ Đã lưu")}</button>
         <Link to="/explore" onClick={() => {
-          const state = useWorkspace.getState(); state.update('explore', { ...state.explore, filter: 'Cẩm nang' });
+          const state = useWorkspace.getState(); state.update('explore', { ...state.explore, filter: 'Cẩm nang', interest:'', guideBudget:0 });
         }}><NotebookPen size={21} />{t("Từ cẩm nang")}</Link>
       </div>}
       <form className="tm-form tm-departure" onInvalidCapture={event => { const section = (event.target as HTMLElement).closest('details'); if (section) section.open = true; }} onSubmit={submit}>

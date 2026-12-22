@@ -9,6 +9,7 @@ import { useTranslate } from '@/lib/language';
 import { postLink } from '@/lib/postOpen';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { SaveButton } from '@/components/tripmate/SaveButton';
+import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { PrivatePhoto } from '@/components/tripmate/PrivatePhoto';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
@@ -94,6 +95,7 @@ function Moment({card,index,active,focus,denied,cover,add}:{
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
         {(media || showPhoto) && <strong>{label}</strong>}
+        {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         <small><Icon size={14}/>{place ? place.destination : (guide ? t('Cẩm nang')+' · ' : '')+(by?.displayName || '@'+by?.handle)+scope}</small>
       </Link>
       {place && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
