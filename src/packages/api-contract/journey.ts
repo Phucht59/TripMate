@@ -163,6 +163,56 @@ export function equalExpenseShares(minorAmount: number, participants: readonly s
 }
 
 export const budget = z.object({ currency: currencyCode, amount: z.number().nonnegative().max(1_000_000_000) }).strict();
+const moneyPart=z.object({uid:entityId,minorAmount:z.number().int().positive().max(1_000_000_000_000)}).strict();
+const parts=z.array(moneyPart).min(1).max(20).refine(rows=>new Set(rows.map(item=>item.uid)).size===rows.length);
+export const costAllocation=z.object({
+  paid:parts,method:z.enum(['equal','parts','percent','exact']),weights:parts,
+}).strict();
+export type Allocation=z.infer<typeof costAllocation>;
+type Line=Allocation['paid'][number];
+export function apportion(total:number,weights:Line[]){
+  const denom=weights.reduce((n,row)=>n+BigInt(row.minorAmount),0n);
+  if(denom<=0n || !Number.isSafeInteger(total) || total<0)throw new Error('invalid-allocation');
+  const rows=weights.map(row=>{
+    const numerator=BigInt(total)*BigInt(row.minorAmount);
+    return {uid:row.uid,minorAmount:Number(numerator/denom),remainder:numerator%denom};
+  }).sort((a,b)=>a.remainder===b.remainder?(a.uid===b.uid?0:a.uid<b.uid?-1:1):a.remainder>b.remainder?-1:1);
+  const extra=total-rows.reduce((sum,item)=>sum+item.minorAmount,0);
+  return rows.map(({uid,minorAmount},i)=>({uid,minorAmount:minorAmount+(i<extra?1:0)}));
+}
+export function allocateExpense(total:number,input:Allocation){
+  const sum=(rows:Line[])=>rows.reduce((value,row)=>value+row.minorAmount,0);
+  if(!Number.isSafeInteger(total)||total<=0||sum(input.paid)!==total)return null;
+  const units=sum(input.weights);
+  if((input.method==='exact' && units!==total) || (input.method==='percent' && units!==10000) ||
+    (input.method==='equal' && input.weights.some(row=>row.minorAmount!==1)))return null;
+  return {paid:input.paid,shares:apportion(total,input.weights)};
+}
+
+export type Outstanding={amount:number;paid:Line[];shares:Line[]};
+export function refundAllocation(before:Outstanding,amount:number){
+  if(!Number.isSafeInteger(amount)||amount<=0||amount>before.amount)throw new Error('refund-limit');
+  const take=(rows:Line[])=>{
+    if(rows.reduce((sum,item)=>sum+item.minorAmount,0)!==before.amount)throw new Error('refund-total');
+    const taken=apportion(amount,rows).filter(item=>item.minorAmount>0);
+    const map=new Map(taken.map(item=>[item.uid,item.minorAmount]));
+    const left=rows.map(item=>({uid:item.uid,minorAmount:item.minorAmount-(map.get(item.uid)??0)}));
+    return {taken,left};
+  };
+  const paid=take(before.paid),shares=take(before.shares);
+  return {paid:paid.taken,shares:shares.taken,next:{amount:before.amount-amount,paid:paid.left,shares:shares.left}};
+}
+
+export const plannedExpense=z.discriminatedUnion('kind',[
+  z.object({kind:z.literal('purchase'),operationId,allocation:costAllocation,activityId:entityId.optional(),
+    originalAmount:z.number().positive().max(1_000_000_000),currency:currencyCode,category:z.enum(expenseCategories),
+    note:z.string().trim().min(1).max(200)}).strict(),
+  z.object({kind:z.literal('refund'),operationId,sourceId:entityId,expected:entityId,minorAmount:moneyPart.shape.minorAmount,
+    note:z.string().trim().min(1).max(200)}).strict(),
+]);
+const remainder=z.array(z.object({uid:entityId,minorAmount:z.number().int().nonnegative()})).max(20);
+export const refundable=z.object({version:entityId,amount:z.number().int().nonnegative(),paid:remainder,shares:remainder});
+
 const expenseFields = z.object({
   originalAmount: z.number().positive().max(1_000_000_000), currency: currencyCode,
   category: z.enum(expenseCategories), note: z.string().max(200),
@@ -181,6 +231,7 @@ export const expenseInput = expenseFields.extend({ operationId, baseRevision: re
 }).strict().refine(row => !row.independentPrivate || (row.visibility === "private" && (!row.expenseId || !!row.expectedVersion)))
   .refine(row => new Set(row.splitWith).size === row.splitWith.length);
 export const expense = expenseFields.extend({
+  allocation:costAllocation.optional(),refundOf:entityId.optional(),activityId:entityId.optional(),
   version: revision.optional(), id: entityId, ownerUid: entityId, createdAt: z.number().int(),
 });
 export const settlement = z.object({ from: entityId, to: entityId, currency: currencyCode, minorAmount: z.number().int().positive() });

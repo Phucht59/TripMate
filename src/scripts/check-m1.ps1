@@ -1,7 +1,7 @@
 # Run from any directory with Node 24, JDK 21 and Edge installed.
 [CmdletBinding()]
 param(
-  [ValidateSet('flow','deep','layout','ideas','rounds','finance','live','frame','skip','towns','shelf','starter','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
+  [ValidateSet('flow','deep','layout','split','ideas','rounds','finance','live','frame','skip','towns','shelf','starter','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
   [string]$Baseline
 )
 $ErrorActionPreference = 'Stop'

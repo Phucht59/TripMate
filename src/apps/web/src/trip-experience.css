@@ -528,3 +528,12 @@
 .tm-dialog.tm-team-dialog {max-width:min(33rem,100%)}
 .tm-dialog.tm-team-dialog .tm-team-assignment h3 {font-weight:600;margin:0}
 .tm-team-dialog .tm-team .tm-team-assignment button.tm-button {background:var(--tm-accent);color:var(--tm-on-accent);min-height:44px;justify-content:center}
+
+.tm-dialog.tm-split-dialog {max-width:min(100%,34rem);overflow-wrap:anywhere}
+.tm-split-dialog .tm-form .tm-share-entry {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:.6rem}
+.tm-share-entry input {min-width:0;text-align:end;font-variant-numeric:tabular-nums}
+.tm-share-entry input[aria-invalid=true] {border-color:var(--tm-accent-ink)}
+.tm-split-lines {display:grid;gap:.55rem}
+.tm-split-lines>div {display:flex;justify-content:space-between;gap:1rem;font-variant-numeric:tabular-nums}
+.tm-split-lines>strong {font-size:.88rem;color:var(--tm-ink-secondary);margin-top:.55rem}
+.tm-main .tm-expense-list .tm-split-link,.tm-main .tm-expense-row .tm-allocation-detail {min-height:44px;text-align:start;color:var(--tm-accent-ink);justify-self:start}

@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
-import { equalExpenseShares, currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview, type reconciliationEvent } from '@tripmate/api-contract/journey';
+import {SplitExpense} from './SplitExpense';
+import { allocateExpense, equalExpenseShares, currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview, type reconciliationEvent } from '@tripmate/api-contract/journey';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
@@ -22,11 +23,8 @@ import { useTrip } from './Trips';
 type Overview = z.infer<typeof expensesOverview>;
 type Expense = z.infer<typeof expense>;
 
-export function money(amount: number, currency: string, fromMinor = false) {
-  const format = new Intl.NumberFormat(useLanguage.getState().language, { style: 'currency', currency });
-  const factor = 10 ** (format.resolvedOptions().maximumFractionDigits ?? 2);
-  return format.format(fromMinor ? amount / factor : amount);
-}
+import {money} from './expenseMoney';
+export {money} from './expenseMoney';
 const categoryIcons = [Bus, BedDouble, Coffee, Ticket, ShoppingBag, Ellipsis];
 const vndDigits = { vi: new Intl.NumberFormat('vi-VN'), en: new Intl.NumberFormat('en-US') };
 
@@ -535,7 +533,6 @@ function Ledger({visit}: {visit:string}) {
   const { data, refresh, expenseTools, recheck } = useTrip();
   const overview = useResource<Overview>(data.role === 'VIEWER' ? null : `/v1/trips/${data.trip.id}/expenses/overview`, undefined, true);
   const finance = overview.data?.finance;
-  useFinanceSignal(finance ? data.trip.id : undefined, finance?.version, overview.refresh);
   const [position, setPosition] = useState(() => ledgerPositions.get(visit));
   const [visibility, setVisibility] = useState<Expense['visibility']>(position?.visibility ?? 'shared');
   const [onlyMine, setOnlyMine] = useState(false);
@@ -560,6 +557,7 @@ function Ledger({visit}: {visit:string}) {
     observer.observe(selected);
     return () => observer.disconnect();
   }, [expenseKind, language]);
+  const [allocation,setAllocation]=useState<Expense|'new'>();
   const [sheet, setSheet] = useState<Expense | null>(null);
   const [firstTools, setFirstTools] = useState<HTMLDivElement | null>(null);
   const budgetPanel = useRef<HTMLElement>(null);
@@ -572,6 +570,10 @@ function Ledger({visit}: {visit:string}) {
   const uid = useSession(state => state.user?.uid);
   const entries = usePaged<Expense>(data.role === 'VIEWER' ? null : endpoint(`/v1/trips/${data.trip.id}/expenses`, { visibility }),
     false, position?.depth, undefined, position);
+  useFinanceSignal(finance ? data.trip.id : undefined, finance?.version, ()=>{
+    overview.refresh();
+    if (visibility==='shared') entries.refresh();
+  });
   useTripDenial(recheck, overview.error, overview.loading);
   useTripDenial(recheck, entries.error ?? entries.more.error, entries.loading);
   const list = useRef<HTMLElement>(null);
@@ -598,6 +600,7 @@ function Ledger({visit}: {visit:string}) {
     // Activity can reconnect the same role after a fresh trip read. A
     // successful trip check does not confirm the old balance or rows.
     setTransferToConfirm(null);
+    setAllocation(undefined);
     overview.discard();
     entries.discard();
   });
@@ -665,7 +668,7 @@ function Ledger({visit}: {visit:string}) {
   const subtotal = new Map<string, number>();
   for (const item of visible) {
     const factor = 10 ** (new Intl.NumberFormat('vi', { style: 'currency', currency: item.currency }).resolvedOptions().maximumFractionDigits ?? 2);
-    subtotal.set(item.currency, (subtotal.get(item.currency) ?? 0) + Math.round(item.originalAmount * factor));
+    subtotal.set(item.currency, (subtotal.get(item.currency) ?? 0) + (item.refundOf?-1:1)*Math.round(item.originalAmount * factor));
   }
   // The summary never combines the two scopes. Category filters only have
   // the loaded rows, as do older responses missing the per-scope totals.
@@ -734,21 +737,24 @@ function Ledger({visit}: {visit:string}) {
         {shared && entries.data && !entries.items.length && !entries.cursor && !expenseKind && open && <div className="tm-first-expense" ref={setFirstTools}>
           <h3>{t("Khoản chi đầu tiên")}</h3><p>{group ? t("Ghi số tiền, chọn người trả và những ai cùng chia.") : t("Ghi lại chi phí để theo dõi ngân sách chuyến đi.")}</p>
         </div>}
+        {shared && open && finance && overview.data?.canManage && <button className="tm-text-button tm-split-link" type="button" onClick={()=>setAllocation('new')}>{t('Chia nâng cao hoặc nhiều người trả')}</button>}
         {visible.map(item => {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
-          const portion = shared && uid && item.splitWith.length > 1
-            ? equalExpenseShares(Math.round(item.originalAmount * 10 ** currencyDigits(item.currency)), item.splitWith)
-              .find(share => share.uid === uid) : undefined;
+          const amount=Math.round(item.originalAmount*10**currencyDigits(item.currency));
+          const portions=item.allocation ? allocateExpense(amount,item.allocation)?.shares : equalExpenseShares(amount,item.splitWith);
+          const portion=shared && uid && (item.allocation || item.splitWith.length>1) ? portions?.find(share=>share.uid===uid):undefined;
           return <div className="tm-activity tm-expense-row" data-expense-id={item.id} key={item.id}>
           <div className="tm-expense-entry"><span className="tm-notice-icon"><Icon size={18} /></span>
-            <div><strong>{item.note || t(item.category)}</strong><p className="tm-muted">
+            <div><strong>{item.allocation?<button type="button" className="tm-text-button tm-allocation-detail" onClick={()=>setAllocation(item)}>
+              {item.refundOf && t('Khoản hoàn')+' · '}{item.note} ›</button>:item.note || t(item.category)}</strong><p className="tm-muted">
               {t(item.category)}{item.payerUid && ' · ' + (memberNames.get(item.payerUid) ?? t('Thành viên'))}
+              {item.allocation && ' · '+item.allocation.paid.length+' '+t('người ứng')}
               {item.splitWith.length > 1 && ' · ' + t('Chia {n} người').replace('{n}',String(item.splitWith.length))}</p>
-              {portion && <small className="tm-expense-share">{t('Phần của bạn')} · {money(portion.minorAmount,item.currency,true)}</small>}
+              {portion && <small className="tm-expense-share">{t('Phần của bạn')} · {money((item.refundOf?-1:1)*portion.minorAmount,item.currency,true)}</small>}
             </div>
           </div>
-          <strong className="tm-amount">{money(item.originalAmount, item.currency)}</strong>
-          {open && ((item.ownerUid === uid && (!finance || !item.payerUid || item.payerUid === uid)) || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
+          <strong className="tm-amount">{money((item.refundOf?-1:1)*item.originalAmount, item.currency)}</strong>
+          {open && !item.allocation && ((item.ownerUid === uid && (!finance || !item.payerUid || item.payerUid === uid)) || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
             label={`${t('Thao tác khoản chi')} ${item.note || t(item.category)}`} trigger={<Ellipsis size={18} />}>
             <button type="button" onClick={() => setSheet(item)}>{t("Sửa")}</button>
             <button type="button" className="tm-danger-action" onClick={() => setRemove(item)}>{t("Xóa")}</button>
@@ -797,7 +803,8 @@ function Ledger({visit}: {visit:string}) {
           </p>}
           <details className="tm-balance-help">
             <summary>{t('Cách tính số dư')}</summary>
-            <p>{t('TripMate chia đều từng khoản cho những người được chọn khi ghi chi phí. Nếu có phần dư, mỗi người theo thứ tự mã tài khoản nhận thêm một đơn vị tiền nhỏ nhất vào phần phải chịu cho đến khi hết dư.')}</p>
+            {finance && <p>{t('Khoản chia nâng cao dùng phần đã xác nhận khi ghi. Khoản hoàn trừ vào số đã ứng và phần phải chịu.')}</p>}
+            <p>{finance?t('Khoản ghi nhanh chia đều. Nếu còn dư, mỗi người theo thứ tự mã tài khoản chịu thêm một đơn vị nhỏ nhất đến khi hết dư.'):t('TripMate chia đều từng khoản cho những người được chọn khi ghi chi phí. Nếu có phần dư, mỗi người theo thứ tự mã tài khoản nhận thêm một đơn vị tiền nhỏ nhất vào phần phải chịu cho đến khi hết dư.')}</p>
             <p>{t('Với từng loại tiền, lấy số đã ứng trừ phần phải chịu, cộng số đã chuyển và trừ số đã nhận ghi trong sổ. Khoản riêng không tham gia phép tính.')}</p>
             <p>{t('TripMate ghép các số dư cần trả và cần nhận từ lớn đến nhỏ. Cách này có thể chưa cho ít lượt chuyển nhất.')}</p>
           </details>
@@ -805,6 +812,8 @@ function Ledger({visit}: {visit:string}) {
         </section>}
       </aside>}
     </div>
+    {shared && allocation && overview.data && <SplitExpense trip={data} overview={overview.data} item={allocation==='new'?undefined:allocation}
+      close={()=>setAllocation(undefined)} saved={()=>{setAllocation(undefined);entries.refresh();overview.refresh();}}/>}
     {sheet && <ExpenseSheet recheck={recheck} overview={overview.data} data={data} close={() => setSheet(null)} afterSave={reload} existing={sheet} />}
     {remove && <RemoveExpense data={data} item={remove} payer={remove.payerUid && memberNames.get(remove.payerUid)} close={()=>setRemove(null)} refresh={reviewRemoval}/>}
     {shared && transferToConfirm && overview.data && !finance && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
