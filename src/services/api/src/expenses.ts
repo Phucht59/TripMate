@@ -249,13 +249,16 @@ export function registerExpenses(scope: ApiScope) {
       const balances:Balances=data?.balances??{};
       let row:Expense;
       const base={id,version:1,ownerUid:uid,visibility:'shared',createdAt:Date.now(),note:input.note};
-      const remaining=root.collection('unrefunded').doc(input.kind==='refund'?input.sourceId:id);
-      if(input.kind==='refund'){
+      const remaining=root.collection('unrefunded').doc(input.kind!=='purchase'?input.sourceId:id);
+      if(input.kind!=='purchase'){
         const [original,snapshot]=await tx.getAll(root.collection('expenses').doc(input.sourceId),remaining);
         const source=expense.safeParse(original.data());
         const prior=snapshot.data();
         if(!source.success || !source.data.allocation || source.data.refundOf || !prior)throw new ApiError(404,'unavailable');
         if(prior.version!==input.expected || input.minorAmount>prior.amount)throw new ApiError(409,'refund-limit');
+        const applying=input.kind==='apply-deposit';
+        const held=source.data.deposit==='held';
+        if(applying && !held)throw new ApiError(409,'not-deposit');
         const refund=refundAllocation(prior as Outstanding,input.minorAmount);
         const {currency,category,activityId}=source.data;
         if(source.data.funded){
@@ -267,10 +270,15 @@ export function registerExpenses(scope: ApiScope) {
           }
           tx.update(ledger,{fund:fundState(book)});
         }
-        row=expense.parse({...base,...(source.data.funded&&{funded:true}),currency,category,refundOf:input.sourceId,originalAmount:input.minorAmount/currencyFactor(currency),
+        row=expense.parse({...base,...(source.data.funded&&{funded:true}),currency,category,
+          ...(held&&{deposit:applying?'applied':'returned',depositId:input.sourceId}),
+          ...(!applying&&{refundOf:input.sourceId}),originalAmount:input.minorAmount/currencyFactor(currency),
           splitWith:refund.shares.map(line=>line.uid),...(activityId&&{activityId}),
           allocation:{method:'exact',paid:refund.paid,weights:refund.shares}});
         tx.set(remaining,{...refund.next,version:id});
+        if(applying)tx.create(root.collection('unrefunded').doc(id),{
+          amount:input.minorAmount,version:id,paid:refund.paid,shares:refund.shares,
+        });
       }else{
         const {currency,originalAmount,allocation,category,activityId}=input;
         if(!fitsCurrency(originalAmount,currency))throw new ApiError(422,'invalid-currency-amount');
@@ -284,14 +292,22 @@ export function registerExpenses(scope: ApiScope) {
           if(!plan || plan.revision!==access.trip.revision || !plan.activities.some((stop:{id:string})=>stop.id===activityId))
             throw new ApiError(409,'conflict');
         }
-        row=expense.parse({...base,category,originalAmount,currency,allocation,splitWith:lines.shares.map(line=>line.uid),
+        row=expense.parse({...base,...(input.deposit&&{deposit:'held'}),category,originalAmount,currency,allocation,splitWith:lines.shares.map(line=>line.uid),
           ...(activityId&&{activityId})});
         tx.create(remaining,{amount,version:id,...lines});
       }
-      applyExpense(balances,actual,row,1);
+      if(row.deposit){
+        const deposits:Record<string,number>=data?.deposits??{};
+        adjust(deposits,row.currency,(row.deposit==='held'?1:-1)*minor(row.originalAmount,row.currency));
+        if((deposits[row.currency]??0)<0)throw new ApiError(409,'conflict');
+        tx.set(ledger,{deposits},{mergeFields:['deposits']});
+      }
+      if(!row.deposit || row.deposit==='applied'){
+        applyExpense(balances,actual,row,1);
+        tx.set(ledger,{actual,balances,categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','categories']});
+      }
       tx.create(ref,row);
       tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
-      tx.set(ledger,{actual,balances,categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','categories']});
       tx.update(root,{financeVersion:id});
       tx.create(receipt,{tripId,id,operationId:input.operationId,status:'confirmed',digest:digest(intent)});
     });
@@ -333,7 +349,7 @@ export function registerExpenses(scope: ApiScope) {
         actual, sharedActual: actualTotals.parse(row?.actual), privateActual: actualTotals.parse(own.data()?.actual),
         split, ...(former.length && { former }),
         members: team.map((memberUid, index) => ({ uid: memberUid, name: profiles[index].data()?.displayName ?? 'Thành viên' })),
-        canManage, finance:finance && {...finance,categories:{shared:categoryState(row),private:categoryState(own.data())}},
+        canManage, finance:finance && {...finance,deposits:row?.deposits??{},categories:{shared:categoryState(row),private:categoryState(own.data())}},
       };
     }, { readOnly: true });
     return c.json(expensesOverview.parse(result), 200);

@@ -232,10 +232,10 @@ export function refundAllocation(before:Outstanding,amount:number){
 }
 
 export const plannedExpense=z.discriminatedUnion('kind',[
-  z.object({kind:z.literal('purchase'),operationId,allocation:costAllocation,activityId:entityId.optional(),
+  z.object({kind:z.literal('purchase'),deposit:z.literal(true).optional(),operationId,allocation:costAllocation,activityId:entityId.optional(),
     originalAmount:z.number().positive().max(1_000_000_000),currency:currencyCode,category:z.enum(expenseCategories),
     note:z.string().trim().min(1).max(200)}).strict(),
-  z.object({kind:z.literal('refund'),operationId,sourceId:entityId,expected:entityId,minorAmount:moneyPart.shape.minorAmount,
+  z.object({kind:z.enum(['refund','apply-deposit']),operationId,sourceId:entityId,expected:entityId,minorAmount:moneyPart.shape.minorAmount,
     note:z.string().trim().min(1).max(200)}).strict(),
 ]);
 const remainder=z.array(z.object({uid:entityId,minorAmount:z.number().int().nonnegative()})).max(20);
@@ -259,6 +259,7 @@ export const expenseInput = expenseFields.extend({ operationId, baseRevision: re
 }).strict().refine(row => !row.independentPrivate || (row.visibility === "private" && (!row.expenseId || !!row.expectedVersion)))
   .refine(row => new Set(row.splitWith).size === row.splitWith.length);
 export const expense = expenseFields.extend({
+  deposit:z.enum(['held','returned','applied']).optional(),depositId:entityId.optional(),
   funded:z.literal(true).optional(),allocation:costAllocation.optional(),refundOf:entityId.optional(),activityId:entityId.optional(),
   version: revision.optional(), id: entityId, ownerUid: entityId, createdAt: z.number().int(),
 });
@@ -301,6 +302,7 @@ export const expensesOverview = z.object({
   split: z.array(settlement.extend({ proposalVersion: entityId.optional() })),
   finance: z.object({
     version: entityId, pending: z.array(pendingTransfer), hasHistory:z.boolean(),
+    deposits:z.record(currencyCode,z.number().int().nonnegative()).optional(),
     categories:z.object({shared:categoryPlan,private:categoryPlan}).optional(),
     fund:z.object({target:fundMoney,incoming:fundMoney,returned:fundMoney,spent:fundMoney,left:fundMoney,
       accounts:fundBook.shape.accounts,managers:z.array(entityId)}).optional(),

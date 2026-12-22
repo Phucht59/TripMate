@@ -668,6 +668,7 @@ function Ledger({visit}: {visit:string}) {
     (shared || item.ownerUid === uid) && (!expenseKind || item.category === expenseKind));
   const subtotal = new Map<string, number>();
   for (const item of visible) {
+    if(item.deposit==='held' || item.deposit==='returned')continue;
     const factor = 10 ** (new Intl.NumberFormat('vi', { style: 'currency', currency: item.currency }).resolvedOptions().maximumFractionDigits ?? 2);
     subtotal.set(item.currency, (subtotal.get(item.currency) ?? 0) + (item.refundOf?-1:1)*Math.round(item.originalAmount * factor));
   }
@@ -727,6 +728,9 @@ function Ledger({visit}: {visit:string}) {
           </button>}
           {!shared && <small className="tm-muted">{t("Không tính vào ngân sách và cân đối nhóm.")}</small>}
         </section>}
+        {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
+          <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
+            <small>{t('Mở khoản đặt cọc để ghi nhận phần được trả lại hoặc chuyển thành chi phí.')}</small></div>}
         {categoryPlan && <CategoryLimits key={visibility} plan={categoryPlan} visibility={visibility} canEdit={open && (!shared || !!overview.data?.canManage)}
           record={record} refresh={overview.refresh} syncing={overview.refreshing}/>}
         {shared && group && overview.data && <button className="tm-balance-jump" type="button" aria-controls="trip-transfers"
@@ -748,12 +752,14 @@ function Ledger({visit}: {visit:string}) {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
           const amount=Math.round(item.originalAmount*10**currencyDigits(item.currency));
           const portions=item.allocation ? allocateExpense(amount,item.allocation)?.shares : equalExpenseShares(amount,item.splitWith);
-          const portion=shared && uid && (item.allocation || item.splitWith.length>1) ? portions?.find(share=>share.uid===uid):undefined;
+          const portion=item.deposit!=='held' && item.deposit!=='returned' && shared && uid && (item.allocation || item.splitWith.length>1) ? portions?.find(share=>share.uid===uid):undefined;
           return <div className="tm-activity tm-expense-row" data-expense-id={item.id} key={item.id}>
           <div className="tm-expense-entry"><span className="tm-notice-icon"><Icon size={18} /></span>
             <div><strong>{item.allocation?<button type="button" className="tm-text-button tm-allocation-detail" onClick={()=>setAllocation(item)}>
-              {item.refundOf && t('Khoản hoàn')+' · '}{item.note} ›</button>:item.note || t(item.category)}</strong><p className="tm-muted">
+              {item.deposit ? (item.deposit==='held'?t('Đặt cọc'):item.deposit==='returned'?t('Nhận lại cọc'):t('Chi từ cọc'))+' · ':
+                item.refundOf && t('Khoản hoàn')+' · '}{item.note} ›</button>:item.note || t(item.category)}</strong><p className="tm-muted">
               {t(item.category)}{item.payerUid && ' · ' + (memberNames.get(item.payerUid) ?? t('Thành viên'))}
+              {(item.deposit==='held'||item.deposit==='returned') && ' · '+t('Không tính vào tổng chi')}
               {item.funded && ' · '+t('Quỹ chung')}{item.allocation && ' · '+item.allocation.paid.length+' '+t('người ứng')}
               {item.splitWith.length > 1 && ' · ' + t('Chia {n} người').replace('{n}',String(item.splitWith.length))}</p>
               {portion && <small className="tm-expense-share">{t('Phần của bạn')} · {money((item.refundOf?-1:1)*portion.minorAmount,item.currency,true)}</small>}

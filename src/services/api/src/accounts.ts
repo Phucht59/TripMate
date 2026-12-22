@@ -252,6 +252,9 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         if (group === 'reviews') return row.id === uid ? [{ ...record, placeId: row.ref.parent.parent?.id }] : [];
         if (group === 'expenses') return record.ownerUid === uid ? [{
           id: row.id, originalAmount: record.originalAmount, currency: record.currency,
+          ...(record.deposit && {deposit:record.deposit}),
+          ...(record.refundOf && {refund:true}),
+          ...(record.funded && {funded:true}),
           category: record.category, note: record.note, visibility: record.visibility, createdAt: record.createdAt,
         }] : [];
         if (record.uid !== uid) return [];

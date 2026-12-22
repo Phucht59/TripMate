@@ -14,8 +14,8 @@ type Overview=z.infer<typeof expensesOverview>;
 type Body=z.infer<typeof plannedExpense>;
 type Amounts=Record<string,string>;
 
-function Lines({allocation,total,currency,names,refund}:{
-  refund?:boolean;
+function Lines({allocation,total,currency,names,refund,pending}:{
+  refund?:boolean;pending?:boolean;
   allocation:Allocation;total:number;currency:string;names:Map<string,string>;
 }){
   const t=useTranslate();
@@ -25,7 +25,7 @@ function Lines({allocation,total,currency,names,refund}:{
   return <div className="tm-split-lines">
     <strong>{refund?t('Hoàn cho người ứng'):t('Đã ứng')}</strong>
     {lines.paid.map(line=><div key={'p'+line.uid}><bdi>{name(line.uid)}</bdi><b>{money(line.minorAmount,currency,true)}</b></div>)}
-    <strong>{refund?t('Giảm phần phải chịu'):t('Phần phải chịu')}</strong>
+    <strong>{pending?(refund?t('Giảm phần chia dự kiến'):t('Dự kiến chia khi tính chi phí')):refund?t('Giảm phần phải chịu'):t('Phần phải chịu')}</strong>
     {lines.shares.map(line=><div key={'s'+line.uid}><bdi>{name(line.uid)}</bdi><b>{money(line.minorAmount,currency,true)}</b></div>)}
   </div>;
 }
@@ -38,6 +38,9 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   const generation=useSession(state=>state.generation);
   const [code,setCode]=useState(item?.currency??'VND');
   const [raw,setRaw]=useState('');
+  const [deposit,setDeposit]=useState(false);
+  const held=item?.deposit==='held';
+  const [applying,setApplying]=useState(false);
   const [method,setMethod]=useState<Allocation['method']>('equal');
   const [payments,setPayments]=useState<Amounts>({});
   const [weights,setWeights]=useState<Amounts>({});
@@ -66,16 +69,16 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   const methods={equal:t('Chia đều'),parts:t('Theo phần'),percent:t('Theo tỷ lệ %'),exact:t('Số tiền cụ thể')};
   const stale=save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
   const current=item?.allocation;
-  const refund=review?.kind==='refund' && remaining.data && review.expected===remaining.data.version && total<=remaining.data.amount
+  const refund=review && review.kind!=='purchase' && remaining.data && review.expected===remaining.data.version && total<=remaining.data.amount
     ? refundAllocation(remaining.data,total) : null;
   const name=(id:string)=>names.get(id)??t('Thành viên cũ');
   function preview(f:FormData){
     const note=String(f.get('note')??'').trim();
     if(!note || !total || currency!==code)return setInvalid(t('Kiểm tra tên khoản, mã tiền và số tiền.'));
     if(!item && (!lines || paid.some(person=>!names.has(person.uid))))return setInvalid(t('Tổng tiền ứng và phần chia phải khớp. Kiểm tra từng người.'));
-    if(item && (!remaining.data || total>remaining.data.amount))return setInvalid(t('Số hoàn vượt phần còn lại.'));
-    const draft=item?{kind:'refund',sourceId:item.id,minorAmount:total,expected:remaining.data?.version,note}
-      :{kind:'purchase',originalAmount:total/10**digits,allocation:allocation.data,currency,category:f.get('category'),note,
+    if(item && (!remaining.data || total>remaining.data.amount))return setInvalid(held?t('Vượt số cọc còn lại.'):t('Số hoàn vượt phần còn lại.'));
+    const draft=item?{kind:applying?'apply-deposit':'refund',sourceId:item.id,minorAmount:total,expected:remaining.data?.version,note}
+      :{kind:'purchase',...(deposit&&{deposit:true}),originalAmount:total/10**digits,allocation:allocation.data,currency,category:f.get('category'),note,
         ...(f.get('activity') && {activityId:f.get('activity')})};
     const key=JSON.stringify(draft);
     const operationId=attempts.current.get(key)??operationKey();
@@ -88,36 +91,48 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   return <Modal title={item?.note??t('Chia khoản chi chung')} close={close} busy={save.pending} className="tm-split-dialog">
     {review && <div className="tm-stack">
       <h3>{review.note} · {money(total,currency,true)}</h3>
+      {(deposit || held) && <strong>{held?(applying?t('Chi từ cọc'):t('Nhận lại cọc')):t('Đặt cọc')}</strong>}
       {item?.funded && <strong>{t('Hoàn vào quỹ chung')}</strong>}
-      {review.kind==='purchase'?<Lines allocation={review.allocation} total={total} names={names} currency={currency}/>:
-        refund && <Lines allocation={{method:'exact',weights:refund.shares,paid:refund.paid}} refund total={total} names={names} currency={currency}/>}
-      <small>{review.kind==='refund'?t('Hoàn theo tỷ lệ còn lại của người ứng và người chịu. Khoản gốc vẫn ở trong sổ.'):
+      {review.kind==='purchase'?<Lines pending={deposit} allocation={review.allocation} total={total} names={names} currency={currency}/>:
+        refund && <Lines allocation={{method:'exact',weights:refund.shares,paid:refund.paid}} pending={held&&!applying} refund={!applying} total={total} names={names} currency={currency}/>}
+      {held && refund && <strong>{t('Cọc còn sau bước này')} · {money(refund.next.amount,currency,true)}</strong>}
+      <small>{deposit?t('Tiền cọc chờ xử lý. Chỉ khi chuyển thành chi phí mới tính vào tổng chi và cân đối nhóm.'):
+        held?(applying?t('Chỉ phần này được tính vào chi phí. Nếu còn phải trả thêm, ghi riêng phần trả thêm.'):
+          t('Khoản nhận lại giảm số cọc đang giữ. Tổng chi và cân đối nhóm giữ nguyên.')):review.kind==='refund'?t('Hoàn theo tỷ lệ còn lại của người ứng và người chịu. Khoản gốc vẫn ở trong sổ.'):
         t('Cả nhóm thấy khoản này. Khi cần sửa, hãy ghi khoản hoàn và tạo lại.')}</small>
       {stale?<p role="alert">{t('Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.')}</p>:<Message error={save.error}/>}
       {!stale && <button type="button" className="tm-button tm-primary" disabled={save.pending} onClick={()=>void save.run(review)}>
-        {review.kind==='purchase'?t('Ghi vào sổ chung'):t('Xác nhận ghi hoàn')}</button>}
+        {deposit?t('Ghi khoản cọc'):held?(applying?t('Xác nhận chi từ cọc'):t('Xác nhận đã nhận lại cọc')):
+          review.kind==='purchase'?t('Ghi vào sổ chung'):t('Xác nhận ghi hoàn')}</button>}
       <button type="button" className="tm-text-button" disabled={save.pending} onClick={()=>{setReview(undefined);if(stale)remaining.refresh();}}>{t('Quay lại')}</button>
     </div>}
     <div hidden={!!review}>
       {item && current && <div className="tm-stack">
-        <strong>{item.funded && t('Quỹ chung')+' · '}{item.refundOf?t('Khoản hoàn'):methods[current.method]} · {money(item.originalAmount,currency)}</strong>
+        <strong>{item.deposit && (held?t('Đặt cọc'):item.deposit==='returned'?t('Nhận lại cọc'):t('Chi từ cọc'))+' · '}{item.funded && t('Quỹ chung')+' · '}{item.refundOf?t('Khoản hoàn'):methods[current.method]} · {money(item.originalAmount,currency)}</strong>
         {activity && <span>{activity.title}</span>}
-        <small>{item.refundOf?t('Tham chiếu khoản gốc'):t('Mã khoản chi')} · {(item.refundOf??item.id).slice(0,8)}</small>
-        <Lines refund={!!item.refundOf} allocation={current} total={Math.round(item.originalAmount*10**digits)} names={names} currency={currency}/>
+        <small>{item.refundOf||item.depositId?t('Tham chiếu khoản gốc'):t('Mã khoản chi')} · {(item.refundOf??item.depositId??item.id).slice(0,8)}</small>
+        <Lines pending={held||item.deposit==='returned'} refund={!!item.refundOf} allocation={current} total={Math.round(item.originalAmount*10**digits)} names={names} currency={currency}/>
         <Message loading={remaining.loading} error={remaining.error} retry={remaining.refresh}/>
-        {remaining.data && <strong>{t('Có thể hoàn')} · {money(remaining.data.amount,currency,true)}</strong>}
+        {held && <p>{t('Chỉ phần cọc chuyển thành chi phí mới tính vào tổng chi và cân đối nhóm.')}</p>}
+        {remaining.data && <strong>{held?t('Cọc chờ xử lý'):t('Có thể hoàn')} · {money(remaining.data.amount,currency,true)}</strong>}
       </div>}
       {(!item || (remaining.data && remaining.data.amount>0)) && <form className="tm-form" onChange={()=>setInvalid('')} onSubmit={event=>{
         event.preventDefault();preview(new FormData(event.currentTarget));
       }}>
-        <label>{item?t('Lý do hoàn'):t('Tên khoản chi')}<input name="note" maxLength={200} required/></label>
+        {held && <label>{t('Xử lý cọc')}<select name="disposition" value={applying?'apply':'release'} onChange={e=>setApplying(e.target.value==='apply')}>
+          <option value="release">{t('Nhận lại cọc')}</option><option value="apply">{t('Chi từ cọc')}</option>
+        </select></label>}
+        <label>{held?t('Nội dung'):item?t('Lý do hoàn'):t('Tên khoản chi')}<input name="note" maxLength={200} required/></label>
         <div className="tm-round-pair">
-          <label>{item?t('Số hoàn'):t('Số tiền')}<input name="total" inputMode="decimal" value={raw} onChange={event=>setRaw(event.target.value)} required/></label>
+          <label>{item&&!held?t('Số hoàn'):t('Số tiền')}<input name="total" inputMode="decimal" value={raw} onChange={event=>setRaw(event.target.value)} required/></label>
           {!item && <label>{t('Loại tiền')}<input name="currency" value={code} maxLength={3} onChange={event=>setCode(event.target.value.toUpperCase())}/></label>}
         </div>
         {raw && !total && <small role="alert">{t('Số tiền không hợp lệ.')}</small>}
         {code!==currency && <small role="alert">{t('Kiểm tra mã tiền tệ, ví dụ VND hoặc USD.')}</small>}
         {!item && <>
+          <label className="tm-check-row"><input name="deposit" type="checkbox" checked={deposit} onChange={e=>setDeposit(e.target.checked)}/>
+            {t('Đặt cọc')}</label>
+          {deposit && <small>{t('Tiền cọc chờ xử lý. Chỉ khi chuyển thành chi phí mới tính vào tổng chi và cân đối nhóm.')}</small>}
           <label>{t('Danh mục chi phí')}<select name="category">{expenseCategories.map(cat=><option value={cat} key={cat}>{t(cat)}</option>)}</select></label>
           <label>{t('Gắn với hoạt động')}<select name="activity">
             <option value="">{t('Không gắn')}</option>
@@ -142,7 +157,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
           <small>{t('Phần lẻ ưu tiên số dư lớn nhất. Nếu bằng nhau, chia theo thứ tự mã tài khoản.')}</small>
         </>}
         {invalid && <small role="alert">{invalid}</small>}
-        <button className="tm-button tm-primary">{item?t('Xem trước khoản hoàn'):t('Xem trước phần chia')}</button>
+        <button className="tm-button tm-primary">{held?t('Xem trước xử lý cọc'):item?t('Xem trước khoản hoàn'):t('Xem trước phần chia')}</button>
       </form>}
     </div>
   </Modal>;

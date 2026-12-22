@@ -12202,6 +12202,12 @@
                           "purchase"
                         ]
                       },
+                      "deposit": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
                       "operationId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{20}$"
@@ -12321,7 +12327,8 @@
                       "kind": {
                         "type": "string",
                         "enum": [
-                          "refund"
+                          "refund",
+                          "apply-deposit"
                         ]
                       },
                       "operationId": {
@@ -12596,6 +12603,13 @@
                         },
                         "hasHistory": {
                           "type": "boolean"
+                        },
+                        "deposits": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer",
+                            "minimum": 0
+                          }
                         },
                         "categories": {
                           "type": "object",
@@ -13087,6 +13101,18 @@
                             },
                             "maxItems": 20
                           },
+                          "deposit": {
+                            "type": "string",
+                            "enum": [
+                              "held",
+                              "returned",
+                              "applied"
+                            ]
+                          },
+                          "depositId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
                           "funded": {
                             "type": "boolean",
                             "enum": [
@@ -13507,6 +13533,18 @@
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
                           "maxItems": 20
+                        },
+                        "deposit": {
+                          "type": "string",
+                          "enum": [
+                            "held",
+                            "returned",
+                            "applied"
+                          ]
+                        },
+                        "depositId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
                         },
                         "funded": {
                           "type": "boolean",

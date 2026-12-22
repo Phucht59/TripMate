@@ -567,3 +567,6 @@
 .tm-limit-line progress::-moz-progress-bar {background:var(--limit-color)}
 .tm-limit-line small {color:var(--tm-ink-secondary)}
 .tm-limit-dialog .tm-form button {min-height:44px}
+
+.tm-deposits {display:grid;gap:.3rem;padding-block:.6rem;border-bottom:1px solid var(--tm-hairline)}
+.tm-deposits small {color:var(--tm-ink-secondary)}

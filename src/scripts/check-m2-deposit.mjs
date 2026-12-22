@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
+
+export async function verifyDeposit({p,c,login,wait,shot,go,data}){
+  const {db}=getFirebaseAdmin();
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const button=(tab,name)=>tab.getByRole('button',{name,exact:true}).first();
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.reload();
+  const A={tab:p,headers:{authorization:(await watch).headers().authorization},uid:'beta2-demo-owner'};
+  const [B,V,C,A2]=await Promise.all([1,2,3,0].map(async i=>({...await login(i),uid:'beta2-demo-'+['owner','companion','viewer','ux4'][i]})));
+  const run=async({tab,headers},url,body,method=body?'POST':'GET')=>tab.request.fetch(url,{headers,method,data:body});
+  const call=async(user,url,body,expected=200,method)=>{
+    const r=await run(user,url,body,method);assert.equal(r.status(),expected,url+' got '+r.status()+' expected '+expected);return r.json();
+  };
+  const {id}=await call(A,'/v1/trips',{title:'Ba người đi Đà Lạt',destination:'Đà Lạt',operationId:key(),startDate:'2026-12-26',endDate:'2026-12-27',timezone:'Asia/Ho_Chi_Minh',savedPlaceIds:[]});
+  const path='/trips/'+id+'/expenses',trip='/v1/trips/'+id,ledger=trip+'/expenses',api=trip+'/finance/expenses';
+  const root=db.doc('beta2Trips/'+id);
+  const grant=(user,role)=>root.collection('grants').doc(user.uid).set({state:'ACTIVE',role,expiresAt:null});
+  await Promise.all([grant(B,'COMPANION'),grant(C,'EDITOR'),grant(V,'VIEWER')]);
+  const current=async()=> (await root.collection('financial').doc('current').get()).data();
+  const stop={action:'save-stop',operationId:key(),baseRevision:1,stopId:'qa-meal',privateNote:'',
+    fields:{time:'08:00',title:'Ăn sáng bên hồ',date:'2026-12-26',dayIndex:null,placeId:null,sharedNote:''}};
+  await call(A,trip+'/apply',stop);
+  await p.setViewportSize({width:1440,height:900});await go(path);
+  const dialog=p.locator('.tm-split-dialog');
+  const click=name=>button(dialog,name).click();
+  const field=name=>dialog.locator('[name='+name+']');
+  const open=()=>button(p,'Chia nâng cao hoặc nhiều người trả').click();
+  const submit=async name=>{
+    const post=p.waitForResponse(r=>r.url().endsWith(api) && r.request().method()==='POST');
+    await click(name);
+    const res=await post;assert.equal(res.status(),200);await dialog.waitFor({state:'hidden'});
+    return {input:res.request().postDataJSON(),receipt:await res.json()};
+  };
+  const exported=async user=>(await call(user,'/v1/account/export?group=expenses')).items;
+  const read=()=>call(A,ledger+'/overview');
+  const totals=async(deposit,actual)=>{
+    const result=await read();
+    assert.deepEqual(result.finance.deposits,deposit?{VND:deposit}:{});
+    assert.deepEqual(result.sharedActual,actual?{VND:actual}:{});
+    assert.equal(result.finance.categories.shared.totals.reduce((n,line)=>n+line.amount,0),actual);
+    if(!actual)assert.deepEqual(result.split,[]);
+  };
+  const sizes=[[1440,900],[1280,800],[768,1024],[390,844],[350,680]];
+  const capture=async name=>{
+    for(const [width,height] of sizes){
+      await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});await wait(270);
+      const overflow=await dialog.evaluate(el=>Math.max(el.scrollWidth-el.clientWidth,document.documentElement.scrollWidth-innerWidth));
+      data.metrics.push({name,width,height,overflow});assert.equal(overflow,0);await shot(name+'-'+width);
+    }
+  };
+  await open();await field('note').fill('Cọc xe đạp ven hồ');
+  await field('activity').selectOption('qa-meal');await field('category').selectOption('Di chuyển');
+  await field('pay-'+A.uid).fill('120.000');await field('pay-'+B.uid).fill('80.000');
+  await field('total').fill('200.000');await field('deposit').check();
+  await click('Xem trước phần chia');await capture('hold');
+  const initial=await submit('Ghi khoản cọc');const sourceId=initial.receipt.id;
+  await call(A,api,initial.input);await totals(200000,0);
+  const heldRow=(await exported(A)).find(item=>item.id===sourceId);
+  assert.equal(heldRow.deposit,'held');
+  assert.equal(heldRow.allocation,undefined);
+  assert.equal((await exported(B)).some(item=>item.id===sourceId),false);
+  const remaining=api+'/'+sourceId;
+  const before=await call(A,remaining);
+  const original=(await call(A,ledger)).items[0];
+  assert.equal(original.deposit,'held');
+  const change=(prior,minorAmount,kind='apply-deposit')=>({sourceId,minorAmount,kind,note:'Tiền thuê xe',expected:prior.version,operationId:key()});
+  for(const user of [B,C,V])await call(user,api,change(before,50000),403);
+  await call(A,api,change(before,200001),409);
+  await call(A,api,change(before,0),422);
+  await go(path);
+  const pending=p.locator('.tm-deposits');
+  await pending.waitFor();assert.match(await pending.innerText(),/200[.]000/);
+  const detail=()=>p.locator('[data-expense-id="'+sourceId+'"] .tm-allocation-detail').click();
+  await detail();
+  await field('note').fill('Đã nhận lại một phần cọc');await field('total').fill('50.000');
+  await click('Xem trước xử lý cọc');await wait(250);await shot('release');const release=await submit('Xác nhận đã nhận lại cọc');
+  const returned=(await exported(A)).find(item=>item.id===release.receipt.id);
+  assert.equal(returned.deposit,'returned');assert.equal(returned.refund,true);
+  await call(A,api,release.input);await totals(150000,0);
+  await call(A,api,change(before,1000),409);
+  const partial=await call(A,remaining);
+  assert.equal(partial.amount,150000);
+  await go(path);await detail();await field('disposition').selectOption('apply');
+  await field('note').fill('Tiền thuê xe');await field('total').fill('150.001');
+  await click('Xem trước xử lý cọc');await dialog.getByRole('alert').waitFor();
+  await field('total').fill('150.000');await click('Xem trước xử lý cọc');await capture('apply');
+  const charge=await submit('Xác nhận chi từ cọc');await totals(0,150000);
+  assert.deepEqual((await current()).balances.VND,{[A.uid]:40000,[B.uid]:10000,[C.uid]:-50000});
+  const used=charge.receipt.id;
+  assert.equal((await exported(A)).find(item=>item.id===used).deposit,'applied');
+  const unspent=await call(A,api+'/'+used);
+  await call(A,api,{...change(unspent,20000),sourceId:used},409);
+  await call(A,api,{...change(unspent,150000,'refund'),sourceId:used});
+  await totals(0,0);
+  const rows=(await call(A,ledger)).items;
+  assert.equal(rows.length,4);
+  assert.deepEqual(rows.find(item=>item.id===sourceId),original);
+  assert.equal(rows.find(item=>item.id===used).depositId,sourceId);
+  assert.equal(rows.find(item=>item.id===release.receipt.id).deposit,'returned');
+  const finalExport=await exported(A);
+  assert.equal(finalExport.filter(item=>rows.some(row=>row.id===item.id)&&item.refund).length,2);
+  assert(!JSON.stringify(finalExport).includes(B.uid));
+  c.export={held:true,applied:true,refunds:2,otherUser:false,noParticipantIds:true};
+  c.held={total:200000,returned:50000,applied:150000,actualBeforeApply:0,actualAfterRefund:0,unchangedSource:true,stale:409,viewer:403,over:409};
+  const more=await call(A,api,{...initial.input,operationId:key()});
+  const available=await call(A,api+'/'+more.id);
+  const bodies=['apply-deposit','refund'].map(kind=>({...change(available,200000,kind),sourceId:more.id}));
+  const race=await Promise.all([run(A,api,bodies[0]),run(A2,api,bodies[1])]);
+  const statuses=race.map(res=>res.status());
+  assert.deepEqual([...statuses].sort(),[200,409]);
+  await call(A2,api,bodies[statuses.indexOf(200)]);
+  await totals(0,statuses[0]===200?200000:0);
+  c.race={statuses,singleUse:true,replayed:true};
+  await go(path);await p.locator('.tm-allocation-detail').first().waitFor();await wait(280);await shot('history');
+}
