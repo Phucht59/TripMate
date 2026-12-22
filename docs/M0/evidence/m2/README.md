@@ -54,3 +54,26 @@ Cùng nhóm và nội dung, giờ hết hạn tương đối thay đổi theo l�
 - Cờ `TRIPMATE_GROUP_ROUNDS=off` tắt API và cửa vào trên chuyến khi tải lại. Bản lịch đã chốt vẫn đọc được theo cấu trúc cũ. Không tự hoàn tác lịch. Cần kiểm thêm đổi chủ giữa vòng, dời lịch có mốc giờ khóa và mất mạng dài trước nghiệm thu chung.
 
 [173 kiểm thử và đồng bộ token](rounds/tests.txt) đã qua, cùng OpenAPI, lint, typecheck và build.
+
+## T17 · Ý tưởng và phân công · 22/12/2026 · 600bd93b
+
+Chạy `src/scripts/check-m1.ps1 -Case ideas` với ba tính năng thử nghiệm M2 cùng bật. [Kịch bản](../../../../src/scripts/check-m2-ideas.mjs) · [Kết quả](ideas/result.json). Bốn tài khoản thử, kết hợp thao tác trên bản dựng Edge và gọi API bằng phiên đăng nhập. Kiểm phân quyền ở server, không tuyên bố đã theo dõi trực tiếp màn hình người bị thu hồi.
+
+- Hai người đề xuất Hồ Xuân Hương đồng thời với cùng mã, người đầu từ bài và người sau từ danh mục. Cả hai nhận cùng ID đề xuất, giữ hai lời nhắn. Hai người ủng hộ, ba yêu cầu chỉ có hai phiếu. Hai người thêm vào lịch, một 200 và một 409. Khi gỡ bài nguồn ở emulator, lần đọc lại không còn nhãn nguồn đó. Không trả mã hay nội dung bài. Ba ghi chú nhóm vẫn còn. Hai điểm tự nhập cùng tên không tự gộp. Có thể bỏ qua hoặc đề xuất ghé thêm sau khi đã chọn.
+- [Biểu mẫu cũ](ideas-first/discussion.png) đẩy người đóng góp xuống dưới. [Thảo luận hiện tại](ideas/discussion.png) đưa phần đọc lên, thêm một chạm mở ô ghi chú. Chọn người phụ trách ở ý tưởng đã được duyệt, khai hạn tương đối. [Xem trước lúc dời lịch](ideas/preview.png) cho thấy hạn 25/12 đổi thành 27/12 cùng hoạt động dời từ 26 sang 28/12. Không áp dụng khi chỉ mở xem. Ca thử đóng hộp thoại rồi gọi API đổi ngày hai lần cùng mã.
+- Một việc chính, một lời nhắc nội bộ, không tạo trùng khi đổi ngày. Hoàn thành xóa lời nhắc, gửi lại xác nhận cũ không đổi kết quả. Thành viên bị thu hồi không đọc được, mời lại không thừa hưởng phân công. Cần gán lại. Chi phí trong ghi chú là ước tính, không ghi vào sổ.
+
+| Rộng | Lần đầu | Đã chỉnh |
+|---|---|---|
+| 1440 | [Trước](ideas-first/task-1440.png) | [Sau](ideas/task-1440.png) |
+| 1280 | [Trước](ideas-first/task-1280.png) | [Sau](ideas/task-1280.png) |
+| 768 | [Trước](ideas-first/task-768.png) | [Sau](ideas/task-768.png) |
+| 390 | [Trước](ideas-first/task-390.png) | [Sau](ideas/task-390.png) |
+| 350 | [Trước](ideas-first/task-350.png) | [Sau](ideas/task-350.png) |
+
+Năm kích thước mô phỏng, giữ tên việc và người phụ trách trong tầm nhìn. Ngày theo ngôn ngữ, nút hoàn thành rõ hơn. Quay lại trở về danh sách. Dữ liệu ít có lời dẫn. Các ảnh sau có thêm lối mở bình chọn do bật đồng thời. Không tràn ngang.
+
+- Nhận xét phân trang theo 10, việc nhóm theo 20. Kiểm lại các nguồn khi mở và mỗi 90 giây lúc đang đọc. Một thay đổi ngoài chuyến có thể chưa hiện ngay. Màn thay đổi ngày chỉ xem trước các việc đã tải, có chỉ dẫn tải tiếp. Cờ `TRIPMATE_TEAM_IDEAS=off` tắt chức năng trên demo, giữ dữ liệu. Bản cũ chưa có thảo luận không được tự tạo tác giả hoặc nguồn. Dùng phiên bản ứng dụng có hỗ trợ trạng thái skipped để đọc lại.
+- Chưa đủ F05 và F11. Chưa có màn gộp theo tọa độ, theo dõi nhiều ảnh nguồn, quản lý nhiều đầu việc trên một ý tưởng, mẫu hành lý, đặt chỗ riêng, nhắc đúng giờ hay PDF chọn trường. Không kết nối lịch ngoài.
+
+[173 kiểm thử và đồng bộ token](ideas/tests.txt) đã qua, cùng OpenAPI, lint, typecheck và build.
