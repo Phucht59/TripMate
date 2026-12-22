@@ -1,4 +1,7 @@
 export const english: Readonly<Record<string, string>> = {
+  "Giờ này không tồn tại ở múi giờ chuyến đi. Hãy chọn giờ khác.": "This time does not exist in the trip time zone. Choose another time.",
+  "Giờ này xuất hiện hai lần. Hãy xác nhận với nhóm trước khi đi.": "This time occurs twice. Confirm with the group before leaving.",
+  "Chưa kiểm tra được giờ địa phương.": "Unable to verify the local time.",
   "Thứ tự": "Order",
   "Mở khóa giờ trên lịch chung trước khi thay đổi.": "Unlock the time in the shared itinerary before making changes.",
   "Tạm thời chưa thể khóa giờ mới.": "New time locks are temporarily unavailable.",

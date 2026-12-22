@@ -261,7 +261,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
     const check = valid && !shifted && slot?.time && trip.data ? inspectSlot(trip.data.activities,{
       date:start ? new Date(Date.parse(start)+(index-1)*86400000).toISOString().slice(0,10) : null,
       dayIndex:index,time:slot.time,placeId,
-    }) : undefined;
+    },trip.data.trip.timezone) : undefined;
     return <details ref={keepScheduleVisible} onToggle={event=>{
       const details=event.currentTarget;
       if (!details.open) return;
@@ -279,7 +279,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
         event.currentTarget.querySelector<HTMLElement>('[role=status]')?.focus();
       }} onSubmit={event=>{
         event.preventDefault();
-        if (!valid || shifted || blocked) return;
+        if (!valid || shifted || blocked || check?.clockIssue==='gap') return;
         const time = slot?.time;
         void submit({action:'accept-suggestion',suggestionId:id,day:index,...(time && {time})});
       }}>
@@ -294,7 +294,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
             : start ? dateFor(start) : t('Ngày')+' '+index}</small>
         {valid && shifted && <button type="button" className="tm-inline-action" disabled={blocked}
           onClick={()=>edit({slot:id,day})}>{t('Dùng lịch mới')}</button>}
-        <button type="submit" className="tm-inline-action" disabled={blocked || !valid || shifted}>{check?.overlaps.length ? t('Vẫn lưu lịch trùng') : t('Chốt lịch')}</button>
+        <button type="submit" className="tm-inline-action" disabled={blocked || !valid || shifted || check?.clockIssue==='gap'}>{check?.overlaps.length ? t('Vẫn lưu lịch trùng') : t('Chốt lịch')}</button>
       </form>
     </details>;
   }

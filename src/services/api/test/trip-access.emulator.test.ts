@@ -2586,6 +2586,43 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(lead, overview)).split).toEqual([]);
   }, 60_000);
 
+  it('rejects skipped times on insertion, bulk reordering, and zone changes without applying the rest of the edit',async()=>{
+    const headers={'content-type':'application/json',authorization:'Bearer '+owner.token};
+    const send=async(url:string,body:object,status=200)=>{
+      const r=await app.request(url,{method:'POST',headers,body:JSON.stringify({
+        operationId:randomUUID().replaceAll('-','').slice(0,20),...body,
+      })});
+      expect(r.status).toBe(status);
+      if(status===422)expect(await r.clone().json()).toMatchObject({code:'clock-gap'});
+      return r.json();
+    };
+    const date='2026-03-08',zone='America/New_York';
+    const calendar={startDate:date,endDate:date,timezone:'Asia/Ho_Chi_Minh'};
+    const created=await send('/v1/trips',{...calendar,title:'Local',destination:'New York',savedPlaceIds:[]});
+    const path='/v1/trips/'+created.id;
+    const read=async()=> (await app.request(path,{headers})).json();
+    const save=(stopId:string,time:string,baseRevision:number,status=200)=>send(path+'/apply',{
+      action:'save-stop',stopId,privateNote:'',baseRevision,
+      fields:{title:stopId,time,date,dayIndex:null,placeId:null,sharedNote:''},
+    },status);
+    await save('day','02:30',1);
+    const move={action:'dates',...calendar,timezone:zone,baseRevision:2};
+    const before=await read();
+    await send(path+'/apply',move,422);
+    expect(await read()).toEqual(before);
+    await save('day','00:30',2);
+    await send(path+'/apply',{...move,baseRevision:3});
+    await save('other','02:30',4,422);
+    await save('other','03:00',4);
+    const current=await read();
+    await send(path+'/apply',{action:'reorder-day',baseRevision:5,stopIds:['day','other'],times:['00:30','02:00']},422);
+    expect(await read()).toEqual(current);
+    await send(path+'/apply',{...move,baseRevision:5,startDate:'2026-11-01',endDate:'2026-11-01'});
+    await send(path+'/apply',{action:'save-stop',baseRevision:6,stopId:'fall',privateNote:'',
+      fields:{title:'Repeat',time:'01:30',date:'2026-11-01',dayIndex:null,placeId:null,sharedNote:''}});
+    expect((await read()).activities[2]).toMatchObject({time:'01:30',date:'2026-11-01'});
+  });
+
   it('supports inclusive day 366, flexible ends, and consistent summaries after rescheduling', async () => {
     const person = await actor('calendar');
     const post = async (url: string, body: object, status = 200) => {

@@ -3,8 +3,8 @@ import { CalendarEditor } from './CalendarEditor';
 import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
 import { VisitFields, hoursText } from './VisitFields';
-import { SlotNotice } from './SlotNotice';
-import { inspectSlot, visitPlan, type VisitPlan } from '@tripmate/api-contract';
+import { ClockNotice, SlotNotice } from './SlotNotice';
+import { inspectSlot, localClockIssue, visitPlan, type VisitPlan } from '@tripmate/api-contract';
 import { PinPicker } from './PinPicker';
 import { OptimizeDay } from './OptimizeDay';
 import type { TimedVisit } from './optimize';
@@ -200,7 +200,9 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const locked=!!newer?.timeLocked;
   const changedLock=locked && (draft.time!==newer.time || (draft.date || null)!==newer.date ||
     (!draft.date && Number(draft.dayIndex)!==newer.dayIndex) || (draft.visit?.minutes??60)!==(newer.visit?.minutes??60));
-  const invalidFields = changedLock || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
+  const check=inspectSlot(data.activities,{...draft,id:draft.activityId,dayIndex:Number(draft.dayIndex)||null},data.trip.timezone);
+  const gap=check.clockIssue==='gap' && (newer?.time!==draft.time || newer?.date!==draft.date);
+  const invalidFields = changedLock || gap || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
   const apply = useMutation(async (action: 'save-stop' | 'remove-stop') => {
     const base = { stopId: draft.activityId, operationId: action === 'remove-stop' ? deleteId : draft.operationId, baseRevision: draft.baseRevision };
     const input: TripMutation = action === 'remove-stop' ? { action, ...base } : {
@@ -300,7 +302,6 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
   const outsideTrip=!!(draft.dayIndex && (!Number.isInteger(Number(draft.dayIndex)) || Number(draft.dayIndex)<1 || Number(draft.dayIndex)>maxTripDays)) ||
     !!(draft.date && ((data.trip.startDate && draft.date<data.trip.startDate) || (limit && draft.date>limit)));
   const needsDay = outsideTrip || !!previousDay || (!!draft.time && !draft.date && !draft.dayIndex);
-  const check = inspectSlot(data.activities,{...draft,id:draft.activityId,dayIndex:Number(draft.dayIndex)||null});
   const editor =
     <form className="tm-form tm-activity-note" id={editorForm} onSubmit={event => { event.preventDefault(); if (!needsDay) void submit('save-stop'); }}>
       {removed && <small role="status">{t("Hoạt động đã bị xóa")}. {t("Bản sao sẽ là hoạt động mới, không kèm lượt ghé thăm cũ. Bạn có thể kiểm tra trước khi lưu.")}</small>}
@@ -582,7 +583,7 @@ export function PlannerPage() {
   };
   const visits=ordered.map(stop=>({
     day:dayLabel(stop.date || 'Ngày '+stop.dayIndex),stopId:stop.id,arrival:stop.arrival,
-    title:stop.title,time:stop.time,timeLocked:stop.timeLocked,visit:stop.visit,place:pinFor(stop)
+    date:stop.date,timezone:trip.timezone,title:stop.title,time:stop.time,timeLocked:stop.timeLocked,visit:stop.visit,place:pinFor(stop)
   }));
   const routePlaces=Array.from(new Map(visits.flatMap(({place})=>
     place && hasCoordinates(place.coordinates)?[[place.id,place] as const]:[])).values());
@@ -955,6 +956,7 @@ export function PlannerPage() {
           const lang=document.documentElement.lang;
           const place=stop.placeId ? photos.get(stop.placeId) : undefined;
           return <div key={stop.id} className="tm-plan-step">
+            <ClockNotice issue={localClockIssue(trip.timezone,stop.date,stop.time)}/>
             {!stop.time && (!i || sorted[i-1].time) && <h4 className="tm-muted">{t("Chưa xếp giờ")}</h4>}
             {leg?.road && <div className="tm-transfer"><Icon size={16} aria-hidden="true"/>
               {t(modeName[mode])} · {distance(leg.road.meters,lang)} · {travelTime(leg.road.seconds,lang)}

@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const calendarCase=process.argv.includes('--calendar');
 const lockCase=process.argv.includes('--locks');
 const withdrawal=process.argv.includes('--withdrawal');
 const albumCase=process.argv.includes('--album');
@@ -29,7 +30,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -87,7 +88,99 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(lockCase){
+ if(calendarCase){
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await go('/trips/'+f.tripId+'/planner');
+  const self={authorization:(await watch).headers().authorization};
+  const {tab,headers}=await login(1);
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(as,url,expected=200,body)=>{
+    const result=await p.request.fetch(url,{headers:as,method:body?'POST':'GET',data:body});
+    assert.equal(result.status(),expected,url+' got '+result.status()+' expected '+expected);
+    return result.json();
+  };
+  const date='2026-03-08',zone='America/New_York';
+  const {id}=await call(self,'/v1/trips',200,{operationId:key(),savedPlaceIds:[],startDate:date,endDate:'2026-03-09',
+    timezone:'Asia/Ho_Chi_Minh',title:'Gặp nhau ở New York',destination:'New York'});
+  const path='/trips/'+id+'/planner',trip='/v1/trips/'+id;
+  const read=(as=self)=>call(as,trip);
+  const apply=(baseRevision,edit,expected=200,as=self)=>call(as,trip+'/apply',expected,{operationId:key(),baseRevision,...edit});
+  const invite=await call(self,trip+'/invites',200,{operationId:key(),role:'EDITOR',handle:'demo-companion'});
+  await call(headers,'/v1/invites/'+invite.id+'/accept',200,{});
+  const save=(time,extra={})=>({action:'save-stop',stopId:'airport',privateNote:'',
+    fields:{title:'Đón nhóm ở sân bay',time,date,dayIndex:null,placeId:null,sharedNote:'',...extra}});
+  await apply((await read()).trip.revision,save('02:30'));
+  const travel=await read();
+  await p.setViewportSize({width:1440,height:900});
+  await go(path+'?dates=1');
+  const dialog=l('dialog[open]').last();
+  await dialog.locator('select').first().selectOption(zone);
+  await dialog.locator('.tm-clock-notice[role=alert]').waitFor();
+  assert.ok(await btn('Áp dụng').isDisabled());
+  await shot('gap');
+  const change={action:'dates',startDate:date,endDate:'2026-03-09',timezone:zone};
+  assert.equal((await apply(travel.trip.revision,change,422)).code,'clock-gap');
+  assert.deepEqual(await read(),travel);
+  await p.keyboard.press('Escape');
+  const row=l('.tm-plan-step .tm-plan-row').first();
+  const time=l('form.tm-activity-note input[type=time]').first(),submit=l('.tm-plan-save button[type=submit]');
+  await row.click();await time.fill('03:30');await submit.click();await time.waitFor({state:'detached'});
+  await go(path+'?dates=1');await dialog.locator('select').first().selectOption(zone);
+  await btn('Áp dụng').click();await dialog.waitFor({state:'hidden'});
+  await go(path);
+  const corrected=await read(headers);
+  assert.equal(corrected.trip.timezone,zone);assert.equal(corrected.activities[0].time,'03:30');
+  await row.click();await time.fill('02:15');assert.ok(await submit.isDisabled());
+  await l('form.tm-activity-note .tm-clock-notice').waitFor();await shot('editor');
+  await time.fill('03:30');
+  await l('form.tm-activity-note .tm-stop-field summary').last().click();
+  const note='Tập trung tại cửa ra số hai';
+  await l('form.tm-activity-note textarea').fill(note);
+  await tab.goto(path);
+  await tab.locator('.tm-plan-step .tm-plan-row').first().click();
+  await tab.locator('form.tm-activity-note input[type=time]').first().fill('04:15');
+  await tab.locator('.tm-plan-save button[type=submit]').click();
+  await tab.locator('form.tm-activity-note').waitFor({state:'detached'});
+  const reply=p.waitForResponse(r=>r.url().endsWith('/apply') && r.request().method()==='POST');
+  await submit.click();assert.equal((await reply).status(),409);
+  const modal=l('.tm-dialog-conflict');await modal.waitFor();await modal.getByText('04:15',{exact:true}).first().waitFor();
+  await shot('conflict');await btn('Dùng bản mới làm mốc').click();
+  assert.equal(await time.inputValue(),'04:15');
+  assert.equal(await l('form.tm-activity-note textarea').inputValue(),note);
+  assert.equal((await read()).activities[0].sharedNote,'');
+  await submit.click();await time.waitFor({state:'detached'});
+  const merged=await read(headers);assert.equal(merged.activities[0].time,'04:15');assert.equal(merged.activities[0].sharedNote,note);
+  c.calendar={rejectedGap:422,unchanged:true,zone,corrected:'03:30',concurrent:409,kept:['04:15','sharedNote']};
+  const move={...change,startDate:'2026-11-01',endDate:'2026-11-02'};
+  await apply(merged.trip.revision,move);
+  await p.setViewportSize({width:390,height:844});
+  await go(path);await row.click();await time.fill('01:30');
+  await l('form.tm-activity-note .tm-clock-notice[role=status]').waitFor();
+  assert.ok(await submit.isEnabled());await shot('repeat');
+  await submit.click();await time.waitFor({state:'detached'});
+  await go(path);await l('.tm-plan-step .tm-clock-notice').waitFor();
+  const repeated=(await read()).activities[0];
+  assert.equal(repeated.date,move.startDate);assert.equal(repeated.time,'01:30');
+  assert.match(await l('.tm-slot-change span').innerText(),/^04:15 → 01:30$/);
+  await shot('repeat-after');
+  await apply((await read()).trip.revision,{...save('23:45',{date:move.startDate,title:'Về khách sạn'}),stopId:'late'});
+  const late=await apply((await read()).trip.revision,{...save('00:00',{date:move.endDate,title:'Nhận phòng'}),stopId:'early'});
+  assert.equal(late.maxOverlapMinutes,45);
+  await go(path+'?day='+move.endDate);await l('.tm-plan-timeline p.tm-overlap').waitFor();
+  assert.match(await l('.tm-plan-timeline p.tm-overlap').innerText(),/45 phút/);await shot('midnight');
+  await go(path+'?dates=1');await dialog.locator('input[name=end]').fill(move.startDate);
+  assert.ok(await btn('Áp dụng').isDisabled());
+  await dialog.locator('select').last().selectOption('ideas');await shot('shrink');
+  await btn('Áp dụng').click();await dialog.waitFor({state:'hidden'});
+  const final=await read(headers);
+  assert.equal(final.activities.length,3);
+  const idea=final.activities.find(s=>s.id==='early');
+  assert.ok(!idea.time && !idea.date && !idea.dayIndex && idea.previousSlot.date===move.endDate);
+  assert.ok(final.activities.find(s=>s.id==='airport').sharedNote===note);
+  c.calendar.repeated='01:30';c.calendar.overnight=late.maxOverlapMinutes;c.calendar.shortened={ideas:1,activities:3};
+  await tab.context().close();
+ }
+ else if(lockCase){
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await go('/trips/'+f.tripId+'/planner');
   const self={authorization:(await watch).headers().authorization};
@@ -1619,7 +1712,7 @@ try{
    }
   }
  }
- if(!lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

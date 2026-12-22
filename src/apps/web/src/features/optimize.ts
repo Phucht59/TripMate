@@ -38,7 +38,7 @@ export function fastestOrder(count:number,cost:Cost,hasExit:boolean,locked:Reado
   return order;
 }
 
-export type TimedVisit=Visit & {stopId:string;title:string;time:string|null;timeLocked?:true;visit?:VisitPlan};
+export type TimedVisit=Visit & {stopId:string;date?:string|null;timezone?:string;title:string;time:string|null;timeLocked?:true;visit?:VisitPlan};
 const incoming=(rows:Visit[],i:number):Mode=>{
   const arrival=rows[i].arrival;
   return arrival && arrival.from===rows[i-1].stopId?arrival.mode:'auto';

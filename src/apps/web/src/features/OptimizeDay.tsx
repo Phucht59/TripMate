@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Clock3, ChevronDown, LockKeyhole } from 'lucide-react';
+import { ClockNotice } from './SlotNotice';
+import { localClockIssue } from '@tripmate/api-contract';
 import { Modal } from '@/components/tripmate/Controls';
 import { useTranslate } from '@/lib/language';
 import { hasCoordinates } from '@/lib/placeCoordinates';
@@ -41,8 +43,10 @@ export function OptimizeDay({day,next,close,save,stale,editPin}:{
     return ()=>{controller.abort();clearTimeout(timer);};
   },[day,exit,attempt,missing,stale,locked]);
   const duration=(s:number)=>s?travelTime(s,document.documentElement.lang):'0 '+t('phút');
+  const issue=(stop:TimedVisit)=>stop.timezone?localClockIssue(stop.timezone,stop.date,stop.time):undefined;
+  const gap=result?.stops.some(row=>issue(row)==='gap');
   const apply=async()=>{
-    if(!result?.improved || stale || dirty)return;
+    if(gap || !result?.improved || stale || dirty)return;
     setSaving(true);
     if(await save(result.stops.map(stop=>stop.stopId),result.stops.map(stop=>stop.time!),key))close();
     else {setSaveError(true);setSaving(false);}
@@ -57,7 +61,7 @@ export function OptimizeDay({day,next,close,save,stale,editPin}:{
       {(dirty || failed) && !stale && <button type="button" className="tm-button tm-primary" onClick={()=>{
         setResult(undefined);setLocked(choices);resetKey(operationKey());setSaveError(false);setFailed(false);retry(attempt+1);
       }}>{t(failed?'Thử lại':'Tính lại')}</button>}
-      {!dirty && result?.improved && !stale && <button className="tm-button tm-primary" type="button" disabled={saving} onClick={()=>void apply()}>{t(saving?'Đang lưu…':'Áp dụng lịch')}</button>}
+      {!gap && !dirty && result?.improved && !stale && <button className="tm-button tm-primary" type="button" disabled={saving} onClick={()=>void apply()}>{t(saving?'Đang lưu…':'Áp dụng lịch')}</button>}
     </>}>
     <strong>{day[0]?.day} · {day.length} {t('điểm đến')}</strong>
     {stale?<p role="alert">{t('Lịch trình đã thay đổi. Mở lại để tính lại tuyến.')}</p>:
@@ -103,6 +107,7 @@ export function OptimizeDay({day,next,close,save,stale,editPin}:{
         const item=result.items[i];
         return <li key={row.stopId}><b>{i+1}</b>
           <div><strong>{row.title}</strong>
+            <ClockNotice issue={issue(row)}/>
             {day.indexOf(prior)!==i && <small>{t('Thứ tự')} · {day.indexOf(prior)+1} → {i+1}</small>}
             {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
             <small>{i?t(modeName[modes[i]])+' · '+duration(result.legs[i-1]):t('Điểm xuất phát')}</small>

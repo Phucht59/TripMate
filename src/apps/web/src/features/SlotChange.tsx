@@ -13,7 +13,7 @@ export function SlotChange({stop}:{stop:Stop}) {
   ].join(' · ');
   return <small className="tm-slot-change">
     {t(old.source==='OWNER'?'Chủ chuyến đổi lịch':'Người chỉnh sửa đổi lịch')}
-    <span>{old.date===stop.date && old.dayIndex===stop.dayIndex ?
+    <span>{old.date===stop.date && (old.date || (old.dayIndex??null)===(stop.dayIndex??null)) ?
       <>{old.time || t('Chưa xếp giờ')} → <ins>{stop.time || t('Chưa xếp giờ')}</ins></> :
       <><del>{label(old)}</del> → <ins>{label(stop)}</ins></>}</span>
   </small>;

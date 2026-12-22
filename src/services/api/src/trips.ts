@@ -11,7 +11,7 @@ import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
 import { resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
-import { initializeTrip, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
+import { initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
 const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
@@ -410,6 +410,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     const changesRevision = !contribution;
     if (changesRevision) {
       if(input.action!=='set-time-lock')checkLocks(original,activities,summary.timezone!==trip.timezone);
+      if(activities!==original)validateWallTimes(summary.timezone,activities,summary.timezone===trip.timezone?original:[]);
       summary.revision += 1;
       tx.set(ref, { ...summary, ownerUid: access.ownerUid,
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });

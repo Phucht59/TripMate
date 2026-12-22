@@ -51,6 +51,37 @@ export function fitsVisit(start:number,visit?:VisitPlan){
   return start>=0 && end<=1440 && (!visit?.windows ||
     visit.windows.some(w=>minuteOfDay(w.open)<=start && end<=minuteOfDay(w.close)));
 }
+// Interpret wall time in the trip zone without depending on the device zone.
+// Sample both sides of a clock change, then round trip each possible offset.
+// No instant is chosen for a repeated wall time.
+const zoneClocks = new Map<string,Intl.DateTimeFormat>();
+export function localClockIssue(zone:string,date?:string|null,time?:string|null) {
+  if(!date || !time)return;
+  const naive=Date.parse(date+'T'+time+':00Z');
+  if(!Number.isFinite(naive))return;
+  let clock=zoneClocks.get(zone);
+  if(!clock){
+    try{
+      clock=new Intl.DateTimeFormat('en-GB',{timeZone:zone,hourCycle:'h23',year:'numeric',month:'2-digit',
+        day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    }catch{return 'unknown' as const;}
+    if(zoneClocks.size>=16)zoneClocks.clear();
+    zoneClocks.set(zone,clock);
+  }
+  function local(instant:number){
+    const p=Object.fromEntries(clock!.formatToParts(instant).map(part=>[part.type,part.value]));
+    return Date.parse(p.year.padStart(4,'0')+'-'+p.month+'-'+p.day+'T'+p.hour+':'+p.minute+':'+p.second+'Z');
+  }
+  const offsets=new Set([-36,0,36].map(h=>{
+    const sample=naive+h*3600000;
+    return local(sample)-sample;
+  }));
+  if(![...offsets].every(Number.isFinite))return 'unknown' as const;
+  const candidates=[...offsets].filter(offset=>local(naive-offset)===naive);
+  if(!candidates.length)return 'gap' as const;
+  if(candidates.length>1)return 'repeated' as const;
+}
+
 type Slot = {
   date?: string | null; dayIndex?: number | null; time?: string | null;
   visit?: VisitPlan; id?: string; placeId?: string | null;
@@ -58,7 +89,7 @@ type Slot = {
 
 // Compare local calendar minutes, independent of the device time zone. A trip
 // uses either civil dates or day numbers. An idea has no implicit start.
-export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot) {
+export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, timezone?:string) {
   const start = minuteOfDay(draft.time ?? '');
   const duration = draft.visit?.minutes ?? 60;
   const day = draft.date ? Date.parse(draft.date) / 86400000 : draft.dayIndex;
@@ -85,11 +116,13 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot) {
         candidate = Math.max(candidate,until + travel);
       }
       if (candidate + duration <= close && fitsVisit(candidate,draft.visit)) {
-        return String(Math.floor(candidate/60)).padStart(2,'0') + ':' + String(candidate%60).padStart(2,'0');
+        const value=String(Math.floor(candidate/60)).padStart(2,'0') + ':' + String(candidate%60).padStart(2,'0');
+        if(!timezone || !localClockIssue(timezone,draft.date,value))return value;
       }
     }
   }
-  return {overlaps,next};
+  const clockIssue=timezone ? localClockIssue(timezone,draft.date,draft.time) : undefined;
+  return {overlaps,next,clockIssue};
 }
 
 export const tripStop = z.object({

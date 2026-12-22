@@ -133,7 +133,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
   const check = timed && verified && plan.data ? inspectSlot(plan.data.activities,{
     time, date:trip.startDate ? day : null, dayIndex:trip.startDate ? null : Number(day), placeId:place.id,
-  }) : undefined;
+  },trip.timezone) : undefined;
   const checking = timed && !check;
   function changeDay(value: string) {
     if (changedMode && schedule && restored) {
@@ -146,7 +146,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const tripOrigin = pathname === '/explore' || pathname === '/search' ? 'explore' :
     pathname.startsWith('/saved') ? 'saved' : pathname.startsWith('/places/') ? 'place' : pathname.startsWith('/posts/') ? 'post' : undefined;
   const add = useMutation(async () => {
-    if (!trip || needsDay || checking) return;
+    if (!trip || needsDay || checking || check?.clockIssue==='gap') return;
     const actor = useWorkspace.getState().actor;
     const generation=useSession.getState().generation;
     const existing = useWorkspace.getState().pendingStops[key];
@@ -286,7 +286,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => {changeDay('');setTime('');}}>{t("Bỏ ngày và giờ")}</button>
       </div> : <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>)}
-      {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
+      {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || check?.clockIssue==='gap' || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
       {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin, placeOrigin } : { manualStart, tripOrigin, placeOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
     </form>
   </Modal>;

@@ -63,7 +63,7 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
   const presets=(
     <div ref={hours} className="tm-time-choices" role="group" aria-label={t('Giờ bắt đầu')}>
       {['','08:00','12:00','15:00','18:00','20:00'].filter(value=>!value || !selected ||
-        inspectSlot(data.activities,{id:exclude,time:value,date:start?date(day):null,dayIndex:day,visit}).next(0)===value).map(value=>
+        inspectSlot(data.activities,{id:exclude,time:value,date:start?date(day):null,dayIndex:day,visit},data.trip.timezone).next(0)===value).map(value=>
         <button key={value} type="button" disabled={disabled} aria-pressed={time===value}
           onClick={()=>{setTime(value);showTimes(false);}}>{value || t('Chưa chốt giờ')}</button>)}
     </div>);

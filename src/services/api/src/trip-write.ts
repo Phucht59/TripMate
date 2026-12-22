@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
+import { localClockIssue, tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
 import type { z } from 'zod';
 import { ApiError } from './http.ts';
 
@@ -28,11 +28,23 @@ export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transact
   });
 }
 
+// Keep legacy activities editable. Validate only newly assigned local start times.
+export function validateWallTimes(zone:string,after:Omit<PlanStop,'id'>[],before:PlanStop[]=[]) {
+  if(process.env.TRIPMATE_LOCAL_CLOCK==='off')return;
+  const previous=new Map(before.map(stop=>[stop.id,stop]));
+  for(const stop of after){
+    const old=previous.get((stop as Partial<PlanStop>).id??'');
+    if(!stop.date || !stop.time || (old?.time===stop.time && old.date===stop.date))continue;
+    if(localClockIssue(zone,stop.date,stop.time)==='gap')throw new ApiError(422,'clock-gap');
+  }
+}
+
 export function initializeTrip(db: Firestore, tx: Transaction, ownerUid: string, input: {
   id: string; title: string; destination: string; timezone: string; startDate: string | null;
   endDate: string | null; source?: TripSummary['source']; activities: Omit<PlanStop, 'id'>[];
 }) {
   const { activities, ...payload } = input;
+  validateWallTimes(input.timezone,activities);
   const summary = tripSummary.parse({ ...payload, revision: 1, state: 'OPEN' });
   const ref = db.doc(`beta2Trips/${input.id}`);
   tx.create(ref, { ...summary, ownerUid });
