@@ -1,0 +1,17 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "merge": {
+      "chosen": 4,
+      "existing": 1,
+      "removedElsewhere": 1,
+      "stale": 403,
+      "confirmed": 200,
+      "replay": 200,
+      "added": 2,
+      "afterUnsave": 2
+    }
+  },
+  "errors": []
+}

@@ -102,3 +102,9 @@ Tại 1440 px, [lúc chờ](facts/waiting.png) và [sau tải](facts/ready.png) 
 Khi bổ sung, đối chiếu nguồn chính thức, ngày và phạm vi vé, quyền dùng ảnh và tọa độ. Kiểm trùng ID, tên chuẩn hóa theo vùng, tọa độ và tên khác trước khi cấp ID mới. Với chỉnh sửa giữ nguyên ID để bảo toàn lịch, cập nhật nguồn và chạy lại hai báo cáo. Khi có thay đổi giá hoặc nguồn chết, đối chiếu lại trước khi công bố. Đưa trường chưa xác nhận về null. Không đưa dữ liệu từ seed vào danh mục.
 
 [156 ca tự động và kiểm token](facts/tests.txt) đạt cùng OpenAPI, typecheck, lint và build. Bổ sung một ca địa danh trùng vùng hiển thị.
+
+## Đã lưu tới lịch nhóm • 22/12/2026 • 372b0ddc
+
+Hai phiên độc lập cùng tài khoản. [Chọn bốn nơi](saved/chosen.png), tạo chuyến mới tự điền bốn thành phố. [Ô bị cắt](saved/new-first.png) đã đổi sang [ô tự xuống dòng](saved/new.png). Quay lại giữ bốn dấu chọn. Chọn chuyến sẵn có. [Lần đầu](saved/preview-first.png) chỉ thấy lần ghé hồ cuối cùng và ngày 2 xếp 17 giờ trước 8 giờ 30. [Bản sửa](saved/preview.png) liệt kê đúng ba hoạt động tại hồ, tránh thêm trùng và xếp cùng thứ tự với lịch. Đã dùng chung cách phân biệt chuyến trùng tên với hộp thêm điểm.
+
+Phiên kia bỏ lưu Dinh ngay trước khi thêm. API trả 403, đọc lại không có thay đổi. [Bỏ điểm thiếu](saved/removed.png) vẫn giữ ngày đã chọn cho Sơn Trà. Xác nhận hai điểm, [tải lại ngày 2](saved/day.png), phát lại lệnh từ phiên thứ hai và bỏ lưu Sơn Trà. Đọc lại bằng API cho đúng một Sơn Trà ngày 2, một Thiên Mụ chưa xếp lịch và không phát sinh lần ghé hồ. [Kết quả](saved/result.json) chạy bằng `./scripts/check-m1.ps1 -Case saved` trên Edge 390 px. 99 ca web, typecheck, lint và build đạt. Chưa tạo chuyến mới ở ca này.
