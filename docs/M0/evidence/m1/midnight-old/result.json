@@ -1,0 +1,19 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "rollover": {
+      "zone": "Asia/Tokyo",
+      "after": [
+        "active",
+        "active",
+        "active",
+        "upcoming"
+      ],
+      "caption": "Tokyo · Đang đi",
+      "day": "Ngày2",
+      "client": "Asia/Saigon"
+    }
+  },
+  "errors": []
+}

@@ -322,3 +322,11 @@ Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 d�
 
 - Thử bình thường, chặn riêng đọc giao diện, chặn ghi, chặn toàn bộ localStorage. Kiểm màn đăng nhập trước và sau tải lại. Từ nút khách vào được bài thật trong dữ liệu mẫu, chọn tối, sáng, theo hệ thống, giả lập hệ thống chuyển sang tối. Chọn lại sáng và tải lại. Bình thường giữ sáng, ba chế độ hạn chế dùng tối của hệ thống, không màn trắng.
 - Khi thay toàn bộ tài liệu ngay lúc bài đầu tiên vừa hiện, WebKit báo ngắt yêu cầu cùng origin cho danh mục và cẩm nang kể cả khi lưu bình thường. Đã đợi tải xong trước khi thay tài liệu để tách riêng phép thử lưu trữ. Giữ kiểm tra lỗi trang. Chưa xác nhận WebKit im lặng khi hủy tải giữa chừng.
+
+## Đổi ngày theo nơi đến · 22/12/2026 · 70b3b960
+
+`./scripts/check-m1.ps1 -Case midnight` chạy Edge 390 × 844. Đồng hồ thiết bị theo giờ Việt Nam. Chuyến đi theo giờ Tokyo, từ 23:59:20 ngày 22/12 qua 00:00 ngày 23/12. Giữ mở bốn tab trong cùng phiên để so sánh. [Kết quả cũ](midnight-old/result.json) dùng build 3655b424 và [kết quả sau sửa](midnight/result.json) dùng cùng dữ liệu mẫu. Typecheck, lint và build đạt.
+
+- [Trước](midnight-old/hub.png), thẻ chuyến chưa chốt ngày về vẫn là ngày 2 trong khi [Hôm nay](midnight-old/today.png) đã là ngày 3. Chuyến một ngày chưa sang quá khứ, chuyến bắt đầu ngày 23 chưa sang đang đi.
+- [Sau](midnight/hub.png), ba màn hình sử dụng cùng cách cập nhật giờ khi đến phút mới và khi trở lại tab. Mỗi màn hình có một bộ hẹn giờ, không thêm truy vấn. So với lịch sử chuyến, trạng thái tiêu đề lịch đã đổi trong DOM. Trên [bản hẹp](midnight/planner.png), dòng trạng thái phụ được ẩn để dành chỗ cho lịch. Không tự chuyển ngày đang đọc.
+- Đối chiếu API danh sách và chi tiết. Chuyến 22/12 kết thúc, chuyến 22–23 vẫn đang đi, chuyến 21/12 không đặt ngày cuối suy ra 23/12 từ 3 hoạt động. Chuyến 23/12 không có ngày cuối và có 1 hoạt động bắt đầu. Mở cả 7 ngày có lịch, tải lại từng trang và thấy đúng hoạt động. [Hôm nay sau tải lại](midnight/reload.png) vẫn là đi bộ sáng 23 lúc 07:00.
