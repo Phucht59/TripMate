@@ -1,0 +1,17 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "saved": "rename + undo",
+    "publication": {
+      "mask": "0111111111",
+      "band": {
+        "currency": "VND",
+        "min": 2000000,
+        "max": 5000000
+      }
+    },
+    "calendar": "overflow moved to ideas"
+  },
+  "errors": []
+}

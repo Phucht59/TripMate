@@ -1,0 +1,58 @@
+{
+  "rows": [
+    {
+      "size": 2,
+      "strategy": "all-pages",
+      "index": 2,
+      "roots": 2,
+      "requests": 1,
+      "bytes": 547
+    },
+    {
+      "size": 2,
+      "strategy": "preferred",
+      "index": 2,
+      "roots": 2,
+      "requests": 1,
+      "bytes": 547
+    },
+    {
+      "size": 20,
+      "strategy": "all-pages",
+      "index": 20,
+      "roots": 20,
+      "requests": 2,
+      "bytes": 5260
+    },
+    {
+      "size": 20,
+      "strategy": "preferred",
+      "index": 20,
+      "roots": 20,
+      "requests": 1,
+      "bytes": 5230
+    },
+    {
+      "size": 100,
+      "strategy": "all-pages",
+      "index": 100,
+      "roots": 100,
+      "requests": 6,
+      "bytes": 26180
+    },
+    {
+      "size": 100,
+      "strategy": "preferred",
+      "index": 21,
+      "roots": 21,
+      "requests": 1,
+      "bytes": 5489
+    }
+  ],
+  "changes": {
+    "write": 200,
+    "replay": 200,
+    "planRevision": 2,
+    "staleStop": 409
+  }
+}

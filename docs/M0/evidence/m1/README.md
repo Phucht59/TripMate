@@ -1,0 +1,54 @@
+# TripMate • M1 trên web thử nghiệm ngày 22/12/2026
+
+Nhánh `Tripmate_beta2`, hồ sơ gốc `753c3651`. Bản chạy `e66d9914` và bản kiểm lỗi `36f5cdbb`. [TRACE](../../TRACE.csv) là nơi ghi trạng thái. Các ảnh là ảnh chụp ứng dụng với tài khoản giả lập, tự kiểm qua Playwright. Chưa có nghiên cứu với người dùng thật.
+
+## Từ bài viết đến sáng khởi hành
+
+1. Linh tạo chuyến Đà Lạt vào ngày giả lập 21/12. Chọn “Cuối tuần tới” ra 26–27/12. Lịch có bữa sáng lúc 08:15.
+2. Trong [kết quả dalat](journey/lake-search.png), mở [bài của An Phạm](faults/tip.png), chạm ghim [Hồ Xuân Hương](journey/place.png). Bài là lời kể, ảnh hồ thuộc danh mục. [Bài ảnh Hội An](journey/post.png) dùng để kiểm tra mở ảnh và quay lại. Ba cách nhập da lat, Đà Lạt, dalat đều có một địa điểm. [Ẩm thực trống](journey/empty.png) có thể bỏ lọc riêng.
+3. Chọn chuyến, [nhập nhầm 28/12](journey/outside.png), sửa lại 26/12, [xem trùng giờ](journey/add-clash.png) rồi xóa ngày giờ để [đưa vào Ý tưởng](journey/ideas.png). Lưu cá nhân bằng dấu trang là thao tác riêng. Người xem không được ghi lịch. Chủ và Editor sửa lịch, Companion gửi đề xuất.
+4. [Xếp hồ lúc 08:00](journey/draft.png), giữ lịch trùng để thử, [tải lại](journey/clash-reload.png). Cả hai hoạt động tính 60 phút. [Bữa sáng trùng 45 phút](journey/breakfast-options.png). Chọn 09:00 khi không di chuyển hoặc 09:15 khi giả định cần 15 phút. Chỉ khi bấm lưu mới có [lịch và lịch sử mới](journey/edited.png).
+5. Đổi chuyến, tải lại, đặt giờ 07:40 ngày 26/12 tại Việt Nam. Xem Hôm nay ở [1440](journey/today-1440.png), [1280](journey/today-1280.png), [768](journey/today-768.png), [390](journey/today-390.png), [350 px](journey/today-350.png). Đã kiểm tọa độ trong liên kết chỉ đường, không mở dịch vụ ngoài. [Ghi đã ghé](journey/checked-in.png), hoàn tác và tải lại. [Khoản riêng 125.000 ₫](journey/private.png) tồn tại sau khi tải lại. [Kết quả từng bước](journey/result.json) có cả lỗi rỗng, 0, âm, sai định dạng và thử tài khoản khác.
+
+## So trên cùng dữ liệu
+
+Mốc trước dùng mã web từ `4149b3fd` với cùng API demo, tập ảnh và tài khoản. Cột dưới là tổng điểm dịch chuyển không tính thao tác gần đây trong lần đo. Tổng này bảo thủ hơn CLS theo cửa sổ. Không suy rộng thành chỉ số thực địa. [Dữ liệu trước](before/result.json) không phân tách cache, [dữ liệu sau](after/result.json) có lượt tắt cache và lượt bật lại.
+
+| Rộng | Khám phá trước → sau | Tổng trước → sau | Cộng đồng trước → sau | Tổng trước → sau |
+|---|---|---|---|---|
+| 1440 | [Trước](before/explore-1440.png) → [Sau](after/explore-1440.png) | 0,317 → 0 | [Trước](before/community-1440.png) → [Sau](after/community-1440.png) | 0,165 → 0,0019 |
+| 1280 | [Trước](before/explore-1280.png) → [Sau](after/explore-1280.png) | 0,348 → 0 | [Trước](before/community-1280.png) → [Sau](after/community-1280.png) | 0,118 → 0,0022 |
+| 768 | [Trước](before/explore-768.png) → [Sau](after/explore-768.png) | 0,293 → 0 | [Trước](before/community-768.png) → [Sau](after/community-768.png) | 0,276 → 0,0013 |
+| 390 | [Trước](before/explore-390.png) → [Sau](after/explore-390.png) | 0,240 → 0 | [Trước](before/community-390.png) → [Sau](after/community-390.png) | 0,154 → 0,0016 |
+| 350 | [Trước](before/explore-350.png) → [Sau](after/explore-350.png) | 0,237 → 0 | [Trước](before/community-350.png) → [Sau](after/community-350.png) | 0,153 → 0,0025 |
+
+- Ảnh và nơi chốn xuất hiện trước bản đồ. Mở bản đồ tốn thêm một chạm. Khi có một nơi, từ kết quả đến bộ chọn chuyến mất một chạm trực tiếp hoặc hai chạm qua chi tiết. Từ bài qua ghim đến bộ chọn mất hai chạm. Lưới ưu tiên thứ tự đọc và bàn phím. Bài ít ảnh vẫn có tác giả, phạm vi hạn chế và chữ. [Tối trên điện thoại](after/dark-390.png) và [desktop](after/dark-1440.png).
+- [Menu tạo](after/menu-community-390.png) bật cạnh nút cộng. Escape trả focus. Story nằm trong luồng Cộng đồng. [Bản chữ cũ](journey/tip.png) để trống nửa hộp thoại trên desktop, [bản đã thu gọn](faults/tip.png) dùng một cột. Back từ nơi về bài rồi về đúng truy vấn. [Bài thứ 42](deep/result.json) trong bộ 46 bài thử giữ vị trí ở cả 390 và 1440 px.
+- Bật lại cache ở 1440 và 390 px cho tổng bằng 0 trên Khám phá, tối đa 0,0026 trên Cộng đồng. [Story chậm 2 giây](stories/result.json) có dữ liệu, từ [đang đợi](stories/waiting-390.png) sang [đã tải](stories/loaded-390.png), bài đầu dịch 0 px. Trước sửa khoảng cách là 4 px với tổng 0,238, sau sửa là 0,030 ở 390 px và 0,033 ở 1440 px. Hết 24 giờ được kiểm qua thời hạn tạo và ép hết hạn tại emulator, ảnh trả 404.
+- Ở 350 px khi [lỗi ảnh và cẩm nang](faults/partial.png) vẫn đọc bài và thêm hồ. Khi [nền bản đồ lỗi](faults/no-map.png) danh sách còn, tải lại bản đồ thành công. [Khôi phục](faults/restored.png) không tràn ngang. [Danh mục](catalog.csv) có 9 nơi thuộc 8 điểm đến, 2 nơi có thông tin tham quan. Chưa xác minh độc lập giờ, giá, giấy phép hoặc bổ sung quán ăn. Không suy ra giá bằng 0.
+
+## Quyền, dữ liệu và cách chạy
+
+- [Bộ sưu tập](review/saved.png) đổi tên qua API của chính tài khoản, tải lại và hoàn tác bỏ lưu. [Rút ngắn lịch](review/shorten.png) có lựa chọn xử lý điểm vượt ngày. [Đã chuyển sang Ý tưởng](review/shortened.png).
+- [Xem trước mặc định](review/preview-private.png) bỏ chi phí ngay tại API, cho bỏ hoạt động theo phiên bản. [Bật dải chi](review/preview-cost.png) dùng tổng chung 3.200.000 ₫, bỏ 120.000 ₫ riêng. Khi xác nhận, API tính lại từ dữ liệu đủ quyền. [Sau đăng](review/published.png) và [biên bản](review/result.json). Cần kiểm thêm mọi bản dẫn xuất khi thu hồi nguồn.
+- X06 giữ chính sách hiện tại. [Mô hình kiểm thử cách ly](../../../../src/services/api/test/settlement-policy.test.ts) tách người quản lý tài chính, xác nhận hai phía, tranh chấp và biên nhận với đơn vị tiền nhỏ nhất. Trước áp dụng cần chủ sản phẩm quyết định ai bổ nhiệm hoặc thu hồi người quản lý, ai có thể mở và xác nhận, cách hủy hoặc xử lý tranh chấp, cách giữ lịch sử đối soát cũ. Đề xuất giữ lịch sử cũ nguyên trạng, hai bên xác nhận giao dịch mới, tranh chấp giữ nguyên số dư.
+- [Đo đọc API](reads-before.json) chỉ tính hàng chỉ mục và hồ sơ chuyến của Owner có ngày kết thúc, không tính xác thực, listener, chỉ mục tính phí, media hoặc grants. Với 2, 20, 100 chuyến, tải hết dùng 1, 2, 6 yêu cầu và 4, 40, 200 lượt đọc tài liệu theo cách đếm này. Khi chọn lại chuyến cuối, mỗi ca dùng 1 yêu cầu và 4, 40, 42 lượt đọc. 100 chuyến giảm từ 26.180 còn 5.489 byte JSON. Chưa có lựa chọn thì tìm thêm tối đa hai trang tự động, có nút xem tiếp. X03 tái hiện lỗi khoản riêng tăng phiên bản lịch từ 1 lên 2, sửa lịch trả 409.
+- [Kết quả test](test.txt) gồm 98 web, 8 Node và 47 API, kiểm đồng bộ token. Đã chạy lint, typecheck, sinh OpenAPI và build web/API. [Kiểm điều hướng](shell.txt) gồm Edge headless, WebKit giả lập iPhone 13, cỡ chữ 200% và tương phản một số cặp màu. Chưa kiểm thiết bị thật. Không đưa token hoặc thông tin đăng nhập vào bằng chứng.
+
+Trong `src` dùng Node 24, JDK 21, Edge và Playwright WebKit đã cài. Mỗi ca trình duyệt chạy riêng với Auth và Firestore demo, HTTPS loopback. Với ca before, truyền thêm `-Baseline` là thư mục src tuyệt đối của bản trước đã có phụ thuộc. Dùng môi trường emulator cho npm test và probe, không dùng tệp cấu hình thật.
+
+```powershell
+npm.cmd run lint
+npm.cmd run typecheck
+npm.cmd run build
+foreach ($case in 'flow','deep','review','layout','stories','faults','shell') {
+  ./scripts/check-m1.ps1 -Case $case
+}
+$env:TRIPMATE_RUN_KIND = 'canonical-ephemeral'
+$env:METADATA_SERVER_DETECTION = 'none'
+foreach ($command in 'npm.cmd test','node --experimental-strip-types scripts/measure-m1.mjs') {
+  node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json $command
+}
+```
+
+Khôi phục trong môi trường thử bằng cách tắt `VITE_TRIPMATE_CALENDAR_PREVIEW=off` khi build và `TRIPMATE_CALENDAR_PREVIEW=off` ở API. Các trường mới là tùy chọn. Lùi giao diện trước rồi mới lùi API liên quan. Giữ chặn mặc định chi phí ở máy chủ hoặc tắt xuất bản khi lùi phiên bản. Code cũ tự kèm dải chi. Không xóa dữ liệu, đổi quyền hoặc sửa bản đã đăng. Lựa chọn Hôm nay chỉ giữ ID theo UID và phải kiểm lại quyền. Chưa triển khai từ xa.

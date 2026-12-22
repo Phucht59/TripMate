@@ -1,0 +1,367 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 1440,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        [
+          "layout-shift",
+          534,
+          0.0019259216559767232,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              175,
+              175
+            ],
+            [
+              "tm-chip",
+              846.765625,
+              849.515625
+            ],
+            [
+              "tm-chip",
+              846.765625,
+              849.515625
+            ],
+            [
+              "tm-stack tm-story-row",
+              178,
+              159.109375
+            ],
+            [
+              "",
+              284.3125,
+              284.3125
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.0019259216559767232,
+      "overflow": 0,
+      "images": 4
+    },
+    {
+      "width": 1440,
+      "path": "explore",
+      "pass": "warm",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 1440,
+      "path": "community",
+      "pass": "warm",
+      "shifts": [
+        [
+          "layout-shift",
+          321,
+          0.0019083570943447786,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              175,
+              175
+            ],
+            [
+              "tm-chip",
+              846.765625,
+              846.765625
+            ],
+            [
+              "tm-chip",
+              846.765625,
+              846.765625
+            ],
+            [
+              "tm-stack tm-story-row",
+              178,
+              159.109375
+            ],
+            [
+              "",
+              284.3125,
+              284.3125
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.0019083570943447786,
+      "overflow": 0,
+      "images": 4
+    },
+    {
+      "width": 1280,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 1280,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        [
+          "layout-shift",
+          285,
+          0.002190709114074707,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              175,
+              175
+            ],
+            [
+              "tm-chip",
+              841.25,
+              841.25
+            ],
+            [
+              "tm-chip",
+              841.25,
+              841.25
+            ],
+            [
+              "tm-stack tm-story-row",
+              178,
+              159.109375
+            ],
+            [
+              "",
+              284.3125,
+              284.3125
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.002190709114074707,
+      "overflow": 0,
+      "images": 4
+    },
+    {
+      "width": 768,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 768,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        [
+          "layout-shift",
+          256,
+          0.00011736059813972385,
+          false,
+          [
+            [
+              "",
+              313.8125,
+              313.8125
+            ],
+            [
+              "[object SVGAnimatedString]",
+              316.546875,
+              316.546875
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          271,
+          0.001231350106923734,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              204.5,
+              204.5
+            ],
+            [
+              "tm-stack tm-story-row",
+              207.5,
+              188.609375
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.0013487107050634578,
+      "overflow": 0,
+      "images": 1
+    },
+    {
+      "width": 390,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 390,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        [
+          "layout-shift",
+          301,
+          0.00024285751926921264,
+          false,
+          [
+            [
+              "",
+              245.3125,
+              245.3125
+            ],
+            [
+              "[object SVGAnimatedString]",
+              248.046875,
+              248.046875
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          320,
+          0.0013273230610273802,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              136,
+              136
+            ],
+            [
+              "tm-stack tm-story-row",
+              139,
+              120.109375
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.001570180580296593,
+      "overflow": 0,
+      "images": 1
+    },
+    {
+      "width": 390,
+      "path": "explore",
+      "pass": "warm",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 390,
+      "path": "community",
+      "pass": "warm",
+      "shifts": [
+        [
+          "layout-shift",
+          327,
+          0.002513249653433499,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              136,
+              136
+            ],
+            [
+              "tm-stack tm-story-row",
+              139,
+              120.109375
+            ],
+            [
+              "",
+              245.3125,
+              245.3125
+            ],
+            [
+              "[object SVGAnimatedString]",
+              248.046875,
+              248.046875
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.002513249653433499,
+      "overflow": 0,
+      "images": 1
+    },
+    {
+      "width": 350,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "cls": 0,
+      "overflow": 0,
+      "images": 10
+    },
+    {
+      "width": 350,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        [
+          "layout-shift",
+          240,
+          0.0025412706523727166,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              136,
+              136
+            ],
+            [
+              "tm-stack tm-story-row",
+              139,
+              120.109375
+            ],
+            [
+              "",
+              245.3125,
+              245.3125
+            ],
+            [
+              "[object SVGAnimatedString]",
+              248.046875,
+              248.046875
+            ]
+          ]
+        ]
+      ],
+      "cls": 0.0025412706523727166,
+      "overflow": 0,
+      "images": 1
+    }
+  ],
+  "checks": {},
+  "errors": []
+}

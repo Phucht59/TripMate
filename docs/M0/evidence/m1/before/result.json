@@ -1,0 +1,77 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "path": "explore",
+      "cls": 0.31672420588991773,
+      "overflow": 0,
+      "images": 15
+    },
+    {
+      "width": 1440,
+      "path": "community",
+      "cls": 0.1646953671553498,
+      "overflow": 0,
+      "images": 4
+    },
+    {
+      "width": 1280,
+      "path": "explore",
+      "cls": 0.34759332065582277,
+      "overflow": 0,
+      "images": 15
+    },
+    {
+      "width": 1280,
+      "path": "community",
+      "cls": 0.11787174605263603,
+      "overflow": 0,
+      "images": 4
+    },
+    {
+      "width": 768,
+      "path": "explore",
+      "cls": 0.2934125290476217,
+      "overflow": 0,
+      "images": 14
+    },
+    {
+      "width": 768,
+      "path": "community",
+      "cls": 0.275769579127888,
+      "overflow": 0,
+      "images": 1
+    },
+    {
+      "width": 390,
+      "path": "explore",
+      "cls": 0.23983832286236717,
+      "overflow": 0,
+      "images": 14
+    },
+    {
+      "width": 390,
+      "path": "community",
+      "cls": 0.154427363199821,
+      "overflow": 0,
+      "images": 1
+    },
+    {
+      "width": 350,
+      "path": "explore",
+      "cls": 0.23718247139893053,
+      "overflow": 0,
+      "images": 14
+    },
+    {
+      "width": 350,
+      "path": "community",
+      "cls": 0.15318659387664568,
+      "overflow": 0,
+      "images": 1
+    }
+  ],
+  "checks": {},
+  "errors": []
+}
