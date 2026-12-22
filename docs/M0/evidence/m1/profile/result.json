@@ -1,0 +1,20 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "profile": {
+      "publicCount": 2,
+      "followerCount": 3,
+      "privateDenied": 404,
+      "staleTilesWhilePending": 0,
+      "openPostRevoked": 404,
+      "media": [
+        404,
+        200,
+        404
+      ],
+      "blockedBoth": 404
+    }
+  },
+  "errors": []
+}
