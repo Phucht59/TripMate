@@ -1,0 +1,93 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "rooms": [
+      {
+        "width": 768,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 768,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 390,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 390,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 350,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 350,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 320,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 320,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      }
+    ],
+    "notices": [
+      {
+        "lang": "vi",
+        "announcedText": "Đã đánh dấu thông báo là đã đọc.",
+        "repeatEnterNoChange": true,
+        "buttons": 10,
+        "unique": 10,
+        "first": "Đánh dấu đã đọc · Nội dung này hiện không khả dụng. · 1",
+        "focus": {
+          "tag": "ARTICLE",
+          "row": true,
+          "action": false
+        }
+      },
+      {
+        "lang": "en",
+        "announcedText": "Notification marked as read.",
+        "repeatEnterNoChange": true,
+        "buttons": 9,
+        "unique": 9,
+        "first": "Mark as read · This content is unavailable. · 1",
+        "focus": {
+          "tag": "ARTICLE",
+          "row": true,
+          "action": false
+        }
+      }
+    ]
+  },
+  "errors": []
+}

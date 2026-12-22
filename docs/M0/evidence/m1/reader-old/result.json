@@ -1,0 +1,91 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "rooms": [
+      {
+        "width": 768,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 768,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 390,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 390,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 350,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 350,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 320,
+        "name": "Hội An cuối tuần",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      },
+      {
+        "width": 320,
+        "name": "An Phạm",
+        "visible": true,
+        "pageOverflow": 0,
+        "clipped": 0
+      }
+    ],
+    "notices": [
+      {
+        "lang": "vi",
+        "buttons": 10,
+        "unique": 10,
+        "first": "Đánh dấu đã đọc · Nội dung này hiện không khả dụng. · 1",
+        "focus": {
+          "tag": "BUTTON",
+          "row": true,
+          "action": true
+        }
+      },
+      {
+        "lang": "en",
+        "buttons": 9,
+        "unique": 9,
+        "first": "Mark as read · This content is unavailable. · 1",
+        "focus": {
+          "tag": "BUTTON",
+          "row": true,
+          "action": true
+        }
+      }
+    ]
+  },
+  "errors": [
+    "The expression evaluated to a falsy value:\n\n  assert(c.notices.every(r=>r.focus.row&&!r.focus.action))\n"
+  ]
+}

@@ -351,3 +351,11 @@ Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 d�
 
 - Bộ chọn có đủ ngày và mục Ý tưởng. Chọn một ngày sau mốc cuối khiến nút lưu hoạt động bị vô hiệu hóa. Dời lịch vượt 366 ngày cũng không thể áp dụng.
 - Ghi hoạt động 08:00 ngày cuối, ghép Sơn Trà vào cùng ngày và Thiên Mụ vào ngày thứ hai. Dời cả chuyến và đọc lại ba hoạt động từ API. Giao diện vẫn có hai dòng ngày cuối cùng lịch sử trước và sau khi đổi ngày.
+
+## Đổi phòng và đánh dấu thông báo bằng bàn phím · 22/12/2026 · ac9aa9bf
+
+`./scripts/check-m1.ps1 -Case reader` trên Edge. [Kết quả](reader/result.json), typecheck, lint và build đạt.
+
+- Mở lần lượt nhóm Hội An và tin nhắn An Phạm bằng Enter, quay về hộp thư sau mỗi lần. Ở cả [768](reader/room-768-0.png), [390](reader/room-390-1.png), [350](reader/room-350-0.png) và [320 px](reader/room-320-0.png) chỉ có một tiêu đề h1 hiển thị, đúng tên và không bị cắt.
+- Sáu thông báo có nguồn không còn khả dụng. [Trước sửa](reader-old/after-vi.png), tiêu điểm rơi sang nút đánh dấu dòng kế tiếp. [Sau sửa](reader/after-vi.png), tiêu điểm vào dòng, Enter lần nữa không đổi số chưa đọc. [Tiếng Anh](reader/after-en.png) cũng đạt. Nút có nhãn riêng kèm vị trí. Đối chiếu cây trợ năng cho 10 nhãn tiếng Việt, 9 tiếng Anh sau lần đọc đầu và vùng thông báo kết quả.
+- Chưa nghe thử bằng trình đọc màn hình độc lập. Cây trợ năng xác minh nội dung và vai trò, không chứng minh thứ tự đọc thành tiếng.
