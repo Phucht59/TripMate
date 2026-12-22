@@ -98,7 +98,7 @@
 .tm-main .tm-community .tm-feed .tm-post .tm-location {align-self:flex-start;font-size:.875rem;min-height:42px}
 .tm-main .tm-community .tm-feed .tm-post:not([data-kind=photo]) .tm-post-body {margin-block:.25rem .55rem;font-size:1.025rem}
 @media(width < 768px){
-  .tm-main .tm-community .tm-feed {--post-side:1rem;--post-radius:0px}
+  .tm-main .tm-community .tm-feed {--post-side:16px;--post-radius:0px}
   .tm-main .tm-community .tm-feed .tm-post[data-kind=photo] .tm-photo-story {
     margin-inline:calc(-1 * var(--post-side));width:calc(100% + 2 * var(--post-side));
   }
@@ -249,7 +249,10 @@
 .tm-dialog .tm-reply-meeting button svg {flex:none}
 .tm-main .tm-community .tm-feed .tm-post .tm-photo-story .tm-photo-status[role=status]:not(.tm-photo-retry) {position:absolute;inset:0;width:100%;height:100%;max-height:none}
 @media (max-width:767px){
-  .tm-main .tm-community-header .tm-page-tabs button[aria-pressed] {flex-basis:0}
+  .tm-main .tm-community-header .tm-page-tabs button[aria-pressed] {
+    flex-basis:0; min-width:min-content; padding-block:5px; text-wrap:balance;
+  }
+  .tm-shell .tm-mobile-bottom nav .tm-nav-link:focus-visible {outline-offset:-4px}
   .tm-main .tm-plan-day-list button[aria-current=date] {box-shadow:0 3px 8px #07433d1a}
   .tm-main .tm-plan-timeline .tm-plan-line .tm-plan-step .tm-plan-node .tm-plan-row:not([data-idea=true]):not([data-current=true]) {
     border:none;border-bottom:1px solid var(--journey-edge);background:transparent;border-radius:0;

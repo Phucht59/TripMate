@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const navCase=process.argv.includes('--navigation'),observeNav=process.argv.includes('--observe-nav');
 const midnightCase=process.argv.includes('--midnight'),observeMidnight=process.argv.includes('--observe-midnight');
 const storageCase=process.argv.includes('--storage');
 const exportCase=process.argv.includes('--export');
@@ -38,7 +39,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -96,7 +97,74 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(midnightCase){
+ if(navCase){
+  await p.emulateMedia({reducedMotion:'reduce'});
+  await p.addInitScript(()=>{
+    document.addEventListener('DOMContentLoaded',()=>{document.documentElement.style.fontSize=localStorage.getItem('qa-scale')+'%'},{once:true});
+  });
+  c.items=[];
+  for(const lang of ['vi','en']){
+    const labels=lang==='vi'?['Cộng đồng','Khám phá','Tạo','Chuyến đi','Hồ sơ']:['Community','Explore','Create','Trips','Profile'];
+    await p.evaluate(value=>localStorage.setItem('tripmate.language',value),lang);
+    for(const width of [320,390]){
+      await p.setViewportSize({width,height:width===320?640:844});
+      for(const scale of [100,150,200]){
+        await p.evaluate(value=>localStorage.setItem('qa-scale',value),String(scale));
+        if(scale===100)await go('/community');
+        await p.evaluate(value=>document.documentElement.style.fontSize=value+'%',scale);
+        await l('.tm-post-heading').first().waitFor();
+        await wait(350);
+        const tag=[lang,width,scale].join('-');
+        const dock=l('.tm-mobile-bottom nav .tm-nav-link');
+        const names=await dock.evaluateAll(links=>links.map(a=>a.getAttribute('aria-label')));
+        assert.deepEqual(names,labels);
+        const rects=await p.evaluate(()=>{
+          const nodes=s=>Array.from(document.querySelectorAll(s)).filter(n=>n.offsetWidth).map(n=>{
+            const r=n.getBoundingClientRect();
+            return {name:n.getAttribute('aria-label')??n.textContent.trim(),x:r.x,y:r.y,w:r.width,h:r.height,overflow:n.scrollWidth-n.clientWidth};
+          });
+          return [nodes('.tm-mobile-utility a,.tm-mobile-utility button'),nodes('.tm-mobile-bottom nav .tm-nav-link'),nodes('.tm-page-tabs button')];
+        });
+        const issues=[];
+        for(const row of rects){
+          row.forEach(({name,x,y,w,h,overflow},i)=>{
+            if(x<-.5||x+w>width+.5||w<43.5||h<43.5||overflow>1)issues.push({name,x,y,w,h,overflow});
+            for(const r of row.slice(i+1))if(Math.min(r.x+r.w,x+w)-Math.max(x,r.x)>.5&&Math.min(r.y+r.h,y+h)-Math.max(y,r.y)>.5)issues.push([name,r.name]);
+          });
+        }
+        const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+        if(scale>=150||issues.length||overflow)await shot(tag);
+        for(const selector of ['.tm-mobile-utility a:visible,.tm-mobile-utility button:visible','.tm-mobile-bottom nav .tm-nav-link:visible','.tm-page-tabs button:visible']){
+          const nodes=l(selector);
+          for(const el of await nodes.all()){
+            await el.focus();
+            assert(await el.evaluate(e=>document.activeElement===e && !e.matches(':disabled') && e.tabIndex>=0));
+          }
+        }
+        await dock.first().focus();
+        for(let i=1;i<5;i++){
+          await p.keyboard.press('Tab');
+          assert(await dock.nth(i).evaluate(n=>document.activeElement===n));
+        }
+        const excess=!overflow?[]:await p.evaluate(()=>[...document.querySelectorAll('body *')].flatMap(n=>{
+          const r=n.getBoundingClientRect();
+          if(!r.width || r.right<=innerWidth+.5 || r.left>=innerWidth)return [];
+          return [[n.parentElement.className?.toString().slice(0,38),n.className?.toString().slice(0,38),n.tagName,Math.round(r.x),Math.round(r.right)]];
+        }).slice(0,18));
+        c.items.push({tag,names,regions:rects.map(row=>row.length),issues,overflow,excess});
+      }
+      await l('.tm-mobile-bottom nav .tm-nav-link').nth(1).click();
+      await btn(lang==='vi'?'Xem bản đồ':'View map').click();
+      const next=l('.tm-map-pin[aria-pressed=false]').first();await next.waitFor();
+      await next.focus();const chosen=await next.getAttribute('title');
+      await p.keyboard.press('Enter');
+      await l('.tm-map-pin[aria-pressed=true][title="'+chosen+'"]').waitFor();
+      await shot('map-'+lang+'-'+width);
+      (c.pins??=[]).push({lang,width,chosen});
+    }
+  }
+  if(!observeNav)assert.ok(c.items.every(i=>!i.issues.length && !i.overflow));
+ }else if(midnightCase){
   const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
   const beforeMidnight='2026-12-22',afterMidnight='2026-12-23',zone='Asia/Tokyo';
   const {tab:hub,headers}=await login(6),ctx=hub.context();
@@ -2451,7 +2519,7 @@ try{
    }
   }
  }
- if(!midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
