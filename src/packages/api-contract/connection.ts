@@ -21,14 +21,15 @@ export const shortcutRepresentation = 'application/vnd.tripmate.inbox-preview+js
 export const inboxShortcut = z.object({ firstId: entityId.optional(), items: z.array(author).max(3) });
 export const chatInput = z.union([z.object({ handle }).strict(), z.object({ tripId: entityId }).strict()]);
 export const chatMemberChange = z.object({ grantVersion: grantVersion.optional(), enabled: z.boolean() }).strict();
-export const attachment = z.object({ type: z.enum(['place', 'guide', 'trip', 'post']), id: entityId }).strict();
+export const attachment = z.object({ type: z.enum(['place', 'guide', 'trip', 'post']), id: entityId, version: z.number().int().positive().optional() }).strict();
 export const attachmentResolution = z.discriminatedUnion('available', [
   z.object({ available: z.literal(false) }),
   attachment.extend({ available: z.literal(true), title: z.string(), href: z.string(), previewId: entityId.optional() }),
 ]);
 export const messageInput = z.object({
   messageId: entityId, operationId, text: z.string().trim().max(4000), attachment: attachment.nullable(), placeName: meetingPoint.optional(),
-}).strict().refine(item => Boolean(item.text || item.attachment || item.placeName) && !(item.placeName && item.attachment));
+}).strict().refine(item => item.attachment?.version === undefined || item.attachment.type === 'guide')
+  .refine(item => Boolean(item.text || item.attachment || item.placeName) && !(item.placeName && item.attachment));
 export const chatMessage = z.object({
   // Only the sender can match a delivered message to a pending local draft.
   clientMessageId: entityId.optional(),

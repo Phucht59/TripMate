@@ -245,6 +245,8 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
   }
   const t = useTranslate();
   const [copy, setCopy] = useState(false);
+  const [unavailableGuide, setUnavailableGuide] = useState<typeof item.trip>();
+  const trip = item.trip === unavailableGuide ? null : item.trip;
   const [adding, setAdding] = useState<StopSource>();
   const caption = photoCaption(item);
   const tagged = item.placeIds.flatMap(id => places.filter(place => place.id === id));
@@ -471,15 +473,15 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
     {carousel && !hideMedia && <div className="tm-album-progress" aria-hidden="true">
       {item.mediaIds.map((id,index)=><i key={id} data-active={index===slide}/>)}
     </div>}
-    {item.trip && <GuideAttachment inFeed={!detail && leadAlbum !== undefined} title={item.trip.title} cover={item.trip.cover} facts={<GuideItinerary trip={item.trip} />}>
+    {trip && <GuideAttachment inFeed={!detail && leadAlbum !== undefined} title={trip.title} cover={trip.cover} facts={<GuideItinerary trip={trip} />}>
         <div className="tm-actions">
-          <Link className="tm-button" state={{fromPost:true}} to={`/guides/${item.trip.id}?version=${item.trip.version}`+
+          <Link className="tm-button" state={{fromPost:true}} to={`/guides/${trip.id}?version=${trip.version}`+
             (item.placeIds.length===1?'&place='+encodeURIComponent(item.placeIds[0]):'')}>{t("Xem lịch trình")}</Link>
           {user ? <button className="tm-button tm-primary" type="button" onClick={() => setCopy(true)}>{t("Tạo chuyến riêng")}</button>
             : <Link className="tm-button tm-primary" to="/auth" state={{ returnTo: location.pathname }}>{t("Tạo chuyến riêng")}</Link>}
         </div>
     </GuideAttachment>}
-    {item.kind === 'trip' && !item.trip && <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>}
+    {item.kind === 'trip' && !trip && <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>}
     {canPlan && user && <div className="tm-post-route">
       {!detail && <div>{tagged.map(place => <Link to={'/places/' + place.id} key={place.id} state={{fromPostId:item.id}}>
         {placeLabel(place, places)}
@@ -490,6 +492,6 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
     </div>}
     {!detail && !onlyPlace && !(canPlan && user) && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
     {!detail && <PostActions item={item} detail={false} />}
-    {copy && item.trip && <GuideCopyDialog guide={item.trip} close={() => setCopy(false)} />}
+    {copy && trip && <GuideCopyDialog guide={trip} onUnavailable={() => { setUnavailableGuide(trip); setCopy(false); }} close={() => setCopy(false)} />}
   </article>;
 }

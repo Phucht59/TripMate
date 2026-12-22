@@ -8,12 +8,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Message, Modal } from './Controls';
 import { api, operationKey, TripMateError, useMutation } from '@/lib/api';
 
-export function GuideCopyDialog({ guide, close, context }: { context?:string; guide: { id: string; title?: string; version: number; days?: number; itinerary?: unknown[] }; close: () => void }) {
+export function GuideCopyDialog({ guide, close, context, onUnavailable }: { onUnavailable?: () => void; context?:string; guide: { id: string; title?: string; version: number; days?: number; itinerary?: unknown[] }; close: () => void }) {
   const generation = useSession(state => state.generation);
-  return <CopyForm key={JSON.stringify([generation, guide.id, guide.version])} guide={guide} close={close} context={context} />;
+  return <CopyForm key={JSON.stringify([generation, guide.id, guide.version])} guide={guide} close={close} context={context} onUnavailable={onUnavailable} />;
 }
 
-function CopyForm({guide,close,context}: Parameters<typeof GuideCopyDialog>[0]) {
+function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCopyDialog>[0]) {
   const t = useTranslate();
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -24,12 +24,15 @@ function CopyForm({guide,close,context}: Parameters<typeof GuideCopyDialog>[0]) 
   const retry = pendingCopies.find(guide, date);
   const scope = useMemo(() => ({ date }), [date]);
   const copy = useMutation(async ({ startDate, operationId }: { startDate: string | null; operationId: string }) => {
+    const generation = useSession.getState().generation;
     try {
       return await api<{ id: string }>('/v1/trips/copy', {
         method: 'POST', body: { operationId, guideId: guide.id, version: guide.version, startDate },
       });
     } catch (error) {
       if (error instanceof TripMateError && [400, 404, 409, 422].includes(error.status)) pendingCopies.finish(operationId);
+      if (generation === useSession.getState().generation && error instanceof TripMateError && [403,404,410].includes(error.status))
+        onUnavailable?.();
       throw error;
     }
   }, scope);

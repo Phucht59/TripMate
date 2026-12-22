@@ -394,8 +394,8 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
         disabled={unknownVenue || !!trip || separate || delivery?.recheck || (!draft.text.trim() && !draft.attachment && !draft.placeName)}><Send size={18} /></button>
     </div>
     {picker && <ChatAttachmentPicker type={picker} resumeQuery={resumeQuery}
-      remember={query => { pinRef.current = { threadId, query }; }} initialPlace={picker === 'place' ? draft.placeName || venue?.name : undefined} close={() => setPicker(null)} select={(id, placeName, venue) => {
-      const attachment = id ? { type: picker, id } : null;
+      remember={query => { pinRef.current = { threadId, query }; }} initialPlace={picker === 'place' ? draft.placeName || venue?.name : undefined} close={() => setPicker(null)} select={(id, placeName, venue, version) => {
+      const attachment = id ? { type: picker, id, ...(version && { version }) } : null;
       if (attachment && venue) venueLabels.set(attachment, { name: venue.name, destination: venue.destination });
       change({ attachment, placeName }); setPicker(null);
     }} />}
@@ -411,7 +411,7 @@ const attachmentOptions = {
 
 function ChatAttachmentPicker({ type, initialPlace, resumeQuery, remember, close, select }: {
   resumeQuery?: string; remember: (query: string) => void;
-  initialPlace?: string; type: Attachment['type']; close: () => void; select: (id: string | null, placeName?: string, venue?: CatalogPlace) => void }) {
+  initialPlace?: string; type: Attachment['type']; close: () => void; select: (id: string | null, placeName?: string, venue?: CatalogPlace, version?: number) => void }) {
   const t = useTranslate();
   const meeting = useMeetingSearch(resumeQuery ?? initialPlace);
   const { query, setQuery, suggest, label, term } = meeting;
@@ -453,7 +453,8 @@ function ChatAttachmentPicker({ type, initialPlace, resumeQuery, remember, close
       </>}
       <Message loading={request.loading} error={request.error ?? (!searching ? pages.more.error : undefined)} retry={request.refresh} />
       {request.data && !items.length && !custom && <Empty>{t("Chưa có mục để đính kèm.")}</Empty>}
-      {items.map(item => <button key={item.id} type="button" data-meeting-venue={type === 'place' || undefined} className="tm-button" onClick={() => select(item.id, undefined, type === 'place' ? venues.find(place => place.id === item.id) : undefined)}>
+      {items.map(item => <button key={item.id} type="button" data-meeting-venue={type === 'place' || undefined} className="tm-button" onClick={() => select(item.id, undefined, type === 'place' ? venues.find(place => place.id === item.id) : undefined,
+        type === 'guide' ? guides.items.find(guide => guide.id === item.id)?.version : undefined)}>
         <Icon size={17} />{item.title}
       </button>)}
       {!searching && <More cursor={pages.cursor} pending={pages.more.pending} onMore={() => void pages.more.run(undefined)} />}
@@ -878,7 +879,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   }, [scan, term, nextPage, threads.more.pending]);
   const meetings = [...new Set(messages.items.flatMap(m => m.placeName ? [m.placeName] : []))];
   const shared = [...new Map(messages.items.flatMap(message => message.attachment?.available
-    ? [[message.attachment.type + message.attachment.id, message.attachment] as const] : [])).values()];
+    ? [[message.attachment.type + message.attachment.id + ':' + (message.attachment.version ?? ''), message.attachment] as const] : [])).values()];
   const threadInfo = !denied && current.data && <>
     {current.data.kind === 'trip' ? <GroupMembers key={current.data.id} thread={current.data}
       onLeft={() => {
@@ -899,7 +900,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     {(shared.length > 0 || meetings.length > 0) && <section className="tm-stack tm-shared-attachments">
       <h3>{t("Đã chia sẻ")}</h3>
       {meetings.map(name => <MeetingPointLink key={name} name={name}/>)}
-      {shared.map(item => <ChatAttachment key={item.type + item.id} item={item} thread={current.data} />)}
+      {shared.map(item => <ChatAttachment key={item.type + item.id + ':' + (item.version ?? '')} item={item} thread={current.data} />)}
     </section>}
     {threadId && <MuteConversation key={'mute-' + threadId} threadId={threadId} />}
   </>;
@@ -1111,7 +1112,7 @@ function ChatEntry({ message, grouped, thread }: { message: ChatMessage; grouped
 
 function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null; item: Extract<NonNullable<ChatMessage['attachment']>, { available: true }>; rich?: boolean }) {
   const place = useResource<CatalogPlace>(item.type === 'place' ? '/v1/places/' + item.id : null);
-  const guide = useResource<Guide>(item.type === 'guide' ? '/v1/guides/' + item.id : null);
+  const guide = useResource<Guide>(item.type === 'guide' ? endpoint('/v1/guides/' + item.id, {version:item.version?.toString()}) : null);
   const t = useTranslate();
   const navigate = useNavigate();
   const location = useLocation();
@@ -1141,14 +1142,14 @@ function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null
       {icon}<span>{t("Mở lại bài viết")}</span><ChevronRight size={17} aria-hidden="true"/>
     </Link>;
   }
-  if (access === 'removed' || denied) return <span className="tm-muted"><LockKeyhole size={15}/> {t("Nội dung này hiện không khả dụng.")} {t('Nhờ người gửi kiểm tra quyền chia sẻ.')}</span>;
+  if (access === 'removed' || denied || (guide.error instanceof TripMateError && [403,404,410].includes(guide.error.status))) return <span className="tm-muted"><LockKeyhole size={15}/> {t("Nội dung này hiện không khả dụng.")} {t('Nhờ người gửi kiểm tra quyền chia sẻ.')}</span>;
   const cover = place.data?.photo ?? guide.data?.cover;
   const { Icon, label, view } = attachmentOptions[item.type];
   const media = preview ? <span className="tm-chat-post-photo">
     {visible && !background && <PrivatePhoto path={`/v1/posts/${item.id}/media/${preview}`} publicPost chatCheck={previewChecks.get(item)} alt="" onDenied={()=>setDenied(true)} />}
   </span> : cover ? <img src={cover} alt="" /> : <span className="tm-attachment-icon"><Icon size={20} /></span>;
   const title = post ? item.title.replace(/^Bài viết của /, '') : item.title;
-  const summary = <><strong>{title}</strong><small>{place.data ? [place.data.destination, t(place.data.category)].filter(Boolean).join(' · ') : preview ? t("Ảnh bài viết") : t(label, 1)}</small></>;
+  const summary = <><strong>{title}</strong><small>{place.data ? [place.data.destination, t(place.data.category)].filter(Boolean).join(' · ') : preview ? t("Ảnh bài viết") : t(label, 1)}{item.version && " · V" + item.version}</small></>;
   const target = post ? postLink(navigate, location, item.id, item.previewId) : {
     to: item.href, state: item.type === 'place' || item.type === 'guide'
       ? { fromChat: true, groupTrip: thread?.kind === 'trip' ? thread.tripId ?? null : undefined }

@@ -8,7 +8,7 @@ import { api, operationKey, useMutation, usePaged } from '@/lib/api';
 import { useTranslate } from '@/lib/language';
 import type { Contact } from './PostInteraction';
 
-type Subject = { type: 'guide' | 'place'; id: string; title?: string; detail?: string; photo?: string | null };
+type Subject = { type: 'guide' | 'place'; id: string; version?: number; title?: string; detail?: string; photo?: string | null };
 
 export function ShareDiscovery(props: Subject) {
   const t = useTranslate();
@@ -21,7 +21,7 @@ export function ShareDiscovery(props: Subject) {
   </>;
 }
 
-function Invitation({ type, id, title, detail, photo, close }: Subject & { close: () => void }) {
+function Invitation({ type, id, version, title, detail, photo, close }: Subject & { close: () => void }) {
   const t = useTranslate();
   const navigate = useNavigate();
   const [visit, setVisit] = useState(() => ({ hidden: document.hidden, depth: 0 }));
@@ -41,7 +41,7 @@ function Invitation({ type, id, title, detail, photo, close }: Subject & { close
   })).filter(({ name, tag }) => (name + ' ' + tag).toLowerCase().includes(query.trim().toLowerCase()));
   const selected = available.find(chat => chat.id === to);
   const [attempt, setAttempt] = useState<{ fingerprint: string; key: string } | null>(null);
-  const fingerprint = JSON.stringify([type, id, to, note.trim()]);
+  const fingerprint = JSON.stringify([type, id, version, to, note.trim()]);
   const retrying = attempt?.fingerprint === fingerprint;
   const send = useMutation(async () => {
     if (!selected) return;
@@ -49,7 +49,7 @@ function Invitation({ type, id, title, detail, photo, close }: Subject & { close
     const key = retrying ? attempt.key : operationKey();
     setAttempt({ fingerprint, key });
     await api('/v1/inbox/' + to + '/messages', { method: 'POST', body: {
-      operationId: key, messageId: key, text, attachment: { type, id }
+      operationId: key, messageId: key, text, attachment: { type, id, ...(version && { version }) }
     } });
     return to;
   });
@@ -66,7 +66,7 @@ function Invitation({ type, id, title, detail, photo, close }: Subject & { close
         {photo && <img src={photo} alt=""/>}
         <div><strong>{title}</strong><small>{detail}</small></div>
       </div>
-      {type === 'guide' && <small className="tm-muted">{t("Người nhận sẽ xem bản mới nhất đã xuất bản.")}</small>}
+      {type === 'guide' && <small className="tm-muted">{version ? t("Người nhận chỉ mở được bản {n} khi còn quyền xem.").replace('{n}', String(version)) : t("Người nhận sẽ xem bản mới nhất đã xuất bản.")}</small>}
       <textarea aria-label={t("Lời nhắn của bạn")} placeholder={t("Lời nhắn của bạn")} rows={2} maxLength={4000}
         value={note} disabled={send.pending} onChange={e => edit(e.target.value)} />
       {(available.length > 6 || query) && <input type="search" aria-label={t("Tìm hội thoại")} placeholder={t("Tìm hội thoại…")}

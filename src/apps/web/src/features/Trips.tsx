@@ -1,3 +1,4 @@
+import { useGuideRecheck } from '@/lib/guideAccess';
 import { entityId, maxTripDays } from '@tripmate/api-contract';
 import { useTripChoices } from './useTripChoices';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
@@ -564,6 +565,7 @@ function useTripAccess(current: ReturnType<typeof useResource<TripResult>>, relo
   const disconnected=useDisconnected(recheck);
   if (checking && !current.refreshing) setChecking(false);
   useTripGrantSignal(hidden ? undefined : id, role, uid, recheck);
+  useGuideRecheck(!hidden && !disconnected && !!current.data?.trip.source, recheck);
   return { disconnected, mode: hidden || checking || disconnected ? 'hidden' : 'visible', recheck } as const;
 }
 

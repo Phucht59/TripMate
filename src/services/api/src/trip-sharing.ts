@@ -6,7 +6,7 @@ import { guideSelection, guidePreview, guidePublish, memory, memoryEdit, tripPar
 import { created, publishedGuide } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
 import { catalog } from './catalog.ts';
-import { guideCriteria } from './guides.ts';
+import { guideCriteria, guideHistory } from './guides.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { matchesAsset, readObject } from './media.ts';
 import { resolveTripAccess, tripPermissions } from './trip-access.ts';
@@ -114,7 +114,7 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       const prior = (await tx.get(root)).data();
       const version = (prior?.version ?? 0) + 1;
       const release = {
-        ...data, version, publishedAt: Date.now(), ownerUid: uid, cover: preview.cover, criteria,
+        ...data, ...guideHistory(prior), version, publishedAt: Date.now(), ownerUid: uid, cover: preview.cover, criteria,
         withdrawn: false, placeIds: [...new Set(data.itinerary.flatMap(day => day.placeIds))],
         tier: criteria.every(item => item.met) ? 'explore' : 'personal',
         ...(preview.costRange && { costRange: preview.costRange }),

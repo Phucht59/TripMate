@@ -18,16 +18,31 @@ export function guideCriteria(value: Pick<z.infer<typeof guideDetail>, "destinat
   return assessGuide(value, catalog).criteria;
 }
 
+// Versioned links are permanent references. Publishing another edition
+// after withdrawal must never restore the earlier cards, costs or bylines.
+export function guideHistory(prior?: FirebaseFirestore.DocumentData) {
+  if (prior?.withdrawn && process.env.TRIPMATE_GUIDE_REPUBLICATION === 'off')
+    throw new ApiError(409, 'guide-withdrawn');
+  const cutoff = prior?.withdrawn ? prior.version : prior?.withdrawnThrough;
+  if (cutoff === undefined && !prior?.withdrawn) return {};
+  if (!Number.isSafeInteger(cutoff) || cutoff < 1 || cutoff > prior?.version)
+    throw new ApiError(503, 'authority-unavailable');
+  return { withdrawnThrough: cutoff };
+}
+
 export async function readGuide(store: Firestore, id: string, visitor?: string, version?: number, reader?: PageReader) {
   const ref = store.doc(`beta2Guides/${id}`);
   const main = (await (reader ? reader.get(ref) : ref.get())).data();
   if (!main || main.withdrawn || (!visitor && main.visibility !== 'public')) return null;
+  const requested = version ?? main.version;
+  if (requested > main.version || (main.withdrawnThrough !== undefined &&
+      (!Number.isSafeInteger(main.withdrawnThrough) || requested <= main.withdrawnThrough))) return null;
   const author = await enabledAuthor(store, main.ownerUid, visitor, reader);
   if (!author) return null;
   const history = version !== undefined && version !== main.version ? ref.collection('versions').doc(String(version)) : null;
   const info = history ? (await (reader ? reader.get(history) : history.get())).data() : main;
-  if (!info || (!visitor && info.visibility !== 'public')) return null;
-  return { ownerUid: main.ownerUid as string, data: guideDetail.parse({ ...info, id, author }) };
+  if (!info || info.withdrawn || info.version !== requested || info.ownerUid !== main.ownerUid || (!visitor && info.visibility !== 'public')) return null;
+  return { republished: main.withdrawnThrough !== undefined, ownerUid: main.ownerUid as string, data: guideDetail.parse({ ...info, id, author }) };
 }
 
 export async function readGuideCard(store: Firestore, id: string, visitor?: string, owner?: string, version?: number, reader?: PageReader) {
@@ -176,7 +191,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (input.guideId && (!current || current.ownerUid !== uid)) throw new ApiError(404, 'unavailable');
       const version = (current?.version ?? 0) + 1;
       const next = {
-        ...value, ownerUid: uid, version, criteria, publishedAt: Date.now(),
+        ...value, ...guideHistory(current), ownerUid: uid, version, criteria, publishedAt: Date.now(),
         tier: criteria.every(criterion => criterion.met) ? 'explore' : 'personal',
         cover: catalog.get(placeIds[0])?.photo ?? null, placeIds, withdrawn: false,
       };
@@ -197,7 +212,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     await store.runTransaction(async tx => {
       const guide = (await tx.get(ref)).data();
       if (!guide || guide.ownerUid !== uid) throw new ApiError(404, 'unavailable');
-      if (!guide.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+      if (!guide.withdrawn) tx.update(ref, { withdrawn: true, withdrawnThrough: guide.version, withdrawnAt: Date.now() });
     });
     return c.json({ ok: true as const }, 200);
   });

@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const withdrawal=process.argv.includes('--withdrawal');
 const albumCase=process.argv.includes('--album');
 const membersCase=process.argv.includes('--members');
 const accountCase=process.argv.includes('--account');
@@ -27,7 +28,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -85,7 +86,110 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(albumCase){
+ if(withdrawal){
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/guides/') && !!r.headers().authorization);
+  const guide='/v1/guides/'+f.guideId,trip='/v1/trips/'+f.tripId,route='/guides/'+f.guideId;
+  await go(route);
+  const self={authorization:(await watch).headers().authorization};
+  const {tab,headers}=await login(1);
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(as,url,expected=200,body,method=body?'POST':'GET')=>{
+    const result=await p.request.fetch(url,{headers:as,method,data:body});
+    assert.equal(result.status(),expected,method+' '+url+' got '+result.status()+' expected '+expected);
+    return result.json();
+  };
+  const original=await call(headers,guide);
+  const copy={operationId:key(),guideId:f.guideId,version:original.version,startDate:null};
+  const copied=await call(headers,'/v1/trips/copy',200,copy);
+  const personal='/v1/trips/'+copied.id;
+  const plan=await call(headers,personal);
+  const post=(await call(headers,'/v1/community?handle=demo-owner')).items.find(item=>item.trip?.id===f.guideId);
+  assert.ok(post && plan.trip.source);assert.equal(original.version,1);
+  const postUrl='/v1/posts/'+post.id;
+  const revoke=async()=>call(self,guide,200,undefined,'DELETE');
+  const baseRevision=(await call(self,trip)).trip.revision;
+  const publish=async summary=>{
+    const body={operationId:key(),baseRevision,visibility:'public',summary,tips:original.tips};
+    const created=await call(self,trip+'/share/guide',200,body);
+    assert.equal(created.id,f.guideId);
+  };
+  await tab.goto(route+'?version=1');await tab.getByText(original.summary,{exact:false}).first().waitFor();
+  const messages='/v1/inbox/'+f.threadId+'/messages';
+  const sendEdition=(version,expected=200)=>call(self,messages,expected,{text:'Tham khảo bản '+version,operationId:key(),messageId:key(),attachment:{id:f.guideId,type:'guide',version}});
+  const links=async()=> (await call(headers,messages)).items.filter(row=>row.text.startsWith('Tham khảo bản')).map(row=>row.attachment);
+  await p.setViewportSize({width:1280,height:900});
+  await l('.tm-send-discovery').first().click();
+  const sheet=l('.tm-discovery-share');
+  await sheet.locator('.tm-discovery-recipient').filter({hasText:'Hội An cuối tuần'}).first().click();
+  await sheet.locator('textarea').fill('Tham khảo bản 1');
+  await shot('send');
+  const sent=p.waitForRequest(r=>r.url().endsWith(messages)&&r.method()==='POST');
+  await sheet.locator('button[type=submit]').click();
+  assert.equal((await sent).postDataJSON().attachment.version,1);
+  await p.waitForURL('**/inbox/'+f.threadId);await l('.tm-chat-list').waitFor();
+  assert.equal((await links())[0].version,1);
+  const copyButton=tab.getByRole('button',{name:'Tạo chuyến riêng',exact:true});
+  await copyButton.first().click();
+  await tab.locator('dialog[open] input[name=startDate]').waitFor();
+  await revoke();
+  const [deniedCopy]=await Promise.all([
+    tab.waitForResponse(r=>r.url().endsWith('/v1/trips/copy')),
+    tab.locator('dialog[open] .tm-primary').click(),
+  ]);
+  assert.equal(deniedCopy.status(),404);
+  await tab.locator('dialog[open]').waitFor({state:'detached'});
+  await tab.locator('.tm-guide-story [role=alert]').first().waitFor();
+  assert.equal(await tab.getByText(original.summary,{exact:false}).count(),0);
+  c.copyOpenWhenWithdrawn={status:404,detailCleared:true,dialogClosed:true};
+  await call(headers,guide+'?version=1',404);
+  const nextText='Kinh nghiệm mới cho chuyến đi lần tới. Chỉ mang theo những vật dụng thực sự cần thiết.';
+  process.env.TRIPMATE_GUIDE_REPUBLICATION='off';
+  try{
+    await call(self,trip+'/share/guide',409,{operationId:key(),baseRevision,visibility:'public',summary:nextText,tips:original.tips});
+    await call(headers,guide+'?version=1',404);
+    c.rollback={republish:409,old:404};
+  }finally{delete process.env.TRIPMATE_GUIDE_REPUBLICATION}
+  await publish(nextText);
+  const newVersion=await call(headers,guide);assert.equal(newVersion.version,2);
+  assert.equal(newVersion.summary,nextText);
+  const prior=await p.request.get(guide+'?version=1',{headers});
+  const after=await call(headers,personal);
+  const attachment=(await call(headers,postUrl)).trip;
+  c.afterNewEdition={old:prior.status(),restoredCredit:!!after.trip.source,restoredPost:!!attachment,current:newVersion.version};
+  assert.equal(prior.status(),404);
+  assert.ok(!after.trip.source && !attachment);
+  assert.deepEqual(after.activities,plan.activities);
+  await call(headers,'/v1/trips/copy',404,{...copy,operationId:key()});
+  assert.deepEqual(await call(headers,'/v1/trips/copy',200,copy),copied);
+  await call({},guide+'?version=1',404);
+  await tab.reload();await tab.getByText('Tạo chuyến riêng',{exact:true}).first().waitFor({state:'hidden'});
+  await wait(1200);assert.ok(!(await tab.locator('body').innerText()).includes(original.summary));
+  await tab.screenshot({path:out+'old.png'});
+  await tab.goto(route+'?version=2');await tab.getByText(nextText,{exact:false}).first().waitFor();
+  await tab.screenshot({path:out+'new.png'});
+  assert.deepEqual(await links(),[{available:false}]);
+  await sendEdition(1,404);
+  await sendEdition(2);
+  await publish('Phiên bản ba đã cập nhật thông tin cuối tuần.');await call(headers,guide+'?version=2');
+  assert.equal((await call(headers,guide)).version,3);
+  await call(headers,guide+'?version=1',404);
+  await sendEdition(3);
+  const mixed=await links();
+  assert.deepEqual(mixed.map(item=>item.version??null),[3,2,null]);
+  assert.equal(mixed[1].href,route+'?version=2');
+  await tab.goto('/inbox/'+f.threadId);
+  await tab.locator('.tm-chat-list a[href="'+route+'?version=2"]').first().waitFor();await wait(850);
+  await tab.screenshot({path:out+'editions.png'});
+  await revoke();await publish('Hành trình mới sau khi gỡ bản trước.');
+  assert.ok((await links()).every(item=>!item.available));
+  process.env.TRIPMATE_GUIDE_CHAT='off';
+  try{await sendEdition(4,409)}finally{delete process.env.TRIPMATE_GUIDE_CHAT}
+  c.chat={sentVersion:1,afterEdits:[3,2,null],afterWithdrawal:0,disabled:409};
+  for(const n of [1,2,3])await call(headers,guide+'?version='+n,404);
+  assert.equal((await call(headers,guide)).version,4);
+  c.history={previousUnwithdrawn:200,closed:[1,2,3],current:4,independentPlanKept:true,receiptReplay:200,newCopyOfOld:404};
+ }
+ else if(albumCase){
   // Keep all storage calls in memory. The browser PUT never leaves interception,
   // and API reads still validate the uploaded WebP against the reservation.
   const {generateKeyPairSync}=await import('node:crypto');
@@ -1371,7 +1475,7 @@ try{
    }
   }
  }
- if(!albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

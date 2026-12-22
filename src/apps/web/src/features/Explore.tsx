@@ -1,3 +1,4 @@
+import { announceGuideWithdrawal, useGuideRecheck } from '@/lib/guideAccess';
 import { TravelMap, useSideMap } from './TravelMap';
 import type { ReviewDraft } from '@/state/reviewRecovery';
 import { usePageVisibility } from '@/lib/pageVisibility';
@@ -74,6 +75,8 @@ export function GuideTile({ guide, featured = false, placeKey }: { guide: Guide;
   const t = useTranslate();
   const [copy, setCopy] = useState(false);
   const user = useSession(state => state.verified ? state.user : null);
+  const [denied, setDenied] = useState<Guide>();
+  if (denied === guide) return <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>;
   if (featured && guide.cover) return <article className="tm-guide-card tm-card tm-guide-featured">
     <img src={guide.cover} alt="" fetchPriority="high" />
     <div data-photo-caption>
@@ -89,7 +92,7 @@ export function GuideTile({ guide, featured = false, placeKey }: { guide: Guide;
         <Link className="tm-button tm-photo-action" to={'/guides/' + guide.id}>{t("Xem cẩm nang")}</Link>
       </div>
     </div>
-    {copy && <GuideCopyDialog guide={guide} close={() => setCopy(false)} />}
+    {copy && <GuideCopyDialog guide={guide} onUnavailable={() => { setDenied(guide); setCopy(false); }} close={() => setCopy(false)} />}
   </article>;
   return <Link state={placeKey ? { placeKey } : undefined} className={`tm-guide-card tm-card ${featured && guide.cover ? 'tm-guide-featured' : ''}`} to={`/guides/${guide.id}`}>
     {guide.cover && <img src={guide.cover} alt="" loading="lazy" />}
@@ -805,6 +808,12 @@ function GuideVisit({ guideId }: { guideId: string }) {
     setVisit({ hidden, version: copyVersion?.toString() ?? visit.version });
   });
   const guide = useResource<Guide>(visit.hidden ? null : endpoint(`/v1/guides/${guideId}`, { version: visit.version }));
+  useGuideRecheck(!!guide.data, () => {
+    restore.current = window.scrollY;
+    if (copyVersion !== undefined && visit.version !== String(copyVersion))
+      setVisit({ hidden: false, version: String(copyVersion) });
+    else guide.refresh();
+  });
   const taggedId=params.get('place');
   const daysWithTag=taggedId?guide.data?.itinerary.flatMap((day,i)=>day.placeIds.includes(taggedId)?[i]:[]):[];
   const linkedDay=daysWithTag?.length===1?daysWithTag[0]:undefined;
@@ -827,7 +836,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
       {fromSaved || viaPlace || state?.fromPost || state?.fromProfile || state?.fromChat || state?.fromNotices || state?.fromExplore ? <button type="button" className="tm-inline-action" onClick={() => navigate(-1)}>
         <ArrowLeft size={17} />{state?.fromExplore ? t("Khám phá") : state?.fromPost ? t("Quay lại bài viết") : state?.fromProfile ? t("Hồ sơ") : state?.fromChat ? t("Tin nhắn") : state?.fromNotices ? t("Thông báo") : viaPlace ? t("Địa điểm", 1) : t("Đã lưu")}
       </button> : <Link className="tm-inline-action" to={fromPlace ? '/places/' + encodeURIComponent(fromPlace) : fromToday ? '/today' : '/explore'} state={fromPlace ? { fromPostId: state?.fromPostId } : null} replace={fromToday || !!fromPlace}><ArrowLeft size={17} />{fromPlace ? t("Địa điểm") : fromToday ? t("Hôm nay") : t("Khám phá")}</Link>}
-      {user && <ShareDiscovery type="guide" id={guideId} title={guide.data?.title}
+      {user && <ShareDiscovery type="guide" id={guideId} version={guide.data?.version} title={guide.data?.title}
         detail={guide.data && '@' + guide.data.author.handle} photo={guide.data?.cover} />}
       {(!user || !guide.data) && <span>{t("Cẩm nang", 1)}</span>}
     </header>
@@ -854,10 +863,14 @@ function GuideVisit({ guideId }: { guideId: string }) {
     {user && copyVersion !== undefined && !unavailable && <GuideCopyDialog
       context={linkedDay!==undefined && taggedId && catalog.has(taggedId)?t('Ngày')+' '+(linkedDay+1)+' · '+catalog.get(taggedId)?.name:undefined}
       guide={{ id: guideId, version: copyVersion, days: guide.data?.itinerary.length, title: guide.data?.version === copyVersion ? guide.data.title : undefined }}
-      close={() => setCopyVersion(undefined)} />}
+      onUnavailable={() => {
+        setCopyVersion(undefined);
+        if (visit.version === String(copyVersion)) guide.refresh();
+        else setVisit({ hidden: document.hidden, version: String(copyVersion) });
+      }} close={() => setCopyVersion(undefined)} />}
     {withdraw && guide.data && guide.data.author.handle === account.data?.profile?.handle && <ConfirmRemoval title={t("Thu hồi cẩm nang")} pending={deletion.pending} error={deletion.error}
       label={t("Xác nhận thu hồi")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setWithdraw(false)} confirm={async () => {
-        if (await deletion.run(undefined)) { setWithdraw(false); navigate('/explore', { replace: true, state: { withdrawn: true } }); }
+        if (await deletion.run(undefined)) { announceGuideWithdrawal(); setWithdraw(false); navigate('/explore', { replace: true, state: { withdrawn: true } }); }
       }}>{t("Người khác sẽ không thể mở liên kết cẩm nang này. Các chuyến đi đã tạo từ cẩm nang vẫn tồn tại.")}</ConfirmRemoval>}
   </section>;
 }

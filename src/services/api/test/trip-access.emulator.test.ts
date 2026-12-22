@@ -658,6 +658,15 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await call(reader, '/v1/trips/copy', { ...copy, operationId: key() })).status).toBe(404);
     expect(await status()).toEqual({id:copyId});
     expect((await (await call(reader, `/v1/trips/${copyId}`)).json()).activities).toHaveLength(3);
+    // Normal edits keep earlier editions available. A withdrawal followed
+    // by a publication must preserve the withdrawal across further edits.
+    for (const version of [3,4]) {
+      expect((await call(owner, '/v1/guides', { ...guide, operationId: key(), guideId, title: 'Bản V'+version })).status).toBe(200);
+      for (const hidden of [1,2]) expect((await call(reader, '/v1/guides/'+guideId+'?version='+hidden)).status).toBe(404);
+      expect((await call(reader, '/v1/guides/'+guideId+'?version=3')).status).toBe(200);
+      await verifyIndependentCopy(true);
+      expect((await call(reader, '/v1/trips/copy', { ...copy, operationId:key() })).status).toBe(404);
+    }
 
   }, 30_000);
 

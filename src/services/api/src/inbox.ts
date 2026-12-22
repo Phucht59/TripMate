@@ -121,8 +121,12 @@ async function resolveAttachment(store: Firestore, uid: string, value: Attachmen
     return place ? { ...value, available: true, title: place.name, href: `/places/${value.id}` } : missing;
   }
   if (value.type === 'guide') {
-    const guide = await readGuide(store, value.id, uid, undefined, reader);
-    return guide ? { ...value, available: true, title: guide.data.title, href: `/guides/${value.id}` } : missing;
+    const guide = await readGuide(store, value.id, uid, value.version, reader);
+    // Legacy links carry no proof of which side of a withdrawal they
+    // came from. Never substitute a later edition for an old attachment.
+    if (!guide || (guide.republished && !value.version)) return missing;
+    return { ...value, available: true, title: guide.data.title,
+      href: '/guides/' + value.id + (value.version ? '?version=' + value.version : '') };
   }
   return store.runTransaction(tx => resolveTripAttachment(store, tx, uid, value.id), { readOnly: true });
 }
@@ -139,7 +143,7 @@ async function resolveTripAttachment(store: Firestore, tx: PageReader, uid: stri
 
 export async function sendMessage(store: Firestore, uid: string, threadId: string, input: MessageInput) {
   const attachment = input.attachment;
-  if (attachment && attachment.type !== 'post' && !(await resolveAttachment(store, uid, attachment)).available) {
+  if (attachment && attachment.type !== 'post' && attachment.type !== 'guide' && !(await resolveAttachment(store, uid, attachment)).available) {
     throw new ApiError(404, 'unavailable');
   }
   const now = Date.now();
@@ -174,10 +178,18 @@ export async function sendMessage(store: Firestore, uid: string, threadId: strin
       return String(previous.id);
     }
     if (row.pendingRecipient && (uid === row.pendingRecipient || row.firstMessage)) throw new ApiError(403, 'message-request-pending');
+    let storedAttachment = attachment;
+    if (attachment?.type === 'guide') {
+      const guide = await readGuide(store, attachment.id, uid, attachment.version, reader);
+      if (!guide) throw new ApiError(404, 'unavailable');
+      if (process.env.TRIPMATE_GUIDE_CHAT === 'off') {
+        if (attachment.version !== undefined || guide.republished) throw new ApiError(409, 'guide-version-required');
+      } else storedAttachment = { ...attachment, version: guide.data.version };
+    }
     const id = String(9_999_999_999_999 - now).padStart(13, '0') + '-' + writeKey(uid, input.messageId);
     const ref = base.collection('messages').doc(id);
     tx.create(ref, {
-      messageId: input.messageId, uid, text: input.text, attachment: input.attachment, createdAt: now,
+      messageId: input.messageId, uid, text: input.text, attachment: storedAttachment, createdAt: now,
       ...(input.placeName && { placeName: input.placeName }),
     });
     tx.set(exportEntry(store, uid, 'messages', ref), { kind: 'messages', path: ref.path });
@@ -234,14 +246,20 @@ async function messagePointer(store: Firestore, uid: string, threadId: string, t
 
 async function prepareHistory(store: Firestore, uid: string, kind: 'trip' | 'direct', page: HistoryPage, tx: PageReader) {
   const { rows, senders } = await visibleMessages(store, uid, kind, page, tx);
+  const guides = new Map<string, ReturnType<typeof resolveAttachment>>();
   const tripIds = new Set<string>();
   for (const doc of rows) {
     const link = doc.data().attachment;
     if (link?.type === 'trip') tripIds.add(link.id);
+    if (link?.type === 'guide') {
+      const key = link.id + ':' + (link.version ?? '');
+      if (!guides.has(key)) guides.set(key, resolveAttachment(store, uid, link, tx));
+    }
   }
+  await Promise.all(guides.values());
   const trips = new Map(await Promise.all([...tripIds].map(async id =>
     [id, await resolveTripAttachment(store, tx, uid, id)] as const)));
-  return { rows, senders, trips, nextCursor: page.nextCursor };
+  return { rows, senders, trips, guides, nextCursor: page.nextCursor };
 }
 
 async function presentMessages(store: Firestore, uid: string, page: Awaited<ReturnType<typeof prepareHistory>>) {
@@ -249,6 +267,7 @@ async function presentMessages(store: Firestore, uid: string, page: Awaited<Retu
   const reader = pageReader(store);
   const links = new Map<string, ReturnType<typeof resolveAttachment>>();
   const resolveOnce = (value: Attachment) => {
+    if (value.type === 'guide') return page.guides.get(value.id + ':' + (value.version ?? '')) ?? { available: false };
     if (value.type === 'trip') return trips.get(value.id) ?? { available: false };
     const key = value.type + ':' + value.id;
     const result = links.get(key) ?? resolveAttachment(store, uid, value, reader);

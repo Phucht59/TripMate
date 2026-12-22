@@ -13747,6 +13747,10 @@
                                             "type": "string",
                                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                                           },
+                                          "version": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0
+                                          },
                                           "available": {
                                             "type": "boolean",
                                             "enum": [
@@ -14720,6 +14724,10 @@
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
                                   },
+                                  "version": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  },
                                   "available": {
                                     "type": "boolean",
                                     "enum": [
@@ -14923,6 +14931,10 @@
                       "id": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "version": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
                       }
                     },
                     "required": [

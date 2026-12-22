@@ -30,6 +30,8 @@ const deliberatelyEmpty = {
   'post-unavailable': 'Nội dung này hiện không khả dụng.',
   'recipient-unavailable': 'Không thể gửi bài nhóm cho người này. Hãy chọn lại người nhận.',
   'collection-unavailable': 'Bộ sưu tập không còn khả dụng. Hãy chọn bộ khác.',
+  'guide-version-required': 'Chưa thể gửi phiên bản cẩm nang này. Hãy thử lại sau.',
+  'guide-withdrawn': 'Cẩm nang đã thu hồi. Hiện chưa thể xuất bản lại.',
   'membership-changed': 'Quyền tham gia đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.',
   'request-changed': 'Yêu cầu này đã thay đổi. Hãy tải lại hội thoại.',
   'changed-intent': 'Nội dung đã thay đổi. Hãy lưu lại bằng một thao tác mới.',
