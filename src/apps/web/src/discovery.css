@@ -453,3 +453,7 @@
 .tm-activity-note .tm-priority-choice:has(input:checked)>svg {color:var(--tm-accent-ink);fill:var(--tm-accent-soft)}
 .tm-activity-note .tm-priority-choice small {display:block;font-size:.85rem;line-height:1.4;font-weight:400;color:var(--tm-ink-secondary)}
 .tm-activity-note .tm-priority-choice input[type=checkbox] {width:21px;height:21px;accent-color:var(--tm-accent);padding:0}
+
+.tm-calendar-impact {display:grid;gap:.3rem;overflow-wrap:anywhere;padding:.72rem .9rem;border-inline-start:3px solid var(--tm-accent-ink);background:var(--tm-accent-soft);border-radius:0 14px 14px 0;font-size:.9rem;line-height:1.42}
+.tm-calendar-impact p {margin:0}
+.tm-calendar-impact small {font-size:.84rem;color:var(--tm-ink-secondary)}

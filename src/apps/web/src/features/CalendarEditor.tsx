@@ -4,14 +4,20 @@ import { inspectSlot, localClockIssue, maxTripDays, tripSpan } from '@tripmate/a
 import { calendarChange } from '@tripmate/api-contract/journey';
 import { Message, Modal } from '@/components/tripmate/Controls';
 import { operationKey } from '@/lib/api';
-import { useTranslate } from '@/lib/language';
+import { useLanguage, useTranslate } from '@/lib/language';
 import type { TripMutation, TripResult } from './journey';
 
 type Edit = Extract<TripMutation,{action:'dates'}>;
-export function CalendarEditor({data,write,close,error,pending}:{
+export function CalendarEditor({data,write,close,error,pending,openReminders,pendingLabel}:{
+  openReminders?:number; pendingLabel?:string;
   data:TripResult; write:(input:Edit)=>Promise<void>; close:()=>void; error?:Error; pending:boolean;
 }) {
   const t=useTranslate();
+  const language=useLanguage(state=>state.language);
+  const formatter=new Intl.DateTimeFormat(language==='vi'?'vi-VN':'en-US',{
+    day:'2-digit',month:language==='vi'?'2-digit':'short',year:'numeric',timeZone:'UTC',
+  });
+  const format=(day:string)=>formatter.format(new Date(day));
   const {trip}=data;
   const [initial]=useState(trip);
   const [draft,setDraft]=useState<Edit>(()=>({
@@ -32,9 +38,12 @@ export function CalendarEditor({data,write,close,error,pending}:{
     const issue=localClockIssue(draft.timezone??trip.timezone,after.date,after.time);
     return issue?[{after,issue}]:[];
   });
-  const blocked=clocks.some(row=>row.issue==='gap') || locked.length>0 || invalid || tooLong || stale || pending || (!!outside.length && !overflow);
+  const changed = start!==trip.startDate || end!==(trip.automaticEnd ? null : trip.endDate) || !!draft.timezone;
+  const blocked=!changed || clocks.some(row=>row.issue==='gap') || locked.length>0 || invalid || tooLong || stale || pending || (!!outside.length && !overflow);
   const next=rows.map(row=>row.after);
-  const label=(stop:typeof next[number])=>[stop.date || (stop.dayIndex?t('Ngày')+' '+stop.dayIndex:t('Ý tưởng')),stop.time].filter(Boolean).join(' · ');
+  const label=(stop:typeof next[number])=>[stop.date ? format(stop.date) : (stop.dayIndex?t('Ngày')+' '+stop.dayIndex:t('Ý tưởng')),stop.time].filter(Boolean).join(' · ');
+  const lastDay=end ?? next.reduce<string|null>((last,row)=>row.date && last && row.date>last ? row.date : last,start);
+  const range=(first:string|null,last:string|null)=>!first?t('Chưa chốt ngày'):last && last!==first ? format(first)+' – '+format(last) : format(first);
   const enabled=import.meta.env.VITE_TRIPMATE_CALENDAR_PREVIEW!=='off';
   return <Modal title={t("Ngày chuyến đi")} busy={pending} close={close}>
     <form className="tm-form" onSubmit={e=>{e.preventDefault();if(!blocked)void write(draft);}}>
@@ -51,6 +60,15 @@ export function CalendarEditor({data,write,close,error,pending}:{
       {stale ? <p role="alert">{t("Lịch trình đã thay đổi. Đóng và mở lại để kiểm tra.")}</p> :
        invalid ? <p role="alert">{t('Chọn ngày bắt đầu trước hoặc bằng ngày kết thúc.')}</p> :
        tooLong ? <p role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</p> : <>
+        {changed && enabled && <section className="tm-calendar-impact" aria-live="polite">
+          <strong>{t('Lịch mới cho mọi thành viên')}</strong>
+          {(start!==trip.startDate || end!==(trip.automaticEnd ? null : trip.endDate)) &&
+            <div>{range(trip.startDate,trip.endDate)} → {range(start,lastDay)}</div>}
+          <p>{t('Quyền thành viên và phiếu ủng hộ giữ nguyên. Vé và đặt chỗ cần tự kiểm tra.')}</p>
+          {pendingLabel && <div>{pendingLabel}</div>}
+          {openReminders !== undefined && openReminders>0 && <div>{t('Việc riêng bạn cần xem lại')} · {openReminders}</div>}
+          <small>{t('Lời nhắc riêng không tự đổi theo lịch.')}</small>
+        </section>}
         {draft.timezone && <p role="status">{trip.timezone} → {draft.timezone}. {t('Giữ nguyên giờ trên lịch. Hôm nay sẽ tính theo múi giờ mới.')}</p>}
         {clocks.map(({after,issue})=><div key={after.id}><strong>{after.title} · {label(after)}</strong>
           <ClockNotice issue={issue}/></div>)}
@@ -72,7 +90,7 @@ export function CalendarEditor({data,write,close,error,pending}:{
             </div>;
           })}
         </section>}
-        {(!!moved.length || draft.timezone) && <small>{t('Kiểm tra lại vé, đặt chỗ và lời nhắc của từng người. TripMate chỉ cập nhật lịch chung.')}</small>}
+        {!enabled && changed && <small>{t('Kiểm tra lại vé, đặt chỗ và lời nhắc của từng người. TripMate chỉ cập nhật lịch chung.')}</small>}
       </>}
       <Message error={error}/>
       <button className="tm-button tm-primary" disabled={blocked}>{t('Áp dụng')}</button>

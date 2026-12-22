@@ -1038,6 +1038,8 @@ export function PlannerPage() {
         return !!result;
       }}/>}
     {showDates && <CalendarEditor data={data} write={write} pending={send.pending} error={send.error}
+      openReminders={own.data ? (own.data.reminders ?? []).filter(item=>!item.done).length : undefined}
+      pendingLabel={suggestions.data && !revoked ? queueLabel : undefined}
       close={()=>{setShowDates(false);setParams({}, {replace:true, state: routeState});}}/>}
     {removeTrip && <ConfirmRemoval title={t("Xóa chuyến đi")} pending={remove.pending} error={remove.error}
       label={t("Xác nhận xóa")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => setRemoveTrip(false)} confirm={async () => {
