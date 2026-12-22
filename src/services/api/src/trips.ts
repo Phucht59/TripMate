@@ -11,7 +11,7 @@ import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
 import { resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
-import { initializeTrip, offsetDate, writePlan, type PlanStop } from './trip-write.ts';
+import { initializeTrip, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
 const dayKey=(s:PlanStop)=>s.date ?? String(s.dayIndex);
@@ -61,6 +61,36 @@ export function reorderDay(activities:PlanStop[],ids:string[],revision:number,so
     return stop;
   });
   return {stops,changed};
+}
+
+function restoreOrder(stops:PlanStop[],prior:PriorOrder,revision:number,source:'OWNER'|'EDITOR') {
+  const byId=new Map(stops.map(s=>[s.id,s]));
+  if(prior.slots.length!==stops.length || new Set(prior.slots.map(s=>s.id)).size!==byId.size)
+    throw new ApiError(409,'conflict');
+  return prior.slots.map(slot=>{
+    const item=byId.get(slot.id);
+    if(!item)throw new ApiError(409,'conflict');
+    const restored={...item,time:slot.time};
+    if(slot.arrival)restored.arrival=slot.arrival;
+    else delete restored.arrival;
+    if(item.time!==slot.time)restored.previousSlot={
+      date:item.date,dayIndex:item.dayIndex??null,time:item.time,revision,source,
+    };
+    return restored;
+  });
+}
+
+// Enforce this after every schedule edit, including legacy clients and bulk actions.
+function checkLocks(before:PlanStop[],after:PlanStop[],zoneChanged:boolean) {
+  if(!before.some(s=>s.timeLocked))return;
+  const byId=new Map(after.map(s=>[s.id,s]));
+  for(const s of before){
+    if(!s.timeLocked)continue;
+    const next=byId.get(s.id);
+    if(zoneChanged || !next?.timeLocked || s.date!==next.date || (!s.date && s.dayIndex!==next.dayIndex) ||
+      s.time!==next.time || (s.visit?.minutes??60)!==(next.visit?.minutes??60))
+      throw new ApiError(409,'stop-time-locked');
+  }
 }
 
 export function receiptRef(store: Firestore, uid: string, operationId: string) {
@@ -183,6 +213,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     const plan = (await tx.get(ref.collection('plans').doc('current'))).data();
     if (!plan || plan.revision !== summary.revision) throw new ApiError(503, 'authority-unavailable');
     let activities = (plan.activities ?? []) as PlanStop[];
+    const original=activities;
+    let priorOrder:PriorOrder|undefined;
     const privateRef = ref.collection('private').doc(uid);
     // A removed ID still identifies memories, visits and other members' notes.
     // A receipt replay returned above. Never attach a new write to that history.
@@ -209,11 +241,32 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       }
       tx.set(privateRef, { reminders:items, ownerUid:uid }, { merge:true });
     }
+    if (input.action==='set-time-lock') {
+      const target=activities.find(s=>s.id===input.stopId);
+      if(!target)throw new ApiError(404,'unavailable');
+      if(input.locked && process.env.TRIPMATE_TIME_LOCKS==='off')throw new ApiError(409,'lock-disabled');
+      if(input.locked && (!target.time || (!target.date && !target.dayIndex)))throw new ApiError(422,'activity-day-required');
+      const replacement={...target};
+      if(input.locked)replacement.timeLocked=true;
+      else delete replacement.timeLocked;
+      activities=activities.map(s=>s===target?replacement:s);
+    }
+    if (input.action==='undo-order') {
+      if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
+      const prior=plan.priorOrder as PriorOrder|undefined;
+      if(!prior || prior.actor!==writeKey(uid,tripId))throw new ApiError(409,'conflict');
+      activities=restoreOrder(activities,prior,summary.revision+1,role);
+      await notifySchedule(store,tx,tripId,access.ownerUid,uid,prior.first);
+    }
     if (input.action === 'reorder-day') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
       const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,input.times);
       // One notification for the batch. Each affected stop retains its prior time.
       if(changed)await notifySchedule(store,tx,tripId,access.ownerUid,uid,changed);
+      if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={
+        actor:writeKey(uid,tripId),first:input.stopIds[0],
+        slots:activities.map(({id,time,arrival})=>({id,time,...(arrival && {arrival})})),
+      };
       activities=stops;
     }
     if (input.action === 'set-transport') {
@@ -235,6 +288,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if (date && date !== previous?.date && tripSpan(summary.startDate, date) >
           Math.max(maxTripDays, tripSpan(summary.startDate, summary.endDate))) throw new ApiError(422, 'activity-outside-trip');
       const stop:PlanStop = { ...input.fields, id: input.stopId };
+      if(previous?.timeLocked)stop.timeLocked=true;
       if(previous?.arrival)stop.arrival=previous.arrival;
       if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
           (stop.placeId || previous.location===stop.location)) stop.photoSuggestionId=previous.photoSuggestionId;
@@ -355,10 +409,11 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     const maxOverlapMinutes = saved ? Math.max(0,...inspectSlot(activities,saved).overlaps.map(o => o.minutes)) : 0;
     const changesRevision = !contribution;
     if (changesRevision) {
+      if(input.action!=='set-time-lock')checkLocks(original,activities,summary.timezone!==trip.timezone);
       summary.revision += 1;
       tx.set(ref, { ...summary, ownerUid: access.ownerUid,
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
-      writePlan(ref, tx, summary, activities);
+      writePlan(ref, tx, summary, activities,priorOrder);
     }
     const data = operationReceipt.parse({ ...(maxOverlapMinutes && {maxOverlapMinutes}), operationId: input.operationId, status: 'confirmed', revision: summary.revision });
     tx.create(receipt, { ...data, tripId, digest: digest({ tripId, ...input }) });
@@ -493,7 +548,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       initializeTrip(store, tx, uid, {
         id, title: summary.title, destination: summary.destination, timezone: summary.timezone,
         startDate: summary.startDate, endDate: summary.endDate,
-        activities: z.array(tripStop).parse(projection.activities),
+        activities: z.array(tripStop.omit({timeLocked:true})).parse(projection.activities),
       });
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(fingerprint) });
     });

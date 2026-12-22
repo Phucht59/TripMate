@@ -354,3 +354,16 @@
 }
 
 @media(max-width:767px){.tm-main .tm-profile-content .tm-personal-album:only-child .tm-personal-cover {aspect-ratio:16/9}}
+
+/* Shared appointment controls stay outside the activity editor button. */
+.tm-plan-step .tm-plan-node[data-timed=true] {display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center}
+.tm-appointment {width:44px;height:44px;display:grid;place-items:center;color:var(--tm-ink-muted);border-radius:50%;background:transparent;border:0}
+.tm-appointment[aria-pressed=true],.tm-appointment:hover {color:var(--tm-accent-ink);background:var(--tm-accent-soft)}
+.tm-locked-notice {background:var(--tm-accent-soft);color:var(--tm-ink-primary);padding:.75rem;border-radius:12px;overflow-wrap:anywhere}
+.tm-locked-notice svg {vertical-align:middle;color:var(--tm-accent-ink)}
+.tm-pin-fixes > div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;overflow-wrap:anywhere}
+.tm-pin-fixes small {display:block;color:var(--tm-ink-secondary)}
+.tm-pin-fixes button {min-height:44px}
+.tm-plan-timeline .tm-day-tools .tm-undo-order {grid-column:1/-1}
+
+.tm-atlas .tm-road-info article .tm-repair-pin {min-height:44px;text-align:start;overflow-wrap:anywhere;color:var(--tm-accent-ink);font-weight:600;background:var(--tm-accent-soft);border-radius:10px;padding:.5rem}

@@ -10,7 +10,8 @@ import { hoursText } from './VisitFields';
 import { clock, stay } from './visitTiming';
 
 type Result=Awaited<ReturnType<typeof optimizeDay>>;
-export function OptimizeDay({day,next,close,save,stale}:{
+export function OptimizeDay({day,next,close,save,stale,editPin}:{
+  editPin:(id:string)=>void;
   day:TimedVisit[];next?:TimedVisit;close:()=>void;stale:boolean;
   save:(ids:string[],times:string[],key:string)=>Promise<boolean>;
 }){
@@ -21,10 +22,11 @@ export function OptimizeDay({day,next,close,save,stale}:{
   const [saving,setSaving]=useState(false);
   const [saveError,setSaveError]=useState(false);
   const [key,resetKey]=useState(operationKey);
-  const [locked,setLocked]=useState<Set<string>>(new Set());
+  const [locked,setLocked]=useState(()=>new Set(day.filter(row=>row.timeLocked).map(row=>row.stopId)));
   const [choices,setChoices]=useState(locked);
   const dirty=locked!==choices;
-  const missing=day.some(row=>!hasCoordinates(row.place?.coordinates));
+  const unpinned=day.filter(row=>!hasCoordinates(row.place?.coordinates));
+  const missing=unpinned.length>0;
   const exit=hasCoordinates(next?.place?.coordinates)?next:undefined;
   const unknown=day.filter(row=>!row.visit?.windows).length;
   const modes=day.map((row,i)=>i && row.arrival?.from===day[i-1].stopId?row.arrival.mode:'auto');
@@ -59,7 +61,17 @@ export function OptimizeDay({day,next,close,save,stale}:{
     </>}>
     <strong>{day[0]?.day} · {day.length} {t('điểm đến')}</strong>
     {stale?<p role="alert">{t('Lịch trình đã thay đổi. Mở lại để tính lại tuyến.')}</p>:
-     missing?<p role="status">{t('Hãy ghim tất cả địa điểm trong ngày trước khi tối ưu.')}</p>:
+     missing?<section className="tm-stack tm-pin-fixes">
+       <p role="status">{t('Chưa tính được các chặng qua điểm thiếu ghim. Có thể đóng để giữ lịch thủ công.')}</p>
+       {unpinned.map(stop=>{
+         const i=day.indexOf(stop);
+         return <div key={stop.stopId}>
+           <div><strong>{stop.time || '—'} · {stop.title}</strong>
+           <small>{[day[i-1]?.title,stop.title,day[i+1]?.title ?? exit?.title].filter(Boolean).join(' → ')}</small></div>
+           <button type="button" className="tm-button" onClick={()=>editPin(stop.stopId)}>{t('Sửa ghim')}</button>
+         </div>;
+       })}
+     </section>:
      failed?<p role="alert">{t('Không tính được đủ các chặng. Lịch trình vẫn được giữ nguyên.')}</p>:
      !result?<p role="status">{t('Đang so sánh thời gian di chuyển…')}</p>:<>
       {!dirty && <div className="tm-order-gain" data-conflict={!!conflict} role="status"><Clock3 size={19}/><div>
@@ -75,13 +87,14 @@ export function OptimizeDay({day,next,close,save,stale}:{
       <div className="tm-order-options">
         <details className="tm-locks">
           <summary><LockKeyhole size={16}/>{t('Cố định lịch hẹn')}{choices.size?' · '+choices.size:''}<ChevronDown size={18}/></summary>
+          <small>{t('Lựa chọn ở đây chỉ áp dụng lần này. Mở khóa giờ chung tại lịch trình.')}</small>
           {day.map(row=><label key={row.stopId}>
-            <input type="checkbox" checked={choices.has(row.stopId)} disabled={saving} onChange={e=>{
+            <input type="checkbox" checked={choices.has(row.stopId)} disabled={saving || row.timeLocked || !row.time} onChange={e=>{
               const fixed=new Set(choices);
               if(e.target.checked)fixed.add(row.stopId);
               else fixed.delete(row.stopId);
               setChoices(fixed);
-            }}/>{row.time || '—'} · {row.title}
+            }}/>{row.time || '—'} · {row.title}{row.timeLocked && <LockKeyhole size={15} aria-label={t('Đã cố định giờ')}/>}
           </label>)}
         </details>
       </div>
@@ -90,6 +103,8 @@ export function OptimizeDay({day,next,close,save,stale}:{
         const item=result.items[i];
         return <li key={row.stopId}><b>{i+1}</b>
           <div><strong>{row.title}</strong>
+            {day.indexOf(prior)!==i && <small>{t('Thứ tự')} · {day.indexOf(prior)+1} → {i+1}</small>}
+            {row.timeLocked && <small>{t('Đã cố định giờ')}</small>}
             <small>{i?t(modeName[modes[i]])+' · '+duration(result.legs[i-1]):t('Điểm xuất phát')}</small>
             <small>{stay(row)} {t('phút')}{hoursText(row.visit)?' · '+hoursText(row.visit):''}</small>
             {item.wait>0 && <small>{t('Chờ mở cửa')} · {duration(item.wait*60)}</small>}</div>

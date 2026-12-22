@@ -66,6 +66,74 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   afterAll(async () => { await Promise.all(clients.map(client => deleteApp(client))); });
 
+  it('protects appointments, restores route slots once and never rolls back a later edit',async()=>{
+    const post=(url:string,body:object)=>app.request(url,{
+      method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+owner.token},
+      body:JSON.stringify({operationId:randomUUID().replaceAll('-','').slice(0,20),...body}),
+    });
+    const created=await post('/v1/trips',{title:'Vé',destination:'Huế',timezone:'Asia/Ho_Chi_Minh',
+      startDate:null,endDate:null,savedPlaceIds:[]});
+    const url='/v1/trips/'+(await created.json()).id;
+    const read=async()=> (await app.request(url,{headers:{authorization:'Bearer '+owner.token}})).json();
+    const apply=(baseRevision:number,body:object)=>post(url+'/apply',{baseRevision,...body});
+    const save=(stopId:string,time:string|null,fields={})=>({action:'save-stop',stopId,privateNote:'private',
+      fields:{title:stopId,time,date:null,dayIndex:1,placeId:null,sharedNote:'',...fields}});
+    const lock={action:'set-time-lock',stopId:'ticket',locked:true};
+    expect((await apply(1,save('ticket',null))).status).toBe(200);
+    expect((await apply(2,lock)).status).toBe(422);
+    expect((await apply(2,save('ticket','08:00'))).status).toBe(200);
+    expect((await apply(3,save('coffee','09:00'))).status).toBe(200);
+    expect((await apply(4,save('walk',null))).status).toBe(200);
+    expect((await apply(5,{action:'set-transport',stopId:'coffee',arrival:{from:'ticket',mode:'pedestrian'}})).status).toBe(200);
+    const op={...lock,operationId:randomUUID().replaceAll('-','').slice(0,20)};
+    for(let i=0;i<2;i++)expect((await apply(6,op)).status).toBe(200);
+    const order={action:'reorder-day',stopIds:['ticket','walk','coffee'],times:['08:00','09:30','11:00']};
+    for(const edit of [save('ticket','08:10',{timeLocked:false}),save('ticket','08:00',{visit:{minutes:40}}),
+      save('ticket','08:00',{dayIndex:2}),save('ticket',null,{dayIndex:null}),
+      {action:'remove-stop',stopId:'ticket'}, {...order,times:['08:10','09:30','11:00']},
+      {action:'dates',startDate:'2026-12-26',endDate:null},
+      {action:'dates',startDate:null,endDate:null,timezone:'Asia/Tokyo'}]){
+      const reply=await apply(7,edit);
+      expect(reply.status).toBe(409);
+      expect(await reply.json()).toMatchObject({code:'stop-time-locked'});
+    }
+    expect((await apply(7,save('ticket','08:00',{sharedNote:'Cổng A'}))).status).toBe(200);
+    const before=await read();
+    expect(before.activities[0]).toMatchObject({timeLocked:true,sharedNote:'Cổng A'});
+    expect((await apply(8,order)).status).toBe(200);
+    expect((await read()).undoOrderFrom).toBe('ticket');
+    const undo={action:'undo-order',operationId:randomUUID().replaceAll('-','').slice(0,20)};
+    for(let i=0;i<2;i++)expect((await apply(9,undo)).status).toBe(200);
+    const restored=await read();
+    expect(restored.undoOrderFrom).toBeUndefined();
+    expect(restored.activities).toMatchObject(before.activities);
+    expect(restored.activities[2].arrival).toBeUndefined();
+    expect(restored.activities[2].previousSlot.time).toBe('09:30');
+    expect((await apply(10,order)).status).toBe(200);
+    expect((await apply(11,save('walk','09:45'))).status).toBe(200);
+    for(const base of [11,12])expect((await apply(base,{action:'undo-order'})).status).toBe(409);
+    expect((await read()).activities[1].time).toBe('09:45');
+    vi.stubEnv('TRIPMATE_TIME_LOCKS','off');
+    vi.stubEnv('TRIPMATE_ORDER_UNDO','off');
+    try{
+      expect((await apply(12,save('ticket','07:30'))).status).toBe(409);
+      expect((await apply(12,{...lock,locked:false})).status).toBe(200);
+      expect((await apply(13,lock)).status).toBe(409);
+      expect((await apply(13,order)).status).toBe(200);
+      expect((await read()).undoOrderFrom).toBeUndefined();
+    }finally{vi.unstubAllEnvs()}
+    const roleRef=getFirebaseAdmin().db.doc('beta2Trips/'+url.split('/').at(-1)+'/grants/'+reader.uid);
+    for(const role of ['COMPANION','VIEWER']){
+      await roleRef.set({role,state:'ACTIVE',expiresAt:null});
+      const denied=await app.request(url+'/apply',{method:'POST',
+        headers:{'content-type':'application/json',authorization:'Bearer '+reader.token},
+        body:JSON.stringify({...lock,baseRevision:14,operationId:randomUUID().replaceAll('-','').slice(0,20)}),
+      });
+      expect(denied.status).toBe(403);
+    }
+    expect((await apply(14,save('ticket','07:30'))).status).toBe(200);
+  });
+
   it('persists custom coordinates and transport on adjacent itinerary stops',async()=>{
     const post=(url:string,body:object)=>app.request(url,{
       method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+owner.token},

@@ -25,7 +25,8 @@ export function CalendarEditor({data,write,close,error,pending}:{
   const rows=invalid || tooLong ? [] : calendarChange(data.activities,trip.startDate,start,end,overflow);
   const outside=rows.filter(row=>row.outside);
   const moved=rows.filter(row=>row.changed || row.outside);
-  const blocked=invalid || tooLong || stale || pending || (!!outside.length && !overflow);
+  const locked=rows.filter(row=>row.before.timeLocked && (row.changed || row.outside || draft.timezone));
+  const blocked=locked.length>0 || invalid || tooLong || stale || pending || (!!outside.length && !overflow);
   const next=rows.map(row=>row.after);
   const label=(stop:typeof next[number])=>[stop.date || (stop.dayIndex?t('Ngày')+' '+stop.dayIndex:t('Ý tưởng')),stop.time].filter(Boolean).join(' · ');
   const enabled=import.meta.env.VITE_TRIPMATE_CALENDAR_PREVIEW!=='off';
@@ -45,6 +46,7 @@ export function CalendarEditor({data,write,close,error,pending}:{
        invalid ? <p role="alert">{t('Chọn ngày bắt đầu trước hoặc bằng ngày kết thúc.')}</p> :
        tooLong ? <p role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</p> : <>
         {draft.timezone && <p role="status">{trip.timezone} → {draft.timezone}. {t('Giữ nguyên giờ trên lịch. Hôm nay sẽ tính theo múi giờ mới.')}</p>}
+        {!!locked.length && <p role="alert" className="tm-locked-notice">{t('Mở khóa giờ trên lịch chung trước khi thay đổi.')} {locked.map(({before})=>before.title+' · '+before.time).join(', ')}</p>}
         {!!outside.length && <label>{outside.length} {t('hoạt động ngoài ngày mới')}
           {enabled && <select value={overflow ?? ''} disabled={pending} onChange={e=>update({overflow:e.target.value==='ideas'?'ideas':e.target.value==='last-day'?'last-day':undefined})}>
             <option value="">{t('Chọn cách xử lý')}</option>

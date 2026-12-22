@@ -68,6 +68,8 @@ export const mutation = z.discriminatedUnion('action', [
       z.object({ kind:z.literal('mark'), id:operationId, done:z.boolean() }).strict(),
       z.object({ kind:z.literal('remove'), id:operationId }).strict(),
     ]) }).strict(),
+  z.object({ action: z.literal('set-time-lock'), operationId, baseRevision:revision, stopId:entityId, locked:z.boolean() }).strict(),
+  z.object({ action: z.literal('undo-order'), operationId, baseRevision:revision }).strict(),
   z.object({ action: z.literal('reorder-day'), operationId, baseRevision: revision,
     stopIds:z.array(entityId).min(2).max(250), times:z.array(tripStop.shape.time.unwrap()).min(2).max(250).optional() }).strict(),
   z.object({ action: z.literal('set-transport'), operationId, baseRevision: revision,

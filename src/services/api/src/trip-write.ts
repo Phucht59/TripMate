@@ -14,8 +14,13 @@ export function offsetDate(date: string | null, days: number) {
   return value.toISOString().slice(0, 10);
 }
 
-export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[]) {
-  tx.set(ref.collection('plans').doc('current'), { revision: summary.revision, activities });
+// Only the last route edit can be undone. Keep no notes or private data in this snapshot.
+export type PriorOrder = {
+  actor:string; first:string;
+  slots:Pick<PlanStop,'id'|'time'|'arrival'>[];
+};
+export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[], priorOrder?:PriorOrder) {
+  tx.set(ref.collection('plans').doc('current'), { revision: summary.revision, activities, ...(priorOrder && {priorOrder}) });
   tx.set(ref.collection('projections').doc('current'), {
     revision: summary.revision,
     trip: tripSummary.omit({ source: true }).parse(summary),

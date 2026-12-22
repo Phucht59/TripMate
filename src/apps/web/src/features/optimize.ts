@@ -38,7 +38,7 @@ export function fastestOrder(count:number,cost:Cost,hasExit:boolean,locked:Reado
   return order;
 }
 
-export type TimedVisit=Visit & {stopId:string;title:string;time:string|null;visit?:VisitPlan};
+export type TimedVisit=Visit & {stopId:string;title:string;time:string|null;timeLocked?:true;visit?:VisitPlan};
 const incoming=(rows:Visit[],i:number):Mode=>{
   const arrival=rows[i].arrival;
   return arrival && arrival.from===rows[i-1].stopId?arrival.mode:'auto';
@@ -116,6 +116,7 @@ async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked
 
 export async function optimizeDay(day:TimedVisit[],next:TimedVisit|undefined,active:()=>boolean,
   locked:ReadonlySet<string>=new Set()) {
+  if(day.some(row=>row.timeLocked))locked=new Set([...locked,...day.filter(row=>row.timeLocked).map(row=>row.stopId)]);
   const rows=next?[...day,next]:day;
   const original=await evaluate(rows,day.length,active,locked);
   const order=rows.map((_,i)=>i);

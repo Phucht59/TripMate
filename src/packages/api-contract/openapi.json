@@ -7913,6 +7913,12 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "timeLocked": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
                                   "visit": {
                                     "type": "object",
                                     "properties": {
@@ -8058,6 +8064,10 @@
                                 "COMPANION"
                               ]
                             },
+                            "undoOrderFrom": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
                             "grantVersion": {
                               "type": "string",
                               "pattern": "^\\d{1,12}_\\d{1,9}$"
@@ -8157,6 +8167,12 @@
                               "items": {
                                 "type": "object",
                                 "properties": {
+                                  "timeLocked": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
                                   "visit": {
                                     "type": "object",
                                     "properties": {
@@ -8642,6 +8658,12 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "timeLocked": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "visit": {
                                 "type": "object",
                                 "properties": {
@@ -8787,6 +8809,10 @@
                             "COMPANION"
                           ]
                         },
+                        "undoOrderFrom": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
                         "grantVersion": {
                           "type": "string",
                           "pattern": "^\\d{1,12}_\\d{1,9}$"
@@ -8886,6 +8912,12 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "timeLocked": {
+                                "type": "boolean",
+                                "enum": [
+                                  true
+                                ]
+                              },
                               "visit": {
                                 "type": "object",
                                 "properties": {
@@ -9318,6 +9350,65 @@
                       "operationId",
                       "baseRevision",
                       "change"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "set-time-lock"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "stopId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "locked": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision",
+                      "stopId",
+                      "locked"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "undo-order"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision"
                     ],
                     "additionalProperties": false
                   },

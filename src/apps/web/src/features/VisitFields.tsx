@@ -3,7 +3,7 @@ import { fitsVisit, minuteOfDay, visitPlan, type VisitPlan } from '@tripmate/api
 import { useTranslate } from '@/lib/language';
 
 export const hoursText=(visit?:VisitPlan)=>visit?.windows?.map(w=>w.open+'–'+w.close).join(' · ');
-export function VisitFields({visit,time,change}:{visit?:VisitPlan;time:string;change:(v:VisitPlan)=>void}){
+export function VisitFields({visit,time,change,locked}:{locked?:boolean;visit?:VisitPlan;time:string;change:(v:VisitPlan)=>void}){
   const t=useTranslate();
   const minutes=visit?.minutes??60;
   const windows=visit?.windows;
@@ -13,7 +13,7 @@ export function VisitFields({visit,time,change}:{visit?:VisitPlan;time:string;ch
     <summary><Clock3 size={17}/><span>{t('Thời gian tham quan')} · {minutes || '—'} {t('phút')}
       <small>{windows===undefined?t('Chưa có giờ mở cửa'):!windows.length?t('Đóng cả ngày'):hoursText(visit)}</small></span><ChevronDown size={17}/></summary>
     <div>
-      <label>{t('Tham quan (phút)')}<input type="number" inputMode="numeric" min={1} max={1440} required
+      <label>{t('Tham quan (phút)')}<input disabled={locked} type="number" inputMode="numeric" min={1} max={1440} required
         value={minutes || ''} onChange={e=>change({...visit,minutes:Number(e.target.value)})}/></label>
       <label>{t('Giờ mở cửa')}<select value={windows===undefined?'unknown':windows.length?'hours':'closed'}
         onChange={e=>change(e.target.value==='unknown'?{minutes}:{minutes,windows:e.target.value==='closed'?[]:[{open:'08:00',close:'17:00'}]})}>

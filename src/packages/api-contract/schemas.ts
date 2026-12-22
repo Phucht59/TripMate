@@ -93,6 +93,7 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot) {
 }
 
 export const tripStop = z.object({
+  timeLocked: z.literal(true).optional(),
   visit:visitPlan.optional(),
   coordinates: z.tuple([z.number().min(-85).max(85),z.number().min(-180).max(180)])
     .refine(([lat,lon])=>lat!==0 || lon!==0).optional(),
@@ -122,6 +123,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
   }),
   z.object({
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
+    undoOrderFrom: entityId.optional(),
     grantVersion: grantVersion.optional(),
     trip: tripSummary,
     activities: z.array(tripStop.extend({ photoSuggestionId: entityId.optional(), previousSlot: previousSlot.optional(), sharedNote: z.string().max(2000).optional() })),

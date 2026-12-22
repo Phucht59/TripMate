@@ -69,21 +69,21 @@ export function DayRail({data,day,time,exclude,disabled,choose,title,setTime,dat
     </div>);
   if(!compact)return <div className="tm-day-rail">{calendar}{schedule}{presets}</div>;
   return <div className="tm-day-rail tm-slot-editor">
-    <button type="button" className="tm-slot-date" aria-expanded={dates} onClick={()=>showDates(!dates)}>
+    <button type="button" className="tm-slot-date" disabled={disabled} aria-expanded={dates} onClick={()=>showDates(!dates)}>
       <span>{selected ? t('Ngày')+' '+selected+(start?' · '+format.format(Date.parse(date(selected))):'') : t('Chưa xếp ngày')}</span>
       <span>{t(dates?'Xong':'Đổi')}</span>
     </button>
-    {dates && <section>{calendar}{dateField}
+    {!disabled && dates && <section>{calendar}{dateField}
       <button type="button" className="tm-inline-action" onClick={()=>{choose(0,'');showDates(false);}}>{t('Bỏ ngày và giờ')}</button>
     </section>}
     <section className="tm-slot-time">
       <label>{t('Giờ bắt đầu')}<span className="tm-time-input">
         {!time && <span aria-hidden="true">{t('Chưa chốt giờ')}</span>}
-        <input type="time" aria-label={t('Giờ bắt đầu')} value={time} onChange={e=>setTime(e.target.value)}/>
+        <input type="time" disabled={disabled} aria-label={t('Giờ bắt đầu')} value={time} onChange={e=>setTime(e.target.value)}/>
       </span></label>
-      <button type="button" aria-expanded={times} onClick={()=>showTimes(!times)}>{t(times?'Xong':'Gợi ý giờ')}</button>
+      <button type="button" disabled={disabled} aria-expanded={times} onClick={()=>showTimes(!times)}>{t(times?'Xong':'Gợi ý giờ')}</button>
     </section>
-    {times && presets}
+    {!disabled && times && presets}
     {selected>0 && time && schedule}
   </div>;
 }

@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const lockCase=process.argv.includes('--locks');
 const withdrawal=process.argv.includes('--withdrawal');
 const albumCase=process.argv.includes('--album');
 const membersCase=process.argv.includes('--members');
@@ -28,7 +29,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -86,7 +87,150 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(withdrawal){
+ if(lockCase){
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await go('/trips/'+f.tripId+'/planner');
+  const self={authorization:(await watch).headers().authorization};
+  const {tab,headers}=await login(1);
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(as,url,expected=200,body,method=body?'POST':'GET')=>{
+    const result=await p.request.fetch(url,{headers:as,method,data:body});
+    assert.equal(result.status(),expected,method+' '+url+' got '+result.status()+' expected '+expected);
+    return result.json();
+  };
+  const date='2026-12-26',endDate='2026-12-27';
+  const {id}=await call(self,'/v1/trips',200,{operationId:key(),savedPlaceIds:[],startDate:date,endDate,
+    timezone:'Asia/Ho_Chi_Minh',title:'Đà Lạt cuối tuần',destination:'Đà Lạt'});
+  const path='/trips/'+id+'/planner',trip='/v1/trips/'+id;
+  const read=(as=self)=>call(as,trip);
+  const apply=(baseRevision,edit,expected=200,as=self)=>call(as,trip+'/apply',expected,{operationId:key(),baseRevision,...edit});
+  const invite=await call(self,trip+'/invites',200,{operationId:key(),role:'EDITOR',handle:'demo-companion'});
+  await call(headers,'/v1/invites/'+invite.id+'/accept',200,{});
+  const save=(stopId,title,time,fields={})=>({action:'save-stop',stopId,privateNote:'',
+    fields:{title,time,date,dayIndex:null,placeId:null,sharedNote:'',...fields}});
+  const ticket=save('ticket','Vé đạp vịt ở hồ Xuân Hương','08:00',{location:'Bến thuyền',coordinates:[11.941,108.442]});
+  const meal='Ăn sáng cùng nhóm bên kia hồ';
+  const food=save('food',meal,'08:15');
+  await apply((await read()).trip.revision,ticket);
+  await apply((await read()).trip.revision,food);
+  const before=await read(headers);
+  let roads=0;
+  const mock=async r=>{
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers:{'access-control-allow-origin':'*','access-control-allow-headers':'*'}});
+    roads++;
+    return r.fulfill({headers:{'access-control-allow-origin':'*'},json:{code:'Ok',routes:[{duration:900,distance:2700,
+      geometry:{coordinates:[[108.442,11.941],[108.449,11.942]]}}],waypoints:[{distance:0},{distance:0}]}});
+  };
+  for(const page of [p,tab])await page.route('https://valhalla1.openstreetmap.de/**',mock);
+  await p.setViewportSize({width:1440,height:900});
+  await go(path);
+  const lock=l('.tm-appointment').first();
+  const active=l('.tm-appointment[aria-pressed=true]');
+  await lock.click();await active.waitFor();await wait(450);
+  const locked=await read(headers);
+  assert.equal(locked.activities[0].timeLocked,true);
+  assert.equal(locked.trip.revision,before.trip.revision+1);
+  const stale=await apply(before.trip.revision,{...ticket,fields:{...ticket.fields,time:'07:00'}},409,headers);
+  assert.equal(stale.code,'conflict');
+  const denied=await apply(locked.trip.revision,{...ticket,fields:{...ticket.fields,time:'07:00'}},409,headers);
+  assert.equal(denied.code,'stop-time-locked');
+  await tab.goto(path);await tab.locator('.tm-appointment[aria-pressed=true]').waitFor();
+  const dates={action:'dates',startDate:endDate,endDate};
+  for(const edit of [dates,{...dates,startDate:date,timezone:'Asia/Tokyo'},{...dates,startDate:null,endDate:null}])
+    assert.equal((await apply(locked.trip.revision,edit,409)).code,'stop-time-locked');
+  await go(path+'?dates=1');await l('input[name=start]').fill(endDate);
+  await l('.tm-locked-notice').waitFor();assert.equal(await btn('Áp dụng').isDisabled(),true);
+  await shot('calendar');await p.keyboard.press('Escape');
+  await l('.tm-plan-step .tm-plan-row').first().click();
+  const editor=l('form.tm-activity-note');
+  await editor.locator('.tm-locked-notice').waitFor();
+  assert.ok(await editor.locator('.tm-slot-date').isDisabled() && await editor.locator('input[type=time]').isDisabled());
+  await editor.locator('.tm-visit-fields summary').click();
+  assert.equal(await editor.locator('.tm-visit-fields input[type=number]').isDisabled(),true);
+  await editor.locator('.tm-stop-field summary').last().click();
+  await editor.locator('textarea').fill('Gặp nhau tại quầy vé');
+  await l('.tm-plan-save button[type=submit]').click();await editor.waitFor({state:'detached'});
+  await go(path);await active.waitFor();
+  assert.equal((await read()).activities[0].sharedNote,'Gặp nhau tại quầy vé');
+  c.locks={stale:stale.code,edit:denied.code,changedDates:409,timeZone:409,reloaded:true};
+  await l('.tm-road-info summary').click();
+  const repair=l('.tm-road-info .tm-repair-pin');
+  assert.ok((await repair.innerText()).includes(meal));
+  await shot('missing-leg');await repair.click();
+  await editor.getByPlaceholder('Tên hoặc địa chỉ').waitFor();
+  assert.equal(await editor.locator('.tm-writing-title input').inputValue(),meal);
+  await btn('Đóng chi tiết').click();
+  await editor.waitFor({state:'detached'});
+  const optimize=btn('Tối ưu tuyến');
+  await optimize.click();await btn('Sửa ghim').waitFor();
+  assert.equal(roads,0);assert.ok((await l('.tm-pin-fixes').innerText()).includes(meal));
+  await shot('missing');
+  await btn('Sửa ghim').click();
+  const address=editor.getByPlaceholder('Tên hoặc địa chỉ');
+  await address.waitFor();assert.equal(await editor.locator('.tm-writing-title input').inputValue(),meal);
+  await address.fill('11.942, 108.449');await editor.locator('.tm-pin-confirmed').waitFor();await shot('repair');
+  await l('.tm-plan-save button[type=submit]').click();await editor.waitFor({state:'detached'});
+  await go(path);const prior=await read();
+  assert.deepEqual(prior.activities[1].coordinates,[11.942,108.449]);
+  for(const width of [1440,1280,768,390,350]){
+    await p.setViewportSize({width,height:width>=1200?900:844});
+    await p.emulateMedia({colorScheme:width===390?'dark':'light'});
+    await active.scrollIntoViewIfNeeded();await wait(450);
+    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await shot('locked-'+width);
+  }
+  if(process.env.TRIPMATE_REVIEW_BASE && !process.argv.includes('--reuse')){
+    const oldConfig={...config,root:process.env.TRIPMATE_REVIEW_BASE+'/apps/web',build:{outDir:'../../.local/m1-locks-baseline'}};
+    await build(oldConfig);
+    const previous=await preview({...oldConfig,preview:{...serverOptions,port:4174}});
+    try{
+      const old=await browser.newPage({baseURL:'https://127.0.0.1:4174',ignoreHTTPSErrors:true,locale:'vi-VN'});
+      await old.route('https://valhalla1.openstreetmap.de/**',mock);
+      await old.goto('/trips');await old.locator('[name=email]').fill(f.accounts[0]);await old.locator('[name=password]').fill(f.password);
+      await old.getByRole('button',{name:'Đăng nhập',exact:true}).click();await old.waitForURL('**/trips');
+      await old.goto(path);await old.locator('.tm-plan-step').first().waitFor();
+      for(const width of [1440,1280,768,390,350]){
+        await old.setViewportSize({width,height:width>=1200?900:844});
+        await old.emulateMedia({colorScheme:width===390?'dark':'light'});
+        await old.locator('.tm-plan-step').first().scrollIntoViewIfNeeded();
+        await wait(620);await old.screenshot({path:out+'before-'+width+'.png'});
+      }
+      await old.close();c.baselineWidths=[1440,1280,768,390,350];
+    }finally{await previous.close()}
+  }
+  await p.setViewportSize({width:390,height:844});
+  await optimize.click();await btn('Áp dụng lịch').waitFor();
+  await l('.tm-locks summary').click();
+  const box=l('.tm-locks input').first();
+  assert.ok(await box.isChecked() && await box.isDisabled());
+  await l('.tm-locks summary').click();
+  assert.ok((await l('.tm-optimize').innerText()).includes('09:15'));
+  assert.deepEqual(await read(),prior);await shot('preview');
+  await btn('Áp dụng lịch').click();
+  const undo=btn('Hoàn tác tối ưu');await undo.waitFor();
+  await go(path);await undo.waitFor();await shot('applied');
+  const revised=await read();
+  assert.equal(revised.trip.revision,prior.trip.revision+1);
+  assert.deepEqual(revised.activities.map(s=>s.time),['08:00','09:15']);
+  assert.equal((await read(headers)).undoOrderFrom,undefined);
+  await apply(revised.trip.revision,{action:'undo-order'},409,headers);
+  await undo.click();await undo.waitFor({state:'detached'});await wait(500);
+  const undone=await read();
+  assert.equal(undone.trip.revision,revised.trip.revision+1);
+  assert.deepEqual(undone.activities.map(({previousSlot,...s})=>s),prior.activities);
+  await optimize.click();await btn('Áp dụng lịch').click();await undo.waitFor();
+  const redo=await read(headers);
+  const later={...food,fields:{...food.fields,coordinates:[11.942,108.449],location:'11.942, 108.449',time:'09:45'}};
+  await apply(redo.trip.revision,later,200,headers);
+  await apply(redo.trip.revision,{action:'undo-order'},409);
+  await go(path);assert.equal(await undo.count(),0);
+  assert.equal((await read()).activities[1].time,'09:45');
+  await active.click();await active.waitFor({state:'detached'});await wait(450);
+  assert.ok(!(await read(headers)).activities[0].timeLocked);
+  c.route={mockSeconds:900,missingCalls:0,roads,original:'08:15',applied:'09:15',reloaded:true,undo:'08:15',staleUndo:409,kept:'09:45',unlocked:true};
+  await tab.context().close();
+ }
+ else if(withdrawal){
   const watch=p.waitForRequest(r=>r.url().includes('/v1/guides/') && !!r.headers().authorization);
   const guide='/v1/guides/'+f.guideId,trip='/v1/trips/'+f.tripId,route='/guides/'+f.guideId;
   await go(route);
@@ -1475,7 +1619,7 @@ try{
    }
   }
  }
- if(!withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

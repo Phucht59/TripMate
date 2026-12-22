@@ -59,9 +59,10 @@ function useCamera(latitude:number,longitude:number,scale:number) {
   return frame;
 }
 
-export function TravelMap({places,selected,choose,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,changeMode,saving,transportError}:{
+export function TravelMap({places,selected,choose,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
   localOnly?:boolean; actions?:ReactNode;
+  repairPin?:(id:string)=>void;
   placePin?:(point:Point,id?:string)=>void;
   changeMode?:(from:string,to:string,mode:Mode)=>void;saving?:boolean;transportError?:boolean
 }) {
@@ -85,6 +86,7 @@ export function TravelMap({places,selected,choose,route,driving,activeDay,detail
   const {legs,loading,retry}=driving ?? localDriving;
   const complete=legs.filter(leg=>leg.road);
   const missing=complete.length<legs.length;
+  const retryable=legs.some(leg=>!leg.road && hasCoordinates(leg.from.place?.coordinates) && hasCoordinates(leg.to.place?.coordinates));
   const combined=new Set(legs.map(leg=>leg.mode??'auto')).size>1;
   const RouteIcon=combined?Route:modeIcon[legs[0]?.mode??'auto'];
   const meters=legs.reduce((sum,leg)=>sum+(leg.road?.meters??0),0);
@@ -335,12 +337,15 @@ export function TravelMap({places,selected,choose,route,driving,activeDay,detail
         {transportError && <p role="alert">{t('Chưa lưu được phương tiện. Tải lại lịch trình và thử lại.')}</p>}
         {legs.map(({from,to,road,mode='auto'},i)=><article key={i} data-mode={mode}>
           <small>{to.day!==from.day && t('Sang ngày sau')+' · '}{from.day}{to.day!==from.day?' → '+to.day:''}</small>
-          <b>{from.place?.name??t('Chưa có tọa độ')} → {to.place?.name??t('Chưa có tọa độ')}</b>
+          <b>{from.title || from.place?.name || t('Chưa có tọa độ')} → {to.title || to.place?.name || t('Chưa có tọa độ')}</b>
+          {repairPin && [from,to].map(visit=>visit.stopId && !hasCoordinates(visit.place?.coordinates) &&
+            <button key={visit.stopId} type="button" className="tm-inline-action tm-repair-pin" disabled={saving}
+              onClick={()=>repairPin(visit.stopId!)}>{t('Sửa ghim')} · {visit.title || visit.place?.name}</button>)}
           {changeMode && from.stopId && to.stopId ? <div className="tm-leg-modes" role="group" aria-label={t('Chặng')+' '+(i+1)}>
             {modes.map(value=>{
               const Icon=modeIcon[value];
               return <button key={value} type="button" aria-pressed={mode===value}
-                disabled={saving || !from.place || !to.place}
+                disabled={saving || !hasCoordinates(from.place?.coordinates) || !hasCoordinates(to.place?.coordinates)}
                 onClick={()=>{if(value!==mode)changeMode(from.stopId!,to.stopId!,value);}}>
                 <Icon size={17} aria-hidden="true"/>{t(modeName[value])}
               </button>;
@@ -348,10 +353,10 @@ export function TravelMap({places,selected,choose,route,driving,activeDay,detail
           </div>:<small>{t(modeName[mode])}</small>}
           {road?<><span>{formatDistance(road.meters)} · {formatTime(road.seconds)}</span>
             <small>{t('Từ ghim đến tuyến')} · {formatDistance(road.offsets[0])} / {formatDistance(road.offsets[1])}</small>
-          </>:<span>{t(loading?'Đang tải tuyến…':!from.place || !to.place?'Mở hoạt động để chọn tọa độ.':'Chưa có tuyến cho chặng này')}</span>}
+          </>:<span>{t(loading?'Đang tải tuyến…':!hasCoordinates(from.place?.coordinates) || !hasCoordinates(to.place?.coordinates)?'Mở hoạt động để chọn tọa độ.':'Chưa có tuyến cho chặng này')}</span>}
         </article>)}
         <p>{t('Thời gian ước tính chưa gồm dừng nghỉ và giao thông hiện tại.')}</p>
-        {onlineMaps && missing && !loading && <button type="button" onClick={retry}>{t('Thử lại')}</button>}
+        {onlineMaps && retryable && !loading && <button type="button" onClick={retry}>{t('Thử lại')}</button>}
       </div>
     </details>}
     {!localOnly && (route || !!zoom) && <div className="tm-road-credit">

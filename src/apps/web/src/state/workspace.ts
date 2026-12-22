@@ -44,6 +44,7 @@ export type PlannerFields = {
 };
 export type PlannerDraft = PlannerFields & {
     tripId: string; activityId: string; operationId: string; baseRevision: number;
+    editLocation?:boolean;
     base?: PlannerFields;
     personal?: boolean;
 };
