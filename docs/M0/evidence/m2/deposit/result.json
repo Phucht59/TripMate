@@ -1,0 +1,94 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "name": "hold",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "name": "hold",
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "name": "hold",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "name": "hold",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "name": "hold",
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    },
+    {
+      "name": "apply",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "name": "apply",
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "name": "apply",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "name": "apply",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "name": "apply",
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "export": {
+      "held": true,
+      "applied": true,
+      "refunds": 2,
+      "otherUser": false,
+      "noParticipantIds": true
+    },
+    "held": {
+      "total": 200000,
+      "returned": 50000,
+      "applied": 150000,
+      "actualBeforeApply": 0,
+      "actualAfterRefund": 0,
+      "unchangedSource": true,
+      "stale": 409,
+      "viewer": 403,
+      "over": 409
+    },
+    "race": {
+      "statuses": [
+        200,
+        409
+      ],
+      "singleUse": true,
+      "replayed": true
+    }
+  },
+  "errors": []
+}

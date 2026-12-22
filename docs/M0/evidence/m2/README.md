@@ -128,3 +128,22 @@ Chạy `src/scripts/check-m1.ps1 -Case fund` trên Edge mô phỏng, tài khoả
 [Kiểm lại tài chính](limits/finance.json) · [Kiểm lại quỹ](limits/fund.json). Lần thử thứ hai phát hiện bộ chọn hàng cấp quyền cũ lẫn với hàng hạn mức. Đã thu hẹp vào Cân đối nhóm. Chạy lại trên bản đã sửa qua cả cấp/thu hồi đang mở, thu hồi rồi mời lại, tranh chấp, mất phản hồi chủ đích, hai xác nhận cùng lúc, bốn người về 0 và sổ cũ giữ nguyên. Đã qua OpenAPI, typecheck, lint, build.
 
 [182 kiểm thử và đồng bộ token](limits/tests.txt) đã qua, gồm 3 ca mới cho tổng danh mục, dữ liệu cũ và mốc cảnh báo theo số nguyên.
+
+## Đặt cọc · 22/12/2026 · 45f2c188
+
+[Ca thử trên Edge](deposit/result.json) · [Kịch bản](../../../../src/scripts/check-m2-deposit.mjs) · [Ghi cọc](deposit/hold-390.png) · [Nhận lại một phần](deposit/release.png) · [Sổ sau ca tranh chấp](deposit/history.png). Chạy `src/scripts/check-m1.ps1 -Case deposit`.
+
+- Chia nâng cao → chọn Đặt cọc → xem trước rồi ghi. Chạm dòng cọc gốc, chọn nhận lại hoặc tính phí, nhập nội dung và số tiền. Cho quay lại sửa trước xác nhận. Thử 200.000 ₫ ứng 120.000 và 80.000 ₫. Nhận lại 50.000 ₫ chưa đổi cân đối và tổng chi. Chuyển 150.000 ₫ thành chi phí, mỗi người chịu 50.000 ₫. Ghi hoàn toàn bộ khoản chi này, tổng và cân đối về 0. Khoản gốc nguyên vẹn. Hai phiên tranh chấp nhận lại hoặc dùng một khoản khác chỉ một bên thành công. Không tái sử dụng tiền cọc. Mỗi bản xuất chỉ thấy dòng tự ghi và loại giao dịch. Không thêm tên hoặc mã người chia.
+- Bản chọn thêm số cọc còn sau bước xác nhận để thấy tác động ngay, không phải quay về sổ để tính. Cùng nội dung ở năm khung nhìn mô phỏng. 350 px vẫn thấy nút chính. Không tràn ngang.
+
+| Rộng | Lần đầu | Bản chọn |
+| --- | --- | --- |
+| 1440 | [Trước](deposit-first/apply-1440.png) | [Sau](deposit/apply-1440.png) |
+| 1280 | [Trước](deposit-first/apply-1280.png) | [Sau](deposit/apply-1280.png) |
+| 768 | [Trước](deposit-first/apply-768.png) | [Sau](deposit/apply-768.png) |
+| 390 | [Trước](deposit-first/apply-390.png) | [Sau](deposit/apply-390.png) |
+| 350 | [Trước](deposit-first/apply-350.png) | [Sau](deposit/apply-350.png) |
+
+- Bản thử chỉ hỗ trợ đặt cọc chung qua người quản lý, dùng phần chia dự kiến đã ghi lúc đặt cọc, không tích hợp nhà cung cấp. Các khoản trả thêm phải ghi riêng. Tắt cờ X06 dừng thao tác mới, phần đã ghi vẫn được phân loại trên ứng dụng hiện tại. Tránh dùng phiên bản cũ cộng các dòng lịch sử làm tổng. Chưa giải quyết số dư sau rời nhóm hay nối lại dài.
+
+Chạy lại `-Case split` qua trên bản có cọc, đã chạy OpenAPI, lint, typecheck và build. Bổ sung một dòng xem trước số cọc còn sau xử lý và chạy lại `-Case deposit`.
