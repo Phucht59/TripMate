@@ -11687,6 +11687,154 @@
         }
       }
     },
+    "/v1/trips/{tripId}/finance/limits": {
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "private",
+                      "shared"
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "Di chuyển",
+                      "Lưu trú",
+                      "Ăn uống",
+                      "Vé tham quan",
+                      "Mua sắm",
+                      "Khác"
+                    ]
+                  },
+                  "limit": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      "minorAmount": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0,
+                        "maximum": 1000000000000
+                      },
+                      "warnAt": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 100
+                      }
+                    },
+                    "required": [
+                      "currency",
+                      "minorAmount",
+                      "warnAt"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "version": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "visibility",
+                  "category",
+                  "limit",
+                  "operationId",
+                  "version"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Set a private or shared category limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/trips/{tripId}/finance/fund": {
       "post": {
         "security": [
@@ -12448,6 +12596,211 @@
                         },
                         "hasHistory": {
                           "type": "boolean"
+                        },
+                        "categories": {
+                          "type": "object",
+                          "properties": {
+                            "shared": {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "limits": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "category": {
+                                        "type": "string",
+                                        "enum": [
+                                          "Di chuyển",
+                                          "Lưu trú",
+                                          "Ăn uống",
+                                          "Vé tham quan",
+                                          "Mua sắm",
+                                          "Khác"
+                                        ]
+                                      },
+                                      "limit": {
+                                        "type": "object",
+                                        "properties": {
+                                          "currency": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z]{3}$"
+                                          },
+                                          "minorAmount": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1000000000000
+                                          },
+                                          "warnAt": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "currency",
+                                          "minorAmount",
+                                          "warnAt"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "category",
+                                      "limit"
+                                    ]
+                                  },
+                                  "maxItems": 6
+                                },
+                                "totals": {
+                                  "type": [
+                                    "array",
+                                    "null"
+                                  ],
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "category": {
+                                        "type": "string",
+                                        "enum": [
+                                          "Di chuyển",
+                                          "Lưu trú",
+                                          "Ăn uống",
+                                          "Vé tham quan",
+                                          "Mua sắm",
+                                          "Khác"
+                                        ]
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      },
+                                      "amount": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "category",
+                                      "currency",
+                                      "amount"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "limits",
+                                "totals"
+                              ]
+                            },
+                            "private": {
+                              "type": "object",
+                              "properties": {
+                                "version": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "limits": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "category": {
+                                        "type": "string",
+                                        "enum": [
+                                          "Di chuyển",
+                                          "Lưu trú",
+                                          "Ăn uống",
+                                          "Vé tham quan",
+                                          "Mua sắm",
+                                          "Khác"
+                                        ]
+                                      },
+                                      "limit": {
+                                        "type": "object",
+                                        "properties": {
+                                          "currency": {
+                                            "type": "string",
+                                            "pattern": "^[A-Z]{3}$"
+                                          },
+                                          "minorAmount": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0,
+                                            "maximum": 1000000000000
+                                          },
+                                          "warnAt": {
+                                            "type": "integer",
+                                            "minimum": 1,
+                                            "maximum": 100
+                                          }
+                                        },
+                                        "required": [
+                                          "currency",
+                                          "minorAmount",
+                                          "warnAt"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": [
+                                      "category",
+                                      "limit"
+                                    ]
+                                  },
+                                  "maxItems": 6
+                                },
+                                "totals": {
+                                  "type": [
+                                    "array",
+                                    "null"
+                                  ],
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "category": {
+                                        "type": "string",
+                                        "enum": [
+                                          "Di chuyển",
+                                          "Lưu trú",
+                                          "Ăn uống",
+                                          "Vé tham quan",
+                                          "Mua sắm",
+                                          "Khác"
+                                        ]
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      },
+                                      "amount": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "category",
+                                      "currency",
+                                      "amount"
+                                    ]
+                                  }
+                                }
+                              },
+                              "required": [
+                                "version",
+                                "limits",
+                                "totals"
+                              ]
+                            }
+                          },
+                          "required": [
+                            "shared",
+                            "private"
+                          ]
                         },
                         "fund": {
                           "type": "object",

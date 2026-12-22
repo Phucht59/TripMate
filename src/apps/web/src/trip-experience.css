@@ -557,3 +557,13 @@
   .tm-dialog.tm-fund-dialog .tm-split-lines {gap:.24rem}
   .tm-dialog.tm-fund-dialog .tm-form strong {font-size:.9rem}
 }
+
+.tm-limits summary span,.tm-limit-line:not([data-level="ok"]) small:first-of-type {color:var(--tm-accent-ink)}
+.tm-limit-line {display:grid;gap:.3rem;border-bottom:1px solid var(--tm-hairline);padding-block:.4rem .75rem;font-variant-numeric:tabular-nums}
+.tm-limit-line progress {appearance:none;border:0;display:block;width:100%;height:.4rem;background:var(--tm-hover-fill);border-radius:1rem;overflow:hidden;--limit-color:var(--tm-ink-secondary)}
+.tm-limit-line:not([data-level="ok"]) progress {--limit-color:var(--tm-accent)}
+.tm-limit-line progress::-webkit-progress-bar {background:var(--tm-hover-fill)}
+.tm-limit-line progress::-webkit-progress-value {background:var(--limit-color);border-radius:1rem}
+.tm-limit-line progress::-moz-progress-bar {background:var(--limit-color)}
+.tm-limit-line small {color:var(--tm-ink-secondary)}
+.tm-limit-dialog .tm-form button {min-height:44px}

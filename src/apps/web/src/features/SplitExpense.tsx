@@ -6,24 +6,13 @@ import {Modal,Message} from '@/components/tripmate/Controls';
 import {api,operationKey,TripMateError,useMutation,useResource} from '@/lib/api';
 import {useLanguage,useTranslate} from '@/lib/language';
 import {useSession} from '@/lib/session';
-import {money} from './expenseMoney';
+import {money,parseMinor} from './expenseMoney';
 import type {TripResult} from './journey';
 
 type Item=z.infer<typeof expense>;
 type Overview=z.infer<typeof expensesOverview>;
 type Body=z.infer<typeof plannedExpense>;
 type Amounts=Record<string,string>;
-
-function parseMinor(value:string,digits:number,lang:string){
-  const point=lang==='vi'?',':'.';
-  const group=lang==='vi'?'.':',';
-  const [whole,fraction,...extra]=value.trim().split(point);
-  const grouped=lang==='vi'?/^\d{1,3}(?:\.\d{3})+$/:/^\d{1,3}(?:,\d{3})+$/;
-  if(extra.length || (!/^\d+$/.test(whole) && !grouped.test(whole)))return 0;
-  if(fraction!==undefined && (!/^\d+$/.test(fraction) || fraction.length>digits))return 0;
-  const result=Number(whole.split(group).join('')+(fraction??'').padEnd(digits,'0'));
-  return Number.isSafeInteger(result)&&result>0&&result<=1_000_000_000*10**digits?result:0;
-}
 
 function Lines({allocation,total,currency,names,refund}:{
   refund?:boolean;

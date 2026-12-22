@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
-import { debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { categoryPlan, limitInput, type CategoryPlan, debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -10,7 +10,7 @@ import { blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
-import { fundState, adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
+import { financeDemo, fundState, adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
 type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
@@ -76,9 +76,78 @@ function selfManaged(row:FirebaseFirestore.DocumentData, uid:string) {
 const actualTotals = z.record(z.string(), z.number().int()).catch(() => ({}));
 const expenseReceipt = z.object({ id: entityId, operationId });
 
+// Projection maintained in the same transaction as the ledger. A pre-existing
+// book without a complete projection never implies zero spending by category.
+type LedgerData=FirebaseFirestore.DocumentData|undefined;
+export function categoryState(data:LedgerData):CategoryPlan {
+  const actual=actualTotals.parse(data?.actual);
+  const plan=categoryPlan.parse(data?.categories??{version:'initial',limits:[],totals:[]});
+  if(!Object.keys(actual).length)return {...plan,totals:[]};
+  if(!plan.totals)return plan;
+  const check:Record<string,number>={};
+  for(const line of plan.totals)adjust(check,line.currency,line.amount);
+  if(Object.keys({...actual,...check}).some(key=>check[key]!==actual[key]))plan.totals=null;
+  return plan;
+}
+export function updateCategories(data:LedgerData,version:string,before?:Expense,after?:Expense){
+  const plan=categoryState(data);
+  plan.version=version;
+  if(plan.totals){
+    for(const row of [before,after]){
+      if(!row)continue;
+      const {category,currency}=row;
+      let line=plan.totals.find(item=>item.category===category && item.currency===currency);
+      if(!line){line={category,currency,amount:0};plan.totals.push(line);}
+      line.amount+=minor(row.originalAmount,currency)*(row===before?-1:1)*(row.refundOf?-1:1);
+      if(line.amount<0 || !Number.isSafeInteger(line.amount)){
+        plan.totals=null;
+        break;
+      }
+    }
+    if(plan.totals)plan.totals=plan.totals.filter(item=>item.amount>0);
+  }
+  return plan;
+}
+
 export function registerExpenses(scope: ApiScope) {
   const {app, db, member} = scope;
   registerFinance(scope);
+  app.openapi(createRoute({
+    method:'put',path:'/v1/trips/{tripId}/finance/limits',middleware:[member] as const,security:bearer,
+    request:{params:tripParams,body:jsonBody(limitInput)},responses:responses(acknowledgement,'Set a private or shared category limit'),
+  }),async c=>{
+    if(!twoParty())throw new ApiError(404,'unavailable');
+    const {tripId}=c.req.valid('param');
+    const uid=c.get('actor').uid;
+    const input=c.req.valid('json');
+    const {category,limit,operationId}=input;
+    const shared=input.visibility==='shared';
+    const store=db();
+    const root=store.doc('beta2Trips/'+tripId);
+    await store.runTransaction(async tx=>{
+      const access=await resolveTripAccess(store,tx,uid,tripId);
+      if(!access || !tripPermissions.contribute(access.role) || (shared && !await canManageFinance(store,tx,tripId,uid,access)))
+        throw new ApiError(403,'role-denied');
+      const receipt=receiptRef(store,uid,operationId);
+      const intent={type:'category-limit',tripId,...input};
+      if(checkReceipt((await tx.get(receipt)).data(),intent))return;
+      if(access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
+      const ledger=shared?root.collection('financial').doc('current'):root.collection('expensePrivate').doc(uid);
+      const plan=categoryState((await tx.get(ledger)).data());
+      if(input.version!==plan.version)throw new ApiError(409,'conflict');
+      const id=writeKey(uid,operationId);
+      const before=plan.limits.find(item=>item.category===category)?.limit??null;
+      plan.limits=plan.limits.filter(item=>item.category!==category);
+      if(limit)plan.limits.push({category,limit});
+      plan.version=id;
+      tx.set(ledger,{categories:plan},{mergeFields:['categories']});
+      tx.create(ledger.collection('limitHistory').doc(id),{actor:uid,createdAt:Date.now(),category,before,limit});
+      if(shared)tx.update(root,{financeVersion:id});
+      tx.create(receipt,{tripId,operationId,status:'confirmed',digest:digest(intent)});
+    });
+    return c.json({ok:true as const},200);
+  });
+
   app.openapi(createRoute({
     method:'post',path:'/v1/trips/{tripId}/finance/fund',middleware:[member] as const,security:bearer,
     request:{params:tripParams,body:jsonBody(fundInput)},responses:responses(acknowledgement,'Set a VND target or spend recorded contributions once'),
@@ -127,7 +196,7 @@ export function registerExpenses(scope: ApiScope) {
         tx.create(ref,row);
         tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
         tx.create(root.collection('unrefunded').doc(id),{amount,version:id,paid:debit.paid,shares:equalExpenseShares(amount,splitWith)});
-        tx.set(ledger,{actual,balances,fund:debit.book},{mergeFields:['actual','balances','fund']});
+        tx.set(ledger,{actual,balances,fund:debit.book,categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','fund','categories']});
       }
       tx.create(root.collection('fundEvents').doc(id),{...input,actor:uid,createdAt});
       tx.update(root,{financeVersion:id});
@@ -222,7 +291,7 @@ export function registerExpenses(scope: ApiScope) {
       applyExpense(balances,actual,row,1);
       tx.create(ref,row);
       tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
-      tx.set(ledger,{actual,balances},{mergeFields:['actual','balances']});
+      tx.set(ledger,{actual,balances,categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','categories']});
       tx.update(root,{financeVersion:id});
       tx.create(receipt,{tripId,id,operationId:input.operationId,status:'confirmed',digest:digest(intent)});
     });
@@ -264,7 +333,7 @@ export function registerExpenses(scope: ApiScope) {
         actual, sharedActual: actualTotals.parse(row?.actual), privateActual: actualTotals.parse(own.data()?.actual),
         split, ...(former.length && { former }),
         members: team.map((memberUid, index) => ({ uid: memberUid, name: profiles[index].data()?.displayName ?? 'Thành viên' })),
-        canManage, finance,
+        canManage, finance:finance && {...finance,categories:{shared:categoryState(row),private:categoryState(own.data())}},
       };
     }, { readOnly: true });
     return c.json(expensesOverview.parse(result), 200);
@@ -359,7 +428,11 @@ export function registerExpenses(scope: ApiScope) {
       tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });
       advance?.();
       if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
-      tx.set(totalRef, { actual: totals, ...(isPrivate ? {} : { balances }) }, { mergeFields: isPrivate ? ['actual'] : ['actual', 'balances'] });
+      const fields:FirebaseFirestore.DocumentData={actual:totals,...(!isPrivate && {balances})};
+      if(twoParty() || (financeDemo() && accounting.data()?.categories)){
+        fields.categories=updateCategories(accounting.data(),writeKey(uid,input.operationId),previous?expense.parse({...previous,id}):undefined,next);
+      }
+      tx.set(totalRef,fields,{mergeFields:Object.keys(fields)});
       tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(fingerprint) });
     });
     return c.json({ id, operationId: input.operationId }, 200);
@@ -409,7 +482,11 @@ export function registerExpenses(scope: ApiScope) {
       }
       tx.delete(ref);
       tx.delete(exportEntry(store, row.ownerUid, 'expenses', ref));
-      tx.update(totalRef, { actual: totals, ...(privateEntry ? {} : { balances }) });
+      const fields:FirebaseFirestore.DocumentData={actual:totals,...(!privateEntry && {balances})};
+      if(twoParty() || (financeDemo() && ledger.data()?.categories)){
+        fields.categories=updateCategories(ledger.data(),writeKey(uid,input.operationId),expense.parse({...row,id:expenseId}));
+      }
+      tx.update(totalRef,fields);
       advance?.();
       if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       const result = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: independent ? access.trip.revision : input.baseRevision + 1 });

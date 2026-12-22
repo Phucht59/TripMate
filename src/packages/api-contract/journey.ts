@@ -277,6 +277,23 @@ export const pendingTransfer = transferCase.extend({
 export const reconciliationEvent = transferCase.extend({
   id: entityId, actor: entityId, action: z.enum(['propose', 'cancel', 'dispute', 'confirm']), createdAt: z.number().int(),
 });
+const categoryLimit=z.object({
+  currency:currencyCode,minorAmount:z.number().int().positive().max(1_000_000_000_000),
+  warnAt:z.number().int().min(1).max(100),
+}).strict().refine(value=>value.minorAmount<=1_000_000_000*10**currencyDigits(value.currency));
+export const limitInput=z.object({
+  visibility:z.enum(['private','shared']),category:z.enum(expenseCategories),
+  limit:categoryLimit.nullable(),operationId,version:entityId,
+}).strict();
+export const categoryPlan=z.object({
+  version:entityId,
+  limits:z.array(z.object({category:z.enum(expenseCategories),limit:categoryLimit})).max(expenseCategories.length),
+  totals:z.array(z.object({category:z.enum(expenseCategories),currency:currencyCode,amount:z.number().int().nonnegative()})).nullable(),
+});
+export type CategoryPlan=z.infer<typeof categoryPlan>;
+export function usageLevel(amount:number,limit:{minorAmount:number;warnAt:number}){
+  return amount>limit.minorAmount?'over':BigInt(amount)*100n>=BigInt(limit.minorAmount)*BigInt(limit.warnAt)?'warn':'ok';
+}
 export const expensesOverview = z.object({
   budget: budget.nullable(), actual: z.record(currencyCode, z.number().int().nonnegative()),
   sharedActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),
@@ -284,6 +301,7 @@ export const expensesOverview = z.object({
   split: z.array(settlement.extend({ proposalVersion: entityId.optional() })),
   finance: z.object({
     version: entityId, pending: z.array(pendingTransfer), hasHistory:z.boolean(),
+    categories:z.object({shared:categoryPlan,private:categoryPlan}).optional(),
     fund:z.object({target:fundMoney,incoming:fundMoney,returned:fundMoney,spent:fundMoney,left:fundMoney,
       accounts:fundBook.shape.accounts,managers:z.array(entityId)}).optional(),
     permissions: z.array(z.object({ uid: entityId, expected: entityId, manage: z.boolean() })).optional(),

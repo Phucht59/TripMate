@@ -7,6 +7,7 @@ import { createPortal } from 'react-dom';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
+import {CategoryLimits} from './CategoryLimits';
 import {SplitExpense} from './SplitExpense';
 import { fundLines, fundTotals, debitFund, allocateExpense, equalExpenseShares, currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview, type reconciliationEvent } from '@tripmate/api-contract/journey';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
@@ -621,7 +622,7 @@ function Ledger({visit}: {visit:string}) {
   }
   // Receipts are scoped to a user and operation ID. A lost response must
   // preserve that ID for the exact retry, including across other actions.
-  async function record(action: 'finance/fund' | 'settlements' | 'budget' | 'finance/permissions' | 'finance/reconcile', input: object) {
+  async function record(action: 'finance/limits' | 'finance/fund' | 'settlements' | 'budget' | 'finance/permissions' | 'finance/reconcile', input: object) {
     const path = `/v1/trips/${data.trip.id}/${action}`;
     const key = JSON.stringify([generation, path, input]);
     const keys = pendingKeys.current;
@@ -629,7 +630,7 @@ function Ledger({visit}: {visit:string}) {
     keys.set(key, operationId);
     try {
       const result = await api(path, {
-        method: action === 'budget' || action === 'finance/permissions' ? 'PUT' : 'POST', body: { ...input, operationId }, generation,
+        method: action === 'finance/limits' || action === 'budget' || action === 'finance/permissions' ? 'PUT' : 'POST', body: { ...input, operationId }, generation,
       });
       keys.delete(key);
       return result;
@@ -672,8 +673,11 @@ function Ledger({visit}: {visit:string}) {
   }
   // The summary never combines the two scopes. Category filters only have
   // the loaded rows, as do older responses missing the per-scope totals.
-  const selectedTotals = shared ? totals : overview.data?.privateActual;
-  const fullTotal = !expenseKind && selectedTotals &&
+  const categoryPlan=finance?.categories?.[visibility];
+  const selectedTotals = expenseKind
+    ? categoryPlan?.totals && Object.fromEntries(categoryPlan.totals.filter(row=>row.category===expenseKind).map(row=>[row.currency,row.amount]))
+    : shared ? totals : overview.data?.privateActual;
+  const fullTotal = selectedTotals &&
     Array.from(subtotal.keys()).every(code => selectedTotals[code] !== undefined) && selectedTotals;
   const amounts = fullTotal ? Object.entries(fullTotal) : Array.from(subtotal);
   const single = personal.length === 1 && !finance?.pending.length ? personal[0] : undefined;
@@ -723,6 +727,8 @@ function Ledger({visit}: {visit:string}) {
           </button>}
           {!shared && <small className="tm-muted">{t("Không tính vào ngân sách và cân đối nhóm.")}</small>}
         </section>}
+        {categoryPlan && <CategoryLimits key={visibility} plan={categoryPlan} visibility={visibility} canEdit={open && (!shared || !!overview.data?.canManage)}
+          record={record} refresh={overview.refresh} syncing={overview.refreshing}/>}
         {shared && group && overview.data && <button className="tm-balance-jump" type="button" aria-controls="trip-transfers"
           onClick={()=>{
             balancePanel.current?.focus({preventScroll:true});

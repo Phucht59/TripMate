@@ -41,8 +41,11 @@ export function adjust(table: Record<string, number>, uid: string, delta: number
 
 
 export function twoParty() {
-  return process.env.TRIPMATE_TWO_PARTY_FINANCE === 'on' &&
-    process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' &&
+  return process.env.TRIPMATE_TWO_PARTY_FINANCE === 'on' && financeDemo();
+}
+
+export function financeDemo() {
+  return process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' &&
     Boolean(process.env.FIRESTORE_EMULATOR_HOST && process.env.FIREBASE_AUTH_EMULATOR_HOST);
 }
 
