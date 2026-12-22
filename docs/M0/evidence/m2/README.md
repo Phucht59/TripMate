@@ -77,3 +77,14 @@ Năm kích thước mô phỏng, giữ tên việc và người phụ trách tro
 - Chưa đủ F05 và F11. Chưa có màn gộp theo tọa độ, theo dõi nhiều ảnh nguồn, quản lý nhiều đầu việc trên một ý tưởng, mẫu hành lý, đặt chỗ riêng, nhắc đúng giờ hay PDF chọn trường. Không kết nối lịch ngoài.
 
 [173 kiểm thử và đồng bộ token](ideas/tests.txt) đã qua, cùng OpenAPI, lint, typecheck và build.
+
+## Khoản chia nâng cao và hoàn tiền · 22/12/2026 · 9e982d85
+
+Dùng `src/scripts/check-m1.ps1 -Case split` với dữ liệu giả. [Kịch bản](../../../../src/scripts/check-m2-split.mjs) · [Bộ thử số nguyên](../../../../src/services/api/test/allocations.test.ts) · [Kết quả](split/result.json).
+
+- Trong sổ chung, người quản lý mở “Chia nâng cao hoặc nhiều người trả”, nhập khoản, người ứng và cách chia. Xem lại rồi ghi. Chia đều, theo phần, tỷ lệ theo 1/100 điểm phần trăm hoặc số tiền cụ thể. Chỉ ghi khi tổng ứng và tổng chịu bằng nhau. Mỗi khoản lưu loại tiền gốc. Tính phần dư bằng số nguyên lớn, ưu tiên phần lẻ lớn nhất và phân xử hòa theo mã thành viên.
+- Bữa sáng 100.000 ₫ gắn với hoạt động. Hai người ứng 60.000 và 40.000 ₫. Ba phần 33.333, 33.334, 33.333 ₫. Đã thử 6 đầu vào sai, 90% thay vì 100%, sai tổng và sai quyền. [Ảnh 1440](split/split-1440.png) · [1280](split/split-1280.png) · [768](split/split-768.png) · [390 tối](split/split-390.png) · [350](split/split-350.png). Không tràn hộp thoại.
+- [Trước](split-first/refund.png) chỉ có tổng và câu giải thích. [Sau](split/refund.png) cho thấy ngay trong một màn 350 px ai được hoàn và phần chịu giảm bao nhiêu. Chọn khoản gốc để xem chi tiết, ghi lý do và xem trước. Có thể quay lại sửa số. Khoản hoàn 25.000 ₫ chia cho hai người ứng 15.000 và 10.000 ₫, phần chịu giảm 8.333, 8.334 và 8.333 ₫. Hai phiên đồng thời hoàn 75.000 ₫ còn lại trả 200 và 409. Phát lại cùng mã không tạo lần ba. Tổng và số dư về 0, bản gốc không đổi. [Hai đồng tiền sau loạt thử khác](split/journal.png) gồm 10,01 USD và 200.000 ₫. Không quy đổi. Màn so sánh dùng dữ liệu thử và đồng hồ thực của máy.
+- Thử bằng Edge mô phỏng và API cùng phiên. Chỉ áp dụng khoản nâng cao mới khi bật X06 trên demo. Tắt cờ vẫn đọc được trong phiên bản này, không dùng ứng dụng cũ sửa dòng có phân bổ. Hoàn theo tỷ lệ còn lại, không hỗ trợ chỉ định người hoàn khác. Không có chuyển tiền. Chưa mở hoàn cho dòng cũ và không cập nhật ngược sổ cũ. Còn quỹ, đặt cọc, ngưỡng theo hạng mục, quyền với số dư khi đã rời và thử nối lại dài.
+
+[177 kiểm thử và đồng bộ token](split/tests.txt) đã qua, cùng OpenAPI, lint, typecheck và build.
