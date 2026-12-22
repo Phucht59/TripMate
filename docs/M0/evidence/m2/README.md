@@ -108,3 +108,23 @@ Chạy `src/scripts/check-m1.ps1 -Case fund` trên Edge mô phỏng, tài khoả
 - Giới hạn hiện tại gồm 20 người có tiền còn và 100 tài khoản đã từng đóng. Trước khi xác nhận trả vẫn có thể chi, nên kiểm lại số khả dụng ở lúc xác nhận. Tối đa một đề nghị trả đang chờ mỗi người. Khi mất quyền tham gia, giữ riêng số còn và không mở hồ sơ. Chưa có kênh xử lý riêng cho thành viên cũ. Mỗi lần đọc tổng quan cần thêm tối đa 19 bản ghi quyền cho danh sách quản lý. Cờ X06 chỉ bật trong demo. Tắt cờ ẩn quỹ và ngừng ghi mới, giữ dữ liệu và các khoản chia. Không dùng phiên bản cũ để sửa sổ đã có phân bổ.
 
 [179 kiểm thử và đồng bộ token](fund/tests.txt) đã qua, cùng OpenAPI, lint, typecheck, build và `-Case split`. Lần chạy lại `-Case finance` gặp hai phần cùng dùng kiểu hiển thị chi tiết. Đã đổi kịch bản sang chọn theo tên Quyền quản lý quỹ ở `93701051`. Kết quả chạy lại ghi ở phần tiếp theo.
+
+## Ngân sách theo danh mục · 22/12/2026 · d5c0d730
+
+[Kiểm tra bằng Edge](limits/result.json) · [Kịch bản](../../../../src/scripts/check-m2-limits.mjs) · [Biểu mẫu](limits/setup.png) · [Cá nhân](limits/personal.png) · [Vượt ngưỡng](limits/over.png) · [Sổ cũ](limits/legacy.png). Chạy `src/scripts/check-m1.ps1 -Case limits`.
+
+- Chi phí → chọn chung hoặc riêng → mở Hạn mức → đặt số tiền, mã tiền và ngưỡng 1–100%. Nhắc trong sổ, không gửi ra ngoài. Mỗi danh mục một đồng tiền, mặc định nhắc 80%, độc lập với ngân sách cả chuyến. Cập nhật tổng theo danh mục trên cùng tài liệu lúc sửa, xóa, chi từ quỹ và hoàn. Không đọc thêm các trang chi phí. Khi chưa có thống kê cũ, không cảnh báo và không tự sửa dữ liệu cũ. Có thể gỡ riêng hạn mức.
+- 80.000 ₫ trên 100.000 ₫ đạt ngưỡng 80%. 10,01 USD hiển thị riêng. Thêm 30.000 ₫ thấy vượt, hoàn 30.000 ₫ trở lại ngưỡng. Hai phiên ghi đồng thời nhận 200 và 409. Cùng mã gửi lại thành công. Hạn mức riêng 130.000 ₫ cùng khoản 125.000 ₫ không hiện với chủ chuyến. Từ chối chỉ định tài khoản khác, sai hạn mức, đổi hạn mức chung thiếu quyền. Tắt X06 ẩn giới hạn, giữ các dòng. Trên demo có thống kê rồi, ghi nhanh vẫn giữ thống kê khớp khi tắt.
+- Lần đầu, thanh mặc định màu xanh và cần nhìn qua hai danh mục trống trước khi thấy cảnh báo. Bản chọn đưa mục có hạn mức lên đầu, giữ thứ tự khi số chi thay đổi và hiển thị số cùng cảnh báo bằng chữ. Đóng bảng để quay lại sổ. Các ảnh chụp cùng dữ liệu trên Edge mô phỏng. Không tràn ngang.
+
+| Rộng | Lần đầu | Bản chọn |
+| --- | --- | --- |
+| 1440 | [Trước](limits-first/after-1440.png) | [Sau](limits/after-1440.png) |
+| 1280 | [Trước](limits-first/after-1280.png) | [Sau](limits/after-1280.png) |
+| 768 | [Trước](limits-first/after-768.png) | [Sau](limits/after-768.png) |
+| 390 | [Trước](limits-first/after-390.png) | [Sau](limits/after-390.png) |
+| 350 | [Trước](limits-first/after-350.png) | [Sau](limits/after-350.png) |
+
+[Kiểm lại tài chính](limits/finance.json) · [Kiểm lại quỹ](limits/fund.json). Lần thử thứ hai phát hiện bộ chọn hàng cấp quyền cũ lẫn với hàng hạn mức. Đã thu hẹp vào Cân đối nhóm. Chạy lại trên bản đã sửa qua cả cấp/thu hồi đang mở, thu hồi rồi mời lại, tranh chấp, mất phản hồi chủ đích, hai xác nhận cùng lúc, bốn người về 0 và sổ cũ giữ nguyên. Đã qua OpenAPI, typecheck, lint, build.
+
+[182 kiểm thử và đồng bộ token](limits/tests.txt) đã qua, gồm 3 ca mới cho tổng danh mục, dữ liệu cũ và mốc cảnh báo theo số nguyên.

@@ -1,0 +1,93 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "name": "before",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "name": "before",
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "name": "before",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "name": "before",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "name": "before",
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    },
+    {
+      "name": "after",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "name": "after",
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "name": "after",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "name": "after",
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "name": "after",
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "private": {
+      "managerView": false,
+      "forgedUid": 422,
+      "editAndDelete": true,
+      "privateLimit": 130000
+    },
+    "shared": {
+      "readOnly": true,
+      "invalid": 422,
+      "threshold": 80,
+      "expense": 80000,
+      "excluded": "10.01 USD",
+      "over": 110000,
+      "refunded": 30000,
+      "race": [
+        409,
+        200
+      ],
+      "retry": 200,
+      "removed": true
+    },
+    "legacy": {
+      "unchanged": true,
+      "noFalseZero": true
+    }
+  },
+  "errors": []
+}
