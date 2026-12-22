@@ -465,3 +465,32 @@
   .tm-shell .tm-create-popover.tm-static-panel {padding:3px}
   .tm-shell .tm-create-popover a {min-height:44px;padding-block:6px}
 }
+
+/* Copying a guide keeps date, selection and confirmation in the same sheet. */
+.tm-dialog .tm-dialog-body:has(>.tm-copy-plan) {padding:0;display:flex;flex-direction:column;overflow:hidden}
+.tm-dialog .tm-form.tm-copy-plan {display:flex;flex-direction:column;min-block-size:0;gap:0;overflow-wrap:anywhere}
+.tm-copy-scroll {display:contents}
+.tm-copy-plan .tm-copy-scroll {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:var(--tm-space-lg)}
+.tm-copy-plan small {font-size:.85rem;line-height:1.45;color:var(--tm-ink-secondary)}
+.tm-copy-options summary {cursor:pointer;line-height:1.4;padding-block:12px;font-size:.92rem;font-weight:570}
+.tm-copy-options>div {display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr))}
+.tm-copy-options :is(label,input,select) {min-width:0;width:100%}
+.tm-copy-line {display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tm-copy-line button {flex:none;min-height:44px}
+.tm-copy-day {border-top:1px solid var(--tm-border-subtle);font-size:.91rem}
+.tm-copy-day .tm-copy-line strong {font-size:.86rem;color:var(--tm-ink-secondary)}
+.tm-copy-day .tm-copy-line small {white-space:nowrap;color:var(--tm-accent-ink)}
+.tm-copy-stop {padding-bottom:5px}
+.tm-dialog .tm-form .tm-copy-stop label.tm-check-row {display:grid;grid-template-columns:24px 4.6rem minmax(0,1fr);gap:8px;cursor:pointer}
+.tm-copy-stop b {font-size:.95rem;color:var(--tm-ink-primary);font-weight:580}
+.tm-copy-stop label:has(input:not(:checked)) b {color:var(--tm-ink-secondary);font-weight:400}
+.tm-copy-stop small {display:block;padding-inline-start:32px}
+.tm-copy-stop .tm-copy-warning {color:var(--tm-accent-ink);font-weight:600}
+.tm-copy-stop a {text-decoration:underline}
+.tm-copy-plan .tm-copy-confirm {flex:none;padding:10px var(--tm-space-lg) max(10px,env(safe-area-inset-bottom));border-top:1px solid var(--tm-border-subtle);font-size:.91rem}
+.tm-copy-plan :is(input,button,select,summary) {scroll-margin-block:16px}
+@media(max-width:460px){
+ .tm-copy-plan .tm-copy-confirm .tm-copy-line {gap:6px;flex-wrap:wrap}
+ .tm-copy-plan .tm-copy-confirm button {flex:1 1 9rem}
+ .tm-copy-plan .tm-copy-confirm strong {font-size:.82rem}
+}

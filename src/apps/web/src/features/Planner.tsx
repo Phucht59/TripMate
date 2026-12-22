@@ -1,3 +1,4 @@
+import {copyModes} from '@/lib/guidePlan';
 import {Preparation} from './Preparation';
 import { TeamIdeas } from './IdeaDiscussion';
 import { TripRounds } from './TripRounds';
@@ -880,6 +881,10 @@ export function PlannerPage() {
   return <div className="tm-stack tm-plan-layout">
     {!inspectorOpen && wide && overview}
     {trip.source && <p className="tm-muted">{t("Từ cẩm nang")} <Link to={`/guides/${trip.source.guideId}?version=${trip.source.version}`}>{trip.source.title}</Link> · @{trip.source.author} {t("· V")}{trip.source.version}</p>}
+    {data.copyPreferences && <p className="tm-muted tm-copy-assumptions">
+      {t('Dự tính riêng')} · {[data.copyPreferences.people && data.copyPreferences.people+' '+t('người'),
+        data.copyPreferences.budgetVnd && data.copyPreferences.budgetVnd.toLocaleString('vi-VN')+' ₫',
+        data.copyPreferences.mode && t(copyModes[data.copyPreferences.mode])].filter(Boolean).join(' · ')}</p>}
     <div className="tm-actions tm-plan-toolbar">
       {data.groupRounds && <TripRounds/>}
       {data.teamIdeas && <TeamIdeas/>}

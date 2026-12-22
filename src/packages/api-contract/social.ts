@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { searchText } from './search.ts';
-import { maxTripDays, entityId, operationId } from './schemas.ts';
+import { copyPreferences, maxTripDays, entityId, operationId } from './schemas.ts';
 
 export const travelTastes = [
   'Ẩm thực', 'Cà phê', 'Đi tự túc', 'Thiên nhiên', 'Văn hóa', 'Nghỉ dưỡng', 'Nhiếp ảnh', 'Đi bộ',
@@ -219,9 +219,36 @@ export const guideShelf = z.object({
     days: z.number().int().positive(), handle,
   })).max(4),
 });
-export const guideCopy = z.object({
+export const copyPreview = guideDetail.extend({
+  facts:z.array(z.object({id:entityId,name:z.string(),located:z.boolean(),hours:z.string().nullable(),
+    admission:z.string().nullable(),checkedAt:z.string().nullable(),visitorSource:z.url().optional()})).max(250).optional(),
+});
+export const remixInput = z.object({
+  positions:z.array(z.number().int().min(0).max(249)).min(1).max(250)
+    .refine(values=>values.every((n,i)=>!i || values[i-1]<n)).optional(),
+  preferences:copyPreferences.optional(),
+}).strict();
+
+// Only an edition and ordinal positions cross the write boundary. Resolve
+// titles, times and public place references from that edition on both sides.
+export function guideStops(days:z.infer<typeof publishedDay>[],name:(id:string)=>string){
+  return days.flatMap(({stops,placeIds},day)=> (stops ??
+    placeIds.map(placeId=>({placeId,title:name(placeId),time:null})))
+    .map(({title,time,placeId})=>({day,title,time,placeId})))
+    .map((stop,position)=>({...stop,position}));
+}
+export function selectGuideStops(all:ReturnType<typeof guideStops>,days:number,positions?:number[]){
+  const selected=positions ? all.filter(stop=>positions.includes(stop.position)) : all;
+  if(positions && (!selected.length || selected.length!==positions.length))return null;
+  const first=positions ? selected[0].day : 0;
+  return {days:positions ? selected[selected.length-1].day-first+1 : days,
+    stops:selected.map(({day,position,...stop})=>({...stop,position,dayIndex:day-first+1}))};
+}
+const copyIdentity = z.object({
   operationId, guideId: entityId, version: z.number().int().positive(), startDate: z.iso.date().nullable(),
 }).strict();
+export const guideCopy = copyIdentity.extend({remix:remixInput.optional()});
+export const guideCopyStatus = copyIdentity.extend({remix:z.literal(true).optional()});
 export const mediaIntent = z.object({
   scope: z.enum(['post', 'trip']),
   targetId: entityId,

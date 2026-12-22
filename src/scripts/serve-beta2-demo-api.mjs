@@ -5,6 +5,7 @@ import { usesFirebaseEmulators } from '../services/api/lib/firebase-admin.mjs';
 assert(usesFirebaseEmulators() && process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation',
   'The demo media adapter requires the local TripMate emulators.');
 process.env.TRIPMATE_TEAM_IDEAS ??= 'on';
+process.env.TRIPMATE_GUIDE_REMIX ??= 'on';
 process.env.TRIPMATE_GROUP_ROUNDS ??= 'on';
 process.env.TRIPMATE_TWO_PARTY_FINANCE ??= 'on';
 await import('../services/api/stage-vercel-workers.mjs');

@@ -148,6 +148,11 @@ export const previousSlot = z.object({
   revision: z.number().int().positive(), source: z.enum(['OWNER','EDITOR']),
 });
 export const grantVersion = z.string().regex(/^\d{1,12}_\d{1,9}$/);
+export const copyPreferences = z.object({
+  people:z.number().int().min(1).max(99).optional(),
+  budgetVnd:z.number().int().min(1).max(999_999_999_999).optional(),
+  mode:z.enum(['walk','bike','motorbike','car','transit']).optional(),
+}).strict();
 export const tripReadResult = z.discriminatedUnion('role', [
   z.object({
     role: z.literal('VIEWER'),
@@ -157,6 +162,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
   }),
   z.object({
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
+    copyPreferences:copyPreferences.optional(),
     teamIdeas:z.literal(true).optional(),
     preparation:z.literal(true).optional(),
     groupRounds:z.literal(true).optional(),

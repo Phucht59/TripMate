@@ -3,12 +3,12 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
 import { matchesSearch } from '@tripmate/api-contract/search';
-import { assessGuide, created, guideCard, guideCopy, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
+import { assessGuide, created, guideCard, guideCopy, guideCopyStatus, copyPreview, guideStops, selectGuideStops, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, enabledAuthors, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { resolveTripAccess } from './trip-access.ts';
+import { guideRemix, resolveTripAccess } from './trip-access.ts';
 import { initializeTrip, offsetDate } from './trip-write.ts';
 
 const params = z.object({ guideId: entityId });
@@ -53,6 +53,13 @@ export async function readGuideCard(store: Firestore, id: string, visitor?: stri
     days: item.data.itinerary.length,
     placeCount: item.data.itinerary.reduce((n, day) => n + (day.stops?.length ?? day.placeIds.length), 0),
   });
+}
+
+// A member can read a trip header via Firestore even when a source guide
+// is no longer visible. Keep new pointers server-side, including after rollback.
+export async function copySource(store:Firestore,reader:PageReader,id:string,trip:FirebaseFirestore.DocumentData){
+  if(!trip.linkedGuide)return trip.source;
+  return (await reader.get(store.doc('beta2Trips/'+id+'/copySource/current'))).data();
 }
 
 export function registerGuides({ app, db, member, browse }: ApiScope) {
@@ -159,11 +166,21 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/guides/{guideId}', middleware: [browse] as const, security: browseSecurity,
-    request: { params, query: z.object({ version: z.coerce.number().int().positive().optional() }) },
-    responses: responses(guideDetail, 'Versioned Living Guide'),
+    request: { params, query: z.object({ version: z.coerce.number().int().positive().optional(), preview:z.literal('1').optional() }) },
+    responses: responses(copyPreview, 'Versioned Living Guide'),
   }), async c => {
     const result = await readGuide(db(), c.req.valid('param').guideId, c.get('actor')?.uid, c.req.valid('query').version);
     if (!result) throw new ApiError(404, 'unavailable');
+    if(guideRemix() && c.get('actor') && c.req.valid('query').preview){
+      const ids=new Set(result.data.itinerary.flatMap(day=>day.placeIds));
+      const facts=[...ids].flatMap(id=>{
+        const place=catalog.get(id);
+        if(!place)return [];
+        const {name,coordinates,hours,admission,checkedAt,visitorSource}=place;
+        return [{id,name,located:!!coordinates,hours,admission,checkedAt,visitorSource}];
+      });
+      return c.json({...result.data,facts},200);
+    }
     return c.json(result.data, 200);
   });
   app.openapi(createRoute({
@@ -220,7 +237,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
   // own receipt and live trip, without reading the author's content or writing.
   app.openapi(createRoute({
     method: 'post', path: '/v1/trips/copy/status', middleware: [member] as const, security: bearer,
-    request: { body: jsonBody(guideCopy) },
+    request: { body: jsonBody(guideCopyStatus) },
     responses: responses(created.nullable(), 'Owned trip for this exact copy request, if confirmed'),
   }), async c => {
     const input = c.req.valid('json');
@@ -229,10 +246,11 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const id = writeKey(uid, input.operationId);
     const result = await store.runTransaction(async tx => {
       const receipt = (await tx.get(store.doc(`beta2Accounts/${uid}/receipts/trip-${input.operationId}`))).data();
-      if (receipt?.id !== id || receipt.digest !== digest(input)) return null;
+      if (receipt?.id !== id || (input.remix ? receipt.lookup : receipt.digest) !== digest(input)) return null;
       const access = await resolveTripAccess(store, tx, uid, id);
-      return access?.role === 'OWNER' && access.trip.source?.guideId === input.guideId &&
-        access.trip.source.version === input.version ? { id } : null;
+      if(access?.role!=='OWNER')return null;
+      const source=await copySource(store,tx,id,access.trip);
+      return source?.guideId===input.guideId && source.version===input.version ? {id} : null;
     }, { readOnly:true });
     return c.json(result, 200);
   });
@@ -261,18 +279,33 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       // to the same snapshot as creation. Receipt replay remains independent.
       const guide = await readGuide(store, input.guideId, uid, input.version, tx);
       if (!guide) throw new ApiError(404, 'unavailable');
+      if(input.remix && !guideRemix())throw new ApiError(404,'unavailable');
+      const days=guide.data.itinerary;
+      const all=guideStops(days,id=>catalog.get(id)?.name ?? id);
+      const plan=selectGuideStops(all,days.length,input.remix?.positions);
+      if(!plan || plan.stops.length>250 || (input.remix && !plan.stops.length))throw new ApiError(422,'invalid-selection');
+      const endDate=offsetDate(input.startDate,plan.days-1);
+      if(endDate && !z.iso.date().safeParse(endDate).success)throw new ApiError(422,'invalid-date');
+      const separate=guideRemix();
       initializeTrip(store, tx, uid, {
         id, title: guide.data.title, destination: guide.data.destination, timezone: 'Asia/Ho_Chi_Minh',
-        startDate: input.startDate, endDate: offsetDate(input.startDate, guide.data.itinerary.length - 1),
-        source: { guideId: guide.data.id, version: guide.data.version, title: guide.data.title, author: guide.data.author.handle },
-        activities: guide.data.itinerary.flatMap(({ placeIds, stops }, index) => stops
-          ? stops.map(stop => ({ ...stop, date: offsetDate(input.startDate, index), dayIndex: index + 1 }))
-          : placeIds.map(placeId => ({
-          title: catalog.get(placeId)?.name ?? placeId, placeId, date: offsetDate(input.startDate, index),
-          time: null, dayIndex: index + 1,
-        }))),
+        startDate: input.startDate, endDate,
+        ...(!separate && {source:{guideId:guide.data.id,version:guide.data.version,title:guide.data.title,author:guide.data.author.handle}}),
+        activities: plan.stops.map(({title,placeId,time,dayIndex})=>({
+          title,placeId,time,dayIndex,date:offsetDate(input.startDate,dayIndex-1),
+        })),
       });
-      tx.create(intent, { id, digest: digest(input) });
+      if(separate){
+        const root=store.doc('beta2Trips/'+id);
+        tx.update(root,{linkedGuide:true});
+        tx.create(root.collection('copySource').doc('current'),{guideId:guide.data.id,version:guide.data.version});
+      }
+      if(input.remix?.preferences){
+        tx.create(store.doc('beta2Trips/'+id+'/copyPreferences/'+uid),input.remix.preferences);
+      }
+      // A tab may recover an acknowledged trip without caching the budget.
+      // Only exact full payloads may replay the write.
+      tx.create(intent, { id, digest: digest(input), ...(input.remix && {lookup:digest({...input,remix:true})}) });
       if (guide.ownerUid !== uid && process.env.TRIPMATE_COPY_NOTICES!=='off') {
         // Count committed copies, not readers. Each edition has its own replaceable notice.
         const noticeId=writeKey(guide.data.id,'guide-copy-'+guide.data.version);

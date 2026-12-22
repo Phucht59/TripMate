@@ -1,6 +1,6 @@
 type Guide = { id: string; version: number };
 type CopyIntent = {
-  guideId: string; version: number; startDate: string; operationId: string; until: number;
+  guideId: string; version: number; startDate: string; operationId: string; until: number; remix?: true;
 };
 const storageKey = 'tripmate.pending-guide-copies.v1';
 const ttl = 24 * 60 * 60 * 1000;
@@ -32,12 +32,13 @@ export function copyQueue(storage: () => Pick<Storage, 'getItem' | 'setItem' | '
     }
     persist();
   }
-  function find(guide: Guide, date?: string) {
+  function find(guide: Guide, date?: string, remix?: boolean) {
     return items.find(i => i.guideId === guide.id && i.version === guide.version &&
-      (date === undefined || i.startDate === date) && i.until > Date.now());
+      (remix === undefined || !!i.remix === remix) && (date === undefined || i.startDate === date) && i.until > Date.now());
   }
-  function begin(guide: Guide, startDate: string, newKey: () => string) {
-    const item = find(guide, startDate) ?? {
+  function begin(guide: Guide, startDate: string, newKey: () => string, remix = false) {
+    const item = find(guide, startDate, remix) ?? {
+      ...(remix && {remix:true as const}),
       guideId: guide.id, version: guide.version, startDate, operationId: newKey(), until: Date.now() + ttl,
     };
     items = [item, ...items.filter(i => i !== item && i.until > Date.now())].slice(0, 50);
@@ -49,7 +50,7 @@ export function copyQueue(storage: () => Pick<Storage, 'getItem' | 'setItem' | '
     persist();
   }
   function previous(id: string, currentVersion?: number) {
-    return items.find(item => item.guideId === id && item.version !== currentVersion && item.until > Date.now());
+    return items.find(item => item.guideId === id && (item.remix || item.version !== currentVersion) && item.until > Date.now());
   }
   return { select, find, previous, begin, finish };
 }

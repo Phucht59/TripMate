@@ -1,12 +1,16 @@
+import type { copyPreview } from '@tripmate/api-contract/social';
+import type { z } from 'zod';
+import { dayAfter, previewPlan } from '@/lib/guidePlan';
+import { GuideSelection, type Choices } from './GuideSelection';
 import { DateClash, useTripDates } from './DateClash';
 import { CalendarDays } from 'lucide-react';
 import { useTranslate } from '@/lib/language';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { pendingCopies } from '@/lib/copyIntent';
 import { useSession } from '@/lib/session';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Message, Modal } from './Controls';
-import { api, operationKey, TripMateError, useMutation } from '@/lib/api';
+import { api, operationKey, TripMateError, useResource, useMutation } from '@/lib/api';
 
 export function GuideCopyDialog({ guide, close, context, onUnavailable }: { onUnavailable?: () => void; context?:string; guide: { id: string; title?: string; version: number; days?: number; itinerary?: unknown[] }; close: () => void }) {
   const generation = useSession(state => state.generation);
@@ -18,18 +22,41 @@ function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCo
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [date, setDate] = useState(() => pendingCopies.find(guide)?.startDate ?? '');
-  const days = guide.itinerary?.length || guide.days || 1;
-  const end = date && new Date(Date.parse(date) + (days - 1) * 86400000).toISOString().slice(0, 10);
-  const dates = useTripDates(guide.title ? date : '', end);
-  const retry = pendingCopies.find(guide, date);
-  const scope = useMemo(() => ({ date }), [date]);
+  const previewPath=guide.title && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'
+    ? '/v1/guides/'+guide.id+'?version='+guide.version+'&preview=1' : null;
+  const source=useResource<z.infer<typeof copyPreview>>(previewPath,undefined,false,0,()=>previewPath!);
+  const [choice,setChoice]=useState<Choices>({});
+  const {people,budget,mode,positions}=choice;
+  const plan=useMemo(()=>source.data?.facts ? previewPlan(source.data,positions,date) : null,[source.data,positions,date]);
+  const days=plan ? plan.days : guide.itinerary?.length || guide.days || 1;
+  const end=days ? dayAfter(date,days-1) : '';
+  const dates=useTripDates(guide.title && end ? date : '',end);
+  const preferences=people || budget || mode ? {
+    ...(people && {people:Number(people)}),...(budget && {budgetVnd:Number(budget)}),...(mode && {mode}),
+  } : undefined;
+  const remix=plan && (positions || preferences) ? {positions,preferences} : undefined;
+  const retry=pendingCopies.find(guide,date,!!remix);
+  const scope=useMemo(()=>({date,choice}),[date,choice]);
+  const blocked=source.error instanceof TripMateError && [401,403,404,410].includes(source.error.status);
+  useEffect(()=>{if(blocked) (onUnavailable ?? close)();},[blocked,onUnavailable,close]);
+  const invalid=!!(source.loading || source.error || (plan && !plan.count) || (date && !end));
+  const [prior,setPrior]=useState<string>();
   const copy = useMutation(async ({ startDate, operationId }: { startDate: string | null; operationId: string }) => {
     const generation = useSession.getState().generation;
     try {
       return await api<{ id: string }>('/v1/trips/copy', {
-        method: 'POST', body: { operationId, guideId: guide.id, version: guide.version, startDate },
+        method: 'POST', body: { operationId, guideId: guide.id, version: guide.version, startDate, remix },
       });
     } catch (error) {
+      if (remix && error instanceof TripMateError && error.status===409) {
+        // The first attempt may have committed before this tab lost its response.
+        const saved=await api<{id:string}|null>('/v1/trips/copy/status',{method:'POST',generation,
+          body:{operationId,guideId:guide.id,version:guide.version,startDate,remix:true}});
+        if(saved){
+          if(generation===useSession.getState().generation)setPrior(saved.id);
+          return;
+        }
+      }
       if (error instanceof TripMateError && [400, 404, 409, 422].includes(error.status)) pendingCopies.finish(operationId);
       if (generation === useSession.getState().generation && error instanceof TripMateError && [403,404,410].includes(error.status))
         onUnavailable?.();
@@ -38,8 +65,9 @@ function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCo
   }, scope);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if(invalid || prior)return;
     const startDate = date || null;
-    const operationId = pendingCopies.begin(guide, date, operationKey);
+    const operationId = pendingCopies.begin(guide, date, operationKey, !!remix);
     const saved = await copy.run({ startDate, operationId });
     if (saved) { pendingCopies.finish(operationId); close();
       const tripOrigin = pathname.startsWith('/guides/') ? 'guide' : pathname.startsWith('/posts/') ? 'post' : undefined;
@@ -48,21 +76,33 @@ function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCo
   }
   // Keep the reader's date and any pending request, without rendering
   // the source or a submit control until this exact version is authorized.
-  if (!guide.title) return null;
+  if (!guide.title || blocked) return null;
   return <Modal sheet busy={copy.pending} title={t("Tạo chuyến riêng")} close={() => { if (!copy.pending) close(); }}>
-    <form className="tm-form" onSubmit={submit}>
-      <strong>{guide.title} {t("· Bản")} {guide.version}</strong>
+    <form className={plan ? "tm-form tm-copy-plan" : "tm-form"} onSubmit={submit}>
+      <div className="tm-copy-scroll">
+      <strong>{source.data && '@'+source.data.author.handle+' · '}{guide.title} {t("· Bản")} {guide.version}</strong>
       {context && <strong className="tm-linked-place">{context}</strong>}
-      <p>{t("Bạn sẽ có lịch trình riêng, có thể đổi từng điểm dừng mà không ảnh hưởng đến cẩm nang gốc. Ghi chú riêng và chi tiêu của tác giả không được sao chép.")}</p>
+      {plan ? <small className="tm-muted">{t('Lịch mới độc lập. Không sao chép ghi chú riêng hay chi tiêu.')}</small> : <p>{t("Bạn sẽ có lịch trình riêng, có thể đổi từng điểm dừng mà không ảnh hưởng đến cẩm nang gốc. Ghi chú riêng và chi tiêu của tác giả không được sao chép.")}</p>}
       <label>{t("Ngày bắt đầu")}<span className="tm-date-slot">
         {!date && <span aria-hidden="true"><CalendarDays size={16}/> {t("Chọn ngày")}</span>}
         <input name="startDate" type="date" value={date} onChange={event => setDate(event.target.value)} disabled={copy.pending} />
       </span></label>
-      <p className="tm-muted">{t("Để trống nếu chưa chốt ngày.")}</p>
+      {!date && <small className="tm-muted">{t("Để trống nếu chưa chốt ngày.")}</small>}
+      {date && days>0 && !end && <p role="alert">{t('Ngày kết thúc không hợp lệ')}</p>}
+      <Message error={source.error} loading={source.loading} retry={source.refresh}/>
       <DateClash result={dates} />
-      {retry && !copy.pending && <p role={copy.error ? "alert" : "status"}>{t("Chưa nhận được xác nhận. Thử lại với cùng ngày để tránh tạo chuyến trùng.")}</p>}
+      {plan && <GuideSelection plan={plan} choice={choice} set={setChoice} busy={copy.pending}/>}
+
       {(!retry || (copy.error instanceof TripMateError && copy.error.status < 500)) && <Message error={copy.error} />}
-      <button className="tm-button tm-primary" disabled={copy.pending}>{copy.pending ? t("Đang tạo…") : retry ? t("Kiểm tra & thử lại") : t("Tạo chuyến riêng")}</button>
+      </div>
+      <div className="tm-copy-confirm">
+      {prior ? <p role="status">{t('Chuyến đã tạo theo lựa chọn trước. Thay đổi sau đó chưa được lưu.')} <Link to={'/trips/'+prior+'/planner'} onClick={()=>{if(retry)pendingCopies.finish(retry.operationId);close();}}>{t("Mở lịch trình của tôi")}</Link></p> : <>
+      {retry && !copy.pending && <p role={copy.error ? "alert" : "status"}>{t("Chưa nhận được xác nhận. Thử lại với cùng ngày để tránh tạo chuyến trùng.")}</p>}
+      <div className="tm-copy-line">
+      {plan && <strong role="status">{plan.count ? plan.count+' '+t('điểm')+' · '+days+' '+t('ngày') : t('Chọn ít nhất một điểm')}</strong>}
+      <button className="tm-button tm-primary" disabled={invalid || copy.pending}>{copy.pending ? t("Đang tạo…") : retry ? t("Kiểm tra & thử lại") : t("Tạo chuyến riêng")}</button></div>
+      </>}
+      </div>
     </form>
   </Modal>;
 }

@@ -786,10 +786,10 @@ function PreviousCopy({ intent, removed }: {
   removed: boolean;
 }) {
   const t = useTranslate();
-  const {operationId,guideId,version,startDate} = intent;
+  const {operationId,guideId,version,startDate,remix} = intent;
   const check = useCallback((path: string, signal: AbortSignal) =>
-    api<{id:string} | null>(path, {method:'POST', signal, body:{operationId,guideId,version,startDate:startDate || null}}),
-  [operationId,guideId,version,startDate]);
+    api<{id:string} | null>(path, {method:'POST', signal, body:{operationId,guideId,version,startDate:startDate || null,remix}}),
+  [operationId,guideId,version,startDate,remix]);
   const result = useResource('/v1/trips/copy/status', check);
   if (result.loading) return <p className="tm-muted" role="status">{t("Đang kiểm tra chuyến đi đã tạo…")}</p>;
   if (result.error) return <Message error={result.error} retry={result.refresh} />;

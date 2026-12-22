@@ -7053,6 +7053,17 @@
             "required": false,
             "name": "version",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "preview",
+            "in": "query"
           }
         ],
         "responses": {
@@ -7238,6 +7249,55 @@
                         "min",
                         "max"
                       ]
+                    },
+                    "facts": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "located": {
+                            "type": "boolean"
+                          },
+                          "hours": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "admission": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "checkedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "visitorSource": {
+                            "type": "string",
+                            "format": "uri"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "located",
+                          "hours",
+                          "admission",
+                          "checkedAt"
+                        ]
+                      },
+                      "maxItems": 250
                     }
                   },
                   "required": [
@@ -7396,6 +7456,12 @@
                       "null"
                     ],
                     "format": "date"
+                  },
+                  "remix": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [
@@ -7498,6 +7564,48 @@
                       "null"
                     ],
                     "format": "date"
+                  },
+                  "remix": {
+                    "type": "object",
+                    "properties": {
+                      "positions": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 249
+                        },
+                        "minItems": 1,
+                        "maxItems": 250
+                      },
+                      "preferences": {
+                        "type": "object",
+                        "properties": {
+                          "people": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 99
+                          },
+                          "budgetVnd": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 999999999999
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "walk",
+                              "bike",
+                              "motorbike",
+                              "car",
+                              "transit"
+                            ]
+                          }
+                        },
+                        "additionalProperties": false
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 },
                 "required": [
@@ -8468,6 +8576,32 @@
                                 "COMPANION"
                               ]
                             },
+                            "copyPreferences": {
+                              "type": "object",
+                              "properties": {
+                                "people": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 99
+                                },
+                                "budgetVnd": {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 999999999999
+                                },
+                                "mode": {
+                                  "type": "string",
+                                  "enum": [
+                                    "walk",
+                                    "bike",
+                                    "motorbike",
+                                    "car",
+                                    "transit"
+                                  ]
+                                }
+                              },
+                              "additionalProperties": false
+                            },
                             "teamIdeas": {
                               "type": "boolean",
                               "enum": [
@@ -9246,6 +9380,32 @@
                             "EDITOR",
                             "COMPANION"
                           ]
+                        },
+                        "copyPreferences": {
+                          "type": "object",
+                          "properties": {
+                            "people": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 99
+                            },
+                            "budgetVnd": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 999999999999
+                            },
+                            "mode": {
+                              "type": "string",
+                              "enum": [
+                                "walk",
+                                "bike",
+                                "motorbike",
+                                "car",
+                                "transit"
+                              ]
+                            }
+                          },
+                          "additionalProperties": false
                         },
                         "teamIdeas": {
                           "type": "boolean",
