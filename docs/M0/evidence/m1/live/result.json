@@ -1,0 +1,13 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "commentPreserved": true,
+    "postRequests": 2,
+    "deadlineRecovered": true,
+    "guideRequests": 5,
+    "guidePinned": true,
+    "stoppedAfterDenial": true
+  },
+  "errors": []
+}
