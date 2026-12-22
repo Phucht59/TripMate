@@ -1,0 +1,22 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "account": {
+      "sameReceiptAfterVerification": true,
+      "staleLookupHidden": true,
+      "systemTheme": true,
+      "simulated401": 2,
+      "manualCopy": true,
+      "passwordReset": true,
+      "languageThemeReload": true,
+      "unblock": true,
+      "exportGroups": 14,
+      "partialFiles": 0,
+      "invalidCodeWrites": 0,
+      "status": "requested",
+      "checkedSignedOut": true
+    }
+  },
+  "errors": []
+}
