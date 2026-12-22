@@ -1,3 +1,4 @@
+import { updateSocialAccess } from '@/lib/socialAccess';
 import { useLanguage, useTranslate } from '@/lib/language';
 import { useEffect, useState } from 'react';
 import { Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
@@ -50,7 +51,7 @@ function BlockList({ expanded }: { expanded: boolean }) {
     {target && <ConfirmRemoval title={t('Bỏ chặn tài khoản này?')} label={t('Bỏ chặn')} progress={t('Đang bỏ chặn…')} keep={t('Hủy')}
       error={remove.error} pending={remove.pending} cancel={()=>{choose(undefined);blocks.refresh();}}
       confirm={async ()=>{
-        if (await remove.run(target)) { choose(undefined); blocks.refresh(); }
+        if (await remove.run(target)) { updateSocialAccess('unblock'); choose(undefined); blocks.refresh(); }
       }}>{label(target)}</ConfirmRemoval>}
   </section>;
 }

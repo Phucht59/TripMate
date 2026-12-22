@@ -13,6 +13,7 @@ import { usePreferences, useWorkspace } from '@/state/workspace';
 import { Message } from '@/components/tripmate/Controls';
 import { api, useResource } from '@/lib/api';
 import { prepareDirectPost } from '@/lib/postOpen';
+import { useSocialAccessSignals } from '@/lib/socialAccess';
 import { useSession } from '@/lib/session';
 import { OpeningProfile, ProfilePostOverlay, type DisplayProfile } from '@/lib/openingProfile';
 import { useDesktop } from '@/lib/useDesktop';
@@ -299,6 +300,7 @@ export function WorkspaceRoutes() {
 }
 
 export function App() {
+  useSocialAccessSignals();
   return (
     // Commit navigation on the click. Deferring a loaded route also delays
     // mounting the photo dialog and attaching to its in-flight permission check.

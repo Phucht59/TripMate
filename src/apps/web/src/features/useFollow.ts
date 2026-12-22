@@ -1,3 +1,4 @@
+import { updateSocialAccess } from '@/lib/socialAccess';
 import { api, TripMateError, useMutation } from '@/lib/api';
 import { useSession } from '@/lib/session';
 
@@ -11,7 +12,7 @@ export function useFollow(handle: string | undefined, following: boolean) {
     const enabled = !following;
     const notify = (enabled: boolean) => {
       if (generation === useSession.getState().generation) {
-        window.dispatchEvent(new CustomEvent('tripmate:following', { detail: { handle, enabled } }));
+        updateSocialAccess(enabled ? 'follow' : 'unfollow', handle);
       }
     };
     try {

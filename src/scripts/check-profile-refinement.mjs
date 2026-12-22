@@ -12,7 +12,7 @@ const server = await createServer({ root:'apps/web',server:{ host:'127.0.0.1',po
 const widths=[320,360,375,390,430,600,767,768,820,959,960,1023,1024,1199,1200,1279,1280,1440,1599,1600,1920,2560];
 const list=items=>({items,nextCursor:null});
 async function run(engine,theme) {
- const dir='../docs/refinement/profile/'+variant+'/'+engine.name()+'-'+theme;
+ const dir=(process.argv.includes('--no-artifacts')?'.local/m1-profile-check/':'../docs/refinement/profile/')+variant+'/'+engine.name()+'-'+theme;
  await mkdir(dir,{recursive:true});
  const browser=await engine.launch(engine===chromium?{channel:'msedge'}:{});
  try {

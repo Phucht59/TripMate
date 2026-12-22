@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const profileCase=process.argv.includes('--profile');
 const inboxCase=process.argv.includes('--inbox');
 const purposeCase=process.argv.includes('--purpose');
 const guidesCase=process.argv.includes('--guides');
@@ -23,7 +24,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -57,7 +58,97 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(inboxCase){
+ if(profileCase){
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  const {db}=getFirebaseAdmin();
+  const handle='demo-companion',profile='/u/'+handle,photo='/v1/posts/'+f.photoPostId;
+  const media=photo+'/media/demo-hoi-an-photo',tile='.tm-profile-story[data-feed-id="'+f.photoPostId+'"]';
+  const waitForPhoto=async page=>{await page.locator(tile+' img').first().waitFor();await wait(400)};
+  const login=async which=>{
+    const tab=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',viewport:{width:390,height:844}});
+    tab.setDefaultTimeout(13000);
+    const incoming=tab.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+    await tab.goto('/trips');await tab.locator('[name=email]').fill(f.accounts[which]);await tab.locator('[name=password]').fill(f.password);
+    await tab.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+    return {tab,headers:{authorization:(await incoming).headers().authorization}};
+  };
+  const author=await login(1),stranger=await login(3);
+  const privateText='Cất riêng nhật ký buổi chiều bên sông.';
+  const create=await author.tab.request.post('/v1/community',{headers:author.headers,data:{kind:'status',visibility:'private',body:privateText,operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),placeIds:[],mediaIds:[],guideId:null}});
+  assert.equal(create.status(),200);
+  const privateId=(await create.json()).id;
+  await db.doc('beta2Posts/'+f.photoPostId).update({visibility:'followers'});
+  await author.tab.goto('/profile?tab=private');await author.tab.getByText(privateText,{exact:false}).first().waitFor();
+  await author.tab.screenshot({path:out+'self.png'});
+  const inspect=async (page,headers,allowed)=>{
+    const feed=await (await page.request.get('/v1/community?handle='+handle,{headers})).json();
+    assert.ok(!feed.items.some(row=>row.id===privateId));
+    assert.equal(feed.items.some(row=>row.id===f.photoPostId),allowed);
+    assert.equal((await page.request.get(media,{headers})).status(),allowed?200:404);
+    assert.equal((await page.request.get('/v1/posts/'+privateId,{headers})).status(),404);
+    assert.equal(await page.locator(tile).count(),Number(allowed));
+    assert.equal(await page.getByText(privateText,{exact:false}).count(),0);
+    assert.equal(await page.locator('.tm-profile-tabs button').count(),2);
+    assert.equal(await page.locator('.tm-profile-grid [data-feed-id]').count(),feed.items.length);
+    const number=await page.locator('.tm-profile-tabs button').first().locator('small').allTextContents();
+    assert.equal(Number(number[0]??0),feed.items.length);
+    return feed.items.length;
+  };
+  await stranger.tab.goto(profile+'?tab=private');await stranger.tab.locator('.tm-profile-tabs').waitFor();await wait();
+  const publicCount=await inspect(stranger.tab,stranger.headers,false);await stranger.tab.screenshot({path:out+'stranger.png'});
+  const auth=p.waitForRequest(r=>r.url().includes('/v1/profiles/'+handle) && !!r.headers().authorization);
+  await p.setViewportSize({width:1440,height:900});await go(profile);
+  const self={authorization:(await auth).headers().authorization};
+  await btn('Theo dõi').click();await waitForPhoto(p);
+  const count=await inspect(p,self,true);assert.equal(count,publicCount+1);await shot('follower');
+  for(const width of [1280,768,390,350]){
+    await p.setViewportSize({width,height:width>=1024?900:844});await wait(240);
+    await shot('profile-'+width);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  }
+  await p.setViewportSize({width:1440,height:900});
+  const mirror=await context.newPage();mirror.setDefaultTimeout(10000);await mirror.setViewportSize({width:390,height:844});
+  await mirror.goto(profile);await waitForPhoto(mirror);await mirror.screenshot({path:out+'mirror.png'});
+  // Hold the second tab's replacement page to detect stale content before
+  // the server has answered. Always release the request, even on failure.
+  const gate=Promise.withResolvers(),requestStarted=Promise.withResolvers();
+  await mirror.route('**/v1/community?handle='+handle,async route=>{
+    requestStarted.resolve();await gate.promise;await route.continue();
+  },{times:1});
+  await btn('Bỏ theo dõi').click();
+  try{
+    await Promise.race([requestStarted.promise,wait(4500).then(()=>{throw Error('no profile revalidation')})]);
+    await mirror.locator(tile).waitFor({state:'detached',timeout:2000});
+    assert.equal(await mirror.locator('.tm-profile-tabs button:first-child small').count(),0);
+    await mirror.screenshot({path:out+'pending.png'});
+  }finally{gate.resolve()}
+  await btn('Theo dõi').waitFor();await wait();
+  await inspect(p,self,false);await shot('unfollow');
+  await mirror.screenshot({path:out+'mirror-after.png'});
+  assert.equal(await mirror.locator(tile).count(),0,'stale photo in second tab after unfollow');
+  await inspect(mirror,self,false);
+  await btn('Theo dõi').click();await waitForPhoto(p);await waitForPhoto(mirror);
+  await mirror.locator(tile).click();
+  const viewer=mirror.locator('.tm-dialog-post-detail');
+  await viewer.locator('img').first().waitFor();
+  await mirror.screenshot({path:out+'open.png'});
+  const denied=mirror.waitForResponse(r=>new URL(r.url()).pathname===photo && r.status()===404);
+  await btn('Bỏ theo dõi').click();await denied;
+  await viewer.locator('[role=alert]').waitFor();assert.equal(await viewer.locator('img').count(),0);
+  await mirror.screenshot({path:out+'revoked.png'});
+  await mirror.keyboard.press('Escape');await viewer.waitFor({state:'hidden'});await inspect(mirror,self,false);
+  await btn('Theo dõi').click();await waitForPhoto(p);await waitForPhoto(mirror);
+  await l('.tm-profile-connect summary[aria-label="Tùy chọn hồ sơ"]').click();await p.getByText('Chặn',{exact:true}).last().click();
+  await p.getByRole('button',{name:'Chặn',exact:true}).last().click();await p.waitForURL('**/community');
+  await mirror.getByText('Hồ sơ này hiện không khả dụng.').waitFor();
+  await mirror.screenshot({path:out+'blocked.png'});
+  assert.equal(await mirror.locator('.tm-profile-story,.tm-profile-tabs').count(),0);
+  assert.equal((await p.request.get(media,{headers:self})).status(),404);
+  assert.equal((await p.request.get('/v1/profiles/'+handle,{headers:self})).status(),404);
+  assert.equal((await author.tab.request.get('/v1/profiles/demo-owner',{headers:author.headers})).status(),404);
+  await mirror.close();await stranger.tab.close();await author.tab.close();
+  c.profile={publicCount,followerCount:count,privateDenied:404,staleTilesWhilePending:0,openPostRevoked:404,media:[404,200,404],blockedBoth:404};
+ }
+ else if(inboxCase){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   const {db}=getFirebaseAdmin();
   const other=await browser.newPage({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN'});
@@ -851,7 +942,7 @@ try{
    }
   }
  }
- if(!inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

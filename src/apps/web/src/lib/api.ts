@@ -266,20 +266,23 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
   // A post can be open above the author's gallery or the following feed.
   // Recheck visibility on both layers after a change in either one.
   useEffect(() => {
-    if (!path || !/^\/v1\/(community|profiles|posts|guides)\b/.test(path)) return;
+    if (!path) return;
+    const social = /^\/v1\/(community|profiles|posts|guides|stories|saved|saved-collections)\b/.test(path);
+    if (!social && !/^\/v1\/(inbox|notifications)\b/.test(path)) return;
     const onRelation = (event: Event) => {
-      const change = (event as CustomEvent<{handle: string; enabled: boolean}>).detail;
+      const change = (event as CustomEvent<{handle?: string; enabled: boolean; blockChanged?: boolean}>).detail;
+      if (!social && !change?.blockChanged) return;
       // A new follow cannot remove access. Keep the paginated reading list
       // intact while revalidating the active post and the author's profile.
       if (change?.enabled && (path.startsWith('/v1/community?mode=for-you')
         || path.endsWith('/comments') || path.startsWith('/v1/guides'))) return;
-      if (change && path.startsWith('/v1/profiles/') && path !== '/v1/profiles/' + change.handle) return;
+      if (change?.handle && path.startsWith('/v1/profiles/') && !path.startsWith('/v1/profiles/' + change.handle + '/') && path !== '/v1/profiles/' + change.handle) return;
       // An unfollow can immediately revoke followers-only content. Do not
       // display the previous list or restricted detail during revalidation.
       if (!change?.enabled && keepOnRefresh) {
         setResource(previous => {
           const value = previous?.data;
-          if (value && typeof value === 'object' && 'visibility' in value &&
+          if (!change?.blockChanged && value && typeof value === 'object' && 'visibility' in value &&
               value.visibility === 'public' && !('groupId' in value && value.groupId)) return previous;
           return null;
         });

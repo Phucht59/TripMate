@@ -1,3 +1,4 @@
+import { updateSocialAccess } from '@/lib/socialAccess';
 import { matchesSearch } from '@tripmate/api-contract/search';
 import { AddPlaceToTrip } from './AddPlaceToTrip';
 import { useFollow } from './useFollow';
@@ -503,6 +504,24 @@ function ProfileStory({ post, places }: { post: Post; places: CatalogPlace[] }) 
   </Link>;
 }
 
+// A previously denied detail can become available again after a new follow.
+// Only a fresh, successfully authorized page can release those exact IDs.
+// Ignore reads superseded by a newer denial or an account change.
+async function readProfilePosts(path: string, signal: AbortSignal, restore?: number) {
+  const before = useWorkspace.getState().withdrawnPosts;
+  const generation = useSession.getState().generation;
+  const page = await readFeedPage<Post>(path, signal, restore);
+  signal.throwIfAborted();
+  if (before.length && generation === useSession.getState().generation) {
+    const granted = new Set(page.items.map(post => post.id));
+    if (before.some(id => granted.has(id))) {
+      useWorkspace.setState(state => state.withdrawnPosts === before
+        ? { withdrawnPosts: before.filter(id => !granted.has(id)) } : state);
+    }
+  }
+  return page;
+}
+
 const sections = { 'Bài viết': '', 'Cẩm nang': 'guides', 'Kỷ niệm': 'memories', 'Bản đồ dấu chân': 'map', 'Riêng tư':'private' } as const;
 
 export function ProfilePage() {
@@ -545,7 +564,7 @@ export function ProfilePage() {
   const [replay, setReplay] = useState<{ key: string; depth: number }>();
   const scroll = useRef<{ key: string; y: number } | undefined>(undefined);
   const posts = usePaged<Post>(!hidden && author ? endpoint('/v1/community', { handle: author }) : null, true,
-    replay?.key === viewKey ? replay.depth : publicView?.depth, readFeedPage<Post>, publicView);
+    replay?.key === viewKey ? replay.depth : publicView?.depth, readProfilePosts, publicView);
   useLayoutEffect(() => {
     if (!scroll.current || scroll.current.key !== viewKey || !current || !posts.data) return;
     if (document.activeElement === document.body || document.activeElement?.closest('dialog'))
@@ -634,7 +653,7 @@ export function ProfilePage() {
             </ActionMenu>
             {blockTarget === current.handle && <ConfirmRemoval title={t("Chặn người dùng?")} label={t("Chặn")} keep={t("Hủy")} progress={t("Đang chặn…")}
               pending={block.pending} error={block.error} cancel={() => setBlockTarget('')} confirm={async () => {
-                if (await block.run(undefined)) { navigate('/community', { replace: true, state: { blocked: true } }); }
+                if (await block.run(undefined)) { updateSocialAccess('block', current.handle); navigate('/community', { replace: true, state: { blocked: true } }); }
               }}>{t("Bạn sẽ không còn thấy bài viết của @")}{current.handle}.</ConfirmRemoval>}
           </div>}
         </header>

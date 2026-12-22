@@ -302,3 +302,21 @@
 .tm-notice-list .tm-notice-strip .tm-notice-filters::-webkit-scrollbar {display:none}
 
 .tm-direct-safety .tm-form .tm-primary:enabled {background:var(--tm-accent);color:var(--tm-on-accent)}
+
+/* Keep photo captions and profile actions within the same reading column. */
+@media (min-width:768px) {
+  .tm-main .tm-screen:has(>.tm-profile-content) {max-width:1080px;margin-inline:auto}
+  .tm-main .tm-profile-content .tm-profile-tabs {justify-content:flex-start;gap:26px}
+  .tm-main .tm-profile-content .tm-profile-grid {gap:12px}
+  .tm-main .tm-profile-content .tm-profile-grid .tm-profile-story[data-text-only=false] {
+    flex-basis:calc(33.333% - 8px);height:clamp(260px,31vw,394px);
+  }
+  .tm-main .tm-profile-content .tm-profile-grid .tm-profile-story[data-text-only=true] {padding:2px 0}
+  .tm-main .tm-profile-content .tm-profile-grid .tm-profile-story[data-text-only=true] .tm-story-caption {max-width:68ch;margin-inline-end:auto}
+  .tm-main .tm-profile-content .tm-profile-grid .tm-profile-story[data-text-only=false] .tm-story-caption {
+    padding:64px 20px 20px;font-size:1.05rem;background:linear-gradient(transparent,#101012e8);
+  }
+  .tm-main .tm-profile-content .tm-profile-grid .tm-profile-story[data-text-only=false] .tm-story-caption small {
+    max-width:66ch;font-size:.9rem;
+  }
+}

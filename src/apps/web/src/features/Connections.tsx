@@ -1,3 +1,4 @@
+import { updateSocialAccess } from '@/lib/socialAccess';
 import { useTripDenial } from './useTripDenial';
 import { needsDestination } from '@/lib/placeLabels';
 import { MeetingSearchField } from './MeetingSearchField';
@@ -1050,7 +1051,7 @@ function DirectSafety({ handle, blocked }: {handle: string; blocked: () => void}
     </form>}
     {confirm && <ConfirmRemoval title={t("Chặn người dùng?")} label={t("Chặn")} keep={t("Hủy")} progress={t("Đang chặn…")}
       pending={block.pending} error={block.error} cancel={() => setConfirm(false)} confirm={async () => {
-        if (await block.run(undefined)) { blocked(); navigate('/inbox', { replace: true }); }
+        if (await block.run(undefined)) { updateSocialAccess('block', handle); blocked(); navigate('/inbox', { replace: true }); }
       }}>@{handle} · {t("Người này sẽ không thể nhắn tin trực tiếp cho bạn. Bạn có thể bỏ chặn trong cài đặt.")}</ConfirmRemoval>}
   </div>;
 }
