@@ -13,3 +13,11 @@ Edge báo online dù đã ngắt mạng sau reload. Khi yêu cầu không kết 
 Tắt TRIPMATE_OFFLINE hoặc bỏ entry device-review để ngừng cung cấp gói mới. Giữ API đọc biên nhận khi xử lý tồn trước rollback. Việc tắt cờ không thể thu hồi ngay bản nằm trên máy đang ngắt kết nối. Không có migration. Lối xóa trên máy vẫn cần tồn tại khi dừng thử.
 
 Typecheck, lint, build, [207 test và kiểm tra token](offline/tests.txt) qua sau thay đổi ngoại tuyến. Số này không bao gồm ca Edge nêu trên.
+
+## Tám trạng thái Hôm nay · 22/12/2026 · 011c7064
+
+[Đồng hồ và kích thước](phases/result.json) trên một tài khoản thử từ chưa có chuyến qua chưa chốt, sắp đi, trong 7 ngày, trong 24 giờ, đang đi, mới về, đã về 30 ngày. Giữ ưu tiên cho thao tác đang ghi, chuyến được chọn hợp lệ, đang đi, sắp đi gần nhất, chưa chốt rồi mới các chuyến cũ. Sau 30 ngày chỉ mời xem lại album tại chỗ. Đây là mốc UX thử, không thông báo tự động. Không tự mở dữ liệu đặt chỗ.
+
+[Chưa chốt trước](phases/first-planning-390.png) và [sau](phases/after-planning-390.png) đưa bình chọn vào một chạm. Trên desktop [trước](phases/first-tomorrow-1440.png) ảnh đẩy thao tác xuống dưới. [Sau](phases/after-tomorrow-1440.png) giảm chiều cao từ 384 xuống 280 px để thấy cả việc cần làm lẫn giờ đầu. Mốc 07:59 ngày 25/12 còn thuộc tuần chuẩn bị. [Đúng 08:00](phases/after-tomorrow-350.png) chuyển sang vé và giấy tờ cho điểm hẹn 08:00 ngày 26/12. Nếu chưa có giờ, không lấy 00:00 làm giờ hẹn.
+
+[Đang đi](phases/manual-travel.png) giữ nút ghé và chỉ đường ở đầu, tự nhập 15 phút cho kết quả 07:45. Phép tính dùng thời gian thực trôi qua, từ chối giờ lặp hoặc bị khuyết. Giá trị chỉ để xem thử và mất sau reload. Mưa là phương án tự chọn, không giả định đã có dự báo hoặc đã có chỗ. [Vừa về](phases/after-returned-390.png) có kiểm tra số dư, album và viết cẩm nang nếu là chủ chuyến. Kiểm mở bình chọn, đặt chỗ, cẩm nang và 0/1 điểm sau reload. Hồi quy 116 ca web, gồm qua nửa đêm và đổi giờ Mỹ. Chưa đo trên thiết bị thật.
