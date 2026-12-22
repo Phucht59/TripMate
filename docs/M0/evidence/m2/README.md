@@ -247,3 +247,11 @@ Mở Ý tưởng và việc nhóm, chọn Dán liên kết, dán rồi xem đị
 | 350 sáng | [Trước](link-first/link-350.png) | [Sau](link/link-350.png) |
 
 [Kết quả](link/result.json) gồm nguồn riêng và Viewer bị từ chối, thêm tham số uid bị bác, gỡ nguồn giữa xem và ghi bị bác, hai ghi chú còn nguyên. Nhận đường dẫn bài và nơi từ heytripmate.me hoặc cùng máy chủ bản thử. Chỉ gửi loại và ID đã kiểm tra. Không mở liên kết bên ngoài. Thông tin tác giả ở bước xem trước dành cho người đang chọn. Không kèm nội dung gốc khi gửi. Dùng cờ Ý tưởng nhóm hiện có. Đã chạy OpenAPI, typecheck, lint, build và hai lượt Edge.
+
+## Đối soát cá nhân trên sổ dài · 22/12/2026 · 4873107a
+
+Bản 8d9c6500 chỉ xét 60 ứng viên đầu. Hàng chờ bị tranh chấp hoặc không còn đủ quyền có thể che khoản hợp lệ phía sau. Bản mới chia trang 20 khoản được phép xem, ưu tiên đang chờ. [Lần thử đầu](paging/page4-first.png) đặt nút chuyển trang trên cùng. [Cuối trang 3](paging/page3-end.png) và [trang 4](paging/page4.png) dùng thanh điều hướng cố định phía dưới, ở 350 px không cần cuộn ngược qua 20 dòng. Mã thay đổi theo chuyến thử.
+
+- [Edge và API](paging/result.json) kiểm 65 số dư thử thuộc 65 đồng tiền, không quy đổi, chia 20 + 20 + 20 + 5, không trùng. Người trả dùng giao diện gửi từ trang cuối, bên nhận xác nhận, gửi lại cả hai biên nhận vẫn còn đúng 64. Người khác hoặc sổ đổi trả 409. Chặn hoặc chuyển thành Viewer trả 404. Không có dữ liệu chuyến, thành viên hay sổ nhóm trong trang riêng.
+- Dùng lại cờ và phạm vi X06. Không sửa sổ đã tồn tại. Máy chủ vẫn tính phân bổ từ tài liệu số dư hiện tại. Kiểm theo từng lô và dùng lại dữ liệu quyền trong một yêu cầu. Có thể cần nhiều lượt đọc nếu nhiều đối tác không còn quyền. Không ghi sổ vào bộ nhớ ngoại tuyến.
+- [188 ca và đồng bộ token](paging/tests.txt) qua, gồm kiểm liên kết. Typecheck, lint và build qua cả sau chỉnh thanh chuyển trang. Đã chạy lại ca trình duyệt sau chỉnh.
