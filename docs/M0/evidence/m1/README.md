@@ -114,3 +114,11 @@ Phiên kia bỏ lưu Dinh ngay trước khi thêm. API trả 403, đọc lại k
 [Ba cách gọi, một điểm](guides/distinct.png) khi ghim Hồ Xuân Hương rồi nhập tên không dấu và Xuan Huong Lake. Sau tải lại, nháp giữ đối tượng, ba dòng và giờ. Thay hai dòng bằng điểm dừng khác, điền tháng, giới thiệu và kinh nghiệm, [đủ 4 điều kiện](guides/eligible.png). [Xem trước](guides/preview.png) và [sau xuất bản](guides/published.png) ở 390 px. Máy chủ xác nhận phiên bản 1, chỉ thành viên, không chi phí. Khách nhận 404 qua liên kết và 0 kết quả khi tìm. Tiêu chí dùng chung chỉ áp dụng khi soạn và khi ghi mới, không xếp lại các bản đã đăng. Kiểm trùng dựa trên chuỗi chuẩn hóa và bí danh của ghim đã chọn, chưa phân biệt hai điểm cùng tên ở các thành phố khác nhau trong cùng cẩm nang.
 
 Khám phá ở 1440 px [trước](guides/found-first.png) từng gợi ý thêm cả tiêu đề cẩm nang làm điểm tự nhập. [Sau sửa](guides/found.png) chỉ còn kết quả liên quan. Đã chạy lại `./scripts/check-m1.ps1 -Case guides` sau khi sửa ca thử đọc phản hồi lúc trang đang chuyển. [Kết quả](guides/result.json), [luồng Đà Lạt](guides/flow.json) và [157 ca kiểm thử cùng đồng bộ token](guides/tests.txt). Typecheck, lint, build và tạo lại OpenAPI đạt.
+
+## Story đã hết hạn • 22/12/2026 • cafbf4ef
+
+`./scripts/check-m1.ps1 -Case stories` chạy hai tài khoản Edge giả lập. Ở [1440](expiry/loaded-1440.png) và [390 px](expiry/loaded-390.png), chậm danh sách 2 giây, bài đầu không đổi tọa độ. Tổng xê dịch tương ứng 0,033 và 0,030. [Kết quả](expiry/result.json) xác nhận máy chủ tạo hạn đúng 86.400.000 ms. Sau đó rút ngắn riêng bản ghi giả lập còn 12 giây, không chờ thực tế một ngày.
+
+Tài khoản thứ hai có đồng hồ chậm 36 giờ. [Dừng trình xem](expiry/paused.png) vẫn [tự đóng khi hết hạn](expiry/after-expiry.png), cả hai phiên mất ảnh thu nhỏ trước khi tải lại. Yêu cầu thumbnail từ 200 về 404, ảnh đầy đủ và trả lời đều 404. Không có tin nhắn gửi thật. Máy chủ gửi thêm `serverNow` theo trang, web đo thời gian đã trôi từ đầu yêu cầu. Cách này có thể ẩn sớm tối đa bằng thời gian chờ phản hồi. Bản API cũ thiếu mốc giờ vẫn dùng giờ máy, không đổi dữ liệu đã ghi.
+
+Đã tạo lại OpenAPI, chạy typecheck, lint, build và [159 ca tự động cùng đồng bộ token](expiry/tests.txt). Còn kiểm thiết bị ngủ dài và chặn trong lúc đang xem.

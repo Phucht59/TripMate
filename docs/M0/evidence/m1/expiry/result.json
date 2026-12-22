@@ -1,0 +1,161 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "390": {
+      "shifted": 0,
+      "cls": 0.03040027556815237,
+      "shifts": [
+        [
+          "layout-shift",
+          570,
+          0.002513249653433499,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              136,
+              136
+            ],
+            [
+              "tm-stack tm-story-row",
+              139,
+              120.109375
+            ],
+            [
+              "",
+              245.3125,
+              245.3125
+            ],
+            [
+              "[object SVGAnimatedString]",
+              248.046875,
+              248.046875
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2618,
+          0.027420076610346372,
+          false,
+          [
+            [
+              "tm-stack tm-story-row",
+              120.109375,
+              115.890625
+            ],
+            [
+              "tm-composer-trigger",
+              136,
+              116
+            ],
+            [
+              "tm-new-story",
+              115.890625,
+              119.890625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2706,
+          0.0004669493043724973,
+          false,
+          [
+            [
+              "tm-avatar",
+              121.09375,
+              154.28125
+            ]
+          ]
+        ]
+      ]
+    },
+    "1440": {
+      "shifted": 0,
+      "cls": 0.03322710876046221,
+      "shifts": [
+        [
+          "layout-shift",
+          930,
+          0.0019259216559767232,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              175,
+              175
+            ],
+            [
+              "tm-chip",
+              846.765625,
+              849.515625
+            ],
+            [
+              "tm-chip",
+              846.765625,
+              849.515625
+            ],
+            [
+              "tm-stack tm-story-row",
+              178,
+              159.109375
+            ],
+            [
+              "",
+              284.3125,
+              284.3125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2574,
+          0.031231676392103908,
+          false,
+          [
+            [
+              "tm-stack tm-story-row",
+              159.109375,
+              154.890625
+            ],
+            [
+              "tm-composer-trigger",
+              175,
+              155
+            ],
+            [
+              "tm-new-story",
+              154.890625,
+              158.890625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2702,
+          0.00006951071238158007,
+          false,
+          [
+            [
+              "tm-avatar",
+              160.09375,
+              193.28125
+            ]
+          ]
+        ]
+      ]
+    },
+    "pause": {
+      "skewHours": -36,
+      "ttl": 86400000,
+      "thumbnailBefore": 200,
+      "thumbnailAfter": 404,
+      "reply": 404,
+      "visibleAfter": 0
+    },
+    "expired": 404
+  },
+  "errors": []
+}
