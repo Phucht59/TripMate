@@ -1,7 +1,7 @@
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { useLanguage, useTranslate } from '@/lib/language';
-import { useEffect, useState } from 'react';
-import { Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Copy, Download, Globe2, LockKeyhole, MessageCircle, Trash2 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { exportGroups } from '@tripmate/api-contract/social';
 import { ConfirmRemoval, More, Message, Modal } from '@/components/tripmate/Controls';
@@ -73,6 +73,11 @@ export function PrivacyPage() {
   const [sent, setSent] = useState(false);
   const [receiptId, setReceiptId] = useState('');
   const [receiptInput, setReceiptInput] = useState('');
+  const [copy, setCopy] = useState<'done' | 'manual'>();
+  const lookup = useMemo(() => ({ value: receiptInput.trim() }), [receiptInput]);
+  const [receiptStatus, setReceiptStatus] = useState<{ lookup: typeof lookup; status: DeletionState }>();
+  const requested = state.data?.status === 'requested';
+  const progress = state.data?.status === 'none' ? undefined : state.data?.status;
   const sendCode = useMutation(async () => api('/v1/auth/otp/request-data-deletion', {
     method: 'POST', auth: 'never', body: { email: user?.email, locale: useLanguage.getState().language },
   }));
@@ -80,9 +85,8 @@ export function PrivacyPage() {
     method: 'POST', auth: 'never', body: { email: user?.email, code, locale: useLanguage.getState().language },
   }));
   const checkReceipt = useMutation(async () => api<{ status: DeletionState }>('/v1/account/deletion-status', {
-    method: 'POST', auth: 'never', body: { receiptId: receiptInput.trim() },
-  }));
-  const [receiptStatus, setReceiptStatus] = useState<DeletionState | null>(null);
+    method: 'POST', auth: 'never', body: { receiptId: lookup.value },
+  }), lookup);
   const report = useMutation(async (form: FormData) => api('/v1/account/reports', {
     method: 'POST', body: { operationId, type: form.get('type'), targetId: form.get('targetId'), reason: form.get('reason') },
   }));
@@ -123,31 +127,43 @@ export function PrivacyPage() {
         {ready ? <button className="tm-button" type="button" disabled={exportData.pending} onClick={() => void exportData.run(undefined)}>
           <Download size={16} />{exportData.pending ? t("Đang xuất dữ liệu…") : t("Xuất dữ liệu cá nhân")}
         </button> : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>{t("Đăng nhập")}</Link>}
-        {user ? <button className="tm-button tm-danger-outline" type="button" disabled={state.data?.status === 'processing' || state.data?.status === 'completed'}
-          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />{t("Yêu cầu xóa tài khoản (OTP)")}</button>
-          : <Link className="tm-button" to="/auth" state={{ returnTo: '/settings/privacy' }}>{t("Đăng nhập để yêu cầu xóa tài khoản")}</Link>}
         </div>
-        <Message error={exportData.error} />
+        <Message error={exportData.error} retry={() => void exportData.run(undefined)} />
         <Message loading={state.loading} error={state.error} retry={state.refresh} />
+        {user && state.data?.status === 'none' && <button className="tm-button tm-danger-outline" type="button"
+          onClick={() => setDeleteOpen(true)}><Trash2 size={16} />{t("Yêu cầu xóa tài khoản (OTP)")}</button>}
+        {progress && <>
+        <h3>{t("Yêu cầu xóa tài khoản")}</h3>
         <ol className="tm-deletion-steps" aria-label={t("Các bước xóa tài khoản")}>
           {(['requested', 'processing', 'completed'] as const).map((status, index, steps) => <li key={status}
-            data-complete={index < steps.indexOf(state.data?.status as typeof status)}
-            aria-current={state.data?.status === status ? 'step' : undefined}><span aria-hidden="true" />{t(deletionLabels[status])}</li>)}
+            data-complete={index < steps.indexOf(progress)}
+            aria-current={progress === status ? 'step' : undefined}><span aria-hidden="true" />{t(deletionLabels[status])}</li>)}
         </ol>
-        {state.data && <p className="tm-muted" role="status">{t(deletionLabels[state.data.status])} {t("· Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.")}</p>}
-        {receiptId && <p role="status">{t("Lưu mã để theo dõi sau khi đăng xuất")} <code>{receiptId}</code></p>}
+        <p className="tm-muted" role="status">{t(deletionLabels[progress])} {progress !== 'completed' && t("· Việc xóa chỉ hoàn tất sau khi hệ thống xử lý xong dữ liệu.")}</p>
+        {requested && !receiptId && <button type="button" className="tm-inline-action" onClick={() => setDeleteOpen(true)}>{t("Xác minh lại để lấy mã theo dõi")}</button>}
+        </>}
+        {receiptId && <div className="tm-receipt-code">
+          <strong>{t("Lưu mã để theo dõi sau khi đăng xuất")}</strong>
+          <code>{receiptId}</code>
+          <button className="tm-inline-action" type="button" onClick={async () => {
+            try { await navigator.clipboard.writeText(receiptId); setCopy('done'); }
+            catch { setCopy('manual'); }
+          }}><Copy size={16}/>{t("Sao chép mã")}</button>
+          <small role="status">{copy === 'done' ? t("Đã sao chép mã.") : copy === 'manual' ? t("Chọn mã phía trên để sao chép thủ công.") : t("Chỉ lưu mã ở nơi riêng tư.")}</small>
+        </div>}
         </div>
         <details className="tm-privacy-receipt"><summary>{t("Tra cứu theo mã")}</summary>
         <form className="tm-form" onSubmit={async event => {
           event.preventDefault();
+          setReceiptStatus(undefined);
           const result = await checkReceipt.run(undefined);
-          setReceiptStatus(result?.status ?? null);
+          if (result) setReceiptStatus({ lookup, status: result.status });
         }}>
-          <label>{t("Mã theo dõi")}<input value={receiptInput} onChange={event => { setReceiptInput(event.target.value); setReceiptStatus(null); }}
+          <label>{t("Mã theo dõi")}<input value={receiptInput} autoComplete="off" onChange={event => setReceiptInput(event.target.value)}
             maxLength={36} required /></label>
-          <button className="tm-button" disabled={checkReceipt.pending}>{t("Kiểm tra yêu cầu")}</button>
+          <button className="tm-button" disabled={checkReceipt.pending || !lookup.value}>{t("Kiểm tra yêu cầu")}</button>
           <Message error={checkReceipt.error} />
-          {receiptStatus && <p role="status">{t(deletionLabels[receiptStatus])}</p>}
+          {receiptStatus?.lookup === lookup && <p role="status">{t(deletionLabels[receiptStatus.status])}</p>}
         </form>
         </details>
       </section>
@@ -168,7 +184,7 @@ export function PrivacyPage() {
         </form>
       </section>}
     </div>
-    {deleteOpen && <Modal title={t("Yêu cầu xóa tài khoản")} close={() => setDeleteOpen(false)}>
+    {deleteOpen && <Modal title={requested ? t("Xác minh lại để lấy mã theo dõi") : t("Yêu cầu xóa tài khoản")} close={() => { setCode(''); setDeleteOpen(false); }}>
       <form className="tm-form" onSubmit={async event => {
         event.preventDefault();
         if (!sent) {
@@ -176,16 +192,17 @@ export function PrivacyPage() {
         } else {
           const result = await confirmCode.run(undefined);
           if (result) {
-            setReceiptId(result.receiptId ?? ''); setDeleteOpen(false); setCode(''); setSent(false); state.refresh();
+            setCopy(undefined); setReceiptId(result.receiptId ?? ''); setDeleteOpen(false); setCode(''); setSent(false); state.refresh();
           }
         }
       }}>
+        {requested && <p>{t("Bạn đã gửi yêu cầu. Xác minh lại để lấy mã của yêu cầu này.")}</p>}
         <p>{t("Mã xác minh được gửi tới")} {user?.email}{t(". TripMate sẽ hiển thị tiến độ xử lý sau khi bạn xác nhận.")}</p>
         {sent && <label>{t("Mã xác minh")}<input value={code} maxLength={6} inputMode="numeric" autoComplete="one-time-code"
           onChange={event => setCode(event.target.value.replace(/\D/g, ''))} required /></label>}
         <Message error={sendCode.error ?? confirmCode.error} />
         <button className="tm-button tm-primary" disabled={sendCode.pending || confirmCode.pending || (sent && code.length !== 6)}>
-          {sent ? t("Xác nhận yêu cầu xóa") : t("Gửi mã")}
+          {sent ? requested ? t("Lấy mã theo dõi") : t("Xác nhận yêu cầu xóa") : t("Gửi mã")}
         </button>
       </form>
     </Modal>}

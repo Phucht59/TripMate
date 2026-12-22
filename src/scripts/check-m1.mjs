@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const accountCase=process.argv.includes('--account');
 const profileCase=process.argv.includes('--profile');
 const inboxCase=process.argv.includes('--inbox');
 const purposeCase=process.argv.includes('--purpose');
@@ -24,7 +25,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -39,7 +40,21 @@ const web=await preview({...config,preview:{host:'127.0.0.1',port:4173,strictPor
  '^/v1/':{target:'http://127.0.0.1:8787',headers:{origin:'http://127.0.0.1:4173'}},
  '^/(identitytoolkit|securetoken)[.]googleapis[.]com/v1/':'http://127.0.0.1:19829',
  }}}); if(flow)process.env.TRIPMATE_DEMO_VISIT_AT='2026-12-26T07:40:00+07:00';
-await import('./serve-beta2-demo-api.mjs');
+// Use the real OTP handlers, with outbound delivery replaced by a process-local
+// mailbox scoped to the single ephemeral recipient. No code goes to disk.
+const mail=new Map();let otpClockOffset=0;
+if(accountCase){
+  const {createRequire}=await import('node:module');
+  const {serve}=createRequire(new URL('../services/api/server.ts',import.meta.url))('@hono/node-server');
+  const {createAuthOtpHandler}=await import('../services/api/lib/service.mjs');
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  const {createAuthority}=await import('../services/api/index.ts');
+  const app=createAuthority({otp:createAuthOtpHandler({...getFirebaseAdmin(),emulatorMode:true,now:()=>Date.now()+otpClockOffset,sendMail:async message=>{
+    if(message.to!==f.accounts[9])throw Error('Unexpected demo recipient');
+    mail.set(message.purpose,message.code);
+  }})});
+  serve({fetch:app.fetch,hostname:'127.0.0.1',port:8787});
+}else await import('./serve-beta2-demo-api.mjs');
 if(shell){
   process.env.TRIPMATE_TEST_WEB_URL=baseURL;
   try{await import('./check-web-shell.mjs');}
@@ -58,7 +73,101 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(profileCase){
+ if(accountCase){
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  const {db}=getFirebaseAdmin();
+  const email=f.accounts[9],key='beta2-demo-ux10';
+  const logout=async()=>{await go('/settings');await btn('Đăng xuất').click();await l('.tm-settings-grid a[href="/auth"]').waitFor()};
+  const fresh='T'+crypto.randomUUID().replaceAll('-','').slice(0,18);
+  const otp=p.locator('input[autocomplete=one-time-code]').first();
+  const step=async (selector,info)=>{
+    await selector.waitFor();
+    const code=mail.get(info);assert.ok(typeof code==='string' && code.length===6,'Demo delivery not captured for '+info);
+    await selector.fill(code);
+    mail.delete(info);
+  };
+  const cleanShot=async name=>{await wait(200);await p.screenshot({path:out+name+'.png',mask:[l('input[autocomplete=one-time-code],input[type=email],input[name=password]'),l('code'),l('.tm-privacy-receipt input:visible'),l('.tm-otp'),l('dialog form>p')],maskColor:'#85858b'})};
+  await logout();await p.setViewportSize({width:390,height:844});await p.goto('/auth/reset');
+  await l('input[type=email]').fill(email);await btn('Gửi mã').click();await otp.waitFor();await cleanShot('reset');
+  await step(otp,'password_reset');await l('[name=password]').fill(fresh);await btn('Cập nhật mật khẩu').click();
+  await p.getByText('Bạn có thể đăng nhập bằng mật khẩu mới.').waitFor();await shot('reset-done');
+  await p.goto('/auth');await l('[name=email]').fill(email);await l('[name=password]').fill(fresh);
+  const req=p.waitForRequest(r=>r.url().includes('/v1/account') && !!r.headers().authorization);
+  await btn('Đăng nhập').click();const headers={authorization:(await req).headers().authorization};
+  const own=await (await p.request.get('/v1/account',{headers})).json();assert.equal(own.profile.handle,'demo-ux10');
+  await go('/settings');await btn('Theo hệ thống').click();
+  for(const colorScheme of ['dark','light']){
+    await p.emulateMedia({colorScheme});
+    await l('html[data-theme='+colorScheme+']').waitFor({state:'attached'});
+    assert.equal(await btn('Theo hệ thống').getAttribute('aria-pressed'),'true');
+  }
+  await btn('Tối').click();await l('.tm-settings-grid select').selectOption('en');
+  await l('html[lang=en]').waitFor({state:'attached'});await p.reload();await l('html[lang=en][data-theme=dark]').waitFor({state:'attached'});
+  await l('.tm-settings-grid select').waitFor();await shot('dark');await l('.tm-settings-grid select').selectOption('vi');
+  await btn('Sáng').click();await shot('light');
+  const block=await p.request.put('/v1/profiles/demo-ux4/block',{headers,data:{enabled:true}});assert.equal(block.status(),200);
+  await go('/settings/privacy#blocks');await btn('Bỏ chặn').click();await p.getByRole('button',{name:'Bỏ chặn',exact:true}).last().click();
+  await p.getByText('Bạn chưa chặn ai.').waitFor();
+  const expiry='**/v1/account/export?group=profile';
+  let denied=0;
+  await p.route(expiry,route=>{denied++;return route.fulfill({status:401,json:{code:'sign-in-required',requestId:crypto.randomUUID()}})},{times:2});
+  await btn('Xuất dữ liệu cá nhân').click();
+  await l('.tm-privacy-actions [role=alert] a[href="/auth"]').waitFor();
+  assert.equal(denied,2);await cleanShot('expired');
+  const downloads=[];p.on('download',d=>downloads.push(d));
+  await p.route('**/v1/account/export?group=comments',route=>route.abort('internetdisconnected'),{times:1});
+  const exportButton=btn('Xuất dữ liệu cá nhân');
+  await exportButton.click();await l('.tm-privacy-actions [role=alert]').waitFor();
+  await l('.tm-privacy-actions [role=alert] button').waitFor();assert.equal(downloads.length,0);await cleanShot('interrupted');
+  const expected=p.waitForEvent('download');await l('.tm-privacy-actions [role=alert] button').click();
+  const file=await expected,stream=await file.createReadStream();const chunks=[];
+  for await (const chunk of stream)chunks.push(chunk);
+  const bytes=Buffer.concat(chunks).toString('utf8');
+  const result=JSON.parse(bytes);assert.equal(downloads.length,1);assert.equal(result.profile[0].handle,'demo-ux10');
+  assert.ok(!bytes.includes('beta2-demo-owner')&&!bytes.includes('demo-companion'));
+  assert.equal(result.privateTrips.length,0);assert.equal(result.messages.length,0);
+  const {exportGroups}=await import('../packages/api-contract/social.ts');assert.deepEqual(Object.keys(result),exportGroups);
+  await file.delete();
+  await btn('Yêu cầu xóa tài khoản (OTP)').click();await btn('Gửi mã').click();
+  await otp.waitFor();const correct=mail.get('data_deletion');
+  assert.ok(correct);await otp.fill(correct==='111111'?'222222':'111111');await btn('Xác nhận yêu cầu xóa').click();
+  await l('dialog [role=alert]').waitFor();await cleanShot('rejected');
+  const deletion=db.doc('accountDeletionRequests/'+key);
+  assert.equal((await deletion.get()).exists,false);
+  await step(otp,'data_deletion');await btn('Xác nhận yêu cầu xóa').click();
+  const receipt=l('.tm-privacy-actions code');
+  await receipt.waitFor();await l('.tm-deletion-steps li[aria-current=step]').waitFor();
+  const value=await receipt.textContent();assert.ok(value && value.length===36);
+  const current=await deletion.get();assert.ok(current.get('receiptId')===value);assert.equal(current.get('status'),'requested');
+  assert.equal(await btn('Yêu cầu xóa tài khoản (OTP)').count(),0);
+  await p.evaluate(()=>{Object.defineProperty(navigator,'clipboard',{value:{writeText:async()=>{throw new Error('deliberately disabled')}}})});
+  await btn('Sao chép mã').click();await p.getByText('Chọn mã phía trên để sao chép thủ công.').waitFor();
+  await cleanShot('requested');await p.reload();await btn('Xác minh lại để lấy mã theo dõi').waitFor();
+  assert.equal(await receipt.count(),0);await cleanShot('recover');
+  // Advance only the in-memory OTP test clock beyond the resend cooldown.
+  otpClockOffset=61000;
+  await btn('Xác minh lại để lấy mã theo dõi').click();await btn('Gửi mã').click();
+  await step(otp,'data_deletion');await btn('Lấy mã theo dõi').click();await receipt.waitFor();
+  assert.ok((await receipt.textContent())===value);
+  assert.ok((await deletion.get()).get('requestedAt').isEqual(current.get('requestedAt')));
+  await logout();await go('/settings/privacy');
+  assert.equal(await receipt.count(),0);await l('.tm-privacy-receipt summary').click();await l('.tm-privacy-receipt input').fill(value);
+  await btn('Kiểm tra yêu cầu').click();await l('.tm-privacy-receipt [role=status]').waitFor();
+  assert.equal(await l('.tm-privacy-receipt [role=status]').innerText(),'Đã gửi yêu cầu');await cleanShot('tracking');
+  const gate=Promise.withResolvers(),lookupStarted=Promise.withResolvers();
+  await p.route('**/v1/account/deletion-status',async route=>{
+    lookupStarted.resolve();await gate.promise;await route.continue();
+  },{times:1});
+  const lookup=p.waitForResponse(r=>r.url().endsWith('/v1/account/deletion-status') && r.request().method()==='POST');
+  await btn('Kiểm tra yêu cầu').click();
+  await Promise.race([lookupStarted.promise,wait(3500).then(()=>{throw Error('receipt check never started')})]);
+  try{await l('.tm-privacy-receipt input').fill('')}finally{gate.resolve()}
+  await lookup;await wait(350);
+  assert.equal(await l('.tm-privacy-receipt [role=status]').count(),0);
+  assert.equal(mail.size,0);
+  c.account={sameReceiptAfterVerification:true,staleLookupHidden:true,systemTheme:true,simulated401:denied,manualCopy:true,passwordReset:true,languageThemeReload:true,unblock:true,exportGroups:Object.keys(result).length,partialFiles:0,invalidCodeWrites:0,status:'requested',checkedSignedOut:true};
+ }
+ else if(profileCase){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   const {db}=getFirebaseAdmin();
   const handle='demo-companion',profile='/u/'+handle,photo='/v1/posts/'+f.photoPostId;
@@ -942,7 +1051,7 @@ try{
    }
   }
  }
- if(!profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
@@ -950,5 +1059,9 @@ try{
    await go('/explore');await wait(1000);await shot('dark-'+width);
   }
  }
-} catch(error){data.errors.push(error.message.slice(0,300));console.error(error.message.slice(0,350));await shot('failure');}
+} catch(error){
+ const summary=accountCase?String(error.stack).split('\n').filter(line=>line.includes('check-m1.mjs:')).join(' ').slice(0,240):error.message.slice(0,350);
+ data.errors.push(summary);console.error(summary);
+ if(!accountCase)await shot('failure');
+}
 finally{await writeFile(out+'result.json',JSON.stringify(data,null,2));await browser.close();await web.close();process.exit(data.errors.length?1:0)}
