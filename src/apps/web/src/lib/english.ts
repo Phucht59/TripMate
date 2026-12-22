@@ -1028,6 +1028,7 @@ export const english: Readonly<Record<string, string>> = {
   "Nơi nào khiến bạn muốn quay lại?": "Where would you love to visit again?",
   "Bạn có thể viết vài dòng mà không cần thêm ảnh.": "A few words are enough. Photos are optional.",
   "Viết bài đầu tiên": "Write your first post",
+  "Chưa tải được gợi ý địa điểm.": "Couldn’t load suggested places.",
   "Chưa có bài viết để xem.": "No posts to show yet.",
   "Đọc cẩm nang": "Read guide",
   "Nếu chỉ có một ngày, bạn sẽ dẫn bạn bè đi đâu?": "Where would you take friends if you only had one day?",

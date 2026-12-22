@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const starterCase=process.argv.includes('--starter'),observeStarter=process.argv.includes('--observe-starter');
 const filmCase=process.argv.includes('--film');
 const priorityCase=process.argv.includes('--priority'),oldPriority=process.argv.includes('--old-priority');
 const pinCase=process.argv.includes('--pin'),observePin=process.argv.includes('--observe-pin');
@@ -45,7 +46,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -114,7 +115,66 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(filmCase){
+ if(starterCase){
+  const {tab}=await login(6);
+  tab.on('pageerror',e=>data.errors.push(e.name));
+  const find=s=>tab.locator(s),snap=async name=>{
+    await tab.waitForTimeout(240);
+    assert.equal(await tab.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+    await tab.screenshot({path:out+name+'.png'});
+  };
+  const source=name=>tab.getByRole('button',{name,exact:true}).first();
+  let release;
+  const hold=new Promise(resolve=>release=resolve);
+  let phase='error';
+  // Exercise the fallback when the account response omits the optional embedded page.
+  await tab.route('**/v1/**?feed=for-you',route=>route.continue({url:route.request().url().split('?')[0]}));
+  const fail=route=>route.fulfill({status:503,json:{error:{code:'authority-unavailable'}}});
+  await tab.route('**/v1/community?mode=for-you',async route=>{
+    if(phase==='error'){await hold;return fail(route)}
+    if(phase==='empty')return route.fulfill({json:{items:[],nextCursor:null}});
+    return route.continue();
+  });
+  await tab.goto('/',{waitUntil:'domcontentloaded'});
+  await tab.waitForURL('**/community');
+  await find('.tm-feed > .tm-loading').waitFor();await snap('loading');
+  assert.equal(await find('.tm-feed .tm-empty,.tm-postcards,.tm-feed-recovery').count(),0);
+  release();
+  await find('.tm-feed-recovery').waitFor();await snap('unavailable');
+  assert.equal(await find('.tm-feed .tm-empty,.tm-postcards,.tm-feed-entry').count(),0);
+  phase='live';
+  await find('.tm-feed-recovery button').click();await find('.tm-feed-entry').first().waitFor();
+  await find('.tm-daily-question').waitFor();
+  c.recovered=true;await snap('for-you');
+  await source('Nhóm').click();
+  await find('.tm-group-boards .tm-empty a[href="/trips"]').waitFor();await snap('groups');
+  await find('.tm-group-boards .tm-empty a').click();await tab.waitForURL('**/trips');await tab.goBack();
+  await find('.tm-group-boards').waitFor();
+  await source('Đang theo dõi').click();
+  const suggestion=find('.tm-discover-authors article').first();
+  await suggestion.waitFor();await snap('following');
+  assert.equal(await find('.tm-feed-entry').count(),0);
+  const who=await suggestion.locator('a').first().getAttribute('href');
+  await suggestion.locator('button').click();
+  const author=find('.tm-feed-entry a[href="'+who+'"]').first();
+  await author.waitFor();await tab.reload();await author.waitFor();c.followSurvivesReload=true;
+  await snap('followed');
+  phase='empty';
+  let placesDown=true;
+  await tab.route('**/v1/places',route=>placesDown?fail(route):route.continue());
+  await tab.goto('/community');await find('.tm-feed .tm-empty').waitFor();
+  await snap('no-posts-error');
+  if(!observeStarter){
+    await find('.tm-feed .tm-message button').waitFor();
+    placesDown=false;
+    await find('.tm-feed .tm-message button').click();
+    await find('.tm-postcards a.tm-postcard').first().waitFor();await snap('no-posts');
+    assert.equal(await find('.tm-feed-entry,.tm-feed .tm-message').count(),0);
+    await find('.tm-postcards .tm-postcard').first().click();await tab.waitForURL('**/places/*');
+    c.catalogRetry=true;
+  }
+  await tab.context().close();
+ }else if(filmCase){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   const {auth,db}=getFirebaseAdmin(),{uid}=await auth.getUserByEmail(f.accounts[0]);
   const meta=(await db.doc('beta2Media/demo-hoi-an-photo').get()).data();
@@ -2910,7 +2970,7 @@ try{
    }
   }
  }
- if(!filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!starterCase && !filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

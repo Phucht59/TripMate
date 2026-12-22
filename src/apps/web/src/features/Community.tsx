@@ -657,7 +657,7 @@ function GroupBoards() {
       <span><strong>{group.title}</strong><small>{group.members.length} {t("thành viên · Bài viết nhóm")}</small></span>
       <ChevronRight size={18} aria-hidden="true"/>
     </Link>)}
-    {threads.data && !groups.length && !threads.cursor && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{t("Mở chuyến đi")}</Link></Empty>}
+    {threads.data && !groups.length && !threads.cursor && !threads.refreshing && !pages.failure && <Empty>{t("Bạn chưa có nhóm chung.")} <Link to="/trips">{t("Mở chuyến đi")}</Link></Empty>}
     {threads.cursor && !groups.length && !pages.searching && !pages.failure && <p className="tm-muted">{t("Chưa thấy nhóm trong các hội thoại đã tải.")}</p>}
     {!pages.searching && !pages.failure && <More cursor={threads.cursor} pending={threads.more.pending} onMore={pages.next}/>}
   </section>;
@@ -704,7 +704,8 @@ export function CommunityPage() {
   const rail = wide && !groups && !groupId;
   // The mobile feed needs the public directory only for tags
   // or destination cards after the last empty page.
-  const inspiration = !groups && !groupId && mode === 'for-you' && !!feed.data && !feed.items.length && !feed.cursor;
+  const emptyFeed = !hidden && !!feed.data && !feed.items.length && !feed.cursor && !feed.error && !feed.more.error && !feed.refreshing;
+  const inspiration = !groups && !groupId && mode === 'for-you' && emptyFeed;
   const places = useCatalog<CatalogPlace>(rail || inspiration ||
     feed.items.some(item => item.placeIds.length > 0));
   const shelf = !wide && !groups && !groupId && mode === 'for-you';
@@ -845,13 +846,19 @@ export function CommunityPage() {
           </button>
         </div> : <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)}
           error={pages.denied ? pages.failure : feed.error} retry={retryFeed} />}
-        {user && !hidden && mode === 'following' && feed.data && !feed.items.length && !feed.cursor &&
-          !feed.refreshing && !pages.failure && <DiscoverAuthors/>}
-        {feed.data && !feed.items.length && !pages.searching && !pages.failure && (feed.cursor || (mode !== 'following' && !places.loading && !places.data?.items.length)) && <Empty>{feed.cursor ? t("Chưa có bài phù hợp trên trang này.") :
-          t("Bạn có thể là người đầu tiên kể về chuyến đi của mình.")}
-          {!feed.cursor && <><br/><Link className="tm-inline-action" to="/explore">{t("Khám phá địa điểm")}</Link></>}</Empty>}
-        {feed.data && !feed.items.length && !feed.cursor && guideShelf}
-        {feed.data && !feed.items.length && !feed.cursor && mode === 'for-you' && !!places.data?.items.length &&
+        {user && mode === 'following' && emptyFeed && <DiscoverAuthors/>}
+        {feed.data && !feed.items.length && feed.cursor && !pages.searching && !pages.failure &&
+          <Empty>{t("Chưa có bài phù hợp trên trang này.")}</Empty>}
+        {inspiration && <>
+          <Empty>{t("Chưa có bài viết để xem.")} <Link className="tm-inline-action" to="/explore">{t("Khám phá địa điểm")}</Link></Empty>
+          {places.error && <div className="tm-message" role="alert">
+            <p>{t("Chưa tải được gợi ý địa điểm.")}</p>
+            <button className="tm-button" type="button" onClick={places.refresh}>{t("Kiểm tra & thử lại")}</button>
+          </div>}
+          <Message loading={places.loading}/>
+          {guideShelf}
+        </>}
+        {inspiration && !!places.data?.items.length &&
           <section className="tm-inspiration tm-postcards" aria-label={t("Gợi ý điểm đến")}>
             <header><h2>{t("Đi đâu tiếp theo?")}</h2><Link to="/explore">{t("Khám phá")} <ChevronRight size={16}/></Link></header>
             <ol>{places.data.items.slice(0,6).map((place,index) => <li key={place.id}>
