@@ -359,3 +359,17 @@ Chạy `./scripts/check-m1.ps1 -Case storage` với bản build demo 3655b424 d�
 - Mở lần lượt nhóm Hội An và tin nhắn An Phạm bằng Enter, quay về hộp thư sau mỗi lần. Ở cả [768](reader/room-768-0.png), [390](reader/room-390-1.png), [350](reader/room-350-0.png) và [320 px](reader/room-320-0.png) chỉ có một tiêu đề h1 hiển thị, đúng tên và không bị cắt.
 - Sáu thông báo có nguồn không còn khả dụng. [Trước sửa](reader-old/after-vi.png), tiêu điểm rơi sang nút đánh dấu dòng kế tiếp. [Sau sửa](reader/after-vi.png), tiêu điểm vào dòng, Enter lần nữa không đổi số chưa đọc. [Tiếng Anh](reader/after-en.png) cũng đạt. Nút có nhãn riêng kèm vị trí. Đối chiếu cây trợ năng cho 10 nhãn tiếng Việt, 9 tiếng Anh sau lần đọc đầu và vùng thông báo kết quả.
 - Chưa nghe thử bằng trình đọc màn hình độc lập. Cây trợ năng xác minh nội dung và vai trò, không chứng minh thứ tự đọc thành tiếng.
+
+## Tổng chi trên thẻ chuyến · 22/12/2026 · 83cbe527
+
+`./scripts/check-m1.ps1 -Case totals` dùng Edge và Firestore giả lập. So [trước](totals-old/result.json) và [sau](totals/result.json) trên cùng bản giao diện ac9aa9bf. [Kiểm thử](totals/tests.txt) đạt 105 + 8 + 55 ca, đồng bộ token. Typecheck, lint và build đạt.
+
+| Số chuyến | Yêu cầu danh sách cũ | Mới | Yêu cầu overview riêng | Số dòng chỉ mục lấy theo trang mới |
+| --- | --- | --- | --- | --- |
+| 2 | 1 | 1 | 0 | 2 |
+| 20 | 2 | 1 | 0 | 20 |
+| 100 | 6 | 5 | 0 | 21 + 21 + 21 + 21 + 20 |
+
+Bản cũ đã gộp tổng chung, nhưng cứ đủ 20 dòng sẽ mời tải tiếp dù hết dữ liệu. Với thẻ chuyến, đọc trước tối đa một dòng chỉ mục nhỏ để bỏ lượt xin trang rỗng. Với 100 chuyến, đổi lại có 4 dòng chỉ mục được đọc lần hai. Không đọc thêm quyền, chi tiết hoặc sổ cho dòng này. Không đổi truy vấn Hôm nay. Đây là số yêu cầu ghi nhận và số dòng suy từ giới hạn truy vấn, chưa đo hóa đơn.
+
+Kiểm đúng từng mã chuyến và từng tổng. [Bạn đồng hành](totals/updated.png) nhận số mới 375.000 ₫ khi tải lại. Không đưa trường riêng và bảng số dư vào thẻ. [Người chỉ xem](totals/viewer.png) không nhận trường tài chính. Thu hồi chỉ trả mã và trạng thái không khả dụng, đọc sổ trả 404.

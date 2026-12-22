@@ -1,0 +1,46 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "pages": [
+      {
+        "n": 2,
+        "lengths": [
+          2
+        ],
+        "requests": 1,
+        "singles": 0,
+        "privateFields": 0
+      },
+      {
+        "n": 20,
+        "lengths": [
+          20
+        ],
+        "requests": 1,
+        "singles": 0,
+        "privateFields": 0
+      },
+      {
+        "n": 100,
+        "lengths": [
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "requests": 5,
+        "singles": 0,
+        "privateFields": 0
+      }
+    ],
+    "permissions": {
+      "companion": 375000,
+      "viewerTotals": false,
+      "revoked": false,
+      "overview": 404
+    }
+  },
+  "errors": []
+}
