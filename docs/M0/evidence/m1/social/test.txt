@@ -1,0 +1,12 @@
+PASS map retry, save, planner and Back
+PASS reconnect, budget focus and footprint map
+PASS viewer, invite and editor
+PASS proposal, vote and approval
+PASS budget zero, currency reset, payer, recipient, conflicting settlement [ 200, 409 ]
+PASS map/permissions 5
+PASS map/permissions 6
+PASS map/permissions 7
+PASS map/permissions 8
+PASS map/permissions 9
+PASS map/permissions 10
++  Script exited successfully (code 0)
