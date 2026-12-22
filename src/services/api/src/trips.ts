@@ -11,7 +11,7 @@ import { catalog, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
-import { resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
+import { groupRounds, resolveTripAccess, scheduledSummary, tripPermissions, notifySchedule } from './trip-access.ts';
 import { initializeTrip, validateWallTimes, offsetDate, writePlan, type PlanStop, type PriorOrder } from './trip-write.ts';
 
 type Mutation = z.infer<typeof mutation>;
@@ -89,7 +89,7 @@ function restoreOrder(stops:PlanStop[],prior:PriorOrder,revision:number,source:'
 }
 
 // Enforce this after every schedule edit, including legacy clients and bulk actions.
-function checkLocks(before:PlanStop[],after:PlanStop[],zoneChanged:boolean) {
+export function checkLocks(before:PlanStop[],after:PlanStop[],zoneChanged:boolean) {
   if(!before.some(s=>s.timeLocked))return;
   const byId=new Map(after.map(s=>[s.id,s]));
   for(const s of before){
@@ -555,7 +555,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         ],
       });
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(input) });
-      return tripReadResult.parse(plan);
+      return tripReadResult.parse({...plan,...(groupRounds() && {groupRounds:true})});
     });
     return c.json({ id, initial }, 200);
   });

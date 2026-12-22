@@ -19,6 +19,7 @@ import {registerGuides} from './src/guides.ts';
 import {registerMedia} from './src/media.ts';
 import {receiptRef, registerTrips} from './src/trips.ts';
 import {resolveTripAccess} from './src/trip-access.ts';
+import {registerRounds} from './src/rounds.ts';
 import {registerExpenses} from './src/expenses.ts';
 import {registerTripSharing} from './src/trip-sharing.ts';
 import {registerInvites} from './src/invites.ts';
@@ -303,6 +304,7 @@ export function createAuthority({
   registerMedia(scope);
   registerTrips(scope,visitClock);
   registerExpenses(scope);
+  registerRounds(scope);
   registerTripSharing(scope);
   registerInvites(scope);
   registerInbox(scope);

@@ -424,6 +424,9 @@ function TripForm({ source }: { source?: RouteSource }) {
             <div className="tm-city-ideas" role="group" aria-label={t('Gợi ý điểm đến')}>
               {ideas.map(name=><button key={name} type="button" onClick={()=>setDestination(name)}>{name}</button>)}
             </div>}
+          {mode==='blank' && !city.trim() && !firstStop && <button type="button" className="tm-text-button"
+            onClick={()=>{setDestination(t('Chưa chốt điểm đến'));setUndated(true);if(!title?.trim())setTitle(t('Chuyến đi cùng nhóm'));}}>
+            {t('Để nhóm chọn nơi và ngày sau')}</button>}
           <DestinationMatches query={destination ?? ''} pick={setDestination}/>
           {state?.manualStart && !manual && mode === 'blank' && <small role="status" className="tm-muted">
             {t('Địa chỉ tự nhập không còn trong phiên này. Hãy chọn lại nếu muốn thêm điểm đầu tiên.')}

@@ -8462,6 +8462,12 @@
                                 "COMPANION"
                               ]
                             },
+                            "groupRounds": {
+                              "type": "boolean",
+                              "enum": [
+                                true
+                              ]
+                            },
                             "undoOrderFrom": {
                               "type": "string",
                               "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -9217,6 +9223,12 @@
                             "OWNER",
                             "EDITOR",
                             "COMPANION"
+                          ]
+                        },
+                        "groupRounds": {
+                          "type": "boolean",
+                          "enum": [
+                            true
                           ]
                         },
                         "undoOrderFrom": {
@@ -12771,6 +12783,917 @@
                   "required": [
                     "operationId",
                     "status"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/{tripId}/rounds": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Group choices, aggregate availability and my own answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "now": {
+                      "type": "integer"
+                    },
+                    "version": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "round": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "state": {
+                          "type": "string",
+                          "enum": [
+                            "draft",
+                            "open",
+                            "closed",
+                            "final",
+                            "cancelled"
+                          ]
+                        },
+                        "setup": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "destination",
+                                "activity"
+                              ]
+                            },
+                            "options": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "minItems": 2,
+                              "maxItems": 12
+                            },
+                            "multiple": {
+                              "type": "boolean"
+                            },
+                            "suggestions": {
+                              "type": "boolean"
+                            },
+                            "deadline": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            },
+                            "start": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "end": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 14
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "options",
+                            "multiple",
+                            "suggestions",
+                            "deadline",
+                            "start",
+                            "end",
+                            "days"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "eligible": {
+                          "type": "boolean"
+                        },
+                        "expected": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "mine": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "choices": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 11
+                              },
+                              "maxItems": 12
+                            },
+                            "free": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 12
+                            },
+                            "busy": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 12
+                            },
+                            "maxDays": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 14
+                            },
+                            "weekend": {
+                              "type": "boolean"
+                            },
+                            "budget": {
+                              "type": [
+                                "object",
+                                "null"
+                              ],
+                              "properties": {
+                                "low": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1000000000
+                                },
+                                "high": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 1000000000
+                                }
+                              },
+                              "required": [
+                                "low",
+                                "high"
+                              ],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": [
+                            "choices",
+                            "free",
+                            "busy",
+                            "maxDays",
+                            "weekend",
+                            "budget"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "missing": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "counts": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer"
+                          }
+                        },
+                        "dates": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "start": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "available": {
+                                "type": "integer"
+                              },
+                              "weekend": {
+                                "type": "boolean"
+                              },
+                              "preferred": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "start",
+                              "end",
+                              "available",
+                              "weekend",
+                              "preferred"
+                            ]
+                          }
+                        },
+                        "result": {
+                          "type": "object",
+                          "properties": {
+                            "choice": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "start": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "end": {
+                              "type": "string",
+                              "format": "date"
+                            },
+                            "reason": {
+                              "type": "string"
+                            },
+                            "createdAt": {
+                              "type": "integer"
+                            },
+                            "revision": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "choice",
+                            "start",
+                            "end",
+                            "reason",
+                            "createdAt",
+                            "revision"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "state",
+                        "setup",
+                        "eligible",
+                        "expected",
+                        "mine",
+                        "total",
+                        "missing",
+                        "counts",
+                        "dates"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "now",
+                    "version",
+                    "round"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "expected": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "draft"
+                        ]
+                      },
+                      "setup": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "destination",
+                              "activity"
+                            ]
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            },
+                            "minItems": 2,
+                            "maxItems": 12
+                          },
+                          "multiple": {
+                            "type": "boolean"
+                          },
+                          "suggestions": {
+                            "type": "boolean"
+                          },
+                          "deadline": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          },
+                          "start": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "end": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "days": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 14
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "options",
+                          "multiple",
+                          "suggestions",
+                          "deadline",
+                          "start",
+                          "end",
+                          "days"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "expected",
+                      "action",
+                      "setup"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "expected": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "close",
+                          "cancel"
+                        ]
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "expected",
+                      "action"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "expected": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "suggest"
+                        ]
+                      },
+                      "option": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "expected",
+                      "action",
+                      "option"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "expected": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "answer"
+                        ]
+                      },
+                      "round": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "answer": {
+                        "type": "object",
+                        "properties": {
+                          "choices": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 11
+                            },
+                            "maxItems": 12
+                          },
+                          "free": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "start": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 12
+                          },
+                          "busy": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "start": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 12
+                          },
+                          "maxDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 14
+                          },
+                          "weekend": {
+                            "type": "boolean"
+                          },
+                          "budget": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "low": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              },
+                              "high": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              }
+                            },
+                            "required": [
+                              "low",
+                              "high"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "required": [
+                          "choices",
+                          "free",
+                          "busy",
+                          "maxDays",
+                          "weekend",
+                          "budget"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "expected",
+                      "action",
+                      "round",
+                      "answer"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "expected": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "finalize"
+                        ]
+                      },
+                      "choice": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 11
+                      },
+                      "start": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "maxLength": 300
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "expected",
+                      "action",
+                      "choice",
+                      "start",
+                      "reason",
+                      "baseRevision"
+                    ],
+                    "additionalProperties": false
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Update a decision round atomically",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/{tripId}/rounds/history": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Closed group decisions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "final",
+                              "cancelled"
+                            ]
+                          },
+                          "createdAt": {
+                            "type": "integer"
+                          },
+                          "options": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 100
+                            }
+                          },
+                          "result": {
+                            "type": "object",
+                            "properties": {
+                              "choice": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 100
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "createdAt": {
+                                "type": "integer"
+                              },
+                              "revision": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "choice",
+                              "start",
+                              "end",
+                              "reason",
+                              "createdAt",
+                              "revision"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "state",
+                          "createdAt",
+                          "options"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
                   ]
                 }
               }

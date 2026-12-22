@@ -481,3 +481,35 @@
 .tm-finance-details summary {cursor:pointer;padding-block:.8rem;font-weight:560}
 .tm-money-history {justify-self:start}
 .tm-money-person button,.tm-money-history,.tm-money-state button {min-height:44px}
+
+.tm-round-fields,.tm-round-option,.tm-round-date,.tm-round-pair,.tm-round-range {display:grid;gap:.8rem;min-width:0;border:none;padding:0;margin:0}
+.tm-round-dialog {max-width:min(100%,34rem)}
+.tm-round,.tm-round * {min-width:0;overflow-wrap:anywhere}
+.tm-round-caption strong,.tm-round-option b,.tm-round-date b {color:var(--tm-accent-ink)}
+.tm-round small {color:var(--tm-ink-secondary);line-height:1.45}
+.tm-round-pair,.tm-round-range {grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:.6rem}
+.tm-round-range {grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+.tm-round-option {grid-template-columns:minmax(0,1fr) auto;gap:.35rem}
+.tm-round-option progress {grid-column:1/-1;width:100%;height:.45rem;accent-color:var(--tm-accent-ink)}
+.tm-round-date {grid-template-columns:minmax(0,1fr) auto;align-items:center;font-size:.9rem;gap:.4rem}
+.tm-round .tm-round-check {display:flex;align-items:center;gap:.7rem;min-height:44px;cursor:pointer}
+.tm-round .tm-round-check input {width:20px;height:20px;min-height:0;flex-shrink:0;accent-color:var(--tm-accent-ink)}
+.tm-round :is(input,select,textarea){max-width:100%;box-sizing:border-box}
+.tm-round .tm-text-button {min-height:44px}
+@media(max-width:430px){
+  .tm-round-range {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .tm-round-range button {grid-column:2;justify-self:end}
+  .tm-round input[type=date] {padding-inline:.25rem;font-size:.88rem}
+  .tm-round-date {grid-template-columns:1fr}
+}
+
+.tm-dialog.tm-round-dialog .tm-round-fields .tm-button.tm-primary {background:var(--tm-accent);color:var(--tm-on-accent);justify-content:center;min-height:46px}
+.tm-dialog.tm-round-dialog .tm-round-fields .tm-form label.tm-round-check {display:flex;gap:.7rem;align-items:center;flex-direction:row;font-size:1rem;color:var(--tm-ink-primary)}
+.tm-round-option progress {appearance:none;border:0;border-radius:1rem;background:var(--tm-hover-fill)}
+.tm-round-option progress::-webkit-progress-bar {background:transparent}
+.tm-round-option progress::-webkit-progress-value {border-radius:1rem;background:var(--tm-accent-ink)}
+.tm-round-option progress::-moz-progress-bar {border-radius:1rem;background:var(--tm-accent-ink)}
+.tm-round .tm-round-pair>input {border:0;border-bottom:1px solid var(--tm-hairline);min-height:44px;background:none;color:var(--tm-ink-primary)}
+.tm-round .tm-round-date {font-size:.94rem}
+.tm-round-dialog .tm-round h3 {font-size:1.2rem;margin-block:.3rem}
+.tm-round-dialog .tm-round .tm-round-fields {gap:.7rem}

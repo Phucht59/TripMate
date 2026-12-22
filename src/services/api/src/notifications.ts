@@ -58,7 +58,10 @@ export function registerNotifications({ app, db, member }: ApiScope) {
               const plan=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/plans/current'))).data();
               if (plan && plan.revision===access.trip.revision) {
                 const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
-                if (stop) {
+                if (row.roundId) {
+                  href='/trips/'+row.targetId+'/planner?round=1';
+                  label='Nhóm đã chốt lịch · '+access.trip.title;
+                } else if (stop) {
                   href='/trips/'+row.targetId+'/planner?stop='+row.stopId;
                   label='Lịch đã đổi · '+[stop.title,stop.date || (stop.dayIndex ? 'Ngày '+stop.dayIndex : ''),stop.time].filter(Boolean).join(' · ');
                 } else label='Hoạt động này không còn trong lịch trình.';

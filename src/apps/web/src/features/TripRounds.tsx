@@ -1,0 +1,313 @@
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { createPortal } from 'react-dom';
+import { Vote } from 'lucide-react';
+import type { z } from 'zod';
+import { calendarChange } from '@tripmate/api-contract/journey';
+import { roundInput, type roundHistory, type roundOverview, type Answer } from '@tripmate/api-contract/rounds';
+import { Modal, Message, More } from '@/components/tripmate/Controls';
+import { api, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
+import { watchDecisions } from '@/lib/chatSignal';
+import { useTranslate, useLanguage } from '@/lib/language';
+import { useSession } from '@/lib/session';
+import { useTrip } from './Trips';
+import type { TripResult } from './journey';
+
+type Poll=z.infer<typeof roundOverview>;
+type Round=NonNullable<Poll['round']>;
+type Payload=z.infer<typeof roundInput>;
+type Send=(payload:Record<string,unknown>)=>void;
+
+function displayDay(day:string) {
+  const lang=useLanguage.getState().language;
+  return new Date(day+'T00:00:00Z').toLocaleDateString(lang,{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'UTC'});
+}
+
+export function TripRounds(){
+  const t=useTranslate();
+  const [params,setParams]=useSearchParams();
+  const [shown,setShown]=useState(()=>params.get('round')==='1');
+  return <>
+    <button type="button" className="tm-text-button" onClick={()=>setShown(true)}><Vote size={17}/>{t('Bình chọn nhóm')}</button>
+    {shown && createPortal(<RoundDialog close={()=>{
+      setShown(false);
+      if(params.has('round')) {const next=new URLSearchParams(params);next.delete('round');setParams(next,{replace:true});}
+    }}/>,document.body)}
+  </>;
+}
+
+function RoundDialog({close}:{close:()=>void}){
+  const t=useTranslate();
+  const {data,refresh,recheck}=useTrip();
+  const {trip,role}=data;
+  const uid=useSession(state=>state.user?.uid);
+  const generation=useSession(state=>state.generation);
+  const [edit,setEdit]=useState<{mode:'draft'|'answer'|'finalize'|'cancel';snapshot:Poll}>();
+  const [showHistory,setShowHistory]=useState(false);
+  const [invalid,setInvalid]=useState(false);
+  const [receipt,setReceipt]=useState('');
+  const path='/v1/trips/'+trip.id+'/rounds';
+  const query=useResource<Poll>(path,undefined,true);
+  const history=usePaged<z.infer<typeof roundHistory>>(showHistory ? path+'/history' : null);
+  const poll=query.data;
+  const round=poll?.round;
+  const owner=role==='OWNER';
+  const editable=trip.state==='OPEN';
+  const pending=useRef<{intent:string;operationId:string}|undefined>(undefined);
+  const [scope,setScope]=useState({});
+  const mutation=useMutation(async(input:Payload)=>{
+    const intent=JSON.stringify({...input,operationId:undefined});
+    const operationId=pending.current?.intent===intent ? pending.current.operationId : input.operationId;
+    pending.current={intent,operationId};
+    const saved=await api<{ok:true}>(path,{method:'POST',generation,body:{...input,operationId}});
+    pending.current=undefined;
+    return saved;
+  },edit??scope);
+  const updating=query.refresh;
+  useEffect(()=>{
+    if(!uid)return;
+    let disposed=false;
+    let cancel:(()=>void)|undefined;
+    let timer:number|undefined;
+    const refreshSoon=()=>{
+      if(disposed)return;
+      clearTimeout(timer);
+      timer=window.setTimeout(updating,230);
+    };
+    void watchDecisions(trip.id,role,uid,refreshSoon,refreshSoon).then(stop=>{
+      if(disposed)stop();else cancel=stop;
+    },refreshSoon);
+    return ()=>{disposed=true;cancel?.();clearTimeout(timer);};
+  },[role,trip.id,uid,updating]);
+  useEffect(()=>{
+    if(!poll || poll.round?.state!=='open')return;
+    const timer=window.setTimeout(updating,Math.max(100,Math.min(2_000_000_000,poll.round.setup.deadline-poll.now+100)));
+    return ()=>clearTimeout(timer);
+  },[poll,updating]);
+  const send:Send=async body=>{
+    const parsed=roundInput.safeParse({expected:(edit?.snapshot??poll)?.version,operationId:operationKey(),...body});
+    setReceipt('');
+    setInvalid(!parsed.success);
+    if(!parsed.success)return;
+    if(await mutation.run(parsed.data)){
+      setEdit(undefined);
+      setReceipt(parsed.data.action==='answer'?t('Đã lưu phiếu của bạn.'):t('Đã cập nhật bình chọn.'));
+      updating();
+      if(parsed.data.action==='finalize')refresh();
+    }
+  };
+  const begin=(mode:NonNullable<typeof edit>['mode'])=>{
+    if(!poll)return;
+    setEdit({mode,snapshot:poll});setReceipt('');setInvalid(false);
+  };
+  const reset=()=>{setScope({});setEdit(undefined);setShowHistory(false);setInvalid(false);updating();};
+  const network=mutation.error instanceof TripMateError ? mutation.error : undefined;
+  const stale=network && [403,404,409].includes(network.status);
+  const locked=mutation.pending || !!stale;
+  const canDraft=editable && owner && (!round || ['final','cancelled','draft'].includes(round.state));
+  return <Modal title={showHistory?t('Các vòng đã kết thúc'):t('Bình chọn nhóm')} close={close} busy={mutation.pending} className="tm-round-dialog">
+    <div className="tm-stack tm-round">
+      {(edit || showHistory) && <button className="tm-text-button" disabled={mutation.pending} onClick={reset}>← {t('Quay lại')}</button>}
+      <Message loading={query.loading} error={query.error} retry={recheck}/>
+      {receipt && !showHistory && <p role="status">{receipt}</p>}
+      {invalid && <p role="alert">{t('Kiểm tra lựa chọn, ngày và khoảng chi. Các phương án cần khác nhau.')}</p>}
+      {stale ? <div role="alert">
+        <p>{network.code==='stop-time-locked'?t('Hãy mở khóa các mốc giờ trước khi dời ngày.'):
+          t('Quyền, phiếu hoặc lịch đã đổi. Xem lại dữ liệu mới trước khi tiếp tục.')}</p>
+        <button type="button" className="tm-text-button" onClick={()=>{reset();refresh();}}>{t('Cập nhật')}</button>
+      </div> : <Message error={mutation.error}/>}
+      {showHistory ? <>
+        <Message loading={history.loading} error={history.error??history.more.error} retry={history.refresh}/>
+        {history.data && !history.items.length && <p>{t('Chưa có vòng nào kết thúc.')}</p>}
+        {history.items.map(entry=><div className="tm-money-event" key={entry.id}>
+          <strong>{entry.result?.choice ?? t('Đã hủy')}</strong>
+          <small>{entry.options.join(' · ')}</small>
+          {entry.result && <p>{displayDay(entry.result.start)} – {displayDay(entry.result.end)} · {entry.result.reason}</p>}
+        </div>)}
+        <More cursor={history.cursor} pending={history.more.pending} onMore={()=>void history.more.run(undefined)}/>
+      </> : poll && <fieldset className="tm-round-fields" disabled={locked}>
+        {edit ? <RoundEditor mode={edit.mode} snapshot={edit.snapshot} data={data} send={send}/> : <>
+          {!round && <p>{owner?t('Cùng chọn điểm đến hoặc hoạt động và tìm ngày phù hợp cho nhóm.'):t('Chủ chuyến chưa mở bình chọn.')}</p>}
+          {round && <RoundStatus round={round} owner={owner} editable={editable} send={send} begin={begin}/>}
+          {canDraft && <button className="tm-button tm-primary" onClick={()=>begin('draft')}>{round?.state==='draft'?t('Sửa nháp'):t('Tạo vòng mới')}</button>}
+          <button className="tm-text-button" onClick={()=>setShowHistory(true)}>{t('Các vòng đã kết thúc')}</button>
+        </>}
+      </fieldset>}
+    </div>
+  </Modal>;
+}
+
+function RoundStatus({round:r,owner,editable,send,begin}:{
+  round:Round;owner:boolean;editable:boolean;send:Send;begin:(mode:'answer'|'finalize'|'cancel')=>void;
+}){
+  const t=useTranslate();
+  const lang=useLanguage(state=>state.language);
+  const {setup:s,state}=r;
+  const [more,setMore]=useState(false);
+  const running=state==='open';
+  const ended=state==='final'||state==='cancelled';
+  const label={draft:t('Bản nháp'),open:t('Đang mở'),closed:t('Đã đóng'),final:t('Đã chốt'),cancelled:t('Đã hủy')};
+  const n=r.total-r.missing.length;
+  return <>
+    <div className="tm-round-caption"><strong>{label[state]}</strong> · {s.kind==='destination'?t('Điểm đến'):t('Hoạt động')}</div>
+    {r.result ? <><h3>{r.result.choice}</h3><b>{displayDay(r.result.start)} – {displayDay(r.result.end)}</b><p>{r.result.reason}</p></> :
+      !ended && <small>{t('Hạn trả lời')} · {new Date(s.deadline).toLocaleString(lang,{timeZoneName:'short'})}</small>}
+    {running && editable && r.eligible && <button className="tm-button tm-primary" onClick={()=>begin('answer')}>
+      {r.mine?t('Đổi phiếu'):t('Bỏ phiếu và chọn ngày rảnh')}</button>}
+    {!ended && state!=='draft' && <>
+      <strong>{n}/{r.total} {t('người đã trả lời')}</strong>
+      {!!r.missing.length && <small>{t('Chưa trả lời')} · {r.missing.join(', ')}</small>}
+      <small>{t('Tỷ lệ theo người đã trả lời')} · {s.multiple?t('Chọn nhiều'):t('Chọn một')}</small>
+    </>}
+    {!ended && s.options.map((name,i)=><div className="tm-round-option" key={i}>
+      <span>{name}{r.mine?.choices.includes(i)?' ✓':''}</span>
+      {state!=='draft' && <b>{r.counts[i]}/{n}</b>}
+      {n>0 && <progress value={r.counts[i]} max={n} aria-label={name}/>}
+    </div>)}
+    {running && editable && r.eligible && (owner||s.suggestions) && s.options.length<12 &&
+      <form className="tm-round-pair" onSubmit={e=>{e.preventDefault();send({action:'suggest',option:new FormData(e.currentTarget).get('option')});}}>
+        <input name="option" placeholder={t('Thêm phương án')} aria-label={t('Thêm phương án')} required maxLength={100}/>
+        <button className="tm-text-button">{t('Đề xuất')}</button>
+      </form>}
+    {!ended && <>
+      <h3>{t('Ngày phù hợp')} · {s.days} {t('ngày')}</h3>
+      {n>0 ? <>
+        {r.dates[0]?.available<r.total && <p>{t('Chưa có ngày đủ cả nhóm. Người chưa trả lời không được tính là bận.')}</p>}
+        {r.dates.slice(0,more?undefined:3).map(d=><div key={d.start} className="tm-round-date">
+          <span>{displayDay(d.start)} – {displayDay(d.end)}{d.weekend?' · '+t('Cuối tuần'):''}</span>
+          <b>{d.available}/{r.total} {t('người rảnh')}</b>
+        </div>)}
+        {r.dates.length>3 && <button className="tm-text-button" onClick={()=>setMore(!more)}>{more?t('Thu gọn'):t('Xem các ngày khác')}</button>}
+        <small>{t('Ưu tiên nhiều người rảnh đủ số ngày, sau đó xét sở thích cuối tuần.')}</small>
+      </> : <p>{displayDay(s.start)} – {displayDay(s.end)}</p>}
+      <small>{t('Chốt danh sách khi mở vòng. Người mới hoặc đổi quyền cần vòng mới. Phiếu hết quyền sẽ bị loại.')}</small>
+      {owner && editable && <>
+        {state==='draft' && <button className="tm-button tm-primary" onClick={()=>send({action:'open'})}>{t('Mở bình chọn')}</button>}
+        {running && <button className="tm-button" onClick={()=>send({action:'close'})}>{t('Đóng nhận phiếu')}</button>}
+        {state==='closed' && !!r.dates[0]?.available && <button className="tm-button tm-primary" onClick={()=>begin('finalize')}>{t('Xem trước khi chốt')}</button>}
+        <button className="tm-text-button" onClick={()=>begin('cancel')}>{t('Hủy vòng này')}</button>
+      </>}
+    </>}
+  </>;
+}
+
+function RoundEditor({mode,snapshot,data,send}:{
+  mode:'draft'|'answer'|'finalize'|'cancel';snapshot:Poll;data:TripResult;send:Send;
+}){
+  const t=useTranslate();
+  const r=snapshot.round;
+  if(mode==='cancel')return <>
+    <p>{t('Phiếu sẽ ngừng được tính. Bạn có thể tạo vòng mới để bình chọn lại.')}</p>
+    <button className="tm-button" onClick={()=>send({action:'cancel'})}>{t('Xác nhận hủy vòng')}</button>
+  </>;
+  if(mode==='draft'){
+    const s=r?.setup;
+    return <form className="tm-form" onSubmit={event=>{
+      event.preventDefault();
+      const f=new FormData(event.currentTarget);
+      send({action:'draft',setup:{kind:f.get('kind'),options:String(f.get('options')).split('\n').map(row=>row.trim()).filter(Boolean),
+        start:f.get('start'),end:f.get('end'),days:Number(f.get('days')),deadline:snapshot.now+Number(f.get('hours'))*3600000,
+        multiple:f.has('multiple'),suggestions:f.has('suggestions')}});
+    }}>
+      <label>{t('Cả nhóm chọn gì?')}<select name="kind" defaultValue={s?.kind}>
+        <option value="destination">{t('Điểm đến')}</option><option value="activity">{t('Hoạt động')}</option>
+      </select></label>
+      <label>{t('Mỗi dòng một phương án, từ 2 đến 12')}<textarea name="options" rows={3} defaultValue={s?.options.join('\n')} required/></label>
+      <label className="tm-round-check"><input type="checkbox" name="multiple" defaultChecked={s?.multiple}/>{t('Cho chọn nhiều phương án')}</label>
+      <label className="tm-round-check"><input type="checkbox" name="suggestions" defaultChecked={s?.suggestions}/>{t('Cho thành viên đề xuất thêm')}</label>
+      <strong>{t('Tìm ngày trong khoảng tối đa 90 ngày')}</strong>
+      <div className="tm-round-pair">
+        <label>{t('Từ ngày')}<input name="start" type="date" required defaultValue={s?.start ?? data.trip.startDate ?? ''}/></label>
+        <label>{t('Đến ngày')}<input name="end" type="date" required defaultValue={s?.end ?? data.trip.endDate ?? ''}/></label>
+      </div>
+      <div className="tm-round-pair">
+        <label>{t('Số ngày đi')}<input name="days" type="number" min={1} max={14} required defaultValue={s?.days??2}/></label>
+        <label>{t('Đóng sau (giờ)')}<input name="hours" type="number" min={1} max={720} required defaultValue={24}/></label>
+      </div>
+      <small>{t('Hạn tính từ lúc bắt đầu soạn. Bản nháp chỉ chủ chuyến xem được.')}</small>
+      <button className="tm-button tm-primary">{t('Lưu nháp bình chọn')}</button>
+    </form>;
+  }
+  if(!r)return null;
+  return mode==='answer'?<AnswerForm round={r} send={send}/>:<Preview round={r} data={data} send={send}/>;
+}
+
+function Ranges({kind,round}:{kind:'free'|'busy';round:Round}){
+  const t=useTranslate();
+  const [rows,setRows]=useState(()=>round.mine?.[kind].map((item,i)=>({...item,key:i}))??[]);
+  const serial=useRef(20);
+  const label=kind==='free'?t('Thêm khoảng rảnh'):t('Thêm ngày bận');
+  return <div className="tm-stack">
+    {rows.map(row=><div key={row.key} className="tm-round-range">
+      <label>{kind==='free'?t('Rảnh từ'):t('Bận từ')}<input type="date" name={kind+'Start'} min={round.setup.start} max={round.setup.end} defaultValue={row.start} required/></label>
+      <label>{t('Đến ngày')}<input type="date" name={kind+'End'} min={round.setup.start} max={round.setup.end} defaultValue={row.end} required/></label>
+      <button className="tm-text-button" type="button" onClick={()=>setRows(rows.filter(item=>item.key!==row.key))}>{t('Bỏ')}</button>
+    </div>)}
+    {rows.length<12 && <button className="tm-text-button" type="button" onClick={()=>setRows([...rows,{key:serial.current++,start:'',end:''}])}>+ {label}</button>}
+  </div>;
+}
+
+function AnswerForm({round:r,send}:{round:Round;send:Send}){
+  const t=useTranslate();
+  const [budget,setBudget]=useState(!!r.mine?.budget);
+  const s=r.setup;
+  return <form className="tm-form" onSubmit={event=>{
+    event.preventDefault();
+    const f=new FormData(event.currentTarget);
+    const ranges=(kind:string):Answer['free']=>f.getAll(kind+'Start').map((day,i)=>({start:String(day),end:String(f.getAll(kind+'End')[i])}));
+    send({action:'answer',round:r.id,expected:r.expected,answer:{
+      choices:f.getAll('choice').map(Number),free:ranges('free'),busy:ranges('busy'),maxDays:Number(f.get('maxDays')),
+      weekend:f.has('weekend'),budget:budget?{low:Number(f.get('low')),high:Number(f.get('high'))}:null,
+    }});
+  }}>
+    <strong>{s.multiple?t('Chọn nhiều'):t('Chọn một')}</strong>
+    {s.options.map((name,i)=><label className="tm-round-check" key={i}>
+      <input type={s.multiple?'checkbox':'radio'} name="choice" value={i} defaultChecked={r.mine?.choices.includes(i)}/>{name}
+    </label>)}
+    <strong>{displayDay(s.start)} – {displayDay(s.end)}</strong>
+    <small>{t('Để trống khoảng rảnh nếu bạn không đi được. Ngày bận luôn được trừ ra.')}</small>
+    <Ranges kind="free" round={r}/><Ranges kind="busy" round={r}/>
+    <label>{t('Đi được tối đa bao nhiêu ngày?')}<input type="number" name="maxDays" min={1} max={14} required defaultValue={r.mine?.maxDays??s.days}/></label>
+    <label className="tm-round-check"><input type="checkbox" name="weekend" defaultChecked={r.mine?.weekend}/>{t('Ưu tiên cuối tuần')}</label>
+    <label className="tm-round-check"><input type="checkbox" checked={budget} onChange={event=>setBudget(event.target.checked)}/>{t('Ghi khoảng chi riêng bằng VND')}</label>
+    {budget && <div className="tm-round-pair">
+      <label>{t('Từ')}<input type="number" required min={0} max={1000000000} name="low" defaultValue={r.mine?.budget?.low}/></label>
+      <label>{t('Đến')}<input type="number" required min={0} max={1000000000} name="high" defaultValue={r.mine?.budget?.high}/></label>
+    </div>}
+    <small>{t('Nhóm thấy ai đã trả lời, tổng phiếu và số người rảnh. Chỉ bạn xem được khoảng chi và lịch đã nhập.')}</small>
+    <button className="tm-button tm-primary">{t('Gửi phiếu')}</button>
+  </form>;
+}
+
+function Preview({round:r,data,send}:{round:Round;data:TripResult;send:Send}){
+  const t=useTranslate();
+  const [start,setStart]=useState(r.dates[0].start);
+  const date=r.dates.find(d=>d.start===start)!;
+  const most=Math.max(...r.counts);
+  const winners=r.counts.flatMap((n,i)=>n===most?[i]:[]);
+  const explain=winners.length>1 || date.available<r.total;
+  const changed=calendarChange(data.activities,data.trip.startDate,date.start,date.end).filter(row=>row.changed || row.outside);
+  const blocked=changed.some(row=>row.before.timeLocked || row.outside);
+  return <form className="tm-form" onSubmit={event=>{
+    event.preventDefault();
+    const f=new FormData(event.currentTarget);
+    send({action:'finalize',baseRevision:data.trip.revision,start,choice:Number(f.get('choice')),reason:f.get('reason')});
+  }}>
+    {winners.length>1 && <strong>{t('Hòa phiếu. Chọn một phương án và giải thích hoặc mở vòng mới.')}</strong>}
+    <label>{r.setup.kind==='destination'?t('Cập nhật điểm đến'):t('Thêm hoạt động vào Ý tưởng')}
+      <select name="choice" required defaultValue={winners.length>1?'':winners[0]}>
+        <option value="" disabled>{t('Chọn một')}</option>
+        {winners.map(i=><option key={i} value={i}>{r.setup.options[i]} · {most}</option>)}
+      </select>
+    </label>
+    <label>{t('Ngày cả nhóm đi')}<select value={start} onChange={event=>setStart(event.target.value)}>
+      {r.dates.filter(d=>d.available>0).map(d=><option key={d.start} value={d.start}>{displayDay(d.start)} – {displayDay(d.end)} · {d.available}/{r.total}</option>)}
+    </select></label>
+    {date.available<r.total && <p>{t('Chưa đủ cả nhóm. Danh sách thành viên vẫn giữ nguyên.')}</p>}
+    <strong>{t('Thay đổi lịch chung')} · {changed.length}</strong>
+    {changed.map(row=><p key={row.before.id}>{row.before.title} · {row.before.date?displayDay(row.before.date):t('Ngày')+' '+row.before.dayIndex} → {row.after.date && displayDay(row.after.date)}</p>)}
+    {blocked && <p role="alert">{t('Có hoạt động bị khóa hoặc vượt số ngày. Hãy xem lại lịch trước khi chốt.')}</p>}
+    <label>{t('Lý do gửi nhóm')}{explain?' *':''}<textarea name="reason" maxLength={300} required={explain}/></label>
+    <button className="tm-button tm-primary" disabled={blocked}>{t('Chốt và cập nhật lịch chung')}</button>
+  </form>;
+}
