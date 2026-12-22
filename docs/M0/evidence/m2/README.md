@@ -30,3 +30,27 @@ Cùng bốn khoản, ngân sách và ba gợi ý. Ở 390 px tối, cả ba nút
 - Chưa đủ để kết luận F06. Còn quỹ thực thu/chi, nhiều người trả một khoản, nhiều kiểu chia, hoàn một phần, giao diện điều chỉnh, số dư sau rời nhóm và khôi phục ngoại tuyến dài. Hiện người trả còn quyền có thể hủy khi người nhận rời, không tự cho người đã rời xem lại chuyến.
 
 OpenAPI, typecheck, lint và build thành công. [Các bộ kiểm thử và đồng bộ token](finance/tests.txt) dùng cấu hình mặc định. Kiểm thử trình duyệt ở trên bật X06 riêng.
+
+## T16 · Hẹn ngày và bình chọn · 22/12/2026 · c578ae9b
+
+Dùng `src/scripts/check-m1.ps1 -Case rounds` với dữ liệu giả và chín phiên Edge 159 mô phỏng. [Kịch bản](../../../../src/scripts/check-m2-rounds.mjs) · [Kết quả](rounds/result.json) · [Thử khoảng ngày](../../../../src/services/api/test/rounds.test.ts).
+
+[Chưa có vòng](rounds/empty.png) → [soạn nháp](rounds/draft.png) → [trả lời riêng](rounds/mine.png) → [xem trước ngày](rounds/preview.png) → [kết quả tải lại](rounds/final.png). Từ Lịch trình mở một hộp thoại. Người tham gia chọn bỏ phiếu, nhập lựa chọn, khoảng rảnh và gửi. Quay lại giữ nguyên chuyến. Người chưa có thông tin chỉ thấy cách mở vòng và lối vào lịch sử. Không tự điền giả ngày rảnh.
+
+| Rộng | Lần đầu | Đã chỉnh |
+|---|---|---|
+| 1440 | [Trước](rounds-first/vote-1440.png) | [Sau](rounds/vote-1440.png) |
+| 1280 | [Trước](rounds-first/vote-1280.png) | [Sau](rounds/vote-1280.png) |
+| 768 | [Trước](rounds-first/vote-768.png) | [Sau](rounds/vote-768.png) |
+| 390 | [Trước](rounds-first/vote-390.png) | [Sau](rounds/vote-390.png) |
+| 350 | [Trước](rounds-first/vote-350.png) | [Sau](rounds/vote-350.png) |
+
+Cùng nhóm và nội dung, giờ hết hạn tương đối thay đổi theo lần chạy. Lần đầu nút đổi phiếu chìm vào nền do kế thừa định dạng thanh công cụ. Đã tách hộp thoại, đo lại nút 5,28 trên nền sáng và 7,98 trong chế độ tối 390 px. Đổi thanh phiếu sang màu nhấn cam, dùng ngày/tháng/năm trên giao diện tiếng Việt. Năm cấu hình không tràn ngang. Chưa thử với người dùng thật.
+
+- Chủ chuyến chọn chốt điểm đến hoặc thêm hoạt động vào Ý tưởng. Tạo chuyến sơ bộ bằng nhãn “Chưa chốt điểm đến” để tương thích hợp đồng. Có chọn một hoặc nhiều, cho phép thêm phương án, giờ đóng, hủy và tạo vòng mới. Trạng thái hết hạn được tính khi đọc/ghi ở server. Danh sách đủ điều kiện được chụp lúc mở vòng. Thay quyền, rời hoặc tham gia lại sẽ không khôi phục phiếu cũ, người mới chờ vòng sau.
+- Sáu người, năm phản hồi. Lan chưa trả lời. Phiếu 2/5, 2/5, 1/5. Khoảng tốt nhất 26–27/12/2026 có 3/6 người. Chủ chuyến phải giải thích khi hòa hoặc chưa đủ người. Kiểm chọn sai, thiếu lý do, phiên bản lịch cũ, đổi phiếu đồng thời, hạn đã qua, rút quyền, mời lại, thông báo nội bộ và chốt lại. Một lần chốt dời hoạt động ngày 1 về 26/12. Vòng hoạt động có hai yêu cầu đồng thời, đúng một ý tưởng ở phiên bản 4. Thử lại cùng mã không ghi thêm. Lịch sử có hai vòng chốt và một vòng hủy.
+- Không công bố ngân sách kể cả tổng. API chỉ trả khoảng chi và lịch rảnh/bận đã nhập của chính người đọc, trả số người phù hợp từng khoảng và tên người chưa trả lời. Số tổng hợp nhóm ít người vẫn có thể gợi ý ai rảnh. Không đưa chi tiết vào thông báo. Vòng mới không kế thừa phiếu cũ.
+- Tối đa 90 ngày tìm kiếm, chuyến 1–14 ngày, 2–12 phương án, mỗi người tối đa 12 khoảng rảnh và 12 khoảng bận. Đây là giới hạn triển khai thử. Khi mở hộp thoại, một lượt đọc cần danh sách quyền, kiểm chặn với chủ chuyến, tối đa 20 phiếu hiện hành và tên người chưa trả lời. Dùng tín hiệu trên chuyến, chờ 230 ms rồi đọc lại. Cần đo chi phí nhóm đông. Chưa tự ghi lịch ngoài hoặc gửi thật.
+- Cờ `TRIPMATE_GROUP_ROUNDS=off` tắt API và cửa vào trên chuyến khi tải lại. Bản lịch đã chốt vẫn đọc được theo cấu trúc cũ. Không tự hoàn tác lịch. Cần kiểm thêm đổi chủ giữa vòng, dời lịch có mốc giờ khóa và mất mạng dài trước nghiệm thu chung.
+
+[173 kiểm thử và đồng bộ token](rounds/tests.txt) đã qua, cùng OpenAPI, lint, typecheck và build.
