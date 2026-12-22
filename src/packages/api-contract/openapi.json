@@ -9418,6 +9418,77 @@
                       "action": {
                         "type": "string",
                         "enum": [
+                          "arrange-day"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "stopIds": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "minItems": 2,
+                        "maxItems": 250
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision",
+                      "stopIds"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "copy-day"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "first": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "targetDay": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 366
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision",
+                      "first",
+                      "targetDay"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
                           "reorder-day"
                         ]
                       },

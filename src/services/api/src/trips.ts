@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
 import { checkPhoto, checkPlaceOrigin, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -22,21 +23,23 @@ function scheduled(stops:PlanStop[]) {
 
 // Only accept a complete permutation of one day. Times and incoming transport
 // belong to slots, while identity, notes and check-ins travel with the stop.
-export function reorderDay(activities:PlanStop[],ids:string[],revision:number,source:'OWNER'|'EDITOR',times?:string[]) {
+export function reorderDay(activities:PlanStop[],ids:string[],revision:number,source:'OWNER'|'EDITOR',times?:string[],manual=false) {
   const ordered=scheduled(activities);
-  const start=ordered.findIndex(s=>s.id===ids[0]);
-  if(start<0)throw new ApiError(422,'invalid-route');
-  const day=ordered.filter(s=>dayKey(s)===dayKey(ordered[start]));
+  const first=ordered.find(s=>s.id===ids[0]);
+  if(!first)throw new ApiError(422,'invalid-route');
+  const day=ordered.filter(s=>dayKey(s)===dayKey(first));
+  const firstIndex=ordered.indexOf(day[0]);
   const byId=new Map(day.map(s=>[s.id,s]));
-  if(day[0].id!==ids[0] || ids.length!==day.length || new Set(ids).size!==day.length ||
+  if((!manual && day[0].id!==ids[0]) || ids.length!==day.length || new Set(ids).size!==day.length ||
     ids.some(id=>!byId.has(id)))throw new ApiError(422,'invalid-route');
+  if(day.some((s,i)=>s.timeLocked && ids[i]!==s.id))throw new ApiError(409,'stop-time-locked');
   if(times && (times.length!==ids.length || times.some((time,i)=>{
     const start=minuteOfDay(time);
     return !fitsVisit(start,byId.get(ids[i])!.visit) ||
       (i>0 && start<minuteOfDay(times[i-1])+(byId.get(ids[i-1])!.visit?.minutes??60));
   })))throw new ApiError(422,'invalid-route');
   let changed:string|undefined;
-  const next=ordered[start+day.length];
+  const next=ordered[firstIndex+day.length];
   const replacements=ids.map((id,i)=>{
     const stop={...byId.get(id)!};
     const slot=day[i];
@@ -45,6 +48,11 @@ export function reorderDay(activities:PlanStop[],ids:string[],revision:number,so
       changed??=id;
       stop.previousSlot={date:stop.date,dayIndex:stop.dayIndex??null,time:stop.time,revision,source};
       stop.time=start;
+    }
+    if(slot.id!==id)changed??=id;
+    if(i===0 && slot.id!==id){
+      delete stop.arrival;
+      if(slot.arrival && slot.arrival.from===ordered[firstIndex-1]?.id)stop.arrival=slot.arrival;
     }
     if(i>0){
       delete stop.arrival;
@@ -258,9 +266,33 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       activities=restoreOrder(activities,prior,summary.revision+1,role);
       await notifySchedule(store,tx,tripId,access.ownerUid,uid,prior.first);
     }
-    if (input.action === 'reorder-day') {
+    if ((input.action==='copy-day' || input.action==='arrange-day') && process.env.TRIPMATE_DAY_TOOLS==='off')
+      throw new ApiError(409,'day-tools-disabled');
+    if (input.action==='copy-day') {
+      const ordered=scheduled(activities);
+      const first=ordered.find(s=>s.id===input.first);
+      if(!first)throw new ApiError(422,'invalid-route');
+      const source=ordered.filter(s=>dayKey(s)===dayKey(first));
+      const date=summary.startDate?offsetDate(summary.startDate,input.targetDay-1):null;
+      if(source[0]!==first || (date?date===first.date:input.targetDay===first.dayIndex))
+        throw new ApiError(422,'invalid-route');
+      if(summary.startDate && (!date || !tripStop.shape.date.safeParse(date).success || (summary.endDate && date>summary.endDate)))throw new ApiError(422,'activity-outside-trip');
+      if(activities.length+source.length>250)throw new ApiError(422,'trip-activity-limit');
+      // Only copy planning fields. Remap intraday legs and do not assume bookings, hours or attendance.
+      const ids=source.map(()=>randomUUID());
+      const copies=source.map(({title,time,placeId,location,coordinates,visit,arrival},i):PlanStop=>({
+        id:ids[i],title,time,placeId,date,dayIndex:date?null:input.targetDay,
+        ...(location && {location}),...(coordinates && {coordinates}),
+        ...(visit && {visit:{minutes:visit.minutes}}),
+        ...(i>0 && arrival?.from===source[i-1].id && {arrival:{mode:arrival.mode,from:ids[i-1]}}),
+      }));
+      activities=[...activities,...copies];
+      await notifySchedule(store,tx,tripId,access.ownerUid,uid,copies[0].id);
+    }
+    if (input.action === 'reorder-day' || input.action==='arrange-day') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
-      const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,input.times);
+      const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,
+        input.action==='reorder-day'?input.times:undefined,input.action==='arrange-day');
       // One notification for the batch. Each affected stop retains its prior time.
       if(changed)await notifySchedule(store,tx,tripId,access.ownerUid,uid,changed);
       if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={

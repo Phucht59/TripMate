@@ -48,6 +48,7 @@ const deliberatelyEmpty = {
   'collection-changed': 'Tên bộ sưu tập đã thay đổi. Tải lại để xem tên mới.',
   'bookmark-changed': 'Mục này đã được lưu vào bộ sưu tập khác.',
   'activity-in-future': 'Chưa đến ngày ghé theo giờ địa phương của chuyến. Hãy kiểm tra ngày trên thiết bị.',
+  'day-tools-disabled': 'Tạm thời chưa thể sắp xếp hoặc sao chép ngày.',
   'clock-gap': 'Giờ này không tồn tại ở múi giờ chuyến đi. Hãy chọn giờ khác.',
   'stop-time-locked': 'Mở khóa giờ trên lịch chung trước khi thay đổi.',
   'lock-disabled': 'Tạm thời chưa thể khóa giờ mới.',

@@ -369,3 +369,18 @@
 .tm-atlas .tm-road-info article .tm-repair-pin {min-height:44px;text-align:start;overflow-wrap:anywhere;color:var(--tm-accent-ink);font-weight:600;background:var(--tm-accent-soft);border-radius:10px;padding:.5rem}
 
 .tm-clock-notice {display:block;padding:.6rem .75rem;border-inline-start:3px solid var(--tm-accent-ink);background:var(--tm-accent-soft);color:var(--tm-ink-primary);line-height:1.45;overflow-wrap:anywhere}
+
+.tm-day-order .tm-dialog-body {display:grid;gap:12px;align-content:start}
+.tm-day-order ol {padding:0;margin:0;list-style:none}
+.tm-day-order li {display:flex;align-items:center;gap:4px;border-block-start:1px solid var(--tm-hairline);padding-block:.45rem}
+.tm-day-order li[data-hover=true] {background:var(--tm-accent-soft);box-shadow:inset 3px 0 var(--tm-accent)}
+.tm-day-order li>div:first-of-type {flex:1;overflow-wrap:anywhere;min-width:0}
+.tm-day-order small {display:block;line-height:1.4;margin-top:.25rem}
+.tm-day-order small:not(.tm-overlap,.tm-clock-notice) {color:var(--tm-ink-secondary)}
+.tm-day-arrows {display:flex;flex:none}
+.tm-day-arrows button,.tm-day-order .tm-grip {width:44px;height:44px;display:grid;place-items:center;flex:none}
+.tm-day-arrows button[aria-disabled=true] {opacity:.4}
+.tm-day-order .tm-grip[aria-hidden=true] {touch-action:none;cursor:grab;color:var(--tm-ink-muted);user-select:none}
+.tm-day-order .tm-grip:active {cursor:grabbing}
+.tm-day-order [role=status]:empty {display:none}
+@media(max-width:440px){.tm-day-arrows{flex-direction:column}}

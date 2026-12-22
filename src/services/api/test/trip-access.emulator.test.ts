@@ -134,6 +134,61 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     expect((await apply(14,save('ticket','07:30'))).status).toBe(200);
   });
 
+  it('arranges whole days and copies only planning fields to fresh relative slots',async()=>{
+    const headers={'content-type':'application/json',authorization:'Bearer '+owner.token};
+    const post=async(url:string,body:object,status=200)=>{
+      const result=await app.request(url,{method:'POST',headers,
+        body:JSON.stringify({operationId:randomUUID().replaceAll('-','').slice(0,20),...body})});
+      expect(result.status).toBe(status);
+      return result.json();
+    };
+    const path='/v1/trips/'+(await post('/v1/trips',{title:'Weekend',destination:'Huế',timezone:'Asia/Ho_Chi_Minh',
+      startDate:null,endDate:null,savedPlaceIds:[]})).id;
+    const read=async()=> (await app.request(path,{headers})).json();
+    const apply=(baseRevision:number,body:object,status=200)=>post(path+'/apply',{baseRevision,...body},status);
+    const save=(stopId:string,time:string|null)=>({action:'save-stop',stopId,privateNote:'private',
+      fields:{title:stopId,time,date:null,dayIndex:1,placeId:null,location:'Huế',sharedNote:'meeting',
+        visit:{minutes:30,windows:[{open:'08:00',close:'17:00'}]}}});
+    await apply(1,save('a','08:00'));await apply(2,save('b','09:30'));await apply(3,save('c',null));
+    await apply(4,{action:'set-transport',stopId:'b',arrival:{from:'a',mode:'pedestrian'}});
+    const arrange={action:'arrange-day',stopIds:['b','a','c']};
+    await apply(5,{...arrange,stopIds:['b','a']},422);
+    await apply(5,{...arrange,action:'reorder-day'},422);
+    await apply(5,arrange);
+    const arranged=await read();
+    expect(arranged.activities).toMatchObject([{id:'b',time:'08:00'},{id:'a',time:'09:30',arrival:{from:'b',mode:'pedestrian'}},{id:'c',time:null}]);
+    expect(arranged.activities[0].arrival).toBeUndefined();
+    await apply(6,{action:'set-time-lock',stopId:'b',locked:true});
+    await apply(7,{...arrange,stopIds:['a','b','c']},409);
+    const copy={action:'copy-day',first:'b',targetDay:2,operationId:randomUUID().replaceAll('-','').slice(0,20)};
+    await apply(7,{...copy,targetDay:1},422);
+    await apply(7,{...copy,first:'a'},422);
+    vi.stubEnv('TRIPMATE_DAY_TOOLS','off');
+    try{await apply(7,copy,409);}finally{vi.unstubAllEnvs()}
+    for(let i=0;i<2;i++)await apply(7,copy);
+    const plan=await read();
+    expect(plan.trip.revision).toBe(8);
+    expect(plan.activities).toHaveLength(6);
+    const [first,second,last]=plan.activities.slice(3);
+    expect(first).toMatchObject({title:'b',time:'08:00',dayIndex:2,date:null,location:'Huế'});
+    expect(first.visit).toEqual({minutes:30});
+    expect(first.id).not.toBe('b');
+    expect(second.arrival).toEqual({from:first.id,mode:'pedestrian'});
+    expect(last.time).toBeNull();
+    for(const field of ['visited','sharedNote','previousSlot','timeLocked','photoSuggestionId'])expect(first).not.toHaveProperty(field);
+    expect(plan.activities[0]).toMatchObject({sharedNote:'meeting',timeLocked:true});
+    await apply(8,{...arrange,stopIds:['b','a',last.id]},422);
+    await apply(8,{action:'set-transport',stopId:first.id,arrival:{from:'c',mode:'motorcycle'}});
+    await apply(9,{...arrange,stopIds:[second.id,first.id,last.id]});
+    const dayTwo=(await read()).activities.slice(3);
+    expect(dayTwo[0]).toMatchObject({id:second.id,arrival:{from:'c',mode:'motorcycle'}});
+    expect(dayTwo[1]).toMatchObject({id:first.id,arrival:{from:second.id,mode:'pedestrian'}});
+    await apply(10,{action:'undo-order'});
+    const reverted=(await read()).activities.slice(3);
+    expect(reverted[0]).toMatchObject({id:first.id,arrival:{from:'c',mode:'motorcycle'}});
+    expect(reverted[1]).toMatchObject({id:second.id,arrival:{from:first.id,mode:'pedestrian'}});
+  });
+
   it('persists custom coordinates and transport on adjacent itinerary stops',async()=>{
     const post=(url:string,body:object)=>app.request(url,{
       method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+owner.token},

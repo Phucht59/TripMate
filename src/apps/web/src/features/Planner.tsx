@@ -1,4 +1,5 @@
 import { LeaveTrip } from './LeaveTrip';
+import { ArrangeDay, type DayDraft } from './ArrangeDay';
 import { CalendarEditor } from './CalendarEditor';
 import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
@@ -444,6 +445,7 @@ export function PlannerPage() {
   // A new pin belongs to a day, not to the ordering of its other stops.
   // Only an existing stop carries fields from the captured plan revision.
   if(picker && (!canEdit || picker.tripId!==trip.id))setPicker(undefined);
+  const [arrangement,setArrangement]=useState<DayDraft>();
   const [optimization,setOptimization]=useState<{day:TimedVisit[];next?:TimedVisit;revision:number}>();
   const [focusPin, setFocusPin] = useState('');
   const [suggest, setSuggest] = useState('');
@@ -588,11 +590,19 @@ export function PlannerPage() {
   const routePlaces=Array.from(new Map(visits.flatMap(({place})=>
     place && hasCoordinates(place.coordinates)?[[place.id,place] as const]:[])).values());
   const currentStops=plan.get(focused) ?? [];
+  const dayTools=canEdit && !inspectorOpen && currentStops.length>0;
+  const startDayEdit=(copy:boolean)=>setArrangement({copy,day:ordered.filter(s=>currentStops.includes(s)),revision:trip.revision});
   const cities=[...new Set(currentStops.flatMap(stop=>stop.placeId ? photos.get(stop.placeId)?.destination || [] : []))];
   const hasPin=(stops:Stop[],id:string)=>stops.some(stop=>pinFor(stop)?.id===id);
   const activePin=routePlaces.find(place=>place.id===focusPin && hasPin(currentStops,place.id))
     ?? ordered.filter(stop=>currentStops.includes(stop)).map(pinFor).find(place=>place && hasCoordinates(place.coordinates));
-  const send = useMutation(async (value: TripMutation) => applyTrip(trip.id, value, true));
+  const send = useMutation(async (value: TripMutation) => {
+    try{return await applyTrip(trip.id,value,true);}
+    catch(error){
+      if(error instanceof TripMateError && error.status===409)refresh();
+      throw error;
+    }
+  },trip);
   const transport=useMutation(async (value:TripMutation)=>applyTrip(trip.id,value),trip);
   usePlannerDenial(transport.error);
   const anchor=activePin?.coordinates??routePlaces[0]?.coordinates??undefined;
@@ -870,6 +880,10 @@ export function PlannerPage() {
       {pins.length && (wide || showOverview || inspectorOpen || !overview) ? <button type="button" className="tm-button" aria-pressed={map} onClick={() => setMap(!map)}><MapIcon size={18} /> {t("Bản đồ chi tiết")}</button> :
         null}
       {(canEdit || role === 'OWNER') && <ActionMenu label={t("Quản lý chuyến đi")} trigger={<Ellipsis size={20} />}>
+        {dayTools && currentStops.length>1 && <button type="button" disabled={refreshing || send.pending || transport.pending}
+          onClick={()=>startDayEdit(false)}>{t('Đổi thứ tự')}</button>}
+        {dayTools && (!trip.endDate || trip.automaticEnd || trip.startDate!==trip.endDate) && <button type="button"
+          disabled={refreshing || send.pending || transport.pending} onClick={()=>startDayEdit(true)}>{t('Sao chép ngày')}</button>}
         {canEdit && <button type="button" onClick={() => setShowDates(true)}>{t("Sửa ngày đi")}{trip.startDate && ' · '+trip.startDate+(trip.endDate?' – '+trip.endDate:'')}</button>}
         {role === 'OWNER' && <>
           <button type="button" disabled={refreshing || send.pending}
@@ -913,7 +927,7 @@ export function PlannerPage() {
         {'undoOrderFrom' in data && currentStops.some(s=>s.id===data.undoOrderFrom) &&
           <button type="button" className="tm-sort-day tm-undo-order" disabled={send.pending || refreshing || transport.pending}
             onClick={()=>void write({action:'undo-order',operationId:scheduleKey('undo-order'),baseRevision:trip.revision})}>
-            <Undo2 size={17}/>{t('Hoàn tác tối ưu')}</button>}
+            <Undo2 size={17}/>{t('Hoàn tác sắp xếp')}</button>}
         {!!currentStops.length && <button type="button" className="tm-add-day-stop tm-primary" onClick={() => edit(undefined, focused)}><Plus size={18}/>{t("Thêm hoạt động")}</button>}
         {onlineMaps && <button type="button" className="tm-pick-stop" title={t('Ghim trên bản đồ')} aria-label={t('Ghim trên bản đồ')} onClick={()=>setPicker({tripId:trip.id,day:focused,revision:trip.revision})}>
           <MapPinPlus size={20}/>
@@ -992,6 +1006,15 @@ export function PlannerPage() {
         setPicker(undefined);
         openDraft(picker.stop,picker.day,pin);
         setShowOverview(true);
+      }}/>}
+    {canEdit && arrangement && <ArrangeDay draft={arrangement} data={data} close={()=>setArrangement(undefined)}
+      save={async(input,target)=>{
+        const result=await send.run(input);
+        if(result){
+          if(target)setDayFocus(target);
+          refresh();
+        }
+        return !!result;
       }}/>}
     {canEdit && optimization && <OptimizeDay day={optimization.day} next={optimization.next}
       editPin={id=>{

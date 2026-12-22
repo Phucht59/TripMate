@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const arrangeCase=process.argv.includes('--arrange');
 const calendarCase=process.argv.includes('--calendar');
 const lockCase=process.argv.includes('--locks');
 const withdrawal=process.argv.includes('--withdrawal');
@@ -30,7 +31,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -88,7 +89,96 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(calendarCase){
+ if(arrangeCase){
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await go('/trips/'+f.tripId+'/planner');
+  const self={authorization:(await watch).headers().authorization};
+  const {tab,headers}=await login(1);
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(as,url,expected=200,body)=>{
+    const result=await p.request.fetch(url,{headers:as,method:body?'POST':'GET',data:body});
+    assert.equal(result.status(),expected,url+' got '+result.status()+' expected '+expected);
+    return result.json();
+  };
+  const date='2026-12-26',endDate='2026-12-27';
+  const {id}=await call(self,'/v1/trips',200,{operationId:key(),savedPlaceIds:[],startDate:date,endDate,
+    timezone:'Asia/Ho_Chi_Minh',title:'Hai ngày ở Đà Lạt',destination:'Đà Lạt'});
+  const path='/trips/'+id+'/planner',trip='/v1/trips/'+id;
+  const read=(as=self)=>call(as,trip);
+  const apply=async(edit,as=self)=>call(as,trip+'/apply',200,{operationId:key(),baseRevision:(await read(as)).trip.revision,...edit});
+  const invite=await call(self,trip+'/invites',200,{operationId:key(),role:'EDITOR',handle:'demo-companion'});
+  await call(headers,'/v1/invites/'+invite.id+'/accept',200,{});
+  const save=(stopId,title,time,extra={})=>({action:'save-stop',stopId,privateNote:'Chỉ dành cho tôi',
+    fields:{title,time,date,dayIndex:null,placeId:null,sharedNote:'',...extra}});
+  const morning='Đi bộ quanh hồ',food='Bữa sáng cùng nhóm',ticket='Vé vào vườn hoa',cafe='Hẹn cà phê';
+  await apply(save('walk',morning,'07:30'));
+  await apply(save('breakfast',food,'09:00'));
+  await apply(save('ticket',ticket,'11:00',{sharedNote:'Cổng chính'}));
+  await apply(save('coffee',cafe,null));
+  await apply(save('early','Đưa bạn ra bến xe','08:00',{date:endDate}));
+  await apply({action:'set-time-lock',stopId:'ticket',locked:true});
+  const before=await read();
+  await p.setViewportSize({width:1440,height:900});await go(path);
+  const modal=l('.tm-day-order'),rows=modal.locator('li');
+  const menu=async(name)=>{
+    await p.getByLabel('Quản lý chuyến đi',{exact:true}).first().click();
+    await btn(name).click();await modal.waitFor();await wait(330);
+  };
+  const drag=async(from,to)=>{
+    const a=await rows.nth(from).locator('.tm-grip').boundingBox();
+    const b=await rows.nth(to).boundingBox();
+    await p.mouse.move(a.x+20,a.y+20);await p.mouse.down();
+    await p.mouse.move(b.x+30,b.y+b.height/2,{steps:12});await p.mouse.up();await wait(200);
+  };
+  await menu('Đổi thứ tự');await drag(0,3);
+  assert.ok((await rows.first().innerText()).includes(morning));
+  assert.match(await modal.innerText(),/Mở khóa giờ/);
+  await drag(1,0);
+  assert.ok((await rows.first().innerText()).includes(food));
+  assert.deepEqual(await read(),before);await shot('drag');
+  await apply(save('coffee',cafe,'13:30'),headers);
+  const reply=p.waitForResponse(r=>r.url().endsWith('/apply') && r.request().method()==='POST');
+  await btn('Áp dụng').click();assert.equal((await reply).status(),409);
+  await modal.getByText(/Lịch trình đã thay đổi/).waitFor();await shot('stale');
+  await btn('Hủy').click();await modal.waitFor({state:'detached'});
+  assert.equal((await read()).activities[3].time,'13:30');
+  await menu('Đổi thứ tự');
+  const down=btn('Đưa xuống · '+morning);
+  await down.focus();await p.keyboard.press('Enter');
+  assert.ok((await rows.first().innerText()).includes(food));await shot('keys');
+  await btn('Áp dụng').click();await modal.waitFor({state:'detached'});
+  await go(path);
+  const reordered=await read(headers);
+  assert.deepEqual(reordered.activities.map(s=>s.id),['breakfast','walk','ticket','coffee','early']);
+  assert.deepEqual(reordered.activities.slice(0,4).map(s=>s.time),['07:30','09:00','11:00','13:30']);
+  await btn('Hoàn tác sắp xếp').click();await wait(800);
+  assert.equal((await read()).activities[0].id,'walk');
+  await p.setViewportSize({width:390,height:844});await p.emulateMedia({colorScheme:'dark'});
+  await menu('Đổi thứ tự');await drag(1,0);
+  assert.ok((await rows.first().innerText()).includes(food));await shot('narrow');
+  await p.keyboard.press('Escape');await modal.waitFor({state:'detached'});
+  const original=await read();
+  await menu('Sao chép ngày');
+  await modal.locator('input').fill('1');assert.ok(await modal.locator('footer .tm-primary').isDisabled());
+  await modal.locator('input').fill('2');
+  await modal.getByText(/Trùng giờ.*30 phút/).first().waitFor();await shot('copy');
+  assert.deepEqual(await read(),original);
+  const req=p.waitForRequest(r=>r.url().endsWith('/apply') && r.method()==='POST');
+  await modal.locator('footer .tm-primary').click();
+  const copied=(await req).postDataJSON();assert.equal(copied.action,'copy-day');
+  await modal.waitFor({state:'detached'});
+  await call(self,trip+'/apply',200,copied);
+  const after=await read(headers);
+  assert.equal(after.activities.length,9);assert.equal(after.trip.revision,original.trip.revision+1);
+  assert.deepEqual(after.activities.slice(0,5),original.activities);
+  assert.ok(after.activities.slice(5).every(s=>s.date===endDate && !s.sharedNote && !s.timeLocked && !s.previousSlot));
+  await go(path+'?day='+endDate);
+  assert.equal(await l('.tm-plan-step').count(),5);await shot('after');
+  c.days={drag:'locked crossing stopped, unlocked moved',stale:409,kept:'13:30',keyboard:true,undo:true,cancel:true,
+    copied:4,existing:1,overlapMinutes:30,receiptReplay:200,revisionDelta:1};
+  await tab.context().close();
+ }
+ else if(calendarCase){
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await go('/trips/'+f.tripId+'/planner');
   const self={authorization:(await watch).headers().authorization};
@@ -300,7 +390,7 @@ try{
   assert.ok((await l('.tm-optimize').innerText()).includes('09:15'));
   assert.deepEqual(await read(),prior);await shot('preview');
   await btn('Áp dụng lịch').click();
-  const undo=btn('Hoàn tác tối ưu');await undo.waitFor();
+  const undo=btn('Hoàn tác sắp xếp');await undo.waitFor();
   await go(path);await undo.waitFor();await shot('applied');
   const revised=await read();
   assert.equal(revised.trip.revision,prior.trip.revision+1);
@@ -1712,7 +1802,7 @@ try{
    }
   }
  }
- if(!calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){
