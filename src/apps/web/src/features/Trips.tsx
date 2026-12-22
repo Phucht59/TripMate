@@ -1,3 +1,5 @@
+import {TodayFocus} from './TodayFocus';
+import {todayPhase} from './todayTiming';
 import {RoadDownload} from './RoadDownload';
 import {roadDemo} from '@/lib/roadStore';
 import {Preparation} from './Preparation';
@@ -760,7 +762,7 @@ function FirstJourney({ shared, place }: { shared: TripEntry[]; place?: CatalogP
   const [failed, setFailed] = useState('');
   const cover = guide ? guide.cover : place?.photo;
   const photo = cover && cover !== failed ? cover : undefined;
-  return <section className="tm-first-journey">
+  return <section className="tm-first-journey" data-phase="empty">
     {shared.length ? <div className="tm-stack">
       <h2>{t("Xem lịch trình được chia sẻ")}</h2>
       {shared.map(entry => entry.available && <Link key={entry.id} className="tm-shared-route" to={'/trips/' + entry.id + '/planner'}>
@@ -772,7 +774,8 @@ function FirstJourney({ shared, place }: { shared: TripEntry[]; place?: CatalogP
         <h2>{t("Bạn muốn đi đâu?")}</h2>
         <p className="tm-muted">{t("Lưu vài nơi bạn thích hoặc lên lịch ngay. Khi bắt đầu chuyến đi, bạn sẽ thấy điểm dừng tiếp theo ở đây.")}</p>
         <div className="tm-actions"><Link to="/trips/new" className="tm-button tm-primary">{t("Tạo chuyến đi")}</Link>
-          <Link to="/explore" className="tm-inline-action">{t("Khám phá điểm đến")}</Link></div>
+          <Link to="/explore" className="tm-inline-action">{t("Khám phá điểm đến")}</Link>
+          <Link to="/saved" className="tm-inline-action">{t("Điểm đã lưu")}</Link></div>
         {guides.error && <p className="tm-muted" role="status">{t("Chưa tải được cẩm nang.")} <button type="button" className="tm-inline-action" onClick={guides.refresh}>{t("Thử lại")}</button></p>}
       </div>
       {guide ? <Link className={photo ? 'tm-today-hero' : 'tm-guide-note'} to={'/guides/' + guide.id} state={{ fromToday: true }}>
@@ -929,6 +932,7 @@ export function TodayPage() {
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
   const preview = plan?.activities.filter(stop => stop.date || stop.dayIndex)
     .sort((a,b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.dayIndex ?? 0)-(b.dayIndex ?? 0) || (a.time ?? '99').localeCompare(b.time ?? '99')) ?? [];
+  const focus=plan && todayPhase(today,clock.getTime(),plan.trip.timezone,plan.trip.startDate,plan.trip.endDate,preview[0]);
   const changes = plan?.activities.filter(stop=>'previousSlot' in stop && stop.previousSlot &&
     readSchedules.get(plan.trip.id+':'+stop.id)!==stop.previousSlot.revision &&
     (stop.date===today || stop.previousSlot.date===today)) ?? [];
@@ -994,7 +998,7 @@ export function TodayPage() {
       {trips.data && !selected && !trips.cursor && <FirstJourney place={suggestion}
         shared={entries.filter(entry => entry.available && entry.role === 'VIEWER')} />}
 
-      {plan && <div className="tm-today-layout">
+      {plan && focus && <div className="tm-today-layout" data-phase={focus}>
         <div className="tm-stack">
           <article ref={hero} tabIndex={-1} aria-labelledby="today-stop" data-pinned={!!(next && destination && !place)}
             className={active ? 'tm-on-route' : place ? 'tm-today-hero' : 'tm-card tm-stack'} data-today-backdrop>
@@ -1103,6 +1107,8 @@ export function TodayPage() {
               </label>}
           </div>}
           </div>
+          <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus}
+            stop={active?next:preview[0]} budget={finances.data?.budget}/>
           {checked && <>
             <div role="status" className="tm-checkin-receipt">
               <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
@@ -1153,8 +1159,8 @@ export function TodayPage() {
           </section>
         </div>
         <aside className="tm-today-rail tm-stack">
-          {roadDemo && plan.offlineGrant && <RoadDownload key={plan.trip.id+plan.offlineGrant} plan={plan}/>}
-          {plan.preparation && <Preparation key={plan.trip.id} plan={plan} clock={clock}/>}
+          {roadDemo && !finished && preview.some(stop=>stop.date) && plan.offlineGrant && <RoadDownload key={plan.trip.id+plan.offlineGrant} plan={plan}/>}
+          {!finished && !['week','tomorrow','planning'].includes(focus) && plan.preparation && <Preparation key={plan.trip.id} plan={plan} clock={clock}/>}
           {personal.data && <TripReminders key={plan.trip.id} plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">
             <Link to={`/trips/${plan.trip.id}/members`}><UserRoundPlus size={18}/>{t("Bạn đồng hành")}</Link>

@@ -622,3 +622,25 @@
 .tm-personal-balance .tm-balance-pages {width:100%;justify-content:space-between;align-items:center;gap:.4rem}
 .tm-personal-balance .tm-balance-pages button {min-height:44px}
 .tm-dialog.tm-personal-balance .tm-balance-pages button:disabled {visibility:hidden}
+
+.tm-day-focus {padding:12px 0;border-block-start:1px solid var(--tm-border-subtle);display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.tm-day-focus>div,.tm-day-tools {display:flex;align-items:center;gap:4px 18px;flex-wrap:wrap}
+.tm-day-focus h2 {font-size:1.07rem;font-weight:650;letter-spacing:-.02em;margin:0}
+.tm-day-focus p,.tm-day-focus small {font-size:.91rem;line-height:1.5;color:var(--tm-ink-secondary);margin:0}
+.tm-day-focus a,.tm-day-focus summary,.tm-day-focus>div>button {color:var(--tm-accent-ink);font-size:.92rem;display:inline-flex;align-items:center;gap:6px;min-height:44px;font-weight:600;cursor:pointer}
+.tm-day-focus summary {color:inherit}
+.tm-day-focus summary::-webkit-details-marker {display:none}
+.tm-day-focus summary:after {content:'+';opacity:.75}
+.tm-day-focus [open]>summary:after {content:'−'}
+.tm-day-focus details[open] {width:100%;padding-bottom:6px}
+.tm-day-focus details a {margin-inline-end:18px}
+.tm-day-focus details small {display:block;font-size:.84rem}
+.tm-day-focus label {display:flex;align-items:center;gap:10px;font-size:.9rem}
+.tm-day-focus input {max-width:76px;min-height:44px;padding-inline:10px;font-size:1rem;background:transparent;border:1px solid var(--tm-ink-secondary);border-radius:12px;color:inherit}
+.tm-day-focus .tm-when p {margin-top:10px}
+.tm-day-tools {padding-block:0;gap:0 22px}
+@media(max-width:540px){.tm-day-tools {justify-content:space-between;gap:0 8px}.tm-day-tools summary {font-size:.87rem}}
+
+.tm-today-layout[data-phase] article.tm-today-hero {min-block-size:clamp(210px,24vw,280px)}
+.tm-today-layout[data-phase] .tm-today-hero .tm-next-stop {padding-block-start:3rem;background:linear-gradient(transparent,#080911bb 20%,#080911ed)}
+.tm-day-focus strong {color:var(--tm-ink-primary)}

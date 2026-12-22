@@ -56,6 +56,10 @@ export function fitsVisit(start:number,visit?:VisitPlan){
 // No instant is chosen for a repeated wall time.
 const zoneClocks = new Map<string,Intl.DateTimeFormat>();
 export function localClockIssue(zone:string,date?:string|null,time?:string|null) {
+  const value=localClockValue(zone,date,time);
+  return typeof value==='number'?undefined:value;
+}
+export function localClockValue(zone:string,date?:string|null,time?:string|null) {
   if(!date || !time)return;
   const naive=Date.parse(date+'T'+time+':00Z');
   if(!Number.isFinite(naive))return;
@@ -80,6 +84,7 @@ export function localClockIssue(zone:string,date?:string|null,time?:string|null)
   const candidates=[...offsets].filter(offset=>local(naive-offset)===naive);
   if(!candidates.length)return 'gap' as const;
   if(candidates.length>1)return 'repeated' as const;
+  return naive-candidates[0];
 }
 
 type Slot = {
