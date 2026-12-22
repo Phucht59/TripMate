@@ -147,3 +147,11 @@ Chạy `src/scripts/check-m1.ps1 -Case fund` trên Edge mô phỏng, tài khoả
 - Bản thử chỉ hỗ trợ đặt cọc chung qua người quản lý, dùng phần chia dự kiến đã ghi lúc đặt cọc, không tích hợp nhà cung cấp. Các khoản trả thêm phải ghi riêng. Tắt cờ X06 dừng thao tác mới, phần đã ghi vẫn được phân loại trên ứng dụng hiện tại. Tránh dùng phiên bản cũ cộng các dòng lịch sử làm tổng. Chưa giải quyết số dư sau rời nhóm hay nối lại dài.
 
 Chạy lại `-Case split` qua trên bản có cọc, đã chạy OpenAPI, lint, typecheck và build. Bổ sung một dòng xem trước số cọc còn sau xử lý và chạy lại `-Case deposit`.
+
+## Bổ sung phạm vi X06 · 22/12/2026 · mốc 7a1e76dc
+
+Quyết định trực tiếp của chủ sản phẩm cho bản web thử nghiệm F06.06
+
+> Cho người đã rời mở mục đối soát riêng chỉ với khoản của mình, dùng quy trình hai bên. Không hiện lịch, thành viên hay sổ chung. Chặn khi bị chặn hoặc chuyển thành Viewer.
+
+Giữ giới hạn môi trường demo, không cấp lại quyền chuyến. Không coi quyết định này là cho phép thay đổi dữ liệu cũ hoặc phát hành. Kiểm tra riêng với người tự rời, bị thu hồi, đổi vai, bị chặn và thao tác đang chờ.
