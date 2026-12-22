@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const filmCase=process.argv.includes('--film');
 const priorityCase=process.argv.includes('--priority'),oldPriority=process.argv.includes('--old-priority');
 const pinCase=process.argv.includes('--pin'),observePin=process.argv.includes('--observe-pin');
 const totalsCase=process.argv.includes('--totals'),oldTotals=process.argv.includes('--old-totals');
@@ -44,7 +45,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -54,6 +55,17 @@ const f=JSON.parse(seed.slice(seed.indexOf('{')));
 const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';
 const config={root,mode:'device-review',envDir:false,logLevel:'error',build:{outDir:'../../.local/m1-build'}};
 if(!process.argv.includes('--reuse'))await build(config);
+// Match build-cloud-web.mjs for generated, content-addressed static assets only.
+if(filmCase)config.plugins=[{name:'load-film-cache',configurePreviewServer(server){
+  server.middlewares.use((req,res,next)=>{
+    if(/^\/assets\/[^/]+-[\w-]{8,16}\.(js|css|woff2|ttf|wasm)$/.test(req.url)){
+      const original=res.setHeader.bind(res);
+      res.setHeader=(key,value)=>original(key,key.toLowerCase()==='cache-control'?'public, max-age=31536000, immutable':value);
+      res.setHeader('Cache-Control','public, max-age=31536000, immutable');
+    }
+    next();
+  });
+}}];
 const serverOptions={host:'127.0.0.1',port:4173,strictPort:true,cors:false,
  https:{pfx,passphrase:'',ALPNProtocols:['http/1.1']},proxy:{
  '^/v1/':{target:'http://127.0.0.1:8787',headers:{origin:'http://127.0.0.1:4173'}},
@@ -102,7 +114,63 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(priorityCase){
+ if(filmCase){
+  const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
+  const {auth,db}=getFirebaseAdmin(),{uid}=await auth.getUserByEmail(f.accounts[0]);
+  const meta=(await db.doc('beta2Media/demo-hoi-an-photo').get()).data();
+  const photoId='m1-story-photo',operationId=crypto.randomUUID().replaceAll('-','').slice(0,20);
+  await db.doc('beta2Media/'+photoId).create({uid,scope:'post',bytes:meta.bytes,sha256:meta.sha256,targetId:operationId});
+  const w=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.reload();const headers={authorization:(await w).headers().authorization};
+  assert.equal((await p.request.post('/v1/stories',{headers,data:{operationId,photoId,caption:'Hội An buổi tối'}})).status(),200);
+  const storageState=await context.storageState({indexedDB:true});
+  for(const [width,height] of [[390,844],[1440,900]]){
+    const viewport={width,height},dir='.local/m1-video';
+    const session=await browser.newContext({baseURL,ignoreHTTPSErrors:true,locale:'vi-VN',storageState,viewport,
+      recordVideo:{dir,size:viewport},timezoneId:'Asia/Ho_Chi_Minh',colorScheme:'light'});
+    const tab=await session.newPage(),recording=tab.video();
+    tab.on('pageerror',e=>data.errors.push(e.name));
+    tab.setDefaultTimeout(16000);
+    await tab.addInitScript(()=>{
+      window.qaCLS=[];
+      new PerformanceObserver(list=>{
+        for(const e of list.getEntries())if(!e.hadRecentInput)window.qaCLS.push({at:Math.round(e.startTime),value:e.value});
+      }).observe({type:'layout-shift',buffered:true});
+    });
+    const network=await session.newCDPSession(tab);await network.send('Network.enable');
+    await network.send('Network.emulateNetworkConditions',{offline:false,latency:110,downloadThroughput:1200000,uploadThroughput:500000});
+    for(const path of ['community','explore']){
+      for(const pass of ['cold','warm']){
+        await network.send('Network.setCacheDisabled',{cacheDisabled:false});
+        if(pass==='cold')await network.send('Network.clearBrowserCache');
+        const cached=new Set();
+        const cache=e=>{if(e.response.fromDiskCache)cached.add(e.response.url)};
+        network.on('Network.responseReceived',cache);
+        const res=tab.waitForResponse(r=>new URL(r.url()).pathname===(path==='community'?'/v1/stories':'/v1/places')&&r.status()===200);
+        await tab.goto('/'+path,{waitUntil:'domcontentloaded'});await res;
+        await tab.locator(path==='community'?'.tm-story-chip':'.tm-explore-search input').first().waitFor();
+        await tab.waitForLoadState('networkidle');await tab.waitForTimeout(850);
+        assert.equal(await tab.locator('[name=email]').count(),0);
+        const result=await tab.evaluate(()=>{
+          const shifts=window.qaCLS;let score=0,previous=0,start=0,current=0;
+          for(const {at,value} of shifts){
+            if(at-previous>=1000||at-start>=5000||!current){start=at;current=0}
+            previous=at;current+=value;score=Math.max(score,current);
+          }
+          return {shifts,score,overflow:document.documentElement.scrollWidth-innerWidth,
+            fromCache:performance.getEntriesByType('resource').filter(e=>e.transferSize===0 && e.decodedBodySize>0).length};
+        });
+        await tab.screenshot({path:out+path+'-'+width+'-'+pass+'.png'});
+        network.off('Network.responseReceived',cache);
+        data.metrics.push({width,path,pass,...result,diskCache:cached.size});
+        console.log(width,path,pass,result.score,result.fromCache,cached.size);
+        if(pass==='warm')assert(result.fromCache+cached.size>0,'No cached resources during warm visit');
+      }
+    }
+    await session.close();await recording.saveAs(out+'load-'+width+'.webm');await recording.delete();
+  }
+  if(!before)for(const metric of data.metrics){assert(metric.score<=.1);assert.equal(metric.overflow,0)}
+ }else if(priorityCase){
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await go('/trips/'+f.tripId+'/planner');
   const self={authorization:(await watch).headers().authorization};
@@ -2842,7 +2910,7 @@ try{
    }
   }
  }
- if(!priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!filmCase && !priorityCase && !pinCase && !totalsCase && !readerCase && !yearCase && !navCase && !midnightCase && !exportCase && !ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

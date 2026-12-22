@@ -1,7 +1,7 @@
 # Run from any directory with Node 24, JDK 21 and Edge installed.
 [CmdletBinding()]
 param(
-  [ValidateSet('flow','deep','layout','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
+  [ValidateSet('flow','deep','layout','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
   [string]$Baseline
 )
 $ErrorActionPreference = 'Stop'
@@ -19,7 +19,9 @@ try {
   $env:TRIPMATE_REVIEW_PFX=[Convert]::ToBase64String($cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx))
   $cert.Dispose()
   $key.Dispose()
-  node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node --experimental-strip-types scripts/check-m1.mjs --$Case"
+  $flags = "--$Case"
+  if ($Case -eq 'film' -and $Baseline) { $flags += ' --before' }
+  node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node --experimental-strip-types scripts/check-m1.mjs $flags"
   if($LASTEXITCODE -ne 0){throw "M1 $Case failed. See .local/m1."}
 } finally {
   $env:TRIPMATE_REVIEW_PFX=$null
