@@ -1573,6 +1573,55 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     }
   }, 30_000);
 
+  it('keeps private costs independent of plan changes without relaxing access or row versions',async()=>{
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const send=(actor:Client,path:string,body?:object,method=body?'POST':'GET')=>app.request(path,{
+      method,headers:{'content-type':'application/json',authorization:'Bearer '+actor.token},
+      body:body && JSON.stringify(body),
+    });
+    const created=await (await send(owner,'/v1/trips',{operationId:key(),title:'Hồ',destination:'Đà Lạt',
+      timezone:'Asia/Ho_Chi_Minh',startDate:'2026-12-26',endDate:'2026-12-27',savedPlaceIds:[]})).json();
+    const path='/v1/trips/'+created.id;
+    const root=getFirebaseAdmin().db.doc('beta2Trips/'+created.id);
+    const grant=root.collection('grants').doc(reader.uid);
+    await grant.set({role:'COMPANION',state:'ACTIVE',expiresAt:null});
+    const cost={operationId:key(),baseRevision:1,category:'Ăn uống',visibility:'private',note:'',splitWith:[],
+      currency:'VND',originalAmount:125000,independentPrivate:true};
+    const stop={action:'save-stop',operationId:key(),baseRevision:1,stopId:'morning',privateNote:'',
+      fields:{title:'Ăn sáng',placeId:null,date:'2026-12-26',dayIndex:null,time:'08:15',sharedNote:'',visit:{minutes:60}}};
+    const [schedule,expense]=await Promise.all([send(owner,path+'/apply',stop),send(reader,path+'/expenses',cost)]);
+    expect([schedule.status,expense.status]).toEqual([200,200]);
+    const receipt=await expense.json();
+    expect(await (await send(reader,path+'/expenses',cost)).json()).toEqual(receipt);
+    const ledger=root.collection('expensePrivate').doc(reader.uid);
+    expect((await ledger.get()).data()?.actual.VND).toBe(125000);
+    const edit={...cost,operationId:key(),expenseId:receipt.id,expectedVersion:1,originalAmount:90000};
+    const attempts=await Promise.all([edit,{...edit,operationId:key(),originalAmount:70000}].map(item=>send(reader,path+'/expenses',item)));
+    expect(attempts.map(result=>result.status).sort()).toEqual([200,409]);
+    const total=(await ledger.get()).data()?.actual.VND;
+    expect(total).toBe(attempts[0].status===200?90000:70000);
+    expect((await send(owner,path+'/expenses',edit)).status).toBe(404);
+    for(const body of [{...cost,visibility:'shared'},{...edit,expectedVersion:undefined},{...cost,originalAmount:-1},
+      {...cost,originalAmount:0},{...cost,originalAmount:'125.000'},{...cost,originalAmount:null}]){
+      expect([400,422]).toContain((await send(reader,path+'/expenses',{...body,operationId:key()})).status);
+    }
+    const remove=(expectedVersion:number)=>send(reader,path+'/expenses/'+receipt.id,
+      {operationId:key(),baseRevision:1,visibility:'private',independentPrivate:true,expectedVersion},'DELETE');
+    expect((await remove(1)).status).toBe(409);
+    expect((await remove(2)).status).toBe(200);
+    expect((await ledger.get()).data()?.actual.VND??0).toBe(0);
+    expect((await root.get()).data()?.revision).toBe(2);
+    expect((await root.collection('plans').doc('current').get()).data()?.revision).toBe(2);
+    expect((await root.collection('financial').doc('current').get()).exists).toBe(false);
+    vi.stubEnv('TRIPMATE_PRIVATE_ENTRY_VERSION','off');
+    try{
+      expect((await send(reader,path+'/expenses',{...cost,operationId:key()})).status).toBe(409);
+    }finally{vi.unstubAllEnvs()}
+    await grant.update({state:'REVOKED'});
+    expect((await send(reader,path+'/expenses',cost)).status).toBe(403);
+    expect((await send(reader,path+'/expenses',{...cost,operationId:key()})).status).toBe(403);
+  },30_000);
+
   it('preserves exact currency units in budgets, balances, private totals and receipts', async () => {
     const key = () => randomUUID().replaceAll('-', '').slice(0, 20);
     const call = (client: Client, path: string, body?: object, method = body ? 'POST' : 'GET') => app.request(path, {

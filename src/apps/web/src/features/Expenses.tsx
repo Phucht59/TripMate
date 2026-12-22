@@ -257,6 +257,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const submit = (form: FormData) => {
     const body = retry ?? {
       operationId, baseRevision: revision, expenseId: existing?.id, expectedVersion:base ? base.version ?? 1 : undefined, visibility, category,
+      ...(visibility==='private' && import.meta.env.VITE_TRIPMATE_PRIVATE_ENTRY_VERSION!=='off' && {independentPrivate:true as const}),
       originalAmount: Number(form.get('amount')), currency, note,
       payerUid: visibility === 'shared' ? payer || undefined : undefined, splitWith: visibility === 'shared' ? splitWith : [],
     };
@@ -457,6 +458,7 @@ function RemoveExpense({data,item,payer,close,refresh}:{
   const [command] = useState(()=>({
     operationId:operationKey(),baseRevision:data.trip.revision,
     visibility:item.visibility,expectedVersion:item.version ?? 1,
+    ...(item.visibility==='private' && import.meta.env.VITE_TRIPMATE_PRIVATE_ENTRY_VERSION!=='off' && {independentPrivate:true as const}),
   }));
   const remove = useMutation(async ()=> api('/v1/trips/'+data.trip.id+'/expenses/'+item.id,{
     method:'DELETE',body:command,
@@ -464,7 +466,7 @@ function RemoveExpense({data,item,payer,close,refresh}:{
   const { recheck } = useTrip();
   useTripDenial(recheck, remove.error);
   function review(){close();refresh();}
-  const stale = !remove.error && !remove.pending && data.trip.revision !== command.baseRevision;
+  const stale = !command.independentPrivate && !remove.error && !remove.pending && data.trip.revision !== command.baseRevision;
   if (stale || (remove.error instanceof TripMateError && [403,404,409].includes(remove.error.status))) {
     const changed = stale || (remove.error instanceof TripMateError && remove.error.status===409);
     return <Modal title={changed?t("Chuyến đi vừa được cập nhật"):t("Khoản chi không còn khả dụng")}

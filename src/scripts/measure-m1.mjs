@@ -80,7 +80,7 @@ try {
   const path='/'+id(1);
   const ref=db.doc('beta2Trips'+path);
   await ref.collection('plans').doc('current').create({revision:1,activities:[]});
-  const cost={operationId:key(),baseRevision:1,category:'Ăn uống',visibility:'private',note:'',splitWith:[],currency:'VND',originalAmount:125000};
+  const cost={independentPrivate:true,operationId:key(),baseRevision:1,category:'Ăn uống',visibility:'private',note:'',splitWith:[],currency:'VND',originalAmount:125000};
   const stop={action:'save-stop',operationId:key(),baseRevision:1,stopId:'morning',privateNote:'',
     fields:{title:'Ăn sáng',placeId:null,date:'2026-12-26',dayIndex:null,time:'08:15',sharedNote:'',visit:{minutes:60}}};
   changes.write=(await call(path+'/expenses',cost)).status;
@@ -88,6 +88,7 @@ try {
   changes.planRevision=(await ref.collection('plans').doc('current').get()).data().revision;
   changes.staleStop=(await call(path+'/apply',stop)).status;
   assert.equal(changes.write,200);assert.equal(changes.replay,200);
+  assert.equal(changes.planRevision,1);assert.equal(changes.staleStop,200);
   console.log(JSON.stringify({rows,changes}));
   await mkdir('.local/m1',{recursive:true});
   await writeFile('.local/m1/reads.json',JSON.stringify({rows,changes},null,2));

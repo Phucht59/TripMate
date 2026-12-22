@@ -200,14 +200,17 @@ export function registerExpenses({ app, db, member }: ApiScope) {
         ![payer, ...people].every(memberUid => team.includes(memberUid))) throw new ApiError(422, 'invalid-expense-members');
       const next = expense.parse({ ...input, id, version:(previous?.version ?? (previous ? 1 : 0)) + 1, ownerUid: previous?.ownerUid ?? uid,
         payerUid: payer, splitWith: people, createdAt: previous?.createdAt ?? Date.now() });
-      const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
+      // A private row and its per-user total have no itinerary dependency.
+      // Keep legacy clients on the old receipt and revision contract.
+      const independent = input.independentPrivate && process.env.TRIPMATE_PRIVATE_ENTRY_VERSION !== 'off';
+      const advance = independent ? undefined : await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
       const totals = actualTotals.parse(accounting.data()?.actual);
       const balances: Balances = accounting.data()?.balances ?? {};
       if (previous) applyExpense(balances, totals, expense.parse({ ...previous, id }), -1);
       applyExpense(balances, totals, next, 1);
       tx.set(ref, next);
       tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });
-      advance();
+      advance?.();
       tx.set(totalRef, { actual: totals, ...(isPrivate ? {} : { balances }) }, { mergeFields: isPrivate ? ['actual'] : ['actual', 'balances'] });
       tx.create(receipt, { id, operationId: input.operationId, tripId, status: 'confirmed', digest: digest(fingerprint) });
     });
@@ -217,8 +220,8 @@ export function registerExpenses({ app, db, member }: ApiScope) {
     method: 'delete', path: '/v1/trips/{tripId}/expenses/{expenseId}', middleware: [member] as const, security: bearer,
     request: { params: tripParams.extend({ expenseId: entityId }), body: jsonBody(z.object({
       operationId, baseRevision: z.number().int().positive(), visibility: z.enum(['shared', 'private']),
-      expectedVersion: z.number().int().positive().optional(),
-    }).strict()) },
+      expectedVersion: z.number().int().positive().optional(), independentPrivate:z.literal(true).optional(),
+    }).strict().refine(row=>!row.independentPrivate || (row.visibility==='private' && !!row.expectedVersion))) },
     responses: responses(operationReceipt, 'Removed an expense and reconciled the ledger'),
   }), async c => {
     const uid = c.get('actor').uid;
@@ -243,15 +246,18 @@ export function registerExpenses({ app, db, member }: ApiScope) {
       if ((input.expectedVersion ?? 1) !== (row.version ?? 1)) {
         throw new ApiError(409,'conflict',{currentRevision:access.trip.revision});
       }
-      const advance = await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
+      // A private row and its per-user total have no itinerary dependency.
+      // Keep legacy clients on the old receipt and revision contract.
+      const independent = input.independentPrivate && process.env.TRIPMATE_PRIVATE_ENTRY_VERSION !== 'off';
+      const advance = independent ? undefined : await prepareRevision(store, tx, tripId, access.trip, input.baseRevision);
       const totals = actualTotals.parse(ledger.data()?.actual);
       const balances: Balances = ledger.data()?.balances ?? {};
       applyExpense(balances, totals, expense.parse({ ...row, id: expenseId }), -1);
       tx.delete(ref);
       tx.delete(exportEntry(store, row.ownerUid, 'expenses', ref));
       tx.update(totalRef, { actual: totals, ...(privateEntry ? {} : { balances }) });
-      advance();
-      const result = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: input.baseRevision + 1 });
+      advance?.();
+      const result = operationReceipt.parse({ operationId: input.operationId, status: 'confirmed', revision: independent ? access.trip.revision : input.baseRevision + 1 });
       tx.create(receipt, { ...result, tripId, digest: digest(key) });
       return result;
     });

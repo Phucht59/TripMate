@@ -10586,6 +10586,12 @@
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "independentPrivate": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [
@@ -10880,6 +10886,12 @@
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "independentPrivate": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
                   }
                 },
                 "required": [
