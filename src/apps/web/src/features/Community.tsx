@@ -1,4 +1,5 @@
 import { useVerticalPull } from '@/lib/useVerticalPull';
+import {QuestionPlaces,RemoveAnswer} from './QuestionPlaces';
 import { InvitePlace } from './InvitePlace';
 import { useGroupSignal, useTripGrantSignal } from '@/lib/chatSignal';
 import { useFollow } from './useFollow';
@@ -1570,6 +1571,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   return <section className="tm-detail-discussion">
     <div ref={thread} className="tm-discussion-scroll" role="region" aria-label={t("Nội dung và bình luận")} tabIndex={0} data-scroll-region>
     <PostCard item={post} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
+    {user && post.recommendations && visible && <QuestionPlaces key={postId} postId={postId} refresh={replies.refresh}/>}
     <div className="tm-detail-thread-list" aria-label={t("Danh sách bình luận")}>
     <h3 className="sr-only">{t("Thảo luận")}</h3>
     <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
@@ -1587,6 +1589,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
         <header><Link to={`/u/${reply.author.handle}`}><strong>@{reply.author.handle}</strong></Link>
           <time dateTime={new Date(reply.createdAt).toISOString()}>· {elapsed(reply.createdAt)}</time>
           {reply.author.handle === post.author.handle && <span className="tm-author-tag">{t("Tác giả")}</span>}</header>
+        {reply.canRemove && user && <RemoveAnswer postId={postId} id={reply.id} refresh={replies.refresh}/>}
         {reply.body && <p><TaggedText text={reply.body}/></p>}
         <PlaceTags commentId={reply.id} ids={reply.placeIds} places={places.data?.items ?? []} postId={postId}
           action={user ? (place,label) => plan(reply.id,label,place) : undefined}/>

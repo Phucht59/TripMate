@@ -122,13 +122,13 @@
 .tm-main .tm-discovery-content .tm-atlas-row .tm-place-card img {border-radius:1rem}
 /* Keep browsing, opening a place and writing to a trip visually separate. */
 .tm-main .tm-atlas:not([data-route=true]):not([data-detail=true]) {min-height:318px}
-.tm-main .tm-atlas .tm-pin-pager {
+:is(.tm-main,.tm-question-sheet) .tm-atlas .tm-pin-pager {
   position:absolute;z-index:1;top:14px;left:12px;display:flex;align-items:center;
   background:var(--tm-surface-base);box-shadow:var(--journey-float);border-radius:2rem;
   font-size:var(--journey-small);font-weight:620;font-variant-numeric:tabular-nums;
 }
-.tm-main .tm-pin-pager span {min-width:2.4rem;text-align:center}
-.tm-main .tm-atlas .tm-pin-pager button {border-radius:50%}
+:is(.tm-main,.tm-question-sheet) .tm-pin-pager span {min-width:2.4rem;text-align:center}
+:is(.tm-main,.tm-question-sheet) .tm-atlas .tm-pin-pager button {border-radius:50%}
 .tm-main .tm-atlas .tm-place-callout {
   background:var(--tm-surface-base);border-radius:1.28rem;box-shadow:var(--journey-float);
   width:min(420px,calc(100% - 24px));gap:4px;padding:8px;
@@ -177,7 +177,7 @@
 .tm-main .tm-atlas:has(.tm-pin-pager):has(.tm-map-recovery) {min-height:400px}
 .tm-main .tm-atlas .tm-map-pin[aria-pressed=true] b {box-shadow:0 0 0 4px #ffffffba,0 4px 15px #052b343d}
 @media (hover:hover) {
-  .tm-main .tm-atlas .tm-pin-pager button:hover {background:var(--journey-foam)}
+  :is(.tm-main,.tm-question-sheet) .tm-atlas .tm-pin-pager button:hover {background:var(--journey-foam)}
 }
 /* Trip context stays visible as tabs and collaborators change. */
 .tm-main .tm-trip-title .tm-trip-badge,.tm-card-role {

@@ -55,6 +55,17 @@ export function observeSaveChanges(listener: (change: SaveChange) => void) {
   return () => { listeners.delete(listener); };
 }
 
+// A batch committed in one server transaction. Do not replay individual PUTs.
+export function savedPlaces(ids:string[],generation:number){
+  if(generation!==useSession.getState().generation)return;
+  for(const id of ids){
+    const path='/v1/saved/place/'+id;
+    listeners.forEach(fn=>fn({path,generation,status:'saved'}));
+    notifySavedTabs(generation,path);
+    window.dispatchEvent(new CustomEvent('tripmate:places-saved',{detail:path}));
+  }
+}
+
 export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string, restoreOnly?:true) {
   const notify = (status: SaveChange['status']) => {
     listeners.forEach(fn => fn({ path, generation, status, destination }));
@@ -89,6 +100,16 @@ export function useSavedAction(path: string, active: boolean) {
   // Both the marker and legacy item/null responses reflect the actor's own save.
   const refresh = useCallback(() => run(async generation => Boolean(await api(path, { generation, bookmarkOnly: true }))), [path, run]);
   const recheck = useRef<string | null>(null);
+  useEffect(()=>{
+    if(!active)return;
+    function saved(event:Event){
+      if((event as CustomEvent).detail!==path)return;
+      if(pending)recheck.current=path;
+      else void refresh();
+    }
+    window.addEventListener('tripmate:places-saved',saved);
+    return ()=>window.removeEventListener('tripmate:places-saved',saved);
+  },[path,active,pending,refresh]);
   useSavedSignal(active, changed => {
     if (changed !== path) return;
     if (pending) recheck.current = path;

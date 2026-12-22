@@ -99,6 +99,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  recommendations:z.literal(true).optional(),
   revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),
   purpose: postPurpose.optional(),
   placeHints: z.array(placeHint).optional(),
@@ -117,7 +118,19 @@ export const commentBody = z.object({
 }).strict().refine(({body, placeIds, placeNames = []}) => Boolean(body || placeIds.length || placeNames.length) &&
   placeIds.length + placeNames.length <= 4 && new Set(placeIds).size === placeIds.length &&
   new Set(placeNames.map(name => name.normalize('NFC').toLowerCase())).size === placeNames.length);
+export const recommendation=z.object({
+  id:entityId,proposer:entityId,places:z.array(entityId),
+  feedback:z.array(z.object({placeId:entityId,useful:z.number().int().nonnegative(),mine:z.boolean()})),
+});
+const suggestionRef=z.object({commentId:entityId,placeId:entityId}).strict();
+export const recommendationWrite=z.discriminatedUnion('action',[
+  suggestionRef.extend({action:z.literal('vote'),operationId,enabled:z.boolean()}).strict(),
+  z.object({action:z.literal('save'),operationId,items:z.array(suggestionRef).min(1).max(12)
+    .refine(items=>new Set(items.map(row=>row.placeId)).size===items.length)}).strict(),
+  z.object({action:z.literal('withdraw'),operationId,commentId:entityId}).strict(),
+]);
 export const comment = z.object({
+  canRemove:z.literal(true).optional(),
   id: entityId, author, body: z.string(), createdAt: z.number().int(), placeIds: z.array(entityId), placeNames: commentPlaces,
 });
 export const collectionId = entityId;

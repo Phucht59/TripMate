@@ -9,7 +9,7 @@ import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { detailSchema, placeDetail } from './place-detail.ts';
 import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
+import { questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
@@ -226,7 +226,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
@@ -774,14 +774,16 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const uid = c.get('actor')?.uid;
     const base = store.doc(`beta2Posts/${id}`);
     const reader = c.get('postReader') ?? pageReader(store);
-    if (!await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), uid, reader, 'reference')) throw new ApiError(404, 'unavailable');
+    const parent=await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), uid, reader, 'reference');
+    if (!parent) throw new ApiError(404, 'unavailable');
     const { cursor, restore } = c.req.valid('query');
     const extra = cursor ? 0 : Number(restore ?? 0);
     const page = await readPage(base.collection('comments'), cursor, pageSize * (1 + extra));
     const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, reader);
     const rows = page.rows.map((doc, index) => {
       const author = authors[index];
-      return author ? comment.parse({ ...doc.data(), id: doc.id, author }) : null;
+      return author && !doc.data().withdrawn ? comment.parse({ ...doc.data(), id: doc.id, author,
+        canRemove:parent.recommendations && uid===doc.data().uid ? true : undefined }) : null;
     });
     return c.json({ items: rows.filter(row => row !== null), nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) }, 200);
   });
