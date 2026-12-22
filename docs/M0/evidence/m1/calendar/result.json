@@ -12,6 +12,14 @@
         "04:15",
         "sharedNote"
       ],
+      "impact": {
+        "unchangedPrivateCounts": [
+          2,
+          1
+        ],
+        "preservedVotes": 1,
+        "revisionDelta": 1
+      },
       "repeated": "01:30",
       "overnight": 45,
       "shortened": {
