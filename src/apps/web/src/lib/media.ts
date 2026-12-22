@@ -5,9 +5,9 @@ import { preparePhoto, prepareStory } from './photoCodec';
 export { webp } from './photoCodec';
 
 export async function uploadPhoto(file: File, scope: 'post' | 'trip', targetId: string, index: number,
-  generation = useSession.getState().generation, storyFocus?: number, onReserved?: (id: string, slot: number) => void) {
+  generation = useSession.getState().generation, storyFocus?: number, onReserved?: (id: string, slot: number) => void, inspect?: (hash:string)=>void) {
   const blob = await (storyFocus === undefined ? preparePhoto(file) : prepareStory(file, storyFocus));
-  const ticket = await reserve(blob, scope, targetId, index, generation);
+  const ticket = await reserve(blob, scope, targetId, index, generation,undefined,undefined,inspect);
   onReserved?.(ticket.id, ticket.slot);
   return send(blob, ticket, generation);
 }
@@ -84,9 +84,10 @@ export async function postSlotId(uid: string, operation: string, index: number) 
 }
 
 async function reserve(blob: Blob, scope: 'post' | 'trip', targetId: string, index: number, generation: number,
-  signal?: AbortSignal, uncertain?: (id: string, lost: boolean) => Promise<void>) {
+  signal?: AbortSignal, uncertain?: (id: string, lost: boolean) => Promise<void>, inspect?: (hash:string)=>void) {
   const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
   const sha256 = [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, '0')).join('');
+  inspect?.(sha256);
   for (let slot = index; slot < (scope === 'trip' ? 20 : index + 1); slot++) {
     let dispatchedBy: string | undefined;
     try {

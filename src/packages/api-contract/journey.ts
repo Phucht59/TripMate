@@ -144,6 +144,16 @@ export const memory = z.object({
   id: entityId, tripId: entityId, stopId: entityId, title: z.string(), placeId: entityId.nullable(),
   timezone, visitedAt: z.number().int(), revision: revision.default(1), note: z.string().max(2000), mediaIds: z.array(entityId).max(20),
 });
+export const albumAudience=z.enum(['private','group','recap']);
+export const photoGrant=z.object({
+  mediaId:entityId,audience:albumAudience,version:entityId,showDay:z.boolean(),
+});
+export const memoryGrants=z.object({items:z.array(photoGrant).max(20),day:z.iso.date()});
+export const albumDecision=photoGrant.extend({operationId,revision}).strict()
+  .refine(value=>value.audience!=='private'||!value.showDay);
+export const albumPhoto=z.object({
+  id:entityId,version:entityId,author:z.string(),own:z.boolean(),day:z.iso.date().optional(),canRecap:z.boolean(),
+});
 export const memoryEdit = z.object({
   detach: z.array(entityId).min(1).max(20).optional(), baseRevision: revision.optional(), note: z.string().max(2000), mediaIds: z.array(entityId).max(20) }).strict();
 // One bit per plan row at baseRevision. No private stop identifiers in URLs or releases.

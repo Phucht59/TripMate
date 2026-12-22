@@ -1,3 +1,4 @@
+import {GroupAlbum,PhotoPermissions} from './GroupAlbum';
 import { useNearTile } from '@/lib/useNearTile';
 import { visitedDraft } from '@/lib/guideDraft';
 import { useWorkspace } from '@/state/workspace';
@@ -77,6 +78,8 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
   const slots = useUploadSlots();
   const picker = useRef<HTMLInputElement>(null);
   const nextSlot = useRef(0);
+  const [completed,markCompleted]=useState<Set<string>>(new Set());
+  const fingerprints=useRef(new WeakMap<File,string>());
   const uploaded = useRef(new WeakMap<File, string>());
   const path = '/v1/memories/' + item.id;
   const formId = useId();
@@ -96,6 +99,7 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
     const generation = useSession.getState().generation;
     setFailedFile('');
     const mediaIds = base.mediaIds.filter(id => !detach.includes(id));
+    const seen=new Set<string>();
     for (const { file, key: localKey } of files) {
       // A committed upload cannot reserve the same slot again. Reuse its ID
       // only for this file in this editor, including after a lost PUT reply.
@@ -109,6 +113,9 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
           id = await uploadPhoto(file, 'trip', item.tripId, reserved, generation, undefined, (key, slot) => {
             slots.reserve(key);
             reserved = slot;
+          },hash=>{
+            if(seen.has(hash))throw new Error(t('Ảnh đã chọn hai lần. Bỏ bản trùng rồi lưu lại.'));
+            fingerprints.current.set(file,hash);
           });
         } catch (error) {
           setFailedFile(localKey);
@@ -121,8 +128,11 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
         }
         slots.confirm(id);
         uploaded.current.set(file, id);
+        markCompleted(previous=>new Set(previous).add(localKey));
         nextSlot.current = reserved + 1;
       }
+      const fingerprint=fingerprints.current.get(file);
+      if(fingerprint)seen.add(fingerprint);
       if (!mediaIds.includes(id)) mediaIds.push(id);
     }
     return api<Memory>(path, { method: 'PUT', generation,
@@ -202,8 +212,8 @@ function EditMemory({ item, close, saved }: { item: Memory; close: () => void; s
       {files.length > 0 && <div className="tm-memory-selection">
         {files.map(({ file, key }, i) => <figure key={key}>
           <PhotoPreview file={file} alt={t("Ảnh {n} trên {total}").replace('{n}',String(i+1)).replace('{total}',String(files.length))} />
-          {(uploading === key || failedFile === key) && <figcaption role="status">
-            {uploading === key ? t("Đang tải ảnh") : t("Tải chưa xong")}
+          {(uploading === key || failedFile === key || completed.has(key) || busy) && <figcaption role="status">
+            {uploading === key ? t("Đang tải ảnh") : failedFile===key ? t("Tải chưa xong") : completed.has(key)?t("Đã tải"):t("Đang chờ")}
           </figcaption>}
           <button type="button" className="tm-icon-button" disabled={busy || conflict} aria-label={t('Bỏ ảnh') + ' ' + (i+1)}
             onClick={event => {
@@ -288,7 +298,8 @@ function TripAlbum({ title, date, cover, photo, count, photos, partial, open, gu
   </article>;
 }
 
-export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
+export function MemoryAlbum({ groupAlbum, tripId, footprint = false, showMap, onRevoked }: {
+  groupAlbum?:boolean;
   tripId?: string; footprint?: boolean; showMap?: () => void; onRevoked?: () => void;
 }) {
   const t = useTranslate();
@@ -451,7 +462,7 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
     {tripId && !footprint && entries.items.length>0 && <section className="tm-stack tm-journal-selection" ref={selectionPanel} tabIndex={-1} aria-label={t('Kể lại những điểm đã ghé')}>
       <strong>{t('Kể lại những điểm đã ghé')}</strong>
       {!hasGuide && !chosen.length && <span>{t('Chọn điểm ở album bên dưới để viết cẩm nang.')}</span>}
-      <small>{t('Chỉ lấy tên và điểm danh mục theo ngày đã ghé. Ảnh, giờ thực tế và ghi chú vẫn riêng tư.')}</small>
+      <small>{t('Chỉ lấy tên và điểm danh mục theo ngày đã ghé. Không đưa ảnh, giờ ghé hoặc ghi chú vào cẩm nang.')}</small>
       {!hasGuide && chosen.length>0 && <ol className="tm-visit-order" aria-label={t('Điểm đã ghé')}>
         {chosen.map((row,index)=>{
           const first=chosen[index-1]?.day!==row.day;
@@ -499,7 +510,7 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
       return <article className="tm-card tm-stack tm-memory-card" data-selected={footprint && !!pin && item.placeId === pin.id || undefined} key={item.id}>
         {!footprint && place?.photo && item.mediaIds.length === 0 &&
           <CatalogCover key={place.photo} src={place.photo} caption={t("Ảnh địa điểm ·") + ' ' + place.name} />}
-        <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {t("Chỉ mình tôi")}</span>}</div>
+        <div className="tm-actions tm-page-with-actions"><h3>{item.title}</h3>{(!footprint || !pin) && <span className="tm-muted"><LockKeyhole size={15} /> {item.mediaIds.length?t("Ghi chú riêng"):t("Chỉ mình tôi")}</span>}</div>
         <time className="tm-muted" dateTime={new Date(item.visitedAt).toISOString()}>{new Date(item.visitedAt).toLocaleDateString(document.documentElement.lang, { timeZone: item.timezone, weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</time>
         {footprint ? <div className="tm-visit-links">
           {place && <Link className="tm-inline-action" to={`/places/${place.id}`}><MapPin size={16} /> {place.name}</Link>}
@@ -524,6 +535,7 @@ export function MemoryAlbum({ tripId, footprint = false, showMap, onRevoked }: {
           </div>}
           {item.note && <p className="tm-journal-note">{item.note}</p>}
           {item.mediaIds.length > 0 && <MemoryPhotos item={item} onDenied={() => verify(item.id)} />}
+          {groupAlbum && !!item.mediaIds.length && <PhotoPermissions item={item} verify={()=>verify(item.id)}/>}
           <button className="tm-button" type="button" onClick={() => setEditing(item)}>{t("Thêm ảnh hoặc ghi chú")}</button>
         </>}
       </article>;
@@ -542,6 +554,7 @@ export function MemoriesPage() {
   const t = useTranslate();
   const { data, share, recheck } = useTrip();
   const [map, setMap] = useState(false);
+  const [shared,showShared]=useState(false);
   if (data.role === 'VIEWER') return <Empty>{t("Kỷ niệm không khả dụng trong chế độ Chỉ xem.")}</Empty>;
   return <div className="tm-stack tm-memory-home">
     <header className="tm-actions tm-page-with-actions">
@@ -549,10 +562,12 @@ export function MemoriesPage() {
       {data.role === 'OWNER' && <button type="button" className="tm-button tm-primary" onClick={share}>{t("Biến thành cẩm nang")}</button>}
     </header>
     <div className="tm-page-tabs" role="group" aria-label={t("Chế độ xem kỷ niệm")}>
-      <button type="button" aria-pressed={!map} onClick={() => setMap(false)}>Album</button>
-      <button type="button" aria-pressed={map} onClick={() => setMap(true)}>{t("Bản đồ dấu chân")}</button>
+      <button type="button" aria-pressed={!map && !shared} onClick={() => {showShared(false);setMap(false);}}>Album</button>
+      {data.groupAlbum && <button type="button" aria-pressed={shared} onClick={()=>{setMap(false);showShared(true);}}>{t('Album nhóm')}</button>}
+      <button type="button" aria-pressed={map} onClick={() => {showShared(false);setMap(true);}}>{t("Bản đồ dấu chân")}</button>
     </div>
-    <MemoryAlbum key={data.trip.id} tripId={data.trip.id} footprint={map} onRevoked={recheck} />
+    {shared && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
+      <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={map} onRevoked={recheck} />}
   </div>;
 }
 

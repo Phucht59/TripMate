@@ -9,7 +9,8 @@ import { catalog } from './catalog.ts';
 import { guideCriteria, guideHistory } from './guides.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { matchesAsset, readObject } from './media.ts';
-import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { photoKey } from './group-album.ts';
+import { groupAlbum, resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { type PlanStop } from './trip-write.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 
@@ -188,6 +189,21 @@ export function registerTripSharing({ app, db, member }: ApiScope) {
       const refs = [...input.mediaIds, ...input.detach ?? []].map(id => store.doc('beta2Media/' + id));
       const assets = refs.length ? await tx.getAll(...refs) : [];
       const photos = assets.slice(0, input.mediaIds.length);
+      if(groupAlbum()){
+        const duplicates=new Set(photos.filter(photo=>!verified.has(photo.id)).map(photo=>photo.data()?.sha256));
+        for(const photo of photos){
+          const added=verified.get(photo.id);
+          if(!added)continue;
+          if(duplicates.has(added.sha256))throw new ApiError(422,'duplicate-memory-photo');
+          duplicates.add(added.sha256);
+        }
+      }
+      // Prevent reattachment by an older client from reviving consent.
+      const retired=row.mediaIds.filter(id=>!input.mediaIds.includes(id));
+      if(retired.length && (groupAlbum() || process.env.GCLOUD_PROJECT==='demo-tripmate-foundation')){
+        const grants=await tx.getAll(...retired.map(id=>store.doc('beta2Trips/'+row.tripId+'/albumGrants/'+photoKey(uid,memoryId,id))));
+        for(const grant of grants)if(grant.data()?.shared)tx.set(grant.ref,{shared:false,version:digest([grant.id,row.revision,'removed'])});
+      }
       // A detached object cannot be attached again, even between committing
       // the album and the client's retryable storage cleanup.
       for (const removed of assets.slice(input.mediaIds.length)) {

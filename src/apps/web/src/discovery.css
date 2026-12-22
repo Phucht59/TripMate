@@ -498,3 +498,21 @@
 .tm-pin-preview {display:grid;gap:.35rem;overflow-wrap:anywhere;line-height:1.45;padding-block:8px;border-block:1px solid var(--tm-border-subtle)}
 .tm-pin-preview small {font-size:.89rem;color:var(--tm-ink-secondary)}
 .tm-pin-preview button {justify-self:start;min-height:44px}
+
+.tm-memory-home .tm-page-tabs {flex-wrap:wrap}
+.tm-memory-home .tm-page-tabs button {min-height:44px}
+.tm-album-permissions {min-height:44px;justify-self:start}
+.tm-consent {display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.tm-photo-strip {display:flex;gap:8px;overflow:auto;scroll-snap-type:x proximity;padding:4px}
+.tm-photo-strip button {position:relative;flex:0 0 clamp(110px,31vw,156px);aspect-ratio:1;padding:0;overflow:hidden;scroll-snap-align:start;border-radius:16px;background:var(--tm-mist)}
+.tm-photo-strip button[aria-pressed=true] {outline:2px solid var(--tm-accent-ink);outline-offset:2px}
+.tm-photo-strip button svg {position:absolute;right:6px;bottom:6px;background:var(--tm-surface-base);color:var(--tm-ink-primary);padding:5px;width:28px;height:28px;border-radius:50%}
+.tm-photo-strip button img,.tm-group-pictures .tm-memory-open img {display:block;width:100%;height:100%;object-fit:cover}
+.tm-album-choice fieldset {border:0;padding:0;margin:0}
+.tm-album-choice legend {font-weight:600;font-size:.94rem}
+.tm-album-choice small,.tm-group-pictures small {line-height:1.45;font-size:.9rem;color:var(--tm-ink-secondary)}
+.tm-group-pictures {display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));margin-block:1rem}
+.tm-group-pictures figure {margin:0;overflow-wrap:anywhere}
+.tm-group-pictures .tm-memory-open {width:100%;aspect-ratio:5/4;border-radius:16px;overflow:hidden}
+.tm-group-pictures figcaption {display:grid;gap:4px;padding-block:10px}
+.tm-group-album .tm-actions span {display:inline-flex;align-items:center;gap:6px}

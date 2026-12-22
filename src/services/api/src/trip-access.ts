@@ -95,6 +95,11 @@ export async function notifySchedule(db:Firestore,tx:Transaction,tripId:string,o
   });
 }
 
+export function groupAlbum(){
+  return process.env.TRIPMATE_GROUP_ALBUM==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
+    !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+}
+
 export function guideRemix(){
   return process.env.TRIPMATE_GUIDE_REMIX==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation' &&
     !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
