@@ -1,7 +1,7 @@
 # Run from any directory with Node 24, JDK 21 and Edge installed.
 [CmdletBinding()]
 param(
-  [ValidateSet('flow','deep','layout','ranking','offers','questions','footprints','recap','consent','maplink','remix','together','prep','mine','near','deposit','limits','fund','split','ideas','rounds','finance','live','frame','skip','towns','shelf','starter','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
+  [ValidateSet('flow','deep','layout','offline','ranking','offers','questions','footprints','recap','consent','maplink','remix','together','prep','mine','near','deposit','limits','fund','split','ideas','rounds','finance','live','frame','skip','towns','shelf','starter','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
   [string]$Baseline
 )
 $ErrorActionPreference = 'Stop'
@@ -17,6 +17,7 @@ try {
   $request=[System.Security.Cryptography.X509Certificates.CertificateRequest]::new('CN=127.0.0.1',$key,[Security.Cryptography.HashAlgorithmName]::SHA256,[Security.Cryptography.RSASignaturePadding]::Pkcs1)
   $cert=$request.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-1),[DateTimeOffset]::Now.AddHours(1))
   $env:TRIPMATE_REVIEW_PFX=[Convert]::ToBase64String($cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx))
+  if($Case -eq 'offline') { $env:TRIPMATE_REVIEW_SPKI=[Convert]::ToBase64String([Security.Cryptography.SHA256]::HashData($key.ExportSubjectPublicKeyInfo())) }
   $cert.Dispose()
   $key.Dispose()
   $flags = "--$Case"
@@ -25,5 +26,6 @@ try {
   if($LASTEXITCODE -ne 0){throw "M1 $Case failed. See .local/m1."}
 } finally {
   $env:TRIPMATE_REVIEW_PFX=$null
+  $env:TRIPMATE_REVIEW_SPKI=$null
   Pop-Location
 }

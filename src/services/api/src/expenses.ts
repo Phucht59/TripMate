@@ -7,7 +7,7 @@ import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './trip-access.ts';
+import { offlineGrant, blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
@@ -401,13 +401,17 @@ export function registerExpenses(scope: ApiScope) {
     const input = c.req.valid('json');
     const store = db();
     const id = input.expenseId ?? writeKey(uid, input.operationId);
-    const fingerprint = { type: 'expense', tripId, ...input };
+    // Only the itinerary revision may be refreshed on an explicit resubmit.
+    // Keep the immutable expense payload and grant in the replay identity.
+    const fingerprint = { type: 'expense', tripId, ...input, ...(input.offlineGrant && {baseRevision:0}) };
     await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, uid, tripId);
       if (!access || access.role === 'VIEWER') throw new ApiError(403, 'role-denied');
       const receipt = receiptRef(store, uid, input.operationId);
+      if(input.offlineGrant && input.offlineGrant!==offlineGrant(access,uid,tripId))throw new ApiError(403,'membership-changed');
       if (checkReceipt((await tx.get(receipt)).data(), fingerprint)) return;
       if (access.trip.state === 'CLOSED') throw new ApiError(403, 'trip-closed');
+      if(input.offlineGrant && input.baseRevision!==access.trip.revision)throw new ApiError(409,'conflict',{currentRevision:access.trip.revision});
       // Keep existing receipts replayable and legacy ledger rows reversible.
       if (!fitsCurrency(input.originalAmount,input.currency)) throw new ApiError(422,'invalid-currency-amount');
       const isPrivate = input.visibility === 'private';

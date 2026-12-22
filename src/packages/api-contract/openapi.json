@@ -8684,6 +8684,14 @@
                                 "COMPANION"
                               ]
                             },
+                            "offlineGrant": {
+                              "type": "string",
+                              "pattern": "^[a-f0-9]{64}$"
+                            },
+                            "offlineUntil": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            },
                             "copyPreferences": {
                               "type": "object",
                               "properties": {
@@ -9500,6 +9508,14 @@
                             "EDITOR",
                             "COMPANION"
                           ]
+                        },
+                        "offlineGrant": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{64}$"
+                        },
+                        "offlineUntil": {
+                          "type": "integer",
+                          "exclusiveMinimum": 0
                         },
                         "copyPreferences": {
                           "type": "object",
@@ -14008,6 +14024,10 @@
                   "expectedVersion": {
                     "type": "integer",
                     "exclusiveMinimum": 0
+                  },
+                  "offlineGrant": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{64}$"
                   },
                   "independentPrivate": {
                     "type": "boolean",

@@ -1,3 +1,5 @@
+import {RoadDownload} from './RoadDownload';
+import {roadDemo} from '@/lib/roadStore';
 import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
@@ -608,6 +610,7 @@ function TripOffline() {
     <WifiOff aria-hidden="true" size={26}/>
     <h2>{t("Mất kết nối")}</h2>
     <p>{t("Khi có mạng, TripMate sẽ kiểm tra lại quyền và tải chuyến đi.")}</p>
+    {roadDemo && <a className="tm-inline-action" href="/road.html">{t("Mở bản đã tải")}</a>}
   </section>;
 }
 
@@ -1150,6 +1153,7 @@ export function TodayPage() {
           </section>
         </div>
         <aside className="tm-today-rail tm-stack">
+          {roadDemo && plan.offlineGrant && <RoadDownload key={plan.trip.id+plan.offlineGrant} plan={plan}/>}
           {plan.preparation && <Preparation key={plan.trip.id} plan={plan} clock={clock}/>}
           {personal.data && <TripReminders key={plan.trip.id} plan={plan} personal={personal.data} refresh={personal.refresh} reload={reloadPlan} />}
           <section className="tm-today-links">

@@ -328,9 +328,11 @@ export const tripListEntry = z.discriminatedUnion('available', [
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) }),
 ]);
 export const expenseInput = expenseFields.extend({ operationId, baseRevision: revision, expenseId: entityId.optional(), expectedVersion: revision.optional(),
+  offlineGrant:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   // Only private rows can be guarded by their own version instead of the itinerary.
   independentPrivate: z.literal(true).optional(),
-}).strict().refine(row => !row.independentPrivate || (row.visibility === "private" && (!row.expenseId || !!row.expectedVersion)))
+}).strict().refine(row=>!row.offlineGrant || (row.independentPrivate && !row.expenseId && !row.payerUid && !row.splitWith.length && row.currency==='VND' && Number.isSafeInteger(row.originalAmount)))
+  .refine(row => !row.independentPrivate || (row.visibility === "private" && (!row.expenseId || !!row.expectedVersion)))
   .refine(row => new Set(row.splitWith).size === row.splitWith.length);
 export const expense = expenseFields.extend({
   deposit:z.enum(['held','returned','applied']).optional(),depositId:entityId.optional(),

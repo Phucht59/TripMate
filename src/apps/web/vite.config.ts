@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -5,10 +6,37 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+const entry = (name:string) => fileURLToPath(new URL(name,import.meta.url));
+export default defineConfig(({mode})=>({
+
   worker: { format: 'es' },
   optimizeDeps: { exclude: ['@jsquash/webp'] },
   plugins: [react(), tailwindcss(), {
+    name: 'tripmate-road-shell',
+    apply: 'build',
+    enforce: 'post',
+    async generateBundle(_, bundle) {
+      if(mode!=='device-review')return;
+      const shell=new Set(['/road.html']);
+      const walk=(path:string)=>{
+        if(shell.has('/'+path))return;
+        const item=bundle[path];
+        if(!item || item.type!=='chunk')throw Error('Incomplete offline entry');
+        shell.add('/'+path);
+        for(const file of item.viteMetadata?.importedCss??[])shell.add('/'+file);
+        item.imports.forEach(walk);
+      };
+      const road=Object.values(bundle).find(item=>item.type==='chunk' && item.isEntry && item.name==='road');
+      if(!road)throw Error('Missing road entry');
+      walk(road.fileName);
+      for(const path of Object.keys(bundle))if(/^assets\/english-[^/]+\.js$/.test(path))walk(path);
+      const assets=JSON.stringify([...shell].sort());
+      const worker=await readFile(entry('./road-worker.js'),'utf8');
+      const html=await readFile(entry('./road.html'),'utf8');
+      const version=createHash('sha256').update(worker+html+assets).digest('hex').slice(0,16);
+      this.emitFile({type:'asset',fileName:'road-worker.js',source:worker.replace('__ROAD_SHELL__',assets).replace('__ROAD_VERSION__',JSON.stringify(version))});
+    },
+  }, {
     name: 'tripmate-public-files',
     apply: 'build',
     async generateBundle() {
@@ -26,6 +54,7 @@ export default defineConfig({
   build: {
     copyPublicDir: false,
     rolldownOptions: {
+      ...(mode==='device-review' && {input:{index:entry('./index.html'),road:entry('./road.html')}}),
       output: {
         codeSplitting: {
           groups: [
@@ -45,4 +74,4 @@ export default defineConfig({
   },
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   server: { proxy: { '/v1': 'http://127.0.0.1:8787' } },
-});
+}));

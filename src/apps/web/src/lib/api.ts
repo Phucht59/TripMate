@@ -171,7 +171,13 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     throw new TripMateError(503, 'authority-unavailable');
   }
   if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
+  const roadTrip=import.meta.env.MODE==='device-review' && actor && !options.method && /^\/v1\/trips\/([a-zA-Z0-9_-]+)$/.exec(path)?.[1];
+  function invalidateRoad(grant?:string){
+    if(!roadTrip || !actor)return;
+    void import('./roadStore').then(m=>m.checkRoadGrant(actor.uid,roadTrip,grant)).catch(()=>{});
+  }
   if (!response.ok) {
+    if([401,403,404,410].includes(response.status))invalidateRoad();
     const body = errorEnvelope.safeParse(await response.json().catch(() => null));
     // A delayed denial or missing receipt must not affect the next session.
     if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
@@ -199,6 +205,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     feedPhotos.add(result);
   }
   if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
+  if(roadTrip)invalidateRoad(result?.offlineGrant);
   return result as T;
 }
 

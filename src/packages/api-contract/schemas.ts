@@ -162,6 +162,8 @@ export const tripReadResult = z.discriminatedUnion('role', [
   }),
   z.object({
     role: z.enum(['OWNER', 'EDITOR', 'COMPANION']),
+    offlineGrant:z.string().regex(/^[a-f0-9]{64}$/).optional(),
+    offlineUntil:z.number().int().positive().optional(),
     copyPreferences:copyPreferences.optional(),
     groupAlbum:z.literal(true).optional(),
     recap:z.literal(true).optional(),

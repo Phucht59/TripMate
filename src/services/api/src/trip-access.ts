@@ -5,6 +5,7 @@ import { tripRoles, tripSummary, type TripRole } from '@tripmate/api-contract';
 
 type TripAccess = {
   role: TripRole;
+  expiresAt?:number;
   grantVersion?: string;
   ownerUid: string;
   trip: FirebaseFirestore.DocumentData;
@@ -60,7 +61,7 @@ export async function resolveTripAccess(db: Firestore, tx: PageReader, uid: stri
   const parsed = tripRoles.safeParse(grant?.role);
   if (grant?.state !== 'ACTIVE' || !parsed.success || parsed.data === 'OWNER') return null;
   if (grant.expiresAt != null && (typeof grant.expiresAt.toMillis !== 'function' || grant.expiresAt.toMillis() <= Date.now())) return null;
-  return { role: parsed.data, ownerUid: row.ownerUid, trip: row, grantVersion: grantSnapshot(permission.updateTime) };
+  return { role: parsed.data, ownerUid: row.ownerUid, trip: row, grantVersion: grantSnapshot(permission.updateTime),expiresAt:grant.expiresAt?.toMillis() };
 }
 
 // A missing end date leaves a flexible trip open through its last scheduled stop.
@@ -93,6 +94,15 @@ export async function notifySchedule(db:Firestore,tx:Transaction,tripId:string,o
       type:'schedule',targetId:tripId,stopId,actor,createdAt:Date.now(),read:false,
     });
   });
+}
+
+// A generation check, never a substitute for resolveTripAccess.
+export function offlineGrant(access:TripAccess,uid:string,tripId:string){
+  if(process.env.TRIPMATE_OFFLINE!=='on' || process.env.GCLOUD_PROJECT!=='demo-tripmate-foundation' ||
+    !process.env.FIRESTORE_EMULATOR_HOST || !process.env.FIREBASE_AUTH_EMULATOR_HOST ||
+    access.role==='VIEWER' || access.trip.state!=='OPEN')return;
+  return createHash('sha256').update(JSON.stringify([uid,tripId,access.ownerUid,access.trip.ownerEpoch??0,
+    access.role,access.grantVersion])).digest('hex');
 }
 
 export function placeOffers(){

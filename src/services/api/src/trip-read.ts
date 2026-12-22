@@ -1,6 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { tripReadResult } from '@tripmate/api-contract';
-import { groupAlbum, guideRemix, preparationEnabled, teamIdeas, groupRounds, resolveTripAccess, scheduledSummary } from './trip-access.ts';
+import { offlineGrant, groupAlbum, guideRemix, preparationEnabled, teamIdeas, groupRounds, resolveTripAccess, scheduledSummary } from './trip-access.ts';
 import { writeKey } from './accounts.ts';
 import { readGuide, copySource } from './guides.ts';
 
@@ -15,7 +15,9 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
     const source=access.role==='VIEWER' ? null : await copySource(db,tx,id,trip);
     const copyPreferences=access.role==='OWNER' && guideRemix() && source
       ? (await tx.get(db.doc('beta2Trips/'+id+'/copyPreferences/'+uid))).data() : undefined;
-    const result = tripReadResult.safeParse({ role: access.role, ...(copyPreferences && {copyPreferences}),
+    const grant=offlineGrant(access,uid,id);
+    const result = tripReadResult.safeParse({ role: access.role,
+      ...(grant && {offlineGrant:grant,offlineUntil:Math.floor(Math.min(access.expiresAt??Infinity,Date.now()+86400000))}), ...(copyPreferences && {copyPreferences}),
       ...(preparationEnabled() && access.role!=='VIEWER' && {preparation:true}),
       ...(teamIdeas() && access.role!=='VIEWER' && {teamIdeas:true}),
       ...(groupAlbum() && access.role!=='VIEWER' && {groupAlbum:true,...(process.env.TRIPMATE_RECAP!=='off' && {recap:true})}),

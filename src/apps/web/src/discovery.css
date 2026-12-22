@@ -648,3 +648,11 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-atlas-first small {color:var(--tm-ink-secondary)}
 
 .tm-feed-hide-copy {display:block;margin-top:3px;font-weight:400;color:var(--tm-ink-secondary)}
+
+.tm-road-dialog fieldset {border:0;padding:0;min-width:0}
+.tm-road-dialog legend {font-weight:650}
+.tm-road-dialog label:not(.tm-stack) {display:flex;align-items:center;gap:12px;min-height:46px;cursor:pointer;padding-block:6px}
+.tm-road-dialog input[type=checkbox] {flex:none;width:20px;height:20px;accent-color:var(--tm-accent)}
+.tm-road-dialog input[type=text] {padding:10px;border:1px solid var(--tm-ink-secondary);border-radius:10px;min-height:44px;width:100%;font-size:1rem;color:inherit;background:transparent}
+.tm-road-dialog small {display:block;color:var(--tm-ink-secondary);font-size:.87rem;line-height:1.5}
+.tm-road-dialog span {overflow-wrap:anywhere}
