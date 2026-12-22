@@ -15,7 +15,7 @@ import { type PlanStop, validateWallTimes, writePlan } from './trip-write.ts';
 type Overview=z.infer<typeof roundOverview>;
 type Round={
   id:string;state:'draft'|'open'|'closed'|'final'|'cancelled';setup:Setup;
-  roster:string[];version:string;result?:NonNullable<Overview['round']>['result'];
+  ownerEpoch?:number;roster:string[];version:string;result?:NonNullable<Overview['round']>['result'];
 };
 type Vote={answer:Answer;version:string};
 
@@ -29,7 +29,11 @@ async function authorized(db:Firestore,tx:Transaction,uid:string,id:string) {
 async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:Awaited<ReturnType<typeof authorized>>) {
   const root=db.doc('beta2Trips/'+id);
   const ref=root.collection('rounds').doc('current');
-  const row=(await tx.get(ref)).data() as Round|undefined;
+  const stored=(await tx.get(ref)).data() as Round|undefined;
+  // Never expose a private draft or revive ballots left behind by a transfer
+  // while the group feature was disabled.
+  const row=stored && ((stored.ownerEpoch??0)===(access.trip.ownerEpoch??0) ||
+    stored.state==='final' || stored.state==='cancelled') ? stored : undefined;
   const grants=new Map<string,string>();
   const people=await participants(db,tx,id,access.ownerUid,grants);
   const token=(person:string)=>digest([access.ownerUid,access.trip.ownerEpoch??0,person,grants.get(person)]);
@@ -46,6 +50,26 @@ async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:
   const now=Date.now();
   const state=row?.state==='open' && row.setup.deadline<=now ? 'closed' : row?.state;
   return {root,ref,row,roster,eligible,version,missing,mine,counts,dates,now,state,vote:votes.doc(token(uid))};
+}
+
+// Execute inside the ownership transaction, after all other reads. Keep
+// the original in the API-only collection, outside the public history.
+export async function retireRoundOnTransfer(root:FirebaseFirestore.DocumentReference,tx:Transaction,
+  actor:string,version:string,epoch:number){
+  if(!groupRounds())return;
+  const ref=root.collection('rounds').doc('current');
+  const row=(await tx.get(ref)).data() as Round|undefined;
+  if(!row || row.state==='final'||row.state==='cancelled'||(row.ownerEpoch??0)!==epoch)return;
+  const now=Date.now();
+  tx.create(root.collection('rounds').doc(row.id),{...row,retiredAt:now});
+  if(row.state!=='draft'){
+    const id=String(9999999999999-now).padStart(13,'0')+'_'+row.id;
+    tx.create(root.collection('roundHistory').doc(id),{id,state:'cancelled',cause:'transfer',
+      options:row.setup.options,createdAt:now});
+  }
+  tx.create(root.collection('roundAudit').doc(version),{action:'transfer',actor,round:row.id,createdAt:now});
+  tx.delete(ref);
+  tx.update(root,{decisionVersion:version});
 }
 
 export function registerRounds({app,db,member}:ApiScope){
@@ -104,7 +128,7 @@ export function registerRounds({app,db,member}:ApiScope){
       if(input.action==='draft'){
         if(row && state!=='final' && state!=='cancelled' && state!=='draft')throw new ApiError(409,'conflict');
         if(input.setup.deadline<=now)throw new ApiError(422,'deadline-ended');
-        tx.set(ref,{id:next,version:next,state:'draft',setup:input.setup,roster:[]});
+        tx.set(ref,{id:next,version:next,state:'draft',ownerEpoch:access.trip.ownerEpoch??0,setup:input.setup,roster:[]});
       }else{
         if(!row || state==='final' || state==='cancelled') throw new ApiError(409,'conflict');
         const save=(changes:Partial<Round>)=>tx.update(ref,{...changes,version:next});

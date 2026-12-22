@@ -1,4 +1,6 @@
 export const english: Readonly<Record<string, string>> = {
+  "Bản nháp bình chọn sẽ được cất riêng. Vòng chưa chốt sẽ bị hủy. Chủ mới có thể mở vòng khác.":"The poll draft stays private. Any undecided round will be cancelled. The new owner can start another round.",
+  "Đã hủy khi chuyển chủ chuyến":"Cancelled on ownership transfer",
   "Lời nhắc đã đặt giờ không tự đổi theo lịch.":"Reminders with a fixed time do not move with the itinerary.",
   "Áo ấm":"Warm jacket",
   "Áo mưa":"Raincoat",

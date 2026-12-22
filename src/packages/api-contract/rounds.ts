@@ -37,7 +37,7 @@ export const roundOverview=z.object({
   }).nullable(),
 });
 export const roundHistory=z.object({id:entityId,state:z.enum(['final','cancelled']),createdAt:z.number().int(),
-  options:z.array(option),result:selected.optional()});
+  options:z.array(option),cause:z.literal('transfer').optional(),result:selected.optional()});
 
 export type Setup=z.infer<typeof setup>;
 export type Answer=z.infer<typeof preferences>;

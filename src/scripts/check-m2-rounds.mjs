@@ -162,7 +162,7 @@ export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
   await wait(Math.max(50,newBallot.setup.deadline-Date.now()+80));
   assert.equal((await read(A)).state,'closed');
   await call(B,api,cast(await read(B),answer([1],weekend)),409);
-  const final={...decision,operationId:key(),baseRevision:3,expected:(await call(A)).version};
+  const final={...decision,reason:'Giữ lịch cuối tuần cho những bạn đã xác nhận.',operationId:key(),baseRevision:3,expected:(await call(A)).version};
   const final2={...final,operationId:key()};
   const replies=await Promise.all([run(A,api,final),run(A2,api,final2)]);
   const pair=replies.map(r=>r.status());
@@ -181,4 +181,62 @@ export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
     assert.equal((await call(A,trip)).groupRounds,undefined);
   } finally {process.env.TRIPMATE_GROUP_ROUNDS='on';}
   c.disabled=true;
+  const lock=async locked=>call(A,trip+'/apply',{action:'set-time-lock',stopId:'qa-first',locked,
+    operationId:key(),baseRevision:(await call(A,trip)).trip.revision});
+  await lock(true);
+  await again({...settings,deadline:Date.now()+300000});
+  const midweek=answer([1],[{start:'2026-12-28',end:'2026-12-29'}]);
+  await call(C,api,cast(await read(C),midweek));
+  await update(A,'close');
+  const locked={...decision,reason:'Đi ngày thường theo khoảng rảnh đã gửi. Các bạn còn lại vẫn có thể tham gia.',operationId:key(),choice:1,start:'2026-12-28',expected:(await call(A)).version,baseRevision:5};
+  assert.equal((await call(A,api,locked,409)).code,'stop-time-locked');
+  assert.equal((await call(A,trip)).activities[0].date,sat);
+  assert.equal((await read(A)).state,'closed');
+  await lock(false);
+  await call(A,api,locked,409);
+  await call(A,api,{...locked,baseRevision:6,operationId:key()});
+  assert.equal((await call(A,trip)).activities[0].date,'2026-12-28');
+  c.lock={before:sat,denied:409,stale:409,after:'2026-12-28'};
+  const handoff=async(from,to)=>{
+    const req={operationId:key(),baseRevision:(await call(from,trip)).trip.revision,uid:to.uid};
+    await call(from,trip+'/transfer',req);await call(from,trip+'/transfer',req);
+  };
+  const hidden='QA-DRAFT-OWNER';
+  await update(A,'draft',{setup:{...settings,deadline:Date.now()+300000,options:[hidden,'Đi xem phim']}});
+  await go('/trips/'+id+'/members');
+  await button(p,'Quản lý Minh Trần').click();
+  await button(p,'Chuyển quyền chủ chuyến').click();
+  await p.getByText(/Bản nháp bình chọn sẽ được cất riêng/).waitFor();
+  await shot('handoff-warning');
+  await p.keyboard.press('Escape');
+  await handoff(A,B);
+  const leaked=JSON.stringify(await call(B)).includes(hidden);
+  assert.equal(leaked,false,'private draft visible to next owner');
+  assert.equal(await read(B),null);
+  assert.equal(JSON.stringify(await call(B,api+'/history')).includes(hidden),false);
+  await update(B,'draft',{setup:{...settings,deadline:Date.now()+300000}});
+  await update(B,'open');
+  await call(C,api,cast(await read(C),midweek));
+  const old=await read(C);
+  await handoff(B,A);
+  assert.equal(await read(A),null);
+  const events=(await call(A,api+'/history')).items;
+  assert.equal(events.length,5);
+  assert.equal(events[0].state,'cancelled');
+  assert.equal(events[0].cause,'transfer');
+  assert.equal(JSON.stringify(events).includes(hidden),false);
+  await again({...settings,deadline:Date.now()+300000});
+  await call(C,api,cast(old,midweek),409);
+  assert.equal((await read(C)).mine,null);
+  assert.deepEqual((await read(C)).counts,[0,0]);
+  await p.setViewportSize({width:390,height:844});await go(path);await open();
+  await click('Các vòng đã kết thúc');
+  await dialog.getByText('Đã hủy khi chuyển chủ chuyến',{exact:true}).waitFor();await shot('handoff-history');
+  await update(A,'cancel');
+  await update(A,'draft',{setup:{...settings,deadline:Date.now()+300000,options:[hidden,'Dạo chợ']}});
+  process.env.TRIPMATE_GROUP_ROUNDS='off';
+  try{await handoff(A,C);}finally{process.env.TRIPMATE_GROUP_ROUNDS='on';}
+  assert.equal(await read(C),null);
+  assert.equal(JSON.stringify(await call(C,api+'/history')).includes(hidden),false);
+  c.handoff={disabledDuringTransfer:true,draftPrivate:!leaked,transferReplayed:true,oneCancellation:true,oldVoteRejected:409,priorResults:3};
 }

@@ -15259,6 +15259,12 @@
                               "maxLength": 100
                             }
                           },
+                          "cause": {
+                            "type": "string",
+                            "enum": [
+                              "transfer"
+                            ]
+                          },
                           "result": {
                             "type": "object",
                             "properties": {

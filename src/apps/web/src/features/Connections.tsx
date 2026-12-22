@@ -125,7 +125,7 @@ function TripMembers() {
       label={stale ? t("Kiểm tra lại") : t("Xác nhận chuyển quyền")} keep={t("Hủy")} progress={t("Đang xử lý…")} cancel={() => stale ? refresh() : setTransfer(null)} confirm={async () => {
         if (stale) return refresh();
         if (await assignOwner.run(transfer)) { setTransfer(null); recheck(); }
-      }}>{!stale && <>{transfer.name} {t("sẽ trở thành chủ chuyến đi. Vai trò của bạn chuyển thành người chỉnh sửa.")}<br/>{t("Lời mời đang chờ sẽ hết hiệu lực. Quyền trong nhóm chat vẫn giữ nguyên.")}</>}</ConfirmRemoval>}
+      }}>{!stale && <>{transfer.name} {t("sẽ trở thành chủ chuyến đi. Vai trò của bạn chuyển thành người chỉnh sửa.")}<br/>{t("Lời mời đang chờ sẽ hết hiệu lực. Quyền trong nhóm chat vẫn giữ nguyên.")}{data.role==='OWNER' && data.groupRounds && <><br/>{t("Bản nháp bình chọn sẽ được cất riêng. Vòng chưa chốt sẽ bị hủy. Chủ mới có thể mở vòng khác.")}</>}</>}</ConfirmRemoval>}
   </div>;
 }
 

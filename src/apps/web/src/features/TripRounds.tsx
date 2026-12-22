@@ -121,7 +121,7 @@ function RoundDialog({close}:{close:()=>void}){
         <Message loading={history.loading} error={history.error??history.more.error} retry={history.refresh}/>
         {history.data && !history.items.length && <p>{t('Chưa có vòng nào kết thúc.')}</p>}
         {history.items.map(entry=><div className="tm-money-event" key={entry.id}>
-          <strong>{entry.result?.choice ?? t('Đã hủy')}</strong>
+          <strong>{entry.result?.choice ?? (entry.cause==='transfer'?t('Đã hủy khi chuyển chủ chuyến'):t('Đã hủy'))}</strong>
           <small>{entry.options.join(' · ')}</small>
           {entry.result && <p>{displayDay(entry.result.start)} – {displayDay(entry.result.end)} · {entry.result.reason}</p>}
         </div>)}

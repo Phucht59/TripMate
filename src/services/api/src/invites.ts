@@ -1,3 +1,4 @@
+import {retireRoundOnTransfer} from './rounds.ts';
 import {twoParty} from './finance.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -259,6 +260,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (!plan || plan.revision !== input.baseRevision) throw new ApiError(503, 'authority-unavailable');
       const revision = input.baseRevision + 1;
       const summary = tripSummary.parse({ ...access.trip, id: tripId, revision });
+      await retireRoundOnTransfer(root,tx,actor,writeKey(actor,input.operationId),access.trip.ownerEpoch??0);
       tx.update(root, { ownerUid: input.uid, revision, ownerEpoch: (access.trip.ownerEpoch ?? 0) + 1 });
       recordAccess(tx, store, tripId, actor, input.uid, 'transferred', 'OWNER');
       tx.set(root.collection('grants').doc(actor), { role: 'EDITOR', state: 'ACTIVE', expiresAt: null });
