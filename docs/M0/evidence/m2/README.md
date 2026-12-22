@@ -170,3 +170,24 @@ Trong Lịch trình → Ý tưởng và việc nhóm → Đề xuất nơi tự 
 | 768 | [Trước](near-first/join-768.png) | [Sau](near/join-768.png) |
 | 390 | [Trước](near-first/join-390.png) | [Sau](near/join-390.png) |
 | 350 | [Trước](near-first/join-350.png) | [Sau](near/join-350.png) |
+
+## Mục đối soát riêng · 22/12/2026 · 8d9c6500
+
+Áp dụng quyết định ghi ở `7bb48691` trên web thử nghiệm. [Kịch bản](../../../../src/scripts/check-m2-mine.mjs) · [Kết quả](mine/result.json) · [Lối vào](mine/entry.png) · [Tranh chấp](mine/disputed.png) · [Mất phản hồi](mine/lost.png) · [Đọc lại sau tải trang](mine/closed.png). Chạy `src/scripts/check-m1.ps1 -Case mine` với Edge mô phỏng và emulator.
+
+- Người tự rời vào Chuyến đi → dòng khóa → Đối soát sau khi rời nhóm. Bên còn trong chuyến mở mục cùng tên ở Cân đối nhóm. Hai bên so mã và số tiền trước khi tự giao dịch. Ứng dụng chỉ ghi nhận. Mã hiển thị là thông tin đối chiếu. Máy chủ dựng lại khoản và kiểm cả hai quyền trong cùng giao dịch, không tin mã do người khác cung cấp. Không cho chỉ định một tài khoản hoặc số tiền tùy ý.
+- Mục riêng trả đúng hai dòng của tài khoản thử. Không có tên chuyến, lịch, mã người, tên người khác, chi tiết sổ hoặc khoản USD của hai thành viên khác. Sáu đường đọc (chuyến, tổng quan tiền, sổ, thành viên, lịch sử chung của phiên và khoản riêng cũ trong chuyến) đều từ chối. Màn danh sách phía sau có các chuyến khác tài khoản thử đang tham gia.
+- Một khoản phải trả 100.000 ₫ và một khoản quỹ chờ nhận 50.000 ₫. Báo tranh chấp không đổi số dư. Người trả hủy rồi đề nghị lại. Hai phiên xác nhận nhận 200 và 409. Gửi lại mã thành công chỉ ghi một lần. Nợ về 0. Chủ chuyến đề nghị trả quỹ, người đã rời xác nhận. Tổng chi VND và USD không đổi. Mất phản hồi chủ đích rồi thử lại dùng đúng một mã. Tắt mạng, thu hồi bằng chặn và nối lại nhận 404. Không lộ biên nhận cũ khi chuyển thành Viewer. Viewer tự rời và người bị xóa khỏi nhóm không được mở.
+- Chọn nhãn Bạn trả / Bạn nhận và làm nổi thao tác đúng bên. Tách mã dài thành hai cụm. Dữ liệu cùng kịch bản, mã thay theo chuyến thử. Không tràn ngang. Nút làm mới và xác nhận gần nhất giúp kiểm tra sau tải lại.
+
+| Rộng | Lần đầu | Bản chọn |
+| --- | --- | --- |
+| 1440 | [Trước](mine-first/mine-1440.png) | [Sau](mine/mine-1440.png) |
+| 1280 | [Trước](mine-first/mine-1280.png) | [Sau](mine/mine-1280.png) |
+| 768 | [Trước](mine-first/mine-768.png) | [Sau](mine/mine-768.png) |
+| 390 | [Trước](mine-first/mine-390.png) | [Sau](mine/mine-390.png) |
+| 350 | [Trước](mine-first/mine-350.png) | [Sau](mine/mine-350.png) |
+
+- Phạm vi bảo thủ. Chỉ ghi dấu tự rời cho Editor hoặc bạn đồng hành lúc X06 bật trên demo. Lần rời cũ không có dấu này không được tự mở lại. Không sửa ngược sổ. Chỉ chủ chuyến đề nghị trả phần quỹ còn của người đã rời, tối đa một tỷ VND mỗi lần. Mục riêng hiển thị xác nhận gần nhất và tối đa 60 dòng xét xử lý, chưa phân trang cho sổ rất lớn. Kiểm lại quyền mỗi lần đọc/ghi, khi trở lại tab, kết nối lại và sau 30 giây khi đang mở. Trước lần đọc tiếp theo, thông tin từng được phép có thể vẫn hiện. Ẩn khi bỏ tab, không lưu sổ ngoại tuyến. Tắt X06 chặn đường mới, giữ sổ và biên nhận. Chỉ dùng ứng dụng có hỗ trợ tính năng để xử lý tiếp khoản đang chờ.
+
+[184 kiểm thử và đồng bộ token](mine/tests.txt) đã qua, cùng OpenAPI, typecheck, lint, build và [hồi quy đối soát bốn người](mine/finance.json). Hai ca mới bổ sung so tên và ranh giới 100 m của Ý tưởng.
