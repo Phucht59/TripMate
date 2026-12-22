@@ -88,6 +88,8 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('state'), operationId, baseRevision: revision, state: z.enum(['OPEN', 'CLOSED']) }).strict(),
   z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates,
     overflow: z.enum(['ideas','last-day']).optional(), timezone: timezone.optional() }).strict(),
+  z.object({ action: z.literal('skip-today'), operationId, baseRevision: revision, stopId:entityId,
+    date:z.iso.date(), undoOf:operationId.optional() }).strict(),
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('suggest'), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
@@ -95,6 +97,7 @@ export const mutation = z.discriminatedUnion('action', [
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
 ]);
 export const privateTrip = z.object({
+  skipped: z.array(z.object({stopId:entityId, date:z.iso.date(), operationId})).max(250).optional(),
   reminders: z.array(z.object({ id:operationId, text:z.string().max(160), done:z.boolean() })).max(60).optional(),
   stopNotes: z.record(entityId, z.string()), visited: z.array(entityId) });
 export const suggestion = z.object({ hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted']),

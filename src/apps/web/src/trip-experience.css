@@ -468,3 +468,6 @@
   .tm-main .tm-today-content .tm-next-description {animation:tm-today-enter .18s ease-out}
   @keyframes tm-today-enter {from{opacity:.6;transform:translateY(4px)}}
 }
+
+.tm-today-timeline .tm-skipped-label {grid-column:2/-1;color:var(--tm-ink-secondary);margin-top:-6px;padding-bottom:4px}
+.tm-today-timeline .tm-skip-today {max-width:6rem;overflow-wrap:anywhere}

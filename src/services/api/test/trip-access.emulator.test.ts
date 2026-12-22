@@ -66,6 +66,51 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   afterAll(async () => { await Promise.all(clients.map(client => deleteApp(client))); });
 
+  it('keeps a skipped stop private, bound to the local day and separate from visits',async()=>{
+    let instant=Date.parse('2026-12-25T17:01:00Z');
+    const api=createAuthority({visitClock:()=>instant});
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const send=(url:string,body?:object)=>api.request(url,{
+      method:body?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+owner.token},
+      body:body && JSON.stringify({operationId:key(),...body}),
+    });
+    const date='2026-12-26', stopId='lake';
+    const created=await send('/v1/trips',{title:'Đà Lạt',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',
+      startDate:date,endDate:date,savedPlaceIds:[]});
+    expect(created.status).toBe(200);
+    const path='/v1/trips/'+(await created.json()).id;
+    const personal=async()=> (await send(path+'/private')).json();
+    const apply=(body:object)=>send(path+'/apply',{baseRevision:2,...body});
+    const save={action:'save-stop',stopId,privateNote:'Ghi chú',fields:{title:'Đi bộ',date,time:'08:00',
+      dayIndex:null,placeId:'da-lat',sharedNote:''}};
+    expect((await apply({...save,baseRevision:1})).status).toBe(200);
+    const skip={action:'skip-today',stopId,date,operationId:key()};
+    expect((await apply({...skip,date:'2026-12-25'})).status).toBe(422);
+    expect((await apply(skip)).status).toBe(200);
+    expect((await apply(skip)).status).toBe(200);
+    expect((await apply({...skip,operationId:key()})).status).toBe(409);
+    expect((await apply({action:'check-in',stopId})).status).toBe(409);
+    expect((await apply({...save,privateNote:'Đi lúc 8 giờ'})).status).toBe(200);
+    expect(await personal()).toMatchObject({visited:[],skipped:[{date,stopId,operationId:skip.operationId}],stopNotes:{lake:'Đi lúc 8 giờ'}});
+    const undo={action:'skip-today',stopId,date,undoOf:skip.operationId,baseRevision:3};
+    expect((await apply({...undo,undoOf:key()})).status).toBe(409);
+    const previous=process.env.TRIPMATE_SKIP_TODAY;
+    try {
+      process.env.TRIPMATE_SKIP_TODAY='off';
+      expect((await apply(undo)).status).toBe(200);
+      expect((await apply({...skip,operationId:key(),baseRevision:3})).status).toBe(409);
+    } finally {
+      if(previous===undefined)delete process.env.TRIPMATE_SKIP_TODAY;
+      else process.env.TRIPMATE_SKIP_TODAY=previous;
+    }
+    instant=Date.parse('2026-12-26T17:01:00Z');
+    expect((await apply({...skip,operationId:key(),baseRevision:3})).status).toBe(422);
+    expect(await personal()).toMatchObject({visited:[],skipped:[]});
+    const shared=await (await send(path)).json();
+    expect(shared.trip.revision).toBe(3);
+    expect(JSON.stringify(shared)).not.toContain(skip.operationId);
+  });
+
   it('protects appointments, restores route slots once and never rolls back a later edit',async()=>{
     const post=(url:string,body:object)=>app.request(url,{
       method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+owner.token},

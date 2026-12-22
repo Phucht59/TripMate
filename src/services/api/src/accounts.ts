@@ -210,7 +210,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
           const id = doc.ref.parent.parent!.id;
           const data = doc.data()!;
           return owned.has(id) ? [] : [{ id, private: privateTrip.parse({
-            reminders: data.reminders ?? [], stopNotes: data.stopNotes ?? {}, visited: data.visited ?? [],
+            ...(data.skipped && {skipped:data.skipped}), reminders: data.reminders ?? [], stopNotes: data.stopNotes ?? {}, visited: data.visited ?? [],
           }) }];
         });
       }, { readOnly: true });
@@ -234,7 +234,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
             id: row.id, trip: { ...trip, ownerUid: uid },
             plan: !deleted && plan ? { revision: plan.revision, activities: exportStops.parse(plan.activities) } : null,
             private: personal?.ownerUid === uid ? privateTrip.parse({
-              reminders: personal.reminders ?? [], stopNotes: personal.stopNotes ?? {}, visited: personal.visited ?? [],
+              ...(personal.skipped && {skipped:personal.skipped}), reminders: personal.reminders ?? [], stopNotes: personal.stopNotes ?? {}, visited: personal.visited ?? [],
             }) : null,
           };
         });

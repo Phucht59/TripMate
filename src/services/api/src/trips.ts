@@ -171,7 +171,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     const prior = checkReceipt((await tx.get(receipt)).data(), { tripId, ...input });
     if (prior) return operationReceipt.parse(prior);
     const ownerOnly = input.action === 'state';
-    const contribution = input.action === 'reminder' || input.action === 'check-in' || input.action === 'suggest' || input.action === 'vote';
+    const contribution = input.action === 'skip-today' || input.action === 'reminder' || input.action === 'check-in' || input.action === 'suggest' || input.action === 'vote';
     if (ownerOnly ? !tripPermissions.manage(role) : contribution ? !tripPermissions.contribute(role) : !tripPermissions.editPlan(role)) {
       throw new ApiError(403, 'role-denied');
     }
@@ -234,7 +234,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       : [await tx.get(privateRef)];
     if (priorStop?.exists) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
     const actor = personal.data();
-    const actorState = privateTrip.parse({ reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
+    const actorState = privateTrip.parse({ ...(actor?.skipped && {skipped:actor.skipped}), reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
     if (input.action === 'reminder') {
       const items = actorState.reminders ?? [];
       const change = input.change;
@@ -369,10 +369,27 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       });
       activities = [...activities, ...additions];
     }
+    if (input.action === 'skip-today') {
+      if (!input.undoOf && process.env.TRIPMATE_SKIP_TODAY === 'off') throw new ApiError(409, 'skip-disabled');
+      const date = new Intl.DateTimeFormat('sv-SE', { timeZone:summary.timezone }).format(visitClock());
+      const scheduled = new Set(activities.filter(stop => stop.date === date).map(stop => stop.id));
+      if (input.date !== date || !scheduled.has(input.stopId)) throw new ApiError(422, 'not-today');
+      // Skip affects only this actor's current local day. It cannot create or erase a visit.
+      const skipped = (actorState.skipped ?? []).filter(item => item.date === date && scheduled.has(item.stopId));
+      const previous = skipped.find(item => item.stopId === input.stopId);
+      if (actorState.visited.includes(input.stopId) || previous?.operationId !== input.undoOf)
+        throw new ApiError(409, 'skip-changed');
+      const updated = previous ? skipped.filter(item => item !== previous)
+        : [...skipped, {stopId:input.stopId,date,operationId:input.operationId}];
+      tx.set(privateRef, { skipped:updated, ownerUid:uid }, {merge:true});
+    }
     if (input.action === 'check-in') {
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
       const visitedAt = visitClock();
+      if (!input.undoOf && actorState.skipped?.some(item=>item.stopId===stop.id && item.date===stop.date &&
+          item.date===new Intl.DateTimeFormat('sv-SE', {timeZone:summary.timezone}).format(visitedAt)))
+        throw new ApiError(409,'skip-changed');
       if (!input.undoOf && stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(visitedAt)) {
         throw new ApiError(422, 'activity-in-future');
       }
@@ -617,7 +634,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const role = await resolveTripAccess(store, tx, uid, tripId);
       if (!role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
       const row = (await tx.get(store.doc(`beta2Trips/${tripId}/private/${uid}`))).data();
-      return privateTrip.parse({ reminders: row?.reminders ?? [], stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
+      return privateTrip.parse({ ...(row?.skipped && {skipped:row.skipped}), reminders: row?.reminders ?? [], stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
     }, { readOnly: true });
     return c.json(personal, 200);
   });
