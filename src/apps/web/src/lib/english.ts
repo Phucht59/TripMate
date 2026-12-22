@@ -1,4 +1,7 @@
 export const english: Readonly<Record<string, string>> = {
+  "Trang trước":"Previous page",
+  "Trang tiếp":"Next page",
+  "Trang":"Page",
   "Dán liên kết":"Paste link",
   "Đóng liên kết":"Close link",
   "Liên kết bài viết hoặc địa điểm TripMate":"TripMate post or place link",

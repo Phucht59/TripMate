@@ -9,7 +9,7 @@ import {useSession} from '@/lib/session';
 import {money} from './expenseMoney';
 
 type Payment=z.infer<typeof myPayment>;
-type Intent=Pick<z.infer<typeof myDecision>,'token'|'action'>;
+type Intent=Pick<z.infer<typeof myDecision>,'token'|'action'|'cursor'>;
 
 export function PersonalBalance({tripId,changed}:{tripId:string;changed?:()=>void}){
   const t=useTranslate();
@@ -27,7 +27,9 @@ function PersonalPanel({tripId,title,close,changed}:{tripId:string;title:string;
   const generation=useSession(state=>state.generation);
   const hidden=usePageHidden();
   const path='/v1/trips/'+tripId+'/finance/mine';
-  const query=useResource<z.infer<typeof myBalance>>(hidden?null:path);
+  const [pages,setPages]=useState<string[]>([]);
+  const cursor=pages.at(-1);
+  const query=useResource<z.infer<typeof myBalance>>(hidden?null:cursor?path+'?cursor='+cursor:path);
   const [intent,choose]=useState<Intent>();
   const [message,setMessage]=useState('');
   const keys=useRef(new Map<string,string>());
@@ -65,10 +67,16 @@ function PersonalPanel({tripId,title,close,changed}:{tripId:string;title:string;
   const last=data?.last;
   const selected=data?.items.find(row=>row.token===intent?.token);
   const stale=save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
-  const back=()=>{choose(undefined);setMessage('');refresh();};
+  const back=()=>{choose(undefined);setMessage('');if(query.error || stale)setPages([]);refresh();};
+  const changePage=(next:string[])=>{setPages(next);setMessage('');};
   const act=(row:Payment,action:Intent['action'])=><button className={action==='confirm'||action==='propose'?'tm-button tm-primary':'tm-text-button'} type="button"
-    onClick={()=>{setMessage('');choose({action,token:row.token});}}>{label[action]}</button>;
-  return <Modal title={title} busy={save.pending} close={close} className="tm-personal-balance">
+    onClick={()=>{setMessage('');choose({action,token:row.token,...(cursor && {cursor})});}}>{label[action]}</button>;
+  return <Modal title={title} busy={save.pending} close={close} className="tm-personal-balance"
+    footer={!hidden && data && !intent && (cursor || data.nextCursor) && <div className="tm-actions tm-balance-pages">
+          <button type="button" className="tm-text-button" disabled={!cursor} onClick={()=>changePage(pages.slice(0,-1))}>{t('Trang trước')}</button>
+          <small role="status">{t('Trang')} {pages.length+1}</small>
+          <button type="button" className="tm-text-button" disabled={!data.nextCursor} onClick={()=>data.nextCursor&&changePage([...pages,data.nextCursor])}>{t('Trang tiếp')}</button>
+        </div>}>
     {!hidden && <div className="tm-stack">
       <Message loading={query.loading} error={query.error} retry={back}/>
       {data && (intent?<div className="tm-stack">
@@ -78,7 +86,7 @@ function PersonalPanel({tripId,title,close,changed}:{tripId:string;title:string;
           <Message error={save.error}/>
           <button type="button" className="tm-button tm-primary" disabled={save.pending} onClick={async()=>{
             if(await save.run(intent)){
-              choose(undefined);setMessage(t('Đã ghi nhận.'));refresh();changed?.();
+              choose(undefined);setPages([]);setMessage(t('Đã ghi nhận.'));refresh();changed?.();
             }
           }}>{label[intent.action]}</button>
         </>}
@@ -95,8 +103,8 @@ function PersonalPanel({tripId,title,close,changed}:{tripId:string;title:string;
           </div>
         </div>)}
         {!data.items.length && <p>{t('Không có khoản khả dụng cần xử lý.')}</p>}
-        {data.more && <p>{t('Xử lý các khoản đang hiện rồi làm mới để xem tiếp.')}</p>}
-        {last && <div className="tm-money-event"><small>{t('Xác nhận gần nhất')} · {new Date(last.createdAt).toLocaleString(language)}</small>{description(last)}</div>}
+        {data.more && !data.nextCursor && <p>{t('Xử lý các khoản đang hiện rồi làm mới để xem tiếp.')}</p>}
+        {!cursor && last && <div className="tm-money-event"><small>{t('Xác nhận gần nhất')} · {new Date(last.createdAt).toLocaleString(language)}</small>{description(last)}</div>}
         <button type="button" className="tm-text-button" onClick={back}>{t('Làm mới')}</button>
       </>)}
     </div>}

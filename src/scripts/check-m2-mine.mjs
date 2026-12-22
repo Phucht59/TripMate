@@ -153,4 +153,71 @@ export async function verifyMine({p,out,c,login,wait,shot,go,data}){
   await call(A,trip+'/members/'+C.uid,{role:null},200,'PUT');await call(C,mine,undefined,404);
   c.balance={proposedByPayer:true,disputedUnchanged:true,cancelled:true,statuses,retry:true,debt:0,returned:50000,otherCurrencyUnaffected:true,redacted:true};
   c.revoked={viewer:404,removed:404,replay:404,clearedOnRefresh:true};
+  const currencies=Intl.supportedValuesOf('currency').filter(code=>code!=='USD').slice(0,65);
+  const amounts=Object.fromEntries(currencies.map((currency,i)=>[currency,{[A.uid]:100+i,[B.uid]:-100-i}]));
+  // Synthetic multi-currency trip after the earlier balance has been settled.
+  const manyId=(await call(A,'/v1/trips',{title:'Đối soát nhiều loại tiền',destination:'Đà Lạt',operationId:key(),
+    startDate:'2026-12-26',endDate:'2026-12-27',timezone:'Asia/Ho_Chi_Minh',savedPlaceIds:[]})).id;
+  const manyRoot=db.doc('beta2Trips/'+manyId);
+  const longPath='/v1/trips/'+manyId+'/finance/mine';
+  await manyRoot.collection('grants').doc(B.uid).set({state:'REVOKED',role:'COMPANION',selfLeft:true,expiresAt:null});
+  await manyRoot.collection('financial').doc('current').set({balances:amounts});
+  const loadPage=async(actor,cursor)=>call(actor,longPath+(cursor?'?cursor='+cursor:''));
+  const all=async actor=>{
+    const pages=[];let cursor;
+    do{
+      const page=await loadPage(actor,cursor);clean(page);
+      pages.push({...page,cursor});
+      assert.equal(!!page.nextCursor,page.more);
+      cursor=page.nextCursor;
+      assert(pages.length<=5);
+    }while(cursor);
+    return pages;
+  };
+  const from=await all(B);
+  assert.deepEqual(from.map(page=>page.items.length),[20,20,20,5]);
+  assert.equal(new Set(from.flatMap(page=>page.items.map(item=>item.code))).size,65);
+  await call(A,longPath+'?cursor='+from[1].cursor,undefined,409);
+  const tail=from.at(-1);
+  const row=tail.items.at(-1);
+  await db.doc('beta2Accounts/'+B.uid+'/trips/'+manyId).set({id:manyId});
+  await tab.goto('/trips');
+  await button(tab,label).click();
+  const panel=dialog(tab);
+  for(let i=1;i<=3;i++){
+    await button(panel,'Trang tiếp').click();
+    await panel.getByText('Trang '+(i+1),{exact:true}).waitFor();
+  }
+  const paymentRow=panel.locator('.tm-money-event').filter({hasText:row.code.slice(0,5)+' '+row.code.slice(5)});
+  await paymentRow.waitFor();clean(await panel.innerText());
+  assert.equal(await button(panel,'Trang tiếp').count(),0);
+  await button(panel,'Trang trước').click();await panel.getByText('Trang 3',{exact:true}).waitFor();
+  await panel.locator('.tm-money-event').last().scrollIntoViewIfNeeded();
+  const footer=await button(panel,'Trang tiếp').boundingBox();assert(footer && footer.y+footer.height<=680);
+  await tab.screenshot({path:out+'page3-end.png'});
+  await button(panel,'Trang tiếp').click();await panel.getByText('Trang 4',{exact:true}).waitFor();
+  await wait(200);await tab.screenshot({path:out+'page4.png'});
+  const firstTry={...action(row,'propose'),cursor:tail.cursor};
+  await call(B,longPath,{...firstTry,operationId:key(),cursor:undefined},409);
+  await button(paymentRow,'Đề nghị xác nhận').click();
+  const posted=tab.waitForResponse(res=>res.url().endsWith(longPath)&&res.request().method()==='POST');
+  await button(panel,'Đề nghị xác nhận').click();
+  const response=await posted;assert.equal(response.status(),200);
+  Object.assign(firstTry,response.request().postDataJSON());
+  assert.equal(firstTry.cursor,tail.cursor);assert.equal(firstTry.token,row.token);
+  await call(B,longPath,firstTry);
+  await call(B,longPath+'?cursor='+tail.cursor,undefined,409);
+  const proof=(await loadPage(A)).items.find(entry=>entry.code===row.code);
+  assert(proof && proof.state==='pending');
+  const confirm=action(proof,'confirm');
+  await call(A,longPath,confirm);await call(A2,longPath,confirm);await call(B,longPath,firstTry);
+  assert.equal((await all(B)).flatMap(page=>page.items).length,64);
+  const blockedPage=(await loadPage(B)).nextCursor;
+  await blocked.set({createdAt:Date.now()});
+  await call(B,longPath+'?cursor='+blockedPage,undefined,404);
+  await call(B,longPath,firstTry,404);
+  await blocked.delete();
+  await manyRoot.collection('grants').doc(B.uid).set({state:'ACTIVE',role:'VIEWER',expiresAt:null});
+  await call(B,longPath+'?cursor='+blockedPage,undefined,404);
+  c.paging={backAndNext:true,footerVisible:true,pages:[20,20,20,5],unique:65,settledFromLastPage:1,left:64,wrongAccount:409,stale:409,replay:true,blocked:404,viewer:404};
 }

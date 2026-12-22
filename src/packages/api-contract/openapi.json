@@ -11770,6 +11770,15 @@
             "required": true,
             "name": "tripId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
           }
         ],
         "responses": {
@@ -11838,6 +11847,10 @@
                     },
                     "more": {
                       "type": "boolean"
+                    },
+                    "nextCursor": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
                     "last": {
                       "type": "object",
@@ -11963,6 +11976,10 @@
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
+                  },
+                  "cursor": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
                   }
                 },
                 "required": [

@@ -1,6 +1,6 @@
 import {createRoute,type z} from '@hono/zod-openapi';
 import type {Firestore,Transaction} from 'firebase-admin/firestore';
-import {bearer} from '@tripmate/api-contract';
+import {bearer,pageQuery} from '@tripmate/api-contract';
 import {fundLines,myBalance,myDecision,transferCase,tripParams} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
 import {activeFor,adjust,changeFund,fundState,maxPending,suggestTransfers,twoParty} from './finance.ts';
@@ -41,7 +41,7 @@ function describe(tripId:string,uid:string,payment:Payment){
 
 // Build the action from current server documents. No participant ID, raw trip
 // data, split among third parties or narrative is returned to a former member.
-async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string){
+async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string,cursor?:string){
   const reader=pageReader(tx);
   const me=await party(store,reader,tripId,uid);
   if(!me)throw new ApiError(404,'unavailable');
@@ -63,42 +63,60 @@ async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string)
   const candidates=new Map<string,Payment>();
   const old=new Map(active.docs.map(doc=>[doc.id,doc.data()]));
   for(const [id,row] of old)candidates.set(id,transferCase.parse(row));
-  for(const item of options)if(!candidates.has(transferId(item)))candidates.set(transferId(item),item);
+  const amounts=new Map(options.map(item=>[transferId(item),item.minorAmount]));
+  for(const item of options){
+    const id=transferId(item);
+    if(!candidates.has(id))candidates.set(id,item);
+  }
   const resolve=async(id:string)=>{
     const other=await party(store,reader,tripId,id);
     if(!other || await blocked(store,reader,uid,id))return;
     return other;
   };
   const latest=last && (await resolve(last.other))?{...describe(tripId,uid,transferCase.parse(last)),createdAt:last.createdAt}:undefined;
-  const records=await Promise.all([...candidates].slice(0,60).map(async([id,payment])=>{
+  const project=async([id,payment]:[string,Payment])=>{
     const row=old.get(id);
     const sending=payment.from===uid;
     if(!sending && payment.to!==uid)return null;
     const other=await resolve(sending?payment.to:payment.from);
     if(!other || (!me.former&&!other.former&&!row?.personal))return null;
     const pair=digest([owner,me.trip.ownerEpoch??0,sending?me.key:other.key,sending?other.key:me.key]);
-    const applicable=options.some(item=>id===transferId(item)&&payment.minorAmount===item.minorAmount);
+    const applicable=amounts.get(id)===payment.minorAmount;
     const stale=row && (!row.personal || row.pair!==pair || !applicable);
     const state=!row?'ready':row.status==='disputed'?'disputed':stale?'stale':'pending';
     const token=digest([uid,tripId,id,pair,row?.version??me.trip.financeVersion??'initial',state,payment.minorAmount]);
     return {payment,id,pair,row,output:{...describe(tripId,uid,payment),state,token}};
-  }));
-  const cases=records.filter(row=>row!==null);
-  return {cases,root,ledger,book,balances,latest,more:candidates.size>60};
+  };
+  // Keep pending transfers first and bind continuation to this account,
+  // membership and ledger version. A changed ledger requires a fresh page.
+  const ordered=[...candidates].sort(([a],[b])=>Number(old.has(b))-Number(old.has(a)) || (a<b?-1:a>b?1:0));
+  const mark=(id:string)=>digest(['mine',tripId,uid,me.key,owner,me.trip.ownerEpoch??0,me.trip.financeVersion??'initial',id]);
+  const index=cursor ? ordered.findIndex(([id])=>mark(id)===cursor) : -1;
+  if(cursor && index===-1)throw new ApiError(409,'conflict');
+  const size=20;
+  const cases:NonNullable<Awaited<ReturnType<typeof project>>>[]=[];
+  // Only advertise a next page if there is another authorized entry.
+  for(let i=index+1;i<ordered.length && cases.length<=size;i+=size+1){
+    const batch=await Promise.all(ordered.slice(i,i+size+1).map(project));
+    cases.push(...batch.filter(row=>row!==null));
+  }
+  const more=cases.length>size;
+  return {cases:cases.slice(0,size),root,ledger,book,balances,latest,more,
+    nextCursor:more?mark(cases[size-1].id):undefined};
 }
 
 export function registerOwnCases({app,db,member}:ApiScope){
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/finance/mine',middleware:[member] as const,security:bearer,
-    request:{params:tripParams},responses:responses(myBalance,'Personal settlement cases without itinerary or roster'),
+    request:{params:tripParams,query:pageQuery.strict()},responses:responses(myBalance,'Personal settlement cases without itinerary or roster'),
   }),async c=>{
     if(!twoParty())throw new ApiError(404,'unavailable');
     const uid=c.get('actor').uid;
     const {tripId}=c.req.valid('param');
     const store=db();
     const result=await store.runTransaction(async tx=>{
-      const {cases,latest,more}=await ownCases(store,tx,tripId,uid);
-      return myBalance.parse({items:cases.map(row=>row.output),last:latest,more});
+      const {cases,latest,more,nextCursor}=await ownCases(store,tx,tripId,uid,c.req.valid('query').cursor);
+      return myBalance.parse({items:cases.map(row=>row.output),last:latest,more,nextCursor});
     },{readOnly:true});
     c.header('Cache-Control','private, no-store');
     return c.json(result,200);
@@ -114,15 +132,17 @@ export function registerOwnCases({app,db,member}:ApiScope){
     const {action,operationId}=input;
     const store=db();
     await store.runTransaction(async tx=>{
-      const {root,ledger,book,balances,cases}=await ownCases(store,tx,tripId,uid);
       const receipt=receiptRef(store,uid,operationId);
       const intent={type:'personal-balance',tripId,...input};
-      const replay=checkReceipt((await tx.get(receipt)).data(),intent);
+      const prior=(await tx.get(receipt)).data();
+      if(prior && !await party(store,pageReader(tx),tripId,uid))throw new ApiError(404,'unavailable');
+      const replay=checkReceipt(prior,intent);
       if(replay){
         if(!await party(store,pageReader(tx),tripId,replay.counterparty) || await blocked(store,tx,uid,replay.counterparty))
           throw new ApiError(404,'unavailable');
         return;
       }
+      const {root,ledger,book,balances,cases}=await ownCases(store,tx,tripId,uid,input.cursor);
       const item=cases.find(entry=>entry.output.token===input.token);
       if(!item)throw new ApiError(409,'conflict');
       const {payment,id,row,output,pair}=item;

@@ -293,11 +293,11 @@ export const myPayment=z.object({
   state:z.enum(['ready','pending','disputed','stale']),
 });
 export const myBalance=z.object({
-  items:z.array(myPayment),more:z.boolean(),
+  items:z.array(myPayment),more:z.boolean(),nextCursor:entityId.optional(),
   last:myPayment.omit({state:true,token:true}).extend({createdAt:z.number().int()}).optional(),
 });
 export const myDecision=z.object({
-  token:entityId,action:z.enum(['propose','confirm','cancel','dispute']),operationId,
+  token:entityId,action:z.enum(['propose','confirm','cancel','dispute']),operationId,cursor:entityId.optional(),
 }).strict();
 export const transferCase=settlement.extend({fund:fundMove.optional()});
 export const reconciliation = z.discriminatedUnion('action', [

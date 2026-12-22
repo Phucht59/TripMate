@@ -618,3 +618,7 @@
 .tm-team .tm-link-options {justify-content:space-between}
 .tm-team .tm-link-idea {gap:.65rem}
 .tm-team .tm-link-idea textarea {min-height:3.75rem}
+
+.tm-personal-balance .tm-balance-pages {width:100%;justify-content:space-between;align-items:center;gap:.4rem}
+.tm-personal-balance .tm-balance-pages button {min-height:44px}
+.tm-dialog.tm-personal-balance .tm-balance-pages button:disabled {visibility:hidden}
