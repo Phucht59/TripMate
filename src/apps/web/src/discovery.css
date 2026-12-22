@@ -646,3 +646,5 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-atlas-first {display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 20px;font-size:.9rem}
 .tm-atlas-first span {font-weight:600}
 .tm-atlas-first small {color:var(--tm-ink-secondary)}
+
+.tm-feed-hide-copy {display:block;margin-top:3px;font-weight:400;color:var(--tm-ink-secondary)}

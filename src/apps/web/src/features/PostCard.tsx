@@ -18,7 +18,7 @@ import { BrandIcon } from '@/components/tripmate/Brand';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { Avatar } from '@/components/tripmate/Avatar';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
-import { ConfirmRemoval, Empty, Message } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { PrivatePhoto, returningPhotoSize } from '@/components/tripmate/PrivatePhoto';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { api, operationKey, useMutation, useResource } from '@/lib/api';
@@ -249,6 +249,7 @@ function Caption({text, full, author}:{text:string;full:boolean;author?:Post["au
 
 function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = false, hideMedia = false, hideFromFeed, hiding }: CardProps & {hideFromFeed?:()=>void;hiding?:boolean}) {
   const [editing,setEditing]=useState(false);
+  const [explain,setExplain]=useState(false);
   const [report,setReport]=useState(false);
   // A denied file can also mean the reader lost access to the entire post.
   // Unmount all siblings during revalidation, then retry missing files only on request.
@@ -426,7 +427,8 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       <ActionMenu className="tm-post-menu" label={t("Tùy chọn bài viết")} trigger={<Ellipsis size={19} />}>
         {!detail && <Link {...postLink(navigate, location, item.id)}>{t("Mở bài viết")}</Link>}
         <Link to={`/u/${item.author.handle}`}>{t("Xem hồ sơ")}</Link>
-        {hideFromFeed && <button type="button" disabled={hiding} onClick={hideFromFeed}>{t('Ẩn khỏi bảng tin của tôi')}</button>}
+        {!detail && initial.feedHint && <button type="button" onClick={()=>setExplain(true)}>{t('Vì sao có bài này?')}</button>}
+        {hideFromFeed && <button type="button" disabled={hiding} onClick={hideFromFeed}>{initial.feedHint?<span>{t('Không quan tâm')}<small className="tm-feed-hide-copy">{t('Ẩn khỏi bảng tin của tôi')}</small></span>:t('Ẩn khỏi bảng tin của tôi')}</button>}
         {user && !item.canDelete?<button type="button" onClick={()=>setReport(true)}>{t('Báo cáo bài viết')}</button>:
           !user && <Link to={'/settings/privacy?post=' + encodeURIComponent(item.id) + '#reports'}>{t("Báo cáo bài viết")}</Link>}
         {user && item.canDelete && <button type="button" onClick={()=>setEditing(true)}>{t('Chỉnh sửa bài viết')}</button>}
@@ -435,6 +437,13 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         </button>}
       </ActionMenu>
       {editing && user && item.canDelete && <EditPost item={item} labels={audiences} close={()=>setEditing(false)}/>}
+      {explain && initial.feedHint && <Modal title={t('Vì sao có bài này?')} close={()=>setExplain(false)}>
+        <div className="tm-stack">
+          <p>{t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
+          <small>{t('TripMate cân nhắc độ mới và thay đổi tác giả, địa điểm để giảm lặp. Lịch và dấu ghé riêng không tham gia xếp hạng.')}</small>
+          <button className="tm-button" onClick={()=>setExplain(false)}>{t('Đóng')}</button>
+        </div>
+      </Modal>}
       {report && user && !item.canDelete && <ReportPost id={item.id} handle={item.author.handle} close={()=>setReport(false)}/>}
       {confirmDelete && item.canDelete && user && <ConfirmRemoval title={t("Xóa bài viết?")} keep={t("Hủy")} label={t("Xóa bài viết")}
         pending={deletion.pending} error={deletion.error} cancel={() => setConfirmDelete(false)} confirm={remove}>

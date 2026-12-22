@@ -1,3 +1,4 @@
+import {rankFeed,rankedFeed} from './feed-ranking.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
@@ -226,7 +227,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
@@ -436,7 +437,14 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     });
     return visible;
   });
-  return { items: posts.filter(post => post !== null), nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) };
+  let items=posts.filter(post=>post!==null);
+  if(rankedFeed() && mode==='for-you' && !groupId && !albumTripId && !profileHandle && !placeId){
+    // The first filter already removed some rows. Restore empty positions
+    // so scrolling and multi-page Back rank identical sets per raw cursor.
+    const byId=new Map(items.map(item=>[item.id,item]));
+    items=await rankFeed(store,relationships,uid,rows.map(row=>byId.get(row.id)??null),signal);
+  }
+  return { items, nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) };
 }
 
 export function registerCommunity({ app, db, member, browse, browsePost }: ApiScope & { browsePost: ApiScope['browse'] }) {
@@ -531,6 +539,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     request: { query: communityQuery },
     responses: responses(restorablePageOf(post), 'Visible community posts'),
   }), async c => {
+    c.header('Cache-Control','private, no-store');
     return c.json(await readCommunityPage(db(), c.get('actor')?.uid, c.req.valid('query'), undefined, c.get('boardSnapshot')), 200);
   });
   app.openapi(createRoute({

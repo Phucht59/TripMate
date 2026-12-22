@@ -99,6 +99,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  feedHint:z.enum(['saved','variety','experience','recent']).optional(),
   recommendations:z.literal(true).optional(),
   revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),
   purpose: postPurpose.optional(),

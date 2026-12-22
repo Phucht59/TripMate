@@ -1,4 +1,11 @@
 export const english: Readonly<Record<string, string>> = {
+  "Vì sao có bài này?":"Why this post?",
+  "Không quan tâm":"Not interested",
+  "Bài viết nhắc đến một địa điểm bạn đã lưu.":"This post mentions a place you saved.",
+  "Thêm một nơi khác để bạn khám phá.":"Another destination for you to explore.",
+  "Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.":"This post includes a guide or a place-based experience.",
+  "Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.":"This is one of the recent posts available to you.",
+  "TripMate cân nhắc độ mới và thay đổi tác giả, địa điểm để giảm lặp. Lịch và dấu ghé riêng không tham gia xếp hạng.":"TripMate considers recency and varies authors and places to reduce repetition. Your private itinerary and visits stay out of the ranking.",
   "Chuyến đầu tiên có dấu ghé":"First trip with a visit",
   "Lần đầu đi nước ngoài đã xác nhận":"First confirmed visit abroad",
   "Chỉ tính các dấu ghé đang hiển thị.":"Only visible visits count.",
