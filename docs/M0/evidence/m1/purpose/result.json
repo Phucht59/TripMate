@@ -1,0 +1,15 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "purpose": {
+      "question": "followers",
+      "pin": "da-lat",
+      "comment": 200,
+      "review": "private",
+      "invalid": 422,
+      "denied": 404
+    }
+  },
+  "errors": []
+}
