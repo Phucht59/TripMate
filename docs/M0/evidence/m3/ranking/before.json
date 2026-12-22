@@ -1,0 +1,71 @@
+{
+  "eligible": [
+    {
+      "id": 0,
+      "handle": "demo-companion",
+      "place": "da-lat"
+    },
+    {
+      "id": 1,
+      "handle": "demo-companion",
+      "place": "da-lat"
+    },
+    {
+      "id": 2,
+      "handle": "demo-companion",
+      "place": "da-lat"
+    },
+    {
+      "id": 3,
+      "handle": "demo-companion",
+      "place": "da-lat"
+    },
+    {
+      "id": 4,
+      "handle": "demo-companion",
+      "place": "da-lat"
+    },
+    {
+      "id": 5,
+      "handle": "demo-ux4",
+      "place": "hoi-an"
+    },
+    {
+      "id": 6,
+      "handle": "demo-ux4",
+      "place": "hoi-an"
+    },
+    {
+      "id": 7,
+      "handle": "demo-ux4",
+      "place": "hoi-an"
+    },
+    {
+      "id": 8,
+      "handle": "demo-ux4",
+      "place": "hoi-an"
+    },
+    {
+      "id": 9,
+      "handle": "demo-viewer",
+      "place": "ha-long"
+    },
+    {
+      "id": 10,
+      "handle": "demo-viewer",
+      "place": "ha-long"
+    },
+    {
+      "id": 11,
+      "handle": "demo-viewer",
+      "place": "ha-long"
+    },
+    {
+      "id": 12,
+      "handle": "demo-viewer",
+      "place": "ha-long"
+    }
+  ],
+  "adjacentRepeats": 10,
+  "placesInFirstFive": 1
+}

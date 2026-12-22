@@ -1,0 +1,118 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "ranking": {
+      "eligible": [
+        {
+          "id": 9,
+          "handle": "demo-viewer",
+          "place": "ha-long",
+          "hint": "saved"
+        },
+        {
+          "id": 0,
+          "handle": "demo-companion",
+          "place": "da-lat",
+          "hint": "variety"
+        },
+        {
+          "id": 10,
+          "handle": "demo-viewer",
+          "place": "ha-long",
+          "hint": "saved"
+        },
+        {
+          "id": 5,
+          "handle": "demo-ux4",
+          "place": "hoi-an",
+          "hint": "variety"
+        },
+        {
+          "id": 11,
+          "handle": "demo-viewer",
+          "place": "ha-long",
+          "hint": "saved"
+        },
+        {
+          "id": 1,
+          "handle": "demo-companion",
+          "place": "da-lat",
+          "hint": "experience"
+        },
+        {
+          "id": 6,
+          "handle": "demo-ux4",
+          "place": "hoi-an",
+          "hint": "experience"
+        },
+        {
+          "id": 12,
+          "handle": "demo-viewer",
+          "place": "ha-long",
+          "hint": "saved"
+        },
+        {
+          "id": 2,
+          "handle": "demo-companion",
+          "place": "da-lat",
+          "hint": "experience"
+        },
+        {
+          "id": 7,
+          "handle": "demo-ux4",
+          "place": "hoi-an",
+          "hint": "experience"
+        },
+        {
+          "id": 3,
+          "handle": "demo-companion",
+          "place": "da-lat",
+          "hint": "experience"
+        },
+        {
+          "id": 8,
+          "handle": "demo-ux4",
+          "place": "hoi-an",
+          "hint": "experience"
+        },
+        {
+          "id": 4,
+          "handle": "demo-companion",
+          "place": "da-lat",
+          "hint": "experience"
+        }
+      ],
+      "adjacentRepeats": 0,
+      "placesInFirstFive": 3,
+      "withdrawnHiddenPrivateBlockedInvalidRemoved": true,
+      "disjointPages": true,
+      "restore": true,
+      "guestUnpersonalized": true,
+      "followingUnchanged": true,
+      "hideUndo": true
+    }
+  },
+  "errors": []
+}

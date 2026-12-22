@@ -78,3 +78,13 @@ Bản kiểm tra gồm chỉnh sửa cuối của Hỏi đáp và lời rủ đ�
 Đã bổ sung hai mốc còn thiếu của 74ca6cc0. [Ảnh 350 px](footprints/first-abroad.png) và [kiểm tra](footprints/result.json). Chỉ tính các dấu ghé đang hiển thị và chưa ghi nhận mốc đầu tiên nếu còn trang. Lần ghé ở nước ngoài do người dùng tự đánh dấu khi sửa. Tài khoản thử xác nhận lần ghé Hạ Long là ở nước ngoài đối với mình. Không đoán nơi cư trú theo ngôn ngữ, quốc tịch hay GPS. Ẩn hoặc xóa dấu ghé cũng loại nó khỏi mốc này. Thống kê địa lý vẫn dùng danh mục chuẩn. Lần chạy lại bao gồm 20+1, ngày sai, xung đột, thu quyền, năm, ẩn và gỡ. Dữ liệu chỉ có một quốc gia trong danh mục, chưa kiểm chuyến đi qua nhiều nước.
 
 [204 ca qua](footprints/tests.txt) gồm 114 web, 8 môi trường, 82 API có cả hai ca hợp đồng lời rủ. OpenAPI, typecheck, lint, build và đồng bộ token qua trên bản có các dấu mốc.
+
+## Dành cho bạn · 22/12/2026 · bb138e90
+
+So sánh [trước](ranking/first-350.png) và [sau](ranking/after-350.png) cùng bộ 26 bài trên Edge mô phỏng 1440, 1280, 768, 390 tối và 350 px. Trước đó Minh và Hồ Xuân Hương chiếm cả hai vị trí đầu. Sau thay đổi, người lưu Hạ Long thấy trải nghiệm ở vịnh trước rồi vẫn đọc được bài về hồ. Không thêm nhãn vào dòng đọc. Hai lần chạm từ dấu ba chấm để [xem lý do](ranking/why.png) hoặc ẩn. Hoàn tác tại chỗ. Không đủ nơi thì giữ số bài có thật.
+
+[Trước](ranking/before.json) có 10 cặp liền cùng tác giả trong 13 bài hợp lệ và một nơi ở năm vị trí đầu. [Sau](ranking/result.json) còn 0 cặp và 3 nơi. Sửa lỗi bài trang sau lọt vào trang đầu khi Back do phần tử bị ẩn làm ngắn trang. So sánh thứ tự toàn bộ ID khi tải riêng và khôi phục chung. Đang theo dõi và hồ sơ giữ cách sắp cũ. Khách và tài khoản khác không nhận tín hiệu lưu của người đọc.
+
+Thử trên emulator với TRIPMATE_RANKED_FEED=on. Tắt cờ để trở về thứ tự gốc. Kiểm metadata ảnh và nguồn sau phân quyền, không tải tệp để sắp xếp. Đọc thêm các điểm công khai khác nhau trong trang từ danh sách lưu của chính người xem (catalog thử có 9 điểm). Độ mới giảm trong 14 ngày. Cẩm nang, đánh giá hoặc đoạn trải nghiệm có nơi là tín hiệu thay thế cho độ hữu ích. Chưa có phiếu đánh giá hữu ích chung cho mọi bài. Số tim không thể hiện đã đi. Việc thêm vào lịch, dùng bản sao và xác nhận ghé dễ tiết lộ lịch riêng, thiếu đồng ý sử dụng nên không đọc ba nguồn này. Các trọng số là giả định thử, không kết luận về sở thích người dùng thật.
+
+Kiểm sau sửa trên bản thử bb138e90 gồm typecheck, lint, build, [207 ca và đồng bộ token](ranking/tests.txt). Chạy lại -Case hide và -Case flow đều qua, gồm báo cáo mất phản hồi, ẩn hai tab, tìm Đà Lạt, Ý tưởng, xếp lịch, Hôm nay và chi phí. Đây là điểm chuyển sang kiểm M4. Chưa ký nghiệm thu M3 do điều kiện dữ liệu nguồn cũ F01.03 và các ca tổng hợp M5.
