@@ -436,3 +436,12 @@
   .tm-main .tm-trip-create .tm-voyage-art,.tm-main .tm-trip-create .tm-voyage::after {display:none}
   .tm-main .tm-trip-create .tm-voyage label:focus-within {outline-offset:-3px}
 }
+
+.tm-main .tm-trip-content .tm-expense-list .tm-ledger.tm-spend-card[data-shared=true] {
+  background:linear-gradient(105deg,#242329,#25242b99 60%,transparent),url("./features/contours.svg") right top/auto 100% no-repeat,#38343b;color:white
+}
+.tm-expense-entry .tm-expense-share {display:block;color:var(--tm-ink-secondary);font-size:.84rem;margin-top:4px;font-variant-numeric:tabular-nums}
+.tm-main .tm-budget-link span:last-child {color:#ffb49a}
+.tm-balance-help summary {padding-block:12px;min-height:44px;cursor:pointer;font-weight:570;color:var(--tm-accent-ink);font-size:.92rem}
+.tm-balance-help p {margin:0 0 10px;line-height:1.5;font-size:.9rem;color:var(--tm-ink-secondary)}
+.tm-dialog.tm-confirm-balance .tm-stack>.tm-button.tm-primary:enabled {background:var(--tm-accent);color:var(--tm-on-accent)}

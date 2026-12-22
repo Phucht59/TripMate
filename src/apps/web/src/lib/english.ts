@@ -1,4 +1,9 @@
 export const english: Readonly<Record<string, string>> = {
+  "Phần của bạn":"Your share",
+  "Cách tính số dư":"How balances work",
+  "TripMate chia đều từng khoản cho những người được chọn khi ghi chi phí. Nếu có phần dư, mỗi người theo thứ tự mã tài khoản nhận thêm một đơn vị tiền nhỏ nhất vào phần phải chịu cho đến khi hết dư.":"Each expense is divided equally among the people selected at the time. Any remainder is assigned one minor currency unit per person in account ID order.",
+  "Với từng loại tiền, lấy số đã ứng trừ phần phải chịu, cộng số đã chuyển và trừ số đã nhận ghi trong sổ. Khoản riêng không tham gia phép tính.":"For each currency, subtract your share from what you paid, then add transfers sent and subtract transfers received in the ledger. Private expenses are excluded.",
+  "TripMate ghép các số dư cần trả và cần nhận từ lớn đến nhỏ. Cách này có thể chưa cho ít lượt chuyển nhất.":"TripMate matches outgoing and incoming balances starting with the largest amounts. Other arrangements may use fewer transfers.",
   "Đang kiểm tra lịch trùng…":"Checking for overlapping dates…",
   "Còn chuyến chưa kiểm tra ngày trùng.":"Some trips still need to be checked for overlapping dates.",
   "Kiểm tra thêm":"Check more trips",

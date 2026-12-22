@@ -133,6 +133,16 @@ export function fitsCurrency(amount: number, currency: string) {
   return Number.isSafeInteger(minor) && minor / factor === amount;
 }
 
+// Same integer allocation for writing, reversing and explaining an existing
+// shared expense. The stored participant list is independent of today's roster.
+export function equalExpenseShares(minorAmount: number, participants: readonly string[]) {
+  if (!participants.length) return [];
+  const people = [...participants].sort();
+  const divided = Math.floor(minorAmount / people.length);
+  const remainder = minorAmount % people.length;
+  return people.map((uid, index) => ({ uid, minorAmount: divided + (index < remainder ? 1 : 0) }));
+}
+
 export const budget = z.object({ currency: currencyCode, amount: z.number().nonnegative().max(1_000_000_000) }).strict();
 const expenseFields = z.object({
   originalAmount: z.number().positive().max(1_000_000_000), currency: currencyCode,

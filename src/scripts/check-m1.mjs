@@ -8,6 +8,7 @@ assert.equal(process.env.TRIPMATE_RUN_KIND,'canonical-ephemeral');
 assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
+const ledgerCase=process.argv.includes('--ledger');
 const clashCase=process.argv.includes('--clash'),priorClash=process.argv.includes('--prior-clash');
 const editCase=process.argv.includes('--edit-post');
 const hideCase=process.argv.includes('--hide');
@@ -34,7 +35,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -92,7 +93,150 @@ const cdp=await p.context().newCDPSession(p);await cdp.send('Network.enable');
 let myTrip;
 try{
  await p.goto('/trips');await l('[name=email]').fill(f.accounts[0]);await l('[name=password]').fill(f.password);await btn('Đăng nhập').click();await p.waitForURL('**/trips');await wait(1000);
- if(clashCase){
+ if(ledgerCase){
+  const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await go('/trips/'+f.tripId+'/expenses');
+  const owner={tab:p,headers:{authorization:(await watch).headers().authorization}};
+  const [friend,viewer,other]=await Promise.all([login(1),login(2),login(3)]);
+  const call=async({tab,headers},url,expected=200,body,method=body?'POST':'GET')=>{
+    const res=await tab.request.fetch(url,{headers,method,data:body});
+    assert.equal(res.status(),expected,method+' '+url+' got '+res.status()+' expected '+expected);
+    return res.json();
+  };
+  const lead='beta2-demo-owner',member='beta2-demo-companion';
+  const matrix=[];
+  let trip,overview,ledger,root,due;
+  for(const history of [19,20,21])for(const order of ['before','after','both']){
+    const {id}=await call(owner,'/v1/trips',200,{operationId:key(),title:'Cuối tuần ở Đà Lạt',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',startDate:null,endDate:null,savedPlaceIds:[]});
+    trip='/v1/trips/'+id;ledger=trip+'/expenses';overview=ledger+'/overview';
+    root=db.doc('beta2Trips/'+id);
+    const batch=db.batch(),grants=root.collection('grants');
+    for(let i=0;i<history;i++){
+      const prefix=order==='before'||(order==='both'&&i%2===0)?'000':'zzz';
+      batch.create(grants.doc(prefix+'-past-'+i),{state:'REVOKED',role:'COMPANION'});
+    }
+    for(const [uid,role] of [[member,'COMPANION'],['beta2-demo-viewer','VIEWER']]){
+      batch.create(grants.doc(uid),{state:'ACTIVE',role});
+      batch.create(db.doc('beta2Accounts/'+uid+'/trips/'+id),{id});
+    }
+    batch.create(grants.doc('expired'),{state:'ACTIVE',role:'EDITOR',expiresAt:new Date(0)});
+    await batch.commit();
+    const fresh=await call(friend,overview);
+    assert.deepEqual(fresh.members.map(x=>x.uid),[lead,member]);assert.equal(fresh.canManage,false);
+    await call(viewer,overview,404);
+    const meal={operationId:key(),baseRevision:1,originalAmount:200000,currency:'VND',category:'Ăn uống',visibility:'shared',note:'Bữa sáng bên hồ',splitWith:[]};
+    const result=await call(friend,ledger,200,meal);
+    assert.deepEqual(await call(friend,ledger,200,meal),result);
+    const rows=(await call(owner,ledger)).items;assert.equal(rows.length,1);
+    assert.deepEqual(rows[0].splitWith,[lead,member]);assert.equal(rows[0].payerUid,member);
+    const total=await call(owner,overview);
+    due={from:lead,to:member,currency:'VND',minorAmount:100000};
+    assert.deepEqual(total.split,[due]);assert.deepEqual(total.sharedActual,{VND:200000});
+    matrix.push({history,order,members:fresh.members.length,written:rows.length,share:total.split[0].minorAmount});
+  }
+  c.matrix=matrix;
+  const path=ledger.slice(3),balance=l('#trip-transfers');
+  await p.setViewportSize({width:1440,height:900});await go(path);
+  await balance.locator('.tm-balance').waitFor();await shot('shared');
+  const layouts=async()=>{
+    for(const [width,height] of [[1440,900],[1280,800],[768,1024],[390,844],[350,680]]){
+      await p.setViewportSize({width,height});await p.emulateMedia({colorScheme:width===390?'dark':'light'});
+      await p.evaluate(()=>scrollTo(0,0));await wait(250);await shot('meal-'+width);
+      const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
+      data.metrics.push({width,height,overflow});
+      if(!before)assert.equal(overflow,0);
+    }
+    await p.setViewportSize({width:1440,height:900});await p.emulateMedia({colorScheme:'light'});
+  };
+  await layouts();
+  if(!before){
+    const share=l('.tm-expense-share').first();
+    assert.match(await share.innerText(),/100[.,]000/);
+    await l('#trip-transfers summary').first().click();
+    await shot('formula');await l('#trip-transfers summary').first().click();
+  }
+  const priv={operationId:key(),baseRevision:2,independentPrivate:true,originalAmount:125000,currency:'VND',category:'Ăn uống',visibility:'private',note:'Cà phê riêng',splitWith:[]};
+  for(const originalAmount of [null,0,-1,'125.000',12.5])await call(friend,ledger,422,{...priv,operationId:key(),originalAmount});
+  assert.equal((await call(friend,ledger+'?visibility=private')).items.length,0);
+  await call(friend,ledger,200,priv);await call(friend,ledger,200,priv);
+  const mine=await call(friend,overview),theirs=await call(owner,overview);
+  assert.deepEqual(mine.privateActual,{VND:125000});assert.deepEqual(mine.sharedActual,{VND:200000});assert.deepEqual(mine.actual,{VND:325000});
+  assert.deepEqual(theirs.privateActual,{});assert.deepEqual(theirs.actual,{VND:200000});
+  assert.equal((await call(owner,ledger+'?visibility=private')).items.length,0);
+  await friend.tab.goto(path);await friend.tab.getByRole('button',{name:'Chỉ mình tôi',exact:true}).click();
+  await friend.tab.locator('.tm-expense-row').filter({hasText:'Cà phê riêng'}).first().waitFor();
+  await friend.tab.screenshot({path:out+'personal.png'});
+  const grant=async()=> (await call(owner,trip+'/members')).items.find(m=>m.uid===member);
+  const change=async role=>call(owner,trip+'/members/'+member,200,{role,grantVersion:(await grant()).grantVersion},'PUT');
+  await change('VIEWER');await call(friend,overview,404);await call(friend,ledger,403,priv);
+  assert.deepEqual((await call(owner,overview)).split,[due]);
+  await call(friend,trip+'/leave',200,{grantVersion:(await grant()).grantVersion,operationId:key()});
+  await call(friend,trip,404);await call(friend,overview,404);
+  const former=await call(owner,overview);assert.deepEqual(former.split,[due]);assert.equal(former.former[0].uid,member);
+  await go(path);await balance.getByText(/Khoản của thành viên cũ/).waitFor();
+  await balance.scrollIntoViewIfNeeded();await shot('former');
+  const join=async(actor,handle,role)=>{
+    const invite=await call(owner,trip+'/invites',200,{role,handle,operationId:key()});
+    await call(actor,'/v1/invites/'+invite.id+'/accept',200,{});
+  };
+  await join(other,'demo-ux4','COMPANION');
+  const newView=await call(other,overview);assert.deepEqual(newView.split,[]);assert.equal(newView.former,undefined);
+  assert.equal(newView.privateActual.VND,undefined);
+  await call(other,trip+'/settlements',403,{operationId:key(),...due});
+  await join(friend,'demo-companion','COMPANION');
+  const rejoined=await call(friend,overview);assert.deepEqual(rejoined.split,[due]);assert.equal(rejoined.former,undefined);
+  assert.deepEqual(rejoined.privateActual,{VND:125000});
+  await go(path);await friend.tab.goto(path);
+  const people=[owner,friend],endpoint=trip+'/settlements',queued=[];
+  const both=Promise.withResolvers();
+  for(const {tab} of people){
+    await tab.getByRole('button',{name:'Đánh dấu đã tất toán',exact:true}).click();
+    await tab.route('**'+endpoint,async r=>{
+      queued.push(r.request().postDataJSON());if(queued.length===2)both.resolve();
+      await Promise.race([both.promise,wait(8000)]);await r.continue();
+    });
+  }
+  await shot('confirmation');
+  const results=await Promise.all(people.map(async who=>{
+    const r=who.tab.waitForResponse(r=>r.url().endsWith(endpoint));
+    await who.tab.getByRole('button',{name:'Xác nhận đã chuyển'}).click();
+    const response=await r;return {who,code:response.status(),body:response.request().postDataJSON()};
+  }));
+  assert.deepEqual(results.map(r=>r.code).sort(),[200,409]);
+  const loser=results.find(r=>r.code===409).who.tab,winner=results.find(r=>r.code===200);
+  await loser.locator('.tm-confirm-balance [role=alert]').waitFor();await loser.screenshot({path:out+'stale.png'});
+  await loser.getByText('Cập nhật số dư',{exact:true}).click();
+  await call(winner.who,endpoint,200,winner.body);
+  const final=await call(owner,overview);
+  assert.deepEqual(final.split,[]);assert.deepEqual(final.sharedActual,{VND:200000});
+  const settled=await root.collection('settlements').get();assert.equal(settled.size,1);
+  assert.equal(settled.docs[0].get('minorAmount'),100000);
+  await go(path);await balance.locator('.tm-balance-empty').waitFor();await shot('complete');
+  const more=friend.tab;
+  for(let i=0;i<20;i++)await call(friend,ledger,200,{...priv,originalAmount:1000,operationId:key(),note:'Nước uống '+(i+1),category:'Khác'});
+  await more.reload();
+  await more.getByRole('button',{name:'Chỉ mình tôi',exact:true}).click();
+  const title=more.locator('.tm-spend-card[data-shared=false] strong');
+  await more.locator('.tm-expense-row').first().waitFor();
+  await more.locator('.tm-spend-card small').first().waitFor();await wait();
+  const partial=await title.innerText();
+  await more.screenshot({path:out+'partial.png'});
+  const expected=(await call(friend,overview)).privateActual;
+  assert.deepEqual(expected,{VND:145000});assert.deepEqual((await call(owner,overview)).privateActual,{});
+  if(!before)assert.match(partial,/145[.,]000/);
+  await more.locator('.tm-expense-filters').getByText('Khác',{exact:true}).click();
+  await more.getByText(/Tạm tính các khoản đã tải/).first().waitFor();
+  await more.getByRole('button',{name:'Tải thêm',exact:true}).first().click();
+  await more.getByText(/Tạm tính các khoản đã tải/).first().waitFor({state:'hidden'});
+  await wait();assert.match(await title.innerText(),/20[.,]000/);
+  await more.locator('.tm-expense-filters').getByText('Tất cả',{exact:true}).click();
+  assert.match(await title.innerText(),/145[.,]000/);
+  c.privatePages={rows:21,first:partial,server:145000,filtered:20000};
+  c.checks={private:125000,shared:200000,invalidAmount:5,ownerPrivateRows:0,duplicatedWrites:0,viewerOverview:404,afterLeave:404,retained:100000,newcomerDebt:0,unrelatedSettlement:403,rejoined:100000,concurrent:[200,409],entries:settled.size,remaining:final.split.length};
+  for(const {tab} of [friend,viewer,other])await tab.context().close();
+ }else if(clashCase){
   const {db}=(await import('../services/api/lib/firebase-admin.mjs')).getFirebaseAdmin();
   const uid=(await db.doc('beta2Trips/'+f.tripId).get()).get('ownerUid');
   const batch=db.batch(),makeId=i=>'0000-date-'+String(i).padStart(3,'0');
@@ -2122,7 +2266,7 @@ try{
    }
   }
  }
- if(!clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
+ if(!ledgerCase && !clashCase && !editCase && !hideCase && !arrangeCase && !calendarCase && !lockCase && !withdrawal && !albumCase && !membersCase && !accountCase && !profileCase && !inboxCase && !purposeCase && !guidesCase && !saved && !facts && !filters && !community && !access && !faults && !before && !flow && !deep && !review && !stories){
   for(const item of data.metrics){assert.equal(item.overflow,0);assert.ok(item.cls<=0.1)}
   await p.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
   for(const width of [390,1440]){

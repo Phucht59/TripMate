@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
-import { budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -57,12 +57,8 @@ function applyExpense(balances: Balances, total: Record<string, number>, value: 
   if (value.visibility === 'private') return;
   const table = balances[value.currency] ??= {};
   adjust(table, value.payerUid!, amount * direction);
-  const people = [...value.splitWith].sort();
-  let remainder = amount % people.length;
-  const divided = Math.floor(amount / people.length);
-  for (const uid of people) {
-    const cents = divided + (remainder-- > 0 ? 1 : 0);
-    adjust(table, uid, -cents * direction);
+  for (const share of equalExpenseShares(amount, value.splitWith)) {
+    adjust(table, share.uid, -share.minorAmount * direction);
   }
 }
 

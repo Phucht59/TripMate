@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { useEffectEvent, useId, useLayoutEffect, useRef, useState, type ReactNode, type ChangeEvent } from 'react';
 import { ArrowDownLeft, ArrowUpRight, ArrowRight, CheckCircle2, Wallet, LockKeyhole, Users, BedDouble, Bus, Clock3, Coffee, Ellipsis, Plus, ShoppingBag, Ticket } from 'lucide-react';
 import type { z } from 'zod';
-import { currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
+import { equalExpenseShares, currencyCode, currencyDigits, fitsCurrency, expenseCategories, type expense, type expensesOverview } from '@tripmate/api-contract/journey';
 import { More, ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
 import { api, endpoint, operationKey, TripMateError, useMutation, usePaged, useResource } from '@/lib/api';
@@ -664,8 +664,11 @@ function Ledger({visit}: {visit:string}) {
     const factor = 10 ** (new Intl.NumberFormat('vi', { style: 'currency', currency: item.currency }).resolvedOptions().maximumFractionDigits ?? 2);
     subtotal.set(item.currency, (subtotal.get(item.currency) ?? 0) + Math.round(item.originalAmount * factor));
   }
-  // Pages are partial. The overview has authoritative shared totals only.
-  const fullTotal = shared && !expenseKind && totals;
+  // The summary never combines the two scopes. Category filters only have
+  // the loaded rows, as do older responses missing the per-scope totals.
+  const selectedTotals = shared ? totals : overview.data?.privateActual;
+  const fullTotal = !expenseKind && selectedTotals &&
+    Array.from(subtotal.keys()).every(code => selectedTotals[code] !== undefined) && selectedTotals;
   const amounts = fullTotal ? Object.entries(fullTotal) : Array.from(subtotal);
   const single = personal.length === 1 ? personal[0] : undefined;
   const spent = budget ? totals?.[budget.currency] ?? 0 : 0;
@@ -730,11 +733,16 @@ function Ledger({visit}: {visit:string}) {
         </div>}
         {visible.map(item => {
           const Icon = categoryIcons[expenseCategories.indexOf(item.category)] ?? Ellipsis;
+          const portion = shared && uid && item.splitWith.length > 1
+            ? equalExpenseShares(Math.round(item.originalAmount * 10 ** currencyDigits(item.currency)), item.splitWith)
+              .find(share => share.uid === uid) : undefined;
           return <div className="tm-activity tm-expense-row" data-expense-id={item.id} key={item.id}>
           <div className="tm-expense-entry"><span className="tm-notice-icon"><Icon size={18} /></span>
             <div><strong>{item.note || t(item.category)}</strong><p className="tm-muted">
               {t(item.category)}{item.payerUid && ' · ' + (memberNames.get(item.payerUid) ?? t('Thành viên'))}
-              {item.splitWith.length > 1 && ' · ' + t('Chia {n} người').replace('{n}',String(item.splitWith.length))}</p></div>
+              {item.splitWith.length > 1 && ' · ' + t('Chia {n} người').replace('{n}',String(item.splitWith.length))}</p>
+              {portion && <small className="tm-expense-share">{t('Phần của bạn')} · {money(portion.minorAmount,item.currency,true)}</small>}
+            </div>
           </div>
           <strong className="tm-amount">{money(item.originalAmount, item.currency)}</strong>
           {open && (item.ownerUid === uid || overview.data?.canManage) && <ActionMenu className="tm-expense-row-menu"
@@ -782,6 +790,12 @@ function Ledger({visit}: {visit:string}) {
           {!shownTransfers.length && <p className="tm-balance-empty">
             <CheckCircle2 size={18}/>{transfers.length ? t("Bạn không có khoản cần chuyển hoặc nhận.") : t("Không còn khoản cần chuyển.")}
           </p>}
+          <details className="tm-balance-help">
+            <summary>{t('Cách tính số dư')}</summary>
+            <p>{t('TripMate chia đều từng khoản cho những người được chọn khi ghi chi phí. Nếu có phần dư, mỗi người theo thứ tự mã tài khoản nhận thêm một đơn vị tiền nhỏ nhất vào phần phải chịu cho đến khi hết dư.')}</p>
+            <p>{t('Với từng loại tiền, lấy số đã ứng trừ phần phải chịu, cộng số đã chuyển và trừ số đã nhận ghi trong sổ. Khoản riêng không tham gia phép tính.')}</p>
+            <p>{t('TripMate ghép các số dư cần trả và cần nhận từ lớn đến nhỏ. Cách này có thể chưa cho ít lượt chuyển nhất.')}</p>
+          </details>
           <p className="tm-muted tm-settlement-privacy"><LockKeyhole size={15}/>{t("Số dư nhóm và các khoản chuyển không xuất hiện trong cẩm nang.")}</p>
         </section>}
       </aside>}
@@ -791,12 +805,12 @@ function Ledger({visit}: {visit:string}) {
     {shared && transferToConfirm && overview.data && <Modal title={t("Xác nhận tất toán")} className="tm-confirm-balance" busy={settle.pending}
       close={closeTransfer}>
       <div className="tm-stack">
-        <TransferCard transfer={transferToConfirm} uid={uid} names={memberNames}/>
-        <p className="tm-muted">{t("Chỉ xác nhận khi đã chuyển tiền. TripMate chỉ ghi nhận vào sổ nhóm.")}</p>
         {staleTransfer ? <>
           <p role="alert">{t("Số dư nhóm đã thay đổi. Khoản này chưa được ghi thêm.")}</p>
           <button className="tm-button tm-primary" type="button" onClick={closeTransfer}>{t("Cập nhật số dư")}</button>
         </> : <>
+          <TransferCard transfer={transferToConfirm} uid={uid} names={memberNames}/>
+          <p className="tm-muted">{t("Chỉ xác nhận khi đã chuyển tiền. TripMate chỉ ghi nhận vào sổ nhóm.")}</p>
           <Message error={settle.error} retry={() => { setTransferToConfirm(null); overview.refresh(); }} />
           <button className="tm-button tm-primary" type="button" disabled={settle.pending} onClick={async () => {
             if (await settle.run(transferToConfirm)) { setTransferToConfirm(null); overview.refresh(); }
