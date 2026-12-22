@@ -336,6 +336,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     const parsed = tripCreate.safeParse({
       title: title?.trim() || city.trim(), destination: form.get('destination'), timezone: form.get('timezone'),
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
+      placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
       firstPlaceId: includeFirst && mode === 'blank' ? firstStop?.id : undefined,
       firstLocation: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
       savedPlaceIds: mode !== 'saved' ? [] : schedule ? route.map(stop => stop.place.id) : selection,

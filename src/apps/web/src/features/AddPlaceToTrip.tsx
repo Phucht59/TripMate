@@ -49,8 +49,9 @@ function tripAnchor(schedule?: Schedule) {
 }
 export type StopDraft = { schedule?: Schedule; day: string; time: string };
 
-export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, onSuspend, onAdded }: {
+export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrigin, draft, onSuspend, onAdded }: {
   onAdded?: (result: { title: string; suggested: boolean; target: string }) => void;
+  placeOrigin?: {postId:string;commentId?:string};
   fromComment?: boolean; groupTrip?: string | null; place: StopSource; close: () => void;
   draft?: StopDraft; onSuspend?: (draft: StopDraft) => void;
 }) {
@@ -169,11 +170,12 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
   const add = useMutation(async () => {
     if (!trip || needsDay || checking) return;
     const actor = useWorkspace.getState().actor;
+    const generation=useSession.getState().generation;
     const existing = useWorkspace.getState().pendingStops[key];
     if (existing?.body.operationId !== previous?.operationId) return;
     const body: StopAttempt['body'] = existing?.body ?? (proposing
-      ? { action: 'suggest', operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name }) }
-      : { action: 'save-stop', operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
+      ? { action: 'suggest', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name }) }
+      : { action: 'save-stop', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
           fields: { title: place.name, placeId: place.id ?? null, location: place.id ? undefined : place.name,
             time: day && time || null, date: trip.startDate && day || null, dayIndex: !trip.startDate && day ? Number(day) : null, sharedNote: '' }, privateNote: '' });
     if (!existing) useWorkspace.setState(state => ({
@@ -198,6 +200,9 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
     } catch (error) {
       if (error instanceof TripMateError && [400,403,404,409,422].includes(error.status)) {
         finish();
+        if (error.code==='post-unavailable' && body.placeOrigin && generation===useSession.getState().generation) {
+          window.dispatchEvent(new CustomEvent('tripmate:post-write-denied',{detail:{postId:body.placeOrigin.postId,error}}));
+        }
         if (error.code !== 'suggestion-pending' && [403,404,409].includes(error.status)) {
           const retry = error.code === 'conflict' && error.currentRevision && error.currentRevision > body.baseRevision &&
             body.action === 'save-stop' && selected?.available && (selected.role === 'OWNER' || selected.role === 'EDITOR') &&
@@ -304,7 +309,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, draft, on
         <button type="button" className="tm-inline-action" onClick={() => {changeDay('');setTime('');}}>{t("Bỏ ngày và giờ")}</button>
       </div> : <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>)}
       {eligible.length > 0 && !pending && <button type="submit" className="tm-button tm-primary" disabled={!trip || needsDay || checking || add.pending}>{previous && !add.pending ? t('Kiểm tra và thử lại') : add.pending ? t('Đang xử lý…') : proposing ? t('Gửi đề xuất') : needsDay ? t("Chọn ngày") : check?.overlaps.length ? t('Vẫn lưu lịch trùng') : day ? t("Thêm vào lịch") : t("Lưu vào ý tưởng")}</button>}
-      {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin } : { manualStart, tripOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
+      {!add.pending && <Link className={trips.data && !eligible.length && !trips.cursor ? 'tm-button tm-primary' : 'tm-inline-action'} to="/trips/new" onClick={remember} state={place.id ? { place, tripOrigin, placeOrigin } : { manualStart, tripOrigin, placeOrigin }}>{t("Tạo chuyến đi với địa điểm này")}</Link>}
     </form>
   </Modal>;
 }

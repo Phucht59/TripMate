@@ -1,5 +1,5 @@
 import { calendarChange } from '@tripmate/api-contract/journey';
-import { checkPhoto, registerProposalPhoto } from './proposal-photo.ts';
+import { checkPhoto, checkPlaceOrigin, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
@@ -140,6 +140,10 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     if (trip.revision !== input.baseRevision) throw new ApiError(409, 'conflict', { currentRevision: trip.revision });
     if (trip.state === 'CLOSED' && input.action !== 'state') throw new ApiError(403, 'trip-closed');
     const summary = tripSummary.parse({ ...trip, id: tripId });
+    if ((input.action==='save-stop' || input.action==='suggest') && input.placeOrigin) {
+      const place=input.action==='save-stop' ? input.fields : input;
+      await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,place.placeId,place.location);
+    }
     // Proposals and votes never read or modify the private itinerary.
     if (input.action === 'vote' || input.action === 'suggest') {
       if (input.action === 'vote') {
@@ -416,6 +420,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (checkReceipt((await tx.get(receipt)).data(), input)) return;
       const places = [...new Set(input.postPlaces?.placeIds ?? input.savedPlaceIds)];
       await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
+      if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
       if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
       const first: PlanStop | null = input.firstPlaceId ? placeStop(id, input.firstPlaceId)
         : input.firstLocation ? { id, title: input.firstLocation, location: input.firstLocation, placeId: null, date: null, time: null } : null;

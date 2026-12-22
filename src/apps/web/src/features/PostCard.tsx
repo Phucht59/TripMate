@@ -60,15 +60,15 @@ export function elapsed(createdAt: number, locale = document.documentElement.lan
   return dateTime(locale).format(createdAt);
 }
 
-export function PlaceChip({ place, postId }: { place: Pick<CatalogPlace, 'id' | 'name'>; postId?: string }) {
+export function PlaceChip({ place, postId, commentId }: { place: Pick<CatalogPlace, 'id' | 'name'>; postId?: string; commentId?:string }) {
   const location = useLocation();
-  return <Link to={`/places/${place.id}`} state={postId ? { fromPostId: postId, viaDetail: location.pathname === '/posts/' + postId } : undefined} className="tm-chip">
+  return <Link to={`/places/${place.id}`} state={postId ? { fromPostId: postId, fromCommentId:commentId, viaDetail: location.pathname === '/posts/' + postId } : undefined} className="tm-chip">
     <BrandIcon name="pin" />{place.name}
   </Link>;
 }
 
-export function PlaceTags({ ids, places, postId, action }: {
-  ids: string[]; places: CatalogPlace[]; postId?: string;
+export function PlaceTags({ ids, places, postId, commentId, action }: {
+  ids: string[]; places: CatalogPlace[]; postId?: string; commentId?:string;
   action?: (place: CatalogPlace, label: string) => ReactNode;
 }) {
   const t = useTranslate();
@@ -76,7 +76,7 @@ export function PlaceTags({ ids, places, postId, action }: {
   return ids.length > 0 && <div className="tm-actions tm-post-locations">{ids.map((id,index) => {
     const entry = byId.get(id);
     const place = {id, name: entry ? placeLabel(entry, places) : t('Địa điểm {n}').replace('{n}', String(index+1))};
-    const link = <PlaceChip key={id} place={place} postId={postId} />;
+    const link = <PlaceChip key={id} place={place} postId={postId} commentId={commentId} />;
     return entry && action ? <div className="tm-reply-venue" key={id}>{link}{action(entry,place.name)}</div> : link;
   })}</div>;
 }
@@ -407,7 +407,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
-    {adding && createPortal(<AddPlaceToTrip place={adding} close={() => setAdding(undefined)} />, document.body)}
+    {adding && createPortal(<AddPlaceToTrip placeOrigin={{postId:item.id}} place={adding} close={() => setAdding(undefined)} />, document.body)}
     {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
       full={detail && !item.mediaIds.length}/>}
     {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><span>{caption.credit}</span></details>}

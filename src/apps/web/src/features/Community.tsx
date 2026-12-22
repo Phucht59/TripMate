@@ -1241,7 +1241,8 @@ function DiscussionRead({ post, opening, onDenied, ...context }: DiscussionProps
   return post ? <PostDiscussion {...context} post={post} replies={replies} /> : null;
 }
 
-function CommentPlan({name,place,draft,onSuspend}: {
+function CommentPlan({name,place,draft,onSuspend,postId,commentId}: {
+  postId:string;commentId:string;
   name:string;place?:CatalogPlace;draft?:StopDraft;onSuspend:(value:StopDraft)=>void;
 }) {
   const t = useTranslate();
@@ -1252,7 +1253,7 @@ function CommentPlan({name,place,draft,onSuspend}: {
       title={t('Thêm vào chuyến đi')} onClick={() => setOpen(true)}>
       <CalendarPlus size={18}/><span className="tm-plan-label">{t('Thêm vào lịch')}</span>
     </button>
-    {open && createPortal(<AddPlaceToTrip fromComment draft={draft} onSuspend={onSuspend} place={place ?? {name,destination:''}}
+    {open && createPortal(<AddPlaceToTrip fromComment placeOrigin={{postId,commentId}} draft={draft} onSuspend={onSuspend} place={place ?? {name,destination:''}}
       close={() => setOpen(false)}/>,document.body)}
   </>;
 }
@@ -1465,7 +1466,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     const mediaId=reading.currentPhoto();
     return <>{post.visibility==='public' && !post.groupId && <InvitePlace name={name} id={place?.id}
       image={mediaId && post.mediaIds.includes(mediaId) ? {postId:post.id,mediaId,commentId:replyId} : undefined} source={t('Bình luận')+' · '+t(place?'Danh mục':'Nhập tay')}/>}
-      <CommentPlan name={name} place={place} draft={draft}
+      <CommentPlan postId={postId} commentId={replyId} name={name} place={place} draft={draft}
       onSuspend={draft => setMeeting({replyId,name,placeId:place?.id,draft})}/></>;
   }
   const showPins = placeIds.length + placeNames.length > 0;
@@ -1541,7 +1542,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
           <time dateTime={new Date(reply.createdAt).toISOString()}>· {elapsed(reply.createdAt)}</time>
           {reply.author.handle === post.author.handle && <span className="tm-author-tag">{t("Tác giả")}</span>}</header>
         {reply.body && <p><TaggedText text={reply.body}/></p>}
-        <PlaceTags ids={reply.placeIds} places={places.data?.items ?? []} postId={postId}
+        <PlaceTags commentId={reply.id} ids={reply.placeIds} places={places.data?.items ?? []} postId={postId}
           action={user ? (place,label) => plan(reply.id,label,place) : undefined}/>
         {reply.placeNames?.map(name => <div className="tm-reply-meeting" key={name}>
           <MeetingPointLink name={name}/>

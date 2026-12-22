@@ -7358,6 +7358,23 @@
                     ],
                     "format": "date"
                   },
+                  "placeOrigin": {
+                    "type": "object",
+                    "properties": {
+                      "postId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "commentId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "postId"
+                    ],
+                    "additionalProperties": false
+                  },
                   "firstPlaceId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -9057,6 +9074,23 @@
                           "save-stop"
                         ]
                       },
+                      "placeOrigin": {
+                        "type": "object",
+                        "properties": {
+                          "postId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "commentId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "postId"
+                        ],
+                        "additionalProperties": false
+                      },
                       "operationId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{20}$"
@@ -9451,6 +9485,23 @@
                         "enum": [
                           "suggest"
                         ]
+                      },
+                      "placeOrigin": {
+                        "type": "object",
+                        "properties": {
+                          "postId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "commentId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "postId"
+                        ],
+                        "additionalProperties": false
                       },
                       "photo": {
                         "type": "object",

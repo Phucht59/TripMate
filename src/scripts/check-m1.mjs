@@ -86,6 +86,7 @@ try{
   await shot('idea');
   const write=p.waitForRequest(r=>r.url().endsWith('/v1/trips/'+id+'/apply'));
   await btn('Lưu vào ý tưởng').click();const body=(await write).postDataJSON();
+  assert.equal(body.placeOrigin.postId,f.photoPostId);assert.ok(body.placeOrigin.commentId);
   assert.doesNotMatch(JSON.stringify(body),/demo-viewer|An Phạm|chạng vạng/);
   await p.waitForURL('**/planner?ideas=1*');await p.reload();
   const ideas=l('.tm-plan-ideas .tm-plan-row').filter({hasText:'Phố cổ Hội An'});
@@ -118,7 +119,7 @@ try{
   await other.goto('/trips');await other.locator('[name=email]').fill(f.accounts[1]);await other.locator('[name=password]').fill(f.password);
   await other.getByRole('button',{name:'Đăng nhập',exact:true}).click();
   const denied=await other.request.get('/v1/posts/'+firstId,{headers:{authorization:(await request).headers().authorization}});
-  assert.ok([403,404].includes(denied.status()));c.privateDenied=denied.status();await other.close();
+  assert.ok([403,404].includes(denied.status()));c.privateDenied=denied.status();
   await go('/community');await btn('Chia sẻ ảnh').click();
   const files=l('.tm-composer-form input[type=file]').first();
   await files.setInputFiles(['apps/web/public/assets/catalog/da-lat.webp','apps/web/public/assets/catalog/hoi-an-evening.webp']);
@@ -128,6 +129,30 @@ try{
   assert.ok(await pictures.evaluateAll(images=>images.every(i=>i.naturalWidth>0 && i.getBoundingClientRect().height>50)));
   await shot('photos');await p.keyboard.press('Escape');await text.waitFor();assert.equal(await text.inputValue(),'Hai lần dừng chân trong chuyến đi.');
   c.photoPreview=2;
+  const original=await other.request.get('/v1/trips/'+id,{headers:{authorization:(await request).headers().authorization}});
+  assert.ok([403,404].includes(original.status()));
+  const replyId=crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const headers={authorization:(await request).headers().authorization};
+  const reply=await other.request.post('/v1/posts/'+f.photoPostId+'/comments',{headers,data:{
+    operationId:replyId,placeIds:[],placeNames:['Cổng phía đông'],body:'Gặp nhau trước khi đi dạo nhé.'
+  }});
+  assert.equal(reply.status(),200);
+  await go('/posts/'+f.photoPostId);
+  const manual=l('.tm-reply-meeting button[title="Thêm vào chuyến đi"]').first();
+  await manual.click();await sheet.locator('select').first().selectOption(id);
+  assert.match(await sheet.innerText(),/Chưa có tọa độ để chỉ đường/);await shot('manual');
+  const media='/v1/posts/'+f.photoPostId+'/media/demo-hoi-an-photo';
+  assert.equal((await other.request.get(media,{headers})).status(),200);
+  const withdrawn=await other.request.delete('/v1/posts/'+f.photoPostId,{headers});
+  assert.equal(withdrawn.status(),200);
+  const retired=await other.request.get(media,{headers});assert.equal(retired.status(),404);c.withdrawnPhoto=404;
+  const deniedWrite=p.waitForResponse(r=>r.url().endsWith('/v1/trips/'+id+'/apply'));
+  await btn('Lưu vào ý tưởng').click();const verdict=await deniedWrite;assert.equal(verdict.status(),404);
+  assert.equal((await verdict.json()).code,'post-unavailable');
+  await sheet.waitFor({state:'hidden'});await l('.tm-dialog-post-detail [role=alert]').first().waitFor();
+  assert.doesNotMatch(await l('.tm-dialog-post-detail').innerText(),/Cổng phía đông/);await shot('removed');
+  await go('/trips/'+id+'/planner?ideas=1');await ideas.first().waitFor();
+  assert.doesNotMatch(await l('main').innerText(),/Cổng phía đông/);c.withdrawnWhileAdding=404;await other.close();
  }else if(access){
   const trip='Từ Đà Lạt đến Vịnh Hạ Long',other='Hội An cuối tuần';
   await p.setViewportSize({width:390,height:844});

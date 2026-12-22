@@ -1,7 +1,7 @@
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore } from 'firebase-admin/firestore';
 import { bearer, entityId } from '@tripmate/api-contract';
-import { proposalPhoto, tripParams } from '@tripmate/api-contract/journey';
+import { placeOrigin, proposalPhoto, tripParams } from '@tripmate/api-contract/journey';
 import { enabledAuthor, readAttachedPost } from './community.ts';
 import { ApiError, type ApiScope } from './http.ts';
 import { attachedMediaMetadata, matchesAsset, readAttachedMedia } from './media.ts';
@@ -13,17 +13,27 @@ const normalize = (text:string)=>text.trim().normalize('NFC').replace(/\s+/gu,' 
 
 // A client cannot attach an arbitrary album to a different place. A comment
 // author and the parent author have independent visibility checks.
-export async function checkPhoto(db:Firestore, reader:PageReader, uid:string,
-  photo:z.infer<typeof proposalPhoto>, placeId:string|null|undefined, title:string) {
-  const { postId, mediaId, commentId }=photo;
+export async function checkPlaceOrigin(db:Firestore, reader:PageReader, uid:string,
+  origin:z.infer<typeof placeOrigin>, placeId:string|null|undefined, location:string|undefined) {
+  if (!placeId && !location?.trim()) unavailable();
+  const title=normalize(location ?? '');
+  const { postId, commentId }=origin;
   const post=await readAttachedPost(db,postId,uid,reader,'reference');
-  if (!post || post.groupId || post.visibility!=='public' || !post.mediaIds.includes(mediaId)) unavailable();
+  if (!post) throw new ApiError(404,'post-unavailable');
   if (commentId) {
     const comment=(await reader.get(db.doc('beta2Posts/'+postId+'/comments/'+commentId))).data();
     if (!comment || comment.withdrawn || !await enabledAuthor(db,comment.uid,uid,reader)) unavailable();
     if (placeId ? !comment.placeIds?.includes(placeId)
       : !comment.placeNames?.some((name:string)=>normalize(name)===title)) unavailable();
   } else if (placeId ? !post.placeIds.includes(placeId) : normalize(post.location ?? '')!==title) unavailable();
+  return post;
+}
+
+export async function checkPhoto(db:Firestore, reader:PageReader, uid:string,
+  photo:z.infer<typeof proposalPhoto>, placeId:string|null|undefined, title:string) {
+  const {postId,mediaId}=photo;
+  const post=await checkPlaceOrigin(db,reader,uid,photo,placeId,title);
+  if (post.groupId || post.visibility!=='public' || !post.mediaIds.includes(mediaId)) unavailable();
   return attachedMediaMetadata(db,mediaId,postId,reader);
 }
 

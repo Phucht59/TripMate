@@ -675,7 +675,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </form>}
         </section>}
         {/* A delayed review or guide must never move the trip, map or tab targets. */}
-        {adding && <AddPlaceToTrip groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}
+        {adding && <AddPlaceToTrip placeOrigin={comesFromPost ? {postId:comesFromPost,commentId:state?.fromCommentId}:undefined} groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}
       </>}
     </div>
   </section>;

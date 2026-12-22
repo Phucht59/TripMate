@@ -25,9 +25,11 @@ export function calendarChange<T extends Pick<z.infer<typeof tripStop>,'date'|'d
   });
 }
 const revision = z.number().int().positive();
+// A transient authorization precondition. Never part of the shared activity.
+export const placeOrigin = z.object({postId:entityId,commentId:entityId.optional()}).strict();
 export const tripCreate = z.object({
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
-  ...dates, firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, savedPlaceIds: z.array(entityId).max(20),
+  ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, savedPlaceIds: z.array(entityId).max(20),
   postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
   savedSchedule: z.array(z.object({
     placeId: entityId, day: z.number().int().min(1).max(maxTripDays),
@@ -70,7 +72,7 @@ export const mutation = z.discriminatedUnion('action', [
     stopIds:z.array(entityId).min(2).max(250), times:z.array(tripStop.shape.time.unwrap()).min(2).max(250).optional() }).strict(),
   z.object({ action: z.literal('set-transport'), operationId, baseRevision: revision,
     stopId:entityId, arrival:tripStop.shape.arrival.unwrap().strict() }).strict(),
-  z.object({ action: z.literal('save-stop'), operationId, baseRevision: revision, stopId: entityId,
+  z.object({ action: z.literal('save-stop'), placeOrigin:placeOrigin.optional(), operationId, baseRevision: revision, stopId: entityId,
     fields: editFields, privateNote: z.string().max(2000) }).strict(),
   z.object({ action: z.literal('remove-stop'), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('append-saved'), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays }).strict(),
@@ -80,7 +82,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates,
     overflow: z.enum(['ideas','last-day']).optional(), timezone: timezone.optional() }).strict(),
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
-  z.object({ action: z.literal('suggest'), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
+  z.object({ action: z.literal('suggest'), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
   z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId,
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),

@@ -1580,6 +1580,55 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     }
   }, 30_000);
 
+  it('checks the actual comment and its parent on commit, but does not expose either in the itinerary',async()=>{
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const send=(actor:Client,path:string,body?:object,method=body?'POST':'GET')=>app.request(path,{
+      method,headers:{'content-type':'application/json',authorization:'Bearer '+actor.token},
+      body:body && JSON.stringify(body),
+    });
+    const post=await send(owner,'/v1/community',{operationId:key(),body:'Hẹn đi biển',kind:'status',visibility:'public',
+      placeIds:['son-tra'],mediaIds:[],guideId:null});
+    expect(post.status).toBe(200);
+    const {id:postId}=await post.json();
+    const location='Cổng phía đông';
+    const comment=await send(owner,'/v1/posts/'+postId+'/comments',{operationId:key(),body:'Lời hẹn riêng trong bình luận',
+      placeIds:['hoi-an'],placeNames:[location]});
+    expect(comment.status).toBe(200);
+    const {id:commentId}=await comment.json();
+    const placeOrigin={postId,commentId};
+    const create={operationId:key(),title:'Miền Trung',destination:'Hội An',timezone:'Asia/Ho_Chi_Minh',
+      startDate:null,endDate:null,firstPlaceId:'hoi-an',savedPlaceIds:[],placeOrigin};
+    const result=await send(reader,'/v1/trips',create);
+    expect(result.status).toBe(200);
+    const {id}=await result.json();
+    const path='/v1/trips/'+id;
+    const apply=(body:object)=>send(reader,path+'/apply',body);
+    const suggestion={action:'suggest',operationId:key(),baseRevision:1,location,placeOrigin};
+    expect((await apply({...suggestion,location:'Địa chỉ khác'})).status).toBe(404);
+    expect((await apply({...suggestion,placeOrigin:{postId}})).status).toBe(404);
+    expect((await apply({...suggestion,placeOrigin:{postId,commentId:key()}})).status).toBe(404);
+    expect((await apply(suggestion)).status).toBe(200);
+    const stop={action:'save-stop',operationId:key(),baseRevision:1,stopId:key(),privateNote:'',placeOrigin,
+      fields:{title:location,location,placeId:null,time:null,date:null,dayIndex:null,sharedNote:''}};
+    const block=getFirebaseAdmin().db.doc('beta2Accounts/'+owner.uid+'/blocks/'+reader.uid);
+    await block.set({enabled:true});
+    try{expect((await apply(stop)).status).toBe(404)}finally{await block.delete()}
+    expect((await apply(stop)).status).toBe(200);
+    expect((await send(owner,'/v1/posts/'+postId,undefined,'DELETE')).status).toBe(200);
+    expect((await apply(stop)).status).toBe(200);
+    expect((await apply({...stop,operationId:key(),baseRevision:2,stopId:key()})).status).toBe(404);
+    expect((await apply({...suggestion,operationId:key(),baseRevision:2})).status).toBe(404);
+    expect((await send(reader,'/v1/trips',{...create,operationId:key()})).status).toBe(404);
+    const plan=await (await send(reader,path)).json();
+    expect(plan.activities).toHaveLength(2);
+    expect(plan.trip.revision).toBe(2);
+    const root=getFirebaseAdmin().db.doc('beta2Trips/'+id);
+    const rows=await root.collection('suggestions').get();
+    expect(rows.size).toBe(1);
+    const views=JSON.stringify([plan,rows.docs[0].data(),(await root.collection('projections').doc('current').get()).data()]);
+    for(const value of [postId,commentId,'Lời hẹn riêng trong bình luận',owner.uid])expect(views).not.toContain(value);
+  },30_000);
+
   it('keeps private costs independent of plan changes without relaxing access or row versions',async()=>{
     const key=()=>randomUUID().replaceAll('-','').slice(0,20);
     const send=(actor:Client,path:string,body?:object,method=body?'POST':'GET')=>app.request(path,{
