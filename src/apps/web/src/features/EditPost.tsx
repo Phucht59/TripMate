@@ -67,6 +67,7 @@ export function EditPost({item,labels,close}:Props){
           </select>
         </label>
         {(base.mediaIds.length>0 || base.placeIds.length>0 || base.trip) && <small>{t('Ảnh, địa điểm và liên kết đã gắn sẽ được giữ nguyên.')}</small>}
+        {wider && base.sharedVisit && <p>{t('Khi mở rộng người xem, bài sẽ bỏ nhãn “Tôi đã ghé”.')}</p>}
         {wider && <label className="tm-check-row"><input type="checkbox" checked={draft.confirmed} disabled={save.pending}
           onChange={event=>update({confirmed:event.target.checked})}/><span>{t('Tôi đồng ý cho nhiều người hơn xem toàn bộ bài và nội dung đính kèm.')}</span></label>}
       </>}

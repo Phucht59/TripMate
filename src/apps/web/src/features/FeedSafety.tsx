@@ -42,14 +42,14 @@ function HiddenEntry({item,refresh}:{item:Entry;refresh:()=>void}){
   </div>;
 }
 
-export function ReportPost({id,handle,close}:{id:string;handle:string;close:()=>void}){
+export function ReportPost({id,handle,close,placeId}:{id:string;handle:string;close:()=>void;placeId?:string}){
   const t=useTranslate();
   const [draft,set]=useState(()=>({operationId:operationKey(),reason:''}));
   const report=useMutation(async()=>api('/v1/account/reports',{
-    method:'POST',body:{...draft,type:'post',targetId:id},
+    method:'POST',body:{...draft,type:placeId?'review':'post',placeId,targetId:id},
   }),draft);
   const [sent,confirm]=useState(false);
-  return <Modal sheet title={t('Báo cáo bài viết')} close={close} busy={report.pending}>
+  return <Modal sheet title={t(placeId?'Báo cáo đánh giá':'Báo cáo bài viết')} close={close} busy={report.pending}>
     {sent?<div className="tm-stack"><p role="status">{t('Đã gửi báo cáo.')}</p>
       <button type="button" className="tm-button" onClick={close}>{t('Đóng')}</button></div>:
       <form className="tm-form" onSubmit={async e=>{
@@ -59,7 +59,7 @@ export function ReportPost({id,handle,close}:{id:string;handle:string;close:()=>
         <strong>@{handle}</strong>
         <label>{t('Lý do')}<textarea required minLength={10} maxLength={1000} rows={4} value={draft.reason}
           disabled={report.pending} onChange={e=>set({operationId:operationKey(),reason:e.target.value})}/></label>
-        <small>{t('Viết ít nhất 10 ký tự. Báo cáo được lưu cùng tài khoản của bạn và mã bài.')}</small>
+        <small>{t(placeId?'Viết ít nhất 10 ký tự. Báo cáo được lưu cùng tài khoản của bạn và mã đánh giá.':'Viết ít nhất 10 ký tự. Báo cáo được lưu cùng tài khoản của bạn và mã bài.')}</small>
         <Message error={report.error}/>
         <button className="tm-button tm-primary" disabled={report.pending || draft.reason.trim().length<10}>{t('Gửi báo cáo')}</button>
       </form>}

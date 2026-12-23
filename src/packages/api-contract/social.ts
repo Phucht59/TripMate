@@ -34,9 +34,9 @@ export const hiddenPost = z.object({
   id:entityId,version:operationId,since:z.number().int().positive(),handle:handle.optional(),
 });
 export const reportInput = z.object({
-  operationId, type: z.enum(['post', 'profile', 'guide']), targetId: entityId,
+  operationId, type: z.enum(['post', 'profile', 'guide', 'review']), targetId: entityId, placeId:entityId.optional(),
   reason: z.string().trim().min(10).max(1000),
-}).strict();
+}).strict().refine(input=>(input.type==='review')===!!input.placeId);
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'collections', 'guides', 'trips', 'privateTrips',
@@ -45,7 +45,7 @@ export const exportGroups = [
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
 export const reviewChange = placeReviewInput.extend({ baseUpdatedAt: z.number().int().nonnegative().nullable().optional() });
-export const placeReview = placeReviewInput.extend({ author, id: entityId, updatedAt: z.number().int() });
+export const placeReview = placeReviewInput.extend({ mine:z.literal(true).optional(), author, id: entityId, updatedAt: z.number().int() });
 export const audience = z.enum(['public', 'members']);
 export const postVisibility = z.enum(['public', 'followers', 'private']);
 export const travelMonth = z.string().regex(/^[1-9]\d{3}-(0[1-9]|1[0-2])$/);
@@ -66,6 +66,8 @@ export function widensAudience(previous:z.infer<typeof postVisibility>,next:z.in
   return previous!==next && (previous==='private'||next==='public');
 }
 export const postBody = z.object({
+  // Author's own statement on this post. Never a lookup into a private check-in.
+  sharedVisit:entityId.optional(),
   purpose: postPurpose.optional(),
   albumTripId: entityId.optional(),
   groupId: entityId.optional(),
@@ -78,6 +80,7 @@ export const postBody = z.object({
   mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
 }).strict().refine(post => (
+  (!post.sharedVisit || (post.placeIds.length===1 && post.placeIds[0]===post.sharedVisit && !post.groupId && post.kind!=='trip' && post.purpose!=='question')) &&
   (!post.purpose || (post.kind!=='trip' && post.body.length > 0)) &&
   (post.purpose!=='review' || post.placeIds.length===1) &&
   (!post.albumTripId || post.kind==='photo') &&
@@ -99,6 +102,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  sharedVisit:entityId.optional(),
   feedHint:z.enum(['saved','variety','experience','recent']).optional(),
   recommendations:z.literal(true).optional(),
   revision:z.number().int().positive().optional(),editedAt:z.number().int().optional(),

@@ -746,3 +746,6 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-composer-form .tm-failed-image {display:grid;place-items:center;height:100%;padding:8px;background:var(--tm-hover-fill);font-size:var(--tm-type-label)}
 .tm-composer-form .tm-photo-errors {display:flex;align-items:center;gap:12px;color:var(--tm-ink-primary);font-size:var(--tm-type-label);line-height:1.45}
 .tm-photo-errors button {flex:none;min-height:44px}
+
+.tm-main label.tm-visit-consent {display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+.tm-main .tm-visit-consent input[type=checkbox] {width:20px;height:20px;flex:none;accent-color:var(--tm-accent)}

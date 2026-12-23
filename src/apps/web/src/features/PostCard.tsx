@@ -455,6 +455,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
+    {item.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {item.purpose && <div className="tm-post-intent">
       <strong>{t(item.purpose==='review' ? 'Đánh giá địa điểm' : 'Hỏi đáp')}</strong>
       {!detail && item.purpose==='question' && <Link {...postLink(navigate, location, item.id, undefined, false, true)}>

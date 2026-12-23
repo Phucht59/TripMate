@@ -18,7 +18,7 @@ export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
 export type PostDraft = ReturnType<typeof blankPost>;
-export const blankPost = () => ({ purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
+export const blankPost = () => ({ ...({} as {sharedVisit?:string}), purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
     visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' });
 export type PhotoJob = {
   queuedAt?: number;
@@ -89,7 +89,10 @@ const drafts = () => ({
   checkingPosts: [] as string[],
   pausedPosts: [] as string[],
   withdrawnPosts: [] as string[],
-  placeView: { key: '', tab: '', notesOpen: false, scrollTop: 0, guideDepth: 0, postDepth: 0, reviewDepth: 0 },
+  placeView: {key:''},
+  readingReturns:new Map<string,{href:string;ordinal:number;top:number}>(),
+  placeHistory: new Map<string,{key:string;scrollTop:number;guideDepth:number;postDepth:number;reviewDepth:number;
+    allStories:boolean;allGuides:boolean;detailMap:boolean}>(),
   reviewDrafts: new Map<string, ReviewDraft>(),
   savedView: { key: '', query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },
   savedSelection: [] as string[],
@@ -100,7 +103,7 @@ const drafts = () => ({
   forwards: new Map() as Forwards,
   deliveries: new Map() as Deliveries,
   exploreDepth: { key: '', places: 0, guides: 0, posts: 0 },
-  explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number} | null,
+  explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number;offset?:{viewKey:string;x:number;y:number};compactMap?:boolean} | null,
   explore: { query: '', destination: '', filter: '', interest:'', guideBudget:0, filtersLeft: 0, placesLeft: 0, scrollTop: 0 },
   weekends: new Map<string, import('@/features/weekendPlan').WeekendDraft>(),
   weekendQuery: null as {key:string;query:import('@/features/weekendPlan').WeekendInput}|null,
@@ -146,7 +149,7 @@ function restore(uid: string | null) {
     if (!(saved.until > Date.now())) { localStorage.removeItem(draftKey(uid)); observedDraft = null; return empty; }
     if (!['status','photo','trip'].includes(saved.kind) || !['public','followers','private'].includes(saved.visibility)
       || typeof saved.body !== 'string' || !Array.isArray(saved.placeIds) || typeof saved.tripId !== 'string') return empty;
-    return { ...empty, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
+    return { ...empty, sharedVisit:typeof saved.sharedVisit==='string'?saved.sharedVisit:undefined, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
       baseKey:typeof saved.baseKey==='string'?saved.baseKey:typeof saved.photoKey==='string'?saved.photoKey:'',
       photoKey:typeof saved.photoKey==='string'?saved.photoKey:'', groupId: typeof saved.groupId==='string'?saved.groupId:'', kind: saved.kind, visibility: saved.visibility, body: saved.body, location: typeof saved.location === 'string' ? saved.location : '', placeIds: saved.placeIds,
       tripId: saved.tripId, operationId: saved.kind === 'photo' && !saved.photoKey ? '' : saved.operationId ?? '' } as Drafts['composer'];
@@ -241,14 +244,14 @@ useWorkspace.subscribe((state, previous) => {
   }
   if (!state.actor || previous.composer === state.composer || previous.restoringPosts) return;
   if (composerChanged(state.actor)) return;
-  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, operationId } = state.composer;
+  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, operationId } = state.composer;
   try {
     const key = draftKey(state.actor);
     if (!photoKey && !body && !location && !tripId && !placeIds.length) {
       localStorage.removeItem(key);
       observedDraft = null;
     } else {
-      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, operationId };
+      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, operationId };
       // Opening a draft without editing it should not invalidate other tabs.
       const until = observedDraft && JSON.parse(observedDraft).until;
       if (until && observedDraft === JSON.stringify({...fields,until})) return;

@@ -49,10 +49,11 @@ function routeGroup<K extends string>(load: () => Promise<Record<K, ComponentTyp
 const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => import('@/features/Community'));
 const CommunityPage = communityRoute('CommunityPage');
 const PostDetailPage = communityRoute('PostDetailPage');
-const exploreRoute = routeGroup<'ExplorePage' | 'GuideEditorPage' | 'GuidePage' | 'PlacePage'>(() => import('@/features/Explore'));
+const exploreRoute = routeGroup<'ExplorePage' | 'StandaloneStory' | 'GuideEditorPage' | 'GuidePage' | 'PlacePage'>(() => import('@/features/Explore'));
 const ExplorePage = exploreRoute('ExplorePage');
 const GuideEditorPage = exploreRoute('GuideEditorPage');
 const GuidePage = exploreRoute('GuidePage');
+const StandaloneStory = exploreRoute('StandaloneStory');
 const PlacePage = exploreRoute('PlacePage');
 const libraryRoute = routeGroup<'ProfilePage' | 'SavedPage'>(() => import('@/features/Library'));
 const ProfilePage = libraryRoute('ProfilePage');
@@ -259,6 +260,7 @@ export function WorkspaceRoutes() {
     <Route element={<SessionGate />}>
       <Route element={<AdaptiveShell overlay={notices ? 'notifications' : undefined} />}>
         <Route path="/community" element={<CommunityRoute photoPost={location.state?.photoId ? detail?.params.postId : undefined}><CommunityPage /></CommunityRoute>} />
+        <Route path="/explore/read" element={<StandaloneStory />} />
         <Route path="/explore" element={<ExplorePage />} />
         <Route path="/search" element={<ExplorePage />} />
         <Route path="/places/:placeId" element={<PlacePage />} />

@@ -298,7 +298,7 @@ export function useCatalog<T>(enabled = true) {
 }
 
 export function useResource<T>(path: string | null, load?: (path: string, signal: AbortSignal) => Promise<T>, keepOnRefresh = false, visit = 0,
-  recheckPath?: (value:T)=>string) {
+  recheckPath?: (value:T)=>string, recheckLoad?: (path:string, signal:AbortSignal)=>Promise<T>) {
   const generation = useSession(state => state.generation);
   const [resource, setResource] = useState<Resource<T> | null>(null);
   const [revision, setRevision] = useState(0);
@@ -325,7 +325,7 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
   // Recheck visibility on both layers after a change in either one.
   useEffect(() => {
     if (!path) return;
-    const social = /^\/v1\/(community|profiles|posts|guides|stories|saved|saved-collections)\b/.test(path);
+    const social = /^\/v1\/places\/[^/]+\/reviews\b/.test(path) || /^\/v1\/(community|profiles|posts|guides|stories|saved|saved-collections)\b/.test(path);
     if (!social && !/^\/v1\/(inbox|notifications)\b/.test(path)) return;
     const onRelation = (event: Event) => {
       const change = (event as CustomEvent<{handle?: string; enabled: boolean; blockChanged?: boolean}>).detail;
@@ -372,8 +372,10 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
     if (!verify || !current) return;
     const controller = new AbortController();
     let deadline: number | undefined;
-    const timer = window.setTimeout(() => {
-      if (document.hidden) return;
+    let checking=false, blurred=false;
+    const check = () => {
+      if (document.hidden || checking) return;
+      checking=true;
       const expire = (error:Error) => {
         setResource(previous => previous === current ? {key,revision,error} : previous);
       };
@@ -381,19 +383,26 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
         controller.abort();
         expire(new TripMateError(503,'authority-unavailable'));
       },10_000);
-      void api<T>(verify,{generation,signal:controller.signal}).then(data=>{
+      void (recheckLoad ? recheckLoad(verify,controller.signal) : api<T>(verify,{generation,signal:controller.signal})).then(data=>{
         if (controller.signal.aborted) return;
         setResource(previous => previous === current ? {key,revision,data} : previous);
       },error=>{
         if (!controller.signal.aborted) expire(error);
       }).finally(()=>window.clearTimeout(deadline));
-    },90_000);
+    };
+    const timer=window.setTimeout(check,90_000);
+    const onBlur=()=>{blurred=true};
+    const onFocus=()=>{if(blurred)check()};
+    window.addEventListener('blur',onBlur);
+    window.addEventListener('focus',onFocus);
     return () => {
+      window.removeEventListener('blur',onBlur);
+      window.removeEventListener('focus',onFocus);
       controller.abort();
       window.clearTimeout(timer);
       window.clearTimeout(deadline);
     };
-  },[current,verify,generation,key,revision]);
+  },[current,verify,generation,key,revision,recheckLoad]);
   return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refreshing, refresh, discard };
 }
 
@@ -427,13 +436,14 @@ export function readFeedPage<T>(path: string, signal: AbortSignal, restore?: num
   return readResource<Page<T> & { restoredPages?: number }>(url.pathname + url.search, signal);
 }
 
-export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loaded-pages' = false, restorePages = 0,
+export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loaded-pages' | 'checked' = false, restorePages = 0,
   firstPage?: (path: string, signal: AbortSignal, restore?: number) => Promise<Page<T> & { restoredPages?: number }>,
   anchor?: { id: string; nextId?: string; atEnd: boolean }, opening?: Page<T>,
   readNext: (path: string, options?: ApiOptions) => Promise<Page<T>> = api<Page<T>>) {
   // A live list can re-read the pages already opened in this session.
   // Only remember a count, never a grant or the previous cursor.
-  const retainDepth = keepOnRefresh === 'loaded-pages';
+  const checked = keepOnRefresh === 'checked';
+  const retainDepth = checked || keepOnRefresh === 'loaded-pages';
   const visited = useRef(0);
   // Restore only a bounded page count. Never retain private objects or old cursors across routes.
   const replay = useCallback(async (source: string, signal: AbortSignal) => {
@@ -448,6 +458,7 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
     if (generation !== useSession.getState().generation) throw new DOMException('Account changed', 'AbortError');
     let page = batch ?? await readResource<Page<T>>(source, signal);
     let loaded = batch?.restoredPages === requested ? requested : 0;
+    const metadata=page;
     const items = [...page.items];
     const seen = new Set<string>();
     // A busy feed can push the reader past the old page boundary. Look up
@@ -466,10 +477,11 @@ export function usePaged<T>(path: string | null, keepOnRefresh: boolean | 'loade
     }
     // Do not increase the saved page count on every unchanged round trip.
     if (requested > depth && loaded === requested && !page.nextCursor && items.length <= (depth + 1) * pageSize) loaded = depth;
-    return { items, nextCursor: page.nextCursor, depth: loaded };
+    return { ...metadata, items, nextCursor: page.nextCursor, depth: loaded };
   }, [restorePages, firstPage, anchor, readNext]);
   const restoring = retainDepth || restorePages || anchor?.id;
-  const resource = useResource<Page<T> & { depth?: number }>(path, restoring ? replay : firstPage, !!keepOnRefresh);
+  const resource = useResource<Page<T> & { depth?: number }>(path, restoring ? replay : firstPage, !checked && !!keepOnRefresh, 0,
+    checked && path ? ()=>path : undefined, checked ? replay : undefined);
   // Render the current visit's page while the normal reader adopts it.
   const first: typeof resource = resource.loading && !restoring && opening
     ? { ...resource, loading: false, data: opening } : resource;

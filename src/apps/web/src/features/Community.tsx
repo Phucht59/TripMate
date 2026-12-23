@@ -255,6 +255,9 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     target?.focus();
   }, [audienceLoading, contacts.data, contacts.depth, audienceError]);
   const groupId = board || draft.groupId;
+  const allowVisit=import.meta.env.VITE_TRIPMATE_SHARED_VISIT!=='off' && draft.kind!=='trip' && !groupId &&
+    purpose!=='question' && draft.placeIds.length===1;
+  const sharedVisit=allowVisit && draft.sharedVisit===draft.placeIds[0]?draft.sharedVisit:undefined;
   const current = groups.find(c=>c.id===groupId);
   const thread = useResource<Contact>(!board && groupId && !current ? '/v1/inbox/'+encodeURIComponent(groupId) : null);
   const candidate = board ? contact : current ?? thread.data;
@@ -381,7 +384,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     observer.observe(row);
     return () => observer.disconnect();
   }, [showAuthor, board]);
-  const edit = (value: Partial<typeof draft>) => saveDraft({ ...draft, operationId: '', ...(value.files && {photoKey:''}), ...value });
+  const edit = (value: Partial<typeof draft>) => saveDraft({ ...draft, operationId: '', ...(value.files && {photoKey:''}),
+    ...(['placeIds','groupId','purpose','kind','visibility'].some(key=>key in value) && {sharedVisit:undefined}), ...value });
   const address = useAddressField(draft.location, location => edit({ location }));
   const keep = useMutation(async () => {
     const {actor} = useWorkspace.getState();
@@ -412,7 +416,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     const submitted = {...draft,operationId,albumTripId:albumId};
     saveDraft(submitted);
     const result = await api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
-      operationId, kind: draft.kind, purpose, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
+      operationId, kind: draft.kind, purpose, sharedVisit, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
     return {...result,submitted};
@@ -427,7 +431,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     }
     if (draft.kind === 'photo') {
       if (!hasPhotos || albumUnchecked || unavailable) return;
-      enqueue({...draft, location:address.label, operationId:draft.operationId || operationKey(), albumTripId:albumId, groupId}, scope);
+      enqueue({...draft, sharedVisit, location:address.label, operationId:draft.operationId || operationKey(), albumTripId:albumId, groupId}, scope);
       saveDraft(blankPost());
       close();
       return;
@@ -504,6 +508,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           <strong>{user.data.profile.displayName}</strong></>}
         </header>
         <small className="tm-inline-meta">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
+        {sharedVisit && <strong>{t('Tôi đã ghé')} · {attached[0]?.name}</strong>}
         {purpose && <strong>{t(purpose==='review'?'Đánh giá địa điểm':'Hỏi đáp')}</strong>}
         {draft.body.trim() && <p>{draft.body}</p>}
         {hasPhotos && <div className="tm-roll" data-single={draft.files.length===1}>
@@ -670,6 +675,10 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         {(locating || (draft.kind==='photo' && draft.files.length>0)) && !draft.location && !draft.placeIds.length &&
           <LocationHint key={draft.kind+':'+(draft.files[0]?.name??'')+draft.files[0]?.lastModified}
             photo={firstPhoto && !isDraftPhoto(firstPhoto) ? firstPhoto : undefined} choose={location=>{edit({location});setLocating(false);}}/>}
+        {allowVisit && attached[0] && <label className="tm-visit-consent">
+          <input type="checkbox" checked={!!sharedVisit} onChange={e=>edit({sharedVisit:e.target.checked?draft.placeIds[0]:undefined})}/>
+          <span>{t('Chia sẻ với người xem bài này rằng tôi đã ghé')} {attached[0].name}</span>
+        </label>}
         <div className="tm-actions" ref={strip}>
           {draft.placeIds.map((id,index) => {
             const place = attached[index];
@@ -842,7 +851,7 @@ export function CommunityPage() {
     if(current.kind!==kind)update('composer', { ...current, kind });
     setParams(current => { current.set('create', 'post'); if (pickPlace) current.set('pick', 'place'); if (daily) current.set('daily','1'); return current; });
   }
-  const close = () => state?.captureTrip ? navigate('/today',{replace:true,state:{todayTrip:state.captureTrip}}) : setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); current.delete('daily'); return current; }, { replace: true });
+  const close = () => state?.fromPlaceComposer && history.state?.idx>0 ? navigate(-1) : state?.captureTrip ? navigate('/today',{replace:true,state:{todayTrip:state.captureTrip}}) : setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); current.delete('daily'); return current; }, { replace: true });
   useEffect(() => {
     if (!restoring && params.get('create') === 'post' && guideId) {
       const state = useWorkspace.getState();

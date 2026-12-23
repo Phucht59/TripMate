@@ -43,7 +43,7 @@ function CheckGroup({ id, role, onDenied }: {id: string; role: keyof typeof role
   </div>;
 }
 
-export type StopSource = { id?: string; name: string; destination: string; photo?: string; manualPoint?:[number,number]; fromMap?:true };
+export type StopSource = { idea?:true;id?: string; name: string; destination: string; photo?: string; manualPoint?:[number,number]; fromMap?:true };
 
 type Schedule = { id:string; role:'OWNER'|'EDITOR'|'COMPANION'; dated:boolean; revision:number; depth:number; conflict?:boolean };
 function tripAnchor(schedule?: Schedule) {
@@ -242,7 +242,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         {place.photo ? <img src={place.photo} alt=""/> : place.id ? <MapPin size={20} /> : null}
         <strong>{place.name}{place.id && place.destination && ' · ' + place.destination}</strong>
       </div>
-      {!place.id && <div className="tm-actions">
+      {place.idea && <p>{t('Chỉ thêm tên ý tưởng. Chưa có địa chỉ hoặc ghim. Bạn có thể chọn nơi cụ thể sau.')}</p>}
+      {!place.id && !place.idea && <div className="tm-actions">
         <small className="tm-muted">{point?.join(', ')??t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>
         <a className="tm-inline-action" target="_blank" rel="noreferrer"
           href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(point?.join(',')??place.name)}><Search size={15}/> {t("Tìm trên bản đồ")}</a>
@@ -268,7 +269,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         {place.destination && place.destination!==trip.destination && ' '+t('Địa điểm có thể khác khu vực chuyến đi')+' · '+trip.destination}</small>}
       {similar && <label className="tm-check-row"><input type="checkbox" name="keepSeparate" checked={!undecided}
         onChange={e=>acknowledge(e.target.checked?approval:'')}/><span>{t('Có thể trùng với')} “{similar.title}”. {t('Vẫn thêm thành điểm riêng')}</span></label>}
-      {trip && !place.id && !place.fromMap && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}
+      {trip && !place.id && !place.fromMap && !place.idea && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}
       {trip && place.id && fromComment && !pending && !previous && <small className="tm-muted">
         {proposing ? t("Nhóm sẽ nhận đề xuất địa điểm, không kèm bình luận hay tên người viết. Trưởng chuyến hoặc biên tập viên sẽ duyệt.")
           : t("Chỉ thêm địa điểm, không kèm bình luận hay tên người viết.")}

@@ -1,15 +1,15 @@
+import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
-import { FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
+import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { matchesSearch } from '@tripmate/api-contract/search';
 import { postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
-import { detailSchema, placeDetail } from './place-detail.ts';
-import { catalog, discoverable, placeSchema, verifyPlaces } from './catalog.ts';
+import { detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
+import { catalog, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
@@ -229,7 +229,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
@@ -339,10 +339,11 @@ async function requestedPost(store: Firestore, id: string, reader: PageReader, s
   return parent.data();
 }
 
-const communityQuery = resumeQuery.extend({ mode: z.enum(['for-you', 'following', 'private']).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional(), albumTripId: entityId.optional() });
+const communityQuery = resumeQuery.extend({ questions:z.literal('1').optional(), mode: z.enum(['for-you', 'following', 'private','discovery']).optional(), query:z.string().max(100).optional(), destination:z.string().max(80).optional(), placeId: entityId.optional(), handle: handle.optional(), groupId: entityId.optional(), albumTripId: entityId.optional() });
 
 export async function readCommunityPage(store: Firestore, uid: string | undefined, options: z.infer<typeof communityQuery>, signal?: AbortSignal, board?: FirebaseFirestore.DocumentSnapshot) {
   const { mode, placeId, handle: profileHandle, cursor, groupId, albumTripId } = options;
+  if(mode==='discovery' && (albumTripId || profileHandle || groupId))throw new ApiError(404,'unavailable');
   if (!uid && mode === 'following') throw new ApiError(401, 'sign-in-required');
   let query: Query = store.collection('beta2Posts');
   if (mode === 'private') {
@@ -362,6 +363,10 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   }
   if (!uid) query = query.where('visibility', '==', 'public');
   if (placeId) query = query.where('placeIds', 'array-contains', placeId);
+  if(options.questions){
+    if(mode!=='discovery' || !placeId)throw new ApiError(404,'unavailable');
+    query=query.where('purpose','==','question');
+  }
   if (profileHandle) {
     const target = (await store.doc(`beta2Profiles/${profileHandle}`).get()).data();
     if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return { items: [], nextCursor: null };
@@ -403,7 +408,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // Hide only on personal timelines. A bookmark, direct link or profile
   // still checks its own visibility rules. Query just this page's IDs.
   const dismissed=new Set<string>();
-  if(uid && !albumTripId && !profileHandle && !placeId && mode!=='private'){
+  if(uid && !albumTripId && !profileHandle && (!placeId || mode==='discovery') && mode!=='private'){
     const hidden=store.collection('beta2Accounts/'+uid+'/hiddenPosts');
     const ids=page.rows.map(doc=>doc.id);
     await Promise.all(Array.from({length:Math.ceil(ids.length/30)},async (_,i)=>{
@@ -454,6 +459,14 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     return visible;
   });
   let items=posts.filter(post=>post!==null);
+  if(mode==='discovery'){
+    const allowed=new Map(items.map(item=>[item.id,item]));
+    items=[];
+    for(let offset=0;offset<rows.length;offset+=pageSize){
+      const window=rows.slice(offset,offset+pageSize).flatMap(row=>allowed.get(row.id)??[]);
+      items.push(...discoverPosts(window,options));
+    }
+  }
   if(rankedFeed() && mode==='for-you' && !groupId && !albumTripId && !profileHandle && !placeId){
     // The first filter already removed some rows. Restore empty positions
     // so scrolling and multi-page Back rank identical sets per raw cursor.
@@ -474,16 +487,13 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/places',
-    request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional() }) },
-    responses: responses(pageOf(placeSchema), 'Destination catalog'),
+    request: { query: z.object({ query: z.string().max(100).optional(), destination: z.string().max(80).optional(), cursor: entityId.optional(), discovery:z.enum(['1','places']).optional() }) },
+    responses: responses(pageOf(discoverySchema), 'Destination catalog with optional editorial matches'),
   }), c => {
-    const { query, destination, cursor } = c.req.valid('query');
-    const items = [...catalog.values()].filter(place => discoverable(place) && (
-      (!destination || place.destination === destination || place.region === destination) &&
-      (!query || matchesSearch(query,place.name,place.destination,place.name+" "+place.destination,
-        place.category+" "+place.destination,place.destination+" "+place.category,...place.aliases ?? []))
-    )).sort((first, second) => first.id.localeCompare(second.id));
-    const remaining = cursor ? items.filter(item => item.id.localeCompare(cursor) > 0) : items;
+    const { query, destination, cursor, discovery } = c.req.valid('query');
+    const items = discoverPlaces(query,destination,!!discovery).filter(item=>discovery!=='places'||!item.match);
+    const index = cursor ? items.findIndex(item => item.id===cursor) : -1;
+    const remaining = cursor && index<0 ? [] : items.slice(index+1);
     return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);
   });
   app.openapi(createRoute({
@@ -518,7 +528,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const results = page.docs.map((row, index) => {
       const author = authors[index];
       const { stars, text, visitLength, updatedAt } = row.data();
-      return author ? placeReview.parse({ stars, text, visitLength, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
+      return author ? placeReview.parse({ mine:uid===row.id?true:undefined, stars, text, visitLength, updatedAt, author, id: writeKey(row.id, placeId) }) : null;
     });
     const nextCursor = page.size === limit ? writeKey(page.docs[limit - 1].id, placeId) : null;
     const mine = personal?.data();
@@ -574,6 +584,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       if (current.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
       return c.json({ id: String(current.id) }, 200);
     }
+    if(input.sharedVisit && process.env.TRIPMATE_SHARED_VISIT==='off')throw new ApiError(422,'visit-unavailable');
     if (input.purpose && process.env.TRIPMATE_POST_PURPOSE === 'off') throw new ApiError(422, 'purpose-unavailable');
     const owner = await enabledAuthor(store, uid);
     if (!owner) throw new ApiError(403, 'onboarding-required');
@@ -616,6 +627,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         ...(input.groupId && { groupId: input.groupId }),
         ...(input.albumTripId && {albumKey:writeKey(uid,'album:'+input.albumTripId)}),
         ...(input.purpose && { purpose: input.purpose }),
+        ...(input.sharedVisit && {sharedVisit:input.sharedVisit}),
         uid, createdAt: now, body: input.body, ...(input.location && { location: input.location }), kind: input.kind, visibility: input.visibility, placeIds: input.placeIds,
         ...(input.photoDescriptions && { photoDescriptions: input.photoDescriptions }),
         // Only single-photo cards use a natural aspect ratio. Record it
@@ -728,14 +740,20 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/posts/{postId}', middleware: [browsePost] as const, security: browseSecurity,
-    request: { params: postParams },
-    responses: responses(post, 'Visible post'),
+    request: { params: postParams, query:z.object({placeId:entityId.optional(),photoId:entityId.optional(),reader:z.literal('1').optional()}) },
+    responses: responses(post, 'Visible post, optionally bound to a place and photo'),
   }), async c => {
     const store = db();
     const id = c.req.valid('param').postId;
     const reader = c.get('postReader') ?? pageReader(store);
     const result = await readPost(store, id, await requestedPost(store, id, reader, c.get('postSnapshot')), c.get('actor')?.uid, reader);
-    if (!result) throw new ApiError(404, 'unavailable');
+    const {placeId,photoId,reader:article}=c.req.valid('query');
+    if (!result || (placeId && (!catalog.has(placeId) || !result.placeIds.includes(placeId))) ||
+        (photoId && !result.mediaIds.includes(photoId))) throw new ApiError(404, 'unavailable');
+    if(article)result.placeHints=result.placeIds.flatMap(id=>{
+      const place=catalog.get(id);
+      return place?[placeHint.parse(place)]:[];
+    });
     return c.json(result, 200);
   });
   app.openapi(createRoute({
@@ -775,7 +793,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         if(!replies.empty)throw new ApiError(409,'replies-visibility');
       }
       if(body!==row.body || audience!==input.visibility){
-        tx.update(ref,{body,visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now()});
+        tx.update(ref,{body,visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now(),
+          // A broader audience was not part of the original visit declaration.
+          ...(widening && row.sharedVisit && {sharedVisit:FieldValue.delete()})});
       }
       tx.create(receipt,{digest:fingerprint,createdAt:Date.now()});
     });
@@ -805,7 +825,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   });
   app.openapi(createRoute({
     method: 'get', path: '/v1/posts/{postId}/comments', middleware: [browsePost] as const, security: browseSecurity,
-    request: { params: postParams, query: resumeQuery },
+    request: { params: postParams, query: resumeQuery.extend({preview:z.literal('1').optional()}) },
     responses: responses(restorablePageOf(comment), 'Visible discussion'),
   }), async c => {
     const store = db();
@@ -817,7 +837,8 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     if (!parent) throw new ApiError(404, 'unavailable');
     const { cursor, restore } = c.req.valid('query');
     const extra = cursor ? 0 : Number(restore ?? 0);
-    const page = await readPage(base.collection('comments'), cursor, pageSize * (1 + extra));
+    const preview=c.req.valid('query').preview==='1' && !extra && !cursor;
+    const page = await readPage(base.collection('comments'), cursor, preview?3:pageSize * (1 + extra));
     const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, reader);
     const rows = page.rows.map((doc, index) => {
       const author = authors[index];

@@ -1,12 +1,16 @@
+import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { BookOpen, Camera, MapPin } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
 import { type Post, photoCaption, audiences } from './PostCard';
 import { useNearTile } from '@/lib/useNearTile';
 import { useTranslate } from '@/lib/language';
-import { postLink } from '@/lib/postOpen';
+import { Avatar } from '@/components/tripmate/Avatar';
+import { useWorkspace } from '@/state/workspace';
+import { matchesSearch } from '@tripmate/api-contract/search';
+import { storyUrl } from './PlaceStory';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
@@ -16,61 +20,131 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
 type Props = {places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
-  add?:(place:CatalogPlace)=>void; searching:boolean; reloadPosts:()=>void};
+  add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
 function arrange({places,guides,posts,searching}:Props) {
   const cards:Item[] = [];
   // Mix only already-authorized results. Keep non-photo posts readable.
-  const photos = posts.filter(post=>post.mediaIds.length);
+  const articles = posts;
   let p=0,g=0,a=0;
-  while (p<places.length || g<guides.length || a<photos.length) {
+  while (p<places.length || g<guides.length || a<articles.length) {
     if (p<places.length) cards.push({kind:'place',value:places[p++]});
-    if (a<photos.length) cards.push({kind:'post',value:photos[a++]});
+    if (a<articles.length) cards.push({kind:'post',value:articles[a++]});
     if (!searching && p<places.length) cards.push({kind:'place',value:places[p++]});
     if (g<guides.length) cards.push({kind:'guide',value:guides[g++]});
   }
-  for (const value of posts) if (!value.mediaIds.length) cards.push({kind:'post',value});
   return cards;
 }
 
+const dimensions:Record<string,number[]>=catalogImages;
+
+function CatalogCover({src,large,priority,failed}:{src:string;large?:boolean;priority?:boolean;failed:()=>void}){
+  const [width,height,thumb]=dimensions[src]??[];
+  const [fallback,recover]=useState(false);
+  const responsive=thumb && thumb<width && !fallback;
+  return <img src={src} width={width} height={height}
+    srcSet={responsive?src.replace('.webp','-thumb.webp')+' '+thumb+'w, '+src+' '+width+'w':undefined}
+    sizes={large?'(max-width: 767px) 94vw, 800px':'(max-width: 767px) 45vw, 330px'}
+    alt="" loading={priority?'eager':'lazy'} fetchPriority={large && priority?'high':'auto'}
+    onError={()=>responsive?recover(true):failed()}/>;
+}
+
+function EditorsSelection({places,focus}:{places:CatalogPlace[];focus:(id:string)=>void}){
+  const t=useTranslate();
+  const [main,...rest]=places;
+  const [failed,setFailed]=useState('');
+  if(!main.feature)return null;
+  return <section className="tm-discovery-lead" aria-label={t('Gợi ý của TripMate')}>
+    <div className="tm-discovery-main">
+      <Link to={'/places/'+main.id} state={{fromExplore:true}} aria-label={main.name+' · '+main.feature.title}>
+        {main.photo && failed!==main.photo && <CatalogCover key={main.photo} src={main.photo} large priority failed={()=>setFailed(main.photo)}/>}
+        <div>
+          <small><MapPin size={16}/>{main.name}</small>
+          <h2>{main.feature.title}</h2>
+          <span>{t('Khám phá')} <ArrowRight size={18}/></span>
+        </div>
+      </Link>
+      <div className="tm-moment-actions">
+        <SaveButton compact kind="place" id={main.id}/>
+        {hasCoordinates(main.coordinates) && <button type="button" aria-label={t('Xem trên bản đồ')+' · '+main.name} onClick={()=>focus(main.id)}><MapPin size={18}/></button>}
+      </div>
+    </div>
+    <div className="tm-next-reads">
+      <h2>{t('Đọc trước khi đi')}</h2>
+      {rest.map(place=>place.feature && <Link key={place.id} to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
+        <img src={place.feature.thumbnail??place.photo} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==place.photo)e.currentTarget.src=place.photo;else e.currentTarget.hidden=true}}/>
+        <div><small>{t(place.feature.topic)}</small><strong>{place.feature.title}</strong></div>
+        <ArrowRight size={18}/>
+      </Link>)}
+    </div>
+  </section>;
+}
+
 export function DiscoveryGrid(props:Props) {
-  const cards = arrange(props);
+  const [compact,setCompact]=useState(()=>matchMedia('(max-width:767px)').matches);
+  useLayoutEffect(()=>{
+    const query=matchMedia('(max-width:767px)');
+    const resize=()=>setCompact(query.matches);
+    query.addEventListener('change',resize);
+    return ()=>query.removeEventListener('change',resize);
+  },[]);
+  const feature=props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo)
+    .sort((a,b)=>a.feature!.order-b.feature!.order).slice(0,compact?2:4);
+  if(feature.length<2)feature.length=0;
+  const cards = arrange({...props,places:props.places.filter(item=>!feature.includes(item))});
   const covers = new Set(props.places.map(place=>place.photo));
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
-  return <div className="tm-moments" data-single={single} data-count={Math.min(4,cards.length)}>
+  const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
+  const suggestion=destination?.feature;
+  return <>{!!feature.length && <EditorsSelection places={feature} focus={props.focusPin}/>}<div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
-      return <Moment key={card.kind+':'+card.value.id} card={card} cover={unique} index={index}
+      return <Moment key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
-  </div>;
+    {suggestion && destination && <aside className="tm-only-tip">
+      <Link to={'/places/'+destination.id+'?note='+suggestion.noteId} state={{fromExplore:true}}>
+        {suggestion.thumbnail && <img src={suggestion.thumbnail} alt="" onError={e=>{e.currentTarget.hidden=true}}/>}
+        <div><small>TripMate · {destination.destination}</small>
+          <h2>{suggestion.subject} <ArrowRight size={21}/></h2>
+          <p>{suggestion.excerpt}</p>
+        </div>
+      </Link>
+    </aside>}
+  </div></>;
 }
 
-function Moment({card,index,active,focus,denied,cover,add}:{
-  card:Item;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
+function Moment({card,query,index,active,focus,denied,cover,add}:{
+  card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
   const t = useTranslate();
-  const navigate=useNavigate();
-  const location=useLocation();
   const post=card.kind==='post'?card.value:null;
   const guide=card.kind==='guide'?card.value:null;
   const place=card.kind==='place'?card.value:null;
   const id=card.value.id;
-  const media=post?.mediaIds[0];
+  const selected=useWorkspace(state=>post?state.postPhotos[post.id]:undefined);
+  const hit=query && post?.photoDescriptions?.findIndex(text=>matchesSearch(query,text));
+  const matchedPhoto=post?.mediaIds[typeof hit==='number' && hit>=0?hit:0];
+  const media=selected && post?.mediaIds.includes(selected)?selected:matchedPhoto;
+  const slide=media && post?post.mediaIds.indexOf(media):0;
+  const stopDay=query && guide?.itinerary.find(day=>matchesSearch(query,day.label) || day.stops?.some(stop=>matchesSearch(query,stop.title)));
+  const excerpt=query && (post?[post.photoDescriptions?.[slide],...post.body.split(/\n+/)]:
+    guide?[guide.summary,guide.tips, ...(stopDay? [stopDay.label,...stopDay.stops?.map(stop=>stop.title)??[]]:[])]:[])
+    .find(text=>text && matchesSearch(query,text));
   const {tile,visible}=useNearTile(!!media);
   const [failed,setFailed]=useState('');
-  const photo=place?.photo || cover;
+  const photo=place?.match ? (place.feature?.noteId===place.match.id?place.feature.thumbnail:undefined) : place?.photo || cover;
+  const [w,h]=dimensions[photo??'']??[];
   const showPhoto=!!photo && failed!==photo;
   const by=guide?.author ?? post?.author;
-  const label=place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || t('Bài viết');
+  const label=place?.match?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
   const scope=post && (post.groupId || post.visibility!=='public')
     ? ' · '+t(post.groupId ? 'Nhóm kín' : audiences[post.visibility]) : '';
-  const Icon=place ? MapPin : guide ? BookOpen : Camera;
-  const link=post ? postLink(navigate,location,id,undefined,post.visibility!=='public'||!!post.groupId) :
-    {to:(place?'/places/':'/guides/')+id,state:{fromExplore:true}};
+  const Icon=place ? MapPin : guide ? BookOpen : post?.purpose==='question'?CircleHelp:Camera;
+  const link={to:post?storyUrl(post,undefined,slide>0?media:undefined):place?'/places/'+id+(place.match?'?note='+encodeURIComponent(place.match.id):''):'/guides/'+id+(stopDay && guide?'?version='+guide.version+'&day='+(guide.itinerary.indexOf(stopDay)+1):''),state:{fromExplore:true}};
   const content=useRef<HTMLDivElement>(null);
   // The grid follows DOM and keyboard order. Measure the inner box only:
   // changing the outer row span must not retrigger its own observation.
@@ -83,25 +157,38 @@ function Moment({card,index,active,focus,denied,cover,add}:{
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);
-  return <article className="tm-moment" data-feed-id={post?.id} data-kind={card.kind} data-selected={active}
-    style={{'--crop':[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
+  return <article className="tm-moment" data-result={card.kind+'-'+id} data-feed-id={post?.id} data-kind={card.kind} data-selected={active}
+    style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div ref={content}>
       <Link ref={tile} {...link}>
         <div className="tm-moment-photo" data-text={!media && !showPhoto}>
-          {media && post ? visible && <PrivatePhoto path={'/v1/posts/'+id+'/media/'+media}
-            onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[0] ?? ''}/> :
-            showPhoto ? <img src={photo} alt="" loading={index<5?'eager':'lazy'} onError={()=>setFailed(photo)}/> :
+          {media && post ? visible && <PrivatePhoto key={media} path={'/v1/posts/'+id+'/media/'+media}
+            onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
+            showPhoto ? <CatalogCover key={photo} src={photo} large={!!add} priority={index<5} failed={()=>setFailed(photo)}/> :
               <><Icon size={22}/><strong>{label}</strong></>}
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
         {(media || showPhoto) && <strong>{label}</strong>}
+        {place?.lead && !place.match && query && <span className="tm-match-quote">{place.lead}</span>}
+        {place?.match && <span className="tm-match-quote">{place.match.text}</span>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
-        <small><Icon size={14}/>{place ? place.destination : (guide ? t('Cẩm nang')+' · ' : '')+(by?.displayName || '@'+by?.handle)+scope}</small>
+        {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
+        {place && <small><Icon size={14}/>{place.match ? t('Được nhắc trong gợi ý')+' '+place.destination : place.destination}</small>}
+        {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
-      {place && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
+      {post && post.mediaIds.length>1 && <button type="button" className="tm-next-frame"
+        aria-label={t('Ảnh tiếp theo')+' · '+(slide+1)+' / '+post.mediaIds.length}
+        onClick={()=>useWorkspace.setState(state=>({postPhotos:{...state.postPhotos,[id]:post.mediaIds[(slide+1)%post.mediaIds.length]}}))}>
+        {slide+1}/{post.mediaIds.length} <ArrowRight size={14}/>
+      </button>}
+      {by && <Link className="tm-result-person" to={'/u/'+by.handle} state={{fromExplore:true}}>
+        {guide?<BookOpen size={17}/>:<Avatar handle={by.handle} name={by.displayName}/>}
+        <small>{(guide ? t('Cẩm nang')+' · ' : '')+(by.displayName || '@'+by.handle)+scope}</small>
+      </Link>}
+      {place && !place.match && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
       <div className="tm-moment-actions">
-        <SaveButton compact kind={card.kind} id={id}/>
-        {place && hasCoordinates(place.coordinates) && <button type="button" onClick={()=>focus(id)}
+        {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
+        {place && !place.match && hasCoordinates(place.coordinates) && <button type="button" onClick={()=>focus(id)}
           aria-label={t('Xem trên bản đồ')+' · '+label} aria-pressed={active}><MapPin size={18}/></button>}
       </div>
     </div>

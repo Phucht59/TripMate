@@ -1,0 +1,53 @@
+import {useLayoutEffect,type MouseEvent} from 'react';
+import {useLocation} from 'react-router-dom';
+import {useWorkspace} from '@/state/workspace';
+
+// Per browser entry, session memory only. Never keep a post, photo URL or API response.
+// Reapply the position only when the freshly authorized link is actually present.
+export function useReadingReturn(){
+  const {key}=useLocation();
+  useLayoutEffect(()=>{
+    const lookup=useWorkspace.getState().readingReturns;
+    const mark=lookup.get(key);
+    if(!mark)return;
+    let frame=0;
+    const root=document.querySelector<HTMLElement>('.tm-discover-page,.tm-place-page');
+    if(!root)return;
+    function restore(){
+      if(!root || frame)return;
+      const links=[...root.querySelectorAll<HTMLAnchorElement>('a[href]')];
+      const link=links.filter(el=>el.getAttribute('href')===mark?.href)[mark?.ordinal??0];
+      if(!link || !link.getClientRects().length)return;
+      frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
+        if(link.isConnected && useWorkspace.getState().readingReturns.get(key)===mark && mark){
+          link.focus({preventScroll:true});
+          const top=Math.max(60,Math.min(innerHeight-115,mark.top));
+          window.scrollBy({top:link.getBoundingClientRect().top-top,behavior:'instant'});
+        }
+        stop();
+      })});
+    }
+    const observer=new MutationObserver(restore);
+    const timer=window.setTimeout(stop,8000);
+    function stop(){
+      observer.disconnect();window.clearTimeout(timer);cancelAnimationFrame(frame);
+      for(const name of ['wheel','pointerdown','keydown'])window.removeEventListener(name,stop,true);
+    }
+    for(const name of ['wheel','pointerdown','keydown'])window.addEventListener(name,stop,true);
+    observer.observe(root,{childList:true,subtree:true});
+    restore();
+    return stop;
+  },[key]);
+  return (event:MouseEvent<HTMLElement>)=>{
+    if(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+    const link=event.target instanceof Element?event.target.closest('a[href]'):null;
+    const href=link?.getAttribute('href');
+    if(!link || !href?.startsWith('/') || href.startsWith('//') || link.hasAttribute('target'))return;
+    const links=[...event.currentTarget.querySelectorAll('a[href]')].filter(el=>el.getAttribute('href')===href);
+    const readingReturns=new Map(useWorkspace.getState().readingReturns);
+    readingReturns.delete(key);
+    readingReturns.set(key,{href,ordinal:links.indexOf(link),top:link.getBoundingClientRect().top});
+    if(readingReturns.size>24)readingReturns.delete(readingReturns.keys().next().value!);
+    useWorkspace.setState({readingReturns});
+  };
+}

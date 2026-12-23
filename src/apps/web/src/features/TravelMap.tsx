@@ -59,9 +59,10 @@ function useCamera(latitude:number,longitude:number,scale:number) {
   return frame;
 }
 
-export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
+export function TravelMap({places,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
   localOnly?:boolean; actions?:ReactNode; zoomLevel?:number; onZoom?:(level:number)=>void;
+  offsetView?:{viewKey:string;x:number;y:number};onOffset?:(value:{viewKey:string;x:number;y:number})=>void;
   repairPin?:(id:string)=>void;
   placePin?:(point:Point,id?:string)=>void;
   changeMode?:(from:string,to:string,mode:Mode)=>void;saving?:boolean;transportError?:boolean
@@ -138,9 +139,11 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
   const [offset,setOffset]=useState<{n:number;x:number;y:number}>();
   const ignoreClick=useRef(false);
   const viewKey=[!!zoom,current?.id,w,h].join(':');
-  const [pan,setPan]=useState({x:0,y:0,viewKey});
+  const [localPan,movePan]=useState({x:0,y:0,viewKey});
+  const pan=offsetView?.viewKey===viewKey?offsetView:localPan;
+  const setPan=onOffset??movePan;
   const resetPan=()=>setPan({x:0,y:0,viewKey});
-  if(pan.viewKey!==viewKey)setPan({x:0,y:0,viewKey});
+  if(localPan.viewKey!==viewKey)movePan({x:0,y:0,viewKey});
   useLayoutEffect(()=>{drag.current=undefined;},[viewKey]);
   const pixels=Math.max(.001,scale*cos);
   const midY=mercator(camera.latitude)+pan.y;
@@ -455,7 +458,7 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
       {route && choose && pins.length>1 && <button type="button" aria-label={t('Điểm trước')} onClick={()=>choose?.(pins[(index+pins.length-1)%pins.length].id)}><ChevronLeft size={18}/></button>}
       {current.photo && <img key={current.id} alt="" src={current.photo} onError={event=>event.currentTarget.hidden=true}/>}
       {custom?<a href={'https://www.openstreetmap.org/?mlat='+lat[index]+'&mlon='+lon[index]} target="_blank" rel="noreferrer">{label}<ArrowUpRight size={16}/></a>:
-      <Link to={'/places/'+current.id} aria-live="polite" aria-atomic="true">{label}<ArrowUpRight size={16}/></Link>}
+      <Link to={'/places/'+current.id} state={onOffset?{fromExplore:true}:undefined} aria-live="polite" aria-atomic="true">{label}<ArrowUpRight size={16}/></Link>}
       {actions}
       {route && choose && pins.length>1 && <button type="button" aria-label={t('Điểm tiếp theo')} onClick={()=>choose?.(pins[(index+1)%pins.length].id)}><ChevronRight size={18}/></button>}
     </div>}

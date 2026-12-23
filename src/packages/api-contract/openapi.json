@@ -743,6 +743,10 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "sharedVisit": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
                               "feedHint": {
                                 "type": "string",
                                 "enum": [
@@ -1628,10 +1632,15 @@
                     "enum": [
                       "post",
                       "profile",
-                      "guide"
+                      "guide",
+                      "review"
                     ]
                   },
                   "targetId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "placeId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
                   },
@@ -2062,11 +2071,23 @@
             "required": false,
             "name": "cursor",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1",
+                "places"
+              ]
+            },
+            "required": false,
+            "name": "discovery",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Destination catalog",
+            "description": "Destination catalog with optional editorial matches",
             "content": {
               "application/json": {
                 "schema": {
@@ -2184,6 +2205,76 @@
                           "visitorSource": {
                             "type": "string",
                             "format": "uri"
+                          },
+                          "lead": {
+                            "type": "string"
+                          },
+                          "match": {
+                            "type": "object",
+                            "properties": {
+                              "idea": {
+                                "type": "string",
+                                "maxLength": 100
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "checkedAt": {
+                                "type": "string",
+                                "format": "date"
+                              },
+                              "id": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "subject",
+                              "text",
+                              "source",
+                              "checkedAt",
+                              "id"
+                            ]
+                          },
+                          "feature": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "subject": {
+                                "type": "string"
+                              },
+                              "excerpt": {
+                                "type": "string"
+                              },
+                              "thumbnail": {
+                                "type": "string"
+                              },
+                              "noteId": {
+                                "type": "string"
+                              },
+                              "order": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "topic",
+                              "subject",
+                              "excerpt",
+                              "noteId",
+                              "order"
+                            ]
                           }
                         },
                         "required": [
@@ -2380,6 +2471,143 @@
                       "type": "string",
                       "format": "uri"
                     },
+                    "lead": {
+                      "type": "string"
+                    },
+                    "match": {
+                      "type": "object",
+                      "properties": {
+                        "idea": {
+                          "type": "string",
+                          "maxLength": 100
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "source": {
+                          "type": "string",
+                          "format": "uri"
+                        },
+                        "checkedAt": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "id": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "subject",
+                        "text",
+                        "source",
+                        "checkedAt",
+                        "id"
+                      ]
+                    },
+                    "feature": {
+                      "type": "object",
+                      "properties": {
+                        "title": {
+                          "type": "string"
+                        },
+                        "topic": {
+                          "type": "string"
+                        },
+                        "subject": {
+                          "type": "string"
+                        },
+                        "excerpt": {
+                          "type": "string"
+                        },
+                        "thumbnail": {
+                          "type": "string"
+                        },
+                        "noteId": {
+                          "type": "string"
+                        },
+                        "order": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "title",
+                        "topic",
+                        "subject",
+                        "excerpt",
+                        "noteId",
+                        "order"
+                      ]
+                    },
+                    "gallery": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "src": {
+                            "type": "string"
+                          },
+                          "thumb": {
+                            "type": "string"
+                          },
+                          "caption": {
+                            "type": "string"
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "here",
+                              "area"
+                            ]
+                          },
+                          "noteId": {
+                            "type": "string"
+                          },
+                          "credit": {
+                            "type": "object",
+                            "properties": {
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string",
+                                "format": "uri"
+                              },
+                              "license": {
+                                "type": "string"
+                              },
+                              "author": {
+                                "type": "string"
+                              },
+                              "licenseUrl": {
+                                "type": "string",
+                                "format": "uri"
+                              }
+                            },
+                            "required": [
+                              "title",
+                              "url",
+                              "license",
+                              "author"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "src",
+                          "thumb",
+                          "caption",
+                          "scope",
+                          "credit"
+                        ]
+                      },
+                      "maxItems": 12
+                    },
                     "placeOffers": {
                       "type": "boolean",
                       "enum": [
@@ -2391,6 +2619,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "idea": {
+                            "type": "string",
+                            "maxLength": 100
+                          },
                           "subject": {
                             "type": "string"
                           },
@@ -2404,13 +2636,17 @@
                           "checkedAt": {
                             "type": "string",
                             "format": "date"
+                          },
+                          "id": {
+                            "type": "string"
                           }
                         },
                         "required": [
                           "subject",
                           "text",
                           "source",
-                          "checkedAt"
+                          "checkedAt",
+                          "id"
                         ]
                       }
                     },
@@ -2566,6 +2802,12 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 1500
+                          },
+                          "mine": {
+                            "type": "boolean",
+                            "enum": [
+                              true
+                            ]
                           },
                           "author": {
                             "type": "object",
@@ -2859,13 +3101,43 @@
             "schema": {
               "type": "string",
               "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "questions",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
                 "for-you",
                 "following",
-                "private"
+                "private",
+                "discovery"
               ]
             },
             "required": false,
             "name": "mode",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "query",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": false,
+            "name": "destination",
             "in": "query"
           },
           {
@@ -2924,6 +3196,10 @@
                           "heartCount": {
                             "type": "integer",
                             "minimum": 0
+                          },
+                          "sharedVisit": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
                           "feedHint": {
                             "type": "string",
@@ -3239,6 +3515,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "sharedVisit": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
                   "purpose": {
                     "type": "string",
                     "enum": [
@@ -3734,11 +4014,40 @@
             "required": true,
             "name": "postId",
             "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "placeId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "photoId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "reader",
+            "in": "query"
           }
         ],
         "responses": {
           "200": {
-            "description": "Visible post",
+            "description": "Visible post, optionally bound to a place and photo",
             "content": {
               "application/json": {
                 "schema": {
@@ -3750,6 +4059,10 @@
                     "heartCount": {
                       "type": "integer",
                       "minimum": 0
+                    },
+                    "sharedVisit": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     },
                     "feedHint": {
                       "type": "string",
@@ -4265,6 +4578,17 @@
             "description": "Extra pages on return. Ignored when following a cursor.",
             "name": "restore",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "preview",
+            "in": "query"
           }
         ],
         "responses": {
@@ -4565,6 +4889,10 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "sharedVisit": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
                     "feedHint": {
                       "type": "string",
                       "enum": [
@@ -4825,6 +5153,10 @@
                         "heartCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "sharedVisit": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
                         },
                         "feedHint": {
                           "type": "string",
@@ -6639,6 +6971,17 @@
             },
             "required": false,
             "name": "placeId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "required": false,
+            "name": "discovery",
             "in": "query"
           },
           {

@@ -1,7 +1,8 @@
 import { useTranslate } from '@/lib/language';
 import { MapPin } from 'lucide-react';
 
-export type CatalogPlace = { id: string; aliases?: string[]; name: string; destination: string; category: string; region: string; photo: string; coordinates?: [number, number] | null };
+export type PlaceNote = { idea?:string; id:string; subject:string; text:string; source:string; checkedAt:string };
+export type CatalogPlace = { lead?:string;match?:PlaceNote;feature?:{subject:string;excerpt:string;thumbnail?:string;title:string;topic:string;noteId:string;order:number}; id: string; aliases?: string[]; name: string; destination: string; category: string; region: string; photo: string; coordinates?: [number, number] | null };
 
 export function PlacePicker({ choices, selected, change, max = 8 }: {
   choices: CatalogPlace[]; selected: string[]; change: (ids: string[]) => void; max?: number;

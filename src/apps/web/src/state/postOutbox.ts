@@ -353,7 +353,7 @@ async function upload(job: PhotoJob, actor: string, generation: number, signal: 
     submitted = mediaIds;
     const { id } = await api<{id:string}>('/v1/community', {
       method:'POST', generation, signal, body:{
-        operationId:key, kind:'photo', purpose:post.purpose, body:post.body, location:post.location.trim() || undefined,
+        operationId:key, kind:'photo', purpose:post.purpose, sharedVisit:post.sharedVisit, body:post.body, location:post.location.trim() || undefined,
         albumTripId:post.albumTripId || undefined, groupId:post.groupId || undefined,
         visibility:post.groupId ? 'private' : post.visibility, placeIds:post.placeIds, guideId:null, mediaIds,
         ...(descriptions.some(Boolean) && { photoDescriptions: descriptions }),

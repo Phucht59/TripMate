@@ -5,7 +5,7 @@ import { account, post, deletionState, exportGroups, handle, profileSetup, pageO
 import { privateTrip } from '@tripmate/api-contract/journey';
 import { placeOffers, profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { readCommunityPage, readPage } from './community.ts';
+import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
 
 export const acknowledgement = z.object({ ok: z.literal(true) });
 const exportStops = z.array(tripStop.extend({ sharedNote: z.string().optional() }));
@@ -184,6 +184,14 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
     await store.runTransaction(async tx => {
       const existing = (await tx.get(ref)).data();
       if (existing && existing.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
+      if(!existing && input.type==='review' && input.placeId){
+        // Use the anonymous public review ID. Never accept an author UID from a browser.
+        const page=await tx.get(store.collection('beta2PlaceReviews/'+input.placeId+'/entries')
+          .where('publicId','==',input.targetId).limit(1));
+        const review=page.docs[0];
+        if(!review || review.id===uid || writeKey(review.id,input.placeId)!==input.targetId ||
+          !await enabledAuthor(store,review.id,uid,tx))throw new ApiError(404,'unavailable');
+      }
       if (!existing) tx.create(ref, { ...input, uid, digest: digest(input), status: 'requested', createdAt: Date.now() });
     });
     return c.json({ ok: true as const }, 200);

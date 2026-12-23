@@ -100,7 +100,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
   const directory = responses(pageOf(guideDetail), 'Guides or the first four visible Community teasers on the requested page.');
   app.openapi(createRoute({
     method: 'get', path: '/v1/guides', middleware: [browse] as const, security: browseSecurity,
-    request: { query: pageQuery.extend({ handle: handle.optional(), placeId: entityId.optional(), destination: z.string().max(100).optional(), query: z.string().max(100).optional() }) },
+    request: { query: pageQuery.extend({ handle: handle.optional(), placeId: entityId.optional(), discovery:z.literal('1').optional(), destination: z.string().max(100).optional(), query: z.string().max(100).optional() }) },
     responses: { ...directory, 200: { ...directory[200], content: {
       ...directory[200].content, [shelfRepresentation]: { schema: guideShelf },
     } } },
@@ -122,14 +122,17 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
-        if (data.withdrawn || (!uid && data.visibility !== 'public')) return false;
+        if (data.withdrawn || (input.discovery && data.tier!=='explore') || (!uid && data.visibility !== 'public')) return false;
         const { destination, query: term } = input;
+        if(input.placeId && !data.itinerary?.some((day:{placeIds:string[]})=>day.placeIds.includes(input.placeId!)))return false;
         if (!destination && !term) return true;
         const ids: string[] = Array.isArray(data.placeIds) ? data.placeIds : [];
         const tagged = ids.map(id => catalog.get(id));
         if (destination && data.destination !== destination &&
             !tagged.some(place => place?.region === destination || place?.destination === destination)) return false;
-        return !term || matchesSearch(term, data.title, data.destination, data.title + ' ' + data.destination) ||
+        return !term || matchesSearch(term, data.title, data.destination, data.title + ' ' + data.destination,data.summary,data.tips) ||
+          data.itinerary?.some((day:{label:string;stops?:{title:string}[]})=>
+            matchesSearch(term,day.label) || day.stops?.some(stop=>matchesSearch(term,stop.title))) ||
           tagged.some(place => place && matchesSearch(term, place.name, place.destination, place.name + ' ' + place.destination, ...place.aliases ?? []));
       };
       // Keep a single authorization snapshot across batches. Short pages
