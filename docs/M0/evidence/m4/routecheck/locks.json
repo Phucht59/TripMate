@@ -1,0 +1,26 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "locks": {
+      "stale": "conflict",
+      "edit": "stop-time-locked",
+      "changedDates": 409,
+      "timeZone": 409,
+      "reloaded": true
+    },
+    "route": {
+      "mockSeconds": 900,
+      "missingCalls": 0,
+      "roads": 2,
+      "original": "08:15",
+      "applied": "09:15",
+      "reloaded": true,
+      "undo": "08:15",
+      "staleUndo": 409,
+      "kept": "09:45",
+      "unlocked": true
+    }
+  },
+  "errors": []
+}

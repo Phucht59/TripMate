@@ -1,0 +1,64 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "prefix": "after",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "manual": {
+      "minutes": [
+        15,
+        25,
+        10,
+        10,
+        10
+      ],
+      "restored": true,
+      "receipt": true,
+      "day2Unchanged": true
+    },
+    "guard": {
+      "priority": 422,
+      "endpoint": 422,
+      "shortLeg": 422,
+      "nextDay": 422,
+      "omittedExit": 422
+    },
+    "compared": {
+      "matrices": 2,
+      "order": [
+        "Bến thuyền",
+        "Vườn hoa",
+        "Thư viện",
+        "Bữa trưa cùng nhóm",
+        "Trở về khách sạn"
+      ],
+      "parallelEdit": 409
+    },
+    "lockedConflict": true
+  },
+  "errors": []
+}

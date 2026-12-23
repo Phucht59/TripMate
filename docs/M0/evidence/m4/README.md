@@ -31,3 +31,17 @@ Trước đây [bắt đầu bằng tên nơi đến](weekend/first-1440.png). T
 Bỏ giới hạn bán kính và chọn lại thiên nhiên. [Hồ Xuân Hương](weekend/lake.png) có lý do từ điểm đã lưu và lịch sử bản đồ khi bật. Không đọc lịch sử trước lựa chọn. Xét các trang đã tải, có tải thêm. [Nháp](weekend/draft.png) giữ ngày và điểm đầu, quay lại giữ điều kiện trong bộ nhớ tài khoản. Tạo đúng một lần sau khi xác nhận, đọc lại ngày 26/12, không gửi dự tính riêng. Ảnh desktop, tablet 768, mobile 390 tối và 350. Đặt VITE_TRIPMATE_WEEKEND=off khi build device-review để tắt. Không chuyển dữ liệu cũ.
 
 Bản c8e3bbff qua typecheck, lint, build, [119 web + 8 môi trường + 85 API và đồng bộ token](weekend/tests.txt). Chạy lại -Case prep sau thay đổi Hôm nay cũng qua.
+
+## Hạn xem ngoại tuyến · 23/12/2026 · d6787285
+
+Khi kiểm tra lịch chưa bấm áp dụng, hai phản hồi đọc cùng dữ liệu khác nhau vì mốc 24 giờ được tính lại ở máy chủ. Đã tách thời hạn quyền với giới hạn giữ bản trên máy, chạy lại [ngoại tuyến](offline/result.json) và kiểm tra khóa lịch. Quyền có hạn ngắn hơn vẫn chi phối.
+
+## Kiểm tra tuyến theo ngày · 23/12/2026 · 2866dac5
+
+[Trước](routecheck/first-350.png) chỉ có thể thử lại. [Sau](routecheck/after-350.png) nêu chặng Vườn hoa đến Bữa trưa cùng nhóm. Điền 25 phút, [xem trước](routecheck/manual.png), rồi áp dụng. Có thể bỏ ước tính, đóng để về lịch hoặc sửa ghim khi thiếu tọa độ. Chạy Edge trên bản build ở 1440, 1280, 768, 390 tối và 350 px. Chi phí thời gian do ca thử cung cấp, dùng bộ giả lập Auth và Firestore. Không coi số phút là dữ liệu giao thông thật.
+
+[Ca hai ngày](routecheck/result.json) dời hai giờ thành 09:15 và 10:40. Không ghi khi xem, chỉ tăng một phiên bản kể cả gửi lại, giữ xe ngày sau 06:00. Phiên khác đổi bữa trưa thành 11:05 thì yêu cầu cũ bị từ chối. [So tuyến](routecheck/compared.png) giữ vị trí ưu tiên, hai đầu và phương tiện, giảm 55 còn 28 phút. [Ma trận gián đoạn](routecheck/matrix-down.png) chỉ tính lại giờ. [Hai giờ khóa xung đột](routecheck/locked.png) không thể áp dụng. [Hồi quy khóa](routecheck/locks.json) có cả thiếu ghim, sửa ghim, hoàn tác sau reload và từ chối hoàn tác cũ. Kiểm tra đơn vị bổ sung lịch hôm trước tràn ngày, giờ lặp và giờ khuyết tại New York.
+
+VITE_TRIPMATE_ROUTE_GUARD=off khi build để bỏ chế độ thử. API vẫn nhận yêu cầu cũ thiếu travelMinutes. Khi có trường này, máy chủ kiểm tra giờ và tính nhất quán của các chặng được khai báo, gồm điểm sau nếu có tọa độ. Không lưu số phút hay tự xác minh độ chính xác của nhà cung cấp. Tuyến dài so theo cụm tối đa 12 điểm. Chưa tính đường đi từ hôm trước trong lần tối ưu ngày sau.
+
+Bản 2866dac5 qua lint, typecheck, build và [216 ca cùng kiểm tra token](routecheck/tests.txt).
