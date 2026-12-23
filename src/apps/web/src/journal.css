@@ -22,7 +22,7 @@
   .tm-postcard img,.tm-expense-categories button svg {transition:transform .32s cubic-bezier(.23,.9,.3,1)}
   .tm-postcard:active img {transform:scale(1.035)}
   .tm-expense-categories button[aria-pressed=true] svg {transform:scale(1.14)}
-  .tm-dialog.tm-dialog-sheet[open]:not(.tm-dialog-expense,.tm-dialog-post-detail) {animation:tm-lift-in .26s cubic-bezier(.18,.86,.32,1) both}
+  .tm-dialog.tm-dialog-sheet[open]:not(.tm-dialog-expense,.tm-dialog-post-detail) {animation:tm-lift-in var(--tm-sheet-enter,260ms) cubic-bezier(.18,.86,.32,1) both}
   .tm-dialog-sheet .tm-dialog-body > form {animation:none}
   .tm-plan-timeline > section {animation:tm-day-in .2s ease-out}
 }
@@ -350,7 +350,7 @@
 .tm-outbox progress::-moz-progress-bar {background:var(--tm-accent-ink)}
 @media (forced-colors:active) {.tm-outbox progress {appearance:auto}}
 @media (prefers-reduced-motion:no-preference) {
-  .tm-dialog.tm-dialog-composer[open] {animation-duration:280ms}
+  .tm-dialog-composer {--tm-sheet-enter:280ms}
   .tm-dialog-composer .tm-roll figure,.tm-dialog-composer .tm-draft-preview,.tm-outbox {animation:tm-photo-appear 150ms ease-out}
 }
 @keyframes tm-photo-appear {from {opacity:0} to {opacity:1}}

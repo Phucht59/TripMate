@@ -2,18 +2,19 @@
 // with a fresh namespace for each emulator run. No production credentials.
 import {createServer} from 'node:https';
 import {setDefaultCACertificates,getCACertificates} from 'node:tls';
-import {mkdir,mkdtemp,readFile,writeFile} from 'node:fs/promises';
-import {randomUUID} from 'node:crypto';
+import {mkdir,mkdtemp,readFile,writeFile,unlink} from 'node:fs/promises';
+import {generateKeyPairSync,randomUUID,verify} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {usesFirebaseEmulators} from '../services/api/lib/firebase-admin.mjs';
 
-export async function startMediaStore(pfx,web){
+export async function startMediaStore(pfx,web,signed=false){
   assert(usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation');
   assert.equal(web,'https://127.0.0.1:4173');
   await mkdir('.local/t25',{recursive:true});
   const root=await mkdtemp('.local/t25/objects-');
   const secret=randomUUID(),tickets=new Map();
   const bucket='tripmate-private';
+  const pair=signed?generateKeyPairSync('ed25519'):null;
   const server=createServer({pfx,passphrase:''},async(req,res)=>{
     const url=new URL(req.url,'https://127.0.0.1');
     const done=(status,body)=>{res.statusCode=status;res.end(body)};
@@ -21,6 +22,19 @@ export async function startMediaStore(pfx,web){
       res.setHeader('access-control-allow-origin',web);
       res.setHeader('access-control-allow-methods','PUT');
       res.setHeader('access-control-allow-headers','Content-Type');
+    }
+    if(pair && url.pathname==='/functions/v1/tripmate-media'){
+      const id=req.headers['x-tm-id'],issued=req.headers['x-tm-issued'];
+      const proof=Buffer.from(req.headers['x-tm-proof']??'','base64url');
+      if(req.headers['x-tm-bucket']!==bucket || !/^[a-f0-9]{32}$/.test(id) ||
+        !/^\d+$/.test(issued) || Math.abs(Number(issued)-Date.now())>60000 ||
+        !verify(null,Buffer.from(['tm-media-v1',bucket,req.method,id,issued].join('\n')),pair.publicKey,proof))return done(403);
+      if(req.method==='DELETE'){
+        try{await unlink(root+'/'+id+'.webp');}catch(e){if(e.code!=='ENOENT')return done(500);}
+        return done(200);
+      }
+      req.headers.apikey=secret;
+      url.pathname='/storage/v1/object/'+(req.method==='GET'?'authenticated':'upload/sign')+'/'+bucket+'/'+id+'.webp';
     }
     if(req.method==='GET' && url.pathname==='/storage/v1/object/authenticated/tripmate-private/demo-hoi-an-photo.webp' &&
        req.headers.apikey===secret){
@@ -66,7 +80,8 @@ export async function startMediaStore(pfx,web){
   const cert=process.env.TRIPMATE_REVIEW_CERT;
   const pem='-----BEGIN CERTIFICATE-----\n'+cert.match(/.{1,64}/g).join('\n')+'\n-----END CERTIFICATE-----';
   setDefaultCACertificates([...getCACertificates(),pem]);
-  delete process.env.TRIPMATE_MEDIA_SIGNING_KEY;
+  if(pair)process.env.TRIPMATE_MEDIA_SIGNING_KEY=pair.privateKey.export({type:'pkcs8',format:'der'}).toString('base64');
+  else delete process.env.TRIPMATE_MEDIA_SIGNING_KEY;
   Object.assign(process.env,{TRIPMATE_MEDIA_SUPABASE_URL:'https://127.0.0.1:'+server.address().port,
     TRIPMATE_MEDIA_SUPABASE_KEY:secret,TRIPMATE_MEDIA_BUCKET:bucket});
 }
