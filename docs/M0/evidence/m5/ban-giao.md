@@ -60,6 +60,8 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case skip
 ./scripts/check-m1.ps1 -Case stories
 ./scripts/check-m1.ps1 -Case pins
+./scripts/check-m1.ps1 -Case menus
+node scripts/check-discussion-refinement.mjs after --pin-keys --all
 node scripts/check-album-swipes.mjs after --no-artifacts --all
 ./scripts/check-m1.ps1 -Case compose
 ./scripts/check-m1.ps1 -Case sort-motion

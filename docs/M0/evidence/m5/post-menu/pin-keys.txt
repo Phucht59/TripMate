@@ -1,0 +1,6 @@
+PASS pin keys after chromium dark
+PASS pin keys after chromium light
+PASS pin keys after webkit dark
+PASS pin keys after webkit light
+PASS pin keys after firefox dark
+PASS pin keys after firefox light
