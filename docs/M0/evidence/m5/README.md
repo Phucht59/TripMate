@@ -431,3 +431,7 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 ### 23/12 · a819a215 · Đo truy vấn ở Đang theo dõi
 
 [Phương pháp, giới hạn và cách tái lập](following/README.md). Trên 1.200 quan hệ mẫu, trang đầu giảm từ 42 còn 3 truy vấn, tăng từ 6 lên 7 tham chiếu đọc trực tiếp. Đọc hết dải 100 bài có đúng 59 ID được phép và cùng thứ tự ở hai cách. Ca bổ sung ở 56740df2 đã kiểm [tải tiếp sau bốn trang trống](following/sparse.png), [đọc bài](following/loaded.png) và [gỡ quan hệ rồi tải lại](following/sparse.json) trên Chrome 350 px. [18 chỉ mục ghép](following/inventory.json) không trùng hoàn toàn, 6 cấu hình cần xác minh thêm. Không dùng danh mục tĩnh để kết luận thừa chỉ mục hoặc suy ra chi phí thực.
+
+### 23/12 · d0cce040 · Thảo luận và bàn phím Windows
+
+[Ảnh, giới hạn và cách đo](desktop/README.md). Tên hành động khớp chữ hiển thị và có ngữ cảnh địa điểm. Khi mở một nơi ở bình luận bằng phím, bảng lịch giữ đúng tên và trả focus về đúng nút. Đã sửa viền bị cắt ở [390 px](desktop/en-390.png). [40 lượt](desktop/discussion.json) giữ bản nháp và vị trí cuộn. [Edge có cửa sổ](desktop/result.json) kiểm 18 điểm focus ở Windows UI Automation. Vẫn cần kiểm riêng tiếng đọc, bàn phím cảm ứng và thiết bị yếu.
