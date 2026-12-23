@@ -27,6 +27,10 @@ Cộng các dòng 1200-page-* trong hai tệp. Phép đo dừng khi hết con tr
 
 Chỉ dùng nhánh tối ưu trong dự án demo với đủ hai bộ giả lập. Đặt `TRIPMATE_BOUNDED_FOLLOWING=off` và khởi động lại API để quay về cách đọc cũ, sau đó mở lại nguồn tin từ đầu. Không thay đổi tài liệu, hợp đồng hay chỉ mục. Trước khi dùng ở môi trường khác cần kiểm tỷ lệ trang trống và lượt đọc tới bài đầu trên phân bố thật đã được phép đo. Nếu bất lợi, cân nhắc chỉ mục bài theo người đọc với chính sách thu hồi và bộ đọc tương thích riêng. Chưa tạo chỉ mục này.
 
+### Kiểm trên web 350 px · 56740df2
+
+Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. Đã chạy lại [24 tổ hợp chuyển nguồn](tabs.json) và thêm ca Chrome 350 px với bộ giả lập. Ở 62 quan hệ, [sau bốn trang trống](sparse.png) có nút Tải thêm. Dùng Enter thấy [bài bên hồ](loaded.png). Gỡ quan hệ với tác giả trực tiếp trên dữ liệu thử rồi tải lại, còn 61 quan hệ, không còn bài đó. Gỡ thêm một quan hệ thử không có bài, còn 60. Lúc này [gợi ý người viết](unfollowed.png) xuất hiện ngay, không còn nút Tải thêm. Trích dẫn trong gợi ý thuộc bài công khai của tài khoản khác. [Kết quả](sparse.json) lần lượt 5, 5 và 1 phản hồi HTTP 200. Lần kiểm đầu chờ sai nút tải tiếp sau khi giảm thẳng từ 61 xuống 60. Ca mới kiểm cả trạng thái còn trang và đã hết, kể cả việc bài đã mất quyền không còn xuất hiện.
+
 ## Kiểm kê chỉ mục
 
 [Kiểm tra tĩnh](check-indexes.mjs) đọc tệp cấu hình của emulator, phát hiện cấu hình trùng hoàn toàn theo collection, phạm vi và trường theo thứ tự, kiểm sự có mặt của các trường tại những tệp đã đối chiếu thủ công. [Kết quả](inventory.json) có 18 chỉ mục ghép và 13 cấu hình ghi đè trường. Dấu + và - là chiều tăng và giảm, * là thành viên mảng, /** là phạm vi nhóm collection.
