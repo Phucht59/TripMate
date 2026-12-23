@@ -111,7 +111,8 @@ const pilot: Place[] = [
     photoCredit: { title: '2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 06',
       url: 'https://commons.wikimedia.org/wiki/File:2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_06.jpg', license: 'CC BY 4.0', author: 'Chainwit.' },
     coordinates: [15.87707, 108.32601], coordinatesSource: 'https://en.wikipedia.org/wiki/Japanese_Covered_Bridge',
-    hours: null, admission: null, checkedAt: null },
+    hours: 'Lên cầu và vào gian thờ 09:00–11:00, 15:00–22:00', admission: 'Trong vé tham quan Phố cổ Hội An',
+    visitorSource: 'https://danangfantasticity.com/en/cac-cay-cau/chua-cau', checkedAt: '2026-12-23' },
 ];
 
 // Keep IDs resolvable for existing plans and saves when the pilot is taken out of discovery.

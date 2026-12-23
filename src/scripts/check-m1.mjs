@@ -3105,7 +3105,17 @@ try{
     assert(summary.includes(keyword),id);
     await notes.locator('summary').click();await notes.locator('article').first().waitFor();
     const refs=await notes.locator('article a').evaluateAll(nodes=>nodes.map(a=>a.href));
-    assert.equal(refs.length,id==='da-lat'?5:id==='hoi-an'?4:1);
+    assert.equal(refs.length,id==='da-lat'?5:id==='hoi-an'?4:['hoi-an-chua-cau','ga-da-lat'].includes(id)?2:1);
+    if(id==='hoi-an-chua-cau'||id==='ga-da-lat'){
+      assert.match(await notes.innerText(),/Chụp ảnh/);
+      if(id==='hoi-an-chua-cau'){
+        assert.match(await info.innerText(),/09:00–11:00, 15:00–22:00/);
+        assert.match(await info.innerText(),/Trong vé tham quan Phố cổ Hội An/);
+        assert.doesNotMatch(await info.innerText(),/80.000|120.000/);
+        await info.scrollIntoViewIfNeeded();await wait();await shot('bridge-hours');
+      }
+      await notes.scrollIntoViewIfNeeded();await wait();await shot('photo-'+id);
+    }
     assert(refs.every(url=>url.startsWith('https://')));
     if(id==='da-lat'||id==='hoi-an')assert.match(await notes.innerText(),/Chỗ ở/);
     if(id==='da-lat'||id==='bai-sao'||id==='thien-mu')assert.match(await info.innerText(),/Chưa xác nhận/);

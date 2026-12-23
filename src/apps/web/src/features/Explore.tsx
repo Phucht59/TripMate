@@ -685,7 +685,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             {!hasMap && <div><dt><MapPin size={17} />{t("Vị trí bản đồ")}</dt><dd>{t("Chưa có tọa độ")}</dd></div>}
           </dl>
           {place.data.visitorSource && <a className="tm-inline-action" target="_blank" rel="noopener noreferrer" href={place.data.visitorSource}>
-            {place.data.checkedAt ? t('Nguồn vé và ưu đãi') + ' · ' + place.data.checkedAt.split('-').reverse().join('/') : t('Thông tin du lịch chính thức')}
+            {place.data.checkedAt ? t('Nguồn thông tin tham quan') + ' · ' + place.data.checkedAt.split('-').reverse().join('/') : t('Thông tin du lịch chính thức')}
           </a>}
           {(!place.data.hours?.trim() || !place.data.admission?.trim()) &&
             <a className="tm-inline-action" target="_blank" rel="noopener noreferrer"

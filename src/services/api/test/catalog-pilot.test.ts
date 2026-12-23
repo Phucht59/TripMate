@@ -48,8 +48,16 @@ it('serves distinct attributed pilot images without camera metadata at both size
     expect(credits).toContain(place.photoCredit.url);
     expect(credits).toContain(place.photoCredit.author);
     expect(credits).toContain(place.photoCredit.license);
-    expect(place.admission).toBeNull();
-    expect(place.hours).toBeNull();
+    if (id==='hoi-an-chua-cau') {
+      expect(place.hours).toContain('09:00–11:00, 15:00–22:00');
+      expect(place.admission).toContain('Phố cổ Hội An');
+      expect(place.admissionRangeVnd).toBeUndefined();
+      expect(place.visitorSource).toContain('danangfantasticity.com/');
+      expect(place.checkedAt).toBe('2026-12-23');
+    } else {
+      expect(place.admission).toBeNull();
+      expect(place.hours).toBeNull();
+    }
     for(const width of [480,1440]){
       const file=id+(width===480?'-thumb':'')+'.webp';
       const bytes=await readFile(new URL(file,dir));

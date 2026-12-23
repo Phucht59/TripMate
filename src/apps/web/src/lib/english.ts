@@ -821,7 +821,7 @@ export const english: Readonly<Record<string, string>> = {
   "Gợi ý một địa điểm…": "Suggest a place…",
   "Loại bài này đang tạm tắt. Chọn bài thông thường hoặc giữ lại nháp.": "This post type is temporarily unavailable. Use a regular post or keep your draft.",
   "Bạn biết nơi nào phù hợp? Gắn địa điểm để người hỏi mở bản đồ hoặc thêm vào chuyến.": "Know a good spot? Tag it so the author can open the map or add it to a trip.",
-  "Nguồn vé và ưu đãi": "Admission and discounts",
+  "Nguồn thông tin tham quan": "Visitor information source",
   "Cùng điểm đến": "In the same destination",
   "Thời gian ghé": "Visit duration",
   "Gợi ý và nguồn": "Local tips and sources",
