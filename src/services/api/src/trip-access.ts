@@ -42,6 +42,12 @@ export async function blocked(db: Firestore, reader: BatchReader, first: string,
   return both.some(snapshot => snapshot.exists);
 }
 
+// During the demo cutover, old clients may read the roster but must refresh
+// before performing mutations against memberships they have not versioned.
+export function changedMembership(expected:string|undefined,current:string|undefined) {
+  return expected===undefined?process.env.TRIPMATE_MEMBER_PRECONDITIONS==='on':expected!==current;
+}
+
 // Use the snapshot, not a role name or plan revision. A person can leave
 // and be invited back to the same role without any change to the itinerary.
 export function grantSnapshot(time?: FirebaseFirestore.Timestamp) {

@@ -31,7 +31,7 @@ export const invite = z.object({
   note: invitationNote, expiresAt: z.number().int(), state: z.enum(['pending', 'accepted']),
 });
 export const leaveMembership = z.object({ operationId, grantVersion }).strict();
-export const tripMember = z.object({ grantVersion: grantVersion.optional(), uid: entityId, name: z.string(), handle: handle.optional(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
+export const tripMember = z.object({ chatVersion: grantVersion.nullable().optional(), grantVersion: grantVersion.optional(), uid: entityId, name: z.string(), handle: handle.optional(), role: z.enum(['OWNER', 'EDITOR', 'COMPANION', 'VIEWER']) });
 export const messageHeadRepresentation = 'application/vnd.tripmate.message-head+json';
 export const messageHead = z.object({ items: z.array(z.object({ id: entityId, createdAt: z.number().int() })).max(1) });
 export const shortcutRepresentation = 'application/vnd.tripmate.inbox-preview+json';

@@ -10,7 +10,7 @@ import { created, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { enabledAuthor, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { blocked, grantSnapshot, resolveTripAccess } from './trip-access.ts';
+import { blocked, changedMembership, grantSnapshot, resolveTripAccess } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { writePlan } from './trip-write.ts';
 
@@ -109,7 +109,12 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const cursor = c.req.valid('query').cursor;
       const page = await readPage(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE').limit(cursor ? 20 : 19), cursor, cursor ? 20 : 19, tx);
       const grants = page.rows.filter(row => row.data().expiresAt == null || row.data().expiresAt.toMillis() > Date.now());
+      const guarded = role.role === 'OWNER' && process.env.TRIPMATE_MEMBER_PRECONDITIONS === 'on';
+      const chat = guarded && grants.length ? await reader.get(store.doc('beta2Threads/'+writeKey(uid,'trip-chat:'+tripId))) : undefined;
+      const group = chat?.data();
       const identities = grants.map(row => ({ uid: row.id,
+        ...(guarded && {chatVersion: group?.startedBy===uid && group.tripId===tripId && group.people.includes(row.id)
+          ? grantSnapshot(chat?.updateTime) : null}),
         grantVersion: role.role === 'OWNER' ? grantSnapshot(row.updateTime) : undefined, role: assignableRole.parse(row.data().role) }));
       const rows: { uid: string; role: z.infer<typeof tripMember>['role'] }[] = cursor ? identities : [{ uid: role.ownerUid, role: 'OWNER' }, ...identities];
       const items = await Promise.all(rows.map(async row => {
@@ -254,7 +259,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const candidate = await resolveTripAccess(store, tx, input.uid, tripId);
       const member = (await tx.get(store.doc(`members/${input.uid}`))).data();
       if (!candidate || member?.enabled !== true || member.status === 'disabling') throw new ApiError(404, 'unavailable');
-      if (input.grantVersion && input.grantVersion !== candidate.grantVersion) throw new ApiError(409, 'membership-changed');
+      if (changedMembership(input.grantVersion,candidate.grantVersion)) throw new ApiError(409, 'membership-changed');
       const root = store.doc(`beta2Trips/${tripId}`);
       const plan = (await tx.get(root.collection('plans').doc('current'))).data();
       if (!plan || plan.revision !== input.baseRevision) throw new ApiError(503, 'authority-unavailable');
@@ -274,11 +279,11 @@ export function registerInvites({ app, db, member }: ApiScope) {
   });
   app.openapi(createRoute({
     method: 'put', path: '/v1/trips/{tripId}/members/{uid}', middleware: [member] as const, security: bearer,
-    request: { params: tripParams.extend({ uid: entityId }), body: jsonBody(z.object({ role: assignableRole.nullable(), grantVersion: grantVersion.optional(), removeFromChat: z.boolean().optional() }).strict()) },
+    request: { params: tripParams.extend({ uid: entityId }), body: jsonBody(z.object({ role: assignableRole.nullable(), grantVersion: grantVersion.optional(), chatVersion: grantVersion.optional(), removeFromChat: z.boolean().optional() }).strict()) },
     responses: responses(acknowledgement, 'Role changed or grant revoked'),
   }), async c => {
     const { tripId, uid } = c.req.valid('param');
-    const { role, removeFromChat, grantVersion: expected } = c.req.valid('json');
+    const { role, removeFromChat, chatVersion, grantVersion: expected } = c.req.valid('json');
     const actor = c.get('actor').uid;
     const store = db();
     await store.runTransaction(async tx => {
@@ -290,11 +295,13 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (!existing) throw new ApiError(404, 'unavailable');
       if (role && existing.state !== 'ACTIVE') throw new ApiError(409, 'invite-required');
       if (role ? existing.role === role : existing.state === 'REVOKED') return;
-      if (expected && expected !== grantSnapshot(snapshot.updateTime)) throw new ApiError(409, 'membership-changed');
+      if (changedMembership(expected,grantSnapshot(snapshot.updateTime))) throw new ApiError(409, 'membership-changed');
       if (!role && removeFromChat) {
         const id = writeKey(actor, `trip-chat:${tripId}`);
         const thread = store.doc(`beta2Threads/${id}`);
-        const chat = (await tx.get(thread)).data();
+        const room = await tx.get(thread);
+        if (changedMembership(chatVersion, grantSnapshot(room.updateTime))) throw new ApiError(409, 'membership-changed');
+        const chat = room.data();
         if (chat?.startedBy === actor && chat.tripId === tripId && chat.people.includes(uid)) {
           tx.update(thread, { people: chat.people.filter((person: string) => person !== uid) });
           tx.delete(store.doc(`beta2Accounts/${uid}/threads/${id}`));

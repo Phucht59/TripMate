@@ -20865,6 +20865,13 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "chatVersion": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^\\d{1,12}_\\d{1,9}$"
+                          },
                           "grantVersion": {
                             "type": "string",
                             "pattern": "^\\d{1,12}_\\d{1,9}$"
@@ -21540,6 +21547,10 @@
                     ]
                   },
                   "grantVersion": {
+                    "type": "string",
+                    "pattern": "^\\d{1,12}_\\d{1,9}$"
+                  },
+                  "chatVersion": {
                     "type": "string",
                     "pattern": "^\\d{1,12}_\\d{1,9}$"
                   },

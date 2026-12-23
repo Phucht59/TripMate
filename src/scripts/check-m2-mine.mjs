@@ -150,7 +150,7 @@ export async function verifyMine({p,out,c,login,wait,shot,go,data}){
   await call(B,mine,returned,404);await blocked.delete();
   await grant(B,'VIEWER');
   await call(B,mine,undefined,404);await call(B,mine,returned,404);
-  await call(A,trip+'/members/'+C.uid,{role:null},200,'PUT');await call(C,mine,undefined,404);
+  await call(A,trip+'/members/'+C.uid,{role:null,grantVersion:(await call(C,trip)).grantVersion},200,'PUT');await call(C,mine,undefined,404);
   c.balance={proposedByPayer:true,disputedUnchanged:true,cancelled:true,statuses,retry:true,debt:0,returned:50000,otherCurrencyUnaffected:true,redacted:true};
   c.revoked={viewer:404,removed:404,replay:404,clearedOnRefresh:true};
   const currencies=Intl.supportedValuesOf('currency').filter(code=>code!=='USD').slice(0,65);

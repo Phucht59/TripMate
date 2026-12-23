@@ -2300,6 +2300,9 @@ try{
   assert.deepEqual(answers.map(r=>r.id),[f.tripId,f.tripId]);
   assert.equal(await audit('accepted'),prior+1);
   const fresh=await grant();
+  await call(owner,trip+'/members/'+uid,409,{role:'EDITOR'},'PUT');
+  await call(owner,trip+'/members/'+uid,409,{role:null},'PUT');
+  await call(owner,trip+'/transfer',409,{uid,operationId:key(),baseRevision:before.trip.revision});
   assert.notEqual(fresh.grantVersion,old.grantVersion);
   await call(friend,trip+'/leave',200,intent);
   await call(friend,trip+'/leave',409,{...intent,operationId:key()});
@@ -2376,6 +2379,12 @@ try{
   await friend.tab.getByRole('button',{name:'Xác nhận rời nhóm',exact:true}).waitFor();
   await friend.tab.waitForTimeout(700);
   await friend.tab.screenshot({path:out+'chat.png'});
+  await friend.tab.route('**'+exit,route=>route.abort('internetdisconnected'),{times:1});
+  await chatClick('Xác nhận rời nhóm');
+  const retryLeave=friend.tab.getByRole('button',{name:'Xác nhận rời nhóm',exact:true});
+  await retryLeave.waitFor();await wait(450);
+  await call(friend,group);
+  await friend.tab.screenshot({path:out+'chat-retry.png'});
   const leaveChat=friend.tab.waitForRequest(r=>r.url().endsWith(exit));
   await chatClick('Xác nhận rời nhóm');
   const leftChat=(await leaveChat).postDataJSON();
@@ -2389,7 +2398,10 @@ try{
   assert.equal((await db.doc('beta2Accounts/'+uid+'/threads/'+room.id).get()).exists,false);
   assert.equal((await db.collection('beta2Accounts/'+uid+'/notifications').where('targetId','==',room.id).get()).empty,true);
   await call(owner,'/v1/posts/'+post.id);
-  await call(owner,group+'/members/'+account,200,{enabled:true},'PUT');
+  await call(owner,group+'/members/'+account,409,{enabled:true},'PUT');
+  await call(owner,group+'/members/'+account,200,{enabled:true,grantVersion:(await call(owner,group)).grantVersion},'PUT');
+  await call(owner,group+'/members/'+account,409,{enabled:false},'PUT');
+  c.unversioned={role:409,revoke:409,transfer:409,chatAdd:409,chatRemove:409};
   await call(friend,exit,200,leftChat);
   await call(friend,exit,409,{...leftChat,operationId:key()});
   await call(owner,group+'/members/'+account,409,{enabled:false,grantVersion:leftChat.grantVersion},'PUT');
@@ -2403,7 +2415,25 @@ try{
     await call(friend,joined+'/leave',404,{operationId:key(),grantVersion:separate.grantVersion});
     c.rollback={missingActions:true,receiptRetained:true,newLeavesDenied:true};
   }finally{delete process.env.TRIPMATE_SELF_LEAVE}
-  c.chat={leaveTripChatKept:true,leaveChatTripKept:true,groupPostsClosedInOtherTab:true,formerChat:404,formerMessages:404,formerGroupPost:404,authorPost:200,pointerCleared:true,noticeCleared:true,replayedLeave:200,staleLeave:409,staleRemove:409,readmitted:200};
+  const management=async()=> (await call(owner,joined+'/members')).items.find(m=>m.uid===uid);
+  const both=await management();
+  assert(both.chatVersion && both.grantVersion);
+  assert(!(await call(friend,joined+'/members')).items.some(m=>'chatVersion' in m));
+  const revoke={role:null,grantVersion:both.grantVersion,removeFromChat:true};
+  await call(owner,joined+'/members/'+uid,409,revoke,'PUT');
+  await call(owner,joined+'/members/'+uid,409,{...revoke,chatVersion:leftChat.grantVersion},'PUT');
+  assert.equal((await call(friend,joined)).role,'COMPANION');
+  await call(friend,group);
+  await go('/trips/'+f.privateTripId+'/members');
+  await btn('Quản lý Minh Trần').click();await btn('Thu hồi').click();
+  const bothRoles=p.getByRole('checkbox',{name:/Gỡ khỏi nhóm chat/});
+  assert.equal(await bothRoles.isChecked(),false);await bothRoles.check();
+  await shot('both');
+  const reply=p.waitForResponse(r=>r.url().endsWith(joined+'/members/'+uid)&&r.request().method()==='PUT');
+  await btn('Xác nhận thu hồi').click();assert.equal((await reply).status(),200);
+  await call(friend,group,404);await call(friend,joined,404);
+  c.combined={noChatVersion:409,oldChatVersion:409,defaultChecked:false,confirmed:200,chat:404,trip:404};
+  c.chat={retryAfterDisconnect:true,leaveTripChatKept:true,leaveChatTripKept:true,groupPostsClosedInOtherTab:true,formerChat:404,formerMessages:404,formerGroupPost:404,authorPost:200,pointerCleared:true,noticeCleared:true,replayedLeave:200,staleLeave:409,staleRemove:409,readmitted:200};
  }
  else if(accountCase){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
@@ -2714,7 +2744,7 @@ try{
   assert.equal((await friend.request.post('/v1/invites/'+(await invite.json()).id+'/accept',{headers:friendHeaders,data:{}})).status(),200);
   await friend.reload();await chat.locator('a[href*="'+group.tripId+'"]').first().waitFor();
   await friend.screenshot({path:out+'group-allowed.png'});
-  const remove=await p.request.put(groupUrl+'/members/demo-companion',{headers:self,data:{enabled:false}});
+  const remove=await p.request.put(groupUrl+'/members/demo-companion',{headers:self,data:{enabled:false,grantVersion:(await (await p.request.get(groupUrl,{headers:self})).json()).grantVersion}});
   assert.equal(remove.status(),200);
   await chat.waitFor({state:'hidden',timeout:13000});
   await friend.screenshot({path:out+'group-revoked.png'});
@@ -3073,7 +3103,8 @@ try{
   assert.ok(!(await l('main').innerText()).includes(trip));
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');
   const {uid}=await getFirebaseAdmin().auth.getUserByEmail(f.accounts[1]);
-  const result=await owner.request.put('/v1/trips/'+f.tripId+'/members/'+uid,{headers,data:{role:null}});
+  const roster=await (await owner.request.get('/v1/trips/'+f.tripId+'/members',{headers})).json();
+  const result=await owner.request.put('/v1/trips/'+f.tripId+'/members/'+uid,{headers,data:{role:null,grantVersion:roster.items.find(row=>row.uid===uid).grantVersion}});
   assert.equal(result.status(),200);c.revoked=result.status();
   const fresh=p.waitForResponse(r=>r.url().includes('/v1/trips?preferred=') && r.ok());
   await p.context().setOffline(false);const visible=(await (await fresh).json()).items;

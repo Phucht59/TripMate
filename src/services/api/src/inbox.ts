@@ -11,7 +11,7 @@ import { enabledAuthors, readPage, readAttachedPost } from './community.ts';
 import { readGuide } from './guides.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
-import { placeOffers, blockRefs, blocked, grantSnapshot, resolveTripAccess } from './trip-access.ts';
+import { placeOffers, blockRefs, blocked, changedMembership, grantSnapshot, resolveTripAccess } from './trip-access.ts';
 
 const params = z.object({ threadId: entityId });
 type MessageInput = z.infer<typeof messageInput>;
@@ -84,7 +84,7 @@ async function authorizedThread(store: Firestore, tx: PageReader, id: string, ui
     resolveTripAttachment(store, tx, uid, row.tripId),
   ]);
   return chatThread.parse({ id, kind: 'trip', title: trip?.available ? `Nhóm ${trip.title}` : 'Nhóm chuyến đi', members: members.filter(Boolean),
-    grantVersion: process.env.TRIPMATE_SELF_LEAVE === 'off' ? undefined : version,
+    grantVersion: process.env.TRIPMATE_SELF_LEAVE === 'off' && row.startedBy!==uid ? undefined : version,
     canManage: row.startedBy === uid, ...(row.hasPosts === true && { hasPosts: true }), ...(trip?.available && { tripId: trip.id }), pending: false, canAccept: false });
 }
 
@@ -443,7 +443,7 @@ export function registerInbox({ app, db, member }: ApiScope) {
       if (!target || target === uid || (profile.data()?.groupId && profile.data()?.groupId !== threadId)) throw new ApiError(404, 'unavailable');
       const people = new Set<string>(row.people);
       if (!enabled && !people.has(target)) return;
-      if (grantVersion && grantVersion !== grantSnapshot(snapshot.updateTime)) throw new ApiError(409, 'membership-changed');
+      if (changedMembership(grantVersion,grantSnapshot(snapshot.updateTime))) throw new ApiError(409, 'membership-changed');
       if (enabled) {
         const member = (await tx.get(store.doc(`members/${target}`))).data();
         if (member?.enabled !== true || member.status === 'disabling' || await blocked(store, tx, uid, target)) throw new ApiError(404, 'unavailable');

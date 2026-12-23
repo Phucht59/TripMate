@@ -198,7 +198,7 @@ export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
   assert.equal((await call(A,trip)).activities[0].date,'2026-12-28');
   c.lock={before:sat,denied:409,stale:409,after:'2026-12-28'};
   const handoff=async(from,to)=>{
-    const req={operationId:key(),baseRevision:(await call(from,trip)).trip.revision,uid:to.uid};
+    const req={operationId:key(),baseRevision:(await call(from,trip)).trip.revision,uid:to.uid,grantVersion:(await call(to,trip)).grantVersion};
     await call(from,trip+'/transfer',req);await call(from,trip+'/transfer',req);
   };
   const hidden='QA-DRAFT-OWNER';
