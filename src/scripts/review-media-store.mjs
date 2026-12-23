@@ -22,6 +22,12 @@ export async function startMediaStore(pfx,web){
       res.setHeader('access-control-allow-methods','PUT');
       res.setHeader('access-control-allow-headers','Content-Type');
     }
+    if(req.method==='GET' && url.pathname==='/storage/v1/object/authenticated/tripmate-private/demo-hoi-an-photo.webp' &&
+       req.headers.apikey===secret){
+      const bytes=await readFile(new URL('../apps/web/public/assets/catalog/hoi-an-evening.webp',import.meta.url));
+      res.setHeader('content-length',String(bytes.length));res.setHeader('content-type','image/webp');
+      return done(200,bytes);
+    }
     const match=/^\/storage\/v1\/object\/(authenticated|upload\/sign)\/tripmate-private\/([a-f0-9]{32})\.webp$/.exec(url.pathname);
     if(!match)return done(404);
     const [,kind,id]=match;
