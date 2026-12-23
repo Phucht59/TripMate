@@ -1,0 +1,14 @@
+{
+  "release": "15",
+  "size": "Physical size: 1080x2400",
+  "density": "Physical density: 420",
+  "ime": "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME",
+  "errors": [],
+  "listen": [],
+  "steps": [],
+  "chrome": "Chrome/124.0.6367.219",
+  "failure": {
+    "step": "login-submit",
+    "type": "TimeoutError"
+  }
+}

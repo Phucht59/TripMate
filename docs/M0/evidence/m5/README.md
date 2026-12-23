@@ -496,3 +496,29 @@ Kiểm tra bổ sung ở 0131868a và 616d48b9 chỉ thay kịch bản thử. [K
 [Trước và sau sửa](tab-path/README.md). Ở 350 px, bộ lọc “Vé tham quan” nhận tiêu điểm nhưng chỉ hiện 19 px. Sau 2c250372 và 1b87c6a0, đủ cả nút trên 96 lượt, 274 lượt Tab có tên và vai trò trên năm trang. Bài thử 4782a396 kiểm kết nối Listen cục bộ sau lỗi WebKit. [Lọc 21 khoản riêng](tab-path/ledger.json) trả đúng tổng từng bước.
 
 [Dựng sạch](clean43/build.txt) và [243 bài kiểm thử](clean43/tests.txt) tại 2c250372. Sau đó 1b87c6a0 chỉ đổi editorial.css. Dựng lại từ Git archive của src, cài 499 gói offline, so OpenAPI, typecheck, lint, build, [chạy lại 141 bài web và token](clean44/tests.txt). Hai dòng mã cây Git giống nhau trong tệp này đối chiếu services/api ở hai commit. [Kết quả dựng sau chỉnh CSS](clean44/build.txt) giữ cảnh báo phụ thuộc ở bước cài đặt. Chưa chạy trình đọc hệ thống hoặc điện thoại thật.
+
+## B02 · Hôm nay trên Firestore Emulator · 23/12/2026 · 9f4815f8
+
+[Bộ kiểm](../../../../src/scripts/check-m5-rules.mjs) · [Kết quả gốc](contention/replay.json) · [18 chỉ mục ghép](following/inventory.json) · [Đọc, ghi và giao dịch](workload/README.md) · [Chi phí truy vấn quỹ theo quy mô](finance-reads/README.md).
+
+Chạy từ src với JDK 21, TRIPMATE_RUN_KIND=canonical-ephemeral, dự án demo tách riêng. Lệnh `node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node --experimental-strip-types scripts/check-m5-rules.mjs"`. Đã kiểm lại 32 lượt đọc theo quyền, có 9 lượt được phép. Phép đếm biểu thức rules không thể quy ra tiền.
+
+Để đối chiếu kết quả khi Query Explain trả “No explain results”, bài thử đọc riêng dải throughDay từ ngày hôm qua theo thứ tự throughDay, fromDay, ID. Mỗi trang tối đa 16 tài liệu, kiểm fromDay đến hết ngày mai tại máy rồi dừng sau 8 kết quả hoặc hết dải. Ghép 2 chuyến tiếp theo từ truy vấn riêng, so ID và thứ tự với hàm todayCandidates của ứng dụng. Chỉ bộ kiểm có bước đọc thêm này. 9/9 bộ dữ liệu trùng khớp.
+
+| Dữ liệu thử | Số tài liệu bộ kiểm nhận cho dải thứ nhất | Số được xét trong vòng lặp | Được chọn gần / tiếp theo |
+| --- | ---: | ---: | ---: |
+| 100 chuyến hỗn hợp | 16 | 8 | 8 / 2 |
+| 12 hoặc 300 chuyến đã qua | 0 | 0 | 0 / 0 |
+| 12 hoặc 300 chuyến gần ngày | 12 hoặc 16 | 8 | 8 / 0 |
+| 12 hoặc 300 chuyến tương lai | 12 hoặc 300 | 12 hoặc 300 | 0 / 2 |
+| Chỉ 3 chuyến khớp ở cuối dải | 12 hoặc 300 | 12 hoặc 300 | 3 / 2 |
+
+Khi có 300 chuyến tương lai, bộ kiểm xét 19 trang để kết luận không có chuyến gần ngày. Giới hạn số kết quả không đảm bảo giới hạn số mục phải xét. Đây là lượng công việc đo trên cách đọc đối chiếu. Không thể suy ra Firestore cũng quét 300 mục hay tính phí 300 lần đọc. Giữ chỉ mục Hôm nay sau cờ thử nghiệm. Nếu được phép đo trên hạ tầng đích, đối chiếu hai phân bố bất lợi này và nhóm nhiều chuyến đã qua trước khi đổi thứ tự trường hoặc tăng ghi để tạo thêm danh mục.
+
+## Android 15 và bản dựng sạch · 23/12/2026 · 92585c80
+
+[Thử trực tiếp trên Pixel giả lập](pixel/README.md) với Chrome Android, Gboard, TalkBack và dữ liệu demo. Đã sửa cuộn để ô mật khẩu và nút Đăng nhập cùng hiện khi bàn phím mở. Tệp kết quả lưu vị trí và mã phản hồi, không lưu tài khoản hoặc ảnh đăng nhập.
+
+[Dựng sạch](clean45/build.txt) từ git archive 92585c80:src vào thư mục trống, Node 24.19.0, npm 11.17.0. Cài 499 gói từ cache bằng npm ci --offline --no-audit --no-fund. Giữ cảnh báo gói cũ và hai postinstall chưa cấp quyền. Dùng npm run openapi --workspace @tripmate/api so hash trước và sau, rồi npm run typecheck, npm run lint và npm run build. Tất cả qua.
+
+[Lần chạy tổng](clean45/first.txt) trên Auth và Firestore giả lập mới trả mã 1. Phần môi trường 8/8 và API 94/94, web 140/141. Dấu vết React của bài điều hướng có hai cách biểu diễn đường dẫn thư mục tạm của Windows trong cùng lượt, tên rút gọn 8.3 và tên đầy đủ. [Chạy lại web và token](clean45/web.txt) ở cùng bản giải nén bằng đường dẫn đầy đủ, lệnh `npm test -w @tripmate/web -w @tripmate/design-tokens` trả 0. Không thay mã hoặc cài lại. Kết quả gộp sau kiểm lại là 243/243 bài cùng bước đồng bộ token. Để tái lập trên Windows, lấy đường dẫn đầy đủ bằng `(Get-Item -LiteralPath $dest).FullName` rồi chạy từ thư mục đó.

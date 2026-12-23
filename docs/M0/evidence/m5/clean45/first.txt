@@ -1,0 +1,11 @@
+TypeError: Cannot read properties of null (reading 'useCallback')
+ FAIL  src/App.test.tsx > places community before today in the adaptive navigation
+TypeError: Cannot read properties of null (reading 'useCallback')
+      Tests  1 failed | 140 passed (141)
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+ Test Files  21 passed (21)
+      Tests  94 passed (94)
+> node sync.mjs --check
+!  Script exited unsuccessfully (code 1)
