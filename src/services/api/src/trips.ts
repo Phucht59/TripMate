@@ -1,3 +1,4 @@
+import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
 import {relatedIdeas} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
@@ -265,6 +266,11 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     if (!plan || plan.revision !== summary.revision) throw new ApiError(503, 'authority-unavailable');
     let activities = (plan.activities ?? []) as PlanStop[];
     const original=activities;
+    // Read the roster before any writes. A fixed date range only needs
+    // fan-out on a calendar edit, never on a private expense or a check-in.
+    const reindex=input.action==='dates' || (!trip.endDate && !!trip.startDate &&
+      ['save-stop','remove-stop','copy-day','append-saved','append-post','accept-suggestion','undo-order','arrange-day'].includes(input.action));
+    const directory=reindex ? await directoryReaders(store,tx,tripId,access.ownerUid) : [];
     let priorOrder:PriorOrder|undefined;
     const privateRef = ref.collection('private').doc(uid);
     // A removed ID still identifies memories, visits and other members' notes.
@@ -513,6 +519,9 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       tx.set(ref, { ...summary, ownerUid: access.ownerUid,
         ...(input.action === 'remove-stop' && { hasRetiredStops: true }) }, { merge: true });
       writePlan(ref, tx, summary, activities,priorOrder);
+      if(directory.length && (input.action==='dates' || tripPointer(tripId,trip,original).throughDay!==tripPointer(tripId,summary,activities).throughDay)){
+        refreshPointers(store,tx,tripId,directory,summary,activities);
+      }
     }
     const data = operationReceipt.parse({ ...(maxOverlapMinutes && {maxOverlapMinutes}), operationId: input.operationId, status: 'confirmed', revision: summary.revision });
     tx.create(receipt, { ...data, tripId, digest: digest({ tripId, ...input }) });
@@ -523,12 +532,12 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
 export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) {
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips', middleware: [member] as const, security: bearer,
-    request: { query: pageQuery.extend({ totals: z.literal('shared').optional(), preferred: entityId.optional() }) },
+    request: { query: pageQuery.extend({ totals: z.literal('shared').optional(), preferred: entityId.optional(), today:z.iso.date().optional() }) },
     responses: responses(pageOf(tripListEntry), 'Actor trip index with stale entries redacted'),
   }), async c => {
     const uid = c.get('actor').uid;
     const store = db();
-    const { totals, cursor, preferred } = c.req.valid('query');
+    const { totals, cursor, preferred, today } = c.req.valid('query');
     // The card grid should not offer a final empty page for a full set of 20.
     // Look ahead only on its lightweight account index. Never fetch the extra
     // trip or finances, and keep the bounded Today lookup unchanged.
@@ -537,6 +546,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       rows: index.rows.slice(0, pageSize),
       nextCursor: index.rows.length > pageSize ? index.rows[pageSize - 1].id : null,
     } : index;
+    const candidates=today && todayIndex() && !cursor && !totals && page.nextCursor
+      ? await todayCandidates(store,uid,today) : [];
     const items = await store.runTransaction(async transaction => {
       const tx = pageReader(transaction);
       // The preferred ID is never a grant. Check the actor's own index,
@@ -546,7 +557,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         const row = await transaction.get(store.doc('beta2Accounts/'+uid+'/trips/'+preferred));
         if (row.exists) rows.push(row);
       }
-      return Promise.all(rows.map(async row => {
+      for(const id of candidates)if(!rows.some(row=>row.id===id))rows.push({id});
+      const items=await Promise.all(rows.map(async row => {
         const access = await resolveTripAccess(store, tx, uid, row.id);
         const retainedTrip = access?.role === 'VIEWER'
           ? (await tx.get(store.doc(`beta2Trips/${row.id}/projections/current`))).data() : null;
@@ -565,6 +577,9 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
         return { id: row.id, available: true as const, trip: summary, role: access.role,
           ...(shared && { finances: { budget: shared.budget ?? null, sharedActual: shared.actual ?? {} } }) };
       }));
+      // Do not reveal the reason a denied candidate matched a time window.
+      return items.filter((entry,i)=>i<page.rows.length || entry.id===preferred ||
+        (entry.available && entry.role!=='VIEWER'));
     }, { readOnly: true });
     return c.json({ items, nextCursor: page.nextCursor }, 200);
   });
@@ -629,6 +644,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if (row.state === 'DELETED') throw new ApiError(404, 'unavailable');
       if (row.revision !== input.baseRevision) throw new ApiError(409, 'conflict', { currentRevision: row.revision });
       const revision = input.baseRevision + 1;
+      const directory=await directoryReaders(store,tx,tripId,uid);
+      refreshPointers(store,tx,tripId,directory);
       tx.set(ref, { ownerUid: uid, state: 'DELETED', revision, deletedAt: Date.now() });
       tx.delete(ref.collection('plans').doc('current'));
       tx.delete(ref.collection('projections').doc('current'));

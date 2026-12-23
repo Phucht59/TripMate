@@ -828,14 +828,16 @@ export function TodayPage() {
   const remembered = useWorkspace(s=>s.todayTrip);
   const selectedTripId = location.state?.todayTrip ?? remembered;
   const preferred = entityId.safeParse(selectedTripId);
-  const trips = usePaged<TripEntry>(preferred.success ? '/v1/trips?preferred='+preferred.data : '/v1/trips','loaded-pages');
+  const clock = useTripClock();
+  const base=preferred.success ? '/v1/trips?preferred='+preferred.data : '/v1/trips';
+  const temporal=import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' && import.meta.env.VITE_TRIPMATE_TODAY_INDEX!=='off';
+  const trips = usePaged<TripEntry>(temporal ? base+(preferred.success?'&':'?')+'today='+clock.toISOString().slice(0,10) : base,'loaded-pages');
   const entries = [...new Map(trips.items.map(entry=>[entry.id,entry])).values()];
   const options = entries.filter(entry => entry.available && entry.role !== 'VIEWER');
   // Keep the original trip while the sheet or native camera picker is open.
   const [quickEntry, setQuickEntry] = useState<
     {tripId:string; kind:'expense'; draft:ReturnType<typeof createExpenseDraft>} | {tripId:string; kind:'camera'; stopId?:string; file?:File}
   >();
-  const clock = useTripClock();
   const activeTrip = options.find(entry => entry.available && phase(entry.trip, clock) === 'active');
   // Scan only until an active trip is found, or the automatic page budget is exhausted.
   // An explicit preference is authorized in the first response even with a long history.

@@ -1,6 +1,14 @@
 {
   "indexes": [
     {
+      "collectionGroup": "trips",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "throughDay", "order": "ASCENDING" },
+        { "fieldPath": "fromDay", "order": "ASCENDING" }
+      ]
+    },
+    {
       "collectionGroup": "recipientDirectory",
       "queryScope": "COLLECTION",
       "fields": [

@@ -1,3 +1,4 @@
+import {tripPointer} from './today-index.ts';
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { localClockIssue, tripStop, tripSummary, type previousSlot } from '@tripmate/api-contract';
@@ -55,7 +56,7 @@ export function initializeTrip(db: Firestore, tx: Transaction, ownerUid: string,
     return {...activity,id:ids[i],...(arrival && from && {arrival:{...arrival,from}})};
   });
   writePlan(ref, tx, summary, stops);
-  tx.set(db.doc(`beta2Accounts/${ownerUid}/trips/${input.id}`), { id: input.id });
+  tx.set(db.doc(`beta2Accounts/${ownerUid}/trips/${input.id}`), tripPointer(input.id,summary,stops));
   return { role: 'OWNER' as const, trip: summary, activities: stops };
 }
 

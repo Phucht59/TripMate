@@ -1,3 +1,4 @@
+import {pointerForMember,refreshPointers,todayIndex,writePointer} from './today-index.ts';
 import {retireRoundOnTransfer} from './rounds.ts';
 import {twoParty} from './finance.ts';
 import { pageReader, type PageReader } from './page-reader.ts';
@@ -198,15 +199,16 @@ export function registerInvites({ app, db, member }: ApiScope) {
     const uid = c.get('actor').uid;
     const store = db();
     const tripId = await store.runTransaction(async tx => {
-      const { row } = await recipientInvite(store, tx, id, uid);
+      const { row,trip } = await recipientInvite(store, tx, id, uid);
       if (row.state === 'accepted') return String(row.tripId);
       const active = await tx.get(store.collection(`beta2Trips/${row.tripId}/grants`).where('state', '==', 'ACTIVE').limit(20));
       const grant = store.doc(`beta2Trips/${row.tripId}/grants/${uid}`);
       if (active.size >= 19) throw new ApiError(409, 'trip-member-limit');
       const role = assignableRole.parse(row.role);
+      const pointer=await pointerForMember(store,tx,row.tripId,role==='VIEWER'?undefined:trip);
       tx.set(grant, { role, state: 'ACTIVE', expiresAt: null, inviteId: id, epoch: row.epoch ?? 0 });
       recordAccess(tx, store, row.tripId, uid, uid, 'accepted', role);
-      tx.set(store.doc(`beta2Accounts/${uid}/trips/${row.tripId}`), { id: row.tripId });
+      writePointer(store,tx,row.tripId,uid,pointer);
       tx.update(store.doc(`beta2Invites/${id}`), { state: 'accepted' });
       return String(row.tripId);
     });
@@ -233,6 +235,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       const grant = store.doc('beta2Trips/' + tripId + '/grants/' + uid);
       const personal=twoParty() && access.role!=='VIEWER';
       tx.update(grant, { state: 'REVOKED', revokedAt: Date.now(), epoch: FieldValue.increment(1), ...(personal&&{selfLeft:true}) });
+      refreshPointers(store,tx,tripId,[uid]);
       if(personal)tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       recordAccess(tx, store, tripId, uid, uid, 'left', null);
       tx.create(receipt, { operationId: input.operationId, tripId, digest: digest(intent), status: 'confirmed' });
@@ -271,6 +274,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       tx.set(root.collection('grants').doc(actor), { role: 'EDITOR', state: 'ACTIVE', expiresAt: null });
       tx.delete(root.collection('grants').doc(input.uid));
       writePlan(root, tx, summary, plan.activities);
+      refreshPointers(store,tx,tripId,[actor,input.uid],summary,plan.activities);
       const data = operationReceipt.parse({ operationId: input.operationId, revision, status: 'confirmed' });
       tx.create(receipt, { ...data, tripId, digest: digest(fingerprint) });
       return data;
@@ -296,6 +300,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
       if (role && existing.state !== 'ACTIVE') throw new ApiError(409, 'invite-required');
       if (role ? existing.role === role : existing.state === 'REVOKED') return;
       if (changedMembership(expected,grantSnapshot(snapshot.updateTime))) throw new ApiError(409, 'membership-changed');
+      const pointer=await pointerForMember(store,tx,tripId,role && role!=='VIEWER'?access.trip:undefined);
       if (!role && removeFromChat) {
         const id = writeKey(actor, `trip-chat:${tripId}`);
         const thread = store.doc(`beta2Threads/${id}`);
@@ -308,6 +313,7 @@ export function registerInvites({ app, db, member }: ApiScope) {
           tx.delete(store.doc(`beta2Accounts/${uid}/notifications/${writeKey(id, 'message')}`));
         }
       }
+      if(todayIndex())writePointer(store,tx,tripId,uid,pointer);
       tx.update(ref, role ? { role } : { state: 'REVOKED', revokedAt: Date.now(), epoch: (existing.epoch ?? 0) + 1 });
       recordAccess(tx, store, tripId, actor, uid, role ? 'role-changed' : 'revoked', role);
     });

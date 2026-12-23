@@ -8027,6 +8027,15 @@
             "required": false,
             "name": "preferred",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "required": false,
+            "name": "today",
+            "in": "query"
           }
         ],
         "responses": {

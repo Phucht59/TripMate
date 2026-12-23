@@ -12,43 +12,8 @@ export async function verifyUsage({p,f,c,login,cdp,wait}){
     process.env['TRIPMATE_'+flag]='on';
   const {createAuthority}=await import('../services/api/index.ts');
   const app=createAuthority();
-  const stream=db.requestStream,unary=db.request;
-  let active;
-  const rows=c.rpc=[];
-  db.requestStream=async function(method,duplex,input,...rest){
-    const stats=active;if(stats){
-      stats.streams++;
-      stats.refs+=input.documents?.length??0;
-      if(method==='runQuery')stats.queries++;
-    }
-    const response=await stream.call(this,method,duplex,input,...rest);
-    const emit=response.emit;
-    response.emit=function(type,value,...other){
-      if(type==='data' && stats){
-        if(value?.document)stats.results++;
-        if(value?.found)stats.found++;
-      }
-      return emit.call(this,type,value,...other);
-    };
-    return response;
-  };
-  db.request=function(method,input,...rest){
-    if(active && method==='commit')active.writes+=input.writes?.length??0;
-    return unary.call(this,method,input,...rest);
-  };
-  const measure=async (actor,name,path,body,expected=200)=>{
-    const row=active={name,streams:0,refs:0,found:0,queries:0,results:0,writes:0};
-    const result=await app.request('/v1/'+path,{method:body?'POST':'GET',
-      headers:{...actor.headers,'content-type':'application/json'},body:body&&JSON.stringify(body)});
-    active=undefined;
-    assert.equal(result.status,expected,name+' status '+result.status);
-    const json=await result.text();
-    row.status=result.status;row.bytes=Buffer.byteLength(json);rows.push(row);
-    console.log('B02',name,row.refs,row.results,row.writes);
-    assert(row.refs>0 && row.found>0 && row.found<=row.refs);
-    if(!body)assert.equal(row.writes,0);
-    return JSON.parse(json);
-  };
+  const {measure,rows,restore}=watchRequests(db,app);
+  c.rpc=rows;
   try{
     const trip='trips/'+f.tripId,ledger=trip+'/expenses';
     const page=await measure(owner,'community','community?mode=for-you');
@@ -69,7 +34,7 @@ export async function verifyUsage({p,f,c,login,cdp,wait}){
     const after=await measure(owner,'overview-after',ledger+'/overview');
     assert.deepEqual(after.privateActual,before.privateActual);
     assert.deepEqual(after.sharedActual,before.sharedActual);
-  }finally{db.requestStream=stream;db.request=unary}
+  }finally{restore()}
   await trackListeners({p,f,c,cdp,wait});
 }
 
@@ -117,4 +82,45 @@ async function trackListeners({p,f,c,cdp,wait}){
   await link('/explore').click();await p.waitForURL('**/explore');await wait(1800);
   c.images={objects,bytes};
   assert(objects>0 && bytes>0);
+}
+
+export function watchRequests(db,app){
+  const stream=db.requestStream,unary=db.request;
+  let active;
+  const rows=[];
+  db.requestStream=async function(method,duplex,input,...rest){
+    const stats=active;if(stats){
+      stats.streams++;
+      stats.refs+=input.documents?.length??0;
+      if(method==='runQuery')stats.queries++;
+    }
+    const response=await stream.call(this,method,duplex,input,...rest);
+    const emit=response.emit;
+    response.emit=function(type,value,...other){
+      if(type==='data' && stats){
+        if(value?.document)stats.results++;
+        if(value?.found)stats.found++;
+      }
+      return emit.call(this,type,value,...other);
+    };
+    return response;
+  };
+  db.request=function(method,input,...rest){
+    if(active && method==='commit')active.writes+=input.writes?.length??0;
+    return unary.call(this,method,input,...rest);
+  };
+  const measure=async (actor,name,path,body,expected=200)=>{
+    const row=active={name,streams:0,refs:0,found:0,queries:0,results:0,writes:0};
+    const result=await app.request('/v1/'+path,{method:body?'POST':'GET',
+      headers:{...actor.headers,'content-type':'application/json'},body:body&&JSON.stringify(body)});
+    active=undefined;
+    assert.equal(result.status,expected,name+' status '+result.status);
+    const json=await result.text();
+    row.status=result.status;row.bytes=Buffer.byteLength(json);rows.push(row);
+    console.log('B02',name,row.refs,row.results,row.writes);
+    assert(row.refs>0 && row.found>0 && row.found<=row.refs);
+    if(!body)assert.equal(row.writes,0);
+    return JSON.parse(json);
+  };
+  return {measure,rows,restore(){db.requestStream=stream;db.request=unary}};
 }

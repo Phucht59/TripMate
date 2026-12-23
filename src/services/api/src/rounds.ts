@@ -1,3 +1,4 @@
+import {refreshPointers} from './today-index.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, pageQuery, tripSummary } from '@tripmate/api-contract';
@@ -49,7 +50,7 @@ async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:
   const dates=row ? rankedDates(row.setup,all) : [];
   const now=Date.now();
   const state=row?.state==='open' && row.setup.deadline<=now ? 'closed' : row?.state;
-  return {root,ref,row,roster,eligible,version,missing,mine,counts,dates,now,state,vote:votes.doc(token(uid))};
+  return {root,ref,row,people,roster,eligible,version,missing,mine,counts,dates,now,state,vote:votes.doc(token(uid))};
 }
 
 // Execute inside the ownership transaction, after all other reads. Keep
@@ -122,7 +123,7 @@ export function registerRounds({app,db,member}:ApiScope){
       if(access.trip.state!=='OPEN') throw new ApiError(403,'trip-closed');
       const owner=access.role==='OWNER';
       if(!owner && input.action!=='answer' && input.action!=='suggest') throw new ApiError(403,'role-denied');
-      const {ref,row,roster,eligible,version,mine,counts,dates,now,state,vote,root}=await snapshot(store,tx,uid,tripId,access);
+      const {ref,row,people,roster,eligible,version,mine,counts,dates,now,state,vote,root}=await snapshot(store,tx,uid,tripId,access);
       if(input.action!=='answer' && version!==input.expected) throw new ApiError(409,'conflict');
       const next=writeKey(uid,input.operationId);
       if(input.action==='draft'){
@@ -200,6 +201,7 @@ export function registerRounds({app,db,member}:ApiScope){
             }
             tx.update(root,{...summary});
             writePlan(root,tx,summary,after);
+            refreshPointers(store,tx,tripId,people,summary,after);
             archive('final',{choice,start:date.start,end:date.end,reason:input.reason,createdAt:now,revision:summary.revision});
             for(const person of eligible.filter(person=>person!==uid)){
               tx.set(store.doc('beta2Accounts/'+person+'/notifications/'+writeKey('round',row.id)),{
