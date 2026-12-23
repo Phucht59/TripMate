@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {chromium,firefox,webkit} from 'playwright-core';
 
+// WebKit routes even blob URLs through Playwright. Permit only previews
+// created by this test origin, in addition to the existing loopback rule.
+const outsideReview=url=>url.hostname!=='127.0.0.1' &&
+  !(url.protocol==='blob:' && url.origin==='https://127.0.0.1:4173');
 const changingDocument=new WeakSet();
 async function navigate(p,path){
   // Allow non-streaming reads triggered by opening the feed to finish.
@@ -76,7 +80,7 @@ async function late(p,row){
 async function revoke(owner,browser,baseURL,row,out,f){
   const ctx=await browser.newContext({baseURL,locale:'vi-VN',ignoreHTTPSErrors:true,serviceWorkers:'block',viewport:{width:350,height:800}});
   ctx.setDefaultTimeout(12000);
-  await ctx.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());
+  await ctx.route(outsideReview,r=>r.abort());
   try{
     const friend=await login(ctx,f,1);
     const {p}=friend;
@@ -436,7 +440,7 @@ export async function checkCompose({baseURL,out,f}){
       const ctx=await browser.newContext({baseURL,locale:'vi-VN',ignoreHTTPSErrors:true,serviceWorkers:'block',
         viewport:{width:390,height:844},colorScheme:'light'});
       ctx.setDefaultTimeout(12000);
-      await ctx.route(url=>url.hostname!=='127.0.0.1',r=>r.abort());
+      await ctx.route(outsideReview,r=>r.abort());
       const listen=r=>new URL(r.url()).pathname==='/google.firestore.v1.Firestore/Listen/channel';
       ctx.on('response',r=>{
         if(listen(r))listeners.push({engine,status:r.status()});
