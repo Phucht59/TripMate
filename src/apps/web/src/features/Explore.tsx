@@ -55,10 +55,11 @@ function revealFilter(row: HTMLElement, item: Element | null) {
   else if (chip.right > bounds.right) row.scrollLeft += chip.right - bounds.right;
 }
 
-const filters = ['Tất cả', 'Cẩm nang', 'Địa điểm', 'Bài viết', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa'];
+const filters = ['Tất cả', 'Cẩm nang', 'Địa điểm', 'Bài viết', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa', 'Lưu trú', 'Săn mây'];
 const interests: Record<string, RegExp> = {
   'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,
-  'Đi tự túc': /tự túc|đi bộ/iu, 'Tiết kiệm': /tiết kiệm|miễn phí/iu, 'Thiên nhiên': /thiên nhiên/iu, 'Văn hóa': /văn hóa/iu,
+  'Đi tự túc': /tự túc|đi bộ/iu, 'Tiết kiệm': /tiết kiệm|miễn phí/iu, 'Lưu trú': /lưu trú|khách sạn|homestay/iu, 'Săn mây': /săn mây/iu,
+  'Thiên nhiên': /thiên nhiên|săn mây/iu, 'Văn hóa': /văn hóa/iu,
 };
 const regions = ['Miền Bắc', 'Miền Trung', 'Miền Nam', 'Quốc tế'];
 
@@ -660,7 +661,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           <h2>{t("Trước khi đi")}</h2>
           <dl>
             {!place.data.hours?.trim() && !place.data.admission?.trim() ?
-              <div><dt><Clock3 size={17}/>{t(place.data.category==='Lưu trú' ? "Giờ nhận phòng và giá phòng" : "Giờ mở cửa và giá vé")}</dt><dd>{t("Chưa xác nhận")}</dd></div> :
+              <div><dt><Clock3 size={17}/>{t(place.data.category==='Lưu trú' ? "Giờ nhận phòng và giá phòng" :
+                place.data.category==='Cà phê' ? "Giờ mở cửa và giá đồ uống" : "Giờ mở cửa và giá vé")}</dt><dd>{t("Chưa xác nhận")}</dd></div> :
               <>
                 <div><dt><Clock3 size={17}/>{t("Giờ mở cửa")}</dt><dd>{place.data.hours?.trim() || t("Chưa xác nhận")}</dd></div>
                 <div><dt><Ticket size={17}/>{t("Giá tham quan")}</dt><dd>{place.data.admission?.trim() || t("Chưa xác nhận")}</dd></div>

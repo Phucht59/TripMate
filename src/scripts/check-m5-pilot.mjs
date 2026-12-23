@@ -14,6 +14,8 @@ export async function verifyPilot({p,go,shot,wait,c}){
   const fit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   const button=name=>p.getByRole('button',{name,exact:true}).first();
   const cases=[
+    ['hai-cafe','Hai Café','Hội An','hai cafe courtyard','hoi-an',[15.87662,108.32796]],
+    ['cau-dat','Đồi chè Cầu Đất','Đà Lạt','doi tra cau dat','da-lat',[11.88225,108.55748]],
     ['dalat-palace','Dalat Palace Heritage Hotel','Đà Lạt','khach san da lat palace','da-lat',[11.937583,108.440478]],
     ['hoi-an-cho','Chợ Hội An','Hội An','an sang hoi an','hoi-an',[15.8768,108.33136]],
     ['ga-da-lat','Ga Đà Lạt','Đà Lạt','ga xe lua da lat','da-lat',[11.942,108.455]],
@@ -49,16 +51,17 @@ export async function verifyPilot({p,go,shot,wait,c}){
       const tiles=l('.tm-moment[data-kind=place]');
       const place=tiles.filter({hasText:name});
       await wait(650);await place.waitFor();
-      assert.equal(await tiles.count(),3);
+      assert.equal(await tiles.count(),4);
       await fit();await shot(id+'-pair-'+width);
-      if(id==='hoi-an-cho'){
+      const interest=({'hoi-an-cho':'Ẩm thực','hai-cafe':'Cà phê & Chill','cau-dat':'Săn mây','dalat-palace':'Lưu trú'})[id];
+      if(interest){
         const toggle=l('.tm-filter-toggle');
         if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
-        await l('#explore-filters').getByRole('button',{name:'Ẩm thực',exact:true}).click();
+        await l('#explore-filters').getByRole('button',{name:interest,exact:true}).click();
         await wait(450);assert.equal(await tiles.count(),1);await place.waitFor();
-        await shot('breakfast-'+width);
-        await l('#explore-filters button[aria-pressed=true]').filter({hasText:'Ẩm thực'}).click();
-        await tiles.filter({hasText:'Chùa Cầu'}).waitFor();
+        await shot((id==='hoi-an-cho'?'breakfast':id+'-filter')+'-'+width);
+        await l('#explore-filters button[aria-pressed=true]').filter({hasText:interest}).click();
+        await tiles.filter({hasText:destination==='Hội An'?'Chùa Cầu':'Hồ Xuân Hương'}).waitFor();
       }
       await place.locator('button[aria-label^="Xem trên bản đồ"]').click();
       const selected=l('.tm-place-callout a');
@@ -71,6 +74,11 @@ export async function verifyPilot({p,go,shot,wait,c}){
       assert.match(await l('.tm-place-information').innerText(),/Chưa xác nhận/);
       assert.equal(await l('.tm-local-places a[href="/places/'+nearby+'"]').getAttribute('href'),'/places/'+nearby);
       await l('.tm-place-summary').waitFor();
+      if(id==='hai-cafe'){
+        assert.match(await l('.tm-place-information').innerText(),/giá đồ uống/);
+        assert.match(await l('.tm-place-summary').innerText(),/98 Nguyễn Thái Học/);
+      }
+      if(id==='cau-dat')assert.match(await l('.tm-place-summary').innerText(),/tùy thời tiết/);
       if(id==='dalat-palace'){
         assert.match(await l('.tm-place-information').innerText(),/Giờ nhận phòng và giá phòng/);
         assert.match(await l('.tm-place-summary').innerText(),/2 Trần Phú/);
@@ -120,7 +128,7 @@ export async function verifyPilot({p,go,shot,wait,c}){
       await p.reload();await row.waitFor();await read();await fit();
       await shot(id+'-plan');
     }finally{delete process.env.TRIPMATE_PILOT_PLACES;}
-    c.entries.push({id,destination,alias,widths,coordinates,inCity:3,single:1,selectedAfterBack:true,
+    c.entries.push({id,destination,alias,widths,coordinates,inCity:4,single:1,selectedAfterBack:true,
       date:'2026-12-26',time:'10:30',off:{oldSearch:true,keptPlan:true,keptDetail:true}});
     console.log('verified',id);
   }

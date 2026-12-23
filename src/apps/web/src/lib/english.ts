@@ -2281,6 +2281,8 @@ export const english: Readonly<Record<string, string>> = {
   "Đi lại": "Transport",
   "Thiên nhiên": "Nature",
   "Cà phê & Chill": "Cafés",
+  "Săn mây": "Cloud watching",
+  "Giờ mở cửa và giá đồ uống": "Opening hours and drink prices",
   "Cà phê": "Coffee",
   "Đi tự túc": "Independent travel",
   "Tiết kiệm": "Budget",

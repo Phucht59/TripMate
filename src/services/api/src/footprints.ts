@@ -13,6 +13,7 @@ import {profileMap,resolveTripAccess,tripPermissions} from './trip-access.ts';
 // Vietnam, Resolution 202/2025/QH15. Future catalog additions require an
 // explicit country & province before appearing in geographic counts.
 const provinces=new Map(Object.entries({
+  'hai-cafe':'Đà Nẵng','cau-dat':'Lâm Đồng',
   'ga-da-lat':'Lâm Đồng','dalat-palace':'Lâm Đồng','hoi-an-chua-cau':'Đà Nẵng','hoi-an-cho':'Đà Nẵng',
   'hoi-an':'Đà Nẵng','son-tra':'Đà Nẵng','da-lat':'Lâm Đồng','ha-long':'Quảng Ninh',
   'dai-noi':'Huế','thien-mu':'Huế','hoa-lo':'Hà Nội','dinh-doc-lap':'TP. Hồ Chí Minh','bai-sao':'An Giang',

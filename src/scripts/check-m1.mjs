@@ -459,7 +459,7 @@ try{
  }else if(townsCase){
   const {catalog}=await import('../services/api/src/catalog.ts');
   const names=[...catalog.values()];
-  assert.equal(names.length,13);
+  assert.equal(names.length,15);
   const fold=s=>s.normalize('NFD').replace(/\p{M}/gu,'').replace(/đ/gi,'d').toLowerCase();
   const find=async(query,destination)=>{
     const response=await p.request.get('/v1/places',{params:{query,...(destination && {destination})}});
@@ -486,7 +486,7 @@ try{
   await search.fill('Hà Nội');await ready;
   await search.fill('  Đà    Lạt  ');await tiles.filter({hasText:'Hồ Xuân Hương'}).waitFor();
   release();await aborted;await wait();
-  assert.equal(await tiles.count(),3);assert.equal(await tiles.filter({hasText:'Ga Đà Lạt'}).count(),1);
+  assert.equal(await tiles.count(),4);assert.equal(await tiles.filter({hasText:'Ga Đà Lạt'}).count(),1);
   assert.equal(await tiles.filter({hasText:'Dalat Palace Heritage Hotel'}).count(),1);c.superseded='aborted';
   await shot('latest');
   await search.fill('Măng Đen');await l('.tm-geo-row a[aria-label="Lên lịch ở Măng Đen"]').waitFor();
@@ -3069,7 +3069,7 @@ try{
   await info.waitFor();await p.evaluate(()=>document.fonts.ready);
   assert.match(await info.innerText(),/Chưa xác nhận/);
   assert.match(await info.locator('dd a').innerText(),/11.9418694, 108.4466611/);
-  assert.deepEqual((await l('.tm-local-places a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).sort(),['/places/dalat-palace','/places/ga-da-lat']);
+  assert.deepEqual((await l('.tm-local-places a').evaluateAll(links=>links.map(a=>a.getAttribute('href')))).sort(),['/places/cau-dat','/places/dalat-palace','/places/ga-da-lat']);
   c.pending=await positions();await shot('waiting');
   release();await l('.tm-place-insight').waitFor();await wait();
   c.ready=await positions();assert.deepEqual(c.ready,c.pending);await shot('ready');
@@ -3099,7 +3099,7 @@ try{
   c.towns=choices;
   c.descriptions={};
   for(const [id,keyword] of Object.entries({'son-tra':'bán đảo','ha-long':'kayak','dai-noi':'triều Nguyễn','thien-mu':'sông Hương',
-    'hoi-an-cho':'quầy bánh','ga-da-lat':'Trại Mát','dalat-palace':'Trần Phú','hoi-an-chua-cau':'Trần Phú','bai-sao':'An Thới','dinh-doc-lap':'Khánh tiết','hoa-lo':'Phụ Khánh','da-lat':'ven hồ','hoi-an':'phố cổ'})) {
+    'hoi-an-cho':'quầy bánh','ga-da-lat':'Trại Mát','dalat-palace':'Trần Phú','cau-dat':'bình minh','hai-cafe':'Nguyễn Thái Học','hoi-an-chua-cau':'Trần Phú','bai-sao':'An Thới','dinh-doc-lap':'Khánh tiết','hoa-lo':'Phụ Khánh','da-lat':'ven hồ','hoi-an':'phố cổ'})) {
     await go('/places/'+id);await info.waitFor();
     const summary=await l('.tm-place-summary').innerText();
     assert(summary.includes(keyword),id);
@@ -3134,7 +3134,7 @@ try{
   assert.equal(await bar.locator('button[aria-pressed=true]').count(),2);
   await shot('combined');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   await select('Tất cả');await wait(600);assert.equal(await places.count(),0);
-  await btn('Bỏ lọc · Đi tự túc').click();await places.first().waitFor();assert.equal(await places.count(),3);
+  await btn('Bỏ lọc · Đi tự túc').click();await places.first().waitFor();assert.equal(await places.count(),4);
   await select('Cẩm nang');await guides.first().waitFor();const budget=l('.tm-guide-budget select');
   await budget.selectOption('2000000');await wait();assert.equal(await guides.count(),0);
   await shot('under');await budget.selectOption('5000000');await wait();assert.equal(await guides.count(),1);
@@ -3149,8 +3149,8 @@ try{
   await btn('Xóa mọi bộ lọc').click();await places.first().waitFor();
   assert.equal((await query.inputValue()).trim(),'ĐÀ    LẠT');assert.equal(await bar.locator('[aria-pressed=true]').first().innerText(),'Tất cả');
   await query.fill('Hà Nội');await wait(260);await query.fill('dalat');await wait(1000);
-  assert.equal(await places.count(),3);
-  for(const name of ['Hồ Xuân Hương','Ga Đà Lạt','Dalat Palace Heritage Hotel'])assert.equal(await places.filter({hasText:name}).count(),1);
+  assert.equal(await places.count(),4);
+  for(const name of ['Hồ Xuân Hương','Ga Đà Lạt','Dalat Palace Heritage Hotel','Đồi chè Cầu Đất'])assert.equal(await places.filter({hasText:name}).count(),1);
   await p.setViewportSize({width:1440,height:900});await toggle.click();await shot('desktop');
   c.filters='content + interest + destination, 2/5 million, Back, reset, last query';
  }else if(community){
@@ -3654,8 +3654,8 @@ try{
   const lake=l('.tm-moment[data-kind=place]').filter({hasText:'Hồ Xuân Hương'}).first();
   for(const q of ['da lat','Đà Lạt','dalat']){
     await l('.tm-explore-search input').fill(q);await wait(600);await lake.waitFor();
-    c[q]=await l('.tm-moment[data-kind=place]').count();assert.equal(c[q],3);
-    for(const name of ['Ga Đà Lạt','Dalat Palace Heritage Hotel']) assert.equal(await l('.tm-moment[data-kind=place]').filter({hasText:name}).count(),1);
+    c[q]=await l('.tm-moment[data-kind=place]').count();assert.equal(c[q],4);
+    for(const name of ['Ga Đà Lạt','Dalat Palace Heritage Hotel','Đồi chè Cầu Đất']) assert.equal(await l('.tm-moment[data-kind=place]').filter({hasText:name}).count(),1);
   }
   console.log('search ok');await shot('lake-search');
   await l('.tm-filter-toggle').click();await l('#explore-filters button').filter({hasText:'Ẩm thực'}).click();

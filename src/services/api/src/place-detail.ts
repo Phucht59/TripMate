@@ -27,6 +27,14 @@ const pilotNotes: [string,z.infer<typeof note>[]][] = [
     { subject: 'Chỗ ở', text: 'Khách sạn ở số 2 Trần Phú, Đà Lạt. Nếu muốn phòng hướng hồ, hãy hỏi khách sạn về loại phòng, giá theo ngày và giờ nhận phòng trước khi chốt lịch.',
       source: 'https://www.dalatpalacehotel.com/en/roomssuites/', checkedAt: '2026-12-23' },
   ]],
+  ['hai-cafe', [
+    { subject: 'Cà phê', text: 'Quán có hai lối vào, ở 98 Nguyễn Thái Học và 111 Trần Phú. Nếu hẹn nhau uống cà phê ban ngày, nhớ thống nhất gặp ở cổng nào.',
+      source: 'https://visithoian.com/hai-cafe/', checkedAt: '2026-12-23' },
+  ]],
+  ['cau-dat', [
+    { subject: 'Săn mây', text: 'Có thể ngắm mây lúc bình minh ở khu đồi chè Cầu Đất, tùy thời tiết. Ghim đánh dấu khu đồi. Hãy hỏi lối vào và giờ đón khách trước khi đi.',
+      source: 'https://vietnam.travel/things-to-do/chasing-gold-and-clouds-vietnam%E2%80%99s-best-september-escapes/', checkedAt: '2026-12-23' },
+  ]],
   ['hoi-an-chua-cau', [
     { subject: 'Đi bộ', text: 'Ở phía tây phố cổ, Chùa Cầu nối đường Trần Phú với đường Nguyễn Thị Minh Khai. Bạn có thể ghé cầu khi đi bộ giữa hai phố.',
       source: 'https://hoianheritage.net/vi/di-san-van-hoa/Cau/Chua-Cau-134.html', checkedAt: '2026-12-23' },
