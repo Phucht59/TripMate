@@ -22,11 +22,18 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
     // A pointer-opened summary may not receive focus in WebKit. Keep Escape
     // inside the picker, without taking focus back from someone already typing.
     if (body && !node.contains(document.activeElement)) node.querySelector('summary')?.focus({preventScroll:true});
+    const shell = !node.closest('dialog') && node.closest('.tm-shell');
+    const headers = shell ? [...shell.querySelectorAll<HTMLElement>(':scope > .tm-mobile-utility,:scope > .tm-topbar')] : [];
+    const dock = shell ? shell.querySelector<HTMLElement>(':scope > .tm-mobile-bottom') : null;
     const align = () => {
       const rect = node.getBoundingClientRect();
       const bounds = body?.getBoundingClientRect();
-      const above = rect.top - (bounds?.top ?? 0) - 14;
-      const below = (bounds?.bottom ?? innerHeight) - rect.bottom - 14;
+      // Sticky navigation is painted above the feed. Reserve its actual
+      // height, including safe areas, when deciding which side has room.
+      const top = bounds?.top ?? Math.max(0,...headers.map(el=>el.getBoundingClientRect().bottom));
+      const bottom = bounds?.bottom ?? (dock?.offsetHeight ? dock.getBoundingClientRect().top : innerHeight);
+      const above = rect.top - top - 14;
+      const below = bottom - rect.bottom - 14;
       // In short landscape views there is room for more than one option
       // beside the pin, but barely one above it.
       if (bounds && Math.max(above, below) < 105 && rect.right + 10 + panel.offsetWidth <= bounds.right) {
@@ -36,6 +43,15 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
         panel.style.left = 'calc(100% + 5px)';
         panel.style.right = 'auto';
         panel.style.transformOrigin = 'left bottom';
+        return;
+      }
+      if (shell && Math.max(above,below)<110 && rect.left-panel.offsetWidth>=15 && bottom-top>=120) {
+        panel.style.maxHeight=bottom-top-16+'px';
+        panel.style.top=top+8-rect.top+'px';
+        panel.style.bottom='auto';
+        panel.style.left='auto';
+        panel.style.right='calc(100% + 5px)';
+        panel.style.transformOrigin='right '+(rect.top+rect.height/2-top-8)+'px';
         return;
       }
       const flip = below < panel.scrollHeight && above > below;
@@ -60,8 +76,10 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
       }
     };
     align();
-    const observer = body ? new ResizeObserver(align) : null;
+    const observer = body || shell ? new ResizeObserver(align) : null;
     if (body) observer?.observe(body);
+    headers.forEach(el=>observer?.observe(el));
+    if (dock) observer?.observe(dock);
     const viewport = body ? window.visualViewport : null;
     viewport?.addEventListener('resize', align);
     viewport?.addEventListener('scroll', align);
@@ -105,7 +123,15 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
       const index = document.activeElement?.matches('.tm-clear-address') ? 0 : actions.indexOf(document.activeElement as HTMLElement);
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? actions.length - 1 :
         event.key === 'ArrowDown' ? (index + 1) % actions.length : index <= 0 ? actions.length - 1 : index - 1;
-      actions[next]?.focus();
+      const target=actions[next];
+      target?.focus({preventScroll:true});
+      const panel=target?.closest<HTMLElement>('.tm-action-menu-panel');
+      if (panel && target) {
+        const start=target.offsetTop;
+        const end=start+target.offsetHeight;
+        if(start<panel.scrollTop) panel.scrollTop=start;
+        else if(end>panel.scrollTop+panel.clientHeight) panel.scrollTop=end-panel.clientHeight;
+      }
     }}>
     <summary aria-label={label}>{trigger}</summary>
     <div className="tm-action-menu-panel tm-static-panel" onClick={event => {

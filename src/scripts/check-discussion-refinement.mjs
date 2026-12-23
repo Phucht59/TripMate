@@ -184,7 +184,10 @@ try{
  }
  p.setDefaultTimeout(6000);
  if(nearby||sourcePlace||demand||photoPin)await installNearbyProbe(p);
- const errors=[];p.on('pageerror',e=>errors.push(e.message));
+ const errors=[];p.on('pageerror',e=>{
+   errors.push(e.message);
+   if(pinKeys)console.error(e.name,e.stack?.slice(0,800));
+ });
  const img=await readFile('apps/web/public/assets/catalog/hoi-an.webp');
  const catalog=Promise.withResolvers();
  if(lateTown)await p.route('**/lib/vietnam.ts*',async route=>{
