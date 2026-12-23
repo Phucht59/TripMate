@@ -266,6 +266,14 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const checking = hasPhotos && (checked?.files!==draft.files || checked.attempt!==photoAttempt);
   const failed = hasPhotos && !checking ? checked?.failed ?? [] : [];
   const needsPhotos = checking || failed.length>0;
+  const revealFailure = useCallback((item:HTMLElement|null)=>{
+    const strip = item?.parentElement;
+    if (!item || !strip) return;
+    const photo = item.getBoundingClientRect();
+    const view = strip.getBoundingClientRect();
+    // Reveal the remove button without moving focus or scrolling the dialog.
+    if (photo.left < view.left || photo.right > view.right) strip.scrollLeft += photo.left - view.left;
+  },[]);
   useEffect(() => {
     if (!hasPhotos) return;
     const controller = new AbortController();
@@ -510,7 +518,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
               missingPlace ? 'Chọn đúng một địa điểm trong danh mục để đánh giá.' : 'Bài viết này không làm thay đổi điểm sao của địa điểm.')}</small>}
           </div>}
         {draft.kind==='photo' && <div className="tm-roll" data-single={draft.files.length===1}>
-            {draft.files.map((file, index) => <figure key={index}>
+            {draft.files.map((file, index) => <figure key={index} ref={failed[0]===index ? revealFailure : undefined}>
               {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption> : <PhotoPreview file={file}/>}
               <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
                 onClick={() => { setFileError(''); edit({files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>

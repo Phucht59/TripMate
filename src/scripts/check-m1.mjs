@@ -3186,7 +3186,13 @@ try{
   await failure.getByRole('button',{name:'Thử lại'}).click();
   await failure.waitFor();await wait(300);
   assert.match(await failure.innerText(),/ảnh 3/);
-  await failure.scrollIntoViewIfNeeded();await shot('photo-error');
+  await failure.scrollIntoViewIfNeeded();
+  const revealed=await btn('Bỏ ảnh 3').evaluate(button=>{
+    const view=button.closest('.tm-roll').getBoundingClientRect(),box=button.getBoundingClientRect();
+    return box.left>=view.left && box.right<=view.right;
+  });
+  assert(revealed,'failed photo must be removable without horizontal scrolling');
+  await shot('photo-error');
   await btn('Bỏ ảnh 3').click();await failure.waitFor({state:'hidden'});
   await btn('Lưu nháp').click();await text.waitFor({state:'hidden'});
   const restored=await context.newPage();restored.setDefaultTimeout(13000);
@@ -3199,7 +3205,7 @@ try{
   await restored.waitForFunction(()=>[...document.querySelectorAll('.tm-draft-preview figure img')].filter(img=>img.naturalWidth>0).length===2);
   assert.deepEqual(await savedImages.evaluateAll(images=>images.map(img=>img.alt)),['Mặt hồ buổi sáng','Đèn phố cổ']);
   await restored.screenshot({path:out+'restored-photos.png'});await restored.close();
-  c.photoDraft={bad:3,blocked:true,retry:true,removedOnlyFailed:true,restored:2,descriptions:2};
+  c.photoDraft={bad:3,revealed,blocked:true,retry:true,removedOnlyFailed:true,restored:2,descriptions:2};
 
   const original=await other.request.get('/v1/trips/'+id,{headers:{authorization:(await request).headers().authorization}});
   assert.ok([403,404].includes(original.status()));
