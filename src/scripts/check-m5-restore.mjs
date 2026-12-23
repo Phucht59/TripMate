@@ -21,7 +21,7 @@ const flag=old?'off':'on';
 Object.assign(env,{HOST:'127.0.0.1',PORT:'8787',TRIPMATE_AUTH_ORIGINS:'http://127.0.0.1:4173',
   VITE_API_BASE_URL:'',VITE_FIREBASE_PROJECT_ID:env.GCLOUD_PROJECT,VITE_FIREBASE_AUTH_EMULATOR_URL:'same-origin',
   VITE_FIRESTORE_EMULATOR_PORT:'19830', VITE_FIREBASE_API_KEY:'local-emulator',VITE_FIREBASE_APP_ID:'demo-local',
-  VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1',TRIPMATE_TWO_PARTY_FINANCE:flag,TRIPMATE_STOP_PRIORITY:flag,TRIPMATE_GUIDE_REMIX:flag});
+  VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1',TRIPMATE_TWO_PARTY_FINANCE:flag,TRIPMATE_STOP_PRIORITY:flag,TRIPMATE_TODAY_INDEX:flag,TRIPMATE_GUIDE_REMIX:flag});
 const pfx=Buffer.from(env.TRIPMATE_REVIEW_PFX,'base64');
 delete env.TRIPMATE_REVIEW_PFX;
 const file=path=>out+'/'+path;
@@ -120,6 +120,40 @@ async function checkAttribution(guideId,tab,headers){
   }
   return proof;
 }
+// Only synthetic pointers in the isolated T26 fixture. No general migration entry point.
+async function checkDirectory(tripId){
+  assert.equal(env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  assert.equal(env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
+  const users=['beta2-demo-owner','beta2-demo-companion','beta2-demo-viewer'];
+  const refs=users.map(uid=>db.doc('beta2Accounts/'+uid+'/trips/'+tripId));
+  if(old){
+    for(const row of await db.getAll(...refs))assert.deepEqual(row.data(),{id:tripId});
+    return {indexed:0};
+  }
+  const {pointerForMember,writePointer,todayCandidates}=await local('services/api/src/today-index.ts');
+  const {resolveTripAccess}=await local('services/api/src/trip-access.ts');
+  const backfill=async dry=>db.runTransaction(async tx=>{
+    const rows=await tx.getAll(...refs);
+    const changes=[];
+    for(const [i,uid] of users.entries()){
+      assert.equal(rows[i].get('id'),tripId);
+      const access=await resolveTripAccess(db,tx,uid,tripId);
+      const pointer=await pointerForMember(db,tx,tripId,access?.role==='VIEWER'?undefined:access?.trip);
+      if(rows[i].get('fromDay')!==pointer.fromDay || rows[i].get('throughDay')!==pointer.throughDay)changes.push({uid,pointer});
+    }
+    if(!dry)for(const {uid,pointer} of changes)writePointer(db,tx,tripId,uid,pointer);
+    return changes.length;
+  });
+  const planned=await backfill(true);
+  assert.equal(planned,stage==='new'?2:0);
+  if(planned)assert.equal(await backfill(false),2);
+  assert.equal(await backfill(false),0);
+  const date=(await refs[0].get()).get('fromDay');
+  assert(date);
+  for(const [i,uid] of users.entries())assert.equal((await todayCandidates(db,uid,date)).includes(tripId),i<2);
+  return {planned,indexed:2,viewer:0,repeatedWrites:0};
+}
+
 let browser;
 async function run(){
   console.log('T26',stage,old?'4149b3fd':'candidate');
@@ -198,11 +232,12 @@ async function run(){
   const semantics={version:guide.version,sharedVnd:spending.sharedActual.VND,revision:plan.trip.revision,
     slots:plan.activities.map(row=>[row.id,row.date,row.time,row.placeId]),priority:!old};
   if(stage==='rollback'||stage==='forward')assert.deepEqual(semantics,(await json(old?'old':'new')).semantics);
+  const directory=await checkDirectory(tripId);
   const restored=stage==='forward'?await inventory():undefined;
   const attribution=await checkAttribution(guideId,tab,headers);
   await browser.close();browser=undefined;
   const snapshot=restored??await inventory();
-  await write(stage,{stage,client:old?'4149b3fd':'candidate',semantics,snapshot,attribution,restored:stage!=='old',links:2});
+  await write(stage,{stage,client:old?'4149b3fd':'candidate',semantics,snapshot,attribution,directory,restored:stage!=='old',links:2});
   console.log('T26 complete',stage,snapshot.documents);
 }
 try{await run();process.exit(0)}
