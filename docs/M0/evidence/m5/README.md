@@ -104,3 +104,19 @@ Bổ sung [T07](saved/result.json) trên bản build. Chọn bốn điểm, tron
 [Ca phases](phases/result.json) bổ sung đường đọc bản tin mô phỏng chỉ khi build device-review trên demo và có VITE_TRIPMATE_LOCAL_OUTLOOK=on. Script bật cờ khi chạy -Case phases. Không có tệp thời tiết hay nhà cung cấp mới trong bản phát hành. Khi bấm kiểm tra, trình duyệt chỉ lấy một đường dẫn cố định cùng origin, không gửi điểm đến, token, cookie hay URL nguồn. Không ghi lịch, không lưu kết quả.
 
 [Ở 350 px](phases/outlook-down.png), giả lập 503 vẫn giữ giờ tự tính 07:45 và đường vào Ý tưởng, bình chọn. Bấm thử lại bỏ qua bản tin quá hạn, sai nơi, sai ngày và tỷ lệ ngoài khoảng. Dữ liệu mẫu hợp lệ có nhãn mô phỏng. Khi mất mạng, xóa tỷ lệ cũ. Phiên bản lịch giữ nguyên. T24 đạt trong phạm vi kiểm thử đã duyệt, cùng với các ca maplink, weekend, manualplan, prep đã dẫn trong TRACE. Không kết luận về độ chính xác của nhà cung cấp. Kết quả mới nhất của 26 ca là 26 PASS trên demo, giữ nguyên lịch sử dòng PARTIAL để đối chiếu.
+
+## Hôm nay với lịch sử dài · X07 · 23/12/2026 · a3bd20a2 và bc17bb95
+
+Một tài khoản chưa chọn chuyến chỉ tự tìm trong hai trang đầu. Nếu 99 chuyến đã qua đứng trước chuyến đang đi theo mã, người dùng phải tự tìm qua nhiều trang. [Lần chạy mới](directory/result.json) dùng Edge với chủ và bạn đồng hành. Mở [Hôm nay ở 00:15](directory/today-100.png) giờ TP.HCM ngày 26/12, khi UTC còn là 25/12. Cả 2, 20 và 100 chuyến đều tìm được đúng chuyến bằng một GET danh sách. Đã kiểm [chọn lại lịch cũ](directory/preferred.png), tải lại, đổi ngày, kết thúc linh hoạt theo điểm cuối, chuyển Viewer rồi Editor, gỡ quyền và cố tình đặt lại chỉ mục lỗi thời. Chuyến bị gỡ không xuất hiện theo gợi ý và API chi tiết trả 404. Chạy check-m1.ps1 -Case directory.
+
+| Số chuyến | Chủ, tham chiếu cũ → mới | Bạn đồng hành, cũ → mới | Tài liệu trả từ truy vấn cũ → mới |
+|---:|---:|---:|---:|
+| 2 | 3 → 3 | 7 → 7 | 2 → 2 |
+| 20 | 21 → 21 | 43 → 43 | 20 → 21 |
+| 100 | 42 → 22 | 86 → 45 | 40 → 21 |
+
+Cột cũ đo cùng API không có tham số ngày, tối đa hai trang, ở 100 chuyến không tìm thấy. Cột mới tính cả kiểm tư cách thành viên. Mỗi trang đầu đủ 20 có thêm hai truy vấn. Tại 100 chuyến, tổng phản hồi bạn đồng hành từ 9.785 xuống 5.185 byte JSON. Không cộng chi phí quét index thật. Mỗi lần đổi khoảng ngày ghi thêm tối đa 20 con trỏ. Với ngày kết thúc chưa chốt, kiểm lại nhóm trước thao tác có thể đổi ngày cuối. Không thêm bước ghi khi nhập chi phí.
+
+- Bật TRIPMATE_TODAY_INDEX=on chỉ trong emulator demo. Client demo gửi today theo ngày UTC. Máy chủ tìm tối đa 8 mục giao khoảng ±1 ngày UTC và 2 mục sau đó. Chọn chính xác theo múi giờ IANA của chuyến ở client. Ngày gợi ý không phải bằng chứng quyền. Giữ lựa chọn cụ thể, cursor danh sách thường và nút tải thêm. Nhiều hơn 8 chuyến gần nhau, con trỏ cũ hoặc thiếu chỉ mục vẫn có thể cần chọn tay.
+- Chỉ mục ghép throughDay, fromDay nằm trong cấu hình Firestore của repo. Thư mục beta2Accounts/{uid}/trips chỉ lưu mã và khoảng ngày, không cấp quyền SDK đọc thêm. Chưa triển khai index từ xa. Tắt gợi ý bằng VITE_TRIPMATE_TODAY_INDEX=off rồi build lại. Tắt cờ API sẽ ngừng cập nhật và đọc gợi ý. Kiểm kê và tạo lại khoảng ngày trước khi bật lại.
+- check-m5-restore.ps1 xác minh [bản cũ](directory/old.json), [mới](directory/new.json), [quay lui](directory/rollback.json) và [phục hồi mới](directory/forward.json). Trên chuyến mẫu ba người, đọc thử có 2 bản ghi cần bổ sung, không tạo cho Viewer, lặp 0 ghi. Hai cặp 155 và 157 tài liệu khớp dấu kiểm từng cặp. Không sửa dữ liệu ngoài demo.
