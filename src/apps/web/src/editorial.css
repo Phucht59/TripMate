@@ -1003,7 +1003,9 @@
 .tm-main .tm-trip-content .tm-expense-summary .tm-ledger {padding:12px 16px;box-shadow:none;border:1px solid var(--tm-hairline);border-radius:var(--tm-radius-lg)}
 .tm-main .tm-trip-content .tm-expense-summary .tm-text-button {min-height:44px;font-size:var(--tm-type-label)}
 .tm-main .tm-expense-filters {scroll-snap-type:x proximity;scroll-padding:8px}
-.tm-main .tm-expense-filters button {scroll-snap-align:start}
+.tm-main .tm-expense-list .tm-expense-filters {gap:.375rem}
+.tm-main .tm-expense-list .tm-expense-filters .tm-chip {scroll-snap-align:start;min-width:44px;padding-inline:.5rem}
+.tm-main .tm-expense-list .tm-expense-row-menu > summary {min-width:44px;min-height:44px}
 .tm-main .tm-expense-filters:has(button:focus-visible) {scroll-snap-type:none}
 @media(max-width:1023px){
   .tm-main .tm-expense-list .tm-expense-filters {mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);padding-right:20px}
