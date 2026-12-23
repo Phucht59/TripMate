@@ -214,7 +214,7 @@ async function motion(p,row,out){
       await p.waitForTimeout(350);
       const visible=async index=>controls.nth(index).evaluate(n=>{
         const r=n.getBoundingClientRect(),container=n.closest('.tm-roll').getBoundingClientRect();
-        return document.activeElement===n&&r.x>=container.x-1&&r.right<=container.right+1&&
+        return getComputedStyle(n).outlineStyle==='solid'&&getComputedStyle(n).outlineWidth==='3px'&&document.activeElement===n&&r.x>=container.x-1&&r.right<=container.right+1&&
           document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===n;
       });
       assert(await visible(0),'Fifth photo moved outside the visible strip');
@@ -296,10 +296,11 @@ async function reorder(p,row,out){
     assert.deepEqual(await draftMedia(p),to===0?original.toReversed():original);
     const metrics=await target.evaluate(n=>{
       const rect=n.getBoundingClientRect(),strip=n.closest('.tm-roll').getBoundingClientRect();
-      return {height:rect.height,inside:rect.x>=strip.left-1&&rect.right<=strip.right+1,
+      const css=getComputedStyle(n);
+      return {height:rect.height,ring:css.outlineStyle,width:css.outlineWidth,offset:css.outlineOffset,inside:rect.x>=strip.left-1&&rect.right<=strip.right+1,
         hit:document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===n};
     });
-    assert(metrics.height>=44&&metrics.inside&&metrics.hit,JSON.stringify(metrics));
+    assert(metrics.height>=44&&metrics.inside&&metrics.hit&&metrics.ring==='solid'&&metrics.width==='3px'&&metrics.offset==='-4px',JSON.stringify(metrics));
     return {...metrics,keyboard};
   };
   const actions=[await move(1,0),await move(0,1),await move(1,0)];
@@ -311,6 +312,8 @@ async function reorder(p,row,out){
   assert.deepEqual(await draftMedia(p),original.toReversed());
   await descriptions.locator('summary').click();
   assert.deepEqual(await fields.evaluateAll(nodes=>nodes.map(n=>n.value)),photoText.toReversed());
+  await fields.first().scrollIntoViewIfNeeded();
+  await p.waitForTimeout(320);
   await p.screenshot({path:out+row.engine+'-descriptions.png'});
   await descriptions.locator('summary').click();
   row.reorder={actions,restored:true,descriptions:true};

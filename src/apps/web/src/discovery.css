@@ -739,7 +739,10 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
   text-align:center;background:var(--tm-hover-fill);color:var(--tm-ink-primary);
   font-weight:600;cursor:pointer;
 }
-.tm-dialog .tm-order-roll figure :is(select,button):focus-visible {outline-offset:-4px}
+.tm-dialog .tm-order-roll figure button:focus-visible {outline-offset:-4px}
+.tm-dialog-body .tm-form .tm-order-roll figure select:focus {
+  outline:3px solid var(--tm-accent-ink);outline-offset:-4px;border-radius:0 0 var(--tm-radius-lg) var(--tm-radius-lg);
+}
 .tm-composer-form .tm-failed-image {display:grid;place-items:center;height:100%;padding:8px;background:var(--tm-hover-fill);font-size:var(--tm-type-label)}
 .tm-composer-form .tm-photo-errors {display:flex;align-items:center;gap:12px;color:var(--tm-ink-primary);font-size:var(--tm-type-label);line-height:1.45}
 .tm-photo-errors button {flex:none;min-height:44px}
