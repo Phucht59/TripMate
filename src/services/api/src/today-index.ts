@@ -47,10 +47,16 @@ export async function todayCandidates(db:Firestore,uid:string,day:string){
   const offset=(days:number)=>new Date(Date.parse(day+'T00:00:00Z')+days*86400000).toISOString().slice(0,10);
   const directory=db.collection('beta2Accounts/'+uid+'/trips');
   try{
+    // Bound the ordered scans as well as filtering them. Keep ties at the
+    // near boundary and skip the full last near day in the next window.
+    const first=offset(-1),last=offset(1);
+    const bounded=todayIndex() && process.env.TRIPMATE_TODAY_CURSORS!=='off';
+    const active=directory.where('throughDay','>=',first).where('fromDay','<=',last)
+      .orderBy('throughDay').orderBy('fromDay');
+    const upcoming=directory.where('fromDay','>',last).orderBy('fromDay');
     const [near,next]=await Promise.all([
-      directory.where('throughDay','>=',offset(-1)).where('fromDay','<=',offset(1))
-        .orderBy('throughDay').orderBy('fromDay').limit(8).get(),
-      directory.where('fromDay','>',offset(1)).orderBy('fromDay').limit(2).get(),
+      (bounded?active.startAt(first):active).limit(8).get(),
+      (bounded?upcoming.startAfter(last):upcoming).limit(2).get(),
     ]);
     return [...near.docs,...next.docs].map(doc=>doc.id);
   }catch(error){

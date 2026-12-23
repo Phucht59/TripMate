@@ -1,4 +1,5 @@
 // Run once per fresh emulator. Record counts only, never paths or tokens.
+import {scanWindow} from './scan-counters.mjs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
@@ -92,10 +93,12 @@ const call=async(name,path,data,method=data?'POST':'GET',actor=reader,status=200
   const body=data&&JSON.stringify(data);
   const row=current={name,method,requestBytes:Buffer.byteLength(body??''),streams:0,refs:0,found:0,queries:0,results:0,
     transactions:0,attempts:0,sent:0,writes:0,storageReads:0};
+  const count=scanWindow();
   const t=performance.now();
   const response=await app.request('/v1/'+path,{method,headers:actor.headers,body});
   const bytes=await response.arrayBuffer();
   current=undefined;
+  row.probe=count();
   Object.assign(row,{status:response.status,responseBytes:bytes.byteLength,ms:Math.round((performance.now()-t)*10)/10});
   console.log(name,row.status,row.refs,row.results,row.writes);
   rows.push(row);
@@ -223,7 +226,7 @@ for(let n=0;n<added.length;n+=300){
 }
 assert.equal(cleanup.writes,size+posts+1);
 cleanup.ms=Math.round((performance.now()-started)*10)/10;
-const folder='.local/m5-workload/';
+const folder=process.env.TRIPMATE_SCAN_FILE?'.local/m5-scan/':'.local/m5-workload/';
 await mkdir(folder,{recursive:true});
 await writeFile(folder+(large?'large':'small')+(before?'-before':notes?'-notes':'-after')+'.json',
   JSON.stringify({relations:size,posts,bounded:!before,notes,uploadBytes:photo.length,cleanup,rows},null,2)+'\n');
