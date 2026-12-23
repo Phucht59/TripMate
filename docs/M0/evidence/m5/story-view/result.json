@@ -1,0 +1,230 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "390": {
+      "shifted": 0,
+      "cls": 0.06642724319244117,
+      "shifts": [
+        [
+          "layout-shift",
+          572,
+          0.004173580538771966,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              136,
+              136
+            ],
+            [
+              "tm-stack tm-story-row",
+              139,
+              120.109375
+            ],
+            [
+              "",
+              585.59375,
+              585.59375
+            ],
+            [
+              "",
+              242.546875,
+              242.546875
+            ],
+            [
+              "",
+              793.296875,
+              793.296875
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          596,
+          0.03436663673895033,
+          false,
+          [
+            [
+              "tm-feed-entry",
+              758.75,
+              0
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2626,
+          0.027420076610346372,
+          false,
+          [
+            [
+              "tm-stack tm-story-row",
+              120.109375,
+              115.890625
+            ],
+            [
+              "tm-composer-trigger",
+              136,
+              116
+            ],
+            [
+              "tm-new-story",
+              115.890625,
+              119.890625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2731,
+          0.0004669493043724973,
+          false,
+          [
+            [
+              "tm-avatar",
+              121.09375,
+              154.28125
+            ],
+            [
+              null,
+              173.078125,
+              159.078125
+            ]
+          ]
+        ]
+      ]
+    },
+    "1440": {
+      "shifted": 0,
+      "cls": 0.03249813913102012,
+      "shifts": [
+        [
+          "layout-shift",
+          756,
+          0.0011969520265346365,
+          false,
+          [
+            [
+              "tm-composer-trigger",
+              175,
+              175
+            ],
+            [
+              "tm-stack tm-story-row",
+              178,
+              159.109375
+            ],
+            [
+              "",
+              552,
+              552
+            ],
+            [
+              "",
+              281.546875,
+              281.546875
+            ],
+            [
+              "",
+              710.265625,
+              710.265625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2569,
+          0.031231676392103908,
+          false,
+          [
+            [
+              "tm-stack tm-story-row",
+              159.109375,
+              154.890625
+            ],
+            [
+              "tm-composer-trigger",
+              175,
+              155
+            ],
+            [
+              "tm-new-story",
+              154.890625,
+              158.890625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2658,
+          0.00006951071238158007,
+          false,
+          [
+            [
+              "tm-avatar",
+              160.09375,
+              193.28125
+            ],
+            [
+              null,
+              212.078125,
+              198.078125
+            ]
+          ]
+        ]
+      ]
+    },
+    "slides": [
+      {
+        "reduce": false,
+        "forward": {
+          "focus": true,
+          "play": "paused",
+          "ms": 260
+        },
+        "backward": {
+          "focus": true,
+          "play": "paused",
+          "ms": 260
+        },
+        "restored": true,
+        "draft": true
+      },
+      {
+        "reduce": true,
+        "forward": {
+          "focus": true,
+          "play": "paused",
+          "ms": 0.01
+        },
+        "backward": {
+          "focus": true,
+          "play": "paused",
+          "ms": 0.01
+        },
+        "restored": true,
+        "draft": true
+      }
+    ],
+    "withdraw": {
+      "attempts": 2,
+      "firstRead": 200,
+      "cleanupStatus": 503,
+      "reread": 404,
+      "other": 404,
+      "retiring": true,
+      "removed": false
+    },
+    "pause": {
+      "skewHours": -36,
+      "ttl": 86400000,
+      "thumbnailBefore": 200,
+      "thumbnailAfter": 404,
+      "reply": 404,
+      "visibleAfter": 0
+    },
+    "expired": 404
+  },
+  "errors": []
+}
