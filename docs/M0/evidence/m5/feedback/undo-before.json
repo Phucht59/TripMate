@@ -1,0 +1,24 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "undoKeyboard": {
+      "undoMs": 160,
+      "undoFocus": false
+    },
+    "skip": {
+      "writesAfterLostResponse": 1,
+      "race": [
+        200,
+        409
+      ],
+      "visited": [],
+      "retained": "food",
+      "privateOnly": true,
+      "revoked": 404
+    }
+  },
+  "errors": [
+    "The expression evaluated to a falsy value:\n\n  assert(undoFocus)\n"
+  ]
+}

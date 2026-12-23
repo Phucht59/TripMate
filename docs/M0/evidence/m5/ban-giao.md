@@ -4,7 +4,7 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 141 có bằng chứng PASS ở phạm vi đã nêu, 9 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng 308438c7 · [Dựng từ bản sạch](clean21/build.txt) · [232 bài kiểm thử](clean21/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
+Mã ứng dụng 6fdd2821 · [Dựng từ bản sạch](clean22/build.txt) · [232 bài kiểm thử](clean22/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
 
 ## Thử như một người đi du lịch
 
@@ -55,6 +55,7 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case flow
 ./scripts/check-m1.ps1 -Case pilot
 ./scripts/check-m1.ps1 -Case search-motion
+./scripts/check-m1.ps1 -Case skip
 ./scripts/check-m1.ps1 -Case compose
 ./scripts/check-m1.ps1 -Case sort-motion
 ./scripts/check-m1.ps1 -Case frame
@@ -83,6 +84,8 @@ Xem [so sánh trước sau ở năm kích thước](../m1/README.md), [video 144
 [Trình soạn bài trên desktop](compose/story-1440.png) và [màn hình 350 px](compose/story-350.png) hiển thị ảnh cạnh nhau, giữ nút đăng trong tầm nhìn. Khi [hai tab cùng sửa](compose/edge-conflict.png), tab cũ giữ văn bản để sao chép. [Tải lại](compose/edge-retry.png) chỉ gửi ảnh còn thiếu trong cùng phiên. [Kết quả](compose/result.json) kiểm cả phản hồi trễ, hủy và thu hồi quyền nhóm. WebKit còn ba lỗi kết nối Listen lúc đổi trang ở lần chạy cuối.
 
 Khi [mất phản hồi lưu lịch](sort/receipt.png), bấm Thử lại để kiểm tra biên nhận hoặc Đóng để xem lại lịch chung. [Bốn trình duyệt](sort/result.json) đều đọc lại đúng thứ tự. [Xung đột giữa hai người](sort/stale.png) giữ thay đổi đã lưu trước.
+
+[Đổi giao diện](feedback/theme-dark.png) giữ dấu chọn sau khi tải lại. Khi lưu địa điểm, thông báo vẫn nằm trên [bàn phím mô phỏng](feedback/result.json). Dùng Enter [hoàn tác đánh dấu ghé](feedback/undo.png) sẽ trở về hoạt động hiện tại nếu chưa chuyển sang điều khiển khác.
 
 Khi gửi tin, thử cuộn lên ngay lúc thấy [Đang gửi](chat/pending.png). [Trước](chat/before.png), ứng dụng nhảy xuống cuối. [Sau](chat/after.png), dòng đang đọc vẫn ở nguyên chỗ và ô soạn giữ phần viết dở. Bấm [Xem tin nhắn mới](chat/narrow.png) để chuyển đến cuối. [Bốn trình duyệt](chat/result.json) thử cả mất phản hồi và gửi lại tin trùng nội dung.
 
