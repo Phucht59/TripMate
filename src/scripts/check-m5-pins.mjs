@@ -101,11 +101,20 @@ export async function verifyPins({p,f,c,go,shot,wait}){
   assert.equal(request.photo,undefined);
   assert.deepEqual(request.placeOrigin,{postId});
   const {proposalId}=await submitted.json();
-  const notes=await call(new URL(submitted.url()).pathname.replace(/apply$/,'suggestions/'+proposalId+'/discussion'));
+  assert.equal(proposalId,undefined);
+  const list=new URL(submitted.url()).pathname.replace(/apply$/,'suggestions');
+  const legacy=(await call(list)).items.filter(row=>row.placeId==='hoi-an-chua-cau');
+  assert.equal(legacy.length,1);
+  assert(!JSON.stringify(legacy).includes(postId));
+  process.env.TRIPMATE_TEAM_IDEAS='on';
+  const enhanced=await call(trip+'/apply',{action:'suggest',operationId:key(),baseRevision:plan.trip.revision,
+    placeId:'hoi-an-chua-cau',placeOrigin:{postId}});
+  assert(enhanced.proposalId);
+  const notes=await call(trip+'/suggestions/'+enhanced.proposalId+'/discussion');
   assert(!JSON.stringify(notes).includes(postId));
   assert(notes.items.every(row=>!row.hasPhoto));
   assert(notes.items.some(row=>row.source==='post'));
-  c.group={place:request.placeId,checkedOrigin:true,attached:false,rawId:false};
+  c.group={legacy:legacy.length,enhanced:notes.items.length,place:request.placeId,checkedOrigin:true,attached:false,rawId:false};
   await post.update({withdrawn:true});
   await call(trip+'/apply',{...propose,operationId:key()},404);
   await call(trip+'/apply',{...body,operationId:key(),stopId:crypto.randomUUID(),baseRevision:plan.trip.revision},404);
