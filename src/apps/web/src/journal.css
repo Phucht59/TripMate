@@ -492,6 +492,11 @@ body:has(dialog[open]) .tm-outbox {visibility:hidden}
   .tm-story-viewer .tm-story-meter span {animation:tm-tell 8s steps(8) forwards!important;animation-play-state:var(--play)!important}
 }
 
+.tm-inbox .tm-chat-catchup {
+  align-self:center;justify-self:center;flex:none;min-height:44px;
+  background:var(--tm-accent-soft);color:var(--tm-accent-ink);border-radius:2rem;
+}
+.tm-inbox .tm-chat-catchup:hover {box-shadow:inset 0 0 0 1px currentColor}
 .tm-inbox .tm-chat-list {gap:.3rem;min-height:0;padding-inline:.15rem}
 .tm-inbox .tm-chat-bubble {font-size:1rem;gap:.2rem;max-inline-size:min(92%,36rem)}
 .tm-inbox .tm-chat-bubble[data-mine=true] {padding-inline:0}

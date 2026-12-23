@@ -19,7 +19,7 @@ import { useTranslate } from '@/lib/language';
 import { TripInvitations, InviteCover, permissions } from './TripInvitations';
 import { useChatSignal, useGroupSignal } from '@/lib/chatSignal';
 import { muteKey, isMuted, setMute } from '@/lib/muteKey';
-import { useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useDesktop } from '@/lib/useDesktop';
 import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -227,6 +227,24 @@ function uncertainSend(error?: Error) {
   return !!error && (!(error instanceof TripMateError) || error.status >= 500 || error.status === 408);
 }
 
+function chatArrival(el: HTMLElement | null, duration: number) {
+  if (!el?.animate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const animation = el.animate([{ opacity: .55, transform: 'translateY(4px)' }, { opacity: 1, transform: 'translateY(0)' }],
+    { duration, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  return () => animation.cancel();
+}
+
+function confirmMessage(threadId: string, draft: ChatDraft, items: ChatMessage[]) {
+  const state = useWorkspace.getState();
+  if (state.deliveries.get(threadId)?.draft !== draft ||
+    !items.some(item => item.mine && item.clientMessageId === draft.messageId)) return;
+  const deliveries = new Map(state.deliveries);
+  deliveries.delete(threadId);
+  // An edit made while waiting belongs to the next message.
+  useWorkspace.setState({ deliveries, ...(state.messages[threadId] === draft &&
+    { messages: { ...state.messages, [threadId]: newMessage() } }) });
+}
+
 // Keep the exact receipt and body together across route changes. Only one
 // attempt per room can await acknowledgement, independently of the next draft.
 async function sendMessage(threadId: string, draft: ChatDraft, preserveDraft = false) {
@@ -291,6 +309,10 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
     showPicker(type);
   }
   const pending = !!delivery && !delivery.error;
+  const sendingLabel = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (pending) return chatArrival(sendingLabel.current, 160);
+  }, [pending]);
   const separate = !!delivery && delivery.draft !== draft;
   const occupied = Boolean(draft.text || draft.attachment || draft.placeName || delivery);
   const consumeTrip = useCallback(() => {
@@ -344,7 +366,7 @@ function ChatComposer({ threadId, trip, recheck, pinRef }: {
     pinRef.current = null;
     if (!unknownVenue && !trip && !delivery?.recheck && !separate && (draft.text.trim() || draft.attachment || draft.placeName)) void sendMessage(threadId, draft);
   }}>
-    {pending && <small role="status" className="tm-chat-sending">{t("Đang gửi…")} {delivery.draft.text || delivery.draft.placeName || t("Đính kèm")}</small>}
+    {pending && <small ref={sendingLabel} role="status" className="tm-chat-sending">{t("Đang gửi…")} {delivery.draft.text || delivery.draft.placeName || t("Đính kèm")}</small>}
     {delivery?.error && !delivery.recheck && <div className="tm-send-failure" role="alert">
       <span>{separate && <strong className="tm-chat-sending">{delivery.draft.placeName || delivery.draft.text || t("Đính kèm")}</strong>}
         {uncertainSend(delivery.error)
@@ -728,6 +750,10 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const [live, setLive] = useState<{ source: Thread; notice: Thread['unreadNotice'] }>();
   const source = current.data;
   const hasHistory = Boolean(messages.data);
+  const opened = !denied && current.data?.id === threadId && hasHistory;
+  useLayoutEffect(() => {
+    if (opened) return chatArrival(log.current, 200);
+  }, [opened, threadId]);
   const received = messages.items[0]?.mine === false;
   useEffect(() => {
     if (!source || denied || !hasHistory || historyId !== source.id) {
@@ -788,30 +814,24 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     }
   }
   const delivery = useWorkspace(state => threadId ? state.deliveries.get(threadId) : undefined);
+  const outgoing = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => () => { outgoing.current = undefined; }, [threadId, denied]);
   useLayoutEffect(() => {
-    if (!threadId || historyId !== threadId || denied || !delivery || current.data?.id !== threadId) return;
-    if (!messages.items.some(item => item.mine && item.clientMessageId === delivery.draft.messageId)) return;
-    const state = useWorkspace.getState();
-    if (state.deliveries.get(threadId) !== delivery) return;
-    const deliveries = new Map(state.deliveries);
-    deliveries.delete(threadId);
-    // An edit made while waiting belongs to the next message.
-    useWorkspace.setState({ deliveries, ...(state.messages[threadId] === delivery.draft &&
-      { messages: { ...state.messages, [threadId]: newMessage() } }) });
+    if (!threadId || historyId !== threadId || denied || current.data?.id !== threadId) return;
+    if (delivery) {
+      outgoing.current = delivery.draft.messageId;
+      confirmMessage(threadId, delivery.draft, messages.items);
+    }
+    const receipt = outgoing.current && messages.items.find(item => item.mine && item.clientMessageId === outgoing.current);
+    if (receipt) {
+      outgoing.current = undefined;
+      const bubble = Array.from(log.current?.querySelectorAll<HTMLElement>('[data-message-id]') ?? [])
+        .find(el => el.dataset.messageId === receipt.id);
+      if (bubble) chatArrival(bubble, 180);
+    }
   }, [threadId, historyId, current.data, denied, delivery, messages.items]);
   const revalidateMessages = messages.refresh;
-  useLayoutEffect(() => {
-    if (!threadId || denied) return;
-    const sent = (event: Event) => {
-      if ((event as CustomEvent<string>).detail === threadId) revalidateMessages();
-    };
-    window.addEventListener('tripmate:message-sent', sent);
-    window.addEventListener('tripmate:check-delivery', sent);
-    return () => {
-      window.removeEventListener('tripmate:message-sent', sent);
-      window.removeEventListener('tripmate:check-delivery', sent);
-    };
-  }, [threadId, denied, revalidateMessages]);
+  const verifying = useRef<AbortController | null>(null);
   const uid = useSession(state => state.user?.uid);
   const headRetry = useRef({ failures: 0, after: 0 });
   useLayoutEffect(() => () => {
@@ -819,7 +839,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     probe.current?.abort();
     probe.current = null;
   }, [uid, threadId, newest, denied]);
-  const updateChat = async (latest?: string) => {
+  const updateChat = async (latest?: string, check?: ChatDraft) => {
     const el = log.current;
     if (!threadId || !el || !newest || el.scrollHeight - el.scrollTop - el.clientHeight <= 80) {
       probe.current?.abort();
@@ -829,14 +849,22 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     }
     // Reconnection and fallback ticks aren't proof of a new message. Check
     // the authorized head without replacing the pages currently being read.
-    if (!latest && (probe.current || Date.now() < headRetry.current.after)) return;
+    if (!check && verifying.current === probe.current && probe.current) return;
+    if (!check && !latest && (probe.current || Date.now() < headRetry.current.after)) return;
     // A newer realtime signal can overtake a slower polling response.
     probe.current?.abort();
     const controller = new AbortController();
     probe.current = controller;
     try {
-      const head = await api<z.infer<typeof messageHead>>('/v1/inbox/' + threadId + '/messages', { signal: controller.signal, messageHead: true });
-      if (controller.signal.aborted || document.hidden) return;
+      const path = '/v1/inbox/' + threadId + '/messages';
+      // Only a lost receipt requires a page with sender-private IDs. Read it
+      // separately so the reader keeps the exact window of older messages.
+      if (check) verifying.current = controller;
+      const page = check && await api<Page<ChatMessage>>(path, { signal: controller.signal });
+      const head = page ?? await api<z.infer<typeof messageHead>>(path, { signal: controller.signal, messageHead: true });
+      if (controller.signal.aborted) return;
+      if (check && page) confirmMessage(threadId, check, page.items);
+      if (document.hidden) return;
       headRetry.current = { failures: 0, after: 0 };
       const first = head.items[0];
       if (!first || first.createdAt < messages.items[0].createdAt || messages.items.some(item => item.id === first.id)) {
@@ -860,8 +888,31 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
       }
     } finally {
       if (probe.current === controller) probe.current = null;
+      if (verifying.current === controller) verifying.current = null;
     }
   };
+  const afterSend = useEffectEvent((event: Event) => {
+    if (!threadId || denied || (event as CustomEvent<string>).detail !== threadId) return;
+    const el = log.current;
+    if (event.type === 'tripmate:message-sent' && el && newest &&
+      el.scrollHeight - el.scrollTop - el.clientHeight > 80) {
+      probe.current?.abort();
+      probe.current = null;
+      setPending({ thread: threadId, since: newest });
+      return;
+    }
+    void updateChat(undefined, event.type === 'tripmate:check-delivery'
+      ? useWorkspace.getState().deliveries.get(threadId)?.draft : undefined);
+  });
+  useLayoutEffect(() => {
+    const sent = (event: Event) => afterSend(event);
+    window.addEventListener('tripmate:message-sent', sent);
+    window.addEventListener('tripmate:check-delivery', sent);
+    return () => {
+      window.removeEventListener('tripmate:message-sent', sent);
+      window.removeEventListener('tripmate:check-delivery', sent);
+    };
+  }, []);
   useGroupSignal(uid, !denied && current.data?.kind === 'trip' ? current.data.id : undefined, () => {
     probe.current?.abort();
     setPending(undefined);
