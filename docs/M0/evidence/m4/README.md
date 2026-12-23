@@ -53,3 +53,25 @@ Bản 2866dac5 qua lint, typecheck, build và [216 ca cùng kiểm tra token](ro
 [Tàu lúc 09:00](constraints/window.png) cần đến sớm 30 phút, thời lượng 60 phút tính cả lúc chờ. [Sau lưu](constraints/saved.png) 08:30–09:30, đọc lại tăng một phiên bản. [Đổi ngày](constraints/date.png) có nhắc kiểm tra. Khung giờ do người dùng nhập, được cả nhóm đọc như giờ hoạt động, không nhập thông tin đặt chỗ. Sáu mẫu chuyển thành khung trong ngày, kết thúc chậm nhất 23:59. Loại lịch hẹn và số phút đến sớm chỉ dùng để tính giờ. Khi có khung cũ, nút ghi rõ sẽ thay trong nháp. Khi đổi cả lịch qua công cụ đổi ngày, vẫn phải kiểm tra giờ từng nơi. Không có dự báo xác minh. Ngân sách so riêng khoản chung theo cùng đồng tiền và báo nếu còn đồng khác. Không phát sinh truy vấn. Tắt bằng VITE_TRIPMATE_DAY_REVIEW=off khi build. [Kết quả](constraints/result.json).
 
 Qua lint, typecheck, build, [127 web, 8 môi trường, 85 API và đồng bộ token](constraints/tests.txt).
+
+## Đánh giá R02 bằng nhập tay · 23/12/2026 · d409e9c5
+
+[Trước](manualplan/first-1440.png) đã có hồ và ngày. [Sau](manualplan/after-1440.png) có thể xếp giờ trước khi tạo chuyến. Màn 350 [chỉnh từng hoạt động](manualplan/edit.png), bỏ rồi khôi phục cả nháp khi còn mở biểu mẫu. Ngày 26/12 lúc 10:00 đi Hồ Xuân Hương theo danh mục thiên nhiên. [Ngày 27/12](manualplan/day2.png) 10:30 hẹn cà phê, chưa chốt quán. Ngày 28/12 lúc 11:00 dạo vườn, cần kiểm tra thời tiết. Không ghi khi 07:30 sớm hơn mức 09:00 hoặc trùng 30 phút. Nguồn hoạt động sau là người lập lịch, chưa có ghim hay giờ mở cửa. Đánh giá nội bộ, chưa thử với khách du lịch thật.
+
+[Phép tính](manualplan/result.json) 5 người × 2 triệu là 10 triệu. Dữ liệu giả định xe 2 triệu, phòng 1,5 triệu × 2 đêm, ăn 200 nghìn × 5 × 3. Thêm 2,2 triệu khiến [vượt mức](manualplan/over.png). Sửa còn 400 nghìn, phần tính được 8,4 triệu. Còn vé, đường đi và phát sinh chưa xác minh. Không báo đủ tiền. Kiểm tra trước gửi và trong API với giờ địa phương, ngày hợp lệ và khoảng không chồng. Máy chủ chỉ nhận lịch. So ước tính trên máy, không gửi giờ mong muốn hoặc tiền, không mời 4 người. Tạo một lần, đọc lại phiên bản 1, lặp yêu cầu cùng ID, API từ chối ba lịch sai với 422.
+
+Giữ tối đa 12 hoạt động cho bản nháp thử. Bỏ VITE_TRIPMATE_AGENDA khi build bằng giá trị off và ngừng bật TRIPMATE_MANUAL_AGENDA sau khi xử lý yêu cầu chờ. Cờ máy chủ chỉ bật trong demo. Lịch đã tạo dùng cấu trúc hoạt động cũ. Không migration.
+
+### Các phương án R02 còn lại
+
+| Nhu cầu | Cách kiểm tra bằng tay | Rủi ro cần giải quyết nếu cân nhắc tự động hóa |
+|---|---|---|
+| Đọc hóa đơn | Nhập số tiền, người trả, phần chia, so tổng với sổ. Xem các ca finance, split và deposit trong M2. | Số thập phân, dòng hoàn tiền, lộ thông tin. Không chi hoặc quyết toán từ bản nhận dạng. |
+| Lấy địa điểm | Dán hai dạng link được hỗ trợ và kiểm lại ghim. Xem maplink trong M3. | Link chuyển hướng và trùng tên. Không gửi link riêng sang nhà cung cấp. |
+| Tóm tắt ý kiến | Đọc đề xuất, phiếu và người chưa trả lời trước khi chốt. Xem rounds và together trong M2. | Bỏ sót ý kiến thiểu số. Chỉ kết quả chốt trên máy chủ có hiệu lực. |
+| Phương án mưa | Mở Hôm nay, kiểm tra mốc khởi hành và chọn phương án tay. Xem phases. | Chưa có nguồn dự báo. Không tự dời lịch hay khẳng định đã đặt chỗ. |
+| Cẩm nang và tổng kết | Duyệt lại từng mục, loại thông tin riêng và chỉ dùng ảnh được phép. Xem remix và recap trong M3. | Trích nhầm chi phí hoặc ảnh hết quyền. Chặn khi nguồn thay đổi. |
+
+Không đánh giá độ chính xác của mô hình. Không có mô hình, OCR, dịch vụ AI hay dự báo mới được bật.
+
+Bản d409e9c5 qua lint, typecheck, build, [129 web + 8 môi trường + 85 API, đồng bộ token](manualplan/tests.txt). Các ca trình duyệt ghi riêng. Chuyển sang kiểm tra tích hợp M5, chưa kết luận đạt hết P1.

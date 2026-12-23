@@ -1,0 +1,50 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "prefix": "after",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "manual": {
+      "days": 3,
+      "people": 5,
+      "startsAfter": "09:00",
+      "base": 8000000,
+      "limit": 10000000,
+      "acceptedEstimate": 8400000,
+      "tooEarly": true,
+      "overBudget": true,
+      "overlap": 422,
+      "outside": 422,
+      "badTime": 422,
+      "privateFieldsExcluded": true,
+      "sameTripOnRetry": true,
+      "revision": 1,
+      "reloaded": true
+    }
+  },
+  "errors": []
+}
