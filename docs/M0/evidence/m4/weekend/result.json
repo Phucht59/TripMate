@@ -1,0 +1,54 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "prefix": "after",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "prefix": "after",
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "weekend": {
+      "people": 2,
+      "groupCap": 2000000,
+      "days": 2,
+      "nights": 1,
+      "admission": [
+        80000,
+        160000
+      ],
+      "includingEstimates": [
+        1480000,
+        1560000
+      ],
+      "noMatch": true,
+      "manualRelax": true,
+      "optIn": true,
+      "privateEstimates": true,
+      "keptDates": true,
+      "tripCreatedOnce": true,
+      "readBack": true
+    }
+  },
+  "errors": []
+}
