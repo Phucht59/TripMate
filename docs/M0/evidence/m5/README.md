@@ -128,3 +128,9 @@ Chạy lần lượt bằng check-m1.ps1 -Case với Edge, Auth và Firestore de
 - [rounds](directory/rounds.json) chốt, mở lại, khóa lịch, chuyển chủ, phiếu cũ trả 409. [members](directory/members.json) kiểm cả thu hồi quyền trò chuyện riêng và đồng thời với chuyến, giữ nguyên tài liệu chi phí khi chuyển chủ.
 - [mine](directory/mine.json) trả quỹ 50.000 ₫, giữ số dư khi tranh chấp, một xác nhận thắng, một 409. Sau khi bị chặn hoặc chuyển Viewer, ngay cả trang tiếp và yêu cầu thử lại bị từ chối. [access](directory/access.json) kiểm đổi tài khoản, thu hồi và bản độc lập.
 - [usage](directory/usage.json) ghi riêng 4 lần ghi ở cấp SDK, phát lại cùng lệnh không ghi thêm. Ba lần vào và ra màn hình có 3 lượt đăng ký và 3 lượt hủy, đỉnh đồng thời bằng 1. Không suy ra mức phí thực tế.
+
+## Phần chia thay đổi trong lúc nhập · 23/12/2026 · 16980444
+
+Trước đây, khi không đánh dấu từng người, biểu mẫu gửi danh sách rỗng. Máy chủ hiểu là tất cả người đủ điều kiện vào thời điểm ghi, có thể khác người vừa hiển thị. Web hiện yêu cầu có danh sách khi ghi chung và gửi đúng mã của từng người. Máy chủ kiểm lại quyền trong transaction. Giữ hành vi của lệnh đã gửi, biên nhận cũ và API cho client cũ. Bản web cũ gửi danh sách rỗng vẫn có rủi ro trên. Khi thử nâng cấp nên đóng tab cũ và nạp lại web trước khi ghi khoản chung mới.
+
+Chạy check-m1.ps1 -Case finance. [Kết quả](finance/result.json) gồm 4 người khi mở, người thứ 5 có quyền sau đó, chỉ 4 người bị tính. Khi mở lại, 5 người có quyền, một người hết hạn trong lúc nhập, 422 giữ nguyên tổng. [Biểu mẫu](finance/review-split.png) vẫn có 125.000 ₫, hiển thị lại 4 người và cảnh báo. Chỉ lần lưu tiếp theo mới tăng tổng đúng 125.000 ₫. Đã kiểm lại vai trò, 2 phiên xác nhận song song, hủy, tranh chấp, điều chỉnh và giữ nguyên sổ cũ.
