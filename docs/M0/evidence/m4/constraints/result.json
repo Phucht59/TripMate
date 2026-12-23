@@ -1,0 +1,41 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "summary": {
+      "closed": 1,
+      "outside": 1,
+      "unestimated": 5,
+      "busy": false,
+      "dateRecheck": true
+    },
+    "denseAt600": true,
+    "departure": {
+      "minutesEarly": 30,
+      "reloaded": true,
+      "writes": 1
+    }
+  },
+  "errors": []
+}
