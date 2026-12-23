@@ -3429,7 +3429,7 @@ try{
   const {createHash}=await import('node:crypto');
   await db.doc('beta2Media/'+dayId).create({uid,scope:'post',bytes:dayPhoto.length,
     sha256:createHash('sha256').update(dayPhoto).digest('hex'),targetId:dayOp});
-  const day=await p.request.post('/v1/stories',{headers,data:{operationId:dayOp,photoId:dayId,caption:'Dạo phố Hội An ban ngày'}});
+  const day=await p.request.post('/v1/stories',{headers,data:{operationId:dayOp,photoId:dayId,caption:'Dưới hàng đèn lồng xanh ở Hội An'}});
   assert.equal(day.status(),200);
   const storyDay=(await day.json()).id;
   await other.goto('/community');
@@ -3446,20 +3446,20 @@ try{
     return dialog.evaluate(n=>({focus:n.contains(document.activeElement),play:n.querySelector('.tm-story-meter span').style.getPropertyValue('--play'),
       ms:parseFloat(getComputedStyle(n.querySelector('.tm-story-frame img')).animationDuration)*1000}));
   };
-  const evening='Phố cổ Hội An lúc lên đèn',morning='Dạo phố Hội An ban ngày';
+  const evening='Phố cổ Hội An lúc lên đèn',greenLanterns='Dưới hàng đèn lồng xanh ở Hội An';
   const slides=[];
   for(const reduce of [false,true]){
     await other.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'});
     await first.focus();await other.keyboard.press('Enter');
-    await slide.getByText(morning,{exact:true}).waitFor();
+    await slide.getByText(greenLanterns,{exact:true}).waitFor();
     if(!reduce)await toggle.click();
     await dialog.locator('.tm-story-next').focus();
     const forward=await step('Enter',evening);
-    const backward=await step('ArrowLeft',morning);
+    const backward=await step('ArrowLeft',greenLanterns);
     const response=dialog.locator('input');
     await response.fill('Mình gặp ở đâu?');
     await other.keyboard.press('ArrowRight');
-    assert(await slide.getByText(morning,{exact:true}).isVisible());
+    assert(await slide.getByText(greenLanterns,{exact:true}).isVisible());
     await response.blur();
     const box=await image.boundingBox();
     const swipe=async dist=>{
@@ -3468,9 +3468,9 @@ try{
       await other.mouse.move(x+dist,y,{steps:8});await other.mouse.up();
     };
     await swipe(-20);await other.waitForTimeout(270);
-    assert(await slide.getByText(morning,{exact:true}).isVisible());
+    assert(await slide.getByText(greenLanterns,{exact:true}).isVisible());
     await swipe(-100);await slide.getByText(evening,{exact:true}).waitFor();
-    await swipe(100);await slide.getByText(morning,{exact:true}).waitFor();
+    await swipe(100);await slide.getByText(greenLanterns,{exact:true}).waitFor();
     await other.waitForTimeout(330);
     const draft=await response.inputValue();
     await other.screenshot({path:out+(reduce?'reduced':'return')+'.png'});
@@ -3483,7 +3483,7 @@ try{
   const ownChip=p.locator('[data-story-id="'+storyDay+'"]');
   await ownChip.click();
   const own=p.locator('.tm-story-viewer');
-  await own.getByText(morning,{exact:true}).waitFor();
+  await own.getByText(greenLanterns,{exact:true}).waitFor();
   await own.getByRole('button',{name:'Tùy chọn tin'}).click();
   await own.getByRole('button',{name:'Xóa tin',exact:true}).click();
   const del='/v1/stories/'+storyDay;
@@ -3498,13 +3498,14 @@ try{
   const saved=verify();
   await retry.click();await own.getByRole('alert').waitFor();
   assert.equal((await saved).status(),200);
-  assert(await own.getByText(morning,{exact:true}).isVisible());
+  assert(await own.getByText(greenLanterns,{exact:true}).isVisible());
   const withdrawn=verify();
   const cleanup=p.waitForResponse(r=>new URL(r.url()).pathname===del && r.request().method()==='DELETE');
   await retry.click();
   const cleanupStatus=(await cleanup).status(),reread=(await withdrawn).status();
   await p.getByText('Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.',{exact:true}).waitFor({timeout:5000});
   assert.equal(await own.count(),0);assert.equal(await ownChip.count(),0);
+  await wait(300);await shot('withdrawn');
   const outsider=(await other.request.get(del+'/photo',{headers:viewerHeaders})).status();
   const slot=(await db.doc('beta2Media/'+dayId).get()).data();
   c.withdraw={attempts,firstRead:200,cleanupStatus,reread,other:outsider,retiring:slot.retiring,removed:!!slot.removedAt};
