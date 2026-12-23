@@ -3033,7 +3033,8 @@ try{
   release();await l('.tm-place-insight').waitFor();await wait();
   c.ready=await positions();assert.deepEqual(c.ready,c.pending);await shot('ready');
   await notes.locator('summary').click();await notes.scrollIntoViewIfNeeded();await checkFit();
-  assert.equal(await notes.locator('a').count(),3);
+  assert.deepEqual(await notes.locator('article strong').allTextContents(),['Bên hồ','Ăn sáng','Cà phê','Săn mây','Chỗ ở']);
+  assert.equal(await notes.locator('a').count(),5);
   assert.match(await notes.innerText(),/bánh căn/);await shot('dalat');
   await p.setViewportSize({width:390,height:844});await go('/places/hoi-an');await info.waitFor();
   assert.match(await info.innerText(),/80.000 ₫ hoặc 120.000 ₫/);assert.match(await info.innerText(),/Chưa xác nhận/);
@@ -3055,6 +3056,21 @@ try{
   const city=l('input[name=destination]');await city.waitFor();assert.equal(await city.inputValue(),'Phong Điền, Cần Thơ');
   await checkFit();await shot('town-selected');
   c.towns=choices;
+  c.descriptions={};
+  for(const [id,keyword] of Object.entries({'son-tra':'bán đảo','ha-long':'kayak','dai-noi':'triều Nguyễn','thien-mu':'sông Hương',
+    'bai-sao':'An Thới','dinh-doc-lap':'Khánh tiết','hoa-lo':'Phụ Khánh','da-lat':'ven hồ','hoi-an':'phố cổ'})) {
+    await go('/places/'+id);await info.waitFor();
+    const summary=await l('.tm-place-summary').innerText();
+    assert(summary.includes(keyword),id);
+    await notes.locator('summary').click();await notes.locator('article').first().waitFor();
+    const refs=await notes.locator('article a').evaluateAll(nodes=>nodes.map(a=>a.href));
+    assert.equal(refs.length,id==='da-lat'?5:id==='hoi-an'?4:1);
+    assert(refs.every(url=>url.startsWith('https://')));
+    if(id==='da-lat'||id==='hoi-an')assert.match(await notes.innerText(),/Chỗ ở/);
+    if(id==='da-lat'||id==='bai-sao'||id==='thien-mu')assert.match(await info.innerText(),/Chưa xác nhận/);
+    await checkFit();c.descriptions[id]={links:refs.length,overflow:0};
+    if(id==='da-lat'||id==='thien-mu'||id==='hoi-an'){await notes.scrollIntoViewIfNeeded();await wait(350);await shot('source-'+id);}
+  }
   c.places='Ho Xuan Huong, Hoi An, Dinh Doc Lap, Dai Noi to Thien Mu and back';
  }else if(filters){
   const {getFirebaseAdmin}=await import('../services/api/lib/firebase-admin.mjs');

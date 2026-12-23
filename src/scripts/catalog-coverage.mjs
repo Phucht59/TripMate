@@ -34,7 +34,7 @@ for(const [id,entry] of catalog){
     p.photoCredit.url,p.photoCredit.author,p.photoCredit.license]);
 }
 if(process.argv.includes('--needs')){
-  const headers=['Điểm đến · Vùng','Số điểm','Thiên nhiên','Văn hóa','Điểm ăn sáng','Quán cà phê','Săn mây','Lưu trú','Điểm chụp ảnh','Đi lại','Có giá vé','Có giờ mở cửa','Gợi ý ăn sáng','Gợi ý cà phê','Gợi ý đi bộ','Nguồn gợi ý'];
+  const headers=['Điểm đến · Vùng','Số điểm','Thiên nhiên','Văn hóa','Điểm ăn sáng','Quán cà phê','Săn mây','Lưu trú','Điểm chụp ảnh','Đi lại','Có giá vé','Có giờ mở cửa','Gợi ý ăn sáng','Gợi ý cà phê','Gợi ý đi bộ','Gợi ý săn mây','Gợi ý chỗ ở','Điểm có giới thiệu','Nguồn gợi ý'];
   const summary=[...areas].sort(([a],[b])=>a.localeCompare(b,'vi')).map(([area,list])=>{
     const notes=list.flatMap(p=>p.notes??[]);
     const byCategory=label=>list.filter(p=>p.category===label).length;
@@ -42,6 +42,7 @@ if(process.argv.includes('--needs')){
     return [area,list.length,...['Thiên nhiên','Văn hóa','Ăn sáng','Cà phê','Săn mây','Lưu trú','Điểm chụp ảnh','Đi lại'].map(byCategory),
       list.filter(p=>p.admission).length,list.filter(p=>p.hours).length,
       byTopic('Ăn sáng','Buổi sáng'),byTopic('Cà phê'),byTopic('Đi bộ','Bên hồ'),
+      byTopic('Săn mây'),byTopic('Chỗ ở'),list.filter(p=>p.notes?.[0]?.text).length,
       [...new Set(notes.map(n=>n.checkedAt+' '+n.source))].join(' | ')];
   });
   console.log(csv([headers,...summary]));

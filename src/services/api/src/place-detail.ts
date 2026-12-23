@@ -20,6 +20,10 @@ export const visitorNotes = new Map<string, z.infer<typeof note>[]>([
     { subject: 'Ăn sáng', text: 'Ở khu Hòa Bình, bạn có thể tìm bánh căn trứng cút ăn buổi sáng.',
       source: 'https://vietnam.travel/node/829', checkedAt },
     { subject: 'Cà phê', text: 'Thử Cà phê Tùng nếu thích không gian xưa, hoặc tìm hiểu cách rang hạt ở Là Việt.', source: dalat, checkedAt },
+    { subject: 'Săn mây', text: 'Nếu muốn ngắm mây trên đồi, hãy dành một buổi riêng trước bình minh. Kiểm tra thời tiết và đường đi trước khi chốt.',
+      source: 'https://vietnam.travel/things-to-do/chasing-gold-and-clouds-vietnam%E2%80%99s-best-september-escapes/', checkedAt: '2026-12-23' },
+    { subject: 'Chỗ ở', text: 'Nếu thích gặp gỡ người địa phương, bạn có thể tìm homestay hoặc nhà nghỉ do người Đà Lạt quản lý.',
+      source: 'https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/', checkedAt: '2026-12-23' },
   ]],
   ['hoi-an', [
     { subject: 'Buổi sáng', text: 'Đi bộ trong phố cổ trước 9 giờ, ghé bờ sông rồi tìm bánh mì hoặc cao lầu.',
@@ -28,6 +32,36 @@ export const visitorNotes = new Map<string, z.infer<typeof note>[]>([
       source: 'https://vietnam.travel/things-to-do/top-things-to-do-hoi-an/', checkedAt },
     { subject: 'Đi bộ', text: 'Khung giờ dành cho người đi bộ và xe không động cơ thay đổi theo tuyến phố và mùa. Xem thông báo trước khi đi.',
       source: hoiAnSource, checkedAt },
+    { subject: 'Chỗ ở', text: 'Muốn ở gần biển và ghé phố cổ trong ngày, bạn có thể tìm chỗ nghỉ ở Cửa Đại. Nhớ tính thêm thời gian đi lại.',
+      source: 'https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/', checkedAt: '2026-12-23' },
+  ]],
+  ['son-tra', [
+    { subject: 'Đường ven biển', text: 'Từ đường ven bán đảo, có những đoạn mở ra tầm nhìn rộng ra biển. Chọn điểm dừng trước khi xếp lịch.',
+      source: 'https://vietnam.travel/things-to-do/da-nang-among-top-destinations-year-end-holiday-season/', checkedAt: '2026-12-23' },
+  ]],
+  ['ha-long', [
+    { subject: 'Trên vịnh', text: 'Chèo kayak là một cách ngắm gần các đảo đá vôi. Hỏi trước xem hành trình tàu của bạn có hoạt động này không.',
+      source: 'https://vietnam.travel/things-to-do/what-to-do-in-ha-long-bay/', checkedAt: '2026-12-23' },
+  ]],
+  ['dai-noi', [
+    { subject: 'Dấu tích triều Nguyễn', text: 'Trong khu thành, bạn có thể đi từ các cổng lớn đến cung điện và nơi thờ các vua triều Nguyễn.',
+      source: 'https://vietnam.travel/place-to-go/north-central-coast/hue/', checkedAt: '2026-12-23' },
+  ]],
+  ['thien-mu', [
+    { subject: 'Bên sông Hương', text: 'Tháp bát giác bảy tầng của chùa nhìn ra sông Hương.',
+      source: 'https://vietnam.travel/place-to-go/north-central-coast/hue/', checkedAt: '2026-12-23' },
+  ]],
+  ['hoa-lo', [
+    { subject: 'Lịch sử địa điểm', text: 'Nhà tù được xây từ năm 1896 trên đất làng Phụ Khánh. Trại D từng là một trong những khu giam lớn nhất ở đây.',
+      source: 'https://hoalo.vn/Articles/7/26/trung-bay-ngoai-troi.html', checkedAt: '2026-12-23' },
+  ]],
+  ['dinh-doc-lap', [
+    { subject: 'Bên trong Dinh', text: 'Phòng Khánh tiết ở lầu 1, phòng Trình Quốc thư ở lầu 2. Hãy xem sơ đồ tại Dinh để biết khu vực đang mở.',
+      source: 'https://dinhdoclap.gov.vn/doan-hoc-sinh-truong-tieu-hoc-minh-dao-tham-quan-di-tich-lich-su-dinh-doc-lap/', checkedAt: '2026-12-23' },
+  ]],
+  ['bai-sao', [
+    { subject: 'Phía nam đảo', text: 'Bãi Sao nằm gần An Thới, ở phía nam Phú Quốc. Bạn có thể xếp các điểm phía nam vào cùng một ngày.',
+      source: 'https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/', checkedAt: '2026-12-23' },
   ]],
 ]);
 
