@@ -3656,6 +3656,27 @@ try{
     console.log('back',width,c['back-'+width]);
   }
  }else if(flow){
+  const film=process.argv.includes('--record-journey');
+  const pauseForReview=async(ms=950)=>{if(film)await wait(ms);};
+  const startClip=async name=>{
+    if(!film)return;
+    assert.equal(new URL(p.url()).origin,baseURL);
+    assert.equal(await p.locator('input[type=password]').count(),0);
+    const size=p.viewportSize();
+    await p.screencast.start({path:out+name+'.webm',size,quality:90});
+    await p.screencast.showActions({duration:480,style:{
+      title:'display:none!important',
+      point:'width:16px;height:16px;border-radius:50%;background:#b53110aa;border:2px solid white;box-shadow:0 0 0 1px #512016',
+    }});
+    (c.clips??=[]).push({name,...size});
+    await pauseForReview(1250);
+  };
+  const endClip=async()=>{
+    if(!film)return;
+    await pauseForReview(1500);
+    await p.screencast.hideActions();
+    await p.screencast.stop();
+  };
   await p.setViewportSize({width:1440,height:900});
   await p.clock.setFixedTime(new Date('2026-12-21T12:00:00+07:00'));
   await go('/trips/new');await l('[name=destination]').fill('Đà Lạt');await btn('Cuối tuần tới').click();
@@ -3693,46 +3714,50 @@ try{
   await btn('Bỏ lọc · Ẩm thực').click();await lake.waitFor();
   await btn('Xem bản đồ').click();await l('.tm-atlas').first().waitFor();await shot('map');await btn('Ẩn bản đồ').click();
   const tip=l('.tm-moment[data-kind=post] a').filter({hasText:'Đà Lạt sáng sớm'}).first();
-  assert.match(await tip.innerText(),/An Phạm/);await tip.click();await p.waitForURL('**/posts/*');
+  assert.match(await tip.innerText(),/An Phạm/);
+  if(film){await tip.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await wait(500);}
+  await startClip('01-idea');
+  await tip.click();await p.waitForURL('**/posts/*');
   const placeChip=l('dialog[open] a[href="/places/da-lat"]').first();
-  await placeChip.waitFor();await wait();await shot('tip');
+  await placeChip.waitFor();await wait();await shot('tip');await pauseForReview();
   await placeChip.click();await p.waitForURL('**/places/da-lat');await btn('Thêm vào chuyến đi').waitFor();
-  assert.match(await l('main').innerText(),/Hồ Xuân Hương/);c.fromPost='An Phạm → Hồ Xuân Hương';await wait();await shot('place');
+  assert.match(await l('main').innerText(),/Hồ Xuân Hương/);c.fromPost='An Phạm → Hồ Xuân Hương';await wait();await shot('place');await pauseForReview();
   await btn('Thêm vào chuyến đi').click();const dialog=l('dialog[open]').last();
   await dialog.locator('select').first().selectOption(id);
-  await dialog.locator('input[type=date]').fill('2026-12-28');await shot('outside');
+  await dialog.locator('input[type=date]').fill('2026-12-28');await shot('outside');await pauseForReview();
   assert.match(await dialog.innerText(),/Chọn ngày trong chuyến đi/);
   await dialog.locator('input[type=date]').fill('2026-12-26');await dialog.locator('input[type=time]').fill('08:00');
-  await btn('Vẫn lưu lịch trùng').waitFor();await shot('add-clash');
+  await btn('Vẫn lưu lịch trùng').waitFor();await shot('add-clash');await pauseForReview();
   await dialog.locator('input[type=time]').fill('');await dialog.locator('input[type=date]').fill('');
-  await btn('Lưu vào ý tưởng').click();await p.waitForURL('**/planner?ideas=1*');await wait(800);await shot('ideas');
-  console.log('ideas saved');
+  await pauseForReview(850);await btn('Lưu vào ý tưởng').click();await p.waitForURL('**/planner?ideas=1*');await wait(800);await shot('ideas');
+  console.log('ideas saved');await endClip();await startClip('02-schedule');
   const idea=l('.tm-plan-ideas .tm-plan-row').filter({hasText:'Hồ Xuân Hương'}).first();await idea.click();
   await l(form+'.tm-slot-date').click();await l(form+'input[type=date]').fill('2026-12-26');await l(form+'.tm-slot-date').click();
   await l(form+'input[type=time]').fill('08:00');
   const warning=l(form+'.tm-overlap');c.overlap=await warning.innerText();
   assert.match(c.overlap,/45 phút/);
-  await shot('draft');await btn('Vẫn lưu lịch trùng').click();await l(form.trim()).waitFor({state:'hidden'});
-  await go(myTrip);await l('.tm-overlap').filter({hasText:'45 phút'}).first().waitFor();await shot('clash-reload');
+  await shot('draft');await pauseForReview();await btn('Vẫn lưu lịch trùng').click();await l(form.trim()).waitFor({state:'hidden'});
+  await go(myTrip);await l('.tm-overlap').filter({hasText:'45 phút'}).first().waitFor();await shot('clash-reload');await pauseForReview();
   await l('.tm-plan-node').filter({hasText:'Ăn sáng'}).first().getByText('Ăn sáng',{exact:true}).first().click();
   c.breakfast=await warning.innerText();
-  assert.match(c.breakfast,/45 phút/);assert.match(c.breakfast,/09:00/);assert.match(c.breakfast,/09:15/);await shot('breakfast-options');
-  await warning.locator('button').filter({hasText:'09:15'}).click();await btn('Lưu thay đổi').click();
+  assert.match(c.breakfast,/45 phút/);assert.match(c.breakfast,/09:00/);assert.match(c.breakfast,/09:15/);await shot('breakfast-options');await pauseForReview();
+  await warning.locator('button').filter({hasText:'09:15'}).click();await pauseForReview();await btn('Lưu thay đổi').click();
   await l(form.trim()).waitFor({state:'hidden'});await go(myTrip);c.edited=await l('.tm-plan-node').allInnerTexts();
-  assert.match(c.edited.join(' '),/09:15/);assert.equal(await l('.tm-overlap').count(),0);await shot('edited');console.log('schedule ok');
+  assert.match(c.edited.join(' '),/09:15/);assert.equal(await l('.tm-overlap').count(),0);await shot('edited');console.log('schedule ok');await endClip();
   await go('/today');await l('.tm-today-header summary').first().click();await l('.tm-today-option').filter({hasText:/^Đà LạtTrưởng chuyến/}).first().click();await wait(800);
   await p.reload();await wait(1200);c.future=await l('.tm-today-header').innerText();assert.match(c.future,/Đà Lạt/);
   await p.clock.setFixedTime(new Date('2026-12-26T07:40:00+07:00'));
   await go('/today');await wait(700);c.today=await l('main').innerText();assert.match(c.today,/Đà Lạt/);assert.match(c.today,/Hồ Xuân Hương/);
   for(const width of [1440,1280,768,390,350]){await p.setViewportSize({width,height:width>1000?900:844});await wait();await shot('today-'+width);}
-  await l('.tm-today-history summary').click();assert.match(await l('.tm-today-history').innerText(),/08:15.*09:15/);
+  await startClip('03-today');
+  await l('.tm-today-history summary').click();await pauseForReview(2150);assert.match(await l('.tm-today-history').innerText(),/08:15.*09:15/);
   await l('.tm-today-history summary').click();
   const directions=await p.getByRole('link',{name:'Chỉ đường',exact:true}).getAttribute('href');
   assert.ok(directions.includes('11.9418694') && directions.includes('108.4466611'));
   c.directions='Hồ Xuân Hương';await btn('Đã ghé').click();await btn('Hoàn tác').waitFor();
-  await shot('checked-in');
+  await shot('checked-in');await pauseForReview();
   await btn('Hoàn tác').click();await wait(600);await p.reload();await wait(1300);
-  assert.match(await l('#today-stop').innerText(),/Hồ Xuân Hương/);c.undo=true;
+  assert.match(await l('#today-stop').innerText(),/Hồ Xuân Hương/);c.undo=true;await endClip();
   console.log('today ok');
   await go(myTrip.replace('/planner','/expenses'));await btn('Ghi nhanh chi phí').click();
   const field=l('[name=vnd-display]');c.money={};
