@@ -1,0 +1,36 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "frames": [
+      {
+        "width": 1440,
+        "label": "Phố cổ Hội An\nRủ nhóm",
+        "explicit": false
+      },
+      {
+        "width": 1280,
+        "label": "Phố cổ Hội An\nRủ nhóm",
+        "explicit": false
+      },
+      {
+        "width": 768,
+        "label": "Phố cổ Hội An\nRủ nhóm",
+        "explicit": false
+      },
+      {
+        "width": 390,
+        "label": "Phố cổ Hội An\nRủ nhóm",
+        "explicit": false
+      },
+      {
+        "width": 350,
+        "label": "Phố cổ Hội An\nRủ nhóm",
+        "explicit": false
+      }
+    ]
+  },
+  "errors": [
+    "The expression evaluated to a falsy value:\n\n  assert(c.frames.every(r=>r.explicit))\n"
+  ]
+}

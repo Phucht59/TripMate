@@ -1,0 +1,54 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "frames": [
+      {
+        "width": 1440,
+        "label": "2 địa điểm\nRủ nhóm",
+        "explicit": true
+      },
+      {
+        "width": 1280,
+        "label": "2 địa điểm\nRủ nhóm",
+        "explicit": true
+      },
+      {
+        "width": 768,
+        "label": "2 địa điểm\nRủ nhóm",
+        "explicit": true
+      },
+      {
+        "width": 390,
+        "label": "2 địa điểm\nRủ nhóm",
+        "explicit": true
+      },
+      {
+        "width": 350,
+        "label": "2 địa điểm\nRủ nhóm",
+        "explicit": true
+      }
+    ],
+    "group": {
+      "legacy": 1,
+      "enhanced": 1,
+      "place": "hoi-an-chua-cau",
+      "checkedOrigin": true,
+      "attached": false,
+      "rawId": false
+    },
+    "plan": {
+      "placeId": "hoi-an-chua-cau",
+      "time": "17:30",
+      "count": 1,
+      "restoreFocus": true,
+      "reset": true,
+      "originChecked": true,
+      "sharedRawIds": false,
+      "swapped": 404,
+      "withdrawnPhoto": 404,
+      "withdrawnPlace": 404
+    }
+  },
+  "errors": []
+}

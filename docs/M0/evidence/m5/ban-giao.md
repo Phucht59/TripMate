@@ -4,7 +4,9 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 141 có bằng chứng PASS ở phạm vi đã nêu, 9 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng 11bec445 · [Dựng từ bản sạch](clean23/build.txt) · [232 bài kiểm thử](clean23/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
+Mã ứng dụng e5584148 · [Dựng từ bản sạch](clean24/build.txt) · [232 bài kiểm thử](clean24/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
+
+[Bài hai nơi](album-view/viewer-390.png) → [chọn Chùa Cầu](album-view/pick-390.png) → [lịch sau tải lại](album-view/plan.png). [Kiểm lại quyền khi ghi](album-view/result.json). [Thử tạm dừng Story](story-view/result.json) đã đạt trong demo. Khi tác giả gỡ tin mà dịch vụ xóa tệp trả 503, hai phiên mất quyền xem nhưng việc xóa vật lý vẫn chưa được xác nhận.
 
 ## Thử như một người đi du lịch
 
@@ -57,6 +59,8 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case search-motion
 ./scripts/check-m1.ps1 -Case skip
 ./scripts/check-m1.ps1 -Case stories
+./scripts/check-m1.ps1 -Case pins
+node scripts/check-album-swipes.mjs after --no-artifacts --all
 ./scripts/check-m1.ps1 -Case compose
 ./scripts/check-m1.ps1 -Case sort-motion
 ./scripts/check-m1.ps1 -Case frame
