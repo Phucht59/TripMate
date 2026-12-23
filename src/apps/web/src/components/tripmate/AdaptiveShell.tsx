@@ -198,12 +198,16 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       const above = anchor.top > innerHeight-anchor.bottom;
       const available = above ? anchor.top : innerHeight-anchor.bottom;
       const gap = available < 244 ? 4 : 10;
+      // Measure before writing. Align the near edge directly so wrapping
+      // or resizing the links never needs a second measurement of height.
+      const width = panel.offsetWidth;
+      const center = anchor.left + anchor.width/2;
+      const left = Math.max(10, Math.min(innerWidth-width-10,center-width/2));
       panel.style.maxHeight = Math.max(0,available-gap*2)+'px';
-      const y = above ? anchor.top - panel.offsetHeight - gap : anchor.bottom + gap;
-      panel.style.top = Math.max(gap, Math.min(y, innerHeight-panel.offsetHeight-gap)) + 'px';
-      const x = anchor.left + (anchor.width-panel.offsetWidth)/2;
-      panel.style.left = Math.max(10, Math.min(innerWidth-panel.offsetWidth-10,x))+'px';
-      panel.style.transformOrigin = (anchor.left+anchor.width/2-panel.offsetLeft)+'px '+(above ? 'bottom' : 'top');
+      panel.style.top = above ? 'auto' : anchor.bottom+gap+'px';
+      panel.style.bottom = above ? innerHeight-anchor.top+gap+'px' : 'auto';
+      panel.style.left = left+'px';
+      panel.style.transformOrigin = (center-left)+'px '+(above ? 'bottom' : 'top');
     }
     align();
     const back = () => {
@@ -211,6 +215,19 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       fold();
     };
     panel?.querySelector('a')?.focus({ preventScroll: true });
+    // Rotation can clip the focused link without firing another focus
+    // event. Scroll only this menu, leaving the feed at its current item.
+    const reveal = () => {
+      const link = document.activeElement;
+      if (!panel || !(link instanceof HTMLAnchorElement) || !panel.contains(link)) return;
+      const top = link.offsetTop;
+      const bottom = top + link.offsetHeight;
+      if (top - 4 < panel.scrollTop) panel.scrollTop = top - 4;
+      else if (bottom + 4 > panel.scrollTop + panel.clientHeight) panel.scrollTop = bottom + 4 - panel.clientHeight;
+    };
+    const reflow = new ResizeObserver(reveal);
+    if (panel) reflow.observe(panel);
+    panel?.addEventListener('focusin', reveal);
     window.addEventListener('resize', align);
     window.addEventListener('scroll',align,{passive:true});
     const restoreIfEmpty = () => {
@@ -233,7 +250,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
         const index = links.findIndex(link => link === document.activeElement);
         const next = event.key === 'Home' ? 0 : event.key === 'End' ? links.length - 1 :
           (index + (event.key === 'ArrowUp' ? -1 : 1) + links.length) % links.length;
-        links[next]?.focus();
+        links[next]?.focus({ preventScroll: true });
       }
       if (event.key === 'Escape') back();
     };
@@ -241,6 +258,8 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
     document.addEventListener('focusin', dismiss);
     document.addEventListener('keydown', escape);
     return () => {
+      reflow.disconnect();
+      panel?.removeEventListener('focusin', reveal);
       window.removeEventListener('resize', align);
       window.removeEventListener('scroll',align);
       document.removeEventListener('focusin', dismiss);
