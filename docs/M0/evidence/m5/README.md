@@ -297,3 +297,7 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ### S02 và B02.06 · Ba điểm thí điểm · 7c3ee153 → 2aaab9b7 · 23/12/2026
 
 [Đối chiếu nguồn, ảnh và cách tái lập](pilot/README.md). Danh mục thử tăng từ 9 lên 12 điểm, gợi ý từ 16 lên 19. Xem [Chợ Hội An trong bộ lọc Ẩm thực](pilot/breakfast-390.png), [Ga Đà Lạt](pilot/ga-da-lat-info-350.png) và [Chùa Cầu](pilot/hoi-an-chua-cau-info-390.png). Sửa lỗi bản tóm tắt chiếm chỗ của chi tiết trong bộ nhớ đệm công khai. [Trước](pilot/missing-source.png) và [sau](pilot/hoi-an-cho-info-1440.png). Kiểm [năm cỡ màn hình](pilot/result.json), [phân trang và tên khác](pilot/towns.json), [chi tiết](pilot/facts.json) và [hành trình](pilot/flow.json) bằng các ca pilot, towns, facts, flow. S02.04 vẫn ở mức một phần do thiếu ghim có nguồn cho nơi lưu trú, quán cà phê và điểm săn mây.
+
+### Bản cài sạch · 2aaab9b7 · 23/12/2026
+
+[Dựng và kiểm tra](clean13/build.txt) từ git archive 2aaab9b7:src, 499 gói cài ngoại tuyến theo lock, Node 24.19.0 và npm 11.17.0. OpenAPI không đổi, kiểm kiểu, lint và build web, API qua. Còn cảnh báo phụ thuộc và postinstall như mốc trước. [Kết quả](clean13/tests.txt) gồm 132 web, 8 cấu hình và 92 API, tổng 232, đồng bộ token qua. Bổ sung một ca phản hồi danh sách đến muộn và ba ca cho cờ thử nghiệm, tương thích sau khi tắt cùng dữ liệu ảnh. Hành trình và kiểm trình duyệt tính riêng.

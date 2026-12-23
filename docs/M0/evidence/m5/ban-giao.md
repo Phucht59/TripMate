@@ -4,7 +4,7 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 141 có bằng chứng PASS ở phạm vi đã nêu, 9 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng bdbaec84 · [Dựng từ bản sạch](clean11/build.txt) · [228 bài kiểm thử](clean11/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
+Mã ứng dụng 2aaab9b7 · [Dựng từ bản sạch](clean13/build.txt) · [232 bài kiểm thử](clean13/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
 
 ## Thử như một người đi du lịch
 
@@ -12,7 +12,6 @@ Mã ứng dụng bdbaec84 · [Dựng từ bản sạch](clean11/build.txt) · [2
 2. Với chuyến 26–27/12, [chọn nhầm 28/12](journey/outside.png) rồi lưu [Ý tưởng](journey/ideas.png). Xếp hồ 08:00, mở bữa sáng 08:15, [xem hai giờ đề nghị](journey/breakfast-options.png). Với giả định di chuyển 15 phút, xác nhận 09:15. [Lịch sử](journey/edited.png) lưu cả giờ cũ. [Kết quả](journey/result.json) có ba cách viết địa danh và các giá trị tiền không hợp lệ.
 3. Tải lại [Hôm nay 390 px](journey/today-390.png) hoặc [350 px](journey/today-350.png), xem việc kế tiếp. Đến nơi mới bấm đã ghé. Kiểm tra hoàn tác và [khoản riêng 125.000 ₫](journey/private.png). Đồng hồ cố định thuộc ca flow. Phiên preview dùng đồng hồ của trình duyệt.
 4. Mở [chuyến nhóm và ảnh có đồng thuận](handoff/album.png), [cẩm nang](handoff/guide.png) và [bản sao ở tài khoản khác](handoff/independent.png). Thử lại theo T25 trong README. Một số bước tạo dữ liệu qua API được ghi rõ trong ca này.
-
 5. Thử [Hội An ở 1440 px](pilot/hoi-an-cho-pair-1440.png), chọn Địa điểm rồi [Ẩm thực ở 390 px](pilot/breakfast-390.png). Xem [Chợ Hội An](pilot/hoi-an-cho-info-390.png), [Chùa Cầu](pilot/hoi-an-chua-cau-info-390.png) và quay về đúng [ghim](pilot/hoi-an-cho-map-390.png). Hành trình thử không mặc định biết giờ mở hay giá từng quầy.
 
 ## Những thay đổi qua từng mốc
