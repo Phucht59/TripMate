@@ -203,3 +203,41 @@ export const openApiConfig = {
   info: { title: 'TripMate Shared API', version: '2.0.0-beta.2' },
   servers: [{ url: 'https://api.heytripmate.me' }],
 };
+
+// Validate elapsed travel against the exact itinerary preview on both sides.
+// Distances and durations remain estimates. Only the server owns the plan.
+type RoutedSlot={date?:string|null;dayIndex?:number|null;time:string|null;visit?:VisitPlan};
+export function routeIssue(zone:string,stops:RoutedSlot[],minutes:number[],exit?:RoutedSlot,prior:readonly RoutedSlot[]=[]){
+  const rows=exit?[...stops,exit]:stops;
+  if(minutes.length!==rows.length-1)return {index:0,reason:'count'} as const;
+  let end:number|undefined;
+  for(const [index,stop] of rows.entries()){
+    if(!stop.time){
+      if(index===stops.length)break;
+      return {index,reason:'clock'} as const;
+    }
+    const start=stop.date?localClockValue(zone,stop.date,stop.time):
+      ((stop.dayIndex??1)*1440+minuteOfDay(stop.time))*60000;
+    if(typeof start!=='number')return {index,reason:'clock'} as const;
+    if(index===0)for(const previous of prior){
+      if(!previous.time || !!previous.date!==!!stop.date)continue;
+      const gap=previous.date && stop.date?(Date.parse(stop.date)-Date.parse(previous.date))/86400000:
+        (stop.dayIndex??1)-(previous.dayIndex??1);
+      if(gap!==1)continue;
+      const then=previous.date?localClockValue(zone,previous.date,previous.time):
+        ((previous.dayIndex??1)*1440+minuteOfDay(previous.time))*60000;
+      if(typeof then!=='number')return {index,reason:'clock'} as const;
+      if(then+(previous.visit?.minutes??60)*60000>start)return {index,reason:'overnight'} as const;
+    }
+    if(end!==undefined && start<end+minutes[index-1]*60000)return {index,reason:'travel'} as const;
+    if(index===stops.length)break;
+    const duration=stop.visit?.minutes??60;
+    end=start+duration*60000;
+    if(stop.date){
+      const finish=minuteOfDay(stop.time)+duration;
+      const endDate=finish===1440?new Date(Date.parse(stop.date)+86400000).toISOString().slice(0,10):stop.date;
+      const time=String(Math.floor(finish/60)%24).padStart(2,'0')+':'+String(finish%60).padStart(2,'0');
+      if(localClockValue(zone,endDate,time)!==end)return {index,reason:'clock'} as const;
+    }
+  }
+}

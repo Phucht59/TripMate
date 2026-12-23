@@ -681,3 +681,10 @@
 .tm-weekend form>button.tm-primary {width:100%}
 #weekend-results {scroll-margin-top:90px}
 @media(max-width:540px){.tm-weekend form {gap:9px}.tm-weekend label {gap:3px}.tm-week-cost b {text-wrap:balance}}
+
+.tm-optimize .tm-route-estimate {gap:12px;overflow-wrap:anywhere}
+.tm-route-estimate p {margin:6px 0 0;color:var(--tm-ink-secondary)}
+.tm-route-estimate label {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tm-route-estimate input {width:90px;border:1px solid var(--tm-ink-secondary);color:inherit;background:transparent;border-radius:12px;padding:9px 12px;min-height:44px}
+.tm-route-estimate button {color:var(--tm-accent-ink);background:var(--tm-accent-soft);min-height:46px}
+.tm-optimize .tm-route-manual {padding:10px 12px;border-radius:12px;background:var(--tm-mist);font-size:.9rem;line-height:1.45;margin:0}

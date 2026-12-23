@@ -6,7 +6,7 @@ import { calendarChange } from '@tripmate/api-contract/journey';
 import { checkPhoto, checkPlaceOrigin, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, pageSize, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
+import { routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, pageSize, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
@@ -26,7 +26,7 @@ function scheduled(stops:PlanStop[]) {
 
 // Only accept a complete permutation of one day. Times and incoming transport
 // belong to slots, while identity, notes and check-ins travel with the stop.
-export function reorderDay(activities:PlanStop[],ids:string[],revision:number,source:'OWNER'|'EDITOR',times?:string[],manual=false) {
+export function reorderDay(activities:PlanStop[],ids:string[],revision:number,source:'OWNER'|'EDITOR',times?:string[],manual=false,travelMinutes?:number[],zone='Asia/Ho_Chi_Minh') {
   const ordered=scheduled(activities);
   const first=ordered.find(s=>s.id===ids[0]);
   if(!first)throw new ApiError(422,'invalid-route');
@@ -43,6 +43,14 @@ export function reorderDay(activities:PlanStop[],ids:string[],revision:number,so
   })))throw new ApiError(422,'invalid-route');
   let changed:string|undefined;
   const next=ordered[firstIndex+day.length];
+  if(travelMinutes){
+    const coordinates=next?.placeId?catalog.get(next.placeId)?.coordinates:next?.coordinates;
+    const onward=coordinates?.some(n=>n!==0)?next:undefined;
+    if(!times || day.at(-1)?.id!==ids.at(-1) || day.some((stop,i)=>stop.priority && ids[i]!==stop.id) ||
+      routeIssue(zone,ids.map((id,i)=>({...byId.get(id)!,time:times[i]})),travelMinutes,onward,ordered.slice(0,firstIndex))){
+      throw new ApiError(422,'invalid-route');
+    }
+  }
   const replacements=ids.map((id,i)=>{
     const stop={...byId.get(id)!};
     const slot=day[i];
@@ -327,7 +335,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     if (input.action === 'reorder-day' || input.action==='arrange-day') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
       const {stops,changed}=reorderDay(activities,input.stopIds,summary.revision+1,role,
-        input.action==='reorder-day'?input.times:undefined,input.action==='arrange-day');
+        input.action==='reorder-day'?input.times:undefined,input.action==='arrange-day',
+        input.action==='reorder-day'?input.travelMinutes:undefined,summary.timezone);
       // One notification for the batch. Each affected stop retains its prior time.
       if(changed)await notifySchedule(store,tx,tripId,access.ownerUid,uid,changed);
       if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={

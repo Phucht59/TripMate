@@ -458,7 +458,7 @@ export function PlannerPage() {
   // Only an existing stop carries fields from the captured plan revision.
   if(picker && (!canEdit || picker.tripId!==trip.id))setPicker(undefined);
   const [arrangement,setArrangement]=useState<DayDraft>();
-  const [optimization,setOptimization]=useState<{day:TimedVisit[];next?:TimedVisit;revision:number}>();
+  const [optimization,setOptimization]=useState<{day:TimedVisit[];prior:TimedVisit[];next?:TimedVisit;revision:number}>();
   const [focusPin, setFocusPin] = useState('');
   const [suggest, setSuggest] = useState('');
   const [custom, setCustom] = useState('');
@@ -597,7 +597,7 @@ export function PlannerPage() {
   };
   const visits=ordered.map(stop=>({
     day:dayLabel(stop.date || 'Ngày '+stop.dayIndex),stopId:stop.id,arrival:stop.arrival,
-    date:stop.date,timezone:trip.timezone,title:stop.title,time:stop.time,timeLocked:stop.timeLocked,visit:stop.visit,place:pinFor(stop)
+    date:stop.date,dayIndex:stop.dayIndex,priority:stop.priority,timezone:trip.timezone,title:stop.title,time:stop.time,timeLocked:stop.timeLocked,visit:stop.visit,place:pinFor(stop)
   }));
   const routePlaces=Array.from(new Map(visits.flatMap(({place})=>
     place && hasCoordinates(place.coordinates)?[[place.id,place] as const]:[])).values());
@@ -954,7 +954,7 @@ export function PlannerPage() {
         {onlineMaps && currentStops.length>=2 && <button type="button" className="tm-sort-day" disabled={refreshing || transport.pending || send.pending} onClick={()=>{
           const start=ordered.findIndex(s=>currentStops.includes(s));
           const end=start+currentStops.length;
-          setOptimization({day:visits.slice(start,end),next:visits[end],revision:trip.revision});
+          setOptimization({prior:visits.slice(0,start),day:visits.slice(start,end),next:visits[end],revision:trip.revision});
         }}><Route size={17}/>{t('Tối ưu tuyến')}</button>}
         </div>}
       </div>
@@ -1035,7 +1035,7 @@ export function PlannerPage() {
         }
         return !!result;
       }}/>}
-    {canEdit && optimization && <OptimizeDay day={optimization.day} next={optimization.next}
+    {canEdit && optimization && <OptimizeDay prior={optimization.prior} day={optimization.day} next={optimization.next}
       editPin={id=>{
         const stop=currentStops.find(s=>s.id===id);
         if(!stop || optimization.revision!==trip.revision)return;
@@ -1043,8 +1043,8 @@ export function PlannerPage() {
         edit(stop,undefined,true);
       }}
       close={()=>setOptimization(undefined)} stale={optimization.revision!==trip.revision}
-      save={async (stopIds,times,operationId)=>{
-        const result=await send.run({action:'reorder-day',operationId,baseRevision:optimization.revision,stopIds,times});
+      save={async (stopIds,times,operationId,travelMinutes)=>{
+        const result=await send.run({action:'reorder-day',operationId,baseRevision:optimization.revision,stopIds,times,...(travelMinutes && {travelMinutes})});
         if(result){setFocusPin('');refresh();}
         return !!result;
       }}/>}

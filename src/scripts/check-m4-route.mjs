@@ -1,0 +1,117 @@
+import assert from 'node:assert/strict';
+export async function verifyRoute({p,c,out,login,wait,go,data}){
+  const capture=process.argv.includes('--capture');
+  const watch=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.reload();
+  const owner={authorization:(await watch).headers().authorization};
+  const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const call=async(url,body,status=200,headers=owner)=>{
+    const res=await p.request.fetch(url,{headers,method:body?'POST':'GET',data:body});
+    assert.equal(res.status(),status,url+' '+res.status());return res.json();
+  };
+  const date='2026-12-26',endDate='2026-12-27';
+  const {id}=await call('/v1/trips',{operationId:key(),savedPlaceIds:[],startDate:date,endDate,timezone:'Asia/Ho_Chi_Minh',title:'Hai ngày ở Đà Lạt',destination:'Đà Lạt'});
+  const path='/trips/'+id+'/planner?day='+date,trip='/v1/trips/'+id;
+  const read=()=>call(trip);
+  const apply=(baseRevision,fields,status)=>call(trip+'/apply',{operationId:key(),baseRevision,...fields},status);
+  const names=['Bến thuyền','Vườn hoa','Bữa trưa cùng nhóm','Thư viện','Trở về khách sạn','Đón xe ra sân bay'];
+  const ids=['boat','garden','meal','books','hotel','bus'];
+  const times=['08:00','08:15','10:00','12:00','14:00','06:00'];
+  const make=(i,time=times[i])=>({action:'save-stop',stopId:ids[i],privateNote:'',fields:{
+    title:names[i],time,date:i===5?endDate:date,dayIndex:null,placeId:null,location:names[i],coordinates:[11.94+i*.001,108.44],sharedNote:'',priority:i===1}});
+  for(let i=0;i<6;i++)await apply((await read()).trip.revision,make(i));
+  const start=await read();
+  assert(start.activities[1].priority);
+  let missing=true,matrixDown=false;
+  const index=point=>Math.round((point.lat-11.94)*1000);
+  const duration=(i,j)=>i===j?0:i===0 && j===1?900:[[1,3],[3,2],[2,4],[0,4],[4,3],[2,1]].some(pair=>pair[0]===i && pair[1]===j)?60:600;
+  let matrices=0;
+  await p.route('https://valhalla1.openstreetmap.de/**',async r=>{
+    const headers={'access-control-allow-origin':'*','access-control-allow-headers':'*'};
+    if(r.request().method()==='OPTIONS')return r.fulfill({status:204,headers});
+    const json=JSON.parse(new URL(r.request().url()).searchParams.get('json'));
+    if(json.sources){
+      matrices++;
+      if(matrixDown)return r.fulfill({status:503,headers,body:''});
+      return r.fulfill({headers,json:{sources_to_targets:json.sources.map(a=>json.targets.map(b=>({time:duration(index(a),index(b))})))}});
+    }
+    const [a,b]=json.locations.map(index);
+    if(missing && a===1 && b===2)return r.fulfill({status:503,headers,body:''});
+    return r.fulfill({headers,json:{code:'Ok',routes:[{duration:duration(a,b),distance:2700,geometry:{coordinates:json.locations.map(point=>[point.lon,point.lat])}}],waypoints:[{distance:0},{distance:0}]}});
+  });
+  const dialog=p.locator('.tm-optimize');
+  const button=(name,scope=dialog)=>scope.getByRole('button',{name,exact:true}).first();
+  const open=async()=>{await go(path);await button('Tối ưu tuyến',p).click();await dialog.waitFor()};
+  const sizes=async prefix=>{
+    for(const width of [1440,1280,768,390,350]){
+      await p.setViewportSize({width,height:width>=1200?900:844});await p.emulateMedia({colorScheme:width===390?'dark':'light'});await wait(340);
+      await p.screenshot({path:out+prefix+'-'+width+'.png'});
+      const overflow=await dialog.evaluate(d=>Math.max(d.scrollWidth-d.clientWidth,document.documentElement.scrollWidth-innerWidth));
+      data.metrics.push({prefix,width,overflow});assert(overflow<2);
+    }
+  };
+  p.setDefaultTimeout(36000);
+  await open();
+  await dialog.getByRole('alert').waitFor();
+  await sizes(capture?'first':'after');
+  assert.equal((await read()).trip.revision,start.trip.revision);
+  if(capture)return;
+  assert.match(await dialog.getByRole('alert').innerText(),/Vườn hoa → Bữa trưa/);
+  const estimate=dialog.locator('.tm-route-estimate input');
+  const manual=button('Xem theo thời gian tự nhập');
+  await estimate.fill('1441');assert(await manual.isDisabled());
+  await estimate.fill('25');await manual.click();
+  const accept=button('Áp dụng lịch');
+  await accept.waitFor();await wait(450);
+  const preview=await dialog.innerText();
+  assert(preview.includes('09:15') && preview.includes('10:40') && preview.includes('Thời gian tự nhập'));
+  await p.screenshot({path:out+'manual.png'});
+  assert.deepEqual(await read(),start);assert.equal(matrices,0);
+  const sending=p.waitForResponse(r=>r.url().endsWith(trip+'/apply') && r.request().method()==='POST');
+  await accept.click();
+  const response=await sending;
+  assert.equal(response.status(),200);
+  const body=response.request().postDataJSON();
+  assert.deepEqual(body.travelMinutes,[15,25,10,10,10]);
+  assert.deepEqual(body.stopIds,ids.slice(0,5));
+  await call(trip+'/apply',body);
+  const ordered=await read();assert.equal(ordered.trip.revision,start.trip.revision+1);
+  assert.deepEqual(ordered.activities.map(s=>s.time),['08:00','09:15','10:40','12:00','14:00','06:00']);
+  const undo=button('Hoàn tác sắp xếp',p);
+  await go(path);await undo.click();await undo.waitFor({state:'detached'});
+  const restored=await read();
+  assert.deepEqual(restored.activities.map(s=>s.time),times);
+  assert.equal(restored.trip.revision,ordered.trip.revision+1);
+  c.manual={minutes:body.travelMinutes,restored:true,receipt:true,day2Unchanged:true};
+  const check=async patch=>apply(restored.trip.revision,{...body,...patch,baseRevision:restored.trip.revision,operationId:key()},422);
+  await check({stopIds:['boat','meal','garden','books','hotel']});
+  await check({stopIds:['boat','garden','meal','hotel','books']});
+  await check({travelMinutes:[16,25,10,10,10]});
+  await check({travelMinutes:[15,25,10,10,901]});
+  await check({travelMinutes:[15,25,10,10]});
+  assert.deepEqual(await read(),restored);
+  c.guard={priority:422,endpoint:422,shortLeg:422,nextDay:422,omittedExit:422};
+  missing=false;matrixDown=true;
+  await open();await dialog.getByText('Chưa so sánh được tuyến khác.',{exact:false}).waitFor();
+  await accept.waitFor();await p.screenshot({path:out+'matrix-down.png'});
+  await button('Đóng').last().click();await dialog.waitFor({state:'detached'});
+  matrixDown=false;
+  await p.setViewportSize({width:1440,height:900});
+  await open();await accept.waitFor();await wait(350);
+  const titles=await dialog.locator('ol li div:first-of-type strong').allInnerTexts();
+  assert.deepEqual(titles,[names[0],names[1],names[3],names[2],names[4]]);
+  await p.screenshot({path:out+'compared.png'});
+  assert.deepEqual(await read(),restored);
+  const edit=await login(0);
+  await call(trip+'/apply',{operationId:key(),baseRevision:restored.trip.revision,...make(2,'11:05')},200,edit.headers);
+  const rejected=p.waitForResponse(r=>r.url().endsWith(trip+'/apply') && r.request().method()==='POST');
+  await accept.click();assert.equal((await rejected).status(),409);
+  assert.equal((await read()).activities.find(x=>x.id==='meal').time,'11:05');
+  c.compared={matrices,order:titles,parallelEdit:409};
+  for(const stopId of ['boat','garden'])await apply((await read()).trip.revision,{action:'set-time-lock',stopId,locked:true});
+  await open();await dialog.locator('.tm-order-gain[data-conflict=true]').waitFor();
+  assert.match(await dialog.innerText(),/Vườn hoa/);
+  assert.equal(await accept.count(),0);
+  await p.screenshot({path:out+'locked.png'});
+  c.lockedConflict=true;
+}

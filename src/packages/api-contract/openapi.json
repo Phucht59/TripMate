@@ -10296,6 +10296,16 @@
                         "type": "integer",
                         "exclusiveMinimum": 0
                       },
+                      "travelMinutes": {
+                        "type": "array",
+                        "items": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 10080
+                        },
+                        "minItems": 1,
+                        "maxItems": 250
+                      },
                       "stopIds": {
                         "type": "array",
                         "items": {

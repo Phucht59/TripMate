@@ -39,8 +39,8 @@ type Path={mask:number;order:number[];end:number;travel:number};
 // Keep non-dominated arrivals: a shorter route may arrive too late for the
 // next attraction. Each subset has a bounded number of possible last stops.
 export function feasibleOrder(rows:Slot[],cost:(step:number,i:number,j:number)=>number,
-  exit:boolean,fixed:ReadonlySet<number>){
-  const origin=slot(rows[0],rows[0].time?minuteOfDay(rows[0].time):480,fixed.has(0),true);
+  exit:boolean,fixed:ReadonlySet<number>,appointments:ReadonlySet<number>=fixed){
+  const origin=slot(rows[0],rows[0].time?minuteOfDay(rows[0].time):480,appointments.has(0),true);
   if(!origin)return;
   let paths:Path[]=[{mask:1,order:[0],end:origin.end,travel:origin.wait*60}];
   for(let step=1;step<rows.length;step++){
@@ -52,7 +52,7 @@ export function feasibleOrder(rows:Slot[],cost:(step:number,i:number,j:number)=>
         const seconds=cost(step,last,i);
         if(!Number.isFinite(seconds))continue;
         const row={...rows[i],time:rows[step].time};
-        const item=slot(row,previous.end+Math.ceil(seconds/60),fixed.has(i),true);
+        const item=slot(row,previous.end+Math.ceil(seconds/60),appointments.has(i),true);
         if(!item)continue;
         const mask=previous.mask|(1<<i);
         const key=mask*rows.length+i;

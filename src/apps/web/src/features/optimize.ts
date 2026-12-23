@@ -1,4 +1,4 @@
-import { type VisitPlan } from '@tripmate/api-contract';
+import { routeIssue, type VisitPlan } from '@tripmate/api-contract';
 import { clock, feasibleOrder, timeline } from './visitTiming';
 import { hasOfflineRoute, loadRoad, routingRequest, segments, type Mode, type Visit } from './driving';
 
@@ -38,15 +38,18 @@ export function fastestOrder(count:number,cost:Cost,hasExit:boolean,locked:Reado
   return order;
 }
 
-export type TimedVisit=Visit & {stopId:string;date?:string|null;timezone?:string;title:string;time:string|null;timeLocked?:true;visit?:VisitPlan};
+export type TimedVisit=Visit & {stopId:string;priority?:boolean;dayIndex?:number|null;date?:string|null;timezone?:string;title:string;time:string|null;timeLocked?:true;visit?:VisitPlan};
 const incoming=(rows:Visit[],i:number):Mode=>{
   const arrival=rows[i].arrival;
   return arrival && arrival.from===rows[i-1].stopId?arrival.mode:'auto';
 };
 
-async function windowOrder(rows:TimedVisit[],exit:TimedVisit|undefined,active:()=>boolean,locked:ReadonlySet<string>){
+async function windowOrder(rows:TimedVisit[],exit:TimedVisit|undefined,active:()=>boolean,locked:ReadonlySet<string>,lastId:string){
   const all=exit?[...rows,exit]:rows;
   const modes=all.map((_,i)=>i?incoming(all,i):'auto');
+  const appointments=new Set(rows.flatMap((row,i)=>locked.has(row.stopId)?[i]:[]));
+  const fixed=new Set(rows.flatMap((row,i)=>appointments.has(i) || (routeGuard && (row.priority || row.stopId===lastId))?[i]:[]));
+  if(rows.slice(1).filter((_,i)=>!fixed.has(i+1)).length<2)return rows.map((_,i)=>i);
   const locations=all.map(v=>{
     const [lat,lon]=v.place!.coordinates!;
     return {lat,lon};
@@ -79,14 +82,13 @@ async function windowOrder(rows:TimedVisit[],exit:TimedVisit|undefined,active:()
       }
     }
   }
-  const fixed=new Set(rows.flatMap((s,i)=>locked.has(s.stopId)?[i]:[]));
   const cost:Cost=(step,i,j)=>matrices.get(modes[step])?.[i]?.[j]??Infinity;
   const fastest=fastestOrder(rows.length,cost,!!exit,fixed);
   const aligned=assignSlots(rows,fastest);
   const drive=fastest.slice(1).map((to,i)=>cost(i+1,fastest[i],to));
   const candidate=timeline(aligned,drive,locked);
   if(candidate.failed<0 && !candidate.items.some(item=>item.wait))return fastest;
-  return feasibleOrder(rows,cost,!!exit,fixed)??fastest;
+  return feasibleOrder(rows,cost,!!exit,fixed,appointments)??fastest;
 }
 
 export function assignSlots(rows:TimedVisit[],order:number[]):TimedVisit[]{
@@ -96,45 +98,60 @@ export function assignSlots(rows:TimedVisit[],order:number[]):TimedVisit[]{
   }));
 }
 
-async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked:ReadonlySet<string>){
+export class MissingRoad extends Error{
+  constructor(readonly index:number){super('Missing route')}
+}
+export const routeGuard=import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_ROUTE_GUARD!=='off';
+
+async function evaluate(rows:TimedVisit[],count:number,active:()=>boolean,locked:ReadonlySet<string>,manual:ReadonlyMap<number,number>,prior:TimedVisit[]){
   const day=rows.slice(0,count);
   const roads:number[]=[];
   for(let i=1;i<rows.length;i++){
     if(!active())throw Error('Cancelled');
     const [leg]=segments([rows[i-1],rows[i]]);
     if(!leg){roads.push(0);continue;}
-    const road=await loadRoad(leg,active);
-    if(!road)throw Error('Missing route');
+    const estimate=manual.get(i);
+    if(estimate!==undefined){roads.push(estimate*60);continue}
+    const road=await loadRoad(leg,active).catch(()=>undefined);
+    if(!road)throw new MissingRoad(i);
     roads.push(road.seconds);
   }
   const schedule=timeline(day,roads,locked);
   const stops=day.map((row,i)=>({...row,time:schedule.items[i]?clock(schedule.items[i].start):row.time}));
   const drive=roads.reduce((total,seconds)=>total+seconds,0);
   const wait=schedule.items.reduce((total,item)=>total+item.wait,0);
-  return {stops,legs:roads,drive,wait,...schedule};
+  const travelMinutes=roads.map(s=>Math.ceil(s/60));
+  const issue=routeGuard && schedule.failed<0?routeIssue(rows[0].timezone??'Asia/Ho_Chi_Minh',stops,travelMinutes,rows[count],prior):undefined;
+  return {stops,legs:roads,drive,wait,travelMinutes,issue,...schedule};
 }
 
 export async function optimizeDay(day:TimedVisit[],next:TimedVisit|undefined,active:()=>boolean,
-  locked:ReadonlySet<string>=new Set()) {
+  locked:ReadonlySet<string>=new Set(),manual:ReadonlyMap<number,number>=new Map(),prior:TimedVisit[]=[]) {
   if(day.some(row=>row.timeLocked))locked=new Set([...locked,...day.filter(row=>row.timeLocked).map(row=>row.stopId)]);
   const rows=next?[...day,next]:day;
-  const original=await evaluate(rows,day.length,active,locked);
+  const original=await evaluate(rows,day.length,active,locked,manual,prior);
   const order=rows.map((_,i)=>i);
-  // Bound matrix sizes on unusually long days. Each window shares the
-  // previous endpoint and includes the travel cost to the following window.
-  for(let start=0;start+2<day.length;start+=11){
-    if(!active())throw Error('Cancelled');
-    const end=Math.min(day.length,start+12);
-    const current=assignSlots(rows,order);
-    const local=await windowOrder(current.slice(start,end),current[end],active,locked);
-    const changes=local.map(i=>order[start+i]);
-    order.splice(start,changes.length,...changes);
+  let matrixFailed=false,chosen=original;
+  // A manually entered duration belongs only to its original ordered pair.
+  // Never project it onto a different route or use it as a matrix cost.
+  if(!manual.size)try{
+    for(let start=0;start+2<day.length;start+=11){
+      if(!active())throw Error('Cancelled');
+      const end=Math.min(day.length,start+12);
+      const current=assignSlots(rows,order);
+      const local=await windowOrder(current.slice(start,end),current[end],active,locked,day.at(-1)!.stopId);
+      const changes=local.map(i=>order[start+i]);
+      order.splice(start,changes.length,...changes);
+    }
+    if(order.some((id,i)=>id!==i)){
+      const proposed=await evaluate(assignSlots(rows,order),day.length,active,locked,manual,prior);
+      if(!proposed.issue && proposed.failed<0 && (original.failed>=0 || !!original.issue ||
+        Math.round(proposed.drive/60)+proposed.wait<Math.round(original.drive/60)+original.wait))chosen=proposed;
+    }
+  }catch(error){
+    if(!active() || !routeGuard)throw error;
+    matrixFailed=true;
   }
-  const proposed=order.every((id,i)=>id===i)?original:
-    await evaluate(assignSlots(rows,order),day.length,active,locked);
-  const useProposal=proposed.failed<0 && (original.failed>=0 ||
-    Math.round(proposed.drive/60)+proposed.wait<Math.round(original.drive/60)+original.wait);
-  const chosen=useProposal?proposed:original;
-  const adjusted=chosen.failed<0 && chosen.stops.some((s,i)=>s.stopId!==day[i].stopId || s.time!==day[i].time);
-  return {...chosen,before:original.drive,after:chosen.drive,improved:adjusted};
+  const adjusted=!chosen.issue && chosen.failed<0 && chosen.stops.some((s,i)=>s.stopId!==day[i].stopId || s.time!==day[i].time);
+  return {...chosen,matrixFailed,before:original.drive,after:chosen.drive,improved:adjusted};
 }

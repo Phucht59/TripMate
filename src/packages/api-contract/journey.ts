@@ -112,6 +112,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('copy-day'), operationId, baseRevision:revision,
     first:entityId, targetDay:z.number().int().min(1).max(maxTripDays) }).strict(),
   z.object({ action: z.literal('reorder-day'), operationId, baseRevision: revision,
+    travelMinutes:z.array(z.number().int().min(0).max(10080)).min(1).max(250).optional(),
     stopIds:z.array(entityId).min(2).max(250), times:z.array(tripStop.shape.time.unwrap()).min(2).max(250).optional() }).strict(),
   z.object({ action: z.literal('set-transport'), operationId, baseRevision: revision,
     stopId:entityId, arrival:tripStop.shape.arrival.unwrap().strict() }).strict(),
