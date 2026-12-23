@@ -75,16 +75,26 @@ export async function checkPixel({baseURL,f,out}){
     await p.locator('[name=email]').fill(f.accounts[0]);
     await p.locator('[name=password]').fill(f.password);
     log('login-submit');
-    await wait(800);
     const submit=p.locator('form button.tm-primary');
+    record.loginTimeline=await submit.evaluate(async el=>{
+      const samples=[],start=performance.now();
+      for(let i=0;i<24;i++){
+        const v=visualViewport,r=el.getBoundingClientRect();
+        const frame=[Math.round(performance.now()-start),innerHeight,Math.round(v.height),Math.round(v.offsetTop),Math.round(r.bottom),el.closest('main').dataset.keyboard];
+        if(!samples.length||frame.slice(1).some((x,j)=>x!==samples.at(-1)[j+1]))samples.push(frame);
+        await new Promise(resolve=>setTimeout(resolve,100));
+      }
+      return samples;
+    });
     record.loginSurface=await submit.evaluate(el=>{
       const v=visualViewport,b=el.getBoundingClientRect();
-      return {height:Math.round(v.height),top:Math.round(v.offsetTop),buttonTop:Math.round(b.top),buttonBottom:Math.round(b.bottom),focused:document.activeElement?.getAttribute('name')==='password'};
+      const input=el.form.elements.password.getBoundingClientRect();
+      return {scale:v.scale,scroll:window.scrollY,documentHeight:document.documentElement.scrollHeight,imeSpace:el.closest('main').dataset.keyboard,
+        fieldTop:Math.round(input.top),fieldBottom:Math.round(input.bottom),height:Math.round(v.height),top:Math.round(v.offsetTop),buttonTop:Math.round(b.top),buttonBottom:Math.round(b.bottom),focused:document.activeElement?.getAttribute('name')==='password'};
     });
-    if(await keyboard()){
-      await shell('input keyevent KEYCODE_BACK');
-      await wait(900);
-    }
+    assert(await keyboard());
+    const s=record.loginSurface;
+    assert(s.focused&&s.fieldTop>=s.top-1&&s.fieldBottom<=s.height+s.top+1&&s.buttonBottom<=s.height+s.top+1&&s.buttonTop>=s.top-1);
     await touch(submit);
     log('login-return');
     await p.waitForURL('**/trips',{timeout:24000});
@@ -97,9 +107,15 @@ export async function checkPixel({baseURL,f,out}){
     await p.locator('.tm-moment[data-kind=place]').first().waitFor();
     await wait(1800);
     // Dismiss Chrome's transient save prompt by swiping it away.
+    const androidTree=async()=>{
+      const xml='/data/local/tmp/tripmate-qa.xml';
+      try{
+        await shell('uiautomator dump '+xml);
+        return await shell('cat '+xml);
+      }finally{await shell('rm -f '+xml);}
+    };
     const dismissBrowserBar=async()=>{
-      await shell('uiautomator dump /sdcard/tm-pixel-ui.xml');
-      const ui=await shell('cat /sdcard/tm-pixel-ui.xml');
+      const ui=await androidTree();
       if(ui.includes('Save password?')||ui.includes('Translate page?')){
         await shell('input swipe 520 425 520 90 280');
         await wait(600);
@@ -123,9 +139,32 @@ export async function checkPixel({baseURL,f,out}){
     log('create');
     const trigger=p.locator('[data-create-trigger]:visible');
     const panel=p.locator('.tm-create-popover');
+    const startFrames=async()=>p.evaluate(()=>{
+      const data=window.qaFrames={times:[],motion:[],ended:false};
+      const sample=now=>{
+        data.times.push(now);
+        for(const a of document.getAnimations()){
+          const key=a.animationName||a.transitionProperty||'animation';
+          const ms=a.effect?.getTiming().duration;
+          if(!data.motion.some(m=>m.key===key&&m.ms===ms))data.motion.push({key,ms});
+        }
+        if(!data.ended&&data.times.length<180)requestAnimationFrame(sample);
+      };
+      requestAnimationFrame(sample);
+    });
+    const stopFrames=async name=>{
+      const data=await p.evaluate(()=>{
+        const d=window.qaFrames;
+        d.ended=true;
+        return {intervals:d.times.slice(1).map((t,i)=>Math.round((t-d.times[i])*10)/10),motion:d.motion};
+      });
+      (record.frames??={})[name]=data;
+    };
+    await startFrames();
     await touch(trigger);
     await panel.waitFor();
     await wait(500);
+    await stopFrames('open');
     const checkPanel=async name=>{
       const menu=await panel.evaluate(el=>{
         const r=el.getBoundingClientRect();
@@ -144,8 +183,30 @@ export async function checkPixel({baseURL,f,out}){
     await checkPanel('wide');
     await rotate(0);
     await checkPanel('portrait');
+    await startFrames();
     await p.keyboard.press('Escape');
     await panel.waitFor({state:'hidden'});
+    await wait(350);
+    await stopFrames('close');
+    // Separate frame timing from screenshot I/O. Keep raw samples from the idle page too.
+    await startFrames();
+    await wait(600);
+    await stopFrames('idle');
+    for(const run of ['warm1','warm2','reduce']){
+      if(run==='reduce')await p.emulateMedia({reducedMotion:'reduce'});
+      await startFrames();
+      await touch(trigger);
+      await panel.waitFor();
+      await wait(450);
+      await stopFrames(run+'Open');
+      await startFrames();
+      await p.keyboard.press('Escape');
+      await panel.waitFor({state:'hidden'});
+      await wait(260);
+      await stopFrames(run+'Close');
+      assert(await trigger.evaluate(el=>el===document.activeElement));
+    }
+    await p.emulateMedia({reducedMotion:null});
     log('expenses');
     await p.goto(baseURL+'/trips/'+f.tripId+'/expenses');
     const categories=p.locator('.tm-expense-filters button');
@@ -187,6 +248,39 @@ export async function checkPixel({baseURL,f,out}){
     assert.equal((await amount.inputValue()).replace(/\D/g,''),'125000');
     assert(!await keyboard());
     assert(record.listen.some(([,local,status])=>local&&status===200));
+    const sheet=p.getByRole('dialog');
+    assert.equal(await sheet.getByRole('button',{name:'Ăn uống',pressed:true,exact:true}).count(),1);
+    assert.equal(await sheet.getByRole('checkbox',{name:'Chỉ mình tôi',checked:false,exact:true}).count(),1);
+    record.webControls={foodPressed:true,privateChecked:false};
+    const readControls=async key=>{
+      let ui=await androidTree();
+      // Android can present the TalkBack notification request again when
+      // UI Automator reconnects. Only leave that exact prompt, never grant.
+      if(key==='readerControls'&&ui.includes('Android Accessibility Suite')&&
+        ui.includes('send you notifications')&&ui.includes('permissioncontroller')){
+        record.notificationPrompt=true;
+        await shell('input keyevent KEYCODE_BACK');
+        await wait(650);
+        ui=await androidTree();
+      }
+      const attrs=[...ui.matchAll(/<node [^>]+>/g)].map(([tag])=>
+        Object.fromEntries([...tag.matchAll(/([a-z-]+)="([^"]*)"/g)].map(([,k,v])=>[k,v])));
+      if(key==='readerControls'){
+        const categories=attrs.filter(n=>n.class==='android.widget.ToggleButton');
+        assert.equal(categories.length,6);
+        assert.deepEqual(categories.filter(n=>n.checked==='true').map(n=>n.text),['Ăn uống']);
+        record.categoryStates=categories.map(n=>({label:n.text,checked:n.checked}));
+      }
+      record[key]=[];
+      for(const [role,text,checked] of [['EditText','125.000'],['ToggleButton','Ăn uống','true'],['CheckBox','Chỉ mình tôi','false'],['Button','Lưu khoản chi']]){
+        const node=attrs.find(n=>n.class==='android.widget.'+role&&n.text===text);
+        assert(node&&node.enabled==='true',role+' missing');
+        record[key].push({role,text,checkable:node.checkable,checked:node.checked,selected:node.selected,bounds:node.bounds});
+        if(checked && (key==='readerControls'||node.checkable==='true'))assert.equal(node.checked,checked,role+' state');
+        if(key==='readerControls'&&checked)assert.equal(node.checkable,'true');
+      }
+    };
+    await readControls('controls');
     if(talkback){
       log('TalkBack');
       assert.equal(await shell('settings get secure enabled_accessibility_services'),'null');
@@ -204,6 +298,7 @@ export async function checkPixel({baseURL,f,out}){
         await wait(1500);
       }
       await shot('talkback-end');
+      await readControls('readerControls');
     }
     assert.deepEqual(record.errors,[]);
     assert(record.steps.every(s=>!s.overflow));
