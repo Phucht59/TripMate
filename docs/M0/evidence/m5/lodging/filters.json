@@ -1,0 +1,9 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "openCatalogRequests": 0,
+    "filters": "content + interest + destination, 2/5 million, Back, reset, last query"
+  },
+  "errors": []
+}

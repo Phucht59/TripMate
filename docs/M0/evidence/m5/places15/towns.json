@@ -1,0 +1,242 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "catalog": [
+      {
+        "id": "hoi-an",
+        "name": "Phố cổ Hội An",
+        "destination": "Hội An",
+        "aliases": [],
+        "byCity": [
+          "hai-cafe",
+          "hoi-an",
+          "hoi-an-cho",
+          "hoi-an-chua-cau"
+        ]
+      },
+      {
+        "id": "da-lat",
+        "name": "Hồ Xuân Hương",
+        "destination": "Đà Lạt",
+        "aliases": [
+          "Xuan Huong Lake"
+        ],
+        "byCity": [
+          "cau-dat",
+          "da-lat",
+          "dalat-palace",
+          "ga-da-lat"
+        ]
+      },
+      {
+        "id": "son-tra",
+        "name": "Bán đảo Sơn Trà",
+        "destination": "Đà Nẵng",
+        "aliases": [],
+        "byCity": [
+          "son-tra"
+        ]
+      },
+      {
+        "id": "ha-long",
+        "name": "Vịnh Hạ Long",
+        "destination": "Hạ Long",
+        "aliases": [
+          "Ha Long Bay"
+        ],
+        "byCity": [
+          "ha-long"
+        ]
+      },
+      {
+        "id": "dai-noi",
+        "name": "Đại Nội Huế",
+        "destination": "Huế",
+        "aliases": [],
+        "byCity": [
+          "dai-noi",
+          "thien-mu"
+        ]
+      },
+      {
+        "id": "thien-mu",
+        "name": "Chùa Thiên Mụ",
+        "destination": "Huế",
+        "aliases": [],
+        "byCity": [
+          "dai-noi",
+          "thien-mu"
+        ]
+      },
+      {
+        "id": "hoa-lo",
+        "name": "Di tích Nhà tù Hỏa Lò",
+        "destination": "Hà Nội",
+        "aliases": [
+          "Hoa Lo Prison"
+        ],
+        "byCity": [
+          "hoa-lo"
+        ]
+      },
+      {
+        "id": "dinh-doc-lap",
+        "name": "Dinh Độc Lập",
+        "destination": "TP. Hồ Chí Minh",
+        "aliases": [
+          "Independence Palace"
+        ],
+        "byCity": [
+          "dinh-doc-lap"
+        ]
+      },
+      {
+        "id": "bai-sao",
+        "name": "Bãi Sao",
+        "destination": "Phú Quốc",
+        "aliases": [],
+        "byCity": [
+          "bai-sao"
+        ]
+      },
+      {
+        "id": "hoi-an-cho",
+        "name": "Chợ Hội An",
+        "destination": "Hội An",
+        "aliases": [
+          "Hoi An Central Market",
+          "Chợ trung tâm Hội An"
+        ],
+        "byCity": [
+          "hai-cafe",
+          "hoi-an",
+          "hoi-an-cho",
+          "hoi-an-chua-cau"
+        ]
+      },
+      {
+        "id": "ga-da-lat",
+        "name": "Ga Đà Lạt",
+        "destination": "Đà Lạt",
+        "aliases": [
+          "Ga xe lửa Đà Lạt",
+          "Dalat Railway Station",
+          "Da Lat Station"
+        ],
+        "byCity": [
+          "cau-dat",
+          "da-lat",
+          "dalat-palace",
+          "ga-da-lat"
+        ]
+      },
+      {
+        "id": "dalat-palace",
+        "name": "Dalat Palace Heritage Hotel",
+        "destination": "Đà Lạt",
+        "aliases": [
+          "Khách sạn Đà Lạt Palace",
+          "Dalat Palace Hotel",
+          "Lang Bian Palace Hotel"
+        ],
+        "byCity": [
+          "cau-dat",
+          "da-lat",
+          "dalat-palace",
+          "ga-da-lat"
+        ]
+      },
+      {
+        "id": "hai-cafe",
+        "name": "Hai Café",
+        "destination": "Hội An",
+        "aliases": [
+          "Hai Cafe Courtyard",
+          "Cà phê Hai Hội An"
+        ],
+        "byCity": [
+          "hai-cafe",
+          "hoi-an",
+          "hoi-an-cho",
+          "hoi-an-chua-cau"
+        ]
+      },
+      {
+        "id": "cau-dat",
+        "name": "Đồi chè Cầu Đất",
+        "destination": "Đà Lạt",
+        "aliases": [
+          "Đồi trà Cầu Đất",
+          "Cau Dat Tea Hill"
+        ],
+        "byCity": [
+          "cau-dat",
+          "da-lat",
+          "dalat-palace",
+          "ga-da-lat"
+        ]
+      },
+      {
+        "id": "hoi-an-chua-cau",
+        "name": "Chùa Cầu",
+        "destination": "Hội An",
+        "aliases": [
+          "Cầu Nhật Bản",
+          "Lai Viễn Kiều",
+          "Japanese Covered Bridge"
+        ],
+        "byCity": [
+          "hai-cafe",
+          "hoi-an",
+          "hoi-an-cho",
+          "hoi-an-chua-cau"
+        ]
+      }
+    ],
+    "superseded": "aborted",
+    "homonyms": true,
+    "room": [
+      {
+        "width": 390,
+        "field": 304,
+        "excess": 0,
+        "overflow": 0,
+        "top": 478
+      },
+      {
+        "width": 350,
+        "field": 264,
+        "excess": 0,
+        "overflow": 0,
+        "top": 478
+      },
+      {
+        "width": 320,
+        "field": 234,
+        "excess": 0,
+        "overflow": 0,
+        "top": 478
+      },
+      {
+        "width": 430,
+        "field": 342,
+        "excess": 0,
+        "overflow": 0,
+        "top": 430
+      }
+    ],
+    "sameRegion": {
+      "cities": 2,
+      "distinctLinks": true,
+      "keptFilterAfterBack": true
+    },
+    "pages": [
+      20,
+      20,
+      20,
+      1
+    ]
+  },
+  "errors": []
+}
