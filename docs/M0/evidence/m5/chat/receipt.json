@@ -1,0 +1,147 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.72",
+      "reduced": false,
+      "late": {
+        "retained": true,
+        "delta": 0,
+        "remaining": 469,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": true,
+        "caughtUp": true
+      },
+      "transitions": [
+        {
+          "part": "tm-chat-list",
+          "duration": 200
+        },
+        {
+          "part": "tm-chat-sending",
+          "duration": 160
+        },
+        {
+          "part": "tm-chat-bubble",
+          "duration": 180
+        }
+      ],
+      "lost": {
+        "committed": true,
+        "writes": 1,
+        "matches": 1,
+        "empty": true,
+        "delta": 0
+      },
+      "retry": {
+        "sameBody": true,
+        "attempts": 2,
+        "matchingText": 2,
+        "delta": 0
+      }
+    },
+    {
+      "engine": "chrome",
+      "version": "159.0.8154.108",
+      "reduced": true,
+      "late": {
+        "retained": true,
+        "delta": 0,
+        "remaining": 748,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": true,
+        "caughtUp": true
+      },
+      "transitions": [],
+      "lost": {
+        "committed": true,
+        "writes": 1,
+        "matches": 1,
+        "empty": true,
+        "delta": 0
+      },
+      "retry": {
+        "sameBody": true,
+        "attempts": 2,
+        "matchingText": 2,
+        "delta": 0
+      }
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "reduced": false,
+      "late": {
+        "retained": true,
+        "delta": 0,
+        "remaining": 504,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": true,
+        "caughtUp": true
+      },
+      "transitions": [
+        {
+          "part": "tm-chat-list",
+          "duration": 200
+        },
+        {
+          "part": "tm-chat-sending",
+          "duration": 160
+        },
+        {
+          "part": "tm-chat-bubble",
+          "duration": 180
+        }
+      ],
+      "lost": {
+        "committed": true,
+        "writes": 1,
+        "matches": 1,
+        "empty": true,
+        "delta": 0
+      },
+      "retry": {
+        "sameBody": true,
+        "attempts": 2,
+        "matchingText": 2,
+        "delta": 0
+      }
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "reduced": true,
+      "late": {
+        "retained": true,
+        "delta": 0,
+        "remaining": 749,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": true,
+        "caughtUp": true
+      },
+      "transitions": [],
+      "lost": {
+        "committed": true,
+        "writes": 1,
+        "matches": 1,
+        "empty": true,
+        "delta": 0
+      },
+      "retry": {
+        "sameBody": true,
+        "attempts": 2,
+        "matchingText": 2,
+        "delta": 0
+      }
+    }
+  ],
+  "errors": []
+}

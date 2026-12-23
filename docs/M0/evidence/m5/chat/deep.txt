@@ -1,0 +1,9 @@
+unchanged 390 0 [ [ 0, null ] ]
+unchanged 1440 0 [ [ 0, null ] ]
+chromium dark 2
+BURST chromium dark 390 1 [ [ 0, '2' ], [ 60, null ] ]
+BURST chromium dark 1440 1 [ [ 0, '2' ], [ 60, null ] ]
+chromium dark 2
+BURST chromium dark 390 1 [ [ 0, '3' ] ]
+BURST chromium dark 1440 1 [ [ 0, '3' ] ]
+chromium dark 2

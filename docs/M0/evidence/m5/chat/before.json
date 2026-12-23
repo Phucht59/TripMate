@@ -1,0 +1,69 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.72",
+      "reduced": false,
+      "late": {
+        "retained": false,
+        "delta": null,
+        "remaining": 0,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": false,
+        "caughtUp": true
+      },
+      "transitions": []
+    },
+    {
+      "engine": "chrome",
+      "version": "159.0.8154.108",
+      "reduced": true,
+      "late": {
+        "retained": false,
+        "delta": null,
+        "remaining": 0,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": false,
+        "caughtUp": true
+      },
+      "transitions": []
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "reduced": false,
+      "late": {
+        "retained": false,
+        "delta": null,
+        "remaining": -1,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": false,
+        "caughtUp": true
+      },
+      "transitions": []
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "reduced": true,
+      "late": {
+        "retained": false,
+        "delta": null,
+        "remaining": 0,
+        "writes": 1,
+        "draft": true,
+        "oneEach": true,
+        "badge": false,
+        "caughtUp": true
+      },
+      "transitions": []
+    }
+  ],
+  "errors": []
+}
