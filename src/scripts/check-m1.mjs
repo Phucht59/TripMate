@@ -9,6 +9,7 @@ assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
 assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
 assert.equal(process.env.FIREBASE_AUTH_EMULATOR_HOST,'127.0.0.1:19829');
 const pilotCase=process.argv.includes('--pilot');
+const searchMotion=process.argv.includes('--search-motion');
 const motionCase=process.argv.includes('--motion');
 const previewCase=process.argv.includes('--preview') || process.argv.includes('--preview-smoke');
 if (!previewCase && !process.argv.includes('--a11y') && !process.argv.includes('--usage') && !process.argv.includes('--handoff') && !process.argv.includes('--phases') && !process.argv.includes('--together') && !process.argv.includes('--prep') && !process.argv.includes('--near') && !process.argv.includes('--maplink') && !process.argv.includes('--ideas')) process.env.TRIPMATE_TEAM_IDEAS='off';
@@ -86,7 +87,7 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(pilotCase?'pilot':motionCase?'motion':previewCase?'preview':a11yCase?'a11y':directoryCase?'directory':usageCase?'usage':handoffCase?'handoff':manualplanCase?'manualplan':constraintsCase?'constraints':routecheckCase?'routecheck':weekendCase?'weekend':phasesCase?'phases':offlineCase?'offline':rankingCase?'ranking':offersCase?'offers':questionsCase?'questions':footprintsCase?'footprints':recapCase?'recap':consentCase?'consent':maplinkCase?'maplink':remixCase?'remix':togetherCase?'together':prepCase?'prep':mineCase?'mine':nearCase?'near':depositCase?'deposit':limitsCase?'limits':fundCase?'fund':splitCase?'split':ideasCase?'ideas':roundsCase?'rounds':financeCase?'finance':liveCase?'live':frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(pilotCase?'pilot':searchMotion?'search-motion':motionCase?'motion':previewCase?'preview':a11yCase?'a11y':directoryCase?'directory':usageCase?'usage':handoffCase?'handoff':manualplanCase?'manualplan':constraintsCase?'constraints':routecheckCase?'routecheck':weekendCase?'weekend':phasesCase?'phases':offlineCase?'offline':rankingCase?'ranking':offersCase?'offers':questionsCase?'questions':footprintsCase?'footprints':recapCase?'recap':consentCase?'consent':maplinkCase?'maplink':remixCase?'remix':togetherCase?'together':prepCase?'prep':mineCase?'mine':nearCase?'near':depositCase?'deposit':limitsCase?'limits':fundCase?'fund':splitCase?'split':ideasCase?'ideas':roundsCase?'rounds':financeCase?'finance':liveCase?'live':frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
@@ -146,10 +147,11 @@ if(accountCase){
   const app=previewCase?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   serve({fetch:app.fetch,hostname:'127.0.0.1',port:8787});
 }else await import('./serve-beta2-demo-api.mjs');
-if (motionCase) {
+if (motionCase || searchMotion) {
   try {
-    const { checkMotion } = await import('./check-m5-motion.mjs');
-    await checkMotion({baseURL, out, f});
+    const check = searchMotion ? (await import('./check-m5-search-motion.mjs')).checkSearchMotion
+      : (await import('./check-m5-motion.mjs')).checkMotion;
+    await check({baseURL, out, f});
   } catch (error) {
     console.error(error.message.slice(0,400));
     process.exitCode=1;

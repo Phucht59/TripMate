@@ -40,6 +40,9 @@ export function SaveButton({ kind, id, compact = false, short = false, onMap = f
             void saved.refresh();
           }}><RefreshCw size={15} aria-hidden="true"/>{t('Kiểm tra lại')}</button>
         </div>
-      : <Message error={saved.error} retry={saved.refresh} />}
+      : <Message error={saved.error} retry={() => {
+          tile.current?.focus();
+          void saved.refresh();
+        }} />}
   </>;
 }

@@ -130,14 +130,20 @@
 .tm-moment small {display:flex;align-items:center;gap:5px;margin:4px;line-height:var(--tm-leading-meta);color:var(--tm-ink-secondary);font-size:.82rem;overflow-wrap:anywhere}
 .tm-moment small svg {flex:none}
 .tm-moment[data-kind=place] small svg {color:var(--tm-accent-ink)}
-.tm-moment-actions {position:absolute;right:5px;top:5px;display:flex;flex-direction:column}
-.tm-main .tm-moment-actions button {display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border-radius:50%;
+/* Only icons float over the photo. The error and its retry control must
+   participate in the measured card height, including on narrow grids. */
+.tm-moment-actions {position:static}
+.tm-moment-actions > button {position:absolute;right:5px;top:5px;width:44px;height:44px}
+.tm-moment-actions > button:not(.tm-save-action) {top:49px}
+.tm-moment-actions .tm-message {margin-top:8px;padding:10px;font-size:var(--tm-type-meta)}
+.tm-moment-actions .tm-message .tm-button {max-width:100%;white-space:normal;overflow-wrap:anywhere;height:auto;min-height:44px;padding:6px 10px}
+.tm-main .tm-moment-actions > button {display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border-radius:50%;
   background:radial-gradient(circle at center,#1414148f 0 54%,transparent 57%);color:white}
-.tm-main .tm-moment-actions button[aria-pressed=true] {background:radial-gradient(circle at center,var(--tm-accent) 0 54%,transparent 57%);color:var(--tm-on-accent)}
-.tm-main .tm-moment-actions button svg {width:18px;height:18px}
+.tm-main .tm-moment-actions > button[aria-pressed=true] {background:radial-gradient(circle at center,var(--tm-accent) 0 54%,transparent 57%);color:var(--tm-on-accent)}
+.tm-main .tm-moment-actions > button svg {width:18px;height:18px}
 .tm-moment[data-selected=true] .tm-moment-photo {outline:3px solid var(--tm-accent);outline-offset:2px}
 @media(hover:hover) {
-  .tm-moment:not(:hover,:focus-within) .tm-moment-actions button:nth-child(2) {opacity:0}
+  .tm-moment:not(:hover,:focus-within) .tm-moment-actions > button:not(.tm-save-action) {opacity:0}
   .tm-moment a:hover>strong {text-decoration:underline;text-underline-offset:3px}
 }
 @container (max-width:620px) {
@@ -665,18 +671,18 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-place-insight > a {text-decoration:underline;text-underline-offset:.18em}
 @media (forced-colors:active) {
   /* System modes discard the gradient behind icons over photos. */
-  .tm-main .tm-moment-actions button,
-  .tm-main .tm-moment-actions button[aria-pressed=true] {
+  .tm-main .tm-moment-actions > button,
+  .tm-main .tm-moment-actions > button[aria-pressed=true] {
     forced-color-adjust:none;
     background:ButtonFace;
     color:ButtonText;
     border:2px solid ButtonText;
   }
-  .tm-main .tm-moment-actions button[aria-pressed=true] {
+  .tm-main .tm-moment-actions > button[aria-pressed=true] {
     background:Highlight;
     color:HighlightText;
   }
-  .tm-main .tm-moment-actions button:focus-visible {outline:3px solid Highlight;outline-offset:2px}
+  .tm-main .tm-moment-actions > button:focus-visible {outline:3px solid Highlight;outline-offset:2px}
 }
 
 .tm-post-meta .tm-post-clock {
