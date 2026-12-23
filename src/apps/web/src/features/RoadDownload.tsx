@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {Download} from 'lucide-react';
 import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
@@ -23,24 +23,48 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
   const t=useTranslate();
   const {user,generation}=useSession();
   const [selected,pick]=useState<string[]>([]);
-  const [busy,setBusy]=useState(false);
+  const [phase,setPhase]=useState<'prepare'|'check'|'save'>();
+  const task=useRef<AbortController|null>(null);
+  const submit=useRef<HTMLButtonElement>(null);
+  const saved=useRef<HTMLAnchorElement>(null);
+  const busy=!!phase;
+  const writing=phase==='save';
+  const progress=phase==='prepare'?t('Đang chuẩn bị trang ngoại tuyến…'):
+    phase==='check'?t('Đang kiểm tra quyền và lịch trình…'):t('Đang lưu trên thiết bị…');
+  useLayoutEffect(()=>()=>task.current?.abort(),[]);
+  function cancel(){
+    if(writing)return;
+    task.current?.abort();
+    task.current=null;
+    setPhase(undefined);
+    submit.current?.focus({preventScroll:true});
+  }
   const [message,setMessage]=useState('');
   const [done,setDone]=useState(false);
+  useLayoutEffect(()=>{if(done)saved.current?.focus()},[done]);
   const stops=plan.activities.filter(stop=>stop.date).sort((a,b)=>(a.date!+(a.time??'~')).localeCompare(b.date!+(b.time??'~')));
   async function save(form:FormData,downloaded:number){
-    if(!user || busy || !selected.length)return;
-    setBusy(true);setMessage('');
+    if(!user || task.current || !selected.length)return;
+    const job=new AbortController();
+    task.current=job;
+    const {signal}=job;
+    setPhase('prepare');setMessage('');
     try{
       try{await prepareShell()}catch(error){
+        if(signal.aborted)return;
         setMessage(error instanceof Error && (['unsupported','unavailable'].includes(error.message) || ['QuotaExceededError','SecurityError'].includes(error.name))
           ?storeFailure:'Chưa tải được trang ngoại tuyến. Kiểm tra kết nối và thử lại.');
         return;
       }
+      if(signal.aborted)return;
       const old=await getPack(user.uid);
+      if(signal.aborted)return;
       if(old && (old.pack.trip!==plan.trip.id || old.pack.grant!==plan.offlineGrant || old.pack.costs.length)){
         setMessage('Đã có chuyến khác hoặc khoản đang chờ. Mở bản tải để xử lý trước.');return;
       }
-      const fresh=await api<TripResult>('/v1/trips/'+plan.trip.id,{generation});
+      setPhase('check');
+      const fresh=await api<TripResult>('/v1/trips/'+plan.trip.id,{generation,signal});
+      if(signal.aborted)return;
       if(fresh.role==='VIEWER' || !fresh.offlineGrant || fresh.offlineGrant!==plan.offlineGrant || fresh.trip.revision!==plan.trip.revision){
         setMessage('Lịch hoặc quyền vừa thay đổi. Tải lại Hôm nay.');return;
       }
@@ -51,12 +75,21 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
           title:stop.title,date:stop.date!,time:stop.time??undefined,
           location:form.has('address')?stop.location:undefined,note:form.has('notes')?stop.sharedNote:undefined,
         }))};
+      // The local replacement is atomic. Cancellation ends at this
+      // boundary, never report success until the transaction completes.
+      setPhase('save');
       await setPack(user.uid,old?.stamp,pack);
       setDone(true);
-    }catch(error){setMessage(error instanceof TripMateError?error.message:error instanceof Error && error.message===race?race:storeFailure)}
-    finally{setBusy(false)}
+    }catch(error){
+      if(!signal.aborted)setMessage(error instanceof TripMateError?error.message:error instanceof Error && error.message===race?race:storeFailure);
+    }finally{
+      if(task.current===job){
+        task.current=null;
+        if(!signal.aborted)setPhase(undefined);
+      }
+    }
   }
-  return <Modal title={t('Mang theo khi mất mạng')} close={close} busy={busy} className="tm-road-dialog">
+  return <Modal title={t('Mang theo khi mất mạng')} close={close} dismissInPlace={busy} busy={writing} className="tm-road-dialog">
     <div className="tm-stack">
       <strong>{plan.trip.title}</strong>
       {done?<p role="status">{t('Đã tải. Mở và đánh dấu trang này để dùng khi mất mạng.')}</p>:
@@ -70,14 +103,25 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
               <span><small>{stop.date?.split('-').reverse().join('/')} · {stop.time??t('Chưa có giờ')}</small>{stop.title}</span>
             </label>)}
           </fieldset>:<p>{t('Chốt ngày cho ít nhất một điểm trước khi tải.')}</p>}
-          {stops.some(stop=>stop.location && selected.includes(stop.id)) && <label><input type="checkbox" name="address"/>{t('Kèm địa chỉ đã nhập')}</label>}
-          {stops.some(stop=>stop.sharedNote && selected.includes(stop.id)) && <label><input type="checkbox" name="notes"/>{t('Kèm ghi chú chung của điểm đã chọn')}</label>}
-          <label className="tm-stack">{t('Liên hệ cần thiết (tùy chọn)')}<input type="text" autoComplete="off" maxLength={100} name="contact"/></label>
+          {stops.some(stop=>stop.location && selected.includes(stop.id)) && <label><input type="checkbox" name="address" disabled={busy}/>{t('Kèm địa chỉ đã nhập')}</label>}
+          {stops.some(stop=>stop.sharedNote && selected.includes(stop.id)) && <label><input type="checkbox" name="notes" disabled={busy}/>{t('Kèm ghi chú chung của điểm đã chọn')}</label>}
+          <label className="tm-stack">{t('Liên hệ cần thiết (tùy chọn)')}<input type="text" autoComplete="off" maxLength={100} name="contact" disabled={busy}/></label>
           <small>{t('Chỉ lưu nội dung được phép. Bỏ qua điểm hoặc ghi chú có thông tin nhạy cảm. Không lưu vé, ảnh hay bản đồ. Khi mất mạng, máy chưa nhận được thông báo thu hồi quyền.')}</small>
           {message && <p role="alert">{t(message)}</p>}
-          <button className="tm-button tm-primary" disabled={!selected.length || busy}>{busy?t('Đang tải…'):t('Tải điểm đã chọn')}</button>
+          <div className="tm-road-submit">
+            <div role="status">{busy && <>
+              <span>{progress}</span>
+              <progress aria-label={progress} max={3} value={phase==='prepare'?0:phase==='check'?1:2}/>
+            </>}</div>
+            <div className="tm-actions">
+              <button ref={submit} className="tm-button tm-primary" disabled={!selected.length} aria-disabled={busy || undefined}>
+                {busy?t('Đang tải…'):t('Tải điểm đã chọn')}
+              </button>
+              {busy && !writing && <button type="button" className="tm-button" onClick={cancel}>{t('Hủy tải')}</button>}
+            </div>
+          </div>
         </form>}
-      <a className={done?'tm-button tm-primary':'tm-inline-action'} href="/road.html">{t('Mở bản đã tải')}</a>
+      {!busy && <a ref={saved} className={done?'tm-button tm-primary':'tm-inline-action'} href="/road.html">{t('Mở bản đã tải')}</a>}
     </div>
   </Modal>;
 }

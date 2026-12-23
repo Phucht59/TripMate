@@ -685,6 +685,12 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-road-dialog input[type=text] {padding:10px;border:1px solid var(--tm-ink-secondary);border-radius:10px;min-height:44px;width:100%;font-size:1rem;color:inherit;background:transparent}
 .tm-road-dialog small {display:block;color:var(--tm-ink-secondary);font-size:.87rem;line-height:1.5}
 .tm-road-dialog span {overflow-wrap:anywhere}
+.tm-road-submit [role=status]:not(:empty) {display:grid;gap:8px;margin-block-end:12px;font-size:var(--tm-type-label)}
+.tm-road-submit progress {width:100%;height:6px;accent-color:var(--tm-accent)}
+.tm-road-submit .tm-actions {flex-wrap:wrap}
+.tm-road-submit button {min-height:44px}
+.tm-road-submit .tm-primary {flex:1}
+.tm-road-submit .tm-primary[aria-disabled=true] {cursor:wait}
 
 /* The author is an inline profile link. Keep a cue independent of color. */
 .tm-place-insight > a {text-decoration:underline;text-underline-offset:.18em}

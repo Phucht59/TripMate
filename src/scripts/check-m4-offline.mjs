@@ -47,6 +47,7 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   const context=p.context(),url='/road.html';
   await p.setViewportSize({width:1440,height:900});
   p.on('console',event=>{if(event.type()==='error' && /certificate|worker|SSL/i.test(event.text()))console.log(event.text().slice(0,180))});
+  await verifyReplacement({p,path,btn,out,c});
   await download(p);console.log('downloaded');
   const cache=await p.evaluate(async()=>Promise.all((await caches.keys()).map(async name=>(await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname))));
   assert(cache.flat().every(path=>path==='/road.html'||/^\/assets\/[^/]+\.(js|css)$/.test(path)));
@@ -181,4 +182,90 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   await unavailable.getByText('Không thể lưu trên trình duyệt này.',{exact:false}).waitFor();
   assert(await unavailable.locator('[name=stop]').first().isChecked());
   c.storage={quotaNoFalseSuccess:true,expired:true,removed:true,unavailable:true};
+}
+
+async function verifyReplacement({p,path,btn,out,c}){
+  await p.setViewportSize({width:390,height:844});
+  const dialog=p.locator('.tm-road-dialog');
+  const contact=dialog.locator('[name=contact]');
+  const notes=dialog.locator('[name=notes]');
+  const submit=btn(dialog,'Tải điểm đã chọn');
+  const open=async label=>{
+    await btn(p,'Mang theo khi mất mạng').click();
+    await dialog.locator('[name=stop]').first().check();
+    await notes.check();
+    await contact.fill(label);
+  };
+  const done=dialog.getByText('Đã tải.',{exact:false});
+  const close=async()=>{
+    await p.keyboard.press('Escape');
+    await dialog.waitFor({state:'detached'});
+  };
+  const probe=async()=>{
+    const tab=await p.context().newPage();
+    try{
+      await tab.goto('/road.html');
+      await tab.getByText('Tản bộ quanh hồ Xuân Hương',{exact:false}).first().waitFor();
+      const text=await tab.locator('body').innerText();
+      return {old:text.includes('Quầy cũ'),submitted:text.includes('Quầy xanh'),
+        edited:text.includes('Quầy đỏ'),note:text.includes('Tập trung gần bờ hồ')};
+    }finally{await tab.close()}
+  };
+  await open('Quầy cũ');
+  await submit.click();
+  await done.waitFor({timeout:22000});
+  await close();
+  await open('Quầy xanh');
+  const report=c.replace={};
+  const started=Promise.withResolvers(),release=Promise.withResolvers();
+  const intercept=async route=>{
+    started.resolve();
+    await release.promise;
+    await route.continue().catch(()=>{});
+  };
+  await p.route('**'+path,intercept);
+  try{
+    const checking=p.waitForRequest(r=>r.url().endsWith(path)&&r.method()==='GET');
+    await submit.click();
+    await checking;
+    await Promise.race([started.promise,p.waitForTimeout(5000).then(()=>{throw Error('Download request not intercepted')})]);
+    await p.waitForTimeout(360);
+    const stop=btn(dialog,'Hủy tải');
+    Object.assign(report,{contactLocked:await contact.isDisabled(),notesLocked:await notes.isDisabled(),
+      oldLink:!!await dialog.locator('a[href="/road.html"]').count(),canCancel:await stop.isVisible(),
+      status:await dialog.getByRole('status').allTextContents(),premature:await done.isVisible()});
+    if(!report.contactLocked)await contact.fill('Quầy đỏ');
+    if(!report.notesLocked)await notes.uncheck();
+    await p.screenshot({path:out+'replacing.png'});
+    if(report.canCancel)await stop.click();
+  }finally{
+    release.resolve();
+    await p.unroute('**'+path,intercept);
+  }
+  if(!report.canCancel)await done.waitFor();
+  await p.waitForTimeout(400);
+  report.stored=await probe();
+  assert(report.contactLocked&&report.notesLocked&&!report.oldLink&&report.canCancel&&!report.premature,JSON.stringify(report));
+  assert(report.status.some(s=>s.includes('Đang kiểm tra quyền')));
+  assert.deepEqual(report.stored,{old:true,submitted:false,edited:false,note:true});
+  assert.equal(await contact.inputValue(),'Quầy xanh');
+  assert(await notes.isChecked());
+  assert(await submit.evaluate(n=>document.activeElement===n));
+  const fail=route=>route.fulfill({status:503,json:{code:'authority-unavailable'}});
+  await p.route('**'+path,fail,{times:1});
+  await submit.click();
+  await dialog.getByRole('alert').waitFor();
+  await p.screenshot({path:out+'replace-failed.png'});
+  report.failed=await probe();
+  assert.deepEqual(report.failed,report.stored);
+  assert.equal(await contact.inputValue(),'Quầy xanh');
+  assert(await notes.isChecked());
+  await contact.fill('Quầy đỏ');
+  await notes.uncheck();
+  await submit.click();
+  await done.waitFor();
+  report.retry=await probe();
+  assert.deepEqual(report.retry,{old:false,submitted:false,edited:true,note:false});
+  await close();
+  await p.setViewportSize({width:1440,height:900});
 }
