@@ -148,6 +148,52 @@ try{
   explain={available:false,reason:e.code===12?'unimplemented':'No explain results'};
 }
 const directoryCheck={index,documents:100,candidates:results.length,nearLimit:8,nextLimit:2,explain};
+// A transparent replay of the leading range, not an estimate of billed reads.
+// Never run this extra diagnostic query from product code.
+const replay=[];
+async function compareRange(label,account,count){
+  const scope=db.collection('beta2Accounts/'+account+'/trips');
+  const candidates=await todayCandidates(db,account,day(0));
+  const leading=scope.where('throughDay','>=',day(-1)).orderBy('throughDay').orderBy('fromDay');
+  const ids=[];
+  let inspected=0,pages=0,received=0,cursor;
+  while(ids.length<8){
+    const page=await (cursor?leading.startAfter(cursor):leading).limit(16).get();
+    pages++;
+    received+=page.size;
+    for(const doc of page.docs){
+      inspected++;
+      if(doc.get('fromDay')<=day(1))ids.push(doc.id);
+      if(ids.length===8)break;
+    }
+    if(page.size<16)break;
+    cursor=page.docs.at(-1);
+  }
+  const upcoming=await scope.where('fromDay','>',day(1)).orderBy('fromDay').limit(2).get();
+  assert.deepEqual(candidates,[...ids,...upcoming.docs.map(d=>d.id)]);
+  replay.push({label,count,pages,received,inspected,near:ids.length,next:upcoming.size,sameIdsAndOrder:true});
+}
+await compareRange('mixed',peer.uid,100);
+for(const count of [12,300]){
+  for(const layout of ['past','near','future','lateMatch']){
+    const uid='demo-range-'+layout+count;
+    const scope=db.collection('beta2Accounts/'+uid+'/trips');
+    const seed=db.batch();
+    for(let i=0;i<count;i++){
+      const id='pointer-'+String(i).padStart(3,'0');
+      const late=layout==='lateMatch'&&i>=count-3;
+      const start=late||layout==='near'?0:layout==='past'?-10:2;
+      seed.create(scope.doc(id),{id,fromDay:day(start),throughDay:day(late?8:start+1)});
+    }
+    await seed.commit();
+    await compareRange(layout,uid,count);
+    const last=replay.at(-1);
+    assert.equal(last.inspected,layout==='past'?0:layout==='near'?8:count);
+    assert.equal(last.near,layout==='near'?8:layout==='lateMatch'?3:0);
+    assert.equal(last.next,layout==='future'||layout==='lateMatch'?2:0);
+  }
+}
+directoryCheck.rangeReplay={scope:'QA only. Leading throughDay range in pages of 16, local fromDay filter. Not Firestore internal scans or billing.',replay};
 console.log(directoryCheck);
 await mkdir('.local/m5-rules',{recursive:true});
 await writeFile('.local/m5-rules/result.json',JSON.stringify({scope:'isolated emulator only, expression counts are not billed reads',rows,directoryCheck},null,2)+'\n');
