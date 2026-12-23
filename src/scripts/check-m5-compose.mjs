@@ -4,6 +4,9 @@ import {chromium,firefox,webkit} from 'playwright-core';
 
 const changingDocument=new WeakSet();
 async function navigate(p,path){
+  // Allow non-streaming reads triggered by opening the feed to finish.
+  // The intentional in-flight Back test uses goBack directly.
+  if(p.url()!=='about:blank')await p.waitForTimeout(400);
   changingDocument.add(p);
   try{if(path)await p.goto(path);else await p.reload();}
   finally{changingDocument.delete(p);}
@@ -172,13 +175,24 @@ async function motion(p,row,out){
     const preview=p.locator('.tm-draft-preview');
     await preview.waitFor();
     const photo=await duration(preview.locator('figure').first());
+    const widths=await preview.locator('figure').evaluateAll(items=>items.map(i=>Math.round(i.getBoundingClientRect().width)));
+    assert(widths.length===2 && widths.every(w=>w>=(width===350?140:280)));
+    (row.previewWidths??=[]).push(widths);
     const footer=await d.locator('footer').evaluate(el=>{
       const rect=el.getBoundingClientRect();
       return rect.bottom<=innerHeight+1&&rect.top>=0&&el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('button')].every(b=>b.getBoundingClientRect().height>=44);
     });
     assert(await focus());
     await p.waitForTimeout(330);
-    if(row.engine==='edge')await p.screenshot({path:out+'preview-'+width+'.png'});
+    if(row.engine==='edge'){
+      await p.screenshot({path:out+'preview-'+width+'.png'});
+      await btn(p,'Chỉnh sửa').click();
+      await body(p).fill('Sáng đi bộ một vòng hồ, tối ngắm đèn phố Hội. Mình thích nhất lúc nắng vừa lên, mặt hồ vẫn còn phẳng lặng.');
+      await btn(p,'Xem trước').click();await preview.waitFor();await p.waitForTimeout(360);
+      await p.screenshot({path:out+'story-'+width+'.png'});
+      await btn(p,'Chỉnh sửa').click();
+      await body(p).fill(note.repeat(6));await btn(p,'Xem trước').click();await preview.waitFor();
+    }
     await p.keyboard.press('Escape');
     await body(p).waitFor();
     assert(await focus());

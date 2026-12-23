@@ -254,6 +254,15 @@
 .tm-dialog-composer .tm-photo-descriptions label img {grid-row:1 / 3;width:3.5rem;max-width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:.6rem}
 .tm-dialog-composer .tm-photo-descriptions textarea {min-height:3rem;padding:.2rem 0;line-height:1.45;border:none;background:transparent;resize:vertical;font-size:1rem}
 .tm-dialog-composer .tm-roll[data-single=true] figure {flex:1 0 100%;aspect-ratio:1.75;max-height:32dvh}
+.tm-draft-preview .tm-roll[data-single=false] {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible
+}
+.tm-draft-preview .tm-roll[data-single=false] figure {
+  aspect-ratio:4/3;max-height:32dvh;width:100%;min-width:0;background:var(--tm-hover-fill)
+}
+@media (width >= 768px) {
+  .tm-draft-preview .tm-roll:has(figure:nth-child(3)) {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 .tm-dialog-composer .tm-roll figure .tm-icon-button {inset:.25rem .25rem auto auto;border-radius:50%;background:#071519a6}
 .tm-dialog-composer .tm-roll .tm-add-image:only-child {flex-basis:100%;aspect-ratio:auto;min-height:6.5rem;border:0;background:var(--tm-hover-fill);gap:.4rem}
 .tm-dialog-composer .tm-form .tm-compose-tools[data-photograph=true] {
