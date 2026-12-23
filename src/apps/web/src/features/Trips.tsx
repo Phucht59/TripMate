@@ -912,6 +912,21 @@ export function TodayPage() {
   const next = selectedStop ?? automatic;
   const hero = useRef<HTMLElement>(null);
   const focusAfterSelection = useRef(false);
+  const undoReturn = useRef<{ trip: string; date: string; stop: string } | undefined>(undefined);
+  useLayoutEffect(() => {
+    const target = undoReturn.current;
+    if (!target) return;
+    if (target.trip !== selected?.id || target.date !== today || access !== 'visible' || document.hidden) {
+      undoReturn.current = undefined;
+      return;
+    }
+    if (personal.refreshing) return;
+    undoReturn.current = undefined;
+    // A keyboard action removed the focused button. Wait for the refreshed
+    // private list. A later user choice always takes precedence.
+    if (personal.data && !personal.data.visited.includes(target.stop) && document.activeElement === document.body)
+      hero.current?.focus();
+  }, [access, selected?.id, today, personal.refreshing, personal.data, checked]);
   useLayoutEffect(() => {
     if (!focusAfterSelection.current) return;
     focusAfterSelection.current = false;
@@ -1140,8 +1155,12 @@ export function TodayPage() {
             <div role="status" className="tm-checkin-receipt">
               <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
               <button type="button" className="tm-inline-action" disabled={undo.pending || check.pending}
-                onClick={async ()=>{
+                onClick={async event=>{
+                  const button = event.currentTarget;
+                  const keyboard = event.detail === 0 && button === document.activeElement;
                   if (!await undo.run(undefined)) return;
+                  if (keyboard && button.isConnected && (document.activeElement === button || document.activeElement === document.body))
+                    undoReturn.current = { trip: plan.trip.id, date: today, stop: receipt.stopId };
                   attempts.current.delete(JSON.stringify([plan.trip.id,receipt.stopId,plan.trip.revision]));
                   setReceipt(current=>current === receipt ? undefined : current);
                   personal.refresh();

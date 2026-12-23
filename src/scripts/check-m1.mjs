@@ -433,14 +433,22 @@ try{
   await tab.locator('.tm-checkin-receipt').waitFor();
   await call(second,apply,409,skip('walk'));
   assert.deepEqual((await privateOf(owner)).visited,['walk']);
-  await tab.locator('.tm-checkin-receipt button').click();await next('Đi bộ quanh hồ');
+  const receiptButton=tab.locator('.tm-checkin-receipt button');
+  await receiptButton.focus();
+  const undoMs=await tab.locator('.tm-checkin-receipt').evaluate(n=>parseFloat(getComputedStyle(n).animationDuration)*1000);
+  await tab.keyboard.press('Enter');await next('Đi bộ quanh hồ');
+  await tab.waitForTimeout(250);
+  const undoFocus=await tab.evaluate(()=>document.activeElement===document.querySelector('[aria-labelledby="today-stop"]'));
+  c.undoKeyboard={undoMs,undoFocus};
+  await snap('undo-keyboard');
   const mine=await privateOf(owner);assert.equal(mine.skipped.length,1);assert.equal(mine.skipped[0].stopId,'food');assert.deepEqual(mine.visited,[]);
   assert.deepEqual(await read(),base);
   const grant=await call(friend,trip);
   await call(owner,trip+'/members/beta2-demo-ux6',200,{role:null,grantVersion:grant.grantVersion},'PUT');
   await call(friend,apply,404,skip('food'));await call(friend,trip+'/private',404);
   c.skip={writesAfterLostResponse:1,race:[200,409],visited:mine.visited,retained:'food',privateOnly:true,revoked:404};
-  console.log(c.skip);
+  console.log(c.skip,c.undoKeyboard);
+  assert(undoFocus && undoMs===160);
   for(const a of [owner,friend,second])await a.tab.context().close();
  }else if(townsCase){
   const {catalog}=await import('../services/api/src/catalog.ts');
