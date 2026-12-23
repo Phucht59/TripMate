@@ -1,3 +1,4 @@
+import { postTime } from '@/lib/postTime';
 import { EditPost } from './EditPost';
 import { ReportPost } from './FeedSafety';
 import { setFeedVisibility } from '@/lib/feedVisibility';
@@ -42,21 +43,24 @@ export function photoLabel(item: Post, index: number, t: (label: string) => stri
   return describePhoto(item.author.displayName, index, item.mediaIds.length, t, item.photoDescriptions?.[index], item.location);
 }
 
-const dateTime = (locale: string) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
 export const audiences = { public: 'Công khai', followers: 'Người theo dõi', private: 'Chỉ mình tôi' };
 export const audienceIcons = { public: Globe2, followers: Users, private: LockKeyhole };
 
 export function elapsed(createdAt: number, locale = document.documentElement.lang) {
-  const minutes = Math.max(0, Math.floor((Date.now() - createdAt) / 60_000));
-  if (locale === 'en') {
-    if (!minutes) return 'Just now';
-    if (minutes < 60) return minutes + ' min ago';
-    if (minutes < 1440) return Math.floor(minutes / 60) + ' hr ago';
-  }
-  if (minutes < 1) return 'Vừa xong';
-  if (minutes < 60) return minutes + ' phút trước';
-  if (minutes < 1440) return Math.floor(minutes / 60) + ' giờ trước';
-  return dateTime(locale).format(createdAt);
+  return postTime(createdAt,locale).label;
+}
+
+function PostTimestamp({createdAt}:{createdAt:number}){
+  const {label,full}=postTime(createdAt,document.documentElement.lang);
+  const [expanded,show]=useState(false);
+  return <time dateTime={new Date(createdAt).toISOString()}>
+    {label===full ? full : <button type="button" className="tm-post-clock" title={full}
+      aria-label={expanded ? full : label+' · '+full}
+      onClick={()=>show(value=>!value)} onBlur={()=>show(false)}
+      onKeyDown={event=>{if(expanded && event.key==='Escape'){event.stopPropagation();show(false);}}}>
+      {expanded ? full : label}
+    </button>}
+  </time>;
 }
 
 export function PlaceChip({ place, postId, commentId }: { place: Pick<CatalogPlace, 'id' | 'name'>; postId?: string; commentId?:string }) {
@@ -114,7 +118,7 @@ function PostByline({ item, place }: { item: Post; place?: Pick<CatalogPlace, 'i
           <MapPin size={14} aria-hidden="true" />{place.name}
         </Link>}
         {!place && item.location?.trim() && <span className="tm-byline-region">{item.location.trim()}</span>}
-        <time dateTime={new Date(item.createdAt).toISOString()}>{elapsed(item.createdAt)}</time>
+        <PostTimestamp createdAt={item.createdAt}/>
         <span role="img" title={audience} aria-label={audience}><Audience size={13} /></span>
         {item.editedAt && <span title={new Date(item.editedAt).toLocaleString(document.documentElement.lang)}>{t('Đã chỉnh sửa')}</span>}
         {item.canDelete && <span className="tm-own-audience">{audience}</span>}

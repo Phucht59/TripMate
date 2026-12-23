@@ -991,7 +991,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             {t("Đang chờ")} {current.data.kind === 'direct' ? current.data.participant.displayName : t("người nhận")} {t("chấp nhận.")}
           </p>}
           <Message error={accept.error ?? decide.error} retry={refreshRequest} />
-          <div ref={log} className="tm-chat-list" aria-label={t("Tin nhắn")} data-scroll-region>
+          <div ref={log} className="tm-chat-list" role="region" aria-label={t("Tin nhắn")} data-scroll-region>
             {messages.data && !messages.items.length && !current.data.pending && <p className="tm-muted">{t("Gửi lời chào để bắt đầu trò chuyện.")}</p>}
             {messages.cursor && <div className="tm-result-next" role={messages.more.error ? 'alert' : undefined}>
               {messages.more.error && <span>{t("Chưa tải được tin nhắn cũ.")}</span>}

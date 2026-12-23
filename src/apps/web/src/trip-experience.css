@@ -23,7 +23,7 @@
 }
 .tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary>div {
   position:static;display:grid;grid-template-columns:1fr;gap:5px;width:100%;z-index:1;
-  padding:3.45rem 1rem .9rem;background:linear-gradient(transparent,#001d238c 28%,#01181bdb 74%,#01181bf7);
+  padding:3.45rem 1rem .9rem;background:linear-gradient(transparent,#101115bf 3.4rem,#101115ed 100%);
   color:white;text-align:left;overflow-wrap:anywhere;
 }
 .tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-card-role {
@@ -45,7 +45,7 @@
   letter-spacing:-.033em;color:white;text-wrap:balance;
 }
 .tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary p {
-  font-weight:500;color:#edfffa;font-size:.8rem;line-height:1.45;margin:0;
+  font-weight:500;color:#fff;font-size:.8rem;line-height:1.45;margin:0;
 }
 .tm-main .tm-trips-home .tm-trip-preview[data-featured=true] .tm-primary div>span {
   color:#b5fdec;display:inline-flex;align-items:center;gap:.4rem;font-size:.9rem;margin-top:5px;
