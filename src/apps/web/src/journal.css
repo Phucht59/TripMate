@@ -930,6 +930,9 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
   grid-column:1/-1;aspect-ratio:1.65
 }
 
+/* Reserve the 3px outline and its 2px gap inside the scroll clip,
+   without moving the thread or shrinking the location labels. */
+.tm-dialog-post-detail .tm-discussion-scroll {margin-inline:-5px;padding-inline:5px}
 .tm-dialog-post-detail .tm-discussion-scroll:focus-visible {
   outline:2px solid var(--tm-accent-ink);outline-offset:-2px
 }

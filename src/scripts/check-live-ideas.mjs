@@ -2670,7 +2670,7 @@ try{
      await link.scrollIntoViewIfNeeded();
      await b.page.waitForTimeout(500);
      await b.page.screenshot({path:'.local/launch/v4-linked-comment-'+(priorLinked?'before':'after')+'.png'});
-     const add=b.page.locator('.tm-reply').getByRole('button',{name:'Thêm '+meeting+' vào lịch',exact:true});
+     const add=b.page.locator('.tm-reply').getByRole('button',{name:priorLinked?'Thêm '+meeting+' vào lịch':'Thêm vào lịch · '+meeting,exact:true});
      assert.equal(await add.count(),priorLinked?0:1);
      assert.equal((await b.call(trip+'/suggestions')).items.length,0);
      if(priorLinked){console.log('PASS prior comment requires navigation');throw endBaseline}

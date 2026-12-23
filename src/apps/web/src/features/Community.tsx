@@ -1333,7 +1333,7 @@ function CommentPlan({name,place,draft,onSuspend,postId,commentId}: {
   const [open,setOpen] = useState(!!draft);
   return <>
     <button type="button" className="tm-icon-button" aria-haspopup="dialog"
-      aria-label={t('Thêm {place} vào lịch').replace('{place}', () => name)}
+      aria-label={t('Thêm vào lịch') + ' · ' + name}
       title={t('Thêm vào chuyến đi')} onClick={() => setOpen(true)}>
       <CalendarPlus size={18}/><span className="tm-plan-label">{t('Thêm vào lịch')}</span>
     </button>
@@ -1442,7 +1442,7 @@ function CommentPlaces({ prompt, pinSearchRef, catalog: incoming, requestCatalog
         <span className="tm-muted"> · {place.destination}</span>}{nearby.has(place.id) && <small className="tm-near-venue">{t("Gần bạn")}</small>}</span>}
     </button>;
   }
-  return <ActionMenu label={t("Gắn địa điểm vào bình luận")} trigger={<><MapPin size={17} /><small>{t("Gắn điểm")}</small></>}
+  return <ActionMenu label={t("Gắn điểm vào bình luận")} trigger={<><MapPin size={17} /><small>{t("Gắn điểm")}</small></>}
     className="tm-discussion-picker" onOpen={() => {
       setPickerOpen(true);
       const saved = pinSearchRef.current;
@@ -1624,7 +1624,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     <div ref={thread} className="tm-discussion-scroll" role="region" aria-label={t("Nội dung và bình luận")} tabIndex={0} data-scroll-region>
     <PostCard item={post} places={places.data?.items ?? []} detail hideMedia={Boolean(post.mediaIds.length)} />
     {user && post.recommendations && visible && <QuestionPlaces key={postId} postId={postId} refresh={replies.refresh}/>}
-    <div className="tm-detail-thread-list" aria-label={t("Danh sách bình luận")}>
+    <div className="tm-detail-thread-list" role="group" aria-label={t("Danh sách bình luận")}>
     <h3 className="sr-only">{t("Thảo luận")}</h3>
     <Message error={replies.error ?? replies.more.error} loading={replies.loading} retry={replies.refresh} />
     {replies.data && !replies.items.length && (post.canDelete

@@ -143,7 +143,7 @@ try{
  await dialog.locator('.tm-heart').waitFor();
  await p.waitForTimeout(450);await ready();
 
- const add=btn('Thêm Đại Nội Huế vào lịch');
+ const add=btn(variant==='before'?'Thêm Đại Nội Huế vào lịch':'Thêm vào lịch · Đại Nội Huế');
  report.direct=await add.count();
  report.caption=await dialog.locator('.tm-post-body').innerText();
  for(const width of [1536,1280,1024,960,820,768,767,600,430,390,360,320]){

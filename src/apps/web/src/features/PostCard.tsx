@@ -473,7 +473,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       : <a className="tm-inline-action tm-location" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(locationName)} aria-label={t("Tìm trên bản đồ")+" · "+locationName} target="_blank" rel="noreferrer"><Search size={15}/>{item.location}</a>)}
     {detail && tagged.map(place => <div className="tm-post-stop" key={place.id}>
       <Link to={'/places/' + place.id} state={{ fromPostId: item.id, viaDetail: true }}><MapPin size={17} aria-hidden="true"/>{placeLabel(place, places)}</Link>
-      {user && <button type="button" aria-label={t('Thêm {place} vào lịch').replace('{place}', () => placeLabel(place, places))} aria-haspopup="dialog"
+      {user && <button type="button" aria-label={t('Thêm vào lịch') + ' · ' + placeLabel(place, places)} aria-haspopup="dialog"
         onClick={() => setAdding(place)}><CalendarPlus size={17} aria-hidden="true"/>{t("Thêm vào lịch")}</button>}
     </div>)}
     {!hideMedia && item.mediaIds.length > 0 && <div ref={observeAlbum} onFocusCapture={event => {

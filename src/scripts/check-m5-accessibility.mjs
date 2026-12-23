@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 // Only sample text pixels whose location can be confirmed in both masks.
 // Unrendered or offscreen text stays in the review counts.
-async function checkPaint(page,targets){
+export async function checkPaint(page,targets){
   const checked=new Set(),attempted=new Set();
   const result={flagged:targets.length,measured:0,minimum:null,below:[],unmeasured:[]};
   // Keep the initial viewport as the first sample. Move only to unresolved

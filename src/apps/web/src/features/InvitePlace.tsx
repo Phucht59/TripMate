@@ -25,6 +25,7 @@ export function InvitePlace({choices,...pin}:Pin & {choices?:TaggedPlace[]}) {
   if (!signedIn) return null;
   return <>
     <button type="button" className={pin.photo ? 'tm-photo-pin' : 'tm-inline-action'} aria-haspopup="dialog"
+      aria-description={pin.placeOrigin.commentId ? pin.name : undefined}
       {...(pin.photo ? pull : {})}
       onClick={()=>setOpen(true)}>
       {pin.photo ? <>
