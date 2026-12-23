@@ -1,3 +1,4 @@
+import { Transaction } from 'firebase-admin/firestore';
 import { createHash, generateKeyPairSync, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
@@ -90,22 +91,30 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     const read=async()=> (await app.request('/v1/trips/'+id+'/private',{
       headers:{authorization:'Bearer '+owner.token},
     })).json();
+    // The emulator can preserve updateTime for an identical set. Inspect
+    // attempted writes as well as the state returned by committed reads.
+    const writes=vi.spyOn(Transaction.prototype,'set');
+    const count=()=>writes.mock.calls.filter(([ref])=>ref.path===mine.path).length;
     const previous=process.env.TRIPMATE_SKIP_UNCHANGED_NOTES;
     try{
       process.env.TRIPMATE_SKIP_UNCHANGED_NOTES='on';
       await send(1,'');
+      expect(count()).toBe(1);
       expect((await mine.get()).data()).toMatchObject({ownerUid:owner.uid,stopNotes:{}});
       const marker={id:key(),text:'Nhớ mang áo',done:false};
       await mine.update({reminders:[marker],stopNotes:{elsewhere:'Nơi khác'}});
       await other.create({ownerUid:reader.uid,stopNotes:{lake:'Của bạn'}});
       const initial=await mine.get();
       await send(2,'');
+      expect(count()).toBe(1);
       expect((await mine.get()).updateTime).toEqual(initial.updateTime);
       const op=key();
       const saved=await send(3,note,op);
       const withNote=await mine.get();
       expect(withNote.data()?.stopNotes).toEqual({elsewhere:'Nơi khác',lake:note});
+      expect(count()).toBe(2);
       await send(4,note);
+      expect(count()).toBe(2);
       expect((await mine.get()).updateTime).toEqual(withNote.updateTime);
       const plan=(await root.collection('plans').doc('current').get()).data();
       expect(plan).toMatchObject({revision:5,activities:[{id:'lake',sharedNote:'Lần 4'}]});
@@ -119,12 +128,14 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       expect((await read()).stopNotes).toEqual({elsewhere:'Nơi khác'});
       expect((await mine.get()).updateTime).toEqual(cleared.updateTime);
       expect((await other.get()).data()?.stopNotes).toEqual({lake:'Của bạn'});
+      expect(count()).toBe(3);
       process.env.TRIPMATE_SKIP_UNCHANGED_NOTES='off';
       await send(6,'');
       const rollback=await mine.get();
-      expect(rollback.updateTime).not.toEqual(cleared.updateTime);
+      expect(count()).toBe(4);
       expect(rollback.data()).toEqual(cleared.data());
     }finally{
+      writes.mockRestore();
       if(previous===undefined)delete process.env.TRIPMATE_SKIP_UNCHANGED_NOTES;
       else process.env.TRIPMATE_SKIP_UNCHANGED_NOTES=previous;
     }
