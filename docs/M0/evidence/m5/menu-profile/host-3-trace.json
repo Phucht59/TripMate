@@ -1,0 +1,2497 @@
+{
+  "release": "15",
+  "size": "Physical size: 1080x2400",
+  "density": "Physical density: 420",
+  "ime": "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME",
+  "errors": [],
+  "listen": [],
+  "steps": [
+    {
+      "name": "explore",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "search",
+      "width": 412,
+      "height": 765,
+      "visible": 453,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": true
+    },
+    {
+      "name": "results",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    }
+  ],
+  "renderer": "GLES: Google (NVIDIA Corporation), Android Emulator OpenGL ES Translator (NVIDIA GeForce GTX 1650/PCIe/SSE2), OpenGL ES 3.1 (4.5.0 NVIDIA 621.47)",
+  "chrome": "Chrome/124.0.6367.219",
+  "loginTimeline": [
+    [
+      0,
+      765,
+      409,
+      0,
+      397,
+      "true"
+    ],
+    [
+      103,
+      765,
+      405,
+      2,
+      395,
+      "true"
+    ]
+  ],
+  "loginSurface": {
+    "scale": 1,
+    "scroll": 156.1904754638672,
+    "documentHeight": 1123,
+    "imeSpace": "true",
+    "fieldTop": 283,
+    "fieldBottom": 331,
+    "height": 405,
+    "top": 2,
+    "buttonTop": 347,
+    "buttonBottom": 395,
+    "focused": true
+  },
+  "signIn": 200,
+  "trials": [
+    {
+      "name": "0-trace-open",
+      "max": 83.4,
+      "at": 270.2,
+      "dispatch": 183.8,
+      "nextCallback": 222.3,
+      "frames": [
+        [
+          3.6,
+          8.8
+        ],
+        [
+          20.2,
+          23.2
+        ],
+        [
+          36.9,
+          40.1
+        ],
+        [
+          53.5,
+          56.9
+        ],
+        [
+          70.2,
+          73.6
+        ],
+        [
+          86.9,
+          90.9
+        ],
+        [
+          103.6,
+          106.7
+        ],
+        [
+          120.3,
+          124.2
+        ],
+        [
+          136.9,
+          140.6
+        ],
+        [
+          153.6,
+          157.2
+        ],
+        [
+          170.3,
+          222.3
+        ],
+        [
+          220.2,
+          233.6
+        ],
+        [
+          253.5,
+          266.6
+        ],
+        [
+          270.2,
+          276.2
+        ],
+        [
+          353.6,
+          373.3
+        ],
+        [
+          386.9,
+          396
+        ],
+        [
+          403.5,
+          412.1
+        ],
+        [
+          436.9,
+          452.5
+        ],
+        [
+          453.6,
+          469.7
+        ],
+        [
+          470.3,
+          476.4
+        ],
+        [
+          486.9,
+          490.5
+        ],
+        [
+          503.6,
+          508
+        ],
+        [
+          520.3,
+          523.8
+        ],
+        [
+          536.9,
+          541.9
+        ],
+        [
+          553.6,
+          557.9
+        ],
+        [
+          570.2,
+          574
+        ],
+        [
+          586.9,
+          590.3
+        ],
+        [
+          603.5,
+          607.2
+        ],
+        [
+          620.2,
+          624.6
+        ],
+        [
+          636.9,
+          640.4
+        ],
+        [
+          653.6,
+          656.8
+        ],
+        [
+          670.2,
+          673.5
+        ],
+        [
+          686.9,
+          690.3
+        ],
+        [
+          703.6,
+          707.2
+        ],
+        [
+          720.2,
+          723.9
+        ],
+        [
+          736.9,
+          741.1
+        ],
+        [
+          753.6,
+          757
+        ],
+        [
+          770.2,
+          773.9
+        ],
+        [
+          786.9,
+          790.1
+        ],
+        [
+          803.6,
+          806.4
+        ],
+        [
+          820.2,
+          824
+        ],
+        [
+          836.9,
+          840.6
+        ],
+        [
+          853.5,
+          856.9
+        ],
+        [
+          870.3,
+          873.9
+        ],
+        [
+          886.9,
+          890.6
+        ],
+        [
+          903.5,
+          908.3
+        ],
+        [
+          920.2,
+          924.5
+        ],
+        [
+          936.9,
+          940.3
+        ],
+        [
+          953.5,
+          957.2
+        ],
+        [
+          970.3,
+          973.8
+        ]
+      ],
+      "events": [
+        [
+          "pointerdown",
+          "button",
+          113.8,
+          133.8,
+          null
+        ],
+        [
+          "pointerup",
+          "button",
+          140.2,
+          163.4,
+          null
+        ],
+        [
+          "focusin",
+          "button",
+          179.2,
+          179.4,
+          null
+        ],
+        [
+          "click",
+          "button",
+          140.2,
+          183.8,
+          null
+        ],
+        [
+          "focusin",
+          "menu",
+          209.1,
+          209.3,
+          null
+        ],
+        [
+          "transitionrun",
+          "button",
+          214.1,
+          215.7,
+          "background-color"
+        ],
+        [
+          "transitionend",
+          "button",
+          214.3,
+          218.5,
+          "background-color"
+        ],
+        [
+          "transitionrun",
+          "button",
+          214.4,
+          219.2,
+          "box-shadow"
+        ],
+        [
+          "transitionend",
+          "button",
+          214.9,
+          220.1,
+          "box-shadow"
+        ],
+        [
+          "transitionrun",
+          "button",
+          215.2,
+          220.7,
+          "scale"
+        ],
+        [
+          "transitionend",
+          "button",
+          215.2,
+          221.8,
+          "scale"
+        ],
+        [
+          "transitionrun",
+          "button",
+          262.5,
+          263.5,
+          "transform"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          262.8,
+          264.8,
+          "opacity"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          263,
+          265.7,
+          "transform"
+        ],
+        [
+          "transitionend",
+          "button",
+          466.5,
+          467.8,
+          "transform"
+        ],
+        [
+          "transitionend",
+          "menu",
+          466.6,
+          468.9,
+          "opacity"
+        ],
+        [
+          "transitionend",
+          "menu",
+          466.8,
+          469.4,
+          "transform"
+        ]
+      ],
+      "entries": [
+        {
+          "kind": "event",
+          "name": "pointerover",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.2,
+          "exec": 0.4
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "touchstart",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 20.4,
+          "exec": 0.7
+        },
+        {
+          "kind": "long-animation-frame",
+          "name": "long-animation-frame",
+          "start": 161.5,
+          "duration": 70,
+          "render": 214,
+          "scripts": [
+            [
+              "_h",
+              26,
+              18
+            ]
+          ]
+        },
+        {
+          "kind": "long-animation-frame",
+          "name": "long-animation-frame",
+          "start": 280.6,
+          "duration": 98,
+          "render": 372.8,
+          "scripts": []
+        },
+        {
+          "kind": "event",
+          "name": "pointerdown",
+          "start": 113.8,
+          "duration": 32,
+          "delay": 18.9,
+          "exec": 1.5
+        },
+        {
+          "kind": "event",
+          "name": "gotpointercapture",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 22.2,
+          "exec": 0.6
+        },
+        {
+          "kind": "event",
+          "name": "pointerup",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 22.8,
+          "exec": 0.6
+        },
+        {
+          "kind": "event",
+          "name": "lostpointercapture",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 23.5,
+          "exec": 0.2
+        },
+        {
+          "kind": "event",
+          "name": "pointerout",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 23.7,
+          "exec": 0.4
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.1,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.1,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.1,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.1,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.1,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.2,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.2,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.3,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.3,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.3,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "touchend",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 24.3,
+          "exec": 0.5
+        },
+        {
+          "kind": "event",
+          "name": "mouseout",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 32.9,
+          "exec": 0.5
+        },
+        {
+          "kind": "event",
+          "name": "mouseover",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 33.5,
+          "exec": 0.3
+        },
+        {
+          "kind": "event",
+          "name": "mousedown",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 35.4,
+          "exec": 0.4
+        },
+        {
+          "kind": "event",
+          "name": "mouseup",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 42.8,
+          "exec": 0.5
+        },
+        {
+          "kind": "event",
+          "name": "click",
+          "start": 140.2,
+          "duration": 224,
+          "delay": 43.3,
+          "exec": 27.3
+        }
+      ],
+      "mutations": [
+        [
+          210.5,
+          "active"
+        ]
+      ],
+      "surface": {
+        "x": 206.09226608276367,
+        "y": 731.3333740234375,
+        "width": 412,
+        "height": 765,
+        "visual": 765.3333129882812,
+        "filter": "none",
+        "willChange": "auto",
+        "items": 11,
+        "query": "da lat"
+      }
+    },
+    {
+      "name": "0-trace-close",
+      "max": 33.3,
+      "at": 162.2,
+      "dispatch": 107.8,
+      "nextCallback": 133.3,
+      "frames": [
+        [
+          12.2,
+          15.3
+        ],
+        [
+          28.9,
+          31.3
+        ],
+        [
+          45.5,
+          49.3
+        ],
+        [
+          62.1,
+          65.6
+        ],
+        [
+          78.8,
+          83.2
+        ],
+        [
+          95.5,
+          98.8
+        ],
+        [
+          112.2,
+          133.3
+        ],
+        [
+          128.9,
+          141.6
+        ],
+        [
+          145.5,
+          150.9
+        ],
+        [
+          162.2,
+          165.3
+        ],
+        [
+          195.5,
+          204.1
+        ],
+        [
+          212.1,
+          219.3
+        ],
+        [
+          228.8,
+          237.1
+        ],
+        [
+          245.5,
+          253.2
+        ],
+        [
+          262.2,
+          269.7
+        ],
+        [
+          278.8,
+          286.7
+        ],
+        [
+          295.5,
+          305.1
+        ],
+        [
+          312.2,
+          322.4
+        ],
+        [
+          328.8,
+          344.2
+        ],
+        [
+          345.5,
+          353.6
+        ],
+        [
+          362.1,
+          367.4
+        ],
+        [
+          378.8,
+          384.5
+        ],
+        [
+          395.5,
+          398.3
+        ],
+        [
+          412.2,
+          415.2
+        ],
+        [
+          428.8,
+          432.3
+        ],
+        [
+          445.5,
+          448.1
+        ],
+        [
+          462.2,
+          465.3
+        ],
+        [
+          478.8,
+          481.6
+        ],
+        [
+          495.5,
+          498.9
+        ],
+        [
+          512.2,
+          515.2
+        ],
+        [
+          528.8,
+          532.2
+        ],
+        [
+          545.5,
+          548.4
+        ],
+        [
+          562.2,
+          564.9
+        ],
+        [
+          578.9,
+          581.3
+        ],
+        [
+          595.5,
+          598.3
+        ],
+        [
+          612.2,
+          614.9
+        ],
+        [
+          628.9,
+          631.4
+        ],
+        [
+          645.5,
+          647.8
+        ],
+        [
+          662.1,
+          665.3
+        ],
+        [
+          678.8,
+          680.9
+        ],
+        [
+          695.5,
+          698.7
+        ],
+        [
+          712.1,
+          716
+        ],
+        [
+          728.8,
+          731.3
+        ],
+        [
+          745.5,
+          750
+        ],
+        [
+          762.2,
+          764.7
+        ],
+        [
+          778.8,
+          782.1
+        ],
+        [
+          795.5,
+          798.4
+        ],
+        [
+          812.2,
+          814.8
+        ],
+        [
+          828.8,
+          831.7
+        ],
+        [
+          845.5,
+          848.4
+        ],
+        [
+          862.2,
+          864.7
+        ],
+        [
+          878.8,
+          882.2
+        ],
+        [
+          895.5,
+          898.2
+        ]
+      ],
+      "events": [
+        [
+          "keydown",
+          "menu",
+          106.3,
+          107.8,
+          null
+        ],
+        [
+          "focusin",
+          "button",
+          109.9,
+          109.9,
+          null
+        ],
+        [
+          "transitionrun",
+          "button",
+          148.7,
+          150.3,
+          "transform"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          148.9,
+          150.6,
+          "opacity"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          150,
+          150.7,
+          "transform"
+        ],
+        [
+          "transitionend",
+          "button",
+          321.4,
+          321.9,
+          "transform"
+        ]
+      ],
+      "entries": [
+        {
+          "kind": "event",
+          "name": "keydown",
+          "start": 106.3,
+          "duration": 96,
+          "delay": 1.4,
+          "exec": 5.1
+        },
+        {
+          "kind": "event",
+          "name": "keyup",
+          "start": 117.2,
+          "duration": 80,
+          "delay": 15.3,
+          "exec": 0.2
+        }
+      ],
+      "mutations": [
+        [
+          112.8,
+          "inert"
+        ],
+        [
+          315.8,
+          "absent"
+        ]
+      ]
+    },
+    {
+      "name": "warm-open",
+      "max": 33.3,
+      "at": 146.7,
+      "dispatch": 149.8,
+      "nextCallback": 195.2,
+      "frames": [
+        [
+          13.4,
+          16.6
+        ],
+        [
+          30,
+          33
+        ],
+        [
+          46.7,
+          50.2
+        ],
+        [
+          63.3,
+          66
+        ],
+        [
+          80,
+          82.6
+        ],
+        [
+          96.6,
+          99.5
+        ],
+        [
+          113.4,
+          115.9
+        ],
+        [
+          130,
+          132.5
+        ],
+        [
+          146.7,
+          195.2
+        ],
+        [
+          180,
+          203.3
+        ],
+        [
+          213.3,
+          221.6
+        ],
+        [
+          230,
+          235.5
+        ],
+        [
+          246.6,
+          255.9
+        ],
+        [
+          263.4,
+          269.8
+        ],
+        [
+          280,
+          287.6
+        ],
+        [
+          296.7,
+          303.4
+        ],
+        [
+          313.3,
+          325.2
+        ],
+        [
+          330,
+          338.7
+        ],
+        [
+          346.6,
+          354.7
+        ],
+        [
+          363.3,
+          371.3
+        ],
+        [
+          380,
+          386.8
+        ],
+        [
+          396.7,
+          405.4
+        ],
+        [
+          413.4,
+          420.7
+        ],
+        [
+          430,
+          439.3
+        ],
+        [
+          446.6,
+          454.7
+        ],
+        [
+          463.3,
+          470.5
+        ],
+        [
+          480,
+          485.6
+        ],
+        [
+          496.7,
+          499.5
+        ],
+        [
+          513.3,
+          517.1
+        ],
+        [
+          530,
+          533
+        ],
+        [
+          546.7,
+          550.6
+        ],
+        [
+          563.3,
+          566.1
+        ],
+        [
+          580,
+          583.7
+        ],
+        [
+          596.6,
+          600.4
+        ],
+        [
+          613.3,
+          617.2
+        ],
+        [
+          630,
+          633.7
+        ],
+        [
+          646.7,
+          649.5
+        ],
+        [
+          663.4,
+          667.6
+        ],
+        [
+          680,
+          683
+        ],
+        [
+          696.7,
+          703.7
+        ],
+        [
+          713.3,
+          718.1
+        ],
+        [
+          730,
+          734.1
+        ],
+        [
+          746.7,
+          750.6
+        ],
+        [
+          763.3,
+          767
+        ],
+        [
+          780,
+          783.6
+        ],
+        [
+          796.7,
+          801.8
+        ],
+        [
+          813.3,
+          817.1
+        ],
+        [
+          830,
+          833
+        ],
+        [
+          846.6,
+          850.3
+        ],
+        [
+          863.3,
+          866.9
+        ],
+        [
+          880,
+          882.8
+        ],
+        [
+          896.7,
+          900.5
+        ],
+        [
+          913.4,
+          918.1
+        ],
+        [
+          930,
+          934.4
+        ],
+        [
+          946.6,
+          950.2
+        ],
+        [
+          963.3,
+          968.8
+        ]
+      ],
+      "events": [
+        [
+          "pointerdown",
+          "button",
+          109.3,
+          121.3,
+          null
+        ],
+        [
+          "pointerup",
+          "button",
+          127.6,
+          138.6,
+          null
+        ],
+        [
+          "click",
+          "button",
+          127.6,
+          149.8,
+          null
+        ],
+        [
+          "focusin",
+          "menu",
+          187.8,
+          187.9,
+          null
+        ],
+        [
+          "transitionrun",
+          "button",
+          192,
+          192.6,
+          "background-color"
+        ],
+        [
+          "transitionend",
+          "button",
+          192.1,
+          192.8,
+          "background-color"
+        ],
+        [
+          "transitionrun",
+          "button",
+          192.3,
+          192.9,
+          "box-shadow"
+        ],
+        [
+          "transitionend",
+          "button",
+          192.4,
+          193.1,
+          "box-shadow"
+        ],
+        [
+          "transitionrun",
+          "button",
+          192.4,
+          194.4,
+          "scale"
+        ],
+        [
+          "transitionend",
+          "button",
+          192.4,
+          194.9,
+          "scale"
+        ],
+        [
+          "transitionrun",
+          "button",
+          218.9,
+          219.6,
+          "transform"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          219.1,
+          220.9,
+          "opacity"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          219.1,
+          221.1,
+          "transform"
+        ],
+        [
+          "transitionend",
+          "button",
+          437.7,
+          438.4,
+          "transform"
+        ],
+        [
+          "transitionend",
+          "menu",
+          437.8,
+          438.6,
+          "opacity"
+        ],
+        [
+          "transitionend",
+          "menu",
+          437.8,
+          438.7,
+          "transform"
+        ]
+      ],
+      "entries": [
+        {
+          "kind": "event",
+          "name": "pointerover",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.4,
+          "exec": 0.2
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.6,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.7,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.8,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.8,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "pointerenter",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.9,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "touchstart",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 12.1,
+          "exec": 0.1
+        },
+        {
+          "kind": "long-animation-frame",
+          "name": "long-animation-frame",
+          "start": 136.1,
+          "duration": 66,
+          "render": 192,
+          "scripts": [
+            [
+              "_h",
+              39,
+              29
+            ]
+          ]
+        },
+        {
+          "kind": "event",
+          "name": "pointerdown",
+          "start": 109.3,
+          "duration": 24,
+          "delay": 11.9,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "gotpointercapture",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 10.5,
+          "exec": 0.2
+        },
+        {
+          "kind": "event",
+          "name": "pointerup",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 10.7,
+          "exec": 0.4
+        },
+        {
+          "kind": "event",
+          "name": "lostpointercapture",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.1,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "pointerout",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.2,
+          "exec": 0.2
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.4,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.5,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.5,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.5,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.5,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.5,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.5,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.6,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.6,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "pointerleave",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.6,
+          "exec": 0
+        },
+        {
+          "kind": "event",
+          "name": "touchend",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 11.7,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "mousedown",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 19.5,
+          "exec": 1.4
+        },
+        {
+          "kind": "event",
+          "name": "mouseup",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 21.9,
+          "exec": 0.1
+        },
+        {
+          "kind": "event",
+          "name": "click",
+          "start": 127.6,
+          "duration": 120,
+          "delay": 22,
+          "exec": 40
+        }
+      ],
+      "mutations": [
+        [
+          189.3,
+          "active"
+        ]
+      ]
+    },
+    {
+      "name": "warm-close",
+      "max": 33.3,
+      "at": 325.3,
+      "dispatch": 118.3,
+      "nextCallback": 143.9,
+      "frames": [
+        [
+          8.7,
+          12.6
+        ],
+        [
+          25.3,
+          29.3
+        ],
+        [
+          42,
+          45.1
+        ],
+        [
+          58.7,
+          62
+        ],
+        [
+          75.4,
+          78.4
+        ],
+        [
+          92,
+          94.1
+        ],
+        [
+          108.7,
+          111.8
+        ],
+        [
+          125.4,
+          143.9
+        ],
+        [
+          142,
+          149.9
+        ],
+        [
+          158.6,
+          164.5
+        ],
+        [
+          175.4,
+          183.4
+        ],
+        [
+          192,
+          199.8
+        ],
+        [
+          208.6,
+          215.3
+        ],
+        [
+          225.4,
+          236.7
+        ],
+        [
+          242,
+          249.1
+        ],
+        [
+          258.7,
+          266.5
+        ],
+        [
+          275.4,
+          282.5
+        ],
+        [
+          292,
+          301.1
+        ],
+        [
+          308.7,
+          320.2
+        ],
+        [
+          325.3,
+          343.5
+        ],
+        [
+          358.6,
+          362.6
+        ],
+        [
+          375.3,
+          381
+        ],
+        [
+          392,
+          395.5
+        ],
+        [
+          408.6,
+          411.9
+        ],
+        [
+          425.3,
+          428.6
+        ],
+        [
+          442,
+          444.9
+        ],
+        [
+          458.6,
+          461.6
+        ],
+        [
+          475.3,
+          478.8
+        ],
+        [
+          492,
+          496.6
+        ],
+        [
+          508.7,
+          511.9
+        ],
+        [
+          525.3,
+          527.9
+        ],
+        [
+          542,
+          545.5
+        ],
+        [
+          558.7,
+          562.1
+        ],
+        [
+          575.3,
+          579.3
+        ],
+        [
+          592,
+          594.8
+        ],
+        [
+          608.6,
+          612.2
+        ],
+        [
+          625.4,
+          627.9
+        ],
+        [
+          642,
+          644.8
+        ],
+        [
+          658.6,
+          661.7
+        ],
+        [
+          675.4,
+          678.4
+        ],
+        [
+          692,
+          695.6
+        ],
+        [
+          708.6,
+          711.2
+        ],
+        [
+          725.3,
+          729
+        ],
+        [
+          742,
+          745.6
+        ],
+        [
+          758.7,
+          761.9
+        ],
+        [
+          775.4,
+          778.3
+        ],
+        [
+          792,
+          795.3
+        ],
+        [
+          808.6,
+          811.5
+        ],
+        [
+          825.4,
+          829.4
+        ],
+        [
+          842,
+          845.2
+        ],
+        [
+          858.7,
+          861.7
+        ],
+        [
+          875.4,
+          878.4
+        ],
+        [
+          892,
+          895.3
+        ],
+        [
+          908.6,
+          911
+        ]
+      ],
+      "events": [
+        [
+          "keydown",
+          "menu",
+          117.1,
+          118.3,
+          null
+        ],
+        [
+          "focusin",
+          "button",
+          119.3,
+          119.3,
+          null
+        ],
+        [
+          "transitionrun",
+          "button",
+          163.1,
+          163.5,
+          "transform"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          163.2,
+          163.7,
+          "opacity"
+        ],
+        [
+          "transitionrun",
+          "menu",
+          163.2,
+          164.3,
+          "transform"
+        ],
+        [
+          "transitionend",
+          "button",
+          341.9,
+          343,
+          "transform"
+        ]
+      ],
+      "entries": [
+        {
+          "kind": "event",
+          "name": "keydown",
+          "start": 117.1,
+          "duration": 80,
+          "delay": 1.1,
+          "exec": 4.9
+        },
+        {
+          "kind": "event",
+          "name": "keyup",
+          "start": 127.2,
+          "duration": 72,
+          "delay": 14.4,
+          "exec": 1.2
+        }
+      ],
+      "mutations": [
+        [
+          122.9,
+          "inert"
+        ],
+        [
+          328.9,
+          "absent"
+        ]
+      ]
+    }
+  ],
+  "engine": [
+    [
+      0,
+      "EventDispatch",
+      0,
+      27.3
+    ],
+    [
+      0,
+      "AsyncTask Run",
+      0.6,
+      26.6
+    ],
+    [
+      0,
+      "FunctionCall",
+      0.9,
+      25.8
+    ],
+    [
+      0,
+      "Blink.ForcedStyleAndLayout.UpdateTime",
+      3.9,
+      16.2
+    ],
+    [
+      0,
+      "Blink.Style.UpdateTime",
+      4,
+      12.9
+    ],
+    [
+      0,
+      "UpdateLayoutTree",
+      4,
+      12.9
+    ],
+    [
+      0,
+      "Document::updateStyle",
+      4.2,
+      12.7
+    ],
+    [
+      0,
+      "Document::recalcStyle",
+      4.2,
+      11.6
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      30.4,
+      18.3
+    ],
+    [
+      0,
+      "WebFrameWidgetImpl::BeginMainFrame",
+      30.5,
+      8.6
+    ],
+    [
+      0,
+      "Blink.Animate.UpdateTime",
+      30.5,
+      8.5
+    ],
+    [
+      0,
+      "PageAnimator::serviceScriptedAnimations",
+      30.5,
+      8.5
+    ],
+    [
+      0,
+      "WebFrameWidgetImpl::UpdateLifecycle",
+      39.1,
+      4.8
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      56.4,
+      7
+    ],
+    [
+      1,
+      "SharedImageStub::OnCreateSharedImage",
+      56.5,
+      6.8
+    ],
+    [
+      2,
+      "ProxyImpl::ScheduledActionDraw",
+      56.8,
+      8.6
+    ],
+    [
+      2,
+      "MainFrame.Draw",
+      56.8,
+      8.6
+    ],
+    [
+      2,
+      "Graphics.Pipeline",
+      57.9,
+      6.7
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      63.4,
+      7.2
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      63.5,
+      7
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      63.6,
+      6.9
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      64.1,
+      6.3
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush",
+      64.1,
+      6
+    ],
+    [
+      3,
+      "DisplayScheduler::OnBeginFrameDeadline",
+      68.7,
+      5.2
+    ],
+    [
+      3,
+      "DisplayScheduler::DrawAndSwap",
+      68.7,
+      5.2
+    ],
+    [
+      3,
+      "Display::DrawAndSwap",
+      68.7,
+      5.1
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      70.7,
+      4.1
+    ],
+    [
+      1,
+      "SharedImageStub::OnCreateSharedImage",
+      70.7,
+      4
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      75.3,
+      9.4
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      75.3,
+      8.6
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      75.3,
+      8.6
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      77.1,
+      6.7
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush",
+      77.2,
+      6.5
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      77.3,
+      11.5
+    ],
+    [
+      0,
+      "WebFrameWidgetImpl::BeginMainFrame",
+      78.9,
+      4.6
+    ],
+    [
+      0,
+      "Blink.Animate.UpdateTime",
+      78.9,
+      4.5
+    ],
+    [
+      0,
+      "PageAnimator::serviceScriptedAnimations",
+      78.9,
+      4.4
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      85.5,
+      9.2
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      85.5,
+      9
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      85.6,
+      9
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      85.9,
+      8.6
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      91.6,
+      5.5
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      95.3,
+      32.1
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      95.4,
+      31.7
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      95.4,
+      31.6
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      96.9,
+      30
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush",
+      96.9,
+      29.8
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      134.3,
+      5.6
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      134.4,
+      5.5
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      134.4,
+      5.5
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      145.4,
+      7.8
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      145.5,
+      7.3
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      145.6,
+      7.3
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      146.1,
+      4
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      150.3,
+      15.7
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass",
+      150.4,
+      13.1
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      153.3,
+      9.3
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::BeginAccessImages",
+      153.4,
+      9
+    ],
+    [
+      1,
+      "SharedImageStub::OnCreateSharedImage",
+      153.4,
+      9.1
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      166,
+      11.7
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      166.1,
+      11.3
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      166.1,
+      11.3
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      166.1,
+      17.3
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM",
+      166.4,
+      10.8
+    ],
+    [
+      1,
+      "RasterDecoderImpl::DoEndRasterCHROMIUM::Flush",
+      166.4,
+      8.2
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      178,
+      5.8
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      183.8,
+      11.5
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass",
+      183.9,
+      7.5
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      189.2,
+      6.4
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      195.4,
+      7
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      211.7,
+      6.8
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      212.5,
+      6.6
+    ],
+    [
+      0,
+      "WebFrameWidgetImpl::UpdateLifecycle",
+      213.2,
+      4
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      227.9,
+      7.3
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      228,
+      6.6
+    ],
+    [
+      0,
+      "WebFrameWidgetImpl::UpdateLifecycle",
+      229.3,
+      4.4
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      252,
+      12.6
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass",
+      252,
+      6.4
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::SwapBuffers",
+      258.4,
+      6.1
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      268.5,
+      5.4
+    ],
+    [
+      3,
+      "DisplayScheduler::OnBeginFrameDeadline",
+      270.1,
+      8.1
+    ],
+    [
+      3,
+      "DisplayScheduler::DrawAndSwap",
+      270.1,
+      8.1
+    ],
+    [
+      3,
+      "Display::DrawAndSwap",
+      270.1,
+      8
+    ],
+    [
+      3,
+      "DirectRenderer::DrawFrame",
+      270.5,
+      7
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      278.1,
+      7.7
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass",
+      278.2,
+      4
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      282.8,
+      8.5
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      291.2,
+      7
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      291.6,
+      5
+    ],
+    [
+      1,
+      "Scheduler::RunNextTask",
+      299,
+      6.9
+    ],
+    [
+      1,
+      "CommandBufferStub::OnAsyncFlush",
+      299,
+      6.7
+    ],
+    [
+      1,
+      "CommandBufferService:PutChanged",
+      299,
+      6.7
+    ],
+    [
+      0,
+      "ProxyMain::BeginMainFrame",
+      306.1,
+      5.1
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      306.5,
+      10.3
+    ],
+    [
+      4,
+      "SkiaOutputSurfaceImplOnGpu::FinishPaintRenderPass",
+      306.6,
+      7.2
+    ],
+    [
+      4,
+      "Scheduler::RunNextTask",
+      317.1,
+      4.9
+    ]
+  ],
+  "profileComplete": true
+}
