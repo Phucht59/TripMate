@@ -92,6 +92,7 @@ if(previewCase){
     if(/^(?:TRIPMATE_(?:AUDIT_|OTP_|AUTH_OTP|MEDIA_)|VITE_.*(?:SECRET|TOKEN|MAPBOX|GOOGLE_MAPS)|RESEND_API_KEY)/.test(name))delete process.env[name];
   }
 }
+if(phasesCase && !process.argv.includes('--capture'))process.env.VITE_TRIPMATE_LOCAL_OUTLOOK='on';
 const seed=execFileSync(process.execPath,['--experimental-strip-types','scripts/seed-beta2-demo.mjs'],{encoding:'utf8'});
 const f=JSON.parse(seed.slice(seed.indexOf('{')));
 const root=before?process.env.TRIPMATE_REVIEW_BASE+'/apps/web':'apps/web';

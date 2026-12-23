@@ -54,14 +54,14 @@ export async function verifyPhases({c,out,login,wait,data}){
   await run('week','2026-12-25T07:59');
   await run('tomorrow','2026-12-25T08:00',true);
   await run('active','2026-12-26T07:40',true);
-  if(!capture)await activeChecks(tab,path,out);
+  if(!capture)await activeChecks(tab,path,out,c,headers);
   await tab.locator('.tm-today-header summary').first().click();
   await tab.locator('.tm-today-option').filter({hasText:'Một vòng Đà Lạt'}).first().click();
   await run('returned','2026-12-28T19:00');
   await run('later','2027-01-28T11:00');
 }
 
-async function activeChecks(tab,path,out){
+async function activeChecks(tab,path,out,c,headers){
   const focus=tab.locator('.tm-day-focus');
   await focus.getByText('Mấy giờ nên đi?').click();
   await focus.locator('input').fill('15');
@@ -72,6 +72,33 @@ async function activeChecks(tab,path,out){
   await tab.screenshot({path:out+'manual-travel.png'});
   assert((await focus.getByText('Xem Ý tưởng').getAttribute('href')).endsWith('/planner?ideas=1'));
   assert((await focus.getByText('Bình chọn nhóm').getAttribute('href')).endsWith('/planner?round=1'));
+  const read=async()=>{const response=await tab.request.get(path,{headers});assert.equal(response.status(),200);return (await response.json()).trip.revision};
+  const baseline=await read();
+  const seen=[];
+  const now=Date.parse('2026-12-26T07:40:00+07:00');
+  const sample={placeId:'da-lat',date:'2026-12-26',issuedAt:now-60000,expiresAt:now+300000,rainPercent:63};
+  await tab.route('**/assets/catalog/outlook.json',route=>{
+    const req=route.request();
+    seen.push(req.method()==='GET' && !req.headers().authorization && !req.headers().referer && !req.headers().cookie && !req.postData());
+    if(seen.length===1)return route.fulfill({status:503,json:{}});
+    if(seen.length===2)return route.fulfill({json:[{...sample,expiresAt:now-1},{...sample,placeId:'hoi-an'},{...sample,date:'2026-12-27'},{...sample,rainPercent:130}]});
+    if(seen.length===3)return route.fulfill({json:[sample]});
+    return route.abort('internetdisconnected');
+  });
+  const check=focus.getByRole('button',{name:'Kiểm tra bản tin mô phỏng'});
+  const alert=focus.getByText('Chưa tải được bản tin.',{exact:false});
+  await check.click();await alert.waitFor();
+  assert(await focus.getByText('Xem Ý tưởng').isVisible());
+  await tab.screenshot({path:out+'outlook-down.png'});
+  await focus.getByRole('button',{name:'Thử lại'}).click();
+  await focus.getByText('Chưa có dự báo thời tiết cho điểm này.').waitFor();
+  await check.click();await focus.getByText('Bản tin mô phỏng · Khả năng mưa 63%').waitFor();
+  await check.click();await alert.waitFor();
+  assert.equal(await focus.getByText(/63%/).count(),0);
+  assert.deepEqual(seen,[true,true,true,true]);
+  assert.equal(await read(),baseline);
+  assert.equal(await focus.locator('input').inputValue(),'15');
+  c.outlook={localFixture:true,unavailable:503,rejected:['expired','different place','different day','invalid percentage'],manualMinutes:15,noIdentity:true,disconnectedClears:true,revisionUnchanged:true};
   await focus.locator('input').fill('721');await focus.getByText('Nhập từ 0 đến 720 phút',{exact:false}).waitFor();
   await tab.reload();await tab.getByText('0/1 điểm đã ghé').waitFor();
   assert.equal(await tab.locator('.tm-day-focus input').inputValue(),'');

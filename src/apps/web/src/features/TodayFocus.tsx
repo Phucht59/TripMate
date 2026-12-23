@@ -3,6 +3,7 @@ import {Link} from 'react-router-dom';
 import {Clock3,CloudRain} from 'lucide-react';
 import {useTranslate} from '@/lib/language';
 import {leaveAt,todayPhase} from './todayTiming';
+import {LocalOutlook} from './LocalOutlook';
 import {ShareTrip} from './TripMemories';
 import {Preparation} from './Preparation';
 import {money} from './expenseMoney';
@@ -67,7 +68,10 @@ export function TodayFocus({plan,stage,clock,stop,budget}:{plan:Plan;stage:Stage
         <Link to={planner+'?ideas=1'}>{t('Xem Ý tưởng')}</Link>
         {plan.groupRounds && open && <Link to={planner+'?round=1'}>{t('Bình chọn nhóm')}</Link>}
       </div>
-      <small>{t('Chưa có dự báo thời tiết cho điểm này.')}</small>
+      {import.meta.env.MODE==='device-review' && import.meta.env.VITE_TRIPMATE_LOCAL_OUTLOOK==='on' &&
+        import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' && stop?.placeId && stop.date
+        ?<LocalOutlook key={trip.id+':'+stop.id+':'+stop.date+':'+stop.placeId} place={stop.placeId} date={stop.date} clock={clock}/>
+        :<small>{t('Chưa có dự báo thời tiết cho điểm này.')}</small>}
     </details>
   </section>;
   return <section className="tm-day-focus">
