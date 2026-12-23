@@ -1,0 +1,53 @@
+{
+  "base": "1541ed1a",
+  "declarations": 14998,
+  "added": [
+    "--tm-weight-regular",
+    "--tm-weight-medium",
+    "--tm-weight-semibold",
+    "--tm-weight-bold"
+  ],
+  "byProperty": {
+    "gap": 144,
+    "padding": 31,
+    "font-weight": 154,
+    "margin-top": 22,
+    "column-gap": 7,
+    "font-size": 110,
+    "line-height": 55,
+    "min-height": 4,
+    "margin-bottom": 10,
+    "padding-left": 2,
+    "margin-block": 5,
+    "padding-block": 16,
+    "--tm-panel-motion": 1,
+    "--tm-control-motion": 1,
+    "padding-inline": 19,
+    "padding-bottom": 7,
+    "padding-right": 1,
+    "margin-inline": 3,
+    "padding-top": 7,
+    "border-radius": 87,
+    "margin-left": 1,
+    "margin-right": 1,
+    "row-gap": 1
+  },
+  "byFile": {
+    "apps/web/src/styles.css": 107,
+    "apps/web/src/design-system.css": 53,
+    "apps/web/src/surfaces.css": 25,
+    "apps/web/src/interaction.css": 5,
+    "apps/web/src/travel.css": 9,
+    "apps/web/src/field-notes.css": 42,
+    "apps/web/src/journeys.css": 22,
+    "apps/web/src/coast.css": 20,
+    "apps/web/src/journal.css": 120,
+    "apps/web/src/editorial.css": 135,
+    "apps/web/src/voyage.css": 12,
+    "apps/web/src/journey-system.css": 24,
+    "apps/web/src/social-layout.css": 10,
+    "apps/web/src/trip-experience.css": 51,
+    "apps/web/src/discovery.css": 54
+  },
+  "replacements": 689
+}

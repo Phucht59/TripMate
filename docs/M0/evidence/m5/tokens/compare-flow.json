@@ -1,0 +1,172 @@
+[
+  {
+    "file": "add-clash.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 68379,
+    "max": 20,
+    "box": null
+  },
+  {
+    "file": "breakfast-options.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 1114,
+    "max": 18,
+    "box": null
+  },
+  {
+    "file": "checked-in.png",
+    "width": 350,
+    "height": 844,
+    "changed": 0,
+    "max": 0,
+    "box": null
+  },
+  {
+    "file": "clash-reload.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 2547,
+    "max": 21,
+    "box": null
+  },
+  {
+    "file": "draft.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 1307,
+    "max": 16,
+    "box": null
+  },
+  {
+    "file": "edited.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 2547,
+    "max": 21,
+    "box": null
+  },
+  {
+    "file": "empty.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 0,
+    "max": 0,
+    "box": null
+  },
+  {
+    "file": "ideas.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 1305,
+    "max": 16,
+    "box": null
+  },
+  {
+    "file": "lake-search.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 107322,
+    "max": 35,
+    "box": null
+  },
+  {
+    "file": "map.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 86844,
+    "max": 28,
+    "box": null
+  },
+  {
+    "file": "outside.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 74782,
+    "max": 20,
+    "box": null
+  },
+  {
+    "file": "place.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 173021,
+    "max": 33,
+    "box": null
+  },
+  {
+    "file": "post.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 38739,
+    "max": 235,
+    "box": [
+      779,
+      133,
+      1288,
+      521
+    ]
+  },
+  {
+    "file": "private.png",
+    "width": 350,
+    "height": 844,
+    "changed": 0,
+    "max": 0,
+    "box": null
+  },
+  {
+    "file": "tip.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 81813,
+    "max": 241,
+    "box": [
+      377,
+      223,
+      1063,
+      676
+    ]
+  },
+  {
+    "file": "today-1280.png",
+    "width": 1280,
+    "height": 900,
+    "changed": 48467,
+    "max": 14,
+    "box": null
+  },
+  {
+    "file": "today-1440.png",
+    "width": 1440,
+    "height": 900,
+    "changed": 57349,
+    "max": 17,
+    "box": null
+  },
+  {
+    "file": "today-350.png",
+    "width": 350,
+    "height": 844,
+    "changed": 12428,
+    "max": 5,
+    "box": null
+  },
+  {
+    "file": "today-390.png",
+    "width": 390,
+    "height": 844,
+    "changed": 14168,
+    "max": 5,
+    "box": null
+  },
+  {
+    "file": "today-768.png",
+    "width": 768,
+    "height": 844,
+    "changed": 40295,
+    "max": 13,
+    "box": null
+  }
+]

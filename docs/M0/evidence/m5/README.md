@@ -2,6 +2,8 @@
 
 [Hồ sơ bàn giao](ban-giao.md) · [Thử hành trình Đà Lạt](ban-giao.md#thử-như-một-người-đi-du-lịch) · [Bảng truy vết](../../TRACE.csv)
 
+**M5 · PARTIAL** · [Hành trình sau rà CSS](tokens/flow.json) · [Hôm nay 390 px](tokens/today-390.png) · [Nguồn cho 9 địa điểm](places/needs.csv) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
+
 ## Mở bản thử tại máy · 23/12/2026 · d7e29c18
 
 Từ thư mục gốc của repo trên máy Windows đã chuẩn bị, chạy một lệnh trong PowerShell 7.
@@ -211,3 +213,41 @@ Kiểm 10 trang nguồn Wikimedia Commons dưới đây, so tác giả và giấ
 [Nhật ký dựng](clean8/build.txt) và [kết quả](clean8/tests.txt). Lặp quy trình clean5 với git archive 99526a02:src, thư mục mới, 499 gói từ lock và cache. OpenAPI giữ nguyên hash, kiểm kiểu, lint, dựng web và API thành công. 131 ca web, 8 cấu hình, 85 API qua, đồng bộ token thành công. Vẫn có cảnh báo phụ thuộc cũ và hai postinstall chưa có trong allowScripts. Firebase CLI chạy từ công cụ sẵn có ở repo gốc với Auth và Firestore tạm. [Smoke hai vai](labels/preview.json) chạy riêng tại workspace bằng -Case preview-smoke. Commit 9943029a tiếp theo chỉ bổ sung ca together. Không thay mã ứng dụng sau bản dựng này.
 
 Đối chiếu các dòng M5.20261223.REVIEW trong TRACE với 152 ID gốc A, D, S, F, R, B và X. Có 138 PASS trong phạm vi từng dòng, 12 PARTIAL, hai dòng R03 ngoài phạm vi. Xem [điều kiện còn thiếu](ban-giao.md#những-mục-còn-mở-và-cách-xử-lý) trước khi xem xét nghiệm thu. Không coi đây là phê duyệt của chủ sản phẩm.
+
+### Đồng bộ kiểu hiển thị · D02 · c5dd8823
+
+Chạy [node scripts/check-m5-css.mjs](../../../../src/scripts/check-m5-css.mjs) trong src tại commit trên, với lịch sử Git chứa 1541ed1a và bộ phụ thuộc theo lock. [Kết quả](tokens/comparison.json) kiểm 14.998 khai báo trong 15 tệp CSS nhập qua main.tsx. Thay 689 giá trị bằng biến có cùng giá trị, thêm bốn độ đậm chữ 400/500/600/700. Bao gồm 110 cỡ chữ, 55 chiều cao dòng, 154 độ đậm, 87 bán kính, 4 chiều cao tối thiểu, hai thời lượng và các khoảng cách. Từng biến thay thế phải có đúng một định nghĩa tại gốc. Khi thế ngược giá trị và bỏ bốn biến mới, chỉ chuẩn hóa ký tự xuống dòng và số 0 đầu phần thập phân khi so giá trị. Nội dung còn lại trùng bản gốc. Không ép px về rem, không đổi kích thước riêng của ảnh hay bản đồ, không thay CSS của trang ngoại tuyến độc lập.
+
+- [Ca a11y](tokens/a11y.json) qua 48 trạng thái, 185 lượt lấy mẫu, thấp nhất 5,468, không tràn hoặc vi phạm axe tự động. [Ca frame](tokens/frame.json) kiểm lại menu ở các chiều rộng, mức phóng, thao tác liên tiếp và giảm chuyển động.
+- [Ca flow](tokens/flow.json) từ [tìm hồ](tokens/lake-search.png) đến [hai cách dời bữa sáng](tokens/breakfast-options.png) và [Hôm nay](tokens/today-390.png). [So 20 cặp ảnh cùng tên](tokens/compare-flow.json) giữa bộ journey lưu trước và lần chạy mới. Đọc RGB với sharp, changed đếm pixel khác ít nhất một kênh, max là chênh lớn nhất theo kênh, box bao các điểm chênh trên 50 theo trục x, y. 20 cặp cùng kích thước, 3 cặp cùng mọi pixel. 18 cặp có chênh lệch tối đa 35 trở xuống.
+- Xem riêng [bài trước](journey/post.png), [bài sau](tokens/post.png), [ghim trước](journey/tip.png) và [ghim sau](tokens/tip.png). Vùng khác biệt lớn nằm ở hộp bình luận. Nhãn thời điểm và hàng tác giả đã thay đổi giữa hai bộ, một số dòng dịch vài pixel, vẫn nhìn thấy nút thao tác. Hai lần chụp cách nhau nhiều commit. Để cô lập phần đổi CSS dùng phép kiểm mã bên trên. Chưa có phê duyệt thẩm mỹ của chủ sản phẩm.
+
+[Đo lại tải lạnh và ấm](tokens/film.json) bằng -Case film trên f8d7a75d. 390 px Cộng đồng 0,08922 ở cả hai lượt. 1440 px 0,03193 lạnh và 0,03250 ấm. Khám phá 0 cả bốn lượt. 35 tài nguyên lấy từ cache ở lượt ấm. Video paint-film phía trên thuộc lần đo trước. Không đổi mẫu số hoặc gộp thành phân vị.
+
+### Đối chiếu chuyển động · D03 · c5dd8823
+
+[Danh mục CSS](tokens/motion.csv) ghi tệp, dòng, điều kiện, selector và mức ưu tiên cho 98 khai báo animation, transition và scroll-behavior. Đếm khai báo từ 15 tệp import trong main.tsx bằng PostCSS, gồm cả lệnh tắt hiệu ứng. Có 71 khai báo theo no-preference và 14 theo reduce. Thời lượng cuối phụ thuộc quy tắc thắng ở mỗi phần tử. [Đặc tả M01–M27](../../ky-thuat.md) là mốc thiết kế. Bảng sau ghi cách kiểm các chỗ dễ nhầm.
+
+| Hành động | Điều quan sát và cách thử ngắt |
+|---|---|
+| Chọn tab, lọc, xem chi tiết rồi Back | Kiểm từ khóa, vùng và ID điểm khi quay lại bằng [towns](towns/result.json). Kiểm vị trí ghim, ghi một lần và hoàn tác ở [pin](labels/pin.json). Các lớp thay màu khi con trỏ vào hoặc focus trong khoảng 140–160 ms. Focus phải có tức thì. |
+| Mở Tạo rồi bấm Escape liên tục | Nút 0° → 45° với 160 ms, panel 155 ms. [Đo CSS](tokens/frame.json) cả khi tắt hiệu ứng. Không thêm khoảng chờ đóng. Khi mở hành động mới, lớp cũ nhường focus. Thời gian mở panel ngắn hơn đề xuất ban đầu. |
+| Xem Story, mở bài, đổi ảnh, tải tệp | [Story](labels/stories.json) tạm dừng khi giữ, hết quyền khi quá hạn. Đồng hồ 8 giây trong journal.css dùng 8 nấc khi giảm chuyển động. Phân biệt thời gian hiển thị từng Story với hạn tồn tại 24 giờ. Lớp xem ảnh bài chi tiết tắt animation riêng, trang khác có fade theo selector. [Tệp lỗi](community/result.json) thử lại và đổi danh sách, hủy việc chờ danh sách cũ. |
+| Thích, bỏ thích, bình luận, tin, phản hồi trễ | Ưu tiên phản hồi từ máy chủ. Kiểm số đếm cùng tài khoản và mất nguồn ở [community](community/result.json). Kiểm hai lần gửi một tin, không đánh dấu đã đọc khi tải trước ở [inbox](labels/inbox.json). Không chờ hết hoạt ảnh để bật lại lệnh. |
+| Đổi thứ tự, lưu, đóng, lỗi, hoàn tác | Thẻ lịch có thể đổi vị trí và bóng trong 180 ms. [Ca arrange](../m1/arrange/result.json) kiểm khóa, hủy, phím và xung đột. Đối chiếu [xem trước dời lịch](together/result.json) và [hộp thoại nháp](community/result.json). Đơn vị đồng bộ là mã thao tác và phiên bản, hiệu ứng không sửa lịch. |
+| Đổi theme và tải lại | [Kiểm chữ](tokens/a11y.json) lấy mẫu sau khi bố cục ổn định. Khi giảm chuyển động, tắt cuộn mượt, giới hạn thời lượng chuyển tiếp và không chạy hoạt ảnh mở hộp thoại. Chưa đo thời gian vẽ từng khung, chuyển động bàn phím ảo và hành vi trình đọc màn hình thật. |
+
+### Gợi ý theo điểm đến · S02 · f8d7a75d
+
+[Danh mục 9 điểm](places/catalog.csv) và [độ phủ 8 nơi đến theo nhu cầu](places/needs.csv). Trong src chạy `node --experimental-strip-types scripts/catalog-coverage.mjs` và thêm `--needs` cho bảng thứ hai. Chỉ số gợi ý tách khỏi số địa điểm có ghim. Đã có giới thiệu ở cả 9, vé ở 3, giờ ở 2. Cờ TRIPMATE_VISITOR_NOTES=off trả bản cũ không có notes và sameArea. Hai test trong [place-detail.test.ts](../../../../src/services/api/test/place-detail.test.ts) kiểm từng nơi, trạng thái tắt, nguồn, duy nhất theo chủ đề, không đổi bản ghi, giá hoặc giờ khi thêm gợi ý.
+
+- [Đà Lạt](places/source-da-lat.png) giữ đi bộ, ăn sáng, cà phê, bổ sung [săn mây](https://vietnam.travel/things-to-do/chasing-gold-and-clouds-vietnam%E2%80%99s-best-september-escapes/) và [chỗ ở](https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/). [Hội An](places/source-hoi-an.png) thêm khả năng [ở gần biển](https://vietnam.travel/things-to-do/the-best-ways-to-explore-the-ancient-town-of-hoi-an/). Nguồn do cơ quan du lịch giới thiệu. Việc có phòng, đường vào, thời tiết hoặc giá theo ngày cần kiểm riêng.
+- Bảy mô tả mới dẫn trực tiếp đến thông tin về [Sơn Trà](https://vietnam.travel/things-to-do/da-nang-among-top-destinations-year-end-holiday-season/), [Hạ Long](https://vietnam.travel/things-to-do/what-to-do-in-ha-long-bay/), [Đại Nội và chùa Thiên Mụ](https://vietnam.travel/place-to-go/north-central-coast/hue/), [Hỏa Lò](https://hoalo.vn/Articles/7/26/trung-bay-ngoai-troi.html), [các phòng trong Dinh Độc Lập](https://dinhdoclap.gov.vn/doan-hoc-sinh-truong-tieu-hoc-minh-dao-tham-quan-di-tich-lich-su-dinh-doc-lap/) và [Bãi Sao](https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/). Ngày ở chân gợi ý là ngày rà nguồn. Lịch sử trưng bày không đảm bảo phòng nào đang mở.
+- [Ca facts](places/result.json) kiểm không xê dịch khi tải chậm, vé, tên trùng, đi từ Đại Nội tới [Thiên Mụ](places/source-thien-mu.png) rồi Back. Duyệt 9 trang ở 350 px, không tràn ngang, có 16 liên kết trích nguồn HTTPS gồm 5 ở Đà Lạt và 4 ở Hội An. Phần cuối danh sách dài cần cuộn. Ca tự động kiểm liên kết trong DOM. Việc đối chiếu nội dung từng trang nguồn thực hiện riêng.
+- Để bổ sung một nơi có ghim, cần xác minh tên, địa chỉ, tọa độ, nguồn, ngày, khả năng sử dụng ảnh và phạm vi giá. Rà tên chuẩn hóa theo vùng, các tên khác và vị trí gần trước khi tạo mới. Sửa giữ nguyên ID, trả thông tin chưa còn căn cứ về chưa xác nhận, chạy lại cả hai báo cáo, facts và kiểm thay đổi địa điểm trong lịch cũ. Không đưa tên quán hoặc nơi lưu trú rút từ bài giới thiệu vào chỉ đường khi chưa kiểm đủ. Do đó S02.04 vẫn ở mức một phần.
+
+### Kết quả cuối đợt rà soát · f8d7a75d · 23/12/2026
+
+[Dựng lại](clean10/build.txt) từ git archive f8d7a75d:src, 499 gói cài theo lock và cache ngoại tuyến. So khớp OpenAPI, chạy kiểm kiểu, lint, dựng web và API thành công với Node 24.19.0, npm 11.17.0. Giữ nguyên cảnh báo gói cũ và hai postinstall chưa được phép như lần trước. [Bộ kiểm thử](clean10/tests.txt) dùng Auth và Firestore demo mới, 131 web + 8 cấu hình + 87 API = 226 qua và đồng bộ token thành công. Hai bài bổ sung cho dữ liệu địa điểm và tắt tính năng. Không tính ca trình duyệt vào tổng này.
+
+Sau các dòng RECHECK, trạng thái gần nhất của 152 mã gồm 141 PASS, 9 PARTIAL và 2 NOT STARTED ngoài phạm vi. Còn D03 và D03.03–05, S02 và S02.04, B02 và B02.02–03. Những mã này gồm cả mục cha. [Bàn giao và cách tái lập](ban-giao.md) ghi điều kiện chưa kiểm và các bước tiếp theo. Không dùng kết quả demo để duyệt phát hành.

@@ -2,7 +2,9 @@
 
 Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [TRACE](../../TRACE.csv). Mốc đối chiếu là 4149b3fd. Các dòng theo ngày bổ sung bằng chứng cho từng phạm vi, không xóa thất bại cũ. Phê duyệt thiết kế và phát hành còn thuộc chủ sản phẩm. Toàn bộ kết quả bên dưới là QA nội bộ.
 
-**M5 đang ở mức PARTIAL.** Trong 152 dòng đối chiếu gồm cả mục cha và con, 138 có bằng chứng PASS ở phạm vi đã nêu, 12 còn một phần, 2 thuộc R03 ngoài phạm vi. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
+**M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 141 có bằng chứng PASS ở phạm vi đã nêu, 9 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
+
+Mã ứng dụng f8d7a75d · [Dựng từ bản sạch](clean10/build.txt) · [226 bài kiểm thử](clean10/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Gợi ý và nguồn](places/result.json).
 
 ## Thử như một người đi du lịch
 
@@ -68,6 +70,8 @@ Xem [so sánh trước sau ở năm kích thước](../m1/README.md), [video 144
 
 Đối chiếu [ma trận chuyển động M01–M27](../../ky-thuat.md) với [ca bàn phím](contrast/result.json). Nút cộng đổi từ 0° sang 45° quanh tâm, CSS dùng transform 160 ms và cubic-bezier(.2,.8,.2,1) khi cho phép chuyển động. Khi thoát phải trả focus, chọn lối khác thì giữ focus ở đích. Các lớp phụ thuộc quyền phải dừng khi đổi route hoặc mất quyền. Không gắn việc xác nhận ghi với thời gian hoạt ảnh. Chưa có phép đo từng khung hình cho toàn bộ M01–M27.
 
+[So sánh trước và sau khi dùng biến thiết kế](tokens/comparison.json) trên 15 tệp của web. Xem [kiểm lại luồng Đà Lạt](tokens/flow.json), [ảnh 390 px](tokens/today-390.png) và [98 khai báo hiệu ứng](tokens/motion.csv). Thư mục tokens lưu lần đo sau khi gom giá trị dùng chung. Thư mục places lưu [danh mục](places/catalog.csv), [nhu cầu theo vùng](places/needs.csv) và [kiểm tra 9 nơi](places/result.json). Đặt TRIPMATE_VISITOR_NOTES=off ở máy chủ để tắt mô tả và gợi ý cùng vùng.
+
 ## Bản đồ dữ liệu và các lệnh quan trọng
 
 [Kiến trúc M0](../../ky-thuat.md) giữ lại các quan hệ gốc. Bảng này mô tả ranh giới ghi trên demo. Xem schema cụ thể và mã HTTP theo từng endpoint ở [hợp đồng hiện tại](../../../../src/packages/api-contract/openapi.json). Lỗi mạng và quá thời gian chờ chưa xác định lệnh đã ghi hay chưa. Tra biên nhận khi có mã thao tác trước khi thử lại, dừng thử khi đã mất quyền. Mã 401 yêu cầu xác thực lại. 403 từ chối thao tác, 404 cũng dùng khi không được biết tài nguyên, 409 cần đọc phiên bản hoặc trạng thái mới, 422 yêu cầu sửa đầu vào, 429 giới hạn tần suất, 503 dịch vụ tạm thời không khả dụng.
@@ -84,6 +88,17 @@ Xem [so sánh trước sau ở năm kích thước](../m1/README.md), [video 144
 | Chủ ảnh tải lên và đồng ý chia sẻ | Ý định tải, ảnh WebP trong kho, thông tin mô tả, kỷ niệm, quyền album và tổng kết | Kiểm tệp, chủ ảnh và phiên bản đồng thuận. Khi gỡ phải kiểm lại ảnh ở cả bản xem và khi chia sẻ. [T22](../m3/consent/result.json). |
 | Người trong phòng gửi tin và chủ hộp thư đánh dấu | Hội thoại, tin, thông báo, lượt đọc và liên kết có thể mất quyền | Tách tin chờ khỏi phòng đã chấp nhận, khóa gửi lại theo lệnh, kiểm nguồn và phiên bản thông báo khi mở. [T21](regression/inbox.json). |
 | Chủ thiết bị chọn ngoại tuyến | Bản cục bộ theo tài khoản và chuyến, nháp và hàng chờ riêng có mã ổn định | Thử lại cùng nội dung, đọc lại quyền khi kết nối. Khóa khi đăng xuất, dừng khi sai tài khoản hoặc quyền đã thay. [T20](../m4/offline/result.json). |
+
+## Đọc trạng thái gần nhất trong TRACE
+
+Từ thư mục gốc của repo, dùng PowerShell 7. Mỗi lần kiểm lại vẫn giữ nguyên kết quả trước trong CSV.
+
+```powershell
+$checks = Import-Csv docs/M0/TRACE.csv | Where-Object ID -match '^M5\.20261223\.(REVIEW|RECHECK)\.'
+$latest = $checks | Group-Object 'Nguồn' | ForEach-Object { $_.Group[-1] }
+$latest | Group-Object 'Trạng thái' | Select-Object Name, Count
+$latest | Where-Object 'Trạng thái' -eq 'PARTIAL' | Format-Table 'Nguồn','Điều kiện nghiệm thu' -Wrap
+```
 
 ## Đo hiệu quả khi có phép
 
@@ -104,11 +119,11 @@ Nếu được phép đo, dùng tổng theo nhóm đủ lớn. Không thu nội 
 
 ## Kết quả và giới hạn của bản thử
 
-**Trạng thái M5 là PARTIAL.** T01–T26 đều có bằng chứng ở phạm vi demo, gồm các bước qua UI và API. Đây là kết quả tích lũy qua các commit. Không phải 26 lần chạy mới ở cùng một SHA. Xem cột Test và Bằng chứng của các dòng M5.20261223.QA và M5.20261223.REVIEW trong [TRACE](../../TRACE.csv). Các ID cha và con cùng có mặt. Số dòng không phải số tính năng hay tỷ lệ hoàn thành. R03 và R03.01 ngoài phạm vi, không triển khai. F15 chỉ có đề án. R02 dùng nhập tay. Không thêm dịch vụ nhận diện, định vị nền, lịch ngoài, video, thanh toán hay ứng dụng native.
+**Trạng thái M5 là PARTIAL.** T01–T26 đều có bằng chứng ở phạm vi demo, gồm các bước qua UI và API. Đây là kết quả tích lũy qua các commit. Không phải 26 lần chạy mới ở cùng một SHA. Xem cột Test và Bằng chứng của các dòng M5.20261223.QA, M5.20261223.REVIEW và M5.20261223.RECHECK trong [TRACE](../../TRACE.csv). Các ID cha và con cùng có mặt. Số dòng không phải số tính năng hay tỷ lệ hoàn thành. R03 và R03.01 ngoài phạm vi, không triển khai. F15 chỉ có đề án. R02 dùng nhập tay. Không thêm dịch vụ nhận diện, định vị nền, lịch ngoài, video, thanh toán hay ứng dụng native.
 
 - **T10, T19 và T25** · [Khôi phục bữa sáng 09:15](labels/journey.json), [bài → cẩm nang](labels/handoff.json), [hai tài khoản sau reload](labels/preview.json). Với bữa sáng 08:15, lựa chọn 09:00 chỉ phù hợp nếu không mất thời gian di chuyển. 09:15 có 15 phút di chuyển do người dùng chọn.
 - **X06 và F06** · [Kiểm lại quyền](directory/mine.json). Hai lần thử sau mất phản hồi dùng một mã. Tranh chấp giữ số dư. Người trả hủy rồi đề nghị lại. Hai phiên của người nhận xác nhận đồng thời có một 200 và một 409. Sau đối soát còn 0, có khoản trả quỹ 50.000 ₫. Thử 65 số dư theo loại tiền với bốn trang 20, 20, 20, 5. Kiểm sáu đường dẫn bị từ chối, khóa lại sau khi bị chặn, bị gỡ hoặc trở thành Viewer. Dữ liệu cũ thiếu dấu tự rời không được suy diễn thành tự rời.
-- **D02 và D03** · [Tải lạnh và ấm](paint-film/result.json) trên Edge với dữ liệu mẫu. Khám phá 0, Cộng đồng 0,08922 ở 390 và 0,03250 ở 1440 px. Một lần cho mỗi tổ hợp. Dùng để phát hiện xê dịch, không kết luận p75 trên mạng thực. [Đo tương phản](contrast/scroll.json) ở 48 trạng thái, 185 lượt lấy mẫu bổ sung. [WebKit và Firefox](../m1/storage/result.json) chỉ có phạm vi đã ghi ở M1. Chưa bao phủ tương đương Edge ở bản cuối. Xem [máy đo và cách tái lập](../../ky-thuat.md).
+- **D02 và D03** · [Tải lạnh và ấm](tokens/film.json) trên Edge với dữ liệu mẫu. Khám phá 0, Cộng đồng 0,08922 ở 390 và 0,03193 lạnh và 0,03250 ấm ở 1440 px. Một lần cho mỗi tổ hợp. Dùng để phát hiện xê dịch, không kết luận p75 trên mạng thực. [Đo tương phản](tokens/a11y.json) ở 48 trạng thái, 185 lượt lấy mẫu bổ sung. [WebKit và Firefox](../m1/storage/result.json) chỉ có phạm vi đã ghi ở M1. Chưa bao phủ tương đương Edge ở bản cuối. Xem [máy đo và cách tái lập](../../ky-thuat.md).
 - **B02** · [Mẫu đo](directory/usage.json) ghi 22 tham chiếu, 3 truy vấn và 5.951 byte cho Cộng đồng. Thành viên có 10 tham chiếu mỗi lần mở theo hai vai. Ghi khoản riêng thực hiện 4 ghi, lặp cùng lệnh 0 ghi. Ba lần gắn listener có ba lần tháo, đỉnh 1, cuối 0. Tập 21 ảnh có 1.800.732 byte. Ưu tiên theo dõi bảng tin, việc đọc quyền thành viên và chi phí phân phối ảnh. Số tham chiếu của SDK khác lượt đọc tính phí. Chưa suy ra số hóa đơn, mức tiết kiệm hoặc chi phí tháng.
 
 ### Những mục còn mở và cách xử lý
@@ -117,10 +132,9 @@ Mức P1 ở dòng yêu cầu là ảnh hưởng dự kiến của phạm vi đ�
 
 | Mục | Cách thấy và ảnh hưởng | Cách tránh trong bản thử và điều kiện đóng |
 |---|---|---|
-| D02.02 | Đối chiếu design-system.css với các tệp theo trang. Cỡ chữ, khoảng cách và hiệu ứng vẫn có giá trị riêng, có thể lệch khi đổi theme. | Dùng token chung cho phần mới. Chuyển từng nhóm còn lại khi so được cả ảnh trước và sau với chữ lớn. |
 | Ngoài bộ ảnh D02.05 | Đã [đối chiếu bộ ảnh danh mục](README.md). Cần kiểm riêng nguồn và phạm vi sử dụng ảnh mới trước khi chia sẻ ra ngoài. Ảnh thử không chứng minh quyền phân phối mọi ảnh người dùng. | Giữ ghi công, chỉ dùng ảnh trong bộ có nguồn. Không thêm địa điểm bằng ảnh của nơi khác. |
-| D03.03–05 | Thử thao tác liên tục, bàn phím ảo và đọc tên nút ở màn nhỏ. Ca tự động không cho biết cách đọc thực tế, tốc độ khung hình trên máy yếu hoặc hành vi Safari thật. | Hỗ trợ giảm chuyển động, kiểm bàn phím và màu hệ thống trong demo. Cần đưa cùng dữ liệu thử lên thiết bị được phép, nghe tên, vai trò, trạng thái, kiểm focus, đóng khi lưu, xoay màn và đo cả M01–M27. |
-| S02.03–04 | Tìm bữa sáng, quán cà phê, săn mây hay lưu trú. Danh mục chính chỉ có 9 điểm. Một số điểm thiếu giờ, giá hoặc thời lượng đã xác minh. | Hiện trạng thái chưa xác nhận, nhập tay khi cần. Dùng [quy trình rà nguồn M1](../m1/README.md) để bổ sung theo thành phố, kiểm trùng theo vùng và tọa độ. Giữ bộ 61 điểm thử ngoài danh mục. |
+| D03.03–05 | Thử thao tác liên tục, bàn phím ảo và đọc tên nút ở màn nhỏ. Ca tự động không cho biết cách đọc thực tế, tốc độ khung hình trên máy yếu hoặc hành vi Safari thật. | Hỗ trợ giảm chuyển động, kiểm bàn phím và màu hệ thống trong demo. Xem thêm [kết quả menu](tokens/frame.json). Cần đưa cùng dữ liệu thử lên thiết bị được phép, nghe tên, vai trò, trạng thái, kiểm focus, đóng khi lưu, xoay màn và đo cả M01–M27. |
+| S02, S02.04 | Tìm bữa sáng, quán cà phê, săn mây hay lưu trú. Danh mục chính có 9 điểm với 16 gợi ý. Có giá tại 3 nơi, giờ mở ở 2 nơi. Thiếu các cơ sở phục vụ ăn, ở và di chuyển có tọa độ, ảnh đã kiểm. | Hiện trạng thái chưa xác nhận, nhập tay khi cần. Dùng [quy trình rà nguồn M1](../m1/README.md) để bổ sung theo thành phố, kiểm trùng theo vùng và tọa độ. Giữ bộ 61 điểm thử ngoài danh mục. |
 | B02.02–03 | Chạy usage, directory và media-review trong emulator. Không quan sát được số index entry tính phí, tải thật, egress hay dọn kho ngoài. Sau khi gỡ bài có thể còn tệp chờ dọn. | Giữ chặn đọc tại API. Chỉ rà [danh sách thử](media-review/result.json), không xóa theo báo cáo. Cần môi trường và ngân sách được duyệt, chính sách lưu giữ và phục hồi, kiểm tham chiếu trước xử lý, đo cùng tập nhỏ và lớn rồi đối chiếu định mức. |
 | Phát hành | Các bài thử không gửi thư, chuyển tiền, đo phí, kiểm thông báo hoặc đối tượng thật. Không có xác nhận vận hành ngoài máy. | Giữ mọi tích hợp ngoài ở chế độ tắt. Trước phát hành cần chủ sản phẩm duyệt thẩm mỹ, phạm vi, ngoại lệ nếu có và mục tiêu triển khai riêng. Chạy lại kiểm quyền, biên nhận, khôi phục và hồi quy từng cờ. |
 

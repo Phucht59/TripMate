@@ -1,0 +1,33 @@
+v24.19.0
+11.17.0
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+npm warn deprecated @opentelemetry/sdk-trace-base@2.10.0: Use @opentelemetry/sdk-trace package
+npm warn deprecated @opentelemetry/sdk-trace-base@2.9.0: Use @opentelemetry/sdk-trace package
+npm warn deprecated @opentelemetry/sdk-trace-base@2.9.0: Use @opentelemetry/sdk-trace package
+npm warn deprecated @opentelemetry/sdk-trace-web@2.10.0: Use @opentelemetry/sdk-trace package
+npm warn deprecated @opentelemetry/sdk-trace-web@2.9.0: Use @opentelemetry/sdk-trace package
+npm warn deprecated @opentelemetry/sdk-trace-web@2.9.0: Use @opentelemetry/sdk-trace package
+npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+added 499 packages in 40s
+npm warn allow-scripts   @firebase/util@1.15.3 (postinstall: node ./postinstall.js)
+npm warn allow-scripts   protobufjs@7.6.6 (postinstall: node scripts/postinstall)
+> @tripmate/api@1.0.0 openapi
+> node stage-vercel-workers.mjs && node --experimental-strip-types export-openapi.ts
+OpenAPI matches
+> tripmate@2.0.0-beta.2 typecheck
+> npm run typecheck --workspaces --if-present
+> typecheck
+> tsc --noEmit
+> @tripmate/api@1.0.0 typecheck
+> node stage-vercel-workers.mjs && tsc --noEmit
+> tripmate@2.0.0-beta.2 lint
+> eslint apps/web/src services/api packages/api-contract
+> tripmate@2.0.0-beta.2 build
+> npm run build --workspaces --if-present
+> build
+> tsc --noEmit && vite build
+✓ 2530 modules transformed.
+✓ built in 1.56s
+> @tripmate/api@1.0.0 build
+> node stage-vercel-workers.mjs && tsc
+Exit 0
