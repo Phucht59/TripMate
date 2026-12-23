@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
 
-export async function verifyMine({p,out,c,login,wait,shot,go,data}){
+export async function verifyMine({p,f,out,c,login,wait,shot,go,data}){
   const {db}=getFirebaseAdmin();
   const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
   const button=(tab,name)=>tab.getByRole('button',{name,exact:true}).first();
@@ -246,6 +246,70 @@ export async function verifyMine({p,out,c,login,wait,shot,go,data}){
   const confirm=action(proof,'confirm');
   await call(A,longPath,confirm);await call(A2,longPath,confirm);await call(B,longPath,firstTry);
   assert.equal((await all(B)).flatMap(page=>page.items).length,64);
+  // Revalidate on Back with the other party blocking access in between.
+  // Only the initiating browser sees the code. Keep it out of the report.
+  const {chromium,firefox,webkit}=await import('playwright-core');
+  c.reviewAccess=[];
+  for(const [name,engine,options] of [['edge',chromium,{channel:'msedge'}],['chrome',chromium,{channel:'chrome'}],['firefox',firefox,{}],['webkit',webkit,{}]]){
+    const browser=await engine.launch({headless:true,...options});
+    try{
+      const page=await browser.newPage({baseURL:new URL(tab.url()).origin,locale:'vi-VN',ignoreHTTPSErrors:true,
+        serviceWorkers:'block',viewport:{width:350,height:680},colorScheme:'dark',reducedMotion:'reduce'});
+      page.setDefaultTimeout(12500);
+      await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+      const errors=[];
+      let posts=0;
+      page.on('pageerror',e=>errors.push(e.name));
+      page.on('request',r=>{if(r.url().endsWith(longPath) && r.method()==='POST')posts++;});
+      await page.goto('/trips');
+      await page.locator('[name=email]').fill(f.accounts[1]);
+      await page.locator('[name=password]').fill(f.password);
+      await button(page,'Đăng nhập').click();
+      await page.waitForURL('**/trips');
+      const press=key=>page.keyboard.press(key);
+      await button(page,label).press('Enter');
+      const detail=dialog(page),items=detail.locator('.tm-money-event').filter({has:page.locator('button')});
+      await items.nth(19).waitFor();
+      const selectedRow=items.nth(19);
+      const open=button(selectedRow,'Đề nghị xác nhận');
+      const code=await selectedRow.locator('bdi').innerText();
+      const amount=await selectedRow.locator('strong').innerText();
+      const described=await open.evaluate(el=>el.getAttribute('aria-describedby')?.split(' ').map(id=>document.getElementById(id)?.innerText).join(' '));
+      assert(described?.includes(code)&&described.includes(amount),name);
+      await open.press('Enter');
+      const review=detail.getByRole('group');
+      await review.waitFor();
+      assert(await review.evaluate(el=>el===document.activeElement),name);
+      assert((await review.innerText()).includes(code),name);
+      const back=button(detail,'Quay lại');
+      await back.press('Enter');
+      await open.waitFor();
+      assert(await open.evaluate(el=>el===document.activeElement),name);
+      assert.equal(await selectedRow.locator('bdi').innerText(),code);
+      await page.screenshot({path:out+name+'-restored.png'});
+      await press('Enter');
+      await review.waitFor();
+      await blocked.set({createdAt:Date.now()});
+      const denied=page.waitForResponse(r=>r.url().endsWith(longPath)&&r.request().method()==='GET');
+      await back.press('Enter');
+      assert.equal((await denied).status(),404);
+      const alert=detail.getByRole('alert');
+      await alert.waitFor();
+      assert(await alert.evaluate(el=>el.contains(document.activeElement)),name);
+      assert.equal(await detail.locator('.tm-money-event,bdi').count(),0);
+      const text=await detail.innerText();
+      assert(!text.includes(code)&&!text.includes(amount),name);
+      clean(text);
+      await page.screenshot({path:out+name+'-denied.png'});
+      await blocked.delete();
+      await press('Enter');
+      await open.waitFor();
+      assert(await detail.locator('[data-step]').evaluate(el=>el===document.activeElement),name);
+      assert.equal(posts,0);
+      assert.deepEqual(errors,[]);
+      c.reviewAccess.push({name,version:browser.version(),described:true,restored:true,denied:404,hidden:true,retry:true,posts,errors});
+    }finally{await browser.close();}
+  }
   const blockedPage=(await loadPage(B)).nextCursor;
   await blocked.set({createdAt:Date.now()});
   await call(B,longPath+'?cursor='+blockedPage,undefined,404);
