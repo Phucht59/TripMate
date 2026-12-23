@@ -583,13 +583,17 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const places = [...new Set(input.postPlaces?.placeIds ?? input.savedPlaceIds)];
       await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
+      if(input.agenda && process.env.TRIPMATE_MANUAL_AGENDA!=='on')throw new ApiError(422,'invalid-input');
       if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
       if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
       const first: PlanStop | null = input.firstPlaceId ? placeStop(id, input.firstPlaceId)
         : input.firstLocation ? { id, title: input.firstLocation, location: input.firstLocation, ...(input.firstCoordinates && {coordinates:input.firstCoordinates}), placeId: null, date: null, time: null } : null;
       const plan = initializeTrip(store, tx, uid, {
         id, title: input.title, destination: input.destination, timezone: input.timezone,
-        startDate: input.startDate, endDate: input.endDate, activities: [
+        startDate: input.startDate, endDate: input.endDate, activities: input.agenda?input.agenda.map((slot,i)=>({
+          ...(i?{title:slot.title!,placeId:null}:first!),date:offsetDate(input.startDate!,slot.day-1),
+          time:slot.time,dayIndex:null,visit:{minutes:slot.minutes}
+        })):[
           ...(first ? [{ ...first, date: input.startDate, dayIndex: input.startDate ? null : 1 }] : []),
           ...places.filter(placeId => placeId !== input.firstPlaceId).map(placeId => {
             const stop = placeStop(id, placeId);

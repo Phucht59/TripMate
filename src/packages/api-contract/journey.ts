@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { maxTripDays, tripSpan, entityId, operationId, tripStop, tripSummary } from './schemas.ts';
+import { maxTripDays, tripSpan, minuteOfDay, fitsVisit, routeIssue, entityId, operationId, tripStop, tripSummary } from './schemas.ts';
 import { publishedDay, audience, guideCostRange, travelMonth } from './social.ts';
 
 export const timezone = z.string().refine(value => {
@@ -27,7 +27,29 @@ export function calendarChange<T extends Pick<z.infer<typeof tripStop>,'date'|'d
 const revision = z.number().int().positive();
 // A transient authorization precondition. Never part of the shared activity.
 export const placeOrigin = z.object({postId:entityId,commentId:entityId.optional()}).strict();
+// An optional, ordered list for a catalog-based draft. No preferences or
+// personal estimates cross the API. The first activity is the selected place.
+export const draftSlot=z.object({
+  day:z.number().int().min(1).max(maxTripDays),time:z.iso.time({precision:-1}),
+  minutes:z.number().int().min(1).max(1440),title:z.string().trim().min(1).max(120).optional()
+}).strict();
+export type DraftSlot=z.infer<typeof draftSlot>;
+export function draftIssue(slots:DraftSlot[],start:string,end:string,zone:string){
+  const span=tripSpan(start,end);
+  if(!slots.length || slots.length>12 || !span)return 'days';
+  for(const [i,row] of slots.entries()){
+    if(!draftSlot.safeParse(row).success || (i?!row.title:row.title!==undefined))return 'fields';
+    if((!i && row.day!==1) || row.day>span || (i && row.day<slots[i-1].day))return 'days';
+    if(!fitsVisit(minuteOfDay(row.time),{minutes:row.minutes}))return 'clock';
+  }
+  const issue=routeIssue(zone,slots.map(row=>({
+    date:new Date(Date.parse(start)+(row.day-1)*86400000).toISOString().slice(0,10),
+    time:row.time,visit:{minutes:row.minutes}
+  })),slots.slice(1).map(()=>0));
+  if(issue)return issue.reason==='travel'?'overlap':'clock';
+}
 export const tripCreate = z.object({
+  agenda:z.array(draftSlot).min(1).max(12).optional(),
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
   ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
   postPlaces: z.object({ postId: entityId, placeIds: z.array(entityId).min(1).max(8) }).strict().optional(),
@@ -35,6 +57,8 @@ export const tripCreate = z.object({
     placeId: entityId, day: z.number().int().min(1).max(maxTripDays),
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
+  if(row.agenda && (!row.firstPlaceId || row.placeOrigin || row.savedPlaceIds.length || row.postPlaces ||
+    !row.startDate || !row.endDate || draftIssue(row.agenda,row.startDate,row.endDate,row.timezone)))return false;
   if(row.firstCoordinates && (!row.firstLocation || row.placeOrigin))return false;
   if (row.postPlaces && (row.savedPlaceIds.length || row.firstPlaceId || row.firstLocation ||
     new Set(row.postPlaces.placeIds).size !== row.postPlaces.placeIds.length)) return false;

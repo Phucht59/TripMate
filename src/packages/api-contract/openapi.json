@@ -8289,6 +8289,41 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "agenda": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "day": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 366
+                        },
+                        "time": {
+                          "type": "string",
+                          "format": "time"
+                        },
+                        "minutes": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 1440
+                        },
+                        "title": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 120
+                        }
+                      },
+                      "required": [
+                        "day",
+                        "time",
+                        "minutes"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 12
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"

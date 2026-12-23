@@ -1,3 +1,4 @@
+import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda';
 import {Weekend,WeekendCost,weekendDemo} from './Weekend';
 import {TodayFocus} from './TodayFocus';
 import {todayPhase} from './todayTiming';
@@ -20,7 +21,7 @@ import { RouteMerge } from './RouteMerge';
 import { savedRoute } from '@/lib/savedRoute';
 import { hasCoordinates } from '@/lib/placeCoordinates';
 import type { guideDetail } from '@tripmate/api-contract/social';
-import { useTranslate } from '@/lib/language';
+import { useTranslate,useLanguage } from '@/lib/language';
 import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { Activity, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useOutletContext, useParams, useSearchParams } from 'react-router-dom';
@@ -220,7 +221,7 @@ function ResumeCreation({ request }: { request: Creation }) {
   const ids = body.postPlaces?.placeIds ?? [...(body.firstPlaceId ? [body.firstPlaceId] : []), ...body.savedPlaceIds];
   const catalog = useResource(ids.length ? '/v1/places' : null, fetchCatalog<CatalogPlace>);
   const stops = ids.map(id => catalog.data?.items.find(place => place.id === id));
-  const count = ids.length + Number(Boolean(body.firstLocation));
+  const count = body.agenda?.length ?? (ids.length + Number(Boolean(body.firstLocation)));
   const format = (date: string) => new Date(date).toLocaleDateString(document.documentElement.lang || 'vi', {
     day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
   });
@@ -261,7 +262,8 @@ function ResumeCreation({ request }: { request: Creation }) {
         <button className="tm-danger-action" disabled={retry.pending} onClick={()=>useWorkspace.getState().update('creatingTrip', null)}>{t('Bỏ bản nháp')}</button>
       </div>
     </div> : <button className="tm-text-button" disabled={retry.pending} onClick={()=>confirm(true)}>{t('Tạo chuyến khác')}</button>}
-    {stops.some(Boolean) && <ol className="tm-resume-stops">{stops.map((place,index) => {
+    {body.agenda && <ol>{body.agenda.map((row,i)=><li key={i}>{t('Ngày')} {row.day} · {row.time} · {row.title??stops[0]?.name} · {row.minutes} {t('phút')}</li>)}</ol>}
+    {!body.agenda && stops.some(Boolean) && <ol className="tm-resume-stops">{stops.map((place,index) => {
       if (!place) return null;
       const day = body.savedSchedule?.find(item => item.placeId === place.id)?.day ?? (place.id === body.firstPlaceId ? 1 : null);
       return <li key={index}><img src={place.photo} alt=""/><div>{place.name}
@@ -304,6 +306,8 @@ function TripForm({ source }: { source?: RouteSource }) {
   const mode = source ? 'post' : params.get('from') === 'saved' ? 'saved' : 'blank';
   const drafts = useWorkspace(state => state.tripDrafts);
   const [draft] = useState(() => drafts.get(key));
+  const [agenda,setAgenda]=useState<Agenda|undefined>(draft?.agenda);
+  const language=useLanguage(s=>s.language);
   const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? state?.selected ?? []);
   const fromToday = mode === 'saved' ? params.get('trip') : null;
   const [choice, setTarget] = useState(draft?.choice ?? '');
@@ -346,7 +350,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   }
   useLayoutEffect(() => {
     latest.current = {selection, choice, includeFirst, inviteAfter, undated, title, destination, start, end,
-      planning, duration, moves, timezone, mergeDays};
+      planning, duration, moves, timezone, mergeDays,agenda};
   });
   useLayoutEffect(() => () => {
     const current = useWorkspace.getState();
@@ -371,10 +375,18 @@ function TripForm({ source }: { source?: RouteSource }) {
   const artwork = useCatalog<CatalogPlace>(mode === 'blank');
   const ideas = [...new Set(artwork.data?.items.map(place=>place.destination))].slice(0,5);
   const cover = artwork.data?.items.find(item => item.destination === city.trim() && item.photo)?.photo;
+  const activeAgenda=agendaDemo && weekend?agenda:undefined;
+  const consistent=!!weekend && includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated;
+  const agendaProblem=activeAgenda && weekend?validateAgenda(activeAgenda,weekend,timezone,consistent,language):undefined;
   const complete = chosen.length === selection.length && chosen.length > 0;
   const write = useMutation(async ({form, createdAt}: {form: FormData; createdAt: number}) => {
     if (mode !== 'blank' && (!complete || invalidDay)) throw new Error('Chọn lại các địa điểm còn trong Đã lưu.');
+    if(activeAgenda && weekend){
+      const error=validateAgenda(activeAgenda,weekend,timezone,consistent,language);
+      if(error)throw new Error(t(error));
+    }
     const parsed = tripCreate.safeParse({
+      agenda:activeAgenda?.slots,
       title: title?.trim() || city.trim(), destination: form.get('destination'), timezone: form.get('timezone'),
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
       placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
@@ -446,9 +458,10 @@ function TripForm({ source }: { source?: RouteSource }) {
           {state?.weekend && !weekend && <p role="status">{t('Phương án đã hết phiên.')} <Link to="/trips/new?from=weekend">{t('Chọn lại')}</Link></p>}
           {weekend && <div className="tm-week-draft">
             <strong>{t('Dự tính riêng')} · {weekend.query.people} {t('người')} · {t(weekend.query.mode)}</strong>
-            {includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated
+            {consistent
               ? <WeekendCost draft={weekend}/> : <p>{t('Lịch đã đổi. Quay lại gợi ý để tính lại.')}</p>}
             <small>{t('Chỉ tạo chuyến khi bạn xác nhận. Dự tính này không ghi vào sổ nhóm.')}</small>
+            {agendaDemo && (consistent || activeAgenda) && <ManualAgenda draft={weekend} plan={activeAgenda} change={setAgenda} problem={agendaProblem} language={language}/>}
           </div>}
           {firstStop && mode === 'blank' && <p className={includeFirst ? 'tm-first-place' : 'tm-removed-place'}>
             {includeFirst && firstStop.photo && <img src={firstStop.photo} alt=""/>}
@@ -566,7 +579,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         {target ? <RouteMerge key={target} selection={selection} refreshSaved={saved.refresh} days={mergeDays} setDays={setMergeDays} onSaved={forget} target={target} postId={source?.id} places={chosen} complete={complete} showTitle={!!fromToday}/> : <>
           <Message error={write.error} />
           <div className="tm-create-footer">
-            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooLong || invalidDay || (mode !== 'blank' && !complete)}>
+            <button className="tm-button tm-primary tm-create-submit" disabled={write.pending || tooLong || !!agendaProblem || invalidDay || (mode !== 'blank' && !complete)}>
               {write.pending ? t("Đang tạo chuyến…") : inviteAfter && mode === 'blank' ? t("Tạo chuyến và chọn bạn") : t("Tạo chuyến đi")}<ArrowRight size={18}/>
             </button>
           </div>

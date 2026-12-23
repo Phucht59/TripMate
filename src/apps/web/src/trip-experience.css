@@ -703,3 +703,12 @@
 .tm-day-review button {text-align:start;display:grid;gap:2px;padding:9px 12px;background:var(--tm-mist);border-radius:10px;font-size:.87rem;line-height:1.5;overflow-wrap:anywhere}
 .tm-day-review a {padding-block:10px}
 .tm-window-builder .tm-button {white-space:normal;min-height:44px}
+
+.tm-manual-agenda,.tm-manual-agenda fieldset {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:10px;margin:12px 0 0;padding:0;border:0}
+.tm-manual-agenda fieldset {border-top:1px solid var(--tm-hairline);padding-top:8px}
+.tm-manual-agenda legend {padding:0 10px 0 0;max-width:100%;font-weight:600;overflow-wrap:anywhere}
+.tm-manual-agenda fieldset>div {display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,1.4fr) minmax(0,1fr);gap:8px}
+.tm-manual-agenda label {display:grid;gap:4px;font-size:.85rem;min-width:0}
+.tm-week-draft .tm-manual-agenda input {display:block;width:100%;min-width:0;max-width:100%;min-height:44px;padding:6px 8px;border:1px solid var(--tm-hairline);border-radius:10px;color:var(--tm-ink-primary);background:var(--tm-mist)}
+.tm-manual-agenda [role=alert]{color:var(--tm-accent-ink);font-weight:600}
+.tm-manual-agenda button,.tm-week-draft>.tm-inline-action {justify-self:start;min-height:44px;white-space:normal;text-align:start}
