@@ -2,7 +2,7 @@
 
 [Hồ sơ bàn giao](ban-giao.md) · [Thử hành trình Đà Lạt](ban-giao.md#thử-như-một-người-đi-du-lịch) · [Bảng truy vết](../../TRACE.csv)
 
-**M5 · PARTIAL** · [Hành trình Đà Lạt](pilot/flow.json) · [Hôm nay 390 px](pilot/today-390.png) · [Nguồn cho 15 địa điểm thử](places15/README.md) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
+**M5 · READY FOR USER ACCEPTANCE** trên web demo · [Hành trình Đà Lạt](pilot/flow.json) · [Hôm nay 390 px](pilot/today-390.png) · [Nguồn cho 15 địa điểm thử](places15/README.md) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
 
 [Xem hành trình Đà Lạt bằng ba video](journey-video/README.md) · [Xem thao tác kiểm soát quyền trong đối soát](finance-reads/README.md)
 
@@ -540,3 +540,13 @@ Khi Tạo nhanh đổi trạng thái, NavItem giữ các liên kết còn lại 
 [Pixel và chuyển động ở các nhóm ngoài Tạo nhanh](pixel-interactions/README.md). 108 thao tác trong bốn lượt đầy đủ. Trên phiên bản cd6dc30a, chỉ báo nháp theo dõi sự hiện diện của nội dung và nhóm thay vì mỗi thay đổi văn bản. Độ trễ lần mở đầu của thảo luận và soạn ảnh vẫn cần chú ý. [Xem thử hai vai trên 5b071356](clean47/preview.json).
 
 [Build sạch cd6dc30a](clean48/build.txt) với [243 bài đạt](clean48/tests.txt), gồm 141 web, 8 cấu hình và 94 API cùng kiểm token. Lệnh và môi trường như lượt 47. [Kiểm riêng trình duyệt](pixel-interactions/compose-first.json) có lỗi thời điểm trả focus WebKit, không được phát hiện bởi bộ test trên.
+
+## Bản web 3c0299c9 · 23/12/2026
+
+Sửa thời điểm trả tiêu điểm ở Modal. [Soạn bài trên bốn trình duyệt](pixel-interactions/compose-fixed.json) kiểm lúc phần tử biến mất và sau khi đóng. 8/8 trường hợp đạt. [Ảnh và quy trình kiểm lại](pixel-interactions/README.md). [Dựng sạch](clean49/build.txt) bằng git archive của src ở commit 3c0299c9, thư mục mới và đường dẫn đầy đủ, Node 24.19.0, npm 11.17.0, JDK 21, CLI Firebase có sẵn. 499 gói từ cache ngoại tuyến, giữ cảnh báo phụ thuộc cũ và hai postinstall chưa cho chạy. Tạo lại hợp đồng OpenAPI giữ đúng hash. Kiểm kiểu, lint, build web và API rồi [chạy npm test trong Auth và Firestore emulator](clean49/tests.txt). 141 web + 8 cấu hình + 94 API cùng bước kiểm token, không cần chạy lại từng phần.
+
+## Bàn giao kiểm thử nội bộ · 23/12/2026
+
+[Hồ sơ nghiệm thu và giới hạn](ban-giao.md). [Kiểm thảo luận và bảng thêm điểm](pixel-interactions/discussion.json) qua 40/40 tổ hợp trên bản 3c0299c9. [Bộ chạy d70fade9](routes/README.md) qua 53/53 lượt mở trực tiếp, Back và Forward trên 32 mã đường dẫn. Các thay đổi sau 3c0299c9 chỉ thuộc QA và tài liệu.
+
+[Kiểm tập mã và bằng chứng](check-trace.ps1) cho 152 mã nguồn, 26 nhóm QA, 32 mã đường dẫn. Ghi nhận 150 mã nguồn đạt và 2 mã R03 ngoài phạm vi, 26 nhóm QA đạt theo kết quả gần nhất gồm T24.2, 32 mã đường dẫn đạt. Không cộng ba nhóm thành số tính năng. Trạng thái nghiệm thu chỉ áp dụng cho web thử nghiệm theo chỉ thị tiếp nối M0. Giữ quyền duyệt cuối và quyết định triển khai cho chủ sản phẩm.

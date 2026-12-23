@@ -1,0 +1,13 @@
+ Test Files  37 passed (37)
+      Tests  141 passed (141)
+   Start at  19:30:34
+   Duration  5.22s (import 58%, transform 22%, tests 18%, worker 2%)
+ℹ pass 8
+ℹ fail 0
+ℹ skipped 0
+ Test Files  21 passed (21)
+      Tests  94 passed (94)
+   Start at  19:30:41
+   Duration  104.74s (tests 71%, import 25%, transform 4%)
+> node sync.mjs --check
++  Script exited successfully (code 0)

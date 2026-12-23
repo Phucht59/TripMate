@@ -32,3 +32,4 @@ function Test-TripMateCoverage([string]$sourcePattern,[string]$reviewPattern,[in
 }
 Test-TripMateCoverage '^[AFDRBSX]\d\d(\.\d\d)?$' '^M5\.20261223\.(REVIEW|RECHECK)\.' 152
 Test-TripMateCoverage '^T\d\d$' '^M5\.20261223\.QA\.T[0-9][0-9](\.|$)' 26
+Test-TripMateCoverage '^URL-\d\d$' '^M5\.20261223\.QA\.URL-\d\d$' 32

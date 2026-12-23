@@ -1,0 +1,4087 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "lang": "vi",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "vi",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "vi",
+      "width": 768,
+      "height": 980,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "vi",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 73.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "vi",
+      "width": 350,
+      "height": 700,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 53.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "en",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "en",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "en",
+      "width": 768,
+      "height": 980,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "en",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 63.7
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "edge",
+      "lang": "en",
+      "width": 350,
+      "height": 700,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 48
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "scan": {
+        "version": "4.14.1",
+        "incomplete": [],
+        "violations": []
+      },
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "vi",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "vi",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "vi",
+      "width": 768,
+      "height": 980,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "vi",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 73.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "vi",
+      "width": 350,
+      "height": 700,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 53.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "en",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "en",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "en",
+      "width": 768,
+      "height": 980,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "en",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 63.7
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "webkit",
+      "lang": "en",
+      "width": 350,
+      "height": 700,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 48
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "vi",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.6
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "vi",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.6
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "vi",
+      "width": 768,
+      "height": 980,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.6
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "vi",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 73.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "vi",
+      "width": 350,
+      "height": 700,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 53.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "en",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.2
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "en",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.2
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "en",
+      "width": 768,
+      "height": 980,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "en",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 63.7
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "firefox",
+      "lang": "en",
+      "width": 350,
+      "height": 700,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 48
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "vi",
+      "width": 1440,
+      "height": 900,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "vi",
+      "width": 1280,
+      "height": 800,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "vi",
+      "width": 768,
+      "height": 980,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 223.5
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "vi",
+      "width": 390,
+      "height": 844,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 73.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "vi",
+      "width": 350,
+      "height": 700,
+      "theme": "dark",
+      "actions": [
+        {
+          "name": "Thêm vào lịch · Phố cổ Hội An",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 121,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 79,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Rủ nhóm",
+          "visible": "Rủ nhóm",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 82,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Thêm vào lịch · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Thêm vào lịch",
+          "description": null,
+          "match": true,
+          "width": 114,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Gắn điểm vào bình luận",
+          "visible": "Gắn điểm",
+          "description": null,
+          "match": true,
+          "width": 58,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 53.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "en",
+      "width": 1440,
+      "height": 900,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "en",
+      "width": 1280,
+      "height": 800,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "en",
+      "width": 768,
+      "height": 980,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 214.1
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 243
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 28
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "en",
+      "width": 390,
+      "height": 844,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 63.7
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    },
+    {
+      "engine": "chrome",
+      "lang": "en",
+      "width": 350,
+      "height": 700,
+      "theme": "light",
+      "actions": [
+        {
+          "name": "Add to plan · Phố cổ Hội An",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 103,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Hồ Xuân Hương",
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Hồ Xuân Hương",
+          "visible": "",
+          "description": null,
+          "match": true,
+          "width": 44,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Invite group",
+          "visible": "Invite group",
+          "description": "Cổng phía đông gần bến thuyền bên sông Hoài",
+          "match": true,
+          "width": 101,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Add to plan · Cổng phía đông gần bến thuyền bên sông Hoài",
+          "visible": "Add to plan",
+          "description": null,
+          "match": true,
+          "width": 98,
+          "height": 44,
+          "overflow": 0
+        },
+        {
+          "name": "Tag place in comment",
+          "visible": "Tag place",
+          "description": null,
+          "match": true,
+          "width": 59,
+          "height": 44,
+          "overflow": 0
+        }
+      ],
+      "rings": [
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 48
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 0
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 52
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 10
+        },
+        {
+          "focused": true,
+          "style": "solid",
+          "room": 11
+        }
+      ],
+      "inside": true,
+      "invites": [
+        "Cổng phía đông gần bến thuyền bên sông Hoài",
+        "Hồ Xuân Hương"
+      ],
+      "returned": true,
+      "draft": true,
+      "delta": 0,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}

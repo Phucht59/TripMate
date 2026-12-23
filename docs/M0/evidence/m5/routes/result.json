@@ -1,0 +1,442 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [],
+  "checks": {
+    "preview": {
+      "separateContexts": true,
+      "roles": [
+        "OWNER",
+        "COMPANION"
+      ],
+      "reload": true,
+      "ownerFeed": true
+    },
+    "routes": [
+      {
+        "code": "URL-01",
+        "mode": "guest",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-02",
+        "mode": "guest",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-03",
+        "mode": "guest",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-04",
+        "mode": "guest",
+        "selector": ".tm-auth-title h1:has-text(\"Quên mật khẩu\")",
+        "returnedFrom": "URL-03",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-05",
+        "mode": "guest",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-04",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-06",
+        "mode": "signed-in",
+        "selector": ".tm-feed-entry",
+        "returnedFrom": "URL-31",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-07",
+        "mode": "signed-in",
+        "selector": ".tm-moment",
+        "returnedFrom": "URL-06",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-08",
+        "mode": "signed-in",
+        "selector": ".tm-explore-search input",
+        "returnedFrom": "URL-07",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-09",
+        "mode": "signed-in",
+        "selector": ".tm-place-intro",
+        "returnedFrom": "URL-08",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-10",
+        "mode": "signed-in",
+        "selector": ".tm-guide-story",
+        "returnedFrom": "URL-09",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-11",
+        "mode": "signed-in",
+        "selector": ".tm-dialog-post-detail[open]",
+        "returnedFrom": "URL-10",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-12",
+        "mode": "signed-in",
+        "selector": ".tm-profile-tabs",
+        "returnedFrom": "URL-11",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-13",
+        "mode": "signed-in",
+        "selector": ".tm-appearance",
+        "returnedFrom": "URL-12",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-14",
+        "mode": "signed-in",
+        "selector": "#blocks",
+        "returnedFrom": "URL-13",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-15",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-15",
+        "mode": "signed-in",
+        "selector": ".tm-profile-tabs",
+        "returnedFrom": "URL-14",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-16",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-16",
+        "mode": "signed-in",
+        "selector": ".tm-saved-body",
+        "returnedFrom": "URL-15",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-16",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-16",
+        "mode": "signed-in",
+        "selector": ".tm-saved-image-card",
+        "returnedFrom": "URL-16",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-17",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-17",
+        "mode": "signed-in",
+        "selector": ".tm-today-header",
+        "returnedFrom": "URL-16",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-18",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-18",
+        "mode": "signed-in",
+        "selector": ".tm-trip-hub-card",
+        "returnedFrom": "URL-17",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-19",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-19",
+        "mode": "signed-in",
+        "selector": ".tm-trip-create",
+        "returnedFrom": "URL-18",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-20",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-20",
+        "mode": "signed-in",
+        "selector": ".tm-plan-step",
+        "returnedFrom": "URL-19",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-21",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-21",
+        "mode": "signed-in",
+        "selector": ".tm-plan-step",
+        "returnedFrom": "URL-31",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-22",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-22",
+        "mode": "signed-in",
+        "selector": ".tm-expense-filters",
+        "returnedFrom": "URL-21",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-23",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-23",
+        "mode": "signed-in",
+        "selector": ".tm-memory-home",
+        "returnedFrom": "URL-22",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-24",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-24",
+        "mode": "signed-in",
+        "selector": ".tm-members",
+        "returnedFrom": "URL-23",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-25",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-25",
+        "mode": "signed-in",
+        "selector": ".tm-write-guide",
+        "returnedFrom": "URL-24",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-26",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-26",
+        "mode": "signed-in",
+        "selector": ".tm-create-options a",
+        "returnedFrom": "URL-25",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-27",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-27",
+        "mode": "signed-in",
+        "selector": ".tm-inbox-list",
+        "returnedFrom": "URL-26",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-27",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-27",
+        "mode": "signed-in",
+        "selector": ".tm-chat-list",
+        "returnedFrom": "URL-27",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-28",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-28",
+        "mode": "signed-in",
+        "selector": ".tm-notice-list",
+        "returnedFrom": "URL-27",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-29",
+        "mode": "protected",
+        "selector": "[name=email]",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-29",
+        "mode": "signed-in",
+        "selector": ".tm-invitation [role=status] h2",
+        "returnedFrom": "URL-28",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-30",
+        "mode": "signed-in",
+        "selector": "h1:has-text(\"Không tìm thấy trang\")",
+        "returnedFrom": "URL-29",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-31",
+        "mode": "guest",
+        "selector": "#privacy-vi",
+        "returnedFrom": "URL-29",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-32",
+        "mode": "guest",
+        "selector": "#deletion-vi",
+        "returnedFrom": "URL-31",
+        "redirect": false,
+        "ok": true
+      },
+      {
+        "code": "URL-01",
+        "mode": "signed-in",
+        "selector": ".tm-feed-entry",
+        "returnedFrom": "URL-30",
+        "redirect": true,
+        "ok": true
+      },
+      {
+        "code": "URL-05",
+        "mode": "signed-in",
+        "selector": ".tm-feed-entry",
+        "returnedFrom": "URL-31",
+        "redirect": true,
+        "ok": true
+      }
+    ]
+  },
+  "errors": []
+}
