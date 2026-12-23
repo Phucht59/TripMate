@@ -1,3 +1,4 @@
+import {Weekend,WeekendCost,weekendDemo} from './Weekend';
 import {TodayFocus} from './TodayFocus';
 import {todayPhase} from './todayTiming';
 import {RoadDownload} from './RoadDownload';
@@ -140,6 +141,7 @@ export function TripsPage() {
       <h1>{t("Chuyến đi")}</h1><Link className="tm-button tm-primary" to="/trips/new"><Plus size={18} /> {t("Tạo chuyến đi")}</Link>
     </header>
     <div className="tm-screen-body tm-explore tm-stack">
+      {weekendDemo && <Link className="tm-inline-action tm-week-link" to="/trips/new?from=weekend"><CalendarDays size={18}/>{t("Cuối tuần đi đâu?")} <ArrowRight size={16}/></Link>}
       <Message loading={trips.loading} error={trips.error ?? trips.more.error} retry={trips.refresh} />
       {trips.data && !trips.items.length && <Empty>{t("Bạn muốn đi đâu đầu tiên?")}<br/><Link className="tm-inline-action" to="/explore">{t("Tìm cảm hứng trong Khám phá")} <ArrowRight size={16}/></Link></Empty>}
       {available.some(entry => entry.role !== 'VIEWER') && !available.some(entry=>entry.role!=='VIEWER' && phase(entry.trip, clock)==='active') && <Link className="tm-day-launch" to="/today">
@@ -283,6 +285,7 @@ export function TripCreatePage() {
     if (post.error instanceof TripMateError && [401,403,404,410].includes(post.error.status)) drafts.delete(key);
   }, [drafts, key, post.error]);
   if (pending && restoring) return <ResumeCreation request={pending} />;
+  if(weekendDemo && params.get('from')==='weekend')return <Weekend/>;
   if (fromPost && (!post.data || post.data.id !== id || !post.data.placeIds.length)) {
     return <section className="tm-screen tm-screen-body tm-stack">
       <Message error={post.error} loading={post.loading} retry={post.refresh} />
@@ -311,12 +314,13 @@ function TripForm({ source }: { source?: RouteSource }) {
   const origin = useTripOrigin();
   const [undated, setUndated] = useState(draft?.undated ?? Boolean(source));
   const manual = useWorkspace(store => store.manualStarts.get(state?.manualStart));
-  const firstStop: StopSource | undefined = state?.place?.id ? state.place : manual;
+  const weekend=useWorkspace(store=>weekendDemo && mode==='blank'?store.weekends.get(state?.weekend):undefined);
+  const firstStop: StopSource | undefined = weekend?.place ?? (state?.place?.id ? state.place : manual);
   const initialDestination = firstStop?.destination ?? params.get('destination')?.trim().slice(0, 120) ?? '';
   const [title, setTitle] = useState(draft?.title);
   const [destination, setDestination] = useState(draft?.destination);
-  const [start, setStart] = useState(draft?.start ?? '');
-  const [end, setEnd] = useState(draft?.end ?? '');
+  const [start, setStart] = useState(draft?.start ?? weekend?.query.start ?? '');
+  const [end, setEnd] = useState(draft?.end ?? weekend?.query.end ?? '');
   const length = start && end && end >= start ? (Date.parse(end) - Date.parse(start))/86400000 + 1 : 0;
   const saved = useResource(mode === 'saved' ? '/v1/saved?kind=place' : null, fetchCatalog<{ id: string; available: boolean }>);
   const places = useResource(mode !== 'blank' ? '/v1/places' : null, fetchCatalog<CatalogPlace>);
@@ -439,6 +443,13 @@ function TripForm({ source }: { source?: RouteSource }) {
           {state?.manualStart && !manual && mode === 'blank' && <small role="status" className="tm-muted">
             {t('Địa chỉ tự nhập không còn trong phiên này. Hãy chọn lại nếu muốn thêm điểm đầu tiên.')}
           </small>}
+          {state?.weekend && !weekend && <p role="status">{t('Phương án đã hết phiên.')} <Link to="/trips/new?from=weekend">{t('Chọn lại')}</Link></p>}
+          {weekend && <div className="tm-week-draft">
+            <strong>{t('Dự tính riêng')} · {weekend.query.people} {t('người')} · {t(weekend.query.mode)}</strong>
+            {includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated
+              ? <WeekendCost draft={weekend}/> : <p>{t('Lịch đã đổi. Quay lại gợi ý để tính lại.')}</p>}
+            <small>{t('Chỉ tạo chuyến khi bạn xác nhận. Dự tính này không ghi vào sổ nhóm.')}</small>
+          </div>}
           {firstStop && mode === 'blank' && <p className={includeFirst ? 'tm-first-place' : 'tm-removed-place'}>
             {includeFirst && firstStop.photo && <img src={firstStop.photo} alt=""/>}
             <span aria-live="polite">{includeFirst ? <>
@@ -455,7 +466,7 @@ function TripForm({ source }: { source?: RouteSource }) {
           <DateClash result={dates} />
   </>;
   return <section className="tm-screen" data-from-post={!!source}>
-    <header className="tm-page-header tm-writing-header">{origin
+    <header className="tm-page-header tm-writing-header">{weekend ? <button type="button" className="tm-icon-button" aria-label={t("Quay lại gợi ý")} onClick={()=>navigate(-1)}><ArrowLeft size={20}/></button> : origin
       ? <button type="button" className="tm-icon-button" aria-label={origin.label} title={origin.label} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
       : mode==='saved' && state?.savedOrigin && window.history.state?.idx>0
       ? <button type="button" className="tm-icon-button" aria-label={t("Đã lưu")} onClick={() => navigate(-1)}><ArrowLeft size={20}/></button>
@@ -775,7 +786,8 @@ function FirstJourney({ shared, place }: { shared: TripEntry[]; place?: CatalogP
         <p className="tm-muted">{t("Lưu vài nơi bạn thích hoặc lên lịch ngay. Khi bắt đầu chuyến đi, bạn sẽ thấy điểm dừng tiếp theo ở đây.")}</p>
         <div className="tm-actions"><Link to="/trips/new" className="tm-button tm-primary">{t("Tạo chuyến đi")}</Link>
           <Link to="/explore" className="tm-inline-action">{t("Khám phá điểm đến")}</Link>
-          <Link to="/saved" className="tm-inline-action">{t("Điểm đã lưu")}</Link></div>
+          <Link to="/saved" className="tm-inline-action">{t("Điểm đã lưu")}</Link>
+          {weekendDemo && <Link className="tm-inline-action" to="/trips/new?from=weekend">{t("Cuối tuần đi đâu?")}</Link>}</div>
         {guides.error && <p className="tm-muted" role="status">{t("Chưa tải được cẩm nang.")} <button type="button" className="tm-inline-action" onClick={guides.refresh}>{t("Thử lại")}</button></p>}
       </div>
       {guide ? <Link className={photo ? 'tm-today-hero' : 'tm-guide-note'} to={'/guides/' + guide.id} state={{ fromToday: true }}>

@@ -644,3 +644,40 @@
 .tm-today-layout[data-phase] article.tm-today-hero {min-block-size:clamp(210px,24vw,280px)}
 .tm-today-layout[data-phase] .tm-today-hero .tm-next-stop {padding-block-start:3rem;background:linear-gradient(transparent,#080911bb 20%,#080911ed)}
 .tm-day-focus strong {color:var(--tm-ink-primary)}
+
+.tm-week-link {min-height:44px;justify-self:start;gap:8px}
+.tm-weekend {display:grid;grid-template-columns:minmax(310px,36%) minmax(0,1fr);align-items:start;gap:clamp(24px,4vw,68px);max-width:1130px;margin-inline:auto;width:100%}
+.tm-weekend h2 {font-size:1.28rem;line-height:1.24;letter-spacing:-.025em;margin:0 0 10px}
+.tm-weekend form {display:grid;gap:12px;min-width:0}
+.tm-weekend form>div {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tm-weekend label {display:grid;gap:5px;font-size:.92rem;font-weight:540}
+.tm-weekend :is(input:not([type=checkbox]),select) {display:block;min-width:0;width:100%;border:1px solid var(--tm-border-subtle);border-radius:12px;background:var(--tm-surface-elevated);padding:8px 10px;font-size:1rem;font-weight:400;min-height:46px;color:inherit}
+.tm-weekend label.tm-week-history {grid-template-columns:auto 1fr;align-items:center;gap:10px;min-height:46px;cursor:pointer}
+.tm-week-history input {accent-color:var(--tm-accent-ink);width:20px;height:20px}
+.tm-weekend :is(summary,a,button) {cursor:pointer;color:var(--tm-accent-ink);min-height:44px;font-weight:600}
+.tm-weekend :is(a,summary){display:inline-flex;align-items:center;margin-right:16px;font-size:.9rem}
+.tm-weekend summary:after {content:'+';margin-left:8px}
+.tm-weekend details[open] summary:after {content:'−'}
+.tm-weekend details label {margin-top:10px}
+.tm-weekend button.tm-primary {color:var(--tm-on-accent,#fff)}
+.tm-weekend p {margin:6px 0;font-size:.94rem}
+.tm-weekend small,.tm-week-draft small {display:block;font-size:.88rem;color:var(--tm-ink-secondary);line-height:1.48}
+.tm-week-intro img {margin:20px 0 6px;display:block;aspect-ratio:4/3;object-fit:cover;width:100%;border-radius:20px}
+.tm-week-choice {display:grid;grid-template-columns:minmax(118px,31%) minmax(0,1fr);gap:20px;padding:22px 0 14px;border-top:1px solid var(--tm-border-subtle);overflow-wrap:anywhere}
+.tm-week-choice img {border-radius:17px;width:100%;aspect-ratio:4/5;object-fit:cover}
+.tm-week-choice strong {font-size:1.13rem;display:flex;gap:6px;align-items:center}
+.tm-week-choice strong svg {color:var(--tm-accent-ink);flex:none}
+.tm-week-cost {padding:10px 0;display:grid;gap:4px}
+.tm-week-draft {border-block:1px solid var(--tm-border-subtle);padding:14px 0}
+@media(max-width:900px){.tm-weekend {grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){
+  .tm-week-choice {grid-template-columns:minmax(0,1fr);gap:14px}
+  .tm-week-choice img {aspect-ratio:2.2}
+  .tm-weekend form>div {gap:8px}
+  .tm-weekend input[type=date] {padding-inline:4px;font-size:.92rem}
+}
+
+.tm-weekend form label select {appearance:auto}
+.tm-weekend form>button.tm-primary {width:100%}
+#weekend-results {scroll-margin-top:90px}
+@media(max-width:540px){.tm-weekend form {gap:9px}.tm-weekend label {gap:3px}.tm-week-cost b {text-wrap:balance}}

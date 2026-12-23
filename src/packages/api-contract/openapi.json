@@ -2162,6 +2162,19 @@
                               "null"
                             ]
                           },
+                          "admissionRangeVnd": {
+                            "type": "array",
+                            "prefixItems": [
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              {
+                                "type": "integer",
+                                "minimum": 0
+                              }
+                            ]
+                          },
                           "checkedAt": {
                             "type": [
                               "string",
@@ -2342,6 +2355,19 @@
                       "type": [
                         "string",
                         "null"
+                      ]
+                    },
+                    "admissionRangeVnd": {
+                      "type": "array",
+                      "prefixItems": [
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        {
+                          "type": "integer",
+                          "minimum": 0
+                        }
                       ]
                     },
                     "checkedAt": {

@@ -101,6 +101,8 @@ const drafts = () => ({
   exploreDepth: { key: '', places: 0, guides: 0, posts: 0 },
   explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number} | null,
   explore: { query: '', destination: '', filter: '', interest:'', guideBudget:0, filtersLeft: 0, placesLeft: 0, scrollTop: 0 },
+  weekends: new Map<string, import('@/features/weekendPlan').WeekendDraft>(),
+  weekendQuery: null as {key:string;query:import('@/features/weekendPlan').WeekendInput}|null,
   tripDrafts: new Map<string, TripDraft>(),
   recapNotes: new Map<string, {version:string;moment:string}>(),
   // History holds only a random reference to a manual first stop.
