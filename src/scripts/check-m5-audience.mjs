@@ -51,8 +51,36 @@ async function exercise(page,engine,reduced,out){
   await key('Enter');
   await picker.locator('button[aria-pressed=true]').waitFor();
   const same=await picker.evaluate((n,initial)=>[...n.querySelectorAll('button')].indexOf(n.querySelector('button[aria-pressed=true]'))===initial,first.selected);
+  const choices=[];
+  for(const kind of ['original','group','private']){
+    if(kind!=='original'){
+      await key('End');
+      if(kind==='private')await key('ArrowUp');
+      const option=picker.locator('button:focus');
+      if(kind==='group')assert(await option.evaluate(b=>b.hasAttribute('data-audience-group')));
+      else assert.equal((await option.innerText()).trim(),'Chỉ mình tôi');
+      await key('Enter');
+      await page.waitForTimeout(260);
+      assert(await trigger.evaluate(n=>n===document.activeElement&&!n.closest('details').open));
+      await key('Enter');
+    }
+    await picker.locator('.tm-audience-check').waitFor();
+    await page.waitForTimeout(270);
+    const choice=await picker.evaluate(n=>{
+      const checked=n.querySelector('button[aria-pressed=true]');
+      const mark=checked.querySelector('.tm-audience-check');
+      const title=n.querySelector('summary').innerText.trim();
+      return {group:checked.hasAttribute('data-audience-group'),private:title==='Chỉ mình tôi',
+        titleMatches:checked.innerText.trim().startsWith(title)&&title.length>0,
+        count:n.querySelectorAll('[aria-pressed=true]').length,icons:n.querySelectorAll('.tm-audience-check').length,
+        marked:mark?.getAttribute('aria-hidden')==='true'&&mark.getBoundingClientRect().width>=16,
+        overflow:checked.scrollWidth-checked.clientWidth};
+    });
+    choices.push(choice);
+    if(engine==='edge'&&!reduced)await page.screenshot({path:out+kind+'.png'});
+  }
   await key('Escape');
-  return {engine,reduced,first,short,tiny,home,back,restored,same};
+  return {engine,reduced,first,short,tiny,home,back,restored,same,choices};
 }
 export async function checkAudience({baseURL,out,f}){
   assert.equal(baseURL,'https://127.0.0.1:4173');
@@ -87,6 +115,8 @@ export async function checkAudience({baseURL,out,f}){
   assert.deepEqual(report.errors,[]);
   assert.equal(report.checks.length,8);
   for(const row of report.checks){
+    assert(row.choices[1].group&&!row.choices[1].private&&row.choices[2].private&&!row.choices[2].group);
+    for(const state of row.choices)assert(state.titleMatches&&state.marked&&state.count===1&&state.icons===1&&state.overflow<=1,JSON.stringify(state));
     assert(row.restored&&row.same&&row.first.selected>=0);
     for(const step of ['first','short','tiny','home','back']){
       const m=row[step];

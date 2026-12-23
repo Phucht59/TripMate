@@ -197,6 +197,8 @@
 .tm-selected-group {display:block;overflow-wrap:anywhere}
 .tm-audience-picker .tm-action-menu-panel {
   width:min(16rem,calc(100vw - 3rem));
+  & [aria-pressed=true] {font-weight:700}
+  & .tm-audience-check {margin-inline-start:auto;flex:none;color:var(--tm-accent-ink)}
   & [data-audience-group] small {display:block;font-weight:450}
   & [data-find-groups] {color:var(--tm-accent-ink)}
   & [role=alert] {display:block;padding:.5rem .55rem 0;color:var(--tm-danger-ink)}

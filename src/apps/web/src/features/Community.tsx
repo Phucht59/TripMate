@@ -504,9 +504,14 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             <ActionMenu className="tm-audience-picker" onClose={()=>{ audiencePage.current=null; }} onOpen={() => setShowAudience(true)} label={audienceLabel} trigger={<>
               {groupId ? <Users size={14}/> : <AudienceIcon size={14} />}{audience}<ChevronDown size={14} /></>}>
               {Object.entries(audiences).map(([value, label]) => <button type="button" key={value}
-                aria-pressed={!groupId && draft.visibility === value} onClick={() => edit({ groupId:'',visibility: value as Post['visibility'] })}>{t(label)}</button>)}
+                aria-pressed={!groupId && draft.visibility === value} onClick={() => edit({ groupId:'',visibility: value as Post['visibility'] })}>
+                  {t(label)}
+                  {!groupId && draft.visibility===value && <Check size={18} className="tm-audience-check" aria-hidden="true"/>}
+                </button>)}
               {groups.map(chat=><button data-audience-group type="button" key={chat.id} aria-pressed={chat.id===groupId} onClick={()=>edit({groupId:chat.id,visibility:'private',albumTripId:draft.albumTripId===''?'':undefined})}><Users size={16}/><span>{chat.title}
-                {hints.has(chat.id) && <small className="tm-muted">{t("Có {people} trong nhóm").replace('{people}',hints.get(chat.id)!)}</small>}</span></button>)}
+                {hints.has(chat.id) && <small className="tm-muted">{t("Có {people} trong nhóm").replace('{people}',hints.get(chat.id)!)}</small>}</span>
+                {chat.id===groupId && <Check size={18} className="tm-audience-check" aria-hidden="true"/>}
+              </button>)}
               {audienceError && !audienceLoading && <small role="alert">{t("Chưa tải được nhóm.")}</small>}
               {(audienceLoading || audienceError || contacts.cursor) && <button type="button" data-find-groups
                 aria-disabled={audienceLoading} onClick={event=>{
