@@ -4,14 +4,16 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 141 có bằng chứng PASS ở phạm vi đã nêu, 9 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng bdbaec84 · [Dựng từ bản sạch](clean11/build.txt) · [228 bài kiểm thử](clean11/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Gợi ý và nguồn](places/result.json).
+Mã ứng dụng bdbaec84 · [Dựng từ bản sạch](clean11/build.txt) · [228 bài kiểm thử](clean11/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
 
 ## Thử như một người đi du lịch
 
-1. Từ [Khám phá](film/explore-1440-warm.png), tìm “da lat”, mở [ghim trong bài](journey/tip.png), xem [Hồ Xuân Hương](journey/place.png). Tài khoản chỉ xem có thể lưu riêng. Chủ và Editor xếp lịch. Bạn đồng hành gửi đề xuất.
+1. Từ [Khám phá](film/explore-1440-warm.png), tìm “da lat”, chọn giữa [hồ và ga](pilot/ga-da-lat-pair-390.png) hoặc mở [ghim trong bài](journey/tip.png), xem [Hồ Xuân Hương](journey/place.png). Tài khoản chỉ xem có thể lưu riêng. Chủ và Editor xếp lịch. Bạn đồng hành gửi đề xuất.
 2. Với chuyến 26–27/12, [chọn nhầm 28/12](journey/outside.png) rồi lưu [Ý tưởng](journey/ideas.png). Xếp hồ 08:00, mở bữa sáng 08:15, [xem hai giờ đề nghị](journey/breakfast-options.png). Với giả định di chuyển 15 phút, xác nhận 09:15. [Lịch sử](journey/edited.png) lưu cả giờ cũ. [Kết quả](journey/result.json) có ba cách viết địa danh và các giá trị tiền không hợp lệ.
 3. Tải lại [Hôm nay 390 px](journey/today-390.png) hoặc [350 px](journey/today-350.png), xem việc kế tiếp. Đến nơi mới bấm đã ghé. Kiểm tra hoàn tác và [khoản riêng 125.000 ₫](journey/private.png). Đồng hồ cố định thuộc ca flow. Phiên preview dùng đồng hồ của trình duyệt.
 4. Mở [chuyến nhóm và ảnh có đồng thuận](handoff/album.png), [cẩm nang](handoff/guide.png) và [bản sao ở tài khoản khác](handoff/independent.png). Thử lại theo T25 trong README. Một số bước tạo dữ liệu qua API được ghi rõ trong ca này.
+
+5. Thử [Hội An ở 1440 px](pilot/hoi-an-cho-pair-1440.png), chọn Địa điểm rồi [Ẩm thực ở 390 px](pilot/breakfast-390.png). Xem [Chợ Hội An](pilot/hoi-an-cho-info-390.png), [Chùa Cầu](pilot/hoi-an-chua-cau-info-390.png) và quay về đúng [ghim](pilot/hoi-an-cho-map-390.png). Hành trình thử không mặc định biết giờ mở hay giá từng quầy.
 
 ## Những thay đổi qua từng mốc
 
@@ -52,6 +54,9 @@ $env:CI='true'
 $env:FIREBASE_CLI_DISABLE_UPDATE_CHECK='true'
 node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "npm.cmd test"
 ./scripts/check-m1.ps1 -Case flow
+./scripts/check-m1.ps1 -Case pilot
+./scripts/check-m1.ps1 -Case towns
+./scripts/check-m1.ps1 -Case facts
 ./scripts/check-m1.ps1 -Case finance
 ./scripts/check-m1.ps1 -Case mine
 ./scripts/check-m1.ps1 -Case handoff
@@ -70,7 +75,7 @@ Xem [so sánh trước sau ở năm kích thước](../m1/README.md), [video 144
 
 Đối chiếu [ma trận chuyển động M01–M27](../../ky-thuat.md) với [ca bàn phím](contrast/result.json). Nút cộng đổi từ 0° sang 45° quanh tâm, mở trong 190 ms với cubic-bezier(.2,.8,.2,1), xoay về trong 140 ms với ease-in. Thoát gỡ bảng ngay. [Kiểm menu trên bốn trình duyệt](motion/result.json) và [ảnh màn ngang](motion/chrome-568.png) sau sửa viền focus. Khi thoát phải trả focus, chọn lối khác thì giữ focus ở đích. Các lớp phụ thuộc quyền phải dừng khi đổi route hoặc mất quyền. Không gắn việc xác nhận ghi với thời gian hoạt ảnh. Chưa có phép đo từng khung hình cho toàn bộ M01–M27.
 
-[So sánh trước và sau khi dùng biến thiết kế](tokens/comparison.json) trên 15 tệp của web. Xem [kiểm lại luồng Đà Lạt](tokens/flow.json), [ảnh 390 px](tokens/today-390.png) và [98 khai báo hiệu ứng](tokens/motion.csv). Thư mục tokens lưu lần đo sau khi gom giá trị dùng chung. Thư mục places lưu [danh mục](places/catalog.csv), [nhu cầu theo vùng](places/needs.csv) và [kiểm tra 9 nơi](places/result.json). Đặt TRIPMATE_VISITOR_NOTES=off ở máy chủ để tắt mô tả và gợi ý cùng vùng.
+[So sánh trước và sau khi dùng biến thiết kế](tokens/comparison.json) trên 15 tệp của web. Xem [kiểm lại luồng Đà Lạt](tokens/flow.json), [ảnh 390 px](tokens/today-390.png) và [98 khai báo hiệu ứng](tokens/motion.csv). Thư mục tokens lưu lần đo sau khi gom giá trị dùng chung. Thư mục places lưu [danh mục ban đầu](places/catalog.csv), [nhu cầu theo vùng](places/needs.csv) và [kiểm tra 9 nơi](places/result.json). Đặt TRIPMATE_VISITOR_NOTES=off ở máy chủ để tắt mô tả và gợi ý cùng vùng. Xem [12 địa điểm thử](pilot/catalog.csv) và [cách tắt ba điểm mới](pilot/README.md) bằng TRIPMATE_PILOT_PLACES=off. Trên emulator, lịch cũ vẫn tra cứu được ba ID sau khi tắt tìm kiếm.
 
 ## Bản đồ dữ liệu và các lệnh quan trọng
 
@@ -134,7 +139,7 @@ Mức P1 ở dòng yêu cầu là ảnh hưởng dự kiến của phạm vi đ�
 |---|---|---|
 | Ngoài bộ ảnh D02.05 | Đã [đối chiếu bộ ảnh danh mục](README.md). Cần kiểm riêng nguồn và phạm vi sử dụng ảnh mới trước khi chia sẻ ra ngoài. Ảnh thử không chứng minh quyền phân phối mọi ảnh người dùng. | Giữ ghi công, chỉ dùng ảnh trong bộ có nguồn. Không thêm địa điểm bằng ảnh của nơi khác. |
 | D03.03–05 | Thử thao tác liên tục, bàn phím ảo và đọc tên nút ở màn nhỏ. Ca tự động không cho biết cách đọc thực tế, tốc độ khung hình trên máy yếu hoặc hành vi Safari thật. | Hỗ trợ giảm chuyển động, kiểm bàn phím và màu hệ thống trong demo. Xem thêm [kết quả menu](motion/frame.json). Cần đưa cùng dữ liệu thử lên thiết bị được phép, nghe tên, vai trò, trạng thái, kiểm focus, đóng khi lưu, xoay màn và đo cả M01–M27. |
-| S02, S02.04 | Tìm bữa sáng, quán cà phê, săn mây hay lưu trú. Danh mục chính có 9 điểm với 16 gợi ý. Có giá tại 3 nơi, giờ mở ở 2 nơi. Thiếu các cơ sở phục vụ ăn, ở và di chuyển có tọa độ, ảnh đã kiểm. | Hiện trạng thái chưa xác nhận, nhập tay khi cần. Dùng [quy trình rà nguồn M1](../m1/README.md) để bổ sung theo thành phố, kiểm trùng theo vùng và tọa độ. Giữ bộ 61 điểm thử ngoài danh mục. |
+| S02, S02.04 | Tìm bữa sáng, quán cà phê, săn mây hay lưu trú. Danh mục gốc có 9 điểm. [Bản thử](pilot/needs.csv) có 12 điểm và 19 gợi ý, thêm Ga Đà Lạt, Chợ Hội An và Chùa Cầu. Có giá tại 3 nơi, giờ mở ở 2 nơi. Chưa có ghim đã xác minh cho quán cà phê, nơi lưu trú hay điểm săn mây. | Hiện trạng thái chưa xác nhận, nhập tay khi cần. Dùng [quy trình rà nguồn M1](../m1/README.md) để bổ sung theo thành phố, kiểm trùng theo vùng và tọa độ. Giữ bộ 61 điểm thử ngoài danh mục. |
 | B02.02–03 | Chạy usage, directory, media-review và [kiểm rules cùng truy vấn Hôm nay](contention/rules.json) trong emulator. Không quan sát được số index entry tính phí, tải thật, egress hay dọn kho ngoài. Sau khi gỡ bài có thể còn tệp chờ dọn. | Giữ chặn đọc tại API. Chỉ rà [danh sách thử](media-review/result.json), không xóa theo báo cáo. Cần môi trường và ngân sách được duyệt, chính sách lưu giữ và phục hồi, kiểm tham chiếu trước xử lý, đo cùng tập nhỏ và lớn rồi đối chiếu định mức. |
 | Phát hành | Các bài thử không gửi thư, chuyển tiền, đo phí, kiểm thông báo hoặc đối tượng thật. Không có xác nhận vận hành ngoài máy. | Giữ mọi tích hợp ngoài ở chế độ tắt. Trước phát hành cần chủ sản phẩm duyệt thẩm mỹ, phạm vi, ngoại lệ nếu có và mục tiêu triển khai riêng. Chạy lại kiểm quyền, biên nhận, khôi phục và hồi quy từng cờ. |
 

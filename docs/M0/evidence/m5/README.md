@@ -2,7 +2,7 @@
 
 [Hồ sơ bàn giao](ban-giao.md) · [Thử hành trình Đà Lạt](ban-giao.md#thử-như-một-người-đi-du-lịch) · [Bảng truy vết](../../TRACE.csv)
 
-**M5 · PARTIAL** · [Hành trình sau rà CSS](tokens/flow.json) · [Hôm nay 390 px](tokens/today-390.png) · [Nguồn cho 9 địa điểm](places/needs.csv) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
+**M5 · PARTIAL** · [Hành trình Đà Lạt](pilot/flow.json) · [Hôm nay 390 px](pilot/today-390.png) · [Nguồn cho 12 địa điểm thử](pilot/README.md) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
 
 ## Mở bản thử tại máy · 23/12/2026 · d7e29c18
 
@@ -293,3 +293,7 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 [Dựng lại](clean11/build.txt) từ git archive bdbaec84:src, npm ci ngoại tuyến theo lock, so khớp OpenAPI, kiểm kiểu, lint, dựng web và API qua. Còn cảnh báo phụ thuộc cũ và hai postinstall chưa được phê duyệt. [Tổng 228 bài qua](clean11/tests.txt) gồm 131 web, 8 cấu hình và 89 API, có hai bài mới cho hàng chờ. Kiểm đồng bộ token qua. Các ca trình duyệt và hai lệnh nêu trên tính riêng. 1ff361a1 chỉ thêm mã đo. Không thay đổi trạng thái tổng các ID khi bằng chứng mới chỉ khép một phần phạm vi.
 
 [Đối soát sau khi rời, kiểm lại](contention/mine.json) với 5 phiên Edge, 4 tài khoản demo bằng `./scripts/check-m1.ps1 -Case mine`. So với [lần trước](directory/mine.json) chỉ đổi thứ tự 409 và 200 khi hai phiên xác nhận. Một lần ghi nhận, số dư được đối soát về 0, tranh chấp không làm thay đổi số dư. Từ chối truy cập sau chặn, gỡ hoặc chuyển Viewer. [Hộp thoại riêng ở 350 px](contention/mine-350.png) chỉ có hướng thanh toán, loại, số tiền, mã và trạng thái. Người trả và người nhận dùng mã để đối chiếu, không công khai danh sách nhóm.
+
+### S02 và B02.06 · Ba điểm thí điểm · 7c3ee153 → 2aaab9b7 · 23/12/2026
+
+[Đối chiếu nguồn, ảnh và cách tái lập](pilot/README.md). Danh mục thử tăng từ 9 lên 12 điểm, gợi ý từ 16 lên 19. Xem [Chợ Hội An trong bộ lọc Ẩm thực](pilot/breakfast-390.png), [Ga Đà Lạt](pilot/ga-da-lat-info-350.png) và [Chùa Cầu](pilot/hoi-an-chua-cau-info-390.png). Sửa lỗi bản tóm tắt chiếm chỗ của chi tiết trong bộ nhớ đệm công khai. [Trước](pilot/missing-source.png) và [sau](pilot/hoi-an-cho-info-1440.png). Kiểm [năm cỡ màn hình](pilot/result.json), [phân trang và tên khác](pilot/towns.json), [chi tiết](pilot/facts.json) và [hành trình](pilot/flow.json) bằng các ca pilot, towns, facts, flow. S02.04 vẫn ở mức một phần do thiếu ghim có nguồn cho nơi lưu trú, quán cà phê và điểm săn mây.

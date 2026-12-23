@@ -1,0 +1,10 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "entries": []
+  },
+  "errors": [
+    "locator.getAttribute: Timeout 15000ms exceeded.\nCall log:\n\u001b[2m  - waiting for locator('.tm-local-places a[href=\"/places/hoi-an\"]')\u001b[22m\n"
+  ]
+}
