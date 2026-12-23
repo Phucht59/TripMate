@@ -1,0 +1,837 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.72",
+      "rows": [
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 0,
+          "visible": 490,
+          "focus": true,
+          "atEnd": true,
+          "tail": 2,
+          "body": 364,
+          "horizontal": 0,
+          "field": {
+            "top": 310,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 425,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 4,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 320,
+          "h": 568,
+          "top": 18,
+          "visible": 260,
+          "focus": true,
+          "atEnd": true,
+          "tail": 1,
+          "body": 134,
+          "horizontal": 0,
+          "field": {
+            "top": 98,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 213,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 22,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 568,
+          "h": 320,
+          "top": 0,
+          "visible": 160,
+          "focus": true,
+          "atEnd": true,
+          "tail": 2,
+          "body": 99,
+          "horizontal": 0,
+          "field": {
+            "top": 73,
+            "height": 68,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 8,
+            "height": 44,
+            "gap": 8,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 8,
+            "height": 44,
+            "gap": 6,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 844,
+          "h": 390,
+          "top": 15,
+          "visible": 175,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 112,
+          "horizontal": 0,
+          "field": {
+            "top": 89,
+            "height": 81,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 42,
+          "visible": 350,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 224,
+          "horizontal": 0,
+          "field": {
+            "top": 212,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 327,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 46,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        }
+      ],
+      "listeners": [
+        [
+          "planner",
+          200
+        ],
+        [
+          "planner",
+          200
+        ],
+        [
+          "reload",
+          200
+        ],
+        [
+          "reload",
+          200
+        ]
+      ],
+      "lifecycle": [
+        "write",
+        "read",
+        "reload",
+        "write",
+        "read"
+      ],
+      "saved": true,
+      "revoked": 404
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "rows": [
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 0,
+          "visible": 490,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 364,
+          "horizontal": 0,
+          "field": {
+            "top": 311,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 425,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 4,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 320,
+          "h": 568,
+          "top": 18,
+          "visible": 260,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 134,
+          "horizontal": 0,
+          "field": {
+            "top": 98,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 213,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 22,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 568,
+          "h": 320,
+          "top": 0,
+          "visible": 160,
+          "focus": true,
+          "atEnd": true,
+          "tail": 2,
+          "body": 99,
+          "horizontal": 0,
+          "field": {
+            "top": 73,
+            "height": 68,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 8,
+            "height": 44,
+            "gap": 8,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 8,
+            "height": 44,
+            "gap": 6,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 844,
+          "h": 390,
+          "top": 15,
+          "visible": 175,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 112,
+          "horizontal": 0,
+          "field": {
+            "top": 89,
+            "height": 81,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 42,
+          "visible": 350,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 224,
+          "horizontal": 0,
+          "field": {
+            "top": 213,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 327,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 46,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        }
+      ],
+      "listeners": [
+        [
+          "planner",
+          200
+        ],
+        [
+          "planner",
+          200
+        ],
+        [
+          "reload",
+          200
+        ],
+        [
+          "reload",
+          200
+        ]
+      ],
+      "lifecycle": [
+        "leave",
+        "hidden",
+        "write",
+        "read",
+        "reload",
+        "read",
+        "leave",
+        "hidden",
+        "write",
+        "read"
+      ],
+      "saved": true,
+      "revoked": 404
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "rows": [
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 0,
+          "visible": 490,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 364,
+          "horizontal": 0,
+          "field": {
+            "top": 310,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 425,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 4,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 320,
+          "h": 568,
+          "top": 18,
+          "visible": 260,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 134,
+          "horizontal": 0,
+          "field": {
+            "top": 98,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 213,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 22,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 568,
+          "h": 320,
+          "top": 0,
+          "visible": 160,
+          "focus": true,
+          "atEnd": true,
+          "tail": 2,
+          "body": 99,
+          "horizontal": 0,
+          "field": {
+            "top": 73,
+            "height": 68,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 8,
+            "height": 44,
+            "gap": 8,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 8,
+            "height": 44,
+            "gap": 6,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 844,
+          "h": 390,
+          "top": 15,
+          "visible": 175,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 112,
+          "horizontal": 0,
+          "field": {
+            "top": 89,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 42,
+          "visible": 350,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 224,
+          "horizontal": 0,
+          "field": {
+            "top": 212,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 327,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 46,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        }
+      ],
+      "listeners": [
+        [
+          "planner",
+          200
+        ],
+        [
+          "planner",
+          200
+        ],
+        [
+          "reload",
+          200
+        ],
+        [
+          "reload",
+          200
+        ],
+        [
+          "reload",
+          200
+        ]
+      ],
+      "lifecycle": [
+        "leave",
+        "hidden",
+        "write",
+        "read",
+        "reload",
+        "read",
+        "leave",
+        "hidden",
+        "write",
+        "read"
+      ],
+      "saved": true,
+      "revoked": 404
+    },
+    {
+      "engine": "chrome",
+      "version": "159.0.8154.113",
+      "rows": [
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 0,
+          "visible": 490,
+          "focus": true,
+          "atEnd": true,
+          "tail": 2,
+          "body": 364,
+          "horizontal": 0,
+          "field": {
+            "top": 310,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 425,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 4,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 320,
+          "h": 568,
+          "top": 18,
+          "visible": 260,
+          "focus": true,
+          "atEnd": true,
+          "tail": 1,
+          "body": 134,
+          "horizontal": 0,
+          "field": {
+            "top": 98,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 213,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 22,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 568,
+          "h": 320,
+          "top": 0,
+          "visible": 160,
+          "focus": true,
+          "atEnd": true,
+          "tail": 2,
+          "body": 99,
+          "horizontal": 0,
+          "field": {
+            "top": 73,
+            "height": 68,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 8,
+            "height": 44,
+            "gap": 8,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 8,
+            "height": 44,
+            "gap": 6,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 844,
+          "h": 390,
+          "top": 15,
+          "visible": 175,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 112,
+          "horizontal": 0,
+          "field": {
+            "top": 89,
+            "height": 81,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 24,
+            "height": 44,
+            "gap": 9,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        },
+        {
+          "scope": true,
+          "w": 390,
+          "h": 844,
+          "top": 42,
+          "visible": 350,
+          "focus": true,
+          "atEnd": true,
+          "tail": 0,
+          "body": 224,
+          "horizontal": 0,
+          "field": {
+            "top": 212,
+            "height": 81,
+            "gap": 16,
+            "hit": true,
+            "enabled": true
+          },
+          "save": {
+            "top": 327,
+            "height": 50,
+            "gap": 15,
+            "hit": true,
+            "enabled": true
+          },
+          "close": {
+            "top": 46,
+            "height": 44,
+            "gap": 4,
+            "hit": true,
+            "enabled": true
+          },
+          "draft": true
+        }
+      ],
+      "listeners": [
+        [
+          "planner",
+          200
+        ],
+        [
+          "planner",
+          200
+        ],
+        [
+          "reload",
+          200
+        ],
+        [
+          "reload",
+          200
+        ]
+      ],
+      "lifecycle": [
+        "write",
+        "read",
+        "reload",
+        "write",
+        "read"
+      ],
+      "saved": true,
+      "revoked": 404
+    }
+  ],
+  "errors": [
+    [
+      "webkit",
+      "reload",
+      "Fetch API cannot load /google.firestore.v1.Firestore/Listen due to access control checks."
+    ]
+  ]
+}
