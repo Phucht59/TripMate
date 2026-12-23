@@ -98,3 +98,9 @@ Trong [TRACE](../../TRACE.csv), lọc ID bắt đầu bằng M5.20261223.QA. đ�
 Bổ sung [T07](saved/result.json) trên bản build. Chọn bốn điểm, trong đó một điểm đã có. [Giả lập mất kết nối khi xác nhận](saved/disconnected.png) bằng chặn yêu cầu ghi, kiểm phiên bản lịch không tăng. Phiên thứ hai bỏ lưu một điểm. Thử lại cùng mã nhận 403. [Loại điểm vừa mất quyền](saved/removed.png), giữ ngày đã chọn, thêm đúng hai điểm, phát lại và tải lại không nhân đôi.
 
 25 ca có bằng chứng đạt ở phạm vi demo. T24 còn một phần. Đã kiểm nhập liên kết, ước tính tự nhập, không tự ghi, không có nguồn thời tiết, mở phương án mưa và chọn hành lý. Không có dịch vụ dự báo trong demo để mô phỏng phản hồi nhà cung cấp bị lỗi. Giữ nhãn chưa có dự báo, không thêm dịch vụ, không dùng AI/OCR. Đây là kết quả ca kiểm, không phải tỷ lệ hoàn thành mọi yêu cầu trong Master Goal.
+
+## Bổ sung T24 · 23/12/2026 · f8fbeb82
+
+[Ca phases](phases/result.json) bổ sung đường đọc bản tin mô phỏng chỉ khi build device-review trên demo và có VITE_TRIPMATE_LOCAL_OUTLOOK=on. Script bật cờ khi chạy -Case phases. Không có tệp thời tiết hay nhà cung cấp mới trong bản phát hành. Khi bấm kiểm tra, trình duyệt chỉ lấy một đường dẫn cố định cùng origin, không gửi điểm đến, token, cookie hay URL nguồn. Không ghi lịch, không lưu kết quả.
+
+[Ở 350 px](phases/outlook-down.png), giả lập 503 vẫn giữ giờ tự tính 07:45 và đường vào Ý tưởng, bình chọn. Bấm thử lại bỏ qua bản tin quá hạn, sai nơi, sai ngày và tỷ lệ ngoài khoảng. Dữ liệu mẫu hợp lệ có nhãn mô phỏng. Khi mất mạng, xóa tỷ lệ cũ. Phiên bản lịch giữ nguyên. T24 đạt trong phạm vi kiểm thử đã duyệt, cùng với các ca maplink, weekend, manualplan, prep đã dẫn trong TRACE. Không kết luận về độ chính xác của nhà cung cấp. Kết quả mới nhất của 26 ca là 26 PASS trên demo, giữ nguyên lịch sử dòng PARTIAL để đối chiếu.
