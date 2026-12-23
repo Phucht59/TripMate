@@ -7,6 +7,8 @@ import { ArrangeDay, type DayDraft } from './ArrangeDay';
 import { CalendarEditor } from './CalendarEditor';
 import { maxTripDays, lastTripDate } from '@tripmate/api-contract';
 import { onlineMaps } from '@/lib/mapServices';
+import { reviewEnabled, budgetStatus } from './dayReview';
+import { DayReview } from './DayReviewPanel';
 import { VisitFields, hoursText } from './VisitFields';
 import { ClockNotice, SlotNotice } from './SlotNotice';
 import { inspectSlot, localClockIssue, visitPlan, type VisitPlan } from '@tripmate/api-contract';
@@ -370,7 +372,9 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         <span>{t('Ưu tiên của nhóm')}<small>{t('Đánh dấu để cả nhóm dễ thấy. Giờ và thứ tự giữ nguyên.')}</small></span>
         <input type="checkbox" checked={!!draft.priority} onChange={event=>change({priority:event.target.checked})}/>
       </label>
-      <VisitFields locked={locked} time={draft.time} visit={draft.visit} change={visit=>change({visit})}/>
+      {reviewEnabled && draft.visit?.windows && newer && (newer.date!==(draft.date || null) || (!draft.date && newer.dayIndex!==(Number(draft.dayIndex)||null))) &&
+        <small role="status">{t('Ngày đã đổi. Hãy kiểm tra lại khung giờ cho ngày mới.')}</small>}
+      <VisitFields applyWindow={!draft.date && !draft.dayIndex?undefined:(visit,time)=>change({visit,...(time && {time})})} locked={locked} time={draft.time} visit={draft.visit} change={visit=>change({visit})}/>
       <details className="tm-stop-field">
         <summary><StickyNote size={18}/>{t('Ghi chú')}<span>{draft.sharedNote && draft.privateNote?t('Chung và riêng'):draft.privateNote?t('Chỉ mình tôi'):draft.sharedNote?t('Cả nhóm'):t('Thêm ghi chú')}</span><ChevronDown size={17}/></summary>
       <div className="tm-plan-notes">
@@ -973,6 +977,10 @@ export function PlannerPage() {
         {jump && <button type="button" className="tm-inline-action tm-jump-day" onClick={() => setDayFocus(jump[0])}>{t("Xem")} {dayLabel(jump[0])} · {jump[1].length} {t("hoạt động")}</button>}
       </div>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack" key={day}>
+        {reviewEnabled && canEdit && !inspectorOpen && !!stops.length && <DayReview
+          rows={ordered.filter(stop=>stops.includes(stop))} zone={trip.timezone} edit={stop=>edit(stop)}
+          roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
+          budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/>}
         {stops.map(stop => {
           const clashes = inspectSlot(activities,stop).overlaps.filter(({item}) => !stops.includes(item) || stop.id < item.id);
           if (!clashes.length) return null;

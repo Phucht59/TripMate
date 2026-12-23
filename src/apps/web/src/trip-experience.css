@@ -688,3 +688,18 @@
 .tm-route-estimate input {width:90px;border:1px solid var(--tm-ink-secondary);color:inherit;background:transparent;border-radius:12px;padding:9px 12px;min-height:44px}
 .tm-route-estimate button {color:var(--tm-accent-ink);background:var(--tm-accent-soft);min-height:46px}
 .tm-optimize .tm-route-manual {padding:10px 12px;border-radius:12px;background:var(--tm-mist);font-size:.9rem;line-height:1.45;margin:0}
+
+.tm-day-review {border-block:1px solid var(--tm-hairline);font-size:.9rem;min-width:0;line-height:1.45;overflow-wrap:anywhere}
+.tm-day-review>summary {cursor:pointer;display:flex;align-items:center;gap:10px;min-height:52px;padding:9px 4px;font-weight:600}
+.tm-day-review>summary::-webkit-details-marker {display:none}
+.tm-day-review summary svg {flex:none}
+.tm-day-review summary svg:last-child {margin-inline-start:auto}
+.tm-day-review[open] summary svg:last-child {rotate:180deg}
+.tm-day-review[data-warning=true] summary svg:first-child,.tm-day-review a,.tm-day-review button span {color:var(--tm-accent-ink)}
+.tm-day-review small {display:block;font-size:.82rem;color:var(--tm-ink-secondary);font-weight:400}
+.tm-day-review>div,.tm-window-builder {display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding-block:0 12px}
+.tm-window-builder {padding-block:10px;border-top:1px solid var(--tm-hairline)}
+.tm-day-review p {margin:0}
+.tm-day-review button {text-align:start;display:grid;gap:2px;padding:9px 12px;background:var(--tm-mist);border-radius:10px;font-size:.87rem;line-height:1.5;overflow-wrap:anywhere}
+.tm-day-review a {padding-block:10px}
+.tm-window-builder .tm-button {white-space:normal;min-height:44px}
