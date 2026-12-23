@@ -660,7 +660,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           <h2>{t("Trước khi đi")}</h2>
           <dl>
             {!place.data.hours?.trim() && !place.data.admission?.trim() ?
-              <div><dt><Clock3 size={17}/>{t("Giờ mở cửa và giá vé")}</dt><dd>{t("Chưa xác nhận")}</dd></div> :
+              <div><dt><Clock3 size={17}/>{t(place.data.category==='Lưu trú' ? "Giờ nhận phòng và giá phòng" : "Giờ mở cửa và giá vé")}</dt><dd>{t("Chưa xác nhận")}</dd></div> :
               <>
                 <div><dt><Clock3 size={17}/>{t("Giờ mở cửa")}</dt><dd>{place.data.hours?.trim() || t("Chưa xác nhận")}</dd></div>
                 <div><dt><Ticket size={17}/>{t("Giá tham quan")}</dt><dd>{place.data.admission?.trim() || t("Chưa xác nhận")}</dd></div>

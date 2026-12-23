@@ -14,6 +14,7 @@ export async function verifyPilot({p,go,shot,wait,c}){
   const fit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
   const button=name=>p.getByRole('button',{name,exact:true}).first();
   const cases=[
+    ['dalat-palace','Dalat Palace Heritage Hotel','Đà Lạt','khach san da lat palace','da-lat',[11.937583,108.440478]],
     ['hoi-an-cho','Chợ Hội An','Hội An','an sang hoi an','hoi-an',[15.8768,108.33136]],
     ['ga-da-lat','Ga Đà Lạt','Đà Lạt','ga xe lua da lat','da-lat',[11.942,108.455]],
     ['hoi-an-chua-cau','Chùa Cầu','Hội An','lai vien kieu','hoi-an',[15.87707,108.32601]],
@@ -48,7 +49,7 @@ export async function verifyPilot({p,go,shot,wait,c}){
       const tiles=l('.tm-moment[data-kind=place]');
       const place=tiles.filter({hasText:name});
       await wait(650);await place.waitFor();
-      assert.equal(await tiles.count(),destination==='Hội An'?3:2);
+      assert.equal(await tiles.count(),3);
       await fit();await shot(id+'-pair-'+width);
       if(id==='hoi-an-cho'){
         const toggle=l('.tm-filter-toggle');
@@ -70,6 +71,11 @@ export async function verifyPilot({p,go,shot,wait,c}){
       assert.match(await l('.tm-place-information').innerText(),/Chưa xác nhận/);
       assert.equal(await l('.tm-local-places a[href="/places/'+nearby+'"]').getAttribute('href'),'/places/'+nearby);
       await l('.tm-place-summary').waitFor();
+      if(id==='dalat-palace'){
+        assert.match(await l('.tm-place-information').innerText(),/Giờ nhận phòng và giá phòng/);
+        assert.match(await l('.tm-place-summary').innerText(),/2 Trần Phú/);
+        assert.equal(await l('.tm-city-notes article a').getAttribute('href'),'https://www.dalatpalacehotel.com/en/roomssuites/');
+      }
       assert.equal(await l('.tm-city-notes article a').count(),1);
       const img=l('.tm-place-hero img');
       await img.evaluate(el=>el.decode());
@@ -114,7 +120,7 @@ export async function verifyPilot({p,go,shot,wait,c}){
       await p.reload();await row.waitFor();await read();await fit();
       await shot(id+'-plan');
     }finally{delete process.env.TRIPMATE_PILOT_PLACES;}
-    c.entries.push({id,destination,alias,widths,coordinates,inCity:destination==='Hội An'?3:2,single:1,selectedAfterBack:true,
+    c.entries.push({id,destination,alias,widths,coordinates,inCity:3,single:1,selectedAfterBack:true,
       date:'2026-12-26',time:'10:30',off:{oldSearch:true,keptPlan:true,keptDetail:true}});
     console.log('verified',id);
   }

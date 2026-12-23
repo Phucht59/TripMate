@@ -9,6 +9,7 @@ it('keeps the base catalog outside the local pilot, including nearby suggestions
   vi.stubEnv('TRIPMATE_PILOT_PLACES',undefined);
   const {catalog}=await import('../src/catalog.ts');
   const {visitorNotes,placeDetail}=await import('../src/place-detail.ts');
+  expect(catalog.has('dalat-palace')).toBe(false);
   expect(catalog.has('ga-da-lat')).toBe(false);
   expect(visitorNotes.has('hoi-an-chua-cau')).toBe(false);
   expect(placeDetail(catalog.get('da-lat')!).sameArea).toEqual([]);
@@ -20,7 +21,7 @@ it('keeps references valid after a restart with pilot discovery off', async()=>{
   vi.stubEnv('TRIPMATE_PILOT_PLACES','off');
   const {catalog,discoverable,verifyPlaces}=await import('../src/catalog.ts');
   const {placeDetail}=await import('../src/place-detail.ts');
-  for(const [id,source] of [['ga-da-lat','da-lat'],['hoi-an-chua-cau','hoi-an'],['hoi-an-cho','hoi-an']]){
+  for(const [id,source] of [['ga-da-lat','da-lat'],['dalat-palace','da-lat'],['hoi-an-chua-cau','hoi-an'],['hoi-an-cho','hoi-an']]){
     const p=catalog.get(id)!;
     expect(discoverable(p)).toBe(false);
     expect(()=>verifyPlaces([id])).not.toThrow();
@@ -39,7 +40,7 @@ it('serves distinct attributed pilot images without camera metadata at both size
   const dir=new URL('../../../apps/web/public/assets/catalog/',import.meta.url);
   const credits=await readFile(new URL('CREDITS.txt',dir),'utf8');
   const photos=new Set<string>();
-  for(const id of ['ga-da-lat','hoi-an-chua-cau','hoi-an-cho']){
+  for(const id of ['ga-da-lat','hoi-an-chua-cau','hoi-an-cho','dalat-palace']){
     const place=catalog.get(id)!;
     expect(place.photo).toBe('/assets/catalog/'+id+'.webp');
     expect(credits).toContain(place.photoCredit.url);
@@ -59,5 +60,5 @@ it('serves distinct attributed pilot images without camera metadata at both size
       if(width===480)photos.add(data.toString('hex'));
     }
   }
-  expect(photos.size).toBe(3);
+  expect(photos.size).toBe(4);
 });

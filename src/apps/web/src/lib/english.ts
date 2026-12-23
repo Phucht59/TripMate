@@ -1626,6 +1626,7 @@ export const english: Readonly<Record<string, string>> = {
   "Quay lại Khám phá": "Back to Explore",
   "Đăng nhập để lưu": "Sign in to save",
   "Trước khi đi": "Before you go",
+  "Giờ nhận phòng và giá phòng": "Check-in time and room rate",
   "Giờ mở cửa và giá vé": "Hours and admission",
   "Giờ mở cửa": "Opening hours",
   "Dưới 30 phút": "Under 30 minutes",

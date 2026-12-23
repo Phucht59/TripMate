@@ -23,6 +23,10 @@ const pilotNotes: [string,z.infer<typeof note>[]][] = [
     { subject: 'Tàu đi Trại Mát', text: 'Bạn có thể ghé ngắm kiến trúc nhà ga. Nếu muốn đi tàu đến Trại Mát, hãy hỏi giờ khởi hành và chuyến về trước khi xếp lịch.',
       source: 'https://vr.com.vn/tin-tuc--su-kien/chinh-thuc-cong-nhan-ga-da-lat-tro-thanh-diem-du-lich-cua-thanh-pho-ngan-hoa.html', checkedAt: '2026-12-23' },
   ]],
+  ['dalat-palace', [
+    { subject: 'Chỗ ở', text: 'Khách sạn ở số 2 Trần Phú, Đà Lạt. Nếu muốn phòng hướng hồ, hãy hỏi khách sạn về loại phòng, giá theo ngày và giờ nhận phòng trước khi chốt lịch.',
+      source: 'https://www.dalatpalacehotel.com/en/roomssuites/', checkedAt: '2026-12-23' },
+  ]],
   ['hoi-an-chua-cau', [
     { subject: 'Đi bộ', text: 'Ở phía tây phố cổ, Chùa Cầu nối đường Trần Phú với đường Nguyễn Thị Minh Khai. Bạn có thể ghé cầu khi đi bộ giữa hai phố.',
       source: 'https://hoianheritage.net/vi/di-san-van-hoa/Cau/Chua-Cau-134.html', checkedAt: '2026-12-23' },
