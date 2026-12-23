@@ -46,8 +46,14 @@ for (const [engine,channel] of process.argv.includes('--edge') ? engines.slice(0
     const places=p.waitForResponse(r=>r.url().startsWith(api+'/v1/places')&&r.request().method()==='GET',{timeout:15000});
     await p.goto('/explore');
     assert.equal((await places).status(),200);
-    await p.locator('.tm-place-card').first().waitFor({timeout:15000});
+    const place=p.locator('.tm-moments a[href^="/places/"]').first();
+    await place.waitFor({timeout:15000});
     await checkSizes('explore');
+    const placePath=await place.getAttribute('href');
+    await place.click({timeout:10000});
+    await p.waitForURL(origin+placePath,{timeout:15000});
+    await p.locator('.tm-place-intro').waitFor({timeout:15000});
+    await checkSizes('place detail');
     console.log(channel||engine.name(), 'login first, guest community, protected trips, retired onboarding, catalog, CSP, layout',errors);
     assert.deepEqual(errors,[]);
   } finally {await browser.close()}
