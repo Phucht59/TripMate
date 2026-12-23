@@ -4,7 +4,9 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 143 có bằng chứng PASS ở phạm vi đã nêu, 7 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng d547f007 · [Dựng từ bản sạch](clean27/build.txt) · [232 bài kiểm thử](clean27/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+Mã ứng dụng e54f24ad · [Dựng từ bản sạch](clean28/build.txt) · [232 bài kiểm thử](clean28/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+
+[Bản đồ Hội An trước](city-map/before-hai-cafe-390.png) và [sau](city-map/hai-cafe-390.png) ở 390 px. [30 lượt](city-map/result.json) mở đúng điểm và giữ mức phóng khi quay lại. Vòng đo khoảng cách thẳng gần đúng.
 
 [Bài hai nơi](album-view/viewer-390.png) → [chọn Chùa Cầu](album-view/pick-390.png) → [lịch sau tải lại](album-view/plan.png). [Kiểm lại quyền khi ghi](album-view/result.json). [Thử tạm dừng Story](story-view/result.json) đã đạt trong demo. Khi tác giả gỡ tin mà dịch vụ xóa tệp trả 503, hai phiên mất quyền xem nhưng việc xóa vật lý vẫn chưa được xác nhận.
 
@@ -60,6 +62,7 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case skip
 ./scripts/check-m1.ps1 -Case stories
 ./scripts/check-m1.ps1 -Case pins
+node --experimental-strip-types scripts/check-m5-city-map.mjs after --built --all
 ./scripts/check-m1.ps1 -Case menus
 node scripts/check-discussion-refinement.mjs after --pin-keys --all
 node scripts/check-album-swipes.mjs after --no-artifacts --all

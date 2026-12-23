@@ -1,0 +1,455 @@
+{
+  "runs": [
+    {
+      "engine": "chromium",
+      "width": 390,
+      "id": "hai-cafe",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 1,
+      "count": "3 / 4",
+      "selected": "Hai Café",
+      "href": "/places/hai-cafe",
+      "path": [
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        },
+        {
+          "hit": true,
+          "title": "Chùa Cầu",
+          "href": "/places/hoi-an-chua-cau"
+        },
+        {
+          "hit": true,
+          "title": "Phố cổ Hội An",
+          "href": "/places/hoi-an"
+        },
+        {
+          "hit": true,
+          "title": "Chợ Hội An",
+          "href": "/places/hoi-an-cho"
+        },
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 350,
+      "id": "hai-cafe",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 1,
+      "count": "3 / 4",
+      "selected": "Hai Café",
+      "href": "/places/hai-cafe",
+      "path": [
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        },
+        {
+          "hit": true,
+          "title": "Chùa Cầu",
+          "href": "/places/hoi-an-chua-cau"
+        },
+        {
+          "hit": true,
+          "title": "Phố cổ Hội An",
+          "href": "/places/hoi-an"
+        },
+        {
+          "hit": true,
+          "title": "Chợ Hội An",
+          "href": "/places/hoi-an-cho"
+        },
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 768,
+      "id": "hai-cafe",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 1,
+      "count": "3 / 4",
+      "selected": "Hai Café",
+      "href": "/places/hai-cafe",
+      "path": [
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        },
+        {
+          "hit": true,
+          "title": "Chùa Cầu",
+          "href": "/places/hoi-an-chua-cau"
+        },
+        {
+          "hit": true,
+          "title": "Phố cổ Hội An",
+          "href": "/places/hoi-an"
+        },
+        {
+          "hit": true,
+          "title": "Chợ Hội An",
+          "href": "/places/hoi-an-cho"
+        },
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1280,
+      "id": "hai-cafe",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 1,
+      "count": "3 / 4",
+      "selected": "Hai Café",
+      "href": "/places/hai-cafe",
+      "path": [
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        },
+        {
+          "hit": true,
+          "title": "Chùa Cầu",
+          "href": "/places/hoi-an-chua-cau"
+        },
+        {
+          "hit": true,
+          "title": "Phố cổ Hội An",
+          "href": "/places/hoi-an"
+        },
+        {
+          "hit": true,
+          "title": "Chợ Hội An",
+          "href": "/places/hoi-an-cho"
+        },
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "id": "hai-cafe",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 1,
+      "count": "3 / 4",
+      "selected": "Hai Café",
+      "href": "/places/hai-cafe",
+      "path": [
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        },
+        {
+          "hit": true,
+          "title": "Chùa Cầu",
+          "href": "/places/hoi-an-chua-cau"
+        },
+        {
+          "hit": true,
+          "title": "Phố cổ Hội An",
+          "href": "/places/hoi-an"
+        },
+        {
+          "hit": true,
+          "title": "Chợ Hội An",
+          "href": "/places/hoi-an-cho"
+        },
+        {
+          "hit": true,
+          "title": "Hai Café",
+          "href": "/places/hai-cafe"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 390,
+      "id": "ga-da-lat",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 2,
+      "count": "2 / 4",
+      "selected": "Ga Đà Lạt",
+      "href": "/places/ga-da-lat",
+      "path": [
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Dalat Palace Heritage Hotel",
+          "href": "/places/dalat-palace"
+        },
+        {
+          "hit": true,
+          "title": "Đồi chè Cầu Đất",
+          "href": "/places/cau-dat"
+        },
+        {
+          "hit": true,
+          "title": "Hồ Xuân Hương",
+          "href": "/places/da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 350,
+      "id": "ga-da-lat",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 2,
+      "count": "2 / 4",
+      "selected": "Ga Đà Lạt",
+      "href": "/places/ga-da-lat",
+      "path": [
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Dalat Palace Heritage Hotel",
+          "href": "/places/dalat-palace"
+        },
+        {
+          "hit": true,
+          "title": "Đồi chè Cầu Đất",
+          "href": "/places/cau-dat"
+        },
+        {
+          "hit": true,
+          "title": "Hồ Xuân Hương",
+          "href": "/places/da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 768,
+      "id": "ga-da-lat",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 2,
+      "count": "2 / 4",
+      "selected": "Ga Đà Lạt",
+      "href": "/places/ga-da-lat",
+      "path": [
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Dalat Palace Heritage Hotel",
+          "href": "/places/dalat-palace"
+        },
+        {
+          "hit": true,
+          "title": "Đồi chè Cầu Đất",
+          "href": "/places/cau-dat"
+        },
+        {
+          "hit": true,
+          "title": "Hồ Xuân Hương",
+          "href": "/places/da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1280,
+      "id": "ga-da-lat",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 2,
+      "count": "2 / 4",
+      "selected": "Ga Đà Lạt",
+      "href": "/places/ga-da-lat",
+      "path": [
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Dalat Palace Heritage Hotel",
+          "href": "/places/dalat-palace"
+        },
+        {
+          "hit": true,
+          "title": "Đồi chè Cầu Đất",
+          "href": "/places/cau-dat"
+        },
+        {
+          "hit": true,
+          "title": "Hồ Xuân Hương",
+          "href": "/places/da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    },
+    {
+      "engine": "chromium",
+      "width": 1440,
+      "id": "ga-da-lat",
+      "waiting": {
+        "count": 10,
+        "moving": 0,
+        "focus": true
+      },
+      "pins": 2,
+      "count": "2 / 4",
+      "selected": "Ga Đà Lạt",
+      "href": "/places/ga-da-lat",
+      "path": [
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Dalat Palace Heritage Hotel",
+          "href": "/places/dalat-palace"
+        },
+        {
+          "hit": true,
+          "title": "Đồi chè Cầu Đất",
+          "href": "/places/cau-dat"
+        },
+        {
+          "hit": true,
+          "title": "Hồ Xuân Hương",
+          "href": "/places/da-lat"
+        },
+        {
+          "hit": true,
+          "title": "Ga Đà Lạt",
+          "href": "/places/ga-da-lat"
+        }
+      ],
+      "interval": null,
+      "zoom": "1",
+      "restored": true,
+      "overflow": 0
+    }
+  ],
+  "errors": []
+}
