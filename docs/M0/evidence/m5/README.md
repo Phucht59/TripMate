@@ -10,3 +10,18 @@
 4. Linh [xem trước](handoff/preview.png) và xuất bản [cẩm nang](handoff/guide.png) từ chuyến, không có ghi chú riêng, định danh ảnh cá nhân hay chi phí. Mai mở [bản sao dự kiến](handoff/copy.png), xác nhận và tải lại [lịch mới do Mai làm chủ](handoff/independent.png) ngày 27/02/2027, dẫn về phiên bản 1. Mai vẫn không được đọc chuyến gốc. Minh chuyển ảnh về riêng tư, tổng kết nhóm còn 0 ảnh, lịch độc lập không đổi.
 
 Phối hợp giao diện và API qua các phiên đã đăng nhập. Tạo bài, chuyến, mời, đề xuất, chấp nhận, ghi chi, đối soát, đánh dấu ghé, đổi quyền và đóng chuyến đi qua API. Feed, Hôm nay, xem sổ, tải và đọc lại ảnh, album, tổng kết, xuất bản cẩm nang, sao chép và đọc lại lịch dùng giao diện.
+
+## T26 · 23/12/2026 · 7dea199d
+
+Chạy ./scripts/check-m5-restore.ps1 từ src trên Node 24, JDK 21, Edge, emulator localhost. Mã 4149b3fd lấy từ git archive trong thư mục riêng, npm ci ngoại tuyến cài 499 gói, có cảnh báo dependency và chính sách postinstall. Bốn lần khởi động Auth và Firestore mới. Có hai lần export và ba lần import tự động. Không đưa tệp sao lưu, thông tin đăng nhập hay khóa TLS vào Git.
+
+| Bước | Phiên bản lịch | Số tài liệu | Kiểm lại |
+|---|---:|---:|---|
+| [Cũ](restore/old.json) | 17 | 155 | [Lịch](restore/old-plan.png) và [cẩm nang v1](restore/old-guide.png) |
+| [Mới](restore/new.json) | 18 | 156 | [Lịch](restore/new-plan.png) và [cẩm nang v1](restore/new-guide.png) |
+| [Khôi phục bản trước nâng cấp](restore/rollback.json) | 17 | 155 | [Lịch cũ](restore/rollback-plan.png) và [cẩm nang v1](restore/rollback-guide.png) |
+| [Khôi phục bản có thay đổi](restore/forward.json) | 18 | 156 | [Lịch mới](restore/forward-plan.png) và [cẩm nang v1](restore/forward-guide.png) |
+
+Sau mỗi import và trước khi mở client, đối chiếu nội dung chuẩn hóa kèm đường dẫn của toàn bộ tài liệu, số lượng từng loại, ID và trạng thái bốn tài khoản Auth. Đăng nhập thật trong emulator. Chuyến thử có 10 hoạt động, tổng chung 3.200.000 + 480.000 + 320.000 + 220.000 = 4.220.000 ₫. Giữ nguyên sổ và liên kết. Thử nâng cấp bằng ghi priority tùy chọn lên một hoạt động cũ, gửi lại cùng biên nhận, chỉ tăng một phiên bản và một tài liệu. Phát lại sau khôi phục không ghi trùng. Không có migration cưỡng bức.
+
+Giới hạn diễn tập là bộ dữ liệu tổng hợp, không có ghi đồng thời lúc sao lưu. Kiểm tra nội dung nghiệp vụ và khóa liên kết, không so metadata updateTime, trạng thái kết nối cũ hoặc đối tượng ngoài Firestore. Tách thiết bị cũ khỏi vùng khôi phục và yêu cầu đọc lại phiên bản quyền. Không hạ backend cũ trên sổ tài chính mới. Nếu có giao dịch sau mốc sao lưu, giữ bản mới ở vùng riêng để đối chiếu và xử lý qua biên nhận. Không dùng bản cũ ghi đè dữ liệu đang hoạt động.
