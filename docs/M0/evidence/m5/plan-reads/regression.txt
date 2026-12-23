@@ -1,0 +1,9 @@
+i  Running script: node node_modules/vitest/vitest.mjs run --root services/api test/trip-access.emulator.test.ts -t reads.private.notes
+AssertionError: expected true to be false // Object.is equality
+     97|       expect((await apply(2,lock)).status).toBe(200);
+     98|       expect(reads()).toBe(false);
+      Tests  1 failed | 34 skipped (35)
+!  Script exited unsuccessfully (code 1)
+i  Running script: node node_modules/vitest/vitest.mjs run --root services/api test/trip-access.emulator.test.ts -t reads.private.notes
+      Tests  1 passed | 34 skipped (35)
++  Script exited successfully (code 0)

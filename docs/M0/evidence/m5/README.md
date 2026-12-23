@@ -445,3 +445,7 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 ### 23/12 · 810d41fa · Kiểm tra bản sạch
 
 [Dựng web và API](clean35/build.txt) từ archive src, cài offline theo lock, đối chiếu OpenAPI, kiểm kiểu và lint. [Kết quả](clean35/tests.txt) gồm 141 bài web, 8 bài Node, 93 bài API và kiểm tra token. Có cảnh báo phụ thuộc cũ và danh sách script cài đặt của npm. Không bật thêm script. [Đo màu và lưu lại](size/hover-result.json) dùng Edge, mô phỏng 390 và 1440 px. [Bàn giao](ban-giao.md) ghi cách mở bản demo và các điều kiện còn thiếu. M5 vẫn PARTIAL với 144 mã PASS, 6 PARTIAL và 2 NOT STARTED thuộc R03. Chưa có xác nhận phát hành.
+
+### 23/12 · 8bb51a65 · Giới hạn đọc phần riêng trên lịch
+
+[Đối chiếu 16 lệnh trên lịch nhỏ và lớn](plan-reads/README.md) cho thấy tám thao tác chung bỏ tám lần lấy tài liệu riêng, số ghi giữ nguyên. [Lần thất bại và lần đạt](plan-reads/regression.txt) của bài thử theo dõi giao dịch. [Hai phiên trên Edge](plan-reads/arrange.json) giữ giờ mới khi có xung đột. Chỉ bật mặc định cho dự án demo với Auth và Firestore cùng chạy trên loopback. Tắt bằng TRIPMATE_SCOPED_PLAN_READS=off. B02 còn thiếu dữ liệu vận hành và chi phí ngoài giả lập.
