@@ -419,6 +419,9 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     <div className="tm-plan-form-area" data-scroll-region>{editor}</div>
     <footer>{footer}</footer>
   </aside> : <Modal title={existing ? t("Chi tiết hoạt động") : t("Thêm hoạt động")} close={() => { if (!apply.pending) close(); }} sheet
+    headerAction={<span className="tm-writing-scope" aria-hidden="true">
+      {personal && <LockKeyhole size={14} />}{personal ? t('Chỉ mình tôi') : t('Cả nhóm')}
+    </span>}
     className="tm-plan-inspector-sheet" footer={footer}>{editor}</Modal>}
       {choosing && <PinPicker initial={draft.coordinates??cover?.coordinates??undefined} anchor={anchor}
         title={draft.coordinates || cover?draft.title:undefined} close={()=>setChoosing(false)}
