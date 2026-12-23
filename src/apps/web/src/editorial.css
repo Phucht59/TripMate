@@ -1004,6 +1004,7 @@
 .tm-main .tm-trip-content .tm-expense-summary .tm-text-button {min-height:44px;font-size:var(--tm-type-label)}
 .tm-main .tm-expense-filters {scroll-snap-type:x proximity;scroll-padding:8px}
 .tm-main .tm-expense-filters button {scroll-snap-align:start}
+.tm-main .tm-expense-filters:has(button:focus-visible) {scroll-snap-type:none}
 @media(max-width:1023px){
   .tm-main .tm-expense-list .tm-expense-filters {mask-image:linear-gradient(90deg,#000 calc(100% - 22px),transparent);padding-right:20px}
   .tm-main .tm-expense-list .tm-expense-filters:focus-within {mask-image:none}

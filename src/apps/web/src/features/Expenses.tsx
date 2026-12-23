@@ -534,6 +534,13 @@ function TransferCard({ transfer, names, uid, children }: {
   </div>;
 }
 
+function revealExpenseCategory(strip: HTMLElement, item: HTMLElement) {
+  const bounds = strip.getBoundingClientRect();
+  const chip = item.getBoundingClientRect();
+  if (chip.left < bounds.left) strip.scrollLeft += chip.left - bounds.left;
+  else if (chip.right > bounds.right) strip.scrollLeft += chip.right - bounds.right;
+}
+
 function Ledger({visit}: {visit:string}) {
   const t = useTranslate();
   const { data, refresh, expenseTools, recheck } = useTrip();
@@ -551,12 +558,8 @@ function Ledger({visit}: {visit:string}) {
     if (!strip || !selected) return;
     // The empty-state action and quick entry can change the selection
     // outside this strip. Reveal it without scrolling the ledger vertically.
-    const reveal = () => {
-      const bounds = strip.getBoundingClientRect();
-      const chip = selected.getBoundingClientRect();
-      if (chip.left < bounds.left) strip.scrollLeft += chip.left - bounds.left;
-      else if (chip.right > bounds.right) strip.scrollLeft += chip.right - bounds.right;
-    };
+    // Tab navigation can be on a different category from the applied one.
+    const reveal = () => revealExpenseCategory(strip, strip.querySelector<HTMLElement>('button:focus-visible') ?? selected);
     reveal();
     const observer = new ResizeObserver(reveal);
     observer.observe(strip);
@@ -713,7 +716,10 @@ function Ledger({visit}: {visit:string}) {
     </div>
     <div className="tm-expense-layout">
       <section ref={list} className="tm-stack tm-expense-list">
-        <div ref={filters} className="tm-expense-filters" role="group" aria-label={t("Danh mục chi phí")}>
+        <div ref={filters} className="tm-expense-filters" role="group" aria-label={t("Danh mục chi phí")}
+          onFocus={event => {
+            if (event.target.matches('button:focus-visible')) revealExpenseCategory(event.currentTarget, event.target);
+          }}>
           <button type="button" className="tm-chip" aria-pressed={!expenseKind} onClick={() => setExpenseKind('')}>{t("Tất cả")}</button>
           {expenseCategories.map(kind => <button type="button" className="tm-chip" key={kind}
             aria-pressed={expenseKind === kind} onClick={() => setExpenseKind(kind)}>{t(kind)}</button>)}
