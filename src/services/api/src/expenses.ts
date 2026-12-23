@@ -11,7 +11,8 @@ import { offlineGrant, blockRefs, resolveTripAccess, tripPermissions, grantSnaps
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
-import { financeDemo, fundState, adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
+import type { BatchReader } from './page-reader.ts';
+import { financeReader, financeDemo, fundState, adjust, canManageFinance, financeOverview, registerFinance, suggestTransfers, twoParty } from './finance.ts';
 type Expense = z.infer<typeof expense>;
 type Balances = Record<string, Record<string, number>>;
 
@@ -47,7 +48,7 @@ function applyExpense(balances: Balances, total: Record<string, number>, value: 
   }
 }
 
-export async function participants(store: Firestore, tx: Transaction, tripId: string, ownerUid: string, versions?: Map<string,string>) {
+export async function participants(store: Firestore, tx: Transaction, tripId: string, ownerUid: string, versions?: Map<string,string>, reader: BatchReader = tx) {
   // Revoked grants are retained indefinitely. Never truncate the active roster by history.
   const grants = await tx.get(store.collection(`beta2Trips/${tripId}/grants`).where('state', '==', 'ACTIVE'));
   const now = Date.now();
@@ -59,7 +60,7 @@ export async function participants(store: Firestore, tx: Transaction, tripId: st
   if (candidates.length > 19) throw new ApiError(409, 'trip-member-limit');
   if (!candidates.length) return [ownerUid];
   const pairs = candidates.map(item => blockRefs(store, ownerUid, item.id));
-  const blocks = await tx.getAll(...pairs.flat());
+  const blocks = await reader.getAll(...pairs.flat());
   const blocked = new Set(blocks.filter(doc => doc.exists).map(doc => doc.ref.path));
   const active = candidates.filter((_, index) => !pairs[index].some(ref => blocked.has(ref.path)));
   for (const item of active) versions?.set(item.id,grantSnapshot(item.updateTime)!);
@@ -325,10 +326,11 @@ export function registerExpenses(scope: ApiScope) {
     const { tripId } = c.req.valid('param');
     const store = db();
     const result = await store.runTransaction(async tx => {
-      const access = await resolveTripAccess(store, tx, uid, tripId);
+      const reader = financeReader(tx);
+      const access = await resolveTripAccess(store, reader, uid, tripId);
       if (!access || !tripPermissions.contribute(access.role)) throw new ApiError(404, 'unavailable');
       const versions = new Map<string,string>();
-      const team = await participants(store, tx, tripId, access.ownerUid,versions);
+      const team = await participants(store, tx, tripId, access.ownerUid,versions,reader);
       const [ledger, own, ...profiles] = await tx.getAll(
         store.doc(`beta2Trips/${tripId}/financial/current`),
         store.doc(`beta2Trips/${tripId}/expensePrivate/${uid}`),
@@ -340,10 +342,10 @@ export function registerExpenses(scope: ApiScope) {
       // Historical balances outlive grants. Never add former debtors to new splits
       // or look up their current profiles. Only parties and managers see those rows.
       const active = new Set(team);
-      const canManage = await canManageFinance(store,tx,tripId,uid,access);
+      const canManage = await canManageFinance(store,reader,tripId,uid,access);
       const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
         (active.has(from) && active.has(to)) || canManage || uid === from || uid === to);
-      const finance = twoParty() ? await financeOverview(store,tx,tripId,uid,access,versions,split,row?.fund) : undefined;
+      const finance = twoParty() ? await financeOverview(store,tx,reader,tripId,uid,access,versions,split,row?.fund) : undefined;
       const former = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
         .filter(id => !active.has(id)).map(id => ({ uid: id, code: writeKey(tripId, id).slice(0, 6) }));
       return {

@@ -3,7 +3,7 @@ import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,pageQuery} from '@tripmate/api-contract';
 import {fundLines,myBalance,myDecision,transferCase,tripParams} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
-import {activeFor,adjust,changeFund,fundState,maxPending,suggestTransfers,twoParty} from './finance.ts';
+import {activeFor,adjust,changeFund,fundState,scopedFinanceReads,maxPending,suggestTransfers,twoParty} from './finance.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader,type PageReader} from './page-reader.ts';
 import {blocked,grantSnapshot,resolveTripAccess,tripPermissions} from './trip-access.ts';
@@ -41,15 +41,18 @@ function describe(tripId:string,uid:string,payment:Payment){
 
 // Build the action from current server documents. No participant ID, raw trip
 // data, split among third parties or narrative is returned to a former member.
-async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string,cursor?:string){
+async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string,cursor?:string,decision=false){
   const reader=pageReader(tx);
   const me=await party(store,reader,tripId,uid);
   if(!me)throw new ApiError(404,'unavailable');
   const root=store.doc('beta2Trips/'+tripId);
   const ledger=root.collection('financial').doc('current');
   const lastRef=root.collection('personalReceipts').doc(uid);
-  const [snapshot,lastDoc]=await reader.getAll(ledger,lastRef);
-  const data=snapshot.data(),last=lastDoc.data();
+  // The latest receipt is only displayed on GET. A decision still checks
+  // its own receipt and the parties of the current page in this transaction.
+  const refs=decision && scopedFinanceReads() ? [ledger] : [ledger,lastRef];
+  const [snapshot,lastDoc]=await reader.getAll(...refs);
+  const data=snapshot.data(),last=lastDoc?.data();
   const balances:Ledger=data?.balances??{};
   const book=fundState(data?.fund);
   const owner=me.trip.ownerUid as string;
@@ -101,7 +104,7 @@ async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string,
     cases.push(...batch.filter(row=>row!==null));
   }
   const more=cases.length>size;
-  return {cases:cases.slice(0,size),root,ledger,book,balances,latest,more,
+  return {cases:cases.slice(0,size),root,ledger,book,balances,latest,more,active,
     nextCursor:more?mark(cases[size-1].id):undefined};
 }
 
@@ -135,14 +138,16 @@ export function registerOwnCases({app,db,member}:ApiScope){
       const receipt=receiptRef(store,uid,operationId);
       const intent={type:'personal-balance',tripId,...input};
       const prior=(await tx.get(receipt)).data();
-      if(prior && !await party(store,pageReader(tx),tripId,uid))throw new ApiError(404,'unavailable');
+      const reader=pageReader(tx);
+      if(prior && !await party(store,reader,tripId,uid))throw new ApiError(404,'unavailable');
       const replay=checkReceipt(prior,intent);
       if(replay){
-        if(!await party(store,pageReader(tx),tripId,replay.counterparty) || await blocked(store,tx,uid,replay.counterparty))
+        const otherReader=scopedFinanceReads()?reader:pageReader(tx);
+        if(!await party(store,otherReader,tripId,replay.counterparty) || await blocked(store,scopedFinanceReads()?reader:tx,uid,replay.counterparty))
           throw new ApiError(404,'unavailable');
         return;
       }
-      const {root,ledger,book,balances,cases}=await ownCases(store,tx,tripId,uid,input.cursor);
+      const {root,ledger,book,balances,cases,active:mine}=await ownCases(store,tx,tripId,uid,input.cursor,true);
       const item=cases.find(entry=>entry.output.token===input.token);
       if(!item)throw new ApiError(409,'conflict');
       const {payment,id,row,output,pair}=item;
@@ -154,7 +159,7 @@ export function registerOwnCases({app,db,member}:ApiScope){
       if(action==='propose'){
         if(row || output.state!=='ready')throw new ApiError(409,'conflict');
         for(const person of parties){
-          const active=await tx.get(activeFor(root,person));
+          const active=person===uid && scopedFinanceReads()?mine:await tx.get(activeFor(root,person));
           if(active.size>=maxPending)throw new ApiError(409,'pending-limit');
           if(payment.fund==='return' && person===to && active.docs.some(doc=>doc.get('fund')==='return'&&doc.get('to')===to))
             throw new ApiError(409,'conflict');

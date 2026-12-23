@@ -6,6 +6,7 @@ import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
+import { pageReader, type PageReader } from './page-reader.ts';
 import { blocked, grantSnapshot, resolveTripAccess, tripPermissions } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 
@@ -60,7 +61,15 @@ function permission(access: Access, uid: string, grant: string, snapshot: Fireba
     manage: row?.membership === version && row?.manage === true };
 }
 
-export async function canManageFinance(store: Firestore, tx: Transaction, tripId: string, uid: string, access: Access) {
+// Never reuse these snapshots across requests or transaction retries.
+export function scopedFinanceReads() {
+  return twoParty() && process.env.TRIPMATE_SCOPED_FINANCE_READS !== 'off';
+}
+export function financeReader(tx: Transaction): PageReader {
+  return scopedFinanceReads() ? pageReader(tx) : tx;
+}
+
+export async function canManageFinance(store: Firestore, tx: PageReader, tripId: string, uid: string, access: Access) {
   if (!twoParty()) return tripPermissions.editPlan(access.role);
   if (access.role === 'OWNER') return true;
   if (!tripPermissions.contribute(access.role) || !access.grantVersion) return false;
@@ -92,13 +101,13 @@ export function activeFor(root: FirebaseFirestore.DocumentReference, uid: string
   return root.collection('pendingTransfers').where('parties','array-contains',uid).limit(maxPending);
 }
 
-export async function financeOverview(store: Firestore, tx: Transaction, tripId: string, uid: string, access: Access,
+export async function financeOverview(store: Firestore, tx: Transaction, reader: PageReader, tripId: string, uid: string, access: Access,
   grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[], raw?:unknown) {
   const root = store.doc('beta2Trips/'+tripId);
   const version = access.trip.financeVersion ?? 'initial';
   const people = [...grants.keys()];
   const roles = people.length
-    ? (await tx.getAll(...people.map(id=>root.collection('financeGrants').doc(id))))
+    ? (await reader.getAll(...people.map(id=>root.collection('financeGrants').doc(id))))
       .map(doc=>permission(access,doc.id,grants.get(doc.id)!,doc)) : [];
   const permissions = access.role==='OWNER'?roles:undefined;
   const managers=[access.ownerUid,...roles.filter(person=>person.manage).map(person=>person.uid)];
@@ -108,7 +117,7 @@ export async function financeOverview(store: Firestore, tx: Transaction, tripId:
   const others = new Set([...split.filter(item=>item.from===uid),...pendingRows.docs.map(doc=>settlement.parse(doc.data()))]
     .map(item=>item.from===uid ? item.to : item.from).filter(id=>key(id) && uid!==access.ownerUid && id!==access.ownerUid));
   const unavailable = new Set<string>();
-  await Promise.all([...others].map(async id=>{if(await blocked(store,tx,uid,id)) unavailable.add(id);}));
+  await Promise.all([...others].map(async id=>{if(await blocked(store,reader,uid,id)) unavailable.add(id);}));
   for (const item of split) {
     if (item.from === uid && key(item.to) && !unavailable.has(item.to)) {
       item.proposalVersion = digest([version,key(uid),key(item.to)]);
@@ -196,7 +205,8 @@ export function registerFinance({ app, db, member }: ApiScope) {
     const store=db();
     const root=store.doc('beta2Trips/'+tripId);
     await store.runTransaction(async tx=>{
-      const access=await resolveTripAccess(store,tx,uid,tripId);
+      const reader=financeReader(tx);
+      const access=await resolveTripAccess(store,reader,uid,tripId);
       if(!access || !tripPermissions.contribute(access.role)) throw new ApiError(403,'role-denied');
       const receipt=receiptRef(store,uid,input.operationId);
       const intent={type:'reconcile',tripId,...input};
@@ -220,8 +230,8 @@ export function registerFinance({ app, db, member }: ApiScope) {
         tx.delete(ref);
       } else {
         const otherId=payerActs ? to : from;
-        const other=await resolveTripAccess(store,tx,otherId,tripId);
-        if(!other || !tripPermissions.contribute(other.role) || await blocked(store,tx,from,to)) throw new ApiError(403,'role-denied');
+        const other=await resolveTripAccess(store,reader,otherId,tripId);
+        if(!other || !tripPermissions.contribute(other.role) || await blocked(store,reader,from,to)) throw new ApiError(403,'role-denied');
         const payer=membership(access,from,(payerActs ? access : other).grantVersion);
         const recipient=membership(access,to,(payerActs ? other : access).grantVersion);
         if(current && (current.payer!==payer || current.recipient!==recipient)) throw new ApiError(409,'conflict');
