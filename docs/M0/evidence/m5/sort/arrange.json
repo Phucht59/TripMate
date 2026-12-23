@@ -1,0 +1,20 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "days": {
+      "drag": "locked crossing stopped, unlocked moved",
+      "stale": 409,
+      "kept": "13:30",
+      "keyboard": true,
+      "undo": true,
+      "cancel": true,
+      "copied": 4,
+      "existing": 1,
+      "overlapMinutes": 30,
+      "receiptReplay": 200,
+      "revisionDelta": 1
+    }
+  },
+  "errors": []
+}

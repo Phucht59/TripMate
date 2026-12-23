@@ -1,0 +1,161 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.72",
+      "cancelledListeners": 0,
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [
+            200,
+            200
+          ],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 61
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 103
+        }
+      ],
+      "lost": {
+        "message": "Chưa xác nhận được thay đổi. Thử lại để kiểm tra trước khi gửi lại.",
+        "retry": "Thử lại",
+        "focused": true,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true,
+      "closedStatus": 200,
+      "closeRevalidated": true
+    },
+    {
+      "engine": "chrome",
+      "version": "159.0.8154.108",
+      "cancelledListeners": 0,
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [
+            200,
+            200
+          ],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 61
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 103
+        }
+      ],
+      "lost": {
+        "message": "Chưa xác nhận được thay đổi. Thử lại để kiểm tra trước khi gửi lại.",
+        "retry": "Thử lại",
+        "focused": true,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true,
+      "closedStatus": 200,
+      "closeRevalidated": true
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "cancelledListeners": 0,
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [
+            200,
+            200
+          ],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 61
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 103
+        }
+      ],
+      "lost": {
+        "message": "Chưa xác nhận được thay đổi. Thử lại để kiểm tra trước khi gửi lại.",
+        "retry": "Thử lại",
+        "focused": true,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true,
+      "closedStatus": 200,
+      "closeRevalidated": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "cancelledListeners": 1,
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [
+            200,
+            200
+          ],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 61
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 103
+        }
+      ],
+      "lost": {
+        "message": "Chưa xác nhận được thay đổi. Thử lại để kiểm tra trước khi gửi lại.",
+        "retry": "Thử lại",
+        "focused": true,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true,
+      "closedStatus": 200,
+      "closeRevalidated": true
+    }
+  ],
+  "errors": []
+}

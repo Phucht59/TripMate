@@ -1,0 +1,166 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.72",
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 79
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 133
+        }
+      ],
+      "lost": {
+        "message": "Chưa lưu được thứ tự. Hãy tải lại lịch trình.",
+        "retry": "Áp dụng",
+        "focused": false,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true
+    },
+    {
+      "engine": "chrome",
+      "version": "159.0.8154.108",
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 79
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 133
+        }
+      ],
+      "lost": {
+        "message": "Chưa lưu được thứ tự. Hãy tải lại lịch trình.",
+        "retry": "Áp dụng",
+        "focused": false,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 79
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 133
+        }
+      ],
+      "lost": {
+        "message": "Chưa lưu được thứ tự. Hãy tải lại lịch trình.",
+        "retry": "Áp dụng",
+        "focused": false,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "frames": [
+        {
+          "width": 1440,
+          "reduced": false,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 79
+        },
+        {
+          "width": 350,
+          "reduced": true,
+          "times": [],
+          "downFocused": true,
+          "upFocused": true,
+          "inside": true,
+          "shift": 133
+        }
+      ],
+      "lost": {
+        "message": "Chưa lưu được thứ tự. Hãy tải lại lịch trình.",
+        "retry": "Áp dụng",
+        "focused": false,
+        "receipt": 200,
+        "writes": 1,
+        "revisionDelta": 1
+      },
+      "reread": true
+    }
+  ],
+  "errors": [
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load htt"
+    }
+  ]
+}
