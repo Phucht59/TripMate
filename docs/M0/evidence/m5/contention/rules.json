@@ -1,0 +1,432 @@
+{
+  "scope": "isolated emulator only, expression counts are not billed reads",
+  "rows": [
+    {
+      "scenario": "owner",
+      "resource": "header",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 2
+    },
+    {
+      "scenario": "owner",
+      "resource": "plans",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 4,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 2
+    },
+    {
+      "scenario": "companion",
+      "resource": "header",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "companion",
+      "resource": "plans",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 4,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "companion",
+      "resource": "projections",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "companion",
+      "resource": "grants",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "companion",
+      "resource": "private",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "companion",
+      "resource": "financial",
+      "status": 403,
+      "coverageValues": {
+        "member": 0,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 0
+    },
+    {
+      "scenario": "companion",
+      "resource": "personalReceipts",
+      "status": 403,
+      "coverageValues": {
+        "member": 0,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 0
+    },
+    {
+      "scenario": "viewer",
+      "resource": "header",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "viewer",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "viewer",
+      "resource": "projections",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 4,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "viewer",
+      "resource": "grants",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "viewer",
+      "resource": "private",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "viewer",
+      "resource": "financial",
+      "status": 403,
+      "coverageValues": {
+        "member": 0,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 0
+    },
+    {
+      "scenario": "viewer",
+      "resource": "personalReceipts",
+      "status": 403,
+      "coverageValues": {
+        "member": 0,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 0
+    },
+    {
+      "scenario": "viewer-stale",
+      "resource": "projections",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 4,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "editor-stale",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 4,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "editor",
+      "resource": "plans",
+      "status": 200,
+      "coverageValues": {
+        "member": 6,
+        "header": 4,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 8
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "owner-blocked-peer",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 0
+      },
+      "expressionGroups": 4
+    },
+    {
+      "scenario": "owner-blocked-peer",
+      "resource": "projections",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 0
+      },
+      "expressionGroups": 4
+    },
+    {
+      "scenario": "peer-blocked-owner",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 3
+    },
+    {
+      "scenario": "peer-blocked-owner",
+      "resource": "projections",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 3
+    },
+    {
+      "scenario": "expired",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 4
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "left",
+      "resource": "header",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 4
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "left",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 4
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "left",
+      "resource": "projections",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 4
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "left",
+      "resource": "grants",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 4
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "left",
+      "resource": "private",
+      "status": 403,
+      "coverageValues": {
+        "member": 6,
+        "header": 2,
+        "blockByActor": 2,
+        "blockByOwner": 2,
+        "grant": 4
+      },
+      "expressionGroups": 5
+    },
+    {
+      "scenario": "left",
+      "resource": "financial",
+      "status": 403,
+      "coverageValues": {
+        "member": 0,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 0
+    },
+    {
+      "scenario": "left",
+      "resource": "personalReceipts",
+      "status": 403,
+      "coverageValues": {
+        "member": 0,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 0
+    },
+    {
+      "scenario": "disabling",
+      "resource": "plans",
+      "status": 403,
+      "coverageValues": {
+        "member": 4,
+        "header": 0,
+        "blockByActor": 0,
+        "blockByOwner": 0,
+        "grant": 0
+      },
+      "expressionGroups": 1
+    }
+  ],
+  "directoryCheck": {
+    "index": "trips/COLLECTION/throughDay ASCENDING/fromDay ASCENDING",
+    "documents": 100,
+    "candidates": 10,
+    "nearLimit": 8,
+    "nextLimit": 2,
+    "explain": {
+      "available": false,
+      "reason": "No explain results"
+    }
+  }
+}

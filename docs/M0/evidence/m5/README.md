@@ -251,3 +251,45 @@ Chạy [node scripts/check-m5-css.mjs](../../../../src/scripts/check-m5-css.mjs)
 [Dựng lại](clean10/build.txt) từ git archive f8d7a75d:src, 499 gói cài theo lock và cache ngoại tuyến. So khớp OpenAPI, chạy kiểm kiểu, lint, dựng web và API thành công với Node 24.19.0, npm 11.17.0. Giữ nguyên cảnh báo gói cũ và hai postinstall chưa được phép như lần trước. [Bộ kiểm thử](clean10/tests.txt) dùng Auth và Firestore demo mới, 131 web + 8 cấu hình + 87 API = 226 qua và đồng bộ token thành công. Hai bài bổ sung cho dữ liệu địa điểm và tắt tính năng. Không tính ca trình duyệt vào tổng này.
 
 Sau các dòng RECHECK, trạng thái gần nhất của 152 mã gồm 141 PASS, 9 PARTIAL và 2 NOT STARTED ngoài phạm vi. Còn D03 và D03.03–05, S02 và S02.04, B02 và B02.02–03. Những mã này gồm cả mục cha. [Bàn giao và cách tái lập](ban-giao.md) ghi điều kiện chưa kiểm và các bước tiếp theo. Không dùng kết quả demo để duyệt phát hành.
+
+### D03 · Menu Tạo · 9471ad51 · 23/12/2026
+
+[Trước](motion-before/chrome-568.png) và [sau](motion/chrome-568.png) ở 568 × 260, [dọc tối](motion/chrome-390.png), [WebKit trước](motion-before/webkit-568.png) và [sau](motion/webkit-568.png). Khi chuyển bằng phím đến dòng sát mép, viền 3 px cách nút 2 px cần 5 px trong vùng cuộn chỉ còn 3 px. [Mốc 4c8f532c](motion-before/result.json) có 8 trong 24 cấu hình cắt một phần viền. Đặt viền vào trong với offset −4 px, giữ kích thước dòng và liên kết nút với vùng điều khiển. [Đo lại](motion/result.json) không còn viền bị cắt. Tương phản thấp nhất tính từ màu viền và nền CSS là 6,176 so với 1.
+
+- Từ src chạy `./scripts/check-m1.ps1 -Case motion` và `./scripts/check-m1.ps1 -Case frame` lần lượt. [Trình đo](../../../../src/scripts/check-m5-motion.mjs) dùng Edge, Chrome, Firefox và WebKit trên Windows, không có giao diện cửa sổ. Cần các trình duyệt tương ứng đã cài. Mỗi trình duyệt thử 1440 × 900 sáng, 390 × 844 tối và 568 × 260 sáng, mỗi cỡ bật và tắt giảm chuyển động. [Bố cục Edge](motion/frame.json) kiểm thêm 16 tổ hợp. Kết quả là mô phỏng.
+- Nhấn mở thì nút cộng xoay 45°, bảng hiện từ độ mờ 0 tới 1, tỉ lệ 0,955 tới 1 trong 190 ms với cubic-bezier(.2,.8,.2,1). Thoát gỡ bảng ngay, trả focus và xoay nút về trong 140 ms với ease-in. Khi giảm chuyển động không ghi nhận góc trung gian. Lấy mẫu requestAnimationFrame theo thời gian, góc, opacity khi có bảng. Mở, thoát, mở lại, tới cuối và thoát nhanh không để lại bảng hoặc hoạt ảnh chạy tiếp. Chưa kiểm đủ từng hiệu ứng M01–M27, máy yếu và trình đọc màn hình thực tế.
+
+### B02 · Cùng tương tác một bài · bdbaec84 · 23/12/2026
+
+[Mốc trước](contention/before.json) ở 9471ad51 ghi một yêu cầu 503 sau 17.100,28 ms khi 6 người cùng bỏ thích, mỗi người gửi hai lần. Có 5 lần thử, 10 thao tác gửi ghi và 0 ghi thành công ở yêu cầu đó. Lần đo đã dừng khi gặp lỗi đầu tiên nên chỉ có 5 kết quả của đợt 12 yêu cầu. Không dùng nó làm mẫu tính tỷ lệ lỗi.
+
+[Hàng chờ theo bài](../../../../src/services/api/src/write-turn.ts) giữ tối đa 32 lượt trên một đối tượng Firestore trong tiến trình. Mỗi người đợi được kiểm lại tư cách. Mỗi yêu cầu tự kiểm quyền trên bài trong giao dịch riêng. Yêu cầu vượt ngưỡng hoặc đến tiến trình khác vẫn cần Firestore xử lý tranh chấp. Không cam kết thứ tự toàn hệ thống.
+
+| Đợt trên cùng bài | Trước | Sau |
+|---|---|---|
+| 6 lượt thích | 51 luồng SDK, 81 tham chiếu, 15 lần thử, 30 ghi gửi, 12 ghi thành công | 18 luồng, 41 tham chiếu, 6 lần thử, 12 ghi gửi và thành công |
+| 6 lượt lặp lại cùng ý định | 36 tham chiếu | 41 tham chiếu do kiểm lại người đã chờ, 0 ghi |
+| 6 người bỏ thích, mỗi người gửi hai lần | Lỗi 503, mẫu dở dang | Đủ 12 kết quả, chậm nhất 511,33 ms, 12 ghi thành công, trả tổng về 0 |
+
+[Đo lại 85 yêu cầu](contention/after.json) với nhóm 1, 3, 6 và 9 người. Đợt lớn nhất 18 yêu cầu, chậm nhất 839,25 ms. Người bị vô hiệu hóa trong hàng chờ nhận 403. Năm ca chặn hai chiều, tác giả mất quyền, bài riêng và bài gỡ nhận 404. Không ghi ở các ca bị từ chối. [Kiểm lại Cộng đồng](contention/community.json) bằng `./scripts/check-m1.ps1 -Case community`. Thời gian đo nội bộ Hono và emulator cục bộ, không suy ra độ trễ mạng hoặc mức tải phát hành.
+
+### X06, F06 và B02.03 · Quyền đọc và chỉ mục · 1ff361a1 · 23/12/2026
+
+[Kiểm tra qua REST](contention/rules.json) dùng hai tài khoản Auth giả lập đã xác minh, thay vai trò, trạng thái và phiên bản bằng dữ liệu tổng hợp. [Mã kiểm](../../../../src/scripts/check-m5-rules.mjs) chỉ dùng Admin để chuẩn bị dữ liệu và chạy truy vấn phía máy chủ. Mỗi lượt GET đi thẳng qua Firestore với token người dùng. Có 9 kết quả 200 và 23 kết quả 403 như dự kiến.
+
+- Sau tự rời, 7 yêu cầu đọc thông tin chuyến, lịch, bản rút gọn, quyền, dữ liệu riêng trong chuyến, sổ và biên nhận đều bị từ chối. Đối soát dùng API riêng. Viewer chỉ đọc được bản rút gọn đúng phiên bản và quyền của chính mình trong 7 đường trên. Chặn ở mỗi chiều đều khóa lịch của Editor và bản rút gọn của Viewer. Đã thử quyền hết hạn, tài khoản đang vô hiệu hóa và lịch cũ.
+- Lấy hiệu hai [báo cáo rule coverage của Firebase](https://firebase.google.com/docs/rules/emulator-reports) trước và sau mỗi GET tại 10 vị trí get hoặc exists. coverageValues chỉ cộng mẫu có giá trị xác định. Đối với đọc lịch, chủ có 2 nhóm biểu thức có giá trị, bạn đồng hành có 5 nhóm gồm tư cách, chuyến, hai chiều chặn và quyền. Số mẫu có thể lặp nhiều lần. Tránh diễn giải chúng thành số lần đọc tính phí theo [cách tính của Firestore](https://firebase.google.com/docs/firestore/pricing). Không lưu token, nội dung tài liệu hay báo cáo thô.
+- Kiểm cấu hình có đúng một chỉ mục trips theo throughDay và fromDay tăng dần. Với 100 con trỏ mẫu, [todayCandidates](../../../../src/services/api/src/today-index.ts) trả đúng 8 ID gần và 2 ID tiếp theo theo thứ tự dự kiến. Đây là tập ứng viên giới hạn, vẫn phải kiểm quyền và múi giờ. Khi thử [Query Explain](https://firebase.google.com/docs/firestore/query-explain), SDK trả “No explain results”. Chưa đo số mục quét hoặc chứng minh chỉ mục được triển khai trên máy chủ thật.
+
+Từ src sau khi đặt các biến demo như [hướng dẫn bàn giao](ban-giao.md), chạy từng lệnh riêng trên cổng đang trống.
+
+```powershell
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node --experimental-strip-types scripts/check-m5-contention.mjs"
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node --experimental-strip-types scripts/check-m5-rules.mjs"
+```
+
+### Kiểm bản sạch · bdbaec84 · 23/12/2026
+
+[Dựng lại](clean11/build.txt) từ git archive bdbaec84:src, npm ci ngoại tuyến theo lock, so khớp OpenAPI, kiểm kiểu, lint, dựng web và API qua. Còn cảnh báo phụ thuộc cũ và hai postinstall chưa được phê duyệt. [Tổng 228 bài qua](clean11/tests.txt) gồm 131 web, 8 cấu hình và 89 API, có hai bài mới cho hàng chờ. Kiểm đồng bộ token qua. Các ca trình duyệt và hai lệnh nêu trên tính riêng. 1ff361a1 chỉ thêm mã đo. Không thay đổi trạng thái tổng các ID khi bằng chứng mới chỉ khép một phần phạm vi.
+
+[Đối soát sau khi rời, kiểm lại](contention/mine.json) với 5 phiên Edge, 4 tài khoản demo bằng `./scripts/check-m1.ps1 -Case mine`. So với [lần trước](directory/mine.json) chỉ đổi thứ tự 409 và 200 khi hai phiên xác nhận. Một lần ghi nhận, số dư được đối soát về 0, tranh chấp không làm thay đổi số dư. Từ chối truy cập sau chặn, gỡ hoặc chuyển Viewer. [Hộp thoại riêng ở 350 px](contention/mine-350.png) chỉ có hướng thanh toán, loại, số tiền, mã và trạng thái. Người trả và người nhận dùng mã để đối chiếu, không công khai danh sách nhóm.
