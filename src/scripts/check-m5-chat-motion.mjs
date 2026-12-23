@@ -149,6 +149,42 @@ async function check(owner,other,row,out,f){
   assert(!seen.items.some(m=>!m.mine && 'clientMessageId' in m));
   await catchup.click();
   await list.getByText(lost,{exact:true}).nth(1).waitFor();
+  await p.waitForTimeout(400);
+  // Start at the newest message, then move up after POST but before
+  // the replacement page reaches the browser.
+  const last='Gặp nhau ở cổng phía nam. '+late;
+  const holding=Promise.withResolvers(),release=Promise.withResolvers();
+  const holdRead=async r=>{
+    if(r.request().method()!=='GET')return r.fallback();
+    holding.resolve();
+    await release.promise;
+    await r.fallback();
+  };
+  await p.route('**'+endpoint,holdRead);
+  await input.fill(last);
+  const deadline=setTimeout(()=>holding.reject(Error('no revalidation')),10000);
+  let reading;
+  try{
+    await submit.click();
+    await holding.promise;
+    await scrollUp();
+    await p.waitForTimeout(280);
+    reading=await list.evaluate(el=>{
+      const top=el.getBoundingClientRect().top;
+      const first=[...el.querySelectorAll('[data-message-id]')].find(n=>n.getBoundingClientRect().bottom>top);
+      return {id:first.dataset.messageId,y:first.getBoundingClientRect().top-top};
+    });
+  }finally{clearTimeout(deadline);release.resolve();}
+  await p.waitForTimeout(1100);
+  await p.unroute('**'+endpoint,holdRead);
+  row.duringRead=await list.evaluate((el,point)=>{
+    const first=[...el.querySelectorAll('[data-message-id]')].find(n=>n.dataset.messageId===point.id);
+    return {retained:!!first,delta:first?Math.round(first.getBoundingClientRect().top-el.getBoundingClientRect().top-point.y):null,
+      remaining:Math.round(el.scrollHeight-el.clientHeight-el.scrollTop)};
+  },reading);
+  row.duringRead.badge=await catchup.isVisible();
+  if(row.duringRead.badge)await catchup.click();
+  await list.getByText(last,{exact:true}).waitFor();
 }
 export async function checkChatMotion({baseURL,out,f}){
   assert.equal(baseURL,'https://127.0.0.1:4173');
@@ -172,7 +208,8 @@ export async function checkChatMotion({baseURL,out,f}){
   }
   await writeFile(out+'result.json',JSON.stringify({runs,errors},null,2)+'\n');
   assert.equal(errors.length,0);
-  for(const {late,reduced,transitions} of runs){
+  for(const {late,reduced,transitions,duringRead} of runs){
+    assert(duringRead.retained && Math.abs(duringRead.delta)<4 && duringRead.remaining>120 && duringRead.badge);
     assert.deepEqual(transitions,reduced?[]:[
       {part:'tm-chat-list',duration:200},{part:'tm-chat-sending',duration:160},{part:'tm-chat-bubble',duration:180},
     ]);

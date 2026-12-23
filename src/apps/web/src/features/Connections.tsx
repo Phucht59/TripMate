@@ -679,6 +679,18 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
   const probe = useRef<AbortController | null>(null);
   const loadedHistory = useRef({depth: 0, atEnd: false});
   const activeLog = useRef('');
+  const reading = useRef<typeof view>(undefined);
+  const trackRead = useEffectEvent((point: NonNullable<typeof view>) => {
+    if (point.thread !== threadId || denied) return;
+    reading.current = point.id ? point : undefined;
+    if (!messages.refreshing || !point.id || view?.latest === point.latest) return;
+    // The reader moved after the refresh began. Adopt a bookmark once for
+    // this head so usePaged can recover a row pushed past the page boundary.
+    // Later scrolls only update the pixel offset, with no extra requests.
+    const state = useWorkspace.getState();
+    const others = state.chatViews.filter(entry => entry.thread !== point.thread);
+    state.update('chatViews', [point, ...others].slice(0, 12));
+  });
   const newest = current.data ? messages.items[0]?.id : undefined;
   const oldest = messages.items.at(-1)?.id;
   const resumedEarlier = view && view.thread === threadId && view.id && view.latest !== newest &&
@@ -701,11 +713,16 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     };
     // The mobile back link removes the conversation before the page unmounts.
     let last: ReturnType<typeof capture> | undefined;
-    const remember = () => { if (el.clientHeight) last = capture(); };
+    const remember = () => {
+      if (!el.clientHeight) return;
+      last = capture();
+      trackRead(last);
+    };
     el.addEventListener('scroll', remember, { passive: true });
     return () => {
       el.removeEventListener('scroll', remember);
       activeLog.current = '';
+      reading.current = undefined;
       const state = useWorkspace.getState();
       if (state.actor !== actor) return;
       if (el.isConnected && el.clientHeight && el.querySelector('[data-message-id]')) last = capture();
@@ -720,8 +737,11 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
     const el = log.current;
     if (!el || !newest) return;
     const prior = anchor.current;
-    const saved = useWorkspace.getState().chatViews.find(entry => entry.thread === threadId);
-    const line = !activeLog.current && saved?.id
+    const point = reading.current;
+    const saved = !activeLog.current
+      ? useWorkspace.getState().chatViews.find(entry => entry.thread === threadId)
+      : !prior && point && point.thread === threadId && point.latest !== newest ? point : undefined;
+    const line = saved?.id
       ? Array.from(el.querySelectorAll<HTMLElement>('[data-message-id]')).find(item => item.dataset.messageId === saved.id)
       : undefined;
     activeLog.current = threadId ?? '';
@@ -1066,6 +1086,7 @@ function VisibleInbox({hint, controls, pinRef}: {pinRef: ChatPinRef; hint?: stri
             // A pending signal may arrive before the new head is rendered.
             // Consume the old bookmark now so that the refresh cannot revive it.
             if (view) useWorkspace.getState().update('chatViews', views.filter(entry => entry.thread !== threadId));
+            reading.current = undefined;
             if (log.current) log.current.scrollTop = log.current.scrollHeight;
             revalidateMessages();
           }}>{t("Xem tin nhắn mới ↓")}</button>}
