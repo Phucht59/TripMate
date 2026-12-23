@@ -85,9 +85,9 @@ export async function verifyPilot({p,go,shot,wait,c}){
       if(id==='dalat-palace'){
         assert.match(await l('.tm-place-information').innerText(),/Giờ nhận phòng và giá phòng/);
         assert.match(await l('.tm-place-summary').innerText(),/2 Trần Phú/);
-        assert.equal(await l('.tm-city-notes article a').getAttribute('href'),'https://www.dalatpalacehotel.com/en/roomssuites/');
+        assert.equal(await l('.tm-city-notes article a,.tm-note-source,.tm-experience-list article a').getAttribute('href'),'https://www.dalatpalacehotel.com/en/roomssuites/');
       }
-      assert.equal(await l('.tm-city-notes article a').count(),['hoi-an-chua-cau','ga-da-lat'].includes(id)?2:1);
+      assert.equal(await l('.tm-city-notes article a,.tm-note-source,.tm-experience-list article a').count(),['hoi-an-chua-cau','ga-da-lat'].includes(id)?2:1);
       const img=l('.tm-place-hero img');
       await img.evaluate(el=>el.decode());
       assert.equal(await img.getAttribute('alt'),name);

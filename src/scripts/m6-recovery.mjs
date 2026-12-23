@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {pilot,call} from './m6-pilot.mjs';
+
+export async function recovery({p,login,shot,metrics,wait}){
+  const {reader,story}=await pilot({p,login});
+  const checks=metrics.checks=[];
+  const ok=value=>{checks.push(value);console.log(value)};
+  const l=s=>p.locator(s);
+  const btn=name=>p.getByRole('button',{name,exact:true}).first();
+  await p.setViewportSize({width:1440,height:900});
+  await p.goto('/explore');
+  const input=l('.tm-explore-search input');
+  await btn('Địa điểm').click();
+  await input.fill('ha long');await l('.tm-moments[data-count="1"]').waitFor();
+  await shot('only');
+  await btn('Tất cả').click();await input.fill('zzqkqx');
+  await p.getByText('Chưa tìm thấy địa điểm phù hợp.',{exact:true}).waitFor();
+  await shot('empty');
+  for(const [query,id] of [['ca phe tung','da-lat'],['cao lầu','hoi-an'],['kayak','ha-long']]){
+    await input.fill(query);
+    const hit=l('[data-result="place-'+id+'"]');
+    await hit.locator('a[href*="?note="]').waitFor();
+    assert.equal(await hit.locator('button').count(),0);
+    await hit.locator('a').click();await l('article[data-match=true]').waitFor();
+    assert.equal(new URL(p.url()).pathname,'/places/'+id);
+    await p.goBack();await hit.waitFor();assert.equal(await input.inputValue(),query);
+  }
+  ok('0/1/many, indirect hits without pin, source and Back');
+  await p.setViewportSize({width:390,height:844});
+  await p.goto('/places/hoa-lo');
+  await l('.tm-photo-launch').click();await l('.tm-full-frame img').waitFor();
+  assert.equal(await l('.tm-album-footer button').count(),0);await shot('one');await p.keyboard.press('Escape');
+  await l('dialog').waitFor({state:'hidden'});
+  await p.route('**/assets/catalog/hoa-lo.webp',r=>r.abort());
+  await p.reload();await l('.tm-place-summary').waitFor();await wait(450);
+  assert.equal(await l('.tm-photo-launch').count(),0);
+  await shot('no-image');
+  await p.unroute('**/assets/catalog/hoa-lo.webp');
+  await p.route('**/assets/catalog/m6-cha-muc.webp',r=>r.abort());
+  await p.goto('/places/ha-long');await l('.tm-photo-launch').click();
+  await p.keyboard.press('ArrowLeft');
+  await l('.tm-full-frame button').waitFor();await shot('failed-image');
+  await p.unroute('**/assets/catalog/m6-cha-muc.webp');await l('.tm-full-frame button').click();
+  await l('.tm-full-frame img').evaluate(el=>el.decode());await btn('Phóng to').click();
+  await l('.tm-full-frame[data-zoom=true]').waitFor();await btn('Thu nhỏ').click();
+  await p.keyboard.press('Escape');await l('dialog').waitFor({state:'hidden'});
+  ok('No hero, single image, failed download, retry, zoom and Escape');
+  await p.route('**/assets/catalog/vn-map.json',r=>r.abort());
+  await p.goto('/places/hai-cafe');await l('.tm-place-map-toggle').click();
+  await btn('Tải lại bản đồ').waitFor();await shot('map-error');
+  await p.unroute('**/assets/catalog/vn-map.json');await btn('Tải lại bản đồ').click();
+  await l('.tm-atlas[data-ready=true]').waitFor();
+  ok('Offline map, fallback name and successful retry');
+  await p.route('**/v1/guides?*',r=>r.fulfill({status:503,json:{error:'unavailable'}}));
+  await p.goto('/places/ha-long');await l('#guide [role=alert]').first().waitFor();await l('#stories .tm-story-excerpt').first().waitFor();
+  await p.unroute('**/v1/guides?*');await l('#guide button').first().click();await l('.tm-guide-mention').first().waitFor();
+  ok('Guide source failure isolated and retried');
+  const path='/places/ha-long?post='+story.id;
+  await p.route('**/v1/posts/'+story.id+'?*',async r=>{await wait(720);await r.continue()});
+  await p.goto(path);await l('.tm-story-wait[aria-busy=true]').waitFor();await l('.tm-place-story').waitFor();
+  await shot('slow-story');
+  await p.unroute('**/v1/posts/'+story.id+'?*');
+  const save=l('.tm-place-story [data-save-kind=post]');
+  await save.scrollIntoViewIfNeeded();await l('.tm-place-story [data-save-kind=post][aria-busy=false]').waitFor();
+  assert.equal(await save.getAttribute('aria-pressed'),'false');
+  let blocked=0;
+  await p.route('**/v1/saved/post/'+story.id,async r=>{
+    if(r.request().method()==='GET')return r.continue();
+    blocked++;return r.fulfill({status:503,json:{error:'unavailable'}});
+  });
+  await save.click();await wait(650);assert(blocked>0);
+  assert.notEqual(await save.getAttribute('aria-pressed'),'true');
+  assert.equal(!!(await call(reader,'/v1/saved/post/'+story.id))?.available,false);
+  await shot('save-error');
+  await p.unroute('**/v1/saved/post/'+story.id);
+  await p.reload();await save.scrollIntoViewIfNeeded();await l('.tm-place-story [data-save-kind=post][aria-pressed=false]').waitFor();
+  await save.click();await l('.tm-place-story [data-save-kind=post][aria-busy=false][aria-pressed=true]').waitFor();
+  await p.context().setOffline(true);
+  await l('.tm-story-wait').waitFor();assert.equal(await l('.tm-place-story').count(),0);
+  await p.context().setOffline(false);await l('.tm-place-story').waitFor();
+  ok('Delayed article, failed write, retry, offline and reconnect');
+  process.env.TRIPMATE_VISITOR_NOTES='off';
+  try{
+    const old=await call(reader,'/v1/places/ha-long');
+    assert(!old.notes && !old.gallery && !old.lead);
+    assert.equal((await call(reader,'/v1/places?discovery=1&query=kayak')).items.length,0);
+  }finally{delete process.env.TRIPMATE_VISITOR_NOTES}
+  assert((await call(reader,'/v1/places/ha-long')).notes.length>1);
+  ok('Legacy detail switch off/on');
+  await shot('reconnected');
+}

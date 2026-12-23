@@ -224,6 +224,9 @@ try{
  }else if(pilotCase){
    const {verifyPilot}=await import('./check-m5-pilot.mjs');
    await verifyPilot({p,go,shot,wait,c});
+ }else if(previewCase && process.env.TRIPMATE_M6_QA){
+   const {reviewDiscovery}=await import('./check-m6.mjs');
+   await reviewDiscovery({p,login,f,cdp,baseURL,wait});
  }else if(previewCase){
    const {openPreview}=await import('./preview-m5.mjs');
    await openPreview({p,login,f,c,smoke:process.argv.includes('--preview-smoke')});
@@ -3706,7 +3709,9 @@ try{
   }
   assert.ok(await saveButtons.count());
   const photo=l('.tm-moment[data-kind=post] a').first();
-  await photo.click();await p.waitForURL('**/posts/*');await wait(800);await shot('post');await p.goBack();
+  const target=await photo.getAttribute('href');
+  assert.match(target,/^\/(places\/[^?]+|explore\/read)\?post=/);
+  await photo.click();await p.waitForURL('**'+target);await l('.tm-place-story').waitFor();await wait(800);await shot('post');await p.goBack();
   await p.waitForURL('**/explore');await wait(800);
   const lake=l('.tm-moment[data-kind=place]').filter({hasText:'Hồ Xuân Hương'}).first();
   for(const q of ['da lat','Đà Lạt','dalat']){
@@ -3720,11 +3725,13 @@ try{
   await btn('Bỏ lọc · Ẩm thực').click();await lake.waitFor();
   await btn('Xem bản đồ').click();await l('.tm-atlas').first().waitFor();await shot('map');await btn('Ẩn bản đồ').click();
   const tip=l('.tm-moment[data-kind=post] a').filter({hasText:'Đà Lạt sáng sớm'}).first();
-  assert.match(await tip.innerText(),/An Phạm/);
+  assert.match(await tip.locator('..').innerText(),/An Phạm/);
   if(film){await tip.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));await wait(500);}
   await startClip('01-idea');
-  await tip.click();await p.waitForURL('**/posts/*');
-  const placeChip=l('dialog[open] a[href="/places/da-lat"]').first();
+  await tip.click();await p.waitForURL('**/places/da-lat?post=*');
+  await l('.tm-place-story').getByText(/Đà Lạt sáng sớm/).first().waitFor();
+  assert.match(await l('.tm-place-story').innerText(),/An Phạm/);
+  const placeChip=l('.tm-story-place a[href="/places/da-lat"]').first();
   await placeChip.waitFor();await wait();await shot('tip');await pauseForReview();
   await placeChip.click();await p.waitForURL('**/places/da-lat');await btn('Thêm vào chuyến đi').waitFor();
   assert.match(await l('main').innerText(),/Hồ Xuân Hương/);c.fromPost='An Phạm → Hồ Xuân Hương';await wait();await shot('place');await pauseForReview();
