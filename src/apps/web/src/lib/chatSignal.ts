@@ -7,13 +7,31 @@ import { firebaseAuth } from './session';
 let connected = false;
 async function signalStore() {
   if (!firebaseAuth || !crypto.subtle) throw new Error('No signal transport');
-  const { initializeFirestore, getFirestore, connectFirestoreEmulator, onSnapshot, doc } = await import('firebase/firestore');
+  const { initializeFirestore, getFirestore, connectFirestoreEmulator, onSnapshot, doc, disableNetwork, enableNetwork } = await import('firebase/firestore');
   // WebKit blocks insecure listeners from the HTTPS review page.
   if (!connected && import.meta.env.MODE === 'device-review' &&
       import.meta.env.VITE_FIRESTORE_REVIEW_PROXY === 'same-origin' &&
       firebaseAuth.app.options.projectId === 'demo-tripmate-foundation' &&
       location.origin === 'https://127.0.0.1:4173') {
-    initializeFirestore(firebaseAuth.app,{host:location.host,ssl:true});
+    const local = initializeFirestore(firebaseAuth.app,{host:location.host,ssl:true});
+    // WebKit can retry the local WebChannel between beforeunload and
+    // pagehide. Pause only this review connection and resume on cancelled
+    // navigation or a return from the back-forward cache.
+    let paused = false;
+    const resume = () => {
+      if (!paused || document.hidden) return;
+      paused = false;
+      void enableNetwork(local).catch(() => { paused = true; });
+    };
+    window.addEventListener('beforeunload', () => {
+      if (paused) return;
+      paused = true;
+      void disableNetwork(local).catch(resume);
+      // A zero-delay task can run before WebKit commits the navigation.
+      window.setTimeout(resume, 500);
+    });
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
     connected = true;
   }
   const db = getFirestore(firebaseAuth.app);

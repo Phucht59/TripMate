@@ -147,6 +147,13 @@ export async function checkTyping({baseURL,f,out}){
         assert.equal(other.status(),200);
         assert(!JSON.stringify(await other.json()).includes('mang áo ấm'));
         await page.waitForTimeout(500);
+        step='cancel';
+        // Keep the document alive as on cancelled navigation. Check that
+        // a fresh listener is ready before testing grant revocation.
+        const restored=page.waitForResponse(r=>new URL(r.url()).pathname==='/google.firestore.v1.Firestore/Listen/channel'&&r.status()===200);
+        await page.evaluate(()=>window.dispatchEvent(new Event('beforeunload')));
+        await restored;
+        assert(run.listeners.some(([phase,status])=>phase==='cancel'&&status===200));
         step='revoke';
         const denied=page.waitForResponse(r=>r.url()===baseURL+api&&r.status()===404);
         const revoked=await page.request.put(api+'/members/'+editor.uid,{headers:owner,data:{
