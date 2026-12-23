@@ -3,7 +3,7 @@ import { usePageVisibility } from '@/lib/pageVisibility';
 import { useDesktop } from '@/lib/useDesktop';
 import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
-import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
+import { memo, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
@@ -36,7 +36,9 @@ function useChatLink() {
   return last && !pathname.startsWith('/inbox') ? '/inbox/' + encodeURIComponent(last) : '/inbox';
 }
 
-function NavItem({ item, tooltip, onClick, expanded }: {
+// Opening Quick Create leaves the other links alone. Each still subscribes
+// to location, workspace and language changes.
+const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
   item: Entry; tooltip?: boolean; onClick?: (event: MouseEvent<HTMLButtonElement>) => void; expanded?: boolean;
 }) {
   const t = useTranslate();
@@ -66,7 +68,7 @@ function NavItem({ item, tooltip, onClick, expanded }: {
       </>}
     </NavLink>
   );
-}
+});
 
 const createActions = [
   { label: 'Viết bài', description: 'Chia sẻ trải nghiệm hoặc hỏi kinh nghiệm', href: '/community?create=post', Icon: SquarePen },
