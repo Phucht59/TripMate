@@ -1,0 +1,24 @@
+{
+  "rows": [
+    {
+      "scope": "private",
+      "width": 390,
+      "height": 844,
+      "status": 422,
+      "code": "private-size-limit",
+      "message": "Phần riêng của bạn đã đầy. Hãy rút gọn ghi chú riêng hoặc bớt lời nhắc.",
+      "draft": true,
+      "unchanged": true,
+      "visible": true,
+      "hover": [
+        {
+          "theme": "light",
+          "ink": "rgb(255, 255, 255)",
+          "background": "rgb(195, 60, 24)",
+          "ratio": 5.276
+        }
+      ]
+    }
+  ],
+  "errors": []
+}

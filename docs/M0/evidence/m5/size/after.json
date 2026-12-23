@@ -1,0 +1,37 @@
+{
+  "limits": {
+    "document": 1048576,
+    "field": 1048487
+  },
+  "rows": [
+    {
+      "lang": "ascii",
+      "privateCode": null,
+      "entries": 250,
+      "charsPerNote": 2000,
+      "noteBytes": 500000,
+      "overField": false,
+      "code": null,
+      "writes": [
+        {
+          "path": "beta2Trips/demo-trip/plans/current",
+          "jsonBytes": 526811
+        },
+        {
+          "path": "beta2Trips/demo-trip/projections/current",
+          "jsonBytes": 22973
+        }
+      ]
+    },
+    {
+      "lang": "vi",
+      "privateCode": "private-size-limit",
+      "entries": 250,
+      "charsPerNote": 2000,
+      "noteBytes": 1500000,
+      "overField": true,
+      "code": "plan-size-limit",
+      "writes": []
+    }
+  ]
+}

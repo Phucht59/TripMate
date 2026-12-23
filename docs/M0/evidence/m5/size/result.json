@@ -1,0 +1,33 @@
+{
+  "rows": [
+    {
+      "scope": "private",
+      "width": 390,
+      "height": 844,
+      "status": 422,
+      "code": "private-size-limit",
+      "message": "Phần riêng của bạn đã đầy. Hãy rút gọn ghi chú riêng hoặc bớt lời nhắc.",
+      "draft": true,
+      "unchanged": true,
+      "visible": true,
+      "revision": 2,
+      "entries": 175,
+      "reloaded": true
+    },
+    {
+      "scope": "plan",
+      "width": 1440,
+      "height": 900,
+      "status": 422,
+      "code": "plan-size-limit",
+      "message": "Lịch chung đã đầy. Hãy rút gọn ghi chú chung hoặc chia lịch thành hai chuyến.",
+      "draft": true,
+      "unchanged": true,
+      "visible": true,
+      "revision": 2,
+      "entries": 172,
+      "reloaded": true
+    }
+  ],
+  "errors": []
+}

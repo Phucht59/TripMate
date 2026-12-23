@@ -1,0 +1,11 @@
+      Tests  141 passed (141)
+   Duration  5.44s (import 59%, transform 21%, tests 17%, worker 3%)
+ℹ tests 8
+ ❯ test/trip-access.emulator.test.ts (34 tests | 1 failed) 96616ms
+     × skips only unchanged private stop notes and still commits the shared edit and receipt 1179ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected Timestamp{ _seconds: 1798010085, …(1) } to not deeply equal Timestamp{ _seconds: 1798010085, …(1) }
+    125|       expect(rollback.updateTime).not.toEqual(cleared.updateTime);
+      Tests  1 failed | 92 passed (93)
+   Duration  101.54s (tests 71%, import 25%, transform 4%)
+!  Script exited unsuccessfully (code 1)

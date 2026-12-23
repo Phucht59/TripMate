@@ -1,0 +1,3 @@
+i  Running script: node node_modules/vitest/vitest.mjs run --root services/api test/trip-access.emulator.test.ts -t unchanged
+      Tests  1 passed | 33 skipped (34)
++  Script exited successfully (code 0)

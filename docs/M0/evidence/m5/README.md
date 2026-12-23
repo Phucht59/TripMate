@@ -435,3 +435,9 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 ### 23/12 · d0cce040 · Thảo luận và bàn phím Windows
 
 [Ảnh, giới hạn và cách đo](desktop/README.md). Tên hành động khớp chữ hiển thị và có ngữ cảnh địa điểm. Khi mở một nơi ở bình luận bằng phím, bảng lịch giữ đúng tên và trả focus về đúng nút. Đã sửa viền bị cắt ở [390 px](desktop/en-390.png). [40 lượt](desktop/discussion.json) giữ bản nháp và vị trí cuộn. [Edge có cửa sổ](desktop/result.json) kiểm 18 điểm focus ở Windows UI Automation. Vẫn cần kiểm riêng tiếng đọc, bàn phím cảm ứng và thiết bị yếu.
+
+### 23/12 · 98e120f0 → 810d41fa · Lịch dài và chi phí ghi
+
+[So sánh sáu lượt cùng hành trình](workload/README.md). Tập lớn có 1.200 quan hệ và 300 bài thêm vào bộ demo. Tổng truy vấn của 44 yêu cầu giảm từ 133 còn 16, tham chiếu từ 218 lên 221. Lưu mười hoạt động, giữ tài liệu riêng đầu tiên và chỉ cập nhật khi cần, từ 50 lần ghi xuống 41. [Phép thử ghi cùng giá trị](workload/timestamp.txt) thất bại khi dựa vào mốc cập nhật. Bài kiểm tra mới theo dõi trực tiếp lệnh của giao dịch ở 787a19bd. [Chạy lại riêng](clean33/targeted.txt) đạt.
+
+[Kiểm tra dung lượng lịch và phần riêng](size/README.md) ở 70187a22. Khi vượt ngưỡng, chỉ rõ phần cần rút gọn, giữ nháp và dữ liệu trước khi lưu. [Thử lại với màu nút mới](size/hover-result.json) trên 810d41fa. [Tìm Hồ Xuân Hương](size/flow-lake-search.png) → [sửa lịch](journey/breakfast-options.png) → [ngày khởi hành](size/flow-today-390.png) → [ghi chi phí](size/flow-private.png).
