@@ -88,7 +88,7 @@ export async function verifyAccessibility({p,f,c,wait,shot,data}){
     if(result.paint.below.length)console.log('Contrast',name,width,theme,JSON.stringify(result.paint.below.slice(0,3)));
     console.log(name,width,theme,result.overflow,result.violations.map(v=>v.id+' '+v.count).join(' '));
     data.metrics.push({name,width,theme,...result});
-    if(result.violations.length || result.overflow || result.paint.below.length)await shot(name+'-'+width+'-'+theme);
+    if(result.violations.length || result.overflow || result.paint.below.length || ['trips','expenses'].includes(name))await shot(name+'-'+width+'-'+theme);
   };
   const keyboard=[],filters=[];
   for(const [width,theme] of [[1440,'light'],[390,'dark'],[1440,'dark'],[390,'light']]){
