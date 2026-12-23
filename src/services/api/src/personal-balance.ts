@@ -3,7 +3,7 @@ import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,pageQuery} from '@tripmate/api-contract';
 import {fundLines,myBalance,myDecision,transferCase,tripParams} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
-import {activeFor,adjust,changeFund,fundState,scopedFinanceReads,maxPending,suggestTransfers,twoParty} from './finance.ts';
+import {activeFor,adjust,capacityFor,changeFund,fundState,maxPending,scopedFinanceReads,suggestTransfers,twoParty} from './finance.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader,type PageReader} from './page-reader.ts';
 import {blocked,grantSnapshot,resolveTripAccess,tripPermissions} from './trip-access.ts';
@@ -138,14 +138,17 @@ export function registerOwnCases({app,db,member}:ApiScope){
       const receipt=receiptRef(store,uid,operationId);
       const intent={type:'personal-balance',tripId,...input};
       const prior=(await tx.get(receipt)).data();
-      const reader=pageReader(tx);
-      if(prior && !await party(store,reader,tripId,uid))throw new ApiError(404,'unavailable');
-      const replay=checkReceipt(prior,intent);
-      if(replay){
-        const otherReader=scopedFinanceReads()?reader:pageReader(tx);
-        if(!await party(store,otherReader,tripId,replay.counterparty) || await blocked(store,scopedFinanceReads()?reader:tx,uid,replay.counterparty))
-          throw new ApiError(404,'unavailable');
-        return;
+      if(prior){
+        const reader=pageReader(tx);
+        if(!await party(store,reader,tripId,uid))throw new ApiError(404,'unavailable');
+        const replay=checkReceipt(prior,intent);
+        if(replay){
+          const scoped=scopedFinanceReads();
+          const other=await party(store,scoped?reader:pageReader(tx),tripId,replay.counterparty);
+          if(!other || await blocked(store,scoped?reader:tx,uid,replay.counterparty))
+            throw new ApiError(404,'unavailable');
+          return;
+        }
       }
       const {root,ledger,book,balances,cases,active:mine}=await ownCases(store,tx,tripId,uid,input.cursor,true);
       const item=cases.find(entry=>entry.output.token===input.token);
@@ -159,9 +162,10 @@ export function registerOwnCases({app,db,member}:ApiScope){
       if(action==='propose'){
         if(row || output.state!=='ready')throw new ApiError(409,'conflict');
         for(const person of parties){
-          const active=person===uid && scopedFinanceReads()?mine:await tx.get(activeFor(root,person));
+          const checkReturn=payment.fund==='return' && person===to;
+          const active=person===uid && scopedFinanceReads()?mine:await tx.get(capacityFor(root,person,checkReturn));
           if(active.size>=maxPending)throw new ApiError(409,'pending-limit');
-          if(payment.fund==='return' && person===to && active.docs.some(doc=>doc.get('fund')==='return'&&doc.get('to')===to))
+          if(checkReturn && active.docs.some(doc=>doc.get('fund')==='return'&&doc.get('to')===to))
             throw new ApiError(409,'conflict');
         }
         tx.create(ref,{...payment,version,createdAt,parties,personal:true,pair,status:'pending'});

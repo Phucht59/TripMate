@@ -46,7 +46,13 @@ db.requestStream=async function(method,duplex,input,...args){
   stream.emit=function(type,data,...rest){
     if(type==='data' && data?.document){
       row.results++;
-      if(data.document.name.includes('/pendingTransfers/'))row.pending++;
+      if(data.document.name.includes('/pendingTransfers/')){
+        row.pending++;
+        const fields=data.document.fields??{};
+        row.fieldBytes+=Buffer.byteLength(JSON.stringify(fields));
+        if('minorAmount' in fields)row.amounts++;
+        if('fund' in fields)row.funds++;
+      }
     }
     return emit.call(this,type,data,...rest);
   };
@@ -58,7 +64,7 @@ db.request=async function(method,input,...args){
   if(row&&method==='commit')row.writes+=response.writeResults?.length??0;
   return response;
 };
-const metrics=['batches','refs','blocks','receipts','queries','results','pending','writes'];
+const metrics=['batches','refs','blocks','receipts','queries','results','pending','amounts','funds','fieldBytes','writes'];
 async function measure(size,scoped){
   process.env.TRIPMATE_SCOPED_FINANCE_READS=scoped?'on':'off';
   const rows=[];
@@ -116,6 +122,20 @@ async function measure(size,scoped){
     assert.equal(checked.canManage,manage);
     assert.equal(checked.finance.fund.managers.includes(editor.uid),manage);
   }
+  // The manager of a separate open proposal cannot reserve the same
+  // recipient's refund a second time, even with a different transfer ID.
+  await ledger.set({fund:{target:0,accounts:[{uid:editor.uid,incoming:10000,spent:0,returned:0}]}},{merge:true});
+  const version=(await call(null,owner,overview)).finance.version;
+  const secondManager=extras[0];
+  const reserved=root.collection('pendingTransfers').doc(digest([secondManager,editor.uid,'VND','return']));
+  await reserved.set({parties:[secondManager,editor.uid],from:secondManager,to:editor.uid,minorAmount:1000,currency:'VND',
+    fund:'return',version:key(),status:'pending',createdAt:Date.now()});
+  const refund={action:'propose',operationId:key(),version,from:owner.uid,to:editor.uid,currency:'VND',minorAmount:1000,fund:'return'};
+  const conflict=await call('return-conflict',owner,reconcile,refund,409);
+  assert.equal(conflict.code,'conflict');
+  await reserved.delete();
+  await call('return-propose',owner,reconcile,refund);
+  assert.equal((await ledger.get()).data().fund.accounts[0].returned,0);
   const other=(await create()).id;
   const former=db.doc('beta2Trips/'+other);
   const mine='/v1/trips/'+other+'/finance/mine';
@@ -168,6 +188,17 @@ async function measure(size,scoped){
     assert.equal(denied.code,'pending-limit');
   }
   assert.equal((await waiting.get()).size,n+1);
+  if(n===39){
+    const id=digest([editor.uid,owner.uid,currencies[0]]);
+    await waiting.doc(id).delete();
+    await waiting.doc(digest([extras[0],owner.uid,'VND'])).set({
+      parties:[extras[0],owner.uid],from:extras[0],to:owner.uid,minorAmount:2300,currency:'VND',
+      status:'pending',version:key(),createdAt:Date.now()});
+    const [proposal]=await ready();
+    const denied=await call('recipient-limit',editor,mine,proposal,409);
+    assert.equal(denied.code,'pending-limit');
+    assert.equal((await waiting.get()).size,40);
+  }
   assert.deepEqual((await account.get()).get('balances'),balances);
   await self.set({role:'VIEWER',state:'ACTIVE'});
   await call('viewer-replay',editor,mine,pay,404);
@@ -191,6 +222,10 @@ try{
     const saved=size===20?39:1;
     assert.equal(find(before,'personal-propose').pending-find(after,'personal-propose').pending,saved);
     assert.equal(find(after,'personal-propose').receipts,0);
+    assert.equal(find(after,'personal-propose').amounts,saved);
+    assert.equal(find(after,'return-conflict').funds,1);
+    assert.equal(find(after,'return-conflict').amounts,0);
+    if(size===20)assert.equal(find(after,'recipient-limit').amounts,39);
     assert.equal(find(after,'personal-replay').writes,0);
     assert.equal(find(before,'overview').refs-find(after,'overview').refs,3);
   }

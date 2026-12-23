@@ -101,6 +101,14 @@ export function activeFor(root: FirebaseFirestore.DocumentReference, uid: string
   return root.collection('pendingTransfers').where('parties','array-contains',uid).limit(maxPending);
 }
 
+// Proposals need the count, and for a fund return only the fields
+// required to reject a second pending return to the same recipient.
+export function capacityFor(root: FirebaseFirestore.DocumentReference, uid: string, checkReturn: boolean) {
+  const query = activeFor(root,uid);
+  if (!scopedFinanceReads()) return query;
+  return checkReturn ? query.select('fund','to') : query.select();
+}
+
 export async function financeOverview(store: Firestore, tx: Transaction, reader: PageReader, tripId: string, uid: string, access: Access,
   grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[], raw?:unknown) {
   const root = store.doc('beta2Trips/'+tripId);
@@ -261,8 +269,9 @@ export function registerFinance({ app, db, member }: ApiScope) {
           if(input.action==='propose'){
             if(input.version!==(payment.fund?revision:digest([revision,payer,recipient]))) throw new ApiError(409,'balance-changed');
             for(const party of parties){
-              const active=await tx.get(activeFor(root,party));
-              if(payment.fund==='return' && party===to && active.docs.some(doc=>doc.get('fund')==='return' && doc.get('to')===to))
+              const checkReturn=payment.fund==='return' && party===to;
+              const active=await tx.get(capacityFor(root,party,checkReturn));
+              if(checkReturn && active.docs.some(doc=>doc.get('fund')==='return' && doc.get('to')===to))
                 throw new ApiError(409,'conflict');
               if(active.size>=maxPending) throw new ApiError(409,'pending-limit');
             }
