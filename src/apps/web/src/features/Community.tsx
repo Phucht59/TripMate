@@ -270,6 +270,25 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const [describePhotos, setDescribePhotos] = useState(false);
   const descriptions = draft.files.map((_, i) => draft.photoDescriptions?.[i] ?? '');
   const hasPhotos = draft.kind==='photo' && draft.files.length>0;
+  const orderStrip = useRef<HTMLDivElement>(null);
+  const movedPhoto = useRef<File | null>(null);
+  useLayoutEffect(()=>{
+    const file=movedPhoto.current;
+    movedPhoto.current=null;
+    if(!file)return;
+    const index=draft.files.indexOf(file);
+    const target=orderStrip.current?.querySelectorAll('select')[index];
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'nearest',inline:'nearest'});
+  },[draft.files]);
+  function movePhoto(from:number,to:number){
+    if(from===to || !draft.files[from] || !draft.files[to])return;
+    // The order used for alt text must match both the preview and upload.
+    const order=draft.files.map((file,i)=>({file,description:descriptions[i]}));
+    order.splice(to,0,...order.splice(from,1));
+    movedPhoto.current=draft.files[from];
+    edit({files:order.map(item=>item.file),photoDescriptions:order.map(item=>item.description)});
+  }
   const [photoAttempt,retryPhotos] = useState(0);
   const [checked,setChecked] = useState<{files:File[];attempt:number;failed:number[]}>();
   const checking = hasPhotos && (checked?.files!==draft.files || checked.attempt!==photoAttempt);
@@ -544,11 +563,17 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             {purpose && <small role="status">{t(purpose==='question' ? 'Người xem có thể gợi ý địa điểm trong bình luận.' :
               missingPlace ? 'Chọn đúng một địa điểm trong danh mục để đánh giá.' : 'Bài viết này không làm thay đổi điểm sao của địa điểm.')}</small>}
           </div>}
-        {draft.kind==='photo' && <div className="tm-roll" data-single={draft.files.length===1}>
+        {draft.kind==='photo' && <div ref={orderStrip} className="tm-roll tm-order-roll" data-single={draft.files.length===1}>
             {draft.files.map((file, index) => <figure key={index} ref={failed[0]===index ? revealFailure : undefined}>
               {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption> : <PhotoPreview file={file}/>}
               <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
                 onClick={() => { setFileError(''); edit({files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>
+              {draft.files.length>1 && <select aria-label={t('Đổi vị trí ảnh {n}').replace('{n}',String(index+1))}
+                value={index} onChange={event=>movePhoto(index,Number(event.currentTarget.value))}>
+                {draft.files.map((_,position)=><option key={position} value={position}>
+                  {t('Vị trí {n}').replace('{n}',String(position+1))}
+                </option>)}
+              </select>}
             </figure>)}
           {!hasPhotos && <label className="tm-add-image"><Camera size={24}/>{t("Chọn ảnh")}
             {filePicker}

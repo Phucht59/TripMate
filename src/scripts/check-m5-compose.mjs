@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {writeFile} from 'node:fs/promises';
 import {chromium,firefox,webkit} from 'playwright-core';
@@ -202,6 +203,29 @@ async function motion(p,row,out){
     await p.keyboard.press('Escape');
     await body(p).waitFor();
     assert.equal(await body(p).inputValue(),note.repeat(6));
+    if(width===350){
+      const roll=d.locator('.tm-order-roll');
+      const controls=roll.locator('select');
+      await pick(p).setInputFiles(['bai-sao','dai-noi','ha-long'].map(n=>'apps/web/public/assets/catalog/'+n+'.webp'));
+      await controls.nth(4).waitFor();
+      const last=controls.nth(4);
+      await last.focus();
+      await last.selectOption('0');
+      await p.waitForTimeout(350);
+      const visible=async index=>controls.nth(index).evaluate(n=>{
+        const r=n.getBoundingClientRect(),container=n.closest('.tm-roll').getBoundingClientRect();
+        return document.activeElement===n&&r.x>=container.x-1&&r.right<=container.right+1&&
+          document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===n;
+      });
+      assert(await visible(0),'Fifth photo moved outside the visible strip');
+      await p.screenshot({path:out+row.engine+'-five.png'});
+      await controls.first().selectOption('4');
+      await p.waitForTimeout(350);
+      assert(await visible(4),'First photo moved outside the visible strip');
+      const order=await roll.locator('img').evaluateAll(nodes=>nodes.map(img=>img.alt));
+      assert.deepEqual(order,['da-lat.webp','hoi-an-evening.webp','bai-sao.webp','dai-noi.webp','ha-long.webp']);
+      row.reorder.five=true;
+    }
     await p.keyboard.press('Escape');await btn(d,'Hủy bỏ').click();
     await d.waitFor({state:'hidden'});
     const result={width,reduced,open,exit,photo,footer,restored};
@@ -241,7 +265,58 @@ async function cancel(p,row){
   p.off('request',count);
   assert.equal(posts,0);row.cancelPosts=posts;
 }
-async function transfer(p,row,out){
+const photoText=['Mặt hồ Đà Lạt nhìn từ bên đường','Đèn lồng giữa phố Hội An'];
+const draftMedia=async p=>dialog(p).locator('.tm-order-roll img').evaluateAll(async images=>Promise.all(images.map(async img=>{
+  await img.decode();
+  const bytes=await (await fetch(img.src)).arrayBuffer();
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return [...new Uint8Array(digest)].map(n=>n.toString(16).padStart(2,'0')).join('');
+})));
+async function reorder(p,row,out){
+  const strip=dialog(p).locator('.tm-order-roll');
+  const controls=strip.locator('select');
+  const descriptions=dialog(p).locator('.tm-photo-descriptions');
+  const fields=descriptions.locator('textarea');
+  await controls.nth(1).waitFor();
+  const original=await draftMedia(p);
+  assert.equal(new Set(original).size,2);
+  await descriptions.locator('summary').click();
+  for(let i=0;i<2;i++)await fields.nth(i).fill(photoText[i]);
+  await descriptions.locator('summary').click();
+  await controls.nth(1).focus();
+  const move=async(from,to)=>{
+    const source=controls.nth(from);
+    assert(await source.evaluate(n=>document.activeElement===n));
+    const keyboard=['edge','chrome'].includes(row.engine);
+    if(keyboard)await p.keyboard.press(to<from?'ArrowUp':'ArrowDown');
+    else await source.selectOption(String(to));
+    const target=controls.nth(to);
+    assert(await target.evaluate(n=>document.activeElement===n));
+    await p.waitForTimeout(160);
+    assert.deepEqual(await draftMedia(p),to===0?original.toReversed():original);
+    const metrics=await target.evaluate(n=>{
+      const rect=n.getBoundingClientRect(),strip=n.closest('.tm-roll').getBoundingClientRect();
+      return {height:rect.height,inside:rect.x>=strip.left-1&&rect.right<=strip.right+1,
+        hit:document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2)===n};
+    });
+    assert(metrics.height>=44&&metrics.inside&&metrics.hit,JSON.stringify(metrics));
+    return {...metrics,keyboard};
+  };
+  const actions=[await move(1,0),await move(0,1),await move(1,0)];
+  await p.screenshot({path:out+row.engine+'-reorder.png'});
+  await save(p);
+  await navigate(p);
+  await resume(p).click();
+  await controls.nth(1).waitFor();
+  assert.deepEqual(await draftMedia(p),original.toReversed());
+  await descriptions.locator('summary').click();
+  assert.deepEqual(await fields.evaluateAll(nodes=>nodes.map(n=>n.value)),photoText.toReversed());
+  await p.screenshot({path:out+row.engine+'-descriptions.png'});
+  await descriptions.locator('summary').click();
+  row.reorder={actions,restored:true,descriptions:true};
+  return original.toReversed();
+}
+async function transfer(p,row,out,headers,expected){
   const box=p.locator('.tm-outbox');
   const upload='**/storage/v1/object/upload/sign/**';
   const puts=new Map();
@@ -272,6 +347,7 @@ async function transfer(p,row,out){
   const preview=dialog(p).locator('.tm-draft-preview');
   await preview.waitFor();
   assert.match(await preview.innerText(),/Chỉ mình tôi/);
+  assert.deepEqual(await preview.locator('.tm-roll img').evaluateAll(images=>images.map(i=>i.alt)),photoText.toReversed());
   await p.keyboard.press('Escape');
   await body(p).waitFor();
   assert.equal(await body(p).inputValue(),updated);
@@ -287,10 +363,23 @@ async function transfer(p,row,out){
   row.media={puts:[...puts.values()].sort(),posts:publications.length,visibility:publications[0]?.visibility,images:publications[0]?.mediaIds.length};
   assert.deepEqual(row.media,{puts:[1,3],posts:1,visibility:'private',images:2});
   assert.equal(publications[0].body,updated);
+  assert.deepEqual(publications[0].photoDescriptions,photoText.toReversed());
   await box.getByRole('link',{name:'Xem bài'}).click();
   await p.waitForURL('**/posts/*');
   await navigate(p);
   await p.getByText(updated,{exact:false}).first().waitFor();
+  const path='/v1'+new URL(p.url()).pathname;
+  const response=await p.request.get(path,{headers});
+  assert.equal(response.status(),200);
+  const post=await response.json();
+  assert.deepEqual(post.photoDescriptions,photoText.toReversed());
+  assert.deepEqual(post.mediaIds,publications[0].mediaIds);
+  for(const [i,id] of post.mediaIds.entries()){
+    const media=await p.request.get(path+'/media/'+id,{headers});
+    assert.equal(media.status(),200);
+    assert.equal(createHash('sha256').update(await media.body()).digest('hex'),expected[i]);
+  }
+  row.reorder.published=true;
   await p.unroute(upload,routePut);p.off('request',writes);
   await navigate(p,'/community');
   await btn(p,'Bạn vừa đi đâu?').waitFor();
@@ -371,7 +460,8 @@ export async function checkCompose({baseURL,out,f}){
       runs.push(row);
       await late(p,row);
       await race(p,row,out);
-      await transfer(p,row,out);
+      const expected=await reorder(p,row,out);
+      await transfer(p,row,out,author.headers,expected);
       if(engine==='edge')await revoke(author,browser,baseURL,row,out,f);
       await cancel(p,row);
       await motion(p,row,out);

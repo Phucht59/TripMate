@@ -1200,6 +1200,8 @@ export const english: Readonly<Record<string, string>> = {
   "Xem lịch trình được chia sẻ": "View shared itineraries",
   "Chưa tải được cẩm nang.": "Couldn’t load guides.",
   "Không tải được trang.": "Couldn’t load the page.",
+  "Đổi vị trí ảnh {n}": "Move photo {n}",
+  "Vị trí {n}": "Position {n}",
   "Đọc vị trí từ ảnh đầu tiên": "Read location from first photo",
   "Tải lại": "Reload",
   "Cài đặt": "Settings",

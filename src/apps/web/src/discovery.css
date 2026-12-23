@@ -730,6 +730,16 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
   .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search .tm-clear-area {justify-self:start}
 }
 
+/* Keep native position pickers outside the crop and the remove target. */
+.tm-order-roll[data-single=false] figure {flex-basis:8rem;aspect-ratio:auto;height:calc(9rem + 44px);background:var(--tm-hover-fill)}
+.tm-order-roll[data-single=false] figure :is(img,.tm-failed-image) {height:calc(100% - 44px)}
+.tm-dialog-body .tm-form .tm-order-roll figure select {
+  position:absolute;inset:auto 0 0;width:100%;height:44px;min-height:44px;
+  appearance:auto;padding:0 .55rem;border:none;border-radius:0;
+  text-align:center;background:var(--tm-hover-fill);color:var(--tm-ink-primary);
+  font-weight:600;cursor:pointer;
+}
+.tm-dialog .tm-order-roll figure :is(select,button):focus-visible {outline-offset:-4px}
 .tm-composer-form .tm-failed-image {display:grid;place-items:center;height:100%;padding:8px;background:var(--tm-hover-fill);font-size:var(--tm-type-label)}
 .tm-composer-form .tm-photo-errors {display:flex;align-items:center;gap:12px;color:var(--tm-ink-primary);font-size:var(--tm-type-label);line-height:1.45}
 .tm-photo-errors button {flex:none;min-height:44px}
