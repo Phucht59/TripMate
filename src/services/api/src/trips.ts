@@ -1,3 +1,4 @@
+import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
 import {relatedIdeas} from '@tripmate/api-contract/journey';
@@ -284,6 +285,11 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     if (priorStop?.exists) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
     const actor = personal.data();
     const actorState = privateTrip.parse({ ...(actor?.skipped && {skipped:actor.skipped}), reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
+    const savePersonal = () => {
+      const updated = { ...actorState, ownerUid: uid };
+      checkTripSize(privateRef.path, updated, 'private');
+      tx.set(privateRef, updated);
+    };
     if (input.action === 'reminder') {
       const items = actorState.reminders ?? [];
       const change = input.change;
@@ -296,6 +302,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         if (change.kind === 'remove') items.splice(index,1);
         else items[index].done = change.done;
       }
+      checkTripSize(privateRef.path, { ...actor, reminders:items, ownerUid:uid }, 'private');
       tx.set(privateRef, { reminders:items, ownerUid:uid }, { merge:true });
     }
     if (input.action==='set-time-lock') {
@@ -403,7 +410,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if (!skipUnchanged || actor?.ownerUid !== uid || !sameNote) {
         if (input.privateNote) actorState.stopNotes[stop.id] = input.privateNote;
         else delete actorState.stopNotes[stop.id];
-        tx.set(privateRef, { ...actorState, ownerUid: uid });
+        savePersonal();
       }
     }
     if (input.action === 'remove-stop') {
@@ -441,6 +448,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         throw new ApiError(409, 'skip-changed');
       const updated = previous ? skipped.filter(item => item !== previous)
         : [...skipped, {stopId:input.stopId,date,operationId:input.operationId}];
+      checkTripSize(privateRef.path, { ...actor, skipped:updated, ownerUid:uid }, 'private');
       tx.set(privateRef, { skipped:updated, ownerUid:uid }, {merge:true});
     }
     if (input.action === 'check-in') {
@@ -468,7 +476,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
           checkInId: input.operationId, visitedAt, note: '', mediaIds: [] });
         actorState.visited = [...new Set([...actorState.visited, stop.id])];
       }
-      tx.set(privateRef, { ...actorState, ownerUid: uid });
+      savePersonal();
     }
     if (input.action === 'accept-suggestion') {
       const suggestion = ref.collection('suggestions').doc(input.suggestionId);

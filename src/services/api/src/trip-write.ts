@@ -1,3 +1,4 @@
+import { checkTripSize } from './trip-size.ts';
 import {tripPointer} from './today-index.ts';
 import { randomUUID } from 'node:crypto';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
@@ -21,12 +22,18 @@ export type PriorOrder = {
   slots:Pick<PlanStop,'id'|'time'|'arrival'>[];
 };
 export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[], priorOrder?:PriorOrder) {
-  tx.set(ref.collection('plans').doc('current'), { revision: summary.revision, activities, ...(priorOrder && {priorOrder}) });
-  tx.set(ref.collection('projections').doc('current'), {
+  const plan = { revision: summary.revision, activities, ...(priorOrder && {priorOrder}) };
+  const projection = {
     revision: summary.revision,
     trip: tripSummary.omit({ source: true }).parse(summary),
     activities: activities.map(activity => tripStop.parse(activity)),
-  });
+  };
+  const saved = ref.collection('plans').doc('current');
+  const publicView = ref.collection('projections').doc('current');
+  checkTripSize(saved.path, plan, 'plan');
+  checkTripSize(publicView.path, projection, 'plan');
+  tx.set(saved, plan);
+  tx.set(publicView, projection);
 }
 
 // Keep legacy activities editable. Validate only newly assigned local start times.

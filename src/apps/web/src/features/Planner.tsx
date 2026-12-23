@@ -229,6 +229,13 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     }
   });
   usePlannerDenial(apply.error);
+  useLayoutEffect(() => {
+    if (attempt !== draft.operationId || !(apply.error instanceof TripMateError)) return;
+    if (['plan-size-limit','private-size-limit','trip-activity-limit'].includes(apply.error.code)) {
+      document.getElementById(editorForm)?.querySelector(':scope > [role="alert"]')
+        ?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    }
+  }, [apply.error, attempt, draft.operationId, editorForm]);
   // A failed removal must never relabel the editor's save button as a retry.
   const deleteError = attempt === deleteId ? apply.error : undefined;
   const uncertainDelete = !!deleteError && (!(deleteError instanceof TripMateError) || deleteError.status >= 500);
