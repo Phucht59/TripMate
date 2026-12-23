@@ -75,7 +75,34 @@ const places: Place[] = [
     hours: null, admission: null, checkedAt: null, visitorSource: 'https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/' },
 ];
 
-export const catalog = new Map(places.map(place => [place.id, place]));
+const pilot: Place[] = [
+  { id: 'hoi-an-cho', name: 'Chợ Hội An', aliases: ['Hoi An Central Market', 'Chợ trung tâm Hội An'],
+    destination: 'Hội An', region: 'Miền Trung', category: 'Ăn sáng', photo: '/assets/catalog/hoi-an-cho.webp',
+    photoCredit: { title: 'Hoi An Central Market (15242392187)', author: 'Gary Todd', license: 'CC0 1.0',
+      url: 'https://commons.wikimedia.org/wiki/File:Hoi_An_Central_Market_%2815242392187%29.jpg' },
+    coordinates: [15.8768, 108.33136], coordinatesSource: 'https://mapcarta.com/35926856',
+    hours: null, admission: null, checkedAt: null },
+  { id: 'ga-da-lat', name: 'Ga Đà Lạt', aliases: ['Ga xe lửa Đà Lạt', 'Dalat Railway Station', 'Da Lat Station'],
+    destination: 'Đà Lạt', region: 'Miền Nam', category: 'Đi lại', photo: '/assets/catalog/ga-da-lat.webp',
+    photoCredit: { title: 'Dalat railway station (44450860715)', url: 'https://commons.wikimedia.org/wiki/File:Dalat_railway_station_%2844450860715%29.jpg',
+      license: 'CC BY-SA 2.0', author: 'Tran Anh Khoa (zorrotran)' },
+    coordinates: [11.942, 108.455], coordinatesSource: 'https://en.wikipedia.org/wiki/Da_Lat_station',
+    hours: null, admission: null, checkedAt: null },
+  { id: 'hoi-an-chua-cau', name: 'Chùa Cầu', aliases: ['Cầu Nhật Bản', 'Lai Viễn Kiều', 'Japanese Covered Bridge'],
+    destination: 'Hội An', region: 'Miền Trung', category: 'Văn hóa', photo: '/assets/catalog/hoi-an-chua-cau.webp',
+    photoCredit: { title: '2024 Hội An - Japanese Covered Bridge (Chùa Cầu) after renovation - img 06',
+      url: 'https://commons.wikimedia.org/wiki/File:2024_H%E1%BB%99i_An_-_Japanese_Covered_Bridge_%28Ch%C3%B9a_C%E1%BA%A7u%29_after_renovation_-_img_06.jpg', license: 'CC BY 4.0', author: 'Chainwit.' },
+    coordinates: [15.87707, 108.32601], coordinatesSource: 'https://en.wikipedia.org/wiki/Japanese_Covered_Bridge',
+    hours: null, admission: null, checkedAt: null },
+];
+
+// Keep IDs resolvable for existing plans and saves when the pilot is taken out of discovery.
+export const pilotAvailable = process.env.TRIPMATE_PILOT_PLACES === 'on' ||
+  (process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && !!process.env.FIRESTORE_EMULATOR_HOST);
+export const catalog = new Map((pilotAvailable ? [...places,...pilot] : places).map(place => [place.id, place]));
+export function discoverable(place: Place) {
+  return process.env.TRIPMATE_PILOT_PLACES !== 'off' || !pilot.some(p=>p.id===place.id);
+}
 
 export function verifyPlaces(ids: string[]) {
   if (ids.some(id => !catalog.has(id))) throw new ApiError(422, 'place-unavailable');

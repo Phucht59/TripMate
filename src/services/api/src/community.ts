@@ -9,7 +9,7 @@ import { postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, place
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { detailSchema, placeDetail } from './place-detail.ts';
-import { catalog, placeSchema, verifyPlaces } from './catalog.ts';
+import { catalog, discoverable, placeSchema, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
@@ -464,9 +464,10 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     responses: responses(pageOf(placeSchema), 'Destination catalog'),
   }), c => {
     const { query, destination, cursor } = c.req.valid('query');
-    const items = [...catalog.values()].filter(place => (
+    const items = [...catalog.values()].filter(place => discoverable(place) && (
       (!destination || place.destination === destination || place.region === destination) &&
-      (!query || matchesSearch(query,place.name,place.destination,place.name+" "+place.destination,...place.aliases ?? []))
+      (!query || matchesSearch(query,place.name,place.destination,place.name+" "+place.destination,
+        place.category+" "+place.destination,place.destination+" "+place.category,...place.aliases ?? []))
     )).sort((first, second) => first.id.localeCompare(second.id));
     const remaining = cursor ? items.filter(item => item.id.localeCompare(cursor) > 0) : items;
     return c.json({ items: remaining.slice(0, pageSize), nextCursor: remaining.length > pageSize ? remaining[pageSize - 1].id : null }, 200);

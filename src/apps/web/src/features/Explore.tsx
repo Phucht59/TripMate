@@ -253,7 +253,8 @@ export function ExplorePage() {
     return true;
   }
   const [planningPin,planPin] = useState<CatalogPlace>();
-  const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category));
+  const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category) ||
+    (draft.interest==='Ẩm thực' && place.category==='Ăn sáng'));
   useInterestPage(result, Boolean(interest && !settling && !matches.length));
   useInterestPage(guides, Boolean((interest || budget) && !settling && !matchingGuides.length));
   const catalog = new Map((places.data?.items ?? result.items).map(place => [place.id, place]));

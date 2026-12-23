@@ -2268,6 +2268,8 @@ export const english: Readonly<Record<string, string>> = {
   "Chỉ xem lịch trình. Không xem được thành viên hay chi phí nhóm.": "View the itinerary only. Members and group expenses are hidden.",
   "Đánh giá": "Reviews",
   "Ẩm thực": "Food",
+  "Ăn sáng": "Breakfast",
+  "Đi lại": "Transport",
   "Thiên nhiên": "Nature",
   "Cà phê & Chill": "Cafés",
   "Cà phê": "Coffee",

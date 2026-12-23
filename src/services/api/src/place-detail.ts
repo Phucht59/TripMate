@@ -1,5 +1,5 @@
 import { z } from '@hono/zod-openapi';
-import { catalog, hoiAnSource, placeSchema, type Place } from './catalog.ts';
+import { catalog, discoverable, pilotAvailable, hoiAnSource, placeSchema, type Place } from './catalog.ts';
 
 const note = z.object({
   subject: z.string(), text: z.string(), source: z.url(), checkedAt: z.iso.date(),
@@ -14,7 +14,22 @@ export const detailSchema = placeSchema.extend({
 // place, opening window, or price on the itinerary.
 const dalat = 'https://vietnam.travel/things-to-do/8-things-to-do-in-dalat/';
 const checkedAt = '2026-12-22';
+const pilotNotes: [string,z.infer<typeof note>[]][] = [
+  ['hoi-an-cho', [
+    { subject: 'Ăn sáng', text: 'Ghé chợ vào buổi sáng để tìm món địa phương và các quầy bánh. Hãy hỏi giá từng phần trước khi gọi.',
+      source: 'https://danangfantasticity.com/food-tour-hoi-an-1-ngay-thuong-thuc-pho-hoi-nhu-nguoi-ban-dia', checkedAt: '2026-12-23' },
+  ]],
+  ['ga-da-lat', [
+    { subject: 'Tàu đi Trại Mát', text: 'Bạn có thể ghé ngắm kiến trúc nhà ga. Nếu muốn đi tàu đến Trại Mát, hãy hỏi giờ khởi hành và chuyến về trước khi xếp lịch.',
+      source: 'https://vr.com.vn/tin-tuc--su-kien/chinh-thuc-cong-nhan-ga-da-lat-tro-thanh-diem-du-lich-cua-thanh-pho-ngan-hoa.html', checkedAt: '2026-12-23' },
+  ]],
+  ['hoi-an-chua-cau', [
+    { subject: 'Đi bộ', text: 'Ở phía tây phố cổ, Chùa Cầu nối đường Trần Phú với đường Nguyễn Thị Minh Khai. Bạn có thể ghé cầu khi đi bộ giữa hai phố.',
+      source: 'https://hoianheritage.net/vi/di-san-van-hoa/Cau/Chua-Cau-134.html', checkedAt: '2026-12-23' },
+  ]],
+];
 export const visitorNotes = new Map<string, z.infer<typeof note>[]>([
+  ...pilotAvailable ? pilotNotes : [],
   ['da-lat', [
     { subject: 'Bên hồ', text: 'Đường ven hồ hợp để đi bộ, chạy nhẹ hoặc dừng uống trà.', source: dalat, checkedAt },
     { subject: 'Ăn sáng', text: 'Ở khu Hòa Bình, bạn có thể tìm bánh căn trứng cút ăn buổi sáng.',
@@ -77,7 +92,7 @@ function proximity(from: Place, to: Place) {
 
 export function placeDetail(place: Place): z.infer<typeof detailSchema> {
   if (process.env.TRIPMATE_VISITOR_NOTES === 'off') return place;
-  const sameArea = [...catalog.values()].filter(other => other.id !== place.id &&
+  const sameArea = [...catalog.values()].filter(other => discoverable(other) && other.id !== place.id &&
     other.destination === place.destination && other.region === place.region)
     .sort((a,b) => proximity(place,a) - proximity(place,b) || a.id.localeCompare(b.id))
     .slice(0,3).map(({id, name}) => ({id, name}));

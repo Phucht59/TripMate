@@ -5,8 +5,8 @@ import {catalog, placeSchema} from '../services/api/src/catalog.ts';
 import {detailSchema, placeDetail, visitorNotes} from '../services/api/src/place-detail.ts';
 import {searchText} from '@tripmate/api-contract/search';
 
-const seen=new Set();
-const columns=['Điểm đến','Tên','ID','Vùng','Loại','Nguồn tọa độ','Giờ','Vé','Ngày kiểm tra','Nguồn tham quan','Nguồn ảnh','Tác giả','Giấy phép'];
+const seen=new Map();
+const columns=['Điểm đến','Tên','ID','Vùng','Loại','Tên khác','Vĩ độ','Kinh độ','Nguồn tọa độ','Giờ','Vé','Ngày kiểm tra','Nguồn tham quan','Nguồn ảnh','Tác giả','Giấy phép'];
 const csv=rows=>rows.map(row=>row.map(value=>'"'+String(value??'').replaceAll('"','""')+'"').join(',')).join('\n');
 const rows=[];
 const areas=new Map();
@@ -24,13 +24,19 @@ for(const [id,entry] of catalog){
   const area=p.destination+' · '+p.region;
   if(!areas.has(area))areas.set(area,[]);
   areas.get(area).push(detail);
-  const key=searchText(area+' '+p.name).replaceAll(' ','');
-  assert.ok(!seen.has(key),'Duplicate name and destination: '+id);
-  seen.add(key);
+  for(const label of [p.name,...p.aliases??[]]){
+    const key=searchText(area+' | '+label).replaceAll(' ','');
+    assert.ok(!seen.has(key)||seen.get(key)===id,'Duplicate name or alias in '+area+': '+seen.get(key)+' and '+id);
+    seen.set(key,id);
+  }
+  const [lat,lon]=p.coordinates??[];
+  if(p.coordinates)assert.ok(Math.abs(lat)<=90 && Math.abs(lon)<=180,'Out of bounds: '+id);
   assert.ok(p.photo.startsWith('/assets/catalog/'));
-  await access(new URL('../apps/web/public'+p.photo,import.meta.url));
+  for(const file of [p.photo,p.photo.replace(/\.webp$/,'-thumb.webp')]){
+    await access(new URL('../apps/web/public'+file,import.meta.url));
+  }
   if(p.admission || p.hours) assert.ok(p.visitorSource && p.checkedAt,'Missing provenance: '+id);
-  rows.push([p.destination,p.name,id,p.region,p.category,p.coordinatesSource,p.hours,p.admission,p.checkedAt,p.visitorSource,
+  rows.push([p.destination,p.name,id,p.region,p.category,p.aliases?.join(' | '),lat,lon,p.coordinatesSource,p.hours,p.admission,p.checkedAt,p.visitorSource,
     p.photoCredit.url,p.photoCredit.author,p.photoCredit.license]);
 }
 if(process.argv.includes('--needs')){

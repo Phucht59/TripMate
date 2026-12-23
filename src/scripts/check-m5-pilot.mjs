@@ -1,0 +1,119 @@
+// Run inside check-m1.ps1 -Case pilot. All trip data is synthetic.
+import assert from 'node:assert/strict';
+
+export async function verifyPilot({p,go,shot,wait,c}){
+  const capture=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.reload();
+  const headers={authorization:(await capture).headers().authorization};
+  const call=async(path,body)=>{
+    const res=await p.request.fetch(path,{headers,method:body?'POST':'GET',data:body});
+    assert.equal(res.status(),200,path+' '+res.status());
+    return res.json();
+  };
+  const l=s=>p.locator(s);
+  const fit=async()=>assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
+  const button=name=>p.getByRole('button',{name,exact:true}).first();
+  const cases=[
+    ['hoi-an-cho','Chợ Hội An','Hội An','an sang hoi an','hoi-an',[15.8768,108.33136]],
+    ['ga-da-lat','Ga Đà Lạt','Đà Lạt','ga xe lua da lat','da-lat',[11.942,108.455]],
+    ['hoi-an-chua-cau','Chùa Cầu','Hội An','lai vien kieu','hoi-an',[15.87707,108.32601]],
+  ];
+  c.entries=[];
+  for(const [id,name,destination,alias,nearby,coordinates] of cases){
+    const created=await call('/v1/trips',{title:'Thử ghim '+destination,destination,operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),
+      startDate:'2026-12-26',endDate:'2026-12-27',timezone:'Asia/Ho_Chi_Minh',savedPlaceIds:[]});
+    const path='/v1/trips/'+created.id;
+    const widths=[];
+    for(const width of [1440,1280,768,390,350]){
+      console.log('checking',id,width);
+      await p.setViewportSize({width,height:width>1000?900:width===768?1024:800});
+      await p.emulateMedia({colorScheme:width===390?'dark':'light',reducedMotion:'reduce'});
+      if(id!=='hoi-an-chua-cau'){
+        process.env.TRIPMATE_PILOT_PLACES='off';
+        try{
+          await go('/explore');
+          await l('#explore-filters').getByRole('button',{name:'Địa điểm',exact:true}).click();
+          await l('.tm-explore-search input').fill(destination);
+          await wait(800);
+          const original=l('.tm-moment[data-kind=place]');
+          assert.equal(await original.count(),1);
+          assert.equal(await original.locator('a').first().getAttribute('href'),'/places/'+nearby);
+          await shot(id+'-before-'+width);
+        }finally{delete process.env.TRIPMATE_PILOT_PLACES;}
+      }
+      await go('/explore');
+      const input=l('.tm-explore-search input');
+      await l('#explore-filters').getByRole('button',{name:'Địa điểm',exact:true}).click();
+      await input.fill(destination);
+      const tiles=l('.tm-moment[data-kind=place]');
+      const place=tiles.filter({hasText:name});
+      await wait(650);await place.waitFor();
+      assert.equal(await tiles.count(),destination==='Hội An'?3:2);
+      await fit();await shot(id+'-pair-'+width);
+      if(id==='hoi-an-cho'){
+        const toggle=l('.tm-filter-toggle');
+        if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
+        await l('#explore-filters').getByRole('button',{name:'Ẩm thực',exact:true}).click();
+        await wait(450);assert.equal(await tiles.count(),1);await place.waitFor();
+        await shot('breakfast-'+width);
+        await l('#explore-filters button[aria-pressed=true]').filter({hasText:'Ẩm thực'}).click();
+        await tiles.filter({hasText:'Chùa Cầu'}).waitFor();
+      }
+      await place.locator('button[aria-label^="Xem trên bản đồ"]').click();
+      const selected=l('.tm-place-callout a');
+      await selected.waitFor();
+      assert.equal(await selected.getAttribute('href'),'/places/'+id);
+      assert.equal(await l('.tm-map-pin[aria-pressed=true]').getAttribute('title'),name);
+      await fit();await shot(id+'-map-'+width);
+      await selected.click();await p.waitForURL('**/places/'+id);
+      await l('.tm-place-information').waitFor();
+      assert.match(await l('.tm-place-information').innerText(),/Chưa xác nhận/);
+      assert.equal(await l('.tm-local-places a[href="/places/'+nearby+'"]').getAttribute('href'),'/places/'+nearby);
+      const img=l('.tm-place-hero img');
+      await img.evaluate(el=>el.decode());
+      assert.equal(await img.getAttribute('alt'),name);
+      assert.equal(await img.evaluate(el=>el.naturalWidth),1440);
+      await fit();await shot(id+'-info-'+width);
+      await p.goBack();await selected.waitFor();
+      assert.equal(await input.inputValue(),destination);
+      assert.equal(await selected.getAttribute('href'),'/places/'+id);
+      await button('Ẩn bản đồ').click();
+      await input.fill(alias);await wait(800);
+      assert.equal(await tiles.count(),1);await place.waitFor();
+      widths.push(width);
+    }
+    await l('.tm-moment[data-kind=place] a').first().click();
+    await p.waitForURL('**/places/'+id);
+    await button('Thêm vào chuyến đi').click();
+    const sheet=l('dialog[open]').last();
+    await sheet.locator('select').first().selectOption(created.id);
+    await sheet.locator('input[type=date]').fill('2026-12-26');
+    await sheet.locator('input[type=time]').fill('10:30');
+    await sheet.getByRole('button',{name:'Thêm vào lịch',exact:true}).click();
+    await p.waitForURL('**/planner?stop=*');
+    const row=l('.tm-plan-row').filter({hasText:name});
+    await row.waitFor();
+    const read=async()=>{
+      const {activities}=await call(path);
+      assert.equal(activities.length,1);
+      const [stop]=activities;
+      assert.equal(stop.placeId,id);
+      assert.equal(stop.time,'10:30');
+      assert.equal(stop.date,'2026-12-26');
+      assert.equal(stop.coordinates,undefined);
+      assert.deepEqual((await call('/v1/places/'+stop.placeId)).coordinates,coordinates);
+    };
+    await read();
+    process.env.TRIPMATE_PILOT_PLACES='off';
+    try{
+      assert.deepEqual((await call('/v1/places?query='+encodeURIComponent(destination))).items.map(x=>x.id),[nearby]);
+      assert.deepEqual((await call('/v1/places/'+nearby)).sameArea,[]);
+      assert.equal((await call('/v1/places/'+id)).name,name);
+      await p.reload();await row.waitFor();await read();await fit();
+      await shot(id+'-plan');
+    }finally{delete process.env.TRIPMATE_PILOT_PLACES;}
+    c.entries.push({id,destination,alias,widths,coordinates,inCity:destination==='Hội An'?3:2,single:1,selectedAfterBack:true,
+      date:'2026-12-26',time:'10:30',off:{oldSearch:true,keptPlan:true,keptDetail:true}});
+    console.log('verified',id);
+  }
+}
