@@ -1,0 +1,202 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "history": [
+      {
+        "size": 2,
+        "reads": [
+          {
+            "name": "owner-first",
+            "streams": 3,
+            "refs": 3,
+            "found": 3,
+            "queries": 1,
+            "results": 2,
+            "writes": 0,
+            "status": 200,
+            "bytes": 560
+          },
+          {
+            "name": "owner-current",
+            "streams": 3,
+            "refs": 3,
+            "found": 3,
+            "queries": 1,
+            "results": 2,
+            "writes": 0,
+            "status": 200,
+            "bytes": 560
+          },
+          {
+            "name": "companion-first",
+            "streams": 4,
+            "refs": 7,
+            "found": 5,
+            "queries": 1,
+            "results": 2,
+            "writes": 0,
+            "status": 200,
+            "bytes": 568
+          },
+          {
+            "name": "companion-current",
+            "streams": 4,
+            "refs": 7,
+            "found": 5,
+            "queries": 1,
+            "results": 2,
+            "writes": 0,
+            "status": 200,
+            "bytes": 568
+          }
+        ],
+        "oldMatch": true,
+        "requests": 1,
+        "items": 2,
+        "calendar": "2026-12-26",
+        "utc": "2026-12-25"
+      },
+      {
+        "size": 20,
+        "reads": [
+          {
+            "name": "owner-first",
+            "streams": 3,
+            "refs": 21,
+            "found": 21,
+            "queries": 1,
+            "results": 20,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4884
+          },
+          {
+            "name": "owner-current",
+            "streams": 5,
+            "refs": 21,
+            "found": 21,
+            "queries": 3,
+            "results": 21,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4884
+          },
+          {
+            "name": "companion-first",
+            "streams": 4,
+            "refs": 43,
+            "found": 41,
+            "queries": 1,
+            "results": 20,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4964
+          },
+          {
+            "name": "companion-current",
+            "streams": 6,
+            "refs": 43,
+            "found": 41,
+            "queries": 3,
+            "results": 21,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4964
+          }
+        ],
+        "oldMatch": true,
+        "requests": 1,
+        "items": 20,
+        "calendar": "2026-12-26",
+        "utc": "2026-12-25"
+      },
+      {
+        "size": 100,
+        "reads": [
+          {
+            "name": "owner-first",
+            "streams": 3,
+            "refs": 21,
+            "found": 21,
+            "queries": 1,
+            "results": 20,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4808
+          },
+          {
+            "name": "owner-second",
+            "streams": 3,
+            "refs": 21,
+            "found": 21,
+            "queries": 1,
+            "results": 20,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4817
+          },
+          {
+            "name": "owner-current",
+            "streams": 5,
+            "refs": 22,
+            "found": 22,
+            "queries": 3,
+            "results": 21,
+            "writes": 0,
+            "status": 200,
+            "bytes": 5101
+          },
+          {
+            "name": "companion-first",
+            "streams": 4,
+            "refs": 43,
+            "found": 41,
+            "queries": 1,
+            "results": 20,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4888
+          },
+          {
+            "name": "companion-second",
+            "streams": 4,
+            "refs": 43,
+            "found": 41,
+            "queries": 1,
+            "results": 20,
+            "writes": 0,
+            "status": 200,
+            "bytes": 4897
+          },
+          {
+            "name": "companion-current",
+            "streams": 6,
+            "refs": 45,
+            "found": 43,
+            "queries": 3,
+            "results": 21,
+            "writes": 0,
+            "status": 200,
+            "bytes": 5185
+          }
+        ],
+        "oldMatch": false,
+        "requests": 1,
+        "items": 21,
+        "calendar": "2026-12-26",
+        "utc": "2026-12-25"
+      }
+    ],
+    "directory": {
+      "oldPageRestored": true,
+      "datesReplayed": true,
+      "flexibleEnd": "2026-12-26",
+      "viewerExcluded": true,
+      "editorReindexed": true,
+      "staleRevokedExcluded": true,
+      "revokedDetail": 404
+    }
+  },
+  "errors": []
+}
