@@ -211,6 +211,9 @@
 .tm-group-ideas .tm-ballot[aria-pressed=true] {
   background:var(--tm-accent);color:var(--tm-on-accent);
 }
+@media (hover:hover) {
+  .tm-dialog .tm-dialog-footer .tm-primary:enabled:hover {background:var(--tm-accent-hover)}
+}
 .tm-dialog .tm-calendar-review {max-height:40dvh;overflow:auto;overflow-wrap:anywhere;font-size:.9rem}
 .tm-dialog .tm-calendar-review>div {padding-block:8px;border-bottom:1px solid var(--tm-hairline)}
 
