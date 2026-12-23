@@ -41,11 +41,11 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
         setMessage('Đã có chuyến khác hoặc khoản đang chờ. Mở bản tải để xử lý trước.');return;
       }
       const fresh=await api<TripResult>('/v1/trips/'+plan.trip.id,{generation});
-      if(fresh.role==='VIEWER' || !fresh.offlineGrant || !fresh.offlineUntil || fresh.offlineGrant!==plan.offlineGrant || fresh.trip.revision!==plan.trip.revision){
+      if(fresh.role==='VIEWER' || !fresh.offlineGrant || fresh.offlineGrant!==plan.offlineGrant || fresh.trip.revision!==plan.trip.revision){
         setMessage('Lịch hoặc quyền vừa thay đổi. Tải lại Hôm nay.');return;
       }
       const pack:Pack={trip:fresh.trip.id,zone:fresh.trip.timezone,grant:fresh.offlineGrant,revision:fresh.trip.revision,
-        title:fresh.trip.title,downloaded,until:fresh.offlineUntil,login:user.metadata.lastSignInTime??'',
+        title:fresh.trip.title,downloaded,until:Math.min(fresh.offlineUntil??Infinity,downloaded+86400000),login:user.metadata.lastSignInTime??'',
         costs:[],contact:String(form.get('contact')??'').trim()||undefined,
         stops:stops.filter(stop=>selected.includes(stop.id)).map(stop=>({
           title:stop.title,date:stop.date!,time:stop.time??undefined,

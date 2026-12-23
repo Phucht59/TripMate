@@ -17,7 +17,7 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
       ? (await tx.get(db.doc('beta2Trips/'+id+'/copyPreferences/'+uid))).data() : undefined;
     const grant=offlineGrant(access,uid,id);
     const result = tripReadResult.safeParse({ role: access.role,
-      ...(grant && {offlineGrant:grant,offlineUntil:Math.floor(Math.min(access.expiresAt??Infinity,Date.now()+86400000))}), ...(copyPreferences && {copyPreferences}),
+      ...(grant && {offlineGrant:grant,...(access.expiresAt && {offlineUntil:Math.floor(access.expiresAt)})}), ...(copyPreferences && {copyPreferences}),
       ...(preparationEnabled() && access.role!=='VIEWER' && {preparation:true}),
       ...(teamIdeas() && access.role!=='VIEWER' && {teamIdeas:true}),
       ...(groupAlbum() && access.role!=='VIEWER' && {groupAlbum:true,...(process.env.TRIPMATE_RECAP!=='off' && {recap:true})}),
