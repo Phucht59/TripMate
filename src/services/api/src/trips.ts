@@ -1,3 +1,4 @@
+import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
@@ -277,20 +278,29 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     // A removed ID still identifies memories, visits and other members' notes.
     // A receipt replay returned above. Never attach a new write to that history.
     const retired = (id: string) => ref.collection('retiredStops').doc(writeKey(tripId, id));
-    const checkRetired = trip.hasRetiredStops && input.action === 'save-stop' &&
-      !activities.some(stop => stop.id === input.stopId);
-    const [personal, priorStop] = checkRetired
-      ? await tx.getAll(privateRef, retired(input.stopId))
-      : [await tx.get(privateRef)];
-    if (priorStop?.exists) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
-    const actor = personal.data();
-    const actorState = privateTrip.parse({ ...(actor?.skipped && {skipped:actor.skipped}), reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
-    const savePersonal = () => {
-      const updated = { ...actorState, ownerUid: uid };
-      checkTripSize(privateRef.path, updated, 'private');
-      tx.set(privateRef, updated);
+    // Fetch personal data only in branches that use it. Keep the read and
+    // the retired-ID check in this transaction, including on every retry.
+    const loadPersonal = async () => {
+      const checkRetired = trip.hasRetiredStops && input.action === 'save-stop' &&
+        !activities.some(stop => stop.id === input.stopId);
+      const [personal, priorStop] = checkRetired
+        ? await tx.getAll(privateRef, retired(input.stopId))
+        : [await tx.get(privateRef)];
+      if (priorStop?.exists) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
+      const actor = personal.data();
+      const actorState = privateTrip.parse({ ...(actor?.skipped && {skipped:actor.skipped}), reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
+      const savePersonal = () => {
+        const updated = { ...actorState, ownerUid: uid };
+        checkTripSize(privateRef.path, updated, 'private');
+        tx.set(privateRef, updated);
+      };
+      return { actor, actorState, savePersonal };
     };
+    const scopedReads = process.env.TRIPMATE_SCOPED_PLAN_READS !== 'off' &&
+      process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' && usesFirebaseEmulators();
+    const eager = scopedReads ? undefined : await loadPersonal();
     if (input.action === 'reminder') {
+      const { actor, actorState } = eager ?? await loadPersonal();
       const items = actorState.reminders ?? [];
       const change = input.change;
       if (change.kind === 'add') {
@@ -365,6 +375,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       activities=activities.map(s=>s.id===input.stopId?{...s,arrival:input.arrival}:s);
     }
     if (input.action === 'save-stop') {
+      const { actor, actorState, savePersonal } = eager ?? await loadPersonal();
       if(input.fields.coordinates && (input.fields.placeId || !input.fields.location))throw new ApiError(422,'invalid-input');
       if (input.fields.placeId) verifyPlaces([input.fields.placeId]);
       if (input.fields.time && !input.fields.date && input.fields.dayIndex == null) throw new ApiError(422, 'activity-day-required');
@@ -437,6 +448,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       activities = [...activities, ...additions];
     }
     if (input.action === 'skip-today') {
+      const { actor, actorState } = eager ?? await loadPersonal();
       if (!input.undoOf && process.env.TRIPMATE_SKIP_TODAY === 'off') throw new ApiError(409, 'skip-disabled');
       const date = new Intl.DateTimeFormat('sv-SE', { timeZone:summary.timezone }).format(visitClock());
       const scheduled = new Set(activities.filter(stop => stop.date === date).map(stop => stop.id));
@@ -452,6 +464,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       tx.set(privateRef, { skipped:updated, ownerUid:uid }, {merge:true});
     }
     if (input.action === 'check-in') {
+      const { actorState, savePersonal } = eager ?? await loadPersonal();
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
       const visitedAt = visitClock();

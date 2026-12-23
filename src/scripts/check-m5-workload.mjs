@@ -47,6 +47,8 @@ await fixtures.commit();
 for(const flag of ['MEMBER_PRECONDITIONS','TEAM_IDEAS','GROUP_ROUNDS','TWO_PARTY_FINANCE','RANKED_FEED','GUIDE_REMIX',
   'GROUP_ALBUM','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP','MANUAL_AGENDA','OFFLINE'])process.env['TRIPMATE_'+flag]='on';
 process.env.TRIPMATE_BOUNDED_FOLLOWING=before?'off':'on';
+// Isolate the two original factors. Scoped reads are measured in check-m5-plan-reads.
+process.env.TRIPMATE_SCOPED_PLAN_READS='off';
 const notes=process.argv.includes('--notes');
 process.env.TRIPMATE_SKIP_UNCHANGED_NOTES=notes?'on':'off';
 const {createAuthority}=await import('../services/api/index.ts');

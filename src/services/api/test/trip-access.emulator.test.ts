@@ -67,6 +67,55 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   afterAll(async () => { await Promise.all(clients.map(client => deleteApp(client))); });
 
+  it('reads private notes only for personal actions and keeps the retired ID guard',async()=>{
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const post=(path:string,body:object)=>app.request('/v1/'+path,{
+      method:'POST',headers:{authorization:'Bearer '+owner.token,'content-type':'application/json'},
+      body:JSON.stringify({operationId:key(),...body}),
+    });
+    const created=await post('trips',{title:'Đổi giờ',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',
+      startDate:null,endDate:null,savedPlaceIds:[]});
+    expect(created.status).toBe(200);
+    const {id}=await created.json();
+    const mine=getFirebaseAdmin().db.doc('beta2Trips/'+id+'/private/'+owner.uid);
+    const apply=(baseRevision:number,body:object)=>post('trips/'+id+'/apply',{baseRevision,...body});
+    const stopId='lake';
+    const save={action:'save-stop',stopId,privateNote:'Ghi chú riêng',
+      fields:{title:'Bên hồ',time:'07:00',date:null,dayIndex:1,placeId:'da-lat',sharedNote:''}};
+    const lock={action:'set-time-lock',stopId,locked:true};
+    const get=vi.spyOn(Transaction.prototype,'get');
+    const all=vi.spyOn(Transaction.prototype,'getAll');
+    const reads=()=>[...get.mock.calls,...all.mock.calls].flat().some(ref=>'path' in ref && ref.path===mine.path);
+    const reset=()=>{get.mockClear();all.mockClear();};
+    const previous=process.env.TRIPMATE_SCOPED_PLAN_READS;
+    try{
+      process.env.TRIPMATE_SCOPED_PLAN_READS='on';
+      expect((await apply(1,save)).status).toBe(200);
+      expect(reads()).toBe(true);
+      reset();
+      const initial=await mine.get();
+      expect((await apply(2,lock)).status).toBe(200);
+      expect(reads()).toBe(false);
+      process.env.TRIPMATE_SCOPED_PLAN_READS='off';
+      expect((await apply(3,{...lock,locked:false})).status).toBe(200);
+      expect(reads()).toBe(true);
+      process.env.TRIPMATE_SCOPED_PLAN_READS='on';
+      reset();
+      expect((await apply(4,{action:'remove-stop',stopId})).status).toBe(200);
+      expect(reads()).toBe(false);
+      const rejected=await apply(5,{...save,privateNote:''});
+      expect(rejected.status).toBe(409);
+      expect(await rejected.json()).toMatchObject({code:'stop-removed'});
+      expect((await mine.get()).updateTime).toEqual(initial.updateTime);
+      expect((await mine.get()).data()?.stopNotes).toEqual({lake:save.privateNote});
+    }finally{
+      get.mockRestore();
+      all.mockRestore();
+      if(previous===undefined)delete process.env.TRIPMATE_SCOPED_PLAN_READS;
+      else process.env.TRIPMATE_SCOPED_PLAN_READS=previous;
+    }
+  });
+
   it('skips only unchanged private stop notes and still commits the shared edit and receipt',async()=>{
     const key=()=>randomUUID().replaceAll('-','').slice(0,20);
     const post=(path:string,body:object)=>app.request('/v1/'+path,{
