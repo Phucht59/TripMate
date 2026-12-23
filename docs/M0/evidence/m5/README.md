@@ -532,3 +532,5 @@ Khi Tạo nhanh đổi trạng thái, NavItem giữ các liên kết còn lại 
 ## B02 · 23/12/2026 · 5b071356
 
 [Đo chỉ mục, Rules và 264 yêu cầu trong Firestore Emulator](scan/README.md). Hôm nay giữ nguyên dãy chuyến trong 10 bộ khi thêm điểm bắt đầu vào thứ tự truy vấn. [Chạy lại directory](scan/directory.json) ở 2, 20 và 100 chuyến, có đổi ngày, đổi vai và con trỏ cũ sau thu hồi. Cờ TRIPMATE_TODAY_CURSORS=off khôi phục cách cũ trong demo. Số liệu máy ảo tách riêng khỏi giả định chi phí khi phát hành.
+
+[Dựng sạch 5b071356](clean47/build.txt) từ git archive HEAD:src vào thư mục trống. Cài 499 gói bằng npm ci --offline --no-audit --no-fund. Ghi lại cảnh báo phụ thuộc cũ và hai postinstall chưa cấp quyền. OpenAPI giữ nguyên hash. Typecheck, lint, build đạt. [Kết quả 243/243](clean47/tests.txt) gồm 141 web, 8 cấu hình, 94 API, kèm kiểm đồng bộ token. Dùng npm --prefix với tên thư mục đầy đủ bên trong emulators:exec như lượt 46. Không chạy lại riêng bài nào.
