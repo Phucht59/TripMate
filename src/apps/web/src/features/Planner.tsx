@@ -925,7 +925,7 @@ export function PlannerPage() {
     </div>
     {!inspectorOpen && !wide && showOverview && overview}
     {missingStop}
-    <Message error={send.error ?? own.error ?? copy.error} retry={own.error ? own.refresh : refresh} />
+    <Message error={(arrangement ? undefined : send.error) ?? own.error ?? copy.error} retry={own.error ? own.refresh : refresh} />
     {map && marker && (!onlineMaps || !overview || inspectorOpen) && <div className="tm-card tm-stack">
       <label>{t("Điểm trên bản đồ (")}{pins.length}) <select value={marker.id} onChange={event => setFocusPin(event.target.value)}>
         {pins.map(place => <option key={place.id} value={place.id}>{place.name}</option>)}
@@ -1034,7 +1034,10 @@ export function PlannerPage() {
         openDraft(picker.stop,picker.day,pin);
         setShowOverview(true);
       }}/>}
-    {canEdit && arrangement && <ArrangeDay draft={arrangement} data={data} close={()=>setArrangement(undefined)}
+    {canEdit && arrangement && <ArrangeDay draft={arrangement} data={data} close={recheck=>{
+        setArrangement(undefined);
+        if(recheck)refresh();
+      }}
       save={async(input,target)=>{
         const result=await send.run(input);
         if(result){
