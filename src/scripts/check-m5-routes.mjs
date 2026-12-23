@@ -35,6 +35,15 @@ export async function checkRoutes({p,f,c}){
     checks.push(row);
     let phase='direct';
     try{
+      // Reloading the same URL replaces the current history entry. Establish
+      // a distinct page for Back, including the first visit in each session.
+      if(!last.has(page)||page.url()===baseURL+path||page.url()===baseURL+expected){
+        const anchor={expected:'/privacy.html',selector:'#privacy-vi',code:'URL-31'};
+        if(path===anchor.expected)Object.assign(anchor,{expected:'/data-deletion.html',selector:'#deletion-vi',code:'URL-32'});
+        await page.goto(anchor.expected);
+        await page.locator(anchor.selector).waitFor({timeout:5000});
+        last.set(page,anchor);
+      }
       const doc=await page.goto(path,{waitUntil:'domcontentloaded'});
       assert.equal(doc.status(),200);
       await page.waitForURL(baseURL+expected,{timeout:5000});
@@ -77,7 +86,7 @@ export async function checkRoutes({p,f,c}){
     assert.deepEqual(errors,[]);
     assert.equal(new Set(checks.map(x=>x.code)).size,32);
     assert.equal(checks.filter(r=>r.mode==='protected').length,17);
-    assert.equal(checks.filter(r=>r.returnedFrom).length,checks.length-2);
+    assert.equal(checks.filter(r=>r.returnedFrom).length,checks.length);
     assert(checks.every(r=>r.ok),'not all route assertions passed');
   }finally{await guest.close();}
 }
