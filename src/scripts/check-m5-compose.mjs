@@ -168,11 +168,24 @@ async function motion(p,row,out){
     const duration=loc=>loc.evaluate(el=>Math.round(1000*parseFloat(getComputedStyle(el).animationDuration)));
     const open=await duration(d);
     assert(await focus());
+    await entry.evaluate(trigger=>{
+      const modal=document.querySelector('.tm-dialog-composer[open]');
+      window.editorFocusOnRemoval=null;
+      const monitor=new MutationObserver(()=>{
+        if(modal.isConnected)return;
+        window.editorFocusOnRemoval=document.activeElement===trigger;
+        monitor.disconnect();
+      });
+      monitor.observe(document.body,{childList:true,subtree:true});
+    });
     await p.keyboard.press('Escape');
     await d.waitFor({state:'hidden'});
     const exit=await p.evaluate(()=>{window.restoreMotion();return window.editorExit;});
     const restored=await entry.evaluate(el=>el===document.activeElement);
     assert(restored);
+    const synchronous=await p.evaluate(()=>window.editorFocusOnRemoval);
+    (row.focusOnRemoval??=[]).push({width,reduced,synchronous,restored});
+    assert.equal(synchronous,true,'trigger must regain focus by dialog removal');
     await entry.click();
     await pick(p).setInputFiles(photos);
     await body(p).fill(note.repeat(6));

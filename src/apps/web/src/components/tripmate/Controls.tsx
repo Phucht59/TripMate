@@ -1,6 +1,6 @@
 import { expandGlass, foldGlass } from './glassMotion';
 import { useTranslate } from '@/lib/language';
-import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
+import { useId, useLayoutEffect, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { TripMateError } from '@/lib/api';
@@ -69,7 +69,9 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
     };
     animation.onfinish = animation.oncancel = finish;
   }
-  useEffect(() => {
+  // Close and restore focus during the removal commit. Passive cleanup can
+  // run after the browser already moved focus to the document body.
+  useLayoutEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
     let previous: HTMLElement | null = null;
