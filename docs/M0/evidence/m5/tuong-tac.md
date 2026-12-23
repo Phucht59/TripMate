@@ -41,3 +41,7 @@
 Đối chiếu bổ sung ngày 23/12 theo [màn hình đã kiểm kê](../../frames.csv). M15 có tìm kiếm 04.01–05 và nhóm đối chiếu ảnh 17.01–05. Không mở nhận diện ảnh. M18 gắn với ngoại tuyến 22.01–05 và 27.01–03. M24 là đối tượng xem bài 29.01. M27 có quản lý lịch 10.03, 10.06 và thứ tự ảnh 16.08. Phép thử Tạo nhanh không đủ để ghi đạt M24 hoặc M27.
 
 Các đoạn dùng CSS kết thúc theo vòng đời phần tử. Với Web Animations, hủy khi thay phần tử hoặc dọn hiệu ứng. Với dialog, sự kiện kết thúc và hủy cùng kiểm lại lớp hiện hành trước khi đóng. Đây là tiêu chí triển khai và rà soát. Trên [Pixel giả lập Android 15](pixel/README.md), đã kiểm Gboard, xoay màn hình, vị trí focus, chữ phản hồi của TalkBack và khoảng cách giữa các lần gọi requestAnimationFrame khi mở và đóng Tạo nhanh. Mẫu này không đại diện cho máy yếu, âm thanh trình đọc, mọi chuyển động trên từng hệ điều hành hoặc tần số quét vật lý.
+
+## Bổ sung trên Pixel ngày 23/12
+
+[Đối chiếu nhóm M01–M27 và 108 lượt thao tác](pixel-interactions/README.md) có thêm mẫu thời gian ở tìm kiếm, bảng tin, ảnh, Story, lượt thích và lưu, thảo luận, soạn bài, quyền xem, quản lý lịch, ngoại tuyến, đổi giao diện và chat. Ca Tạo nhanh dùng [phép đo riêng](menu-profile/README.md). Chuyển tab đo được 120 ms thu và 190 ms hiện, ở chế độ giảm chuyển động không ghi nhận chuyển tiếp transform. Theo dõi khoảng khung dài khi mở trình soạn hoặc thảo luận. Tránh thêm thời gian chờ theo độ dài hoạt ảnh.
