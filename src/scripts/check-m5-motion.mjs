@@ -69,6 +69,19 @@ async function scenario(page, entry, out) {
   await page.setViewportSize({width,height});
   await page.emulateMedia({colorScheme:theme,reducedMotion:reduced?'reduce':'no-preference'});
   await page.waitForTimeout(300);
+  const active=page.locator(':is(.tm-topbar,.tm-mobile-bottom) nav a[aria-current=page]:visible');
+  entry.navigation=await active.evaluate(n=>{
+    const marker=getComputedStyle(n,'::after');
+    const cells=[...n.parentElement.querySelectorAll('.tm-nav-link')].map(el=>{
+      const box=el.getBoundingClientRect(),icon=el.querySelector('svg').getBoundingClientRect();
+      return {label:!!el.getAttribute('aria-label'),width:Math.round(box.width),height:Math.round(box.height),
+        center:icon.height?Math.round(icon.top+icon.height/2-box.top-box.height/2):null};
+    });
+    return {path:n.pathname,ms:parseFloat(marker.animationDuration)*1000,mark:marker.content!=='none',cells};
+  });
+  assert.equal(entry.navigation.path,'/community');
+  assert(entry.navigation.mark && (reduced ? entry.navigation.ms<1 : entry.navigation.ms===190));
+  assert(entry.navigation.cells.every(c=>c.label && c.width>=44 && c.height>=44 && Math.abs(c.center??0)<=1));
   await trigger.focus();
   await page.evaluate(startSampling);
   await page.keyboard.press('Enter');
@@ -187,8 +200,13 @@ export async function checkMotion({baseURL,f,out}) {
         await page.setViewportSize({width,height:844});
         await page.emulateMedia({reducedMotion:'no-preference'});
         const trigger=page.locator('[data-create-trigger]:visible');
-        await page.locator('.tm-nav-link[href="/explore"]:visible').click();
+        const explore=page.locator('.tm-nav-link[href="/explore"]:visible');
+        await explore.focus();
+        await page.keyboard.press('Enter');
         await page.locator('.tm-explore-search input').waitFor();
+        await page.waitForTimeout(270);
+        const selected=await explore.evaluate(n=>n.getAttribute('aria-current')==='page' && document.activeElement===n);
+        assert(selected);
         await trigger.click();
         await page.locator('.tm-create-popover').waitFor();
         await page.goBack();
@@ -197,7 +215,7 @@ export async function checkMotion({baseURL,f,out}) {
         await page.waitForTimeout(350);
         const focus=await trigger.evaluate(n=>document.activeElement===n);
         const panels=await page.locator('.tm-create-popover').count();
-        history.push({engine,width,focus,panels});
+        history.push({engine,width,selected,focus,panels});
         assert(focus && !panels);
       }
     } catch(error) {

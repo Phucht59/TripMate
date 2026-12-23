@@ -18,7 +18,6 @@
 .tm-mobile-bottom .tm-nav-link:is([aria-current],:hover,:active) {background:none;box-shadow:none}
 @media(prefers-reduced-motion:no-preference){
   .tm-mobile-bottom nav::before {transition:transform .36s cubic-bezier(.2,.88,.25,1.08)}
-  .tm-mobile-bottom .tm-nav-link[aria-current] svg {animation:tm-land .32s ease-out}
   .tm-postcard img,.tm-expense-categories button svg {transition:transform .32s cubic-bezier(.23,.9,.3,1)}
   .tm-postcard:active img {transform:scale(1.035)}
   .tm-expense-categories button[aria-pressed=true] svg {transform:scale(1.14)}
@@ -26,7 +25,6 @@
   .tm-dialog-sheet .tm-dialog-body > form {animation:none}
   .tm-plan-timeline > section {animation:tm-day-in .2s ease-out}
 }
-@keyframes tm-land {0%{transform:scale(.86)}58%{transform:translateY(-2px) scale(1.06)}100%{transform:none}}
 @keyframes tm-lift-in {from{opacity:.45;translate:0 32px}to{opacity:1;translate:0 0}}
 @keyframes tm-day-in {from{opacity:.6;translate:0 5px}}
 @media(prefers-reduced-transparency:reduce),(forced-colors:active){
