@@ -230,4 +230,77 @@ try{
     assert.equal(find(before,'overview').refs-find(after,'overview').refs,3);
   }
 }finally{Object.assign(db,{requestStream,request});}
-await writeFile('.local/m5-finance-reads.json',JSON.stringify({node:process.version,runs},null,2)+'\n');
+// Two independent accounts submit against the same recipient's last free
+// slot. Rebuild the page on conflict instead of accepting a stale token.
+async function lastSlot(scoped){
+  process.env.TRIPMATE_SCOPED_FINANCE_READS=scoped?'on':'off';
+  const companion=await actor('companion');
+  const users=[editor,companion];
+  const send=(who,url,body)=>app.request(url,{headers:who.headers,method:body?'POST':'GET',body:JSON.stringify(body)});
+  const trip=await send(owner,'/v1/trips',{operationId:key(),title:'Cùng đi dạo',destination:'Đà Lạt',
+    startDate:'2026-12-26',endDate:'2026-12-27',timezone:'Asia/Ho_Chi_Minh',savedPlaceIds:[]});
+  assert.equal(trip.status,200);
+  const {id}=await trip.json();
+  const root=db.doc('beta2Trips/'+id),mine='/v1/trips/'+id+'/finance/mine';
+  const ledger=root.collection('financial').doc('current'),waiting=root.collection('pendingTransfers');
+  const grant=uid=>root.collection('grants').doc(uid);
+  const wallets={VND:{[editor.uid]:-1000,[companion.uid]:-2000,[owner.uid]:3000}};
+  const batch=db.batch();
+  batch.set(ledger,{balances:wallets});
+  for(const who of users)batch.set(grant(who.uid),{state:'REVOKED',role:who.role.toUpperCase(),selfLeft:true});
+  const unrelated='other-member';
+  batch.set(grant(unrelated),{state:'ACTIVE',role:'COMPANION'});
+  for(const currency of Intl.supportedValuesOf('currency').filter(c=>c!=='VND').slice(0,maxPending-1)){
+    const from=unrelated,to=owner.uid;
+    batch.set(waiting.doc(digest([from,to,currency])),{parties:[from,to],from,to,currency,
+      minorAmount:100,version:key(),status:'disputed',personal:true,createdAt:Date.now()});
+  }
+  await batch.commit();
+  const find=async(who,state)=>{
+    let cursor;
+    do{
+      const r=await send(who,mine+(cursor?'?cursor='+cursor:''));
+      assert.equal(r.status,200);
+      const body=await r.json();
+      const found=body.items.find(item=>item.currency==='VND'&&item.state===state);
+      if(found)return {cursor,token:found.token,operationId:key()};
+      cursor=body.nextCursor;
+    }while(cursor);
+    throw Error('Missing '+state);
+  };
+  const proposals=await Promise.all(users.map(async u=>({...await find(u,'ready'),action:'propose'})));
+  const statuses=await Promise.all(users.map(async (u,i)=>(await send(u,mine,proposals[i])).status));
+  assert.deepEqual([...statuses].sort(),[200,409]);
+  const i=statuses.indexOf(200),winner=users[i],other=users[1-i];
+  const count=async()=> (await waiting.get()).size;
+  assert.equal(await count(),maxPending);
+  const rejected=await send(other,mine,{...await find(other,'ready'),action:'propose'});
+  assert.equal(rejected.status,409);
+  assert.equal((await rejected.json()).code,'pending-limit');
+  const replay=await send(winner,mine,proposals[i]);
+  assert.equal(replay.status,200);
+  const approval={...await find(owner,'pending'),action:'confirm'};
+  const block=db.doc('beta2Accounts/'+winner.uid+'/blocks/'+owner.uid);
+  await block.set({createdAt:Date.now()});
+  const blocked=await send(winner,mine,proposals[i]);
+  assert.equal(blocked.status,404);
+  const blockedApproval=await send(owner,mine,approval);
+  assert.equal(blockedApproval.status,409);
+  await block.delete();
+  await grant(winner.uid).set({state:'ACTIVE',role:'VIEWER'});
+  const viewer=await send(winner,mine,proposals[i]);
+  assert.equal(viewer.status,404);
+  const viewerApproval=await send(owner,mine,approval);
+  assert.equal(viewerApproval.status,409);
+  assert.equal(await count(),maxPending);
+  assert.deepEqual((await ledger.get()).get('balances'),wallets);
+  assert((await root.collection('settlements').limit(1).get()).empty);
+  const events=(await root.collection('financeHistory').doc(owner.uid).collection('events').get()).size;
+  assert.equal(events,1);
+  return {scoped,statuses,capacity:maxPending,events,full:rejected.status,replay:replay.status,
+    blocked:blocked.status,blockedApproval:blockedApproval.status,viewer:viewer.status,
+    viewerApproval:viewerApproval.status,originalBalances:true,noSettlement:true};
+}
+const race=[await lastSlot(false),await lastSlot(true)];
+console.log('last slot',JSON.stringify(race));
+await writeFile('.local/m5-finance-reads.json',JSON.stringify({node:process.version,runs,race},null,2)+'\n');
