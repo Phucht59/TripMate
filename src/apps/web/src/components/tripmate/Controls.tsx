@@ -99,7 +99,16 @@ export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, 
       previous?.focus({ preventScroll: true });
     };
   }, []);
-  return <dialog ref={ref} onKeyDown={onKeyDown} onPointerDownCapture={event => {
+  return <dialog ref={ref} onKeyDown={event => {
+    onKeyDown?.(event);
+    // A second native cancellation can be non-cancelable in Chromium.
+    // Handle the editor's steps before the browser tears down the dialog.
+    if (className !== 'tm-dialog-composer' || event.key !== 'Escape' ||
+        event.defaultPrevented || event.nativeEvent.isComposing ||
+        !(event.target instanceof Element) || event.target.closest('dialog') !== event.currentTarget) return;
+    event.preventDefault();
+    if (!event.repeat) dismiss();
+  }} onPointerDownCapture={event => {
     // Dragging an attachment choice onto the backdrop also fires a click
     // on the dialog. Keep the query when the press started on the panel.
     if (event.isPrimary) startedInside.current = event.target !== event.currentTarget;
