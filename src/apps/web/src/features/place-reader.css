@@ -221,3 +221,13 @@ dialog.tm-dialog.tm-place-lightbox{width:min(98vw,1240px);max-width:none}
 @container(min-width:780px){
   .tm-main .tm-moments[data-suggestion=true]{grid-template-columns:minmax(0,36rem) minmax(0,26rem);gap:clamp(28px,5vw,70px)}
 }
+
+.tm-place-byline {display:flex;align-items:center;flex-wrap:wrap;column-gap:16px;row-gap:4px}
+.tm-story-place button {min-height:44px}
+.tm-place-story figcaption {margin-top:6px;line-height:1.45}
+@media(min-width:960px){
+  .tm-main .tm-place-story figure img {max-height:clamp(260px,44svh,500px)}
+  .tm-main .tm-place-story figure>a {display:block;background:var(--tm-mist);border-radius:14px}
+  .tm-story-place {gap:10px}
+}
+.tm-mobile-bottom .tm-nav-link[aria-current=location] {color:var(--tm-accent-ink)}

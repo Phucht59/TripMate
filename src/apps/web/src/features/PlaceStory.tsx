@@ -61,13 +61,18 @@ export function StoryLink({item,placeId,frames=0,denied,reply}:{item:Post;placeI
   </article>;
 }
 
-export function StoryReader({postId,photoId,place}:{postId:string;photoId?:string;place?:CatalogPlace}){
+export function useStory(postId:string|null,photoId?:string,placeId?:string){
   const hidden=usePageHidden();
   const disconnected=useDisconnected();
+  const path=postId?endpoint('/v1/posts/'+encodeURIComponent(postId),{placeId,photoId,reader:1}):'';
+  const source=useResource<Post>(!path||hidden||disconnected?null:path,undefined,false,0,()=>path);
+  useFeedVisibilitySignal(!!path && !hidden,source.refresh);
+  return {...source,disconnected};
+}
+
+export function StoryReader({postId,photoId,place,source,album}:{postId:string;photoId?:string;place?:CatalogPlace;source:ReturnType<typeof useStory>;album?:()=>void}){
   const t=useTranslate();
-  const path=endpoint('/v1/posts/'+encodeURIComponent(postId),{placeId:place?.id,photoId,reader:1});
-  const source=useResource<Post>(hidden||disconnected?null:path,undefined,false,0,()=>path);
-  useFeedVisibilitySignal(!hidden,source.refresh);
+  const {disconnected}=source;
   const post=source.data;
   const location=useLocation();
   const navigate=useNavigate();
@@ -87,11 +92,13 @@ export function StoryReader({postId,photoId,place}:{postId:string;photoId?:strin
   const content=hasTitle?lines.slice(1).join('\n').trimStart():body;
   return <div className="tm-story-layout">
     <article className="tm-place-story" data-feed-id={post.id}>
+      <div className="tm-place-byline">
       <Link to={'/u/'+author.handle} className="tm-story-person"><Avatar handle={author.handle} name={author.displayName}/>
         <strong>{author.displayName||'@'+author.handle}</strong>
         <time dateTime={new Date(post.createdAt).toISOString()}>{new Date(post.createdAt).toLocaleDateString('vi-VN')}</time>
       </Link>
       {post.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
+      </div>
       {hasTitle && <h1>{lines[0]}</h1>}
       {current && <figure>
         <Link {...postLink(navigate,location,post.id,current,post.visibility!=='public'||!!post.groupId)} aria-label={t('Xem')+' '+photoLabel(post,index,t)}>
@@ -113,6 +120,7 @@ export function StoryReader({postId,photoId,place}:{postId:string;photoId?:strin
     {place && <aside className="tm-story-place">
       <Link to={'/places/'+place.id} state={{viaStory:true,fromPostId:post.id}}>{place.photo?<img alt="" src={place.photo.replace('.webp','-thumb.webp')} onError={e=>{e.currentTarget.hidden=true}}/>:<MapPin size={18}/>}{t('Khám phá')} {place.name}<ArrowRight size={18}/></Link>
       <SaveButton kind="place" id={place.id}/>
+      {album && <button type="button" className="tm-inline-action" onClick={album}>{t('Xem ảnh địa điểm')} <ArrowRight size={17}/></button>}
     </aside>}
   </div>;
 }
@@ -124,6 +132,7 @@ export function StandaloneStory(){
   const navigate=useNavigate();
   const params=new URLSearchParams(location.search);
   const id=params.get('post');
+  const source=useStory(id,params.get('photo')??undefined);
   useLayoutEffect(()=>{window.scrollTo({top:0,behavior:'instant'})},[id]);
   return <section onClickCapture={rememberLink} className="tm-screen tm-place-page">
     <header className="tm-page-header tm-guide-nav">
@@ -131,7 +140,7 @@ export function StandaloneStory(){
         <ArrowLeft size={18}/>{t('Khám phá')}</button>
     </header>
     <div className="tm-screen-body tm-reading-body">
-      {id?<StoryReader key={id} postId={id} photoId={params.get('photo')??undefined}/>:<p>{t('Không thể mở bài viết này.')}</p>}
+      {id?<StoryReader source={source} key={id} postId={id} photoId={params.get('photo')??undefined}/>:<p>{t('Không thể mở bài viết này.')}</p>}
     </div>
   </section>;
 }

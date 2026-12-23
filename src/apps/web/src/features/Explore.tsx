@@ -1,6 +1,6 @@
 import {useReadingReturn} from './useReadingReturn';
 import {type EditorialPhoto,PlaceChapters, PlacePhoto, revealChapter} from './PlaceChapters';
-import {StoryReader, StoryLink} from './PlaceStory';
+import {StoryReader, StoryLink, useStory} from './PlaceStory';
 export {StandaloneStory} from './PlaceStory';
 import './place-reader.css';
 import {ReportPost} from './FeedSafety';
@@ -528,6 +528,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const {state,pathname,key,search}=useLocation();
   const params=new URLSearchParams(search);
   const storyId=params.get('post');
+  // Start the selected, server-bound story alongside the public place.
+  const story=useStory(storyId,params.get('photo')??undefined,placeId);
   const requestedNote=params.get('note');
   const navigate = useNavigate();
   const savedKey = useWorkspace(store => store.savedView.key);
@@ -543,13 +545,22 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const [visit, setVisit] = useState(() => ({
     hidden: globalThis.document?.hidden ?? false, postDepth: view?.postDepth, guideDepth: view?.guideDepth, reviewDepth: view?.reviewDepth,
   }));
-  const posts = usePaged<Post>(visit.hidden ? null : endpoint('/v1/community', {placeId,mode:'discovery'}), 'checked', visit.postDepth, readFeedPage<Post>);
-  const guides = usePaged<Guide>(visit.hidden ? null : endpoint('/v1/guides', { placeId, discovery:1 }), 'checked', visit.guideDepth);
-  const reviews = usePaged<Review>(visit.hidden ? null : `/v1/places/${placeId}/reviews`, 'checked', visit.reviewDepth, readFeedPage<Review>);
+  // A detailed story is the first viewport. Start the secondary requests
+  // after the first frame rather than re-rendering three lists over that frame.
+  const [chaptersReady,enableChapters]=useState(!storyId || !!view);
+  useEffect(()=>{
+    if(chaptersReady || story.loading || visit.hidden)return;
+    let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>enableChapters(true))});
+    return ()=>cancelAnimationFrame(frame);
+  },[chaptersReady,story.loading,visit.hidden]);
+  const suspended=visit.hidden || !chaptersReady;
+  const posts = usePaged<Post>(suspended ? null : endpoint('/v1/community', {placeId,mode:'discovery'}), 'checked', visit.postDepth, readFeedPage<Post>);
+  const guides = usePaged<Guide>(suspended ? null : endpoint('/v1/guides', { placeId, discovery:1 }), 'checked', visit.guideDepth);
+  const reviews = usePaged<Review>(suspended ? null : `/v1/places/${placeId}/reviews`, 'checked', visit.reviewDepth, readFeedPage<Review>);
   // Keep the intro interactive. Do not paint a later chapter in the first
   // story's slot and displace it when that request settles a frame later.
   const [previewReady,showPreview]=useState(false);
-  if(!previewReady && !posts.loading)showPreview(true);
+  if(!previewReady && chaptersReady && !posts.loading)showPreview(true);
   useEffect(()=>{
     if(previewReady)return;
     const deadline=window.setTimeout(()=>showPreview(true),650);
@@ -735,7 +746,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       <Message error={place.error} loading={place.loading} retry={place.refresh} />
       {place.data && <>
         <div id="intro" tabIndex={-1}>
-          {storyId ? <StoryReader key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
+          {storyId ? <StoryReader source={story} album={photos.length?openAlbum:undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
           <div className="tm-place-intro">
             {current && <figure className="tm-place-hero">
               <button className="tm-photo-launch" aria-label={t('Xem toàn ảnh')+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>

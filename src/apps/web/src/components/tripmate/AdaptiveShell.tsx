@@ -56,6 +56,14 @@ const NavItem = memo(function NavItem({ item, tooltip, onClick, expanded }: {
       {tooltip && !expanded && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{t(item.label)}</span>}
     </button>
   );
+  if(item.href==='/explore' && location.pathname.startsWith('/places/'))return (
+    <Link className="tm-nav-link" to={target} aria-label={t(item.label)} aria-current="location">
+      {tooltip && <div className="tm-desktop-active" aria-hidden="true" />}
+      <item.Icon size={23} strokeWidth={2.35} aria-hidden="true" />
+      <span className="tm-nav-label">{t(item.label)}</span>
+      {tooltip && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{t(item.label)}</span>}
+    </Link>
+  );
   return (
     <NavLink className="tm-nav-link" to={target} aria-label={t(item.label)}
       state={item.href === '/notifications' && location.pathname !== '/notifications'
