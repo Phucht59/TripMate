@@ -76,3 +76,11 @@ Mở và rời Thành viên 3 lần bằng điều hướng web. Qua giao thức
 ## Xác minh lại sau sửa quyền · 23/12/2026 · 620f2564
 
 [Build sạch lần hai](clean2/build.txt) từ git archive 620f2564:src, cùng quy trình và bộ nhớ đệm như trên, ở thư mục trống khác. OpenAPI khớp, typecheck, lint, build qua. [222 kiểm thử và kiểm token](clean2/tests.txt) đều qua, gồm kiểm 403 với hồ sơ, tin nhắn và bản riêng khi đang xử lý xóa. Các thay đổi công cụ QA sau đây được kiểm riêng.
+
+## Rà soát T01–T26 · 23/12/2026 · dfb354f6
+
+Trong [TRACE](../../TRACE.csv), lọc ID bắt đầu bằng M5.20261223.QA. để xem từng ca, điều kiện gốc, cách chạy và đường dẫn kết quả. Mỗi tên sau -Case chạy riêng. Đã kiểm tra tệp kết quả tồn tại, đọc được và không ghi lỗi ở các ca trình duyệt. Đây là đối chiếu bằng chứng M1–M5 theo chức năng, không phải 26 lượt chạy mới trên cùng một commit. Không thay đổi các dòng M0.
+
+Bổ sung [T07](saved/result.json) trên bản build. Chọn bốn điểm, trong đó một điểm đã có. [Giả lập mất kết nối khi xác nhận](saved/disconnected.png) bằng chặn yêu cầu ghi, kiểm phiên bản lịch không tăng. Phiên thứ hai bỏ lưu một điểm. Thử lại cùng mã nhận 403. [Loại điểm vừa mất quyền](saved/removed.png), giữ ngày đã chọn, thêm đúng hai điểm, phát lại và tải lại không nhân đôi.
+
+25 ca có bằng chứng đạt ở phạm vi demo. T24 còn một phần. Đã kiểm nhập liên kết, ước tính tự nhập, không tự ghi, không có nguồn thời tiết, mở phương án mưa và chọn hành lý. Không có dịch vụ dự báo trong demo để mô phỏng phản hồi nhà cung cấp bị lỗi. Giữ nhãn chưa có dự báo, không thêm dịch vụ, không dùng AI/OCR. Đây là kết quả ca kiểm, không phải tỷ lệ hoàn thành mọi yêu cầu trong Master Goal.
