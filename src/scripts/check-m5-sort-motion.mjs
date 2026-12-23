@@ -41,11 +41,39 @@ async function verify(p,f,row,out){
   const first=async()=>rows.first().locator('strong').innerText();
   let requests=0;
   p.on('request',r=>{if(r.url().endsWith(write)&&r.method()==='POST')requests++;});
+  // Move focus to the destructive action but never activate it. Escape
+  // should only dismiss the menu and must not create a write.
+  row.manage=[];
+  const trigger=p.getByLabel('Quản lý chuyến đi',{exact:true}).first();
+  const panel=p.locator('.tm-plan-toolbar details[open] .tm-action-menu-panel');
+  const measure=()=>panel.evaluate(n=>{
+    const focused=document.activeElement;
+    const a=n.getBoundingClientRect(),r=focused.getBoundingClientRect();
+    return {label:focused.textContent,outline:getComputedStyle(focused).outlineStyle,
+      room:Math.floor(Math.min(r.top-a.top,a.bottom-r.bottom,r.left-a.left,a.right-r.right)),
+      hit:focused.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)),
+      height:r.height,overflow:Math.ceil(Math.max(0,-a.top,-a.left,a.bottom-innerHeight,a.right-innerWidth))};
+  });
   row.frames=[];
   for(const reduced of [false,true]){
     const width=reduced?350:1440;
     await p.setViewportSize({width,height:reduced?740:900});
     await p.emulateMedia({colorScheme:reduced?'dark':'light',reducedMotion:reduced?'reduce':'no-preference'});
+    await trigger.scrollIntoViewIfNeeded();
+    await trigger.focus();
+    await p.keyboard.press('Enter');
+    await panel.waitFor();
+    await p.waitForTimeout(330);
+    await p.keyboard.press('End');
+    await p.waitForTimeout(160);
+    const end=await measure();
+    if(row.engine==='edge')await p.screenshot({path:out+'manage-'+width+'.png'});
+    await p.keyboard.press('Home');
+    await p.waitForTimeout(160);
+    const home=await measure();
+    await p.keyboard.press('Escape');
+    await p.waitForTimeout(210);
+    row.manage.push({width,end,home,restored:await focus(trigger)&&!await panel.count(),writes:requests});
     await open();
     const down=button(p,'Đưa xuống · '+names[0]),up=button(p,'Đưa lên · '+names[0]);
     const pos=await down.boundingBox();
@@ -175,6 +203,13 @@ export async function checkSort({baseURL,out,f}){
   await writeFile(out+'result.json',JSON.stringify({runs,errors},null,2)+'\n');
   assert.equal(errors.length,0);
   for(const row of runs){
+    assert.equal(row.manage.length,2);
+    for(const sample of row.manage){
+      assert(sample.restored&&sample.writes===0,JSON.stringify(sample));
+      assert.equal(sample.home.label,'Đổi thứ tự');
+      assert.equal(sample.end.label,'Xóa chuyến đi');
+      for(const item of [sample.home,sample.end])assert(item.hit&&item.height>=44&&item.outline!=='none'&&item.room>=-1&&item.overflow<=1,JSON.stringify(item));
+    }
     assert(row.lost.focused && row.lost.retry==='Thử lại');
     for(const frame of row.frames){
       assert(frame.downFocused && frame.upFocused && frame.inside && frame.shift>0);
