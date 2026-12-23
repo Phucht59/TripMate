@@ -1,5 +1,19 @@
 # M5 · Kiểm tra tích hợp và khôi phục
 
+## Mở bản thử tại máy · 23/12/2026 · d7e29c18
+
+Từ thư mục gốc của repo trên máy Windows đã chuẩn bị, chạy một lệnh trong PowerShell 7.
+
+```powershell
+pwsh -NoProfile -File .\src\scripts\preview-m5.ps1
+```
+
+Dùng Edge, Node 24, JDK 21, bộ phụ thuộc theo lock ở src và src/firebase cùng bộ giả lập Auth và Firestore đã tải. Lần đầu trên máy khác cần npm ci trong từng thư mục trên. Script chọn JDK 21 cục bộ nếu đã có trong src/.local/toolchains/jdk21. Giữ các cổng 4173, 8787, 19829 và 19830 trống. Không chạy song song với check-m1.ps1 hoặc check-m5-restore.ps1. Chỉ dùng tài khoản, ảnh và nội dung thử. Không nhập giấy tờ, liên hệ hoặc dữ liệu thật. Đóng hai cửa sổ Edge để kết thúc. Chuyến và tài khoản chỉ tồn tại trong phiên emulator, đối tượng ảnh thử có thể còn trong src/.local/t25. Không dùng script này để phục vụ người dùng ngoài máy.
+
+Linh mở Cộng đồng, Minh mở Thành viên của cùng chuyến mẫu. Ở cửa sổ Linh, vào Khám phá, tìm “da lat”, mở Hồ Xuân Hương và chọn chuyến. Dùng hai cửa sổ để kiểm tra ý tưởng, lịch và quyền. Để thử đối soát, tạo khoản chung giữa Linh và Minh. Người còn nợ rời chuyến bằng nút Rời chuyến. Ở Chuyến đi, mở Đối soát sau khi rời nhóm. Người trả đề nghị, người nhận xác nhận hoặc tranh chấp. Không chuyển tiền thật. Không thử bằng dữ liệu cũ hoặc người bị chủ gỡ.
+
+[Kiểm tự động](preview/result.json) dùng cùng lệnh với -Smoke, chạy không hiện cửa sổ, kiểm hai phiên, hai vai sau tải lại và bài trên feed. [Chạy lại T25](regression/handoff.json) sau thay đổi kho ảnh. Bản xem dùng giờ thực của máy, T25 và flow dùng đồng hồ kiểm thử cho đúng mốc cố định. Bản xem không gửi thư thật, không có dịch vụ dự báo, xử lý media từ xa hay bản đồ thương mại.
+
 ## T25 · 23/12/2026 · 6550476b
 
 [Ba phiên Edge](handoff/result.json) trên bản build device-review cùng Hono, Auth và Firestore Emulator. Chạy từ src với ./scripts/check-m1.ps1 -Case handoff. Một lần chạy từ đầu đến cuối. Không dùng các ảnh chụp làm đầu vào. Chỉ dùng tài khoản thử và ảnh có sẵn trong danh mục. Các lời mời, chia sẻ, xuất bản chỉ diễn ra trong emulator. Kho cục bộ riêng ghi WebP lên đĩa qua HTTPS loopback, cấp vé một lần trong 120 giây. Hono kiểm tra nội dung khi lưu rồi kiểm quyền khi đọc. Không gọi Supabase từ xa. Chưa chứng minh độ sẵn sàng hay chính sách bucket của môi trường phát hành.
