@@ -24,7 +24,7 @@ import { DestinationMatches } from '@/components/tripmate/DestinationMatches';
 import { searchText } from '@tripmate/api-contract/search';
 import { usePostReading, useThreadPosition } from '@/lib/postReading';
 import { directOpening, hasLiveTile, readOpeningReplies, readPostOpen, takeOpeningPhoto } from '@/lib/postOpen';
-import { Component, createRef, type ReactNode, type Ref, useImperativeHandle, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
+import { Component, createRef, memo, type ReactNode, type Ref, useImperativeHandle, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Check, Pencil, Text, CalendarPlus, AtSign, Users, Camera, ChevronLeft, ChevronRight, ChevronDown, MapPin, MessageCircle, Plus, Route as RouteIcon, Send, X } from 'lucide-react';
 import type { z } from 'zod';
@@ -766,13 +766,22 @@ class CommunityFeed extends Component<FeedProps, unknown, FeedAnchor> {
   }
 }
 
+// A draft changes with every keystroke. Keep the feed subscribed to the
+// launcher state only, while Composer owns the live body and photo selection.
+const FeedPost=memo(PostCard);
+const noPlaces:CatalogPlace[]=[];
+function hasContent(draft:ReturnType<typeof blankPost> | undefined) {
+  return Boolean(draft && (draft.body || draft.location || draft.placeIds.length || draft.files.length || draft.tripId));
+}
+
 export function CommunityPage() {
   const t = useTranslate();
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
   const { groupId, groups, mode, feedKey, feed, photoPost, hidden } = useCommunityFeed();
   const user = useSession(state => state.verified ? state.user : null);
-  const refreshFeed=()=>{feed.discard();feed.refresh();};
+  const {discard,refresh}=feed;
+  const refreshFeed=useCallback(()=>{discard();refresh();},[discard,refresh]);
   useFeedVisibilitySignal(!!user && !hidden && !groups,refreshFeed);
   const wide = useCommunityRail();
   const rail = wide && !groups && !groupId;
@@ -799,7 +808,6 @@ export function CommunityPage() {
     feed.refresh();
     board.refresh();
   });
-  const {refresh} = feed;
   const firstPage = !feed.more.pending && feed.depth === 0;
   useEffect(() => {
     function published(event:Event) {
@@ -810,13 +818,13 @@ export function CommunityPage() {
     return () => window.removeEventListener('tripmate:photo-published',published);
   },[firstPage,groupId,mode,refresh]);
   const update = useWorkspace(state => state.update);
-  const composer = useWorkspace(state => state.composer);
+  const hasDraft = useWorkspace(state => hasContent(state.composer));
+  const draftGroup = useWorkspace(state => state.composer.groupId);
   const restoring = useWorkspace(state=>state.restoringPosts);
-  const boardDraft = useWorkspace(state=>groupId ? state.scopedPosts['group:'+groupId] : undefined);
+  const boardDraft = useWorkspace(state=>groupId && hasContent(state.scopedPosts['group:'+groupId]));
   const navigate = useNavigate();
   const guideId = params.get('guide');
   const own = account.data?.profile;
-  const hasDraft = Boolean(composer.body || composer.location || composer.placeIds.length || composer.files.length || composer.tripId);
   const people = pages.denied ? [] : [...new Set(feed.items.map(item => item.author.handle))].filter(handle => handle !== own?.handle).slice(0, 3);
 
   const guideShelf = shelf && guides.data?.items.length ? (
@@ -830,7 +838,8 @@ export function CommunityPage() {
   const question = t(dailyQuestions[new Date().getDay()]);
   function open(kind: PostKind, pickPlace = false, daily = false) {
     if (!user) return navigate('/auth', { state: { returnTo: '/community?create=post' } });
-    update('composer', { ...composer, kind });
+    const current=useWorkspace.getState().composer;
+    if(current.kind!==kind)update('composer', { ...current, kind });
     setParams(current => { current.set('create', 'post'); if (pickPlace) current.set('pick', 'place'); if (daily) current.set('daily','1'); return current; });
   }
   const close = () => state?.captureTrip ? navigate('/today',{replace:true,state:{todayTrip:state.captureTrip}}) : setParams(current => { current.delete('create'); current.delete('guide'); current.delete('pick'); current.delete('daily'); return current; }, { replace: true });
@@ -878,7 +887,7 @@ export function CommunityPage() {
       </div>
       <h1 style={{overflowWrap:'anywhere'}}>{board.data?.kind === 'trip' && board.data.id === groupId
         ? board.data.title : t("Bài viết nhóm")}</h1>
-      {feed.data && board.data && user && !restoring && <button type="button" className="tm-inline-action" onClick={()=>setParams({groupId,create:'post'})}><Camera size={18}/> {boardDraft && (boardDraft.body||boardDraft.files.length||boardDraft.location||boardDraft.placeIds.length||boardDraft.tripId) ? t("Viết tiếp bản nháp"):t("Chia sẻ với nhóm")}</button>}
+      {feed.data && board.data && user && !restoring && <button type="button" className="tm-inline-action" onClick={()=>setParams({groupId,create:'post'})}><Camera size={18}/> {boardDraft ? t("Viết tiếp bản nháp"):t("Chia sẻ với nhóm")}</button>}
       {user && !restoring && !checkingBoard && !board.error && !feed.error && params.get('create')==='post' && <BoardComposer key={generation + ':' + groupId} board={groupId}
         ready={!!feed.data && !!board.data} contact={board.data} pickPlace={false} close={close}
         posted={()=>{close();feed.refresh();}}/>}
@@ -886,7 +895,7 @@ export function CommunityPage() {
       <Message loading={feed.loading || pages.searching || (feed.refreshing && !!feed.error)} error={feed.error} retry={retryFeed} />
       {feed.data && !feed.items.length && !pages.searching && !pages.failure && <Empty>{feed.cursor
         ? t("Chưa có bài phù hợp trên trang này.") : t("Nhóm chưa có bài viết.")}</Empty>}
-      {feed.items.map(item => <PostCard feedRefresh={refreshFeed} key={item.id} item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
+      {feed.items.map(item => <FeedPost feedRefresh={refreshFeed} key={item.id} item={item} places={places.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />)}
       <Message error={feed.more.error} retry={pages.retry} />
       {!pages.searching && !pages.failure && <More cursor={feed.cursor} pending={feed.more.pending} onMore={pages.next} />}
     </div>
@@ -906,7 +915,7 @@ export function CommunityPage() {
         <div className="tm-feed-tools">
           <StoryStrip retryFailed={retryStories} feedUnavailable={unavailable} />
           <div className="tm-composer-trigger">
-          <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? composer.kind : 'status')}>
+          <button type="button" data-draft={hasDraft} disabled={restoring} onClick={() => open(hasDraft ? useWorkspace.getState().composer.kind : 'status')}>
             <Pencil aria-hidden="true" size={18} className="tm-compose-pen"/>
             <span>{hasDraft ? t("Viết tiếp bản nháp") : t("Bạn vừa đi đâu?")}</span>
           </button>
@@ -946,8 +955,8 @@ export function CommunityPage() {
             </li>)}</ol>
           </section>}
         {!pages.denied && feed.items.map((item, index) => <div key={item.id} className="tm-feed-entry">
-          <PostCard feedRefresh={refreshFeed} item={item} places={places.data?.items ?? []} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
-          {index === 0 && user && !hasDraft && !restoring && !composer.groupId &&
+          <FeedPost feedRefresh={refreshFeed} item={item} places={places.data?.items ?? noPlaces} leadAlbum={item.id === firstAlbum} viewingPhoto={item.id === photoPost} />
+          {index === 0 && user && !hasDraft && !restoring && !draftGroup &&
             <button type="button" className="tm-daily-question" onClick={()=>open('status',false,true)}>
               <span><small>{t('Chuyện hôm nay')}</small><strong>{question}</strong></span>
               <Pencil size={19} aria-hidden="true"/>
