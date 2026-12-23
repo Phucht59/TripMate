@@ -5,6 +5,42 @@ import {readFile} from 'node:fs/promises';
 // Only sample text pixels whose location can be confirmed in both masks.
 // Unrendered or offscreen text stays in the review counts.
 async function checkPaint(page,targets){
+  const checked=new Set(),attempted=new Set();
+  const result={flagged:targets.length,measured:0,minimum:null,below:[],unmeasured:[]};
+  // Keep the initial viewport as the first sample. Move only to unresolved
+  // content, then restore even nested scroll containers before keyboard checks.
+  try{
+    while(checked.size<targets.length){
+      const pending=targets.filter(s=>!checked.has(s));
+      const paint=await measureViewport(page,pending,checked);
+      result.measured=checked.size;
+      if(paint.minimum!==null)result.minimum=Math.min(result.minimum??Infinity,paint.minimum);
+      result.below.push(...paint.below);
+      const next=targets.find(s=>!checked.has(s) && !attempted.has(s));
+      if(!next)break;
+      attempted.add(next);
+      await page.evaluate(selector=>{
+        const el=document.querySelector(selector);
+        if(!el)return;
+        const memo=window.__tmScroll??=new Map();
+        for(let parent=el.parentElement;parent;parent=parent.parentElement){
+          if(!memo.has(parent))memo.set(parent,[parent.scrollLeft,parent.scrollTop]);
+        }
+        el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+      },next);
+      await page.waitForTimeout(160);
+    }
+  }finally{
+    await page.evaluate(()=>{
+      for(const [el,[left,top]] of window.__tmScroll??[])el.scrollTo({left,top,behavior:'instant'});
+      delete window.__tmScroll;
+    });
+  }
+  result.unmeasured=targets.filter(s=>!checked.has(s)).map(s=>s.replace(/[a-f0-9]{20,}/gi,'<id>'));
+  return result;
+}
+
+async function measureViewport(page,targets,checked){
   const rows=await page.evaluate(selectors=>selectors.flatMap(selector=>{
     const el=document.querySelector(selector);
     if(!el)return [];
@@ -47,6 +83,7 @@ async function checkPaint(page,targets){
         if(ratio<lowest){lowest=ratio;bg=sample;}
       }
       if(!Number.isFinite(lowest))continue;
+      checked.add(selector);
       paint.measured++;
       const ratio=Number(lowest.toFixed(3));
       paint.minimum=Math.min(paint.minimum??Infinity,ratio);
