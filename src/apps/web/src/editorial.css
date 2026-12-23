@@ -58,7 +58,17 @@
   padding:0;background:transparent;border:0;border-radius:0;min-width:44px;
   min-height:44px;white-space:normal;line-height:var(--tm-leading-title);font-size:.92rem
 }
-.tm-community-header .tm-page-tabs button[aria-pressed=true] {color:var(--tm-ink-primary);font-weight:660;box-shadow:inset 0 -2px var(--tm-accent-ink)}
+.tm-community-header .tm-page-tabs button[aria-pressed] {position:relative}
+.tm-community-header .tm-page-tabs button[aria-pressed=true] {color:var(--tm-ink-primary);font-weight:660}
+.tm-community-header .tm-page-tabs button[aria-pressed]::after {
+  content:"";position:absolute;inset:auto 0 0;pointer-events:none;
+  border-bottom:2px solid var(--tm-accent-ink);transform:scaleX(.55);opacity:0;
+}
+.tm-community-header .tm-page-tabs button[aria-pressed=true]::after {transform:scaleX(1);opacity:1}
+.tm-community-header .tm-page-tabs button[aria-pressed=true]:focus-visible::after {inset:auto 18% 6px}
+@media (forced-colors:active) {
+  .tm-community-header .tm-page-tabs button[aria-pressed=true]::after {border-color:Highlight}
+}
 .tm-community .tm-feed-tools {border:0;gap:.5rem 1rem}
 .tm-community .tm-feed-tools .tm-composer-trigger {background:var(--tm-mist);padding-inline:.95rem .35rem;border-radius:1rem}
 .tm-community .tm-feed .tm-post[data-kind=photo] .tm-post-heading {order:-3}
@@ -237,7 +247,12 @@
 }
 @media(prefers-reduced-motion:no-preference) {
   .tm-dialog.tm-schedule-sheet[open]:not([data-keyboard=true],[style*="--sheet-size"]) > .tm-dialog-panel {transition:block-size .32s var(--tm-settle)}
-  .tm-community-header .tm-page-tabs:before {transition:translate .25s var(--tm-settle)}
+  .tm-community-header .tm-page-tabs button[aria-pressed]::after {
+    transition:opacity 120ms ease-in,transform 120ms ease-in;
+  }
+  .tm-community-header .tm-page-tabs button[aria-pressed=true]::after {
+    transition:opacity 190ms cubic-bezier(.2,.8,.2,1),transform 190ms cubic-bezier(.2,.8,.2,1);
+  }
   .tm-photo-consent input:before,.tm-group-ideas details summary svg {transition:translate .24s var(--tm-settle),rotate .22s ease}
   .tm-dialog .tm-photo-consent input {transition:background-color .18s ease}
   :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-photo-pin,.tm-height-control) {transition:scale .1s ease-out,background-color .16s ease,color .16s ease}
