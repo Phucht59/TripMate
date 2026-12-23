@@ -15,7 +15,8 @@
 .tm-topbar {display:none}
 .tm-shell button[data-create-trigger][aria-expanded=true] svg {transform:rotate(45deg)}
 @media (prefers-reduced-motion:no-preference) {
-  .tm-shell button[data-create-trigger] svg {transition:transform 160ms cubic-bezier(.2,.8,.2,1)}
+  .tm-shell button[data-create-trigger] svg {transition:transform 140ms ease-in}
+  .tm-shell button[data-create-trigger][aria-expanded=true] svg {transition:transform 190ms cubic-bezier(.2,.8,.2,1)}
 }
 .tm-shell .tm-create-popover.tm-static-panel {
   position:fixed;z-index:150;width:min(19rem,calc(100vw - 20px));border:1px solid var(--tm-hairline);
@@ -23,6 +24,8 @@
 }
 .tm-shell .tm-create-popover a {display:flex;gap:12px;align-items:center;min-height:52px;border-radius:14px;padding:12px}
 .tm-shell .tm-create-popover a:hover {background:var(--tm-mist)}
+/* Keep the ring within the scrollport, including the 3px landscape gutter. */
+.tm-shell .tm-create-popover a:focus-visible {outline-offset:-4px}
 .tm-shell .tm-create-popover a small {display:block;color:var(--tm-ink-secondary);font-size:.8rem;margin-top:3px}
 .tm-shell .tm-create-popover a svg {flex:none}
 .tm-dialog .tm-form label.tm-check-row {display:flex;align-items:center;gap:.7rem;min-height:44px;overflow-wrap:anywhere}

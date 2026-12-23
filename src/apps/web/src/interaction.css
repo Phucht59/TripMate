@@ -46,7 +46,8 @@
 .tm-post-menu[open],.tm-action-menu[open] {z-index:10;}
 @keyframes tm-anchor-in {from {opacity:0;transform:scale(.955)}}
 @media (prefers-reduced-motion:no-preference) {
-  .tm-action-menu[open] > .tm-action-menu-panel,.tm-create-popover.tm-static-panel {animation:tm-anchor-in 155ms cubic-bezier(.18,.78,.25,1);}
+  .tm-action-menu[open] > .tm-action-menu-panel {animation:tm-anchor-in 155ms cubic-bezier(.18,.78,.25,1);}
+  .tm-create-popover.tm-static-panel {animation:tm-anchor-in 190ms cubic-bezier(.2,.8,.2,1);}
 }
 @media (pointer:coarse),(max-width:767px) {
   .tm-action-menu-panel :is(button,a),.tm-post-menu summary {min-height:44px;}

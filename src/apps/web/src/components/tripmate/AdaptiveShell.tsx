@@ -48,7 +48,7 @@ function NavItem({ item, tooltip, onClick, expanded }: {
     : item.href === '/profile' && profileTab && location.pathname !== '/profile' ? '/profile?tab=' + profileTab
     : item.href === '/community' && location.pathname !== '/community' && feed ? feed : item.href;
   if (item.href === '/create' && onClick) return (
-    <button type="button" data-create-trigger className="tm-nav-link" aria-label={t(item.label)} aria-expanded={expanded} onClick={onClick}>
+    <button type="button" data-create-trigger className="tm-nav-link" aria-label={t(item.label)} aria-expanded={expanded} aria-controls={expanded ? "tm-create-actions" : undefined} onClick={onClick}>
       <Plus aria-hidden="true" size={23} />
       <span className="tm-nav-label">{t(item.label)}</span>
       {tooltip && !expanded && <span className="tm-nav-tooltip tm-static-panel" aria-hidden="true">{t(item.label)}</span>}
@@ -239,7 +239,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           {([4, 6, 5] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
         </nav>
       </header>}
-      {createOpen && <div ref={panelRef} className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}>
+      {createOpen && <div ref={panelRef} id="tm-create-actions" className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}>
         <CreateLinks dismiss={()=>setMenu(null)}/>
       </div>}
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&
