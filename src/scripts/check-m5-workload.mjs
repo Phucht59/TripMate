@@ -47,6 +47,8 @@ await fixtures.commit();
 for(const flag of ['MEMBER_PRECONDITIONS','TEAM_IDEAS','GROUP_ROUNDS','TWO_PARTY_FINANCE','RANKED_FEED','GUIDE_REMIX',
   'GROUP_ALBUM','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP','MANUAL_AGENDA','OFFLINE'])process.env['TRIPMATE_'+flag]='on';
 process.env.TRIPMATE_BOUNDED_FOLLOWING=before?'off':'on';
+const notes=process.argv.includes('--notes');
+process.env.TRIPMATE_SKIP_UNCHANGED_NOTES=notes?'on':'off';
 const {createAuthority}=await import('../services/api/index.ts');
 const app=createAuthority();
 const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
@@ -132,6 +134,8 @@ for(const [i,time] of times.entries()){
   await call('plan-'+i,apply,{operationId:key(),baseRevision:i+1,action:'save-stop',privateNote:'',stopId:stops[i],
     fields:{date:startDate,dayIndex:null,time,title:'Chặng '+(i+1),sharedNote:'',placeId:i===0?'da-lat':null}});
 }
+const planWrites=rows.filter(r=>r.name.startsWith('plan-')).map(r=>r.writes);
+assert.deepEqual(planWrites,[5,...Array(9).fill(notes?4:5)]);
 const stopIds=[...stops].reverse();
 // Automatic route proposals must keep their origin. The manual UI may move all ten.
 await call('invalid-route',apply,{operationId:key(),baseRevision:11,action:'reorder-day',stopIds,times},'POST',reader,422);
@@ -219,5 +223,5 @@ assert.equal(cleanup.writes,size+posts+1);
 cleanup.ms=Math.round((performance.now()-started)*10)/10;
 const folder='.local/m5-workload/';
 await mkdir(folder,{recursive:true});
-await writeFile(folder+(large?'large':'small')+(before?'-before':'-after')+'.json',
-  JSON.stringify({relations:size,posts,bounded:!before,uploadBytes:photo.length,cleanup,rows},null,2)+'\n');
+await writeFile(folder+(large?'large':'small')+(before?'-before':notes?'-notes':'-after')+'.json',
+  JSON.stringify({relations:size,posts,bounded:!before,notes,uploadBytes:photo.length,cleanup,rows},null,2)+'\n');

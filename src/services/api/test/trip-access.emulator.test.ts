@@ -66,6 +66,70 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
 
   afterAll(async () => { await Promise.all(clients.map(client => deleteApp(client))); });
 
+  it('skips only unchanged private stop notes and still commits the shared edit and receipt',async()=>{
+    const key=()=>randomUUID().replaceAll('-','').slice(0,20);
+    const post=(path:string,body:object)=>app.request('/v1/'+path,{
+      method:'POST',headers:{authorization:'Bearer '+owner.token,'content-type':'application/json'},
+      body:JSON.stringify({operationId:key(),...body}),
+    });
+    const created=await post('trips',{title:'Một ngày ở hồ',destination:'Đà Lạt',timezone:'Asia/Ho_Chi_Minh',
+      startDate:null,endDate:null,savedPlaceIds:[]});
+    expect(created.status).toBe(200);
+    const {id}=await created.json();
+    const root=getFirebaseAdmin().db.doc('beta2Trips/'+id);
+    const mine=root.collection('private').doc(owner.uid);
+    const other=root.collection('private').doc(reader.uid);
+    const note='Hẹn riêng';
+    const fields={title:'Dạo quanh hồ',time:'07:00',date:null,dayIndex:1,placeId:'da-lat',sharedNote:''};
+    const send=async(baseRevision:number,privateNote:string,operationId=key(),status=200)=>{
+      const r=await post('trips/'+id+'/apply',{action:'save-stop',operationId,baseRevision,stopId:'lake',
+        fields:{...fields,sharedNote:'Lần '+baseRevision},privateNote});
+      expect(r.status).toBe(status);
+      return r.json();
+    };
+    const read=async()=> (await app.request('/v1/trips/'+id+'/private',{
+      headers:{authorization:'Bearer '+owner.token},
+    })).json();
+    const previous=process.env.TRIPMATE_SKIP_UNCHANGED_NOTES;
+    try{
+      process.env.TRIPMATE_SKIP_UNCHANGED_NOTES='on';
+      await send(1,'');
+      expect((await mine.get()).data()).toMatchObject({ownerUid:owner.uid,stopNotes:{}});
+      const marker={id:key(),text:'Nhớ mang áo',done:false};
+      await mine.update({reminders:[marker],stopNotes:{elsewhere:'Nơi khác'}});
+      await other.create({ownerUid:reader.uid,stopNotes:{lake:'Của bạn'}});
+      const initial=await mine.get();
+      await send(2,'');
+      expect((await mine.get()).updateTime).toEqual(initial.updateTime);
+      const op=key();
+      const saved=await send(3,note,op);
+      const withNote=await mine.get();
+      expect(withNote.data()?.stopNotes).toEqual({elsewhere:'Nơi khác',lake:note});
+      await send(4,note);
+      expect((await mine.get()).updateTime).toEqual(withNote.updateTime);
+      const plan=(await root.collection('plans').doc('current').get()).data();
+      expect(plan).toMatchObject({revision:5,activities:[{id:'lake',sharedNote:'Lần 4'}]});
+      expect(JSON.stringify(plan)).not.toContain(note);
+      await send(4,'',key(),409);
+      expect((await mine.get()).updateTime).toEqual(withNote.updateTime);
+      await send(5,'');
+      const cleared=await mine.get();
+      expect(await send(3,note,op)).toEqual(saved);
+      expect(await read()).toMatchObject({reminders:[marker]});
+      expect((await read()).stopNotes).toEqual({elsewhere:'Nơi khác'});
+      expect((await mine.get()).updateTime).toEqual(cleared.updateTime);
+      expect((await other.get()).data()?.stopNotes).toEqual({lake:'Của bạn'});
+      process.env.TRIPMATE_SKIP_UNCHANGED_NOTES='off';
+      await send(6,'');
+      const rollback=await mine.get();
+      expect(rollback.updateTime).not.toEqual(cleared.updateTime);
+      expect(rollback.data()).toEqual(cleared.data());
+    }finally{
+      if(previous===undefined)delete process.env.TRIPMATE_SKIP_UNCHANGED_NOTES;
+      else process.env.TRIPMATE_SKIP_UNCHANGED_NOTES=previous;
+    }
+  });
+
   it('keeps a skipped stop private, bound to the local day and separate from visits',async()=>{
     let instant=Date.parse('2026-12-25T17:01:00Z');
     const api=createAuthority({visitClock:()=>instant});

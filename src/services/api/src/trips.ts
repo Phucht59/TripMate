@@ -392,9 +392,19 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         else if (previous.previousSlot) stop.previousSlot=previous.previousSlot;
       }
       activities = previous ? activities.map(item=>item.id===stop.id?stop:item) : [...activities,stop];
-      if (input.privateNote) actorState.stopNotes[stop.id] = input.privateNote;
-      else delete actorState.stopNotes[stop.id];
-      tx.set(privateRef, { ...actorState, ownerUid: uid });
+      // Keep the initial private record for account export. On later edits,
+      // compare inside this transaction so a retry sees concurrent changes.
+      const skipUnchanged = process.env.TRIPMATE_SKIP_UNCHANGED_NOTES !== 'off' &&
+        process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' &&
+        !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+      const sameNote = input.privateNote
+        ? actorState.stopNotes[stop.id] === input.privateNote
+        : !Object.hasOwn(actorState.stopNotes, stop.id);
+      if (!skipUnchanged || actor?.ownerUid !== uid || !sameNote) {
+        if (input.privateNote) actorState.stopNotes[stop.id] = input.privateNote;
+        else delete actorState.stopNotes[stop.id];
+        tx.set(privateRef, { ...actorState, ownerUid: uid });
+      }
     }
     if (input.action === 'remove-stop') {
       if (!activities.some(stop => stop.id === input.stopId)) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
