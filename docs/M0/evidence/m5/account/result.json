@@ -1,0 +1,34 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "deletion": {
+      "actor": "synthetic",
+      "sharedRecords": false,
+      "pendingRead": 403,
+      "revoked": 401,
+      "prematureRejected": true,
+      "accountRemoved": true,
+      "profileRemoved": true,
+      "authRemoved": true,
+      "processingAndCompletionIdempotent": true,
+      "signedOutReceipt": "completed"
+    },
+    "account": {
+      "sameReceiptAfterVerification": true,
+      "staleLookupHidden": true,
+      "systemTheme": true,
+      "simulated401": 2,
+      "manualCopy": true,
+      "passwordReset": true,
+      "languageThemeReload": true,
+      "unblock": true,
+      "exportGroups": 15,
+      "partialFiles": 0,
+      "invalidCodeWrites": 0,
+      "status": "requested",
+      "checkedSignedOut": true
+    }
+  },
+  "errors": []
+}
