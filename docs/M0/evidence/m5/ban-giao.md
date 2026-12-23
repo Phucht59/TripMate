@@ -2,9 +2,9 @@
 
 Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [TRACE](../../TRACE.csv). Mốc đối chiếu là 4149b3fd. Các dòng theo ngày bổ sung bằng chứng cho từng phạm vi, không xóa thất bại cũ. Phê duyệt thiết kế và phát hành còn thuộc chủ sản phẩm. Toàn bộ kết quả bên dưới là QA nội bộ.
 
-**M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 144 có bằng chứng PASS ở phạm vi đã nêu, 6 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
+**M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 145 có bằng chứng PASS ở phạm vi đã nêu, 5 còn một phần (B02, B02.02, B02.03, D03, D03.03), 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng 92585c80 · [Dựng từ bản sạch](clean45/build.txt) · [Lượt tổng, lỗi đường dẫn và 102 bài cấu hình cùng API](clean45/first.txt) · [141 bài web và token khi chạy lại](clean45/web.txt) · [Pixel Android 15, bàn phím, xoay màn hình và TalkBack](pixel/README.md) · [Quỹ và đối soát riêng sau khi rời](finance-reads/README.md) · [Địa điểm thí điểm và nguồn](places15/README.md).
+Mã ứng dụng 92585c80 · [Dựng từ bản sạch](clean45/build.txt) · [Lượt tổng, lỗi render web và 102 bài cấu hình cùng API](clean45/first.txt) · [141 bài web và token khi chạy lại](clean45/web.txt) · [Pixel Android 15, bàn phím, xoay màn hình và TalkBack](pixel/README.md) · [Quỹ và đối soát riêng sau khi rời](finance-reads/README.md) · [Địa điểm thí điểm và nguồn](places15/README.md).
 
 [Kiểm tra Tab trên năm trang](tab-path/README.md) · [Xem khoản cá nhân bằng phím](finance-reads/after-review-focus.png) · [Trở lại đúng khoản](finance-reads/after-back-focus.png) · [Quản lý chuyến bằng phím](sort/manage.json) · [Tạo nhanh khi xoay màn hình](rotation/README.md) · [Chọn người xem bài viết](audience/README.md) · [Sắp lại ảnh và mô tả](photo-order/README.md) · [Thay bản lịch ngoại tuyến](road/README.md).
 

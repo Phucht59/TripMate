@@ -1,0 +1,592 @@
+{
+  "release": "15",
+  "size": "Physical size: 1080x2400",
+  "density": "Physical density: 420",
+  "ime": "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME",
+  "errors": [],
+  "listen": [
+    [
+      "expenses",
+      true,
+      200
+    ],
+    [
+      "expenses",
+      true,
+      200
+    ]
+  ],
+  "steps": [
+    {
+      "name": "explore",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "search",
+      "width": 412,
+      "height": 765,
+      "visible": 453,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": true
+    },
+    {
+      "name": "results",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "create",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "wide",
+      "width": 866,
+      "height": 287,
+      "visible": 287,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "portrait",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "category",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    },
+    {
+      "name": "amount",
+      "width": 412,
+      "height": 765,
+      "visible": 449,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": true
+    },
+    {
+      "name": "retained",
+      "width": 412,
+      "height": 765,
+      "visible": 765,
+      "top": 0,
+      "overflow": 0,
+      "ratio": 2.625,
+      "ime": false
+    }
+  ],
+  "chrome": "Chrome/124.0.6367.219",
+  "loginTimeline": [
+    [
+      0,
+      765,
+      405,
+      0,
+      552,
+      "false"
+    ],
+    [
+      420,
+      765,
+      405,
+      0,
+      394,
+      "true"
+    ]
+  ],
+  "loginSurface": {
+    "scale": 1,
+    "scroll": 158.09524536132812,
+    "documentHeight": 1125,
+    "imeSpace": "true",
+    "fieldTop": 282,
+    "fieldBottom": 330,
+    "height": 405,
+    "top": 0,
+    "buttonTop": 346,
+    "buttonBottom": 394,
+    "focused": true
+  },
+  "signIn": 200,
+  "frames": {
+    "open": {
+      "intervals": [
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        33.4,
+        16.6,
+        16.8,
+        266.6,
+        33.3,
+        16.7,
+        33.3,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7
+      ],
+      "motion": [
+        {
+          "key": "opacity",
+          "ms": 230
+        },
+        {
+          "key": "transform",
+          "ms": 230
+        }
+      ]
+    },
+    "close": {
+      "intervals": [
+        16.5,
+        16.8,
+        16.6,
+        33.4,
+        83.3,
+        33.3,
+        33.4,
+        66.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.8,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7
+      ],
+      "motion": [
+        {
+          "key": "opacity",
+          "ms": 170
+        },
+        {
+          "key": "transform",
+          "ms": 170
+        }
+      ]
+    },
+    "idle": {
+      "intervals": [
+        16.8,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.8,
+        16.6,
+        16.6,
+        16.7,
+        16.8,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.8,
+        16.5,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7
+      ],
+      "motion": []
+    },
+    "warm1Open": {
+      "intervals": [
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        83.3,
+        33.3,
+        33.4,
+        16.6,
+        16.7,
+        16.6,
+        66.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        33.4
+      ],
+      "motion": [
+        {
+          "key": "opacity",
+          "ms": 230
+        },
+        {
+          "key": "transform",
+          "ms": 230
+        }
+      ]
+    },
+    "warm1Close": {
+      "intervals": [
+        16.7,
+        16.7,
+        16.6,
+        100,
+        50,
+        66.7,
+        16.6,
+        50,
+        16.7,
+        16.7,
+        16.6,
+        16.8,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6
+      ],
+      "motion": [
+        {
+          "key": "opacity",
+          "ms": 170
+        },
+        {
+          "key": "transform",
+          "ms": 170
+        }
+      ]
+    },
+    "warm2Open": {
+      "intervals": [
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.6,
+        16.8,
+        16.6,
+        16.6,
+        33.4,
+        16.6,
+        16.8,
+        66.6,
+        16.7,
+        50,
+        16.7,
+        33.3,
+        33.3,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.8,
+        16.5,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6
+      ],
+      "motion": [
+        {
+          "key": "opacity",
+          "ms": 230
+        },
+        {
+          "key": "transform",
+          "ms": 230
+        }
+      ]
+    },
+    "warm2Close": {
+      "intervals": [
+        16.5,
+        16.7,
+        33.3,
+        50,
+        50.1,
+        16.6,
+        16.7,
+        33.3,
+        16.7,
+        33.4,
+        33.2,
+        16.8,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7
+      ],
+      "motion": [
+        {
+          "key": "opacity",
+          "ms": 170
+        },
+        {
+          "key": "transform",
+          "ms": 170
+        }
+      ]
+    },
+    "reduceOpen": {
+      "intervals": [
+        33.4,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        33.4,
+        33.2,
+        16.8,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        33.5,
+        16.6,
+        16.7,
+        16.7
+      ],
+      "motion": []
+    },
+    "reduceClose": {
+      "intervals": [
+        16.7,
+        16.7,
+        16.7,
+        16.6,
+        16.6,
+        16.8,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.7,
+        16.6,
+        16.7,
+        16.6,
+        16.7,
+        16.7
+      ],
+      "motion": []
+    }
+  },
+  "menus": [
+    {
+      "name": "create",
+      "count": 4,
+      "gap": 10,
+      "clipped": 0,
+      "rowHeight": 52
+    },
+    {
+      "name": "wide",
+      "count": 4,
+      "gap": 4,
+      "clipped": 0,
+      "rowHeight": 44
+    },
+    {
+      "name": "portrait",
+      "count": 4,
+      "gap": 10,
+      "clipped": 0,
+      "rowHeight": 52
+    }
+  ],
+  "category": {
+    "focused": true,
+    "inside": true,
+    "width": 111,
+    "height": 44,
+    "selected": "false"
+  },
+  "amountBox": {
+    "top": 100,
+    "bottom": 305,
+    "visible": true
+  },
+  "saveBox": {
+    "top": 391,
+    "bottom": 11,
+    "visible": true
+  },
+  "controls": [
+    {
+      "role": "EditText",
+      "text": "125.000",
+      "checkable": "false",
+      "checked": "false",
+      "bounds": "[76,999][958,1117]"
+    },
+    {
+      "role": "ToggleButton",
+      "text": "Ăn uống",
+      "checkable": "false",
+      "checked": "false",
+      "bounds": "[716,1448][1042,1618]"
+    }
+  ],
+  "failure": {
+    "step": "entry",
+    "type": "AssertionError"
+  }
+}

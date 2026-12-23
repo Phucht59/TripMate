@@ -49,3 +49,37 @@ Trong cùng lượt thứ tư, đã bật TalkBack 15.0.0.639625893 của Androi
 Đã tái hiện lỗi với cả cách cuộn tới phần tử gần nhất. [Phép thử không đạt](nearest.json) đo vùng cao 405 px nhưng nút vẫn kết thúc ở 552 px. Màn hình tài khoản nay chừa khoảng cuộn bằng phần bàn phím che. Khi ô mật khẩu nhận tiêu điểm hoặc vùng nhìn đổi chiều cao, chỉ cuộn đủ để đưa nút lên. Trên màn hình quá thấp, ưu tiên giữ ô mật khẩu. Không xử lý trong khi người dùng cuộn trang hay đang phóng to. Tháo trình nghe khi rời màn hình.
 
 [Lần đầu sau sửa](first-controls.json) đo cuộn 158 px, vẫn có tiêu điểm tại ô mật khẩu ở 282–330 px và nút ở 346–394 px. Chạm ngay trong khi Gboard còn mở, xác thực trả 200 và mở được danh sách chuyến. Kết quả tổng của lượt này là FAIL ở bước kiểm cây trợ năng sau khi nhập tiền. Phép kiểm yêu cầu đồng thời checkable và checked của nút bật tắt đều là true. Cần đối chiếu trực tiếp từng thuộc tính của Android với loại điều khiển.
+
+## Đo trong lúc bàn phím mở
+
+[Kiểm sau 800 ms](early.json) vẫn bắt gặp lúc vùng nhìn đã đổi còn thuộc tính bàn phím của trang đang là false, nút chưa cuộn lên. Có thể tái hiện tình trạng che tạm thời trên máy ảo. [Lần lấy mẫu tiếp theo](no-reader.json) ghi được thay đổi từ 552 xuống 394 px trong 420 ms sau mẫu đầu. Số này chỉ mô tả một lượt. Bộ thử lưu các thay đổi theo sáu trường trong loginTimeline gồm thời gian kể từ mẫu đầu (ms), chiều cao bố cục, chiều cao nhìn thấy, mép trên vùng nhìn, mép dưới nút và trạng thái bàn phím của trang. Lấy mẫu khoảng 100 ms, có thể thưa hơn khi máy bận. Sau lấy mẫu vẫn yêu cầu cả ô mật khẩu và nút nằm trọn trong vùng nhìn, bàn phím đang mở và thao tác chạm đăng nhập thành công.
+
+## Thời gian khung hình
+
+[Khoảng cách giữa các lần gọi requestAnimationFrame](no-reader.json), Chrome 124, bản build thử, máy ảo dựng hình bằng phần mềm trên Windows, HTTPS vòng lặp, dữ liệu demo, ngay sau tìm kiếm. Một lần mở, xoay ngang và xoay lại, đóng, lấy mẫu lúc đứng yên, hai lần mở và đóng khi đã tải, một lần bật giảm chuyển động bằng Playwright. Không ghi hình khi đang lấy mẫu. Có giao tiếp với bộ điều khiển trình duyệt và gọi getAnimations trong từng khung. Đơn vị ms, p95 theo thứ hạng làm tròn lên. Mẫu ngắn để phát hiện bất thường. Không dùng làm p75 người dùng, tốc độ khung hình vật lý hay so sánh giữa các loại máy.
+
+| Bước | Số khoảng | Trung vị | p95 | Lớn nhất |
+| --- | ---: | ---: | ---: | ---: |
+| Mở đầu tiên | 29 | 16,7 | 33,4 | 266,6 |
+| Đóng sau khi xoay | 37 | 16,7 | 66,6 | 83,3 |
+| Đứng yên | 36 | 16,7 | 16,8 | 16,8 |
+| Mở lại lần 1 | 32 | 16,7 | 66,7 | 83,3 |
+| Đóng lần 1 | 27 | 16,7 | 66,7 | 100 |
+| Mở lại lần 2 | 36 | 16,7 | 50 | 66,6 |
+| Đóng lần 2 | 25 | 16,7 | 50 | 50,1 |
+| Giảm chuyển động, mở | 45 | 16,7 | 33,4 | 33,5 |
+| Giảm chuyển động, đóng | 20 | 16,7 | 16,7 | 16,8 |
+
+Có cả transform và opacity trong 230 ms khi mở, 170 ms khi đóng. Không bắt gặp hiệu ứng nào khi bật giảm chuyển động. Escape trả tiêu điểm về nút tạo trong cả ba lượt lặp. Khoảng trống 266,6 ms vượt cả thời lượng thiết kế. Chưa tách được thời gian bận của máy ảo khỏi chi phí giao diện. Không kết luận luôn mượt hoặc đã kiểm đủ mọi chuyển động chỉ từ M23. Lượt đo này dừng sau đó do cây Android ghi checked=false ở nút Ăn uống khi TalkBack tắt.
+
+## Đối chiếu trạng thái khi bật TalkBack · 10dc79c5
+
+[Trước khi xử lý hộp quyền](prompt.json) có lượt không tìm được ô tiền khi Android hỏi lại về quyền thông báo. Chỉ dùng Back để bỏ qua yêu cầu đó. [Lượt cuối đạt](after.json), ứng dụng 92585c80. Gboard còn mở khi nhấn Đăng nhập. Ô mật khẩu ở 282–330 px, nút ở 346–394 px trong 405 px nhìn thấy. Xác thực 200 và vào được chuyến. Các bước sau không tràn ngang, không có lỗi JavaScript chưa bắt.
+
+Cùng một biểu mẫu trên Chrome 124, trước khi bật TalkBack cả nút hạng mục và ô riêng tư đều có checkable=false trong bản trích xuất Android. Không dùng checked=false của trường hợp này để kết luận người dùng đã bỏ chọn. Bộ thử kiểm vai trò và trạng thái ở phía web trước, sau đó kiểm lại bằng Android trong phiên có TalkBack. Không thay đổi giá trị giữa hai lần đo.
+
+- [Ăn uống](last-food.png) có viền xanh và chữ “On.”. Android trả về sáu ToggleButton và chỉ Ăn uống có checked=true.
+- [Chỉ mình tôi](last-private.png) có chữ “not checked.” và CheckBox có checked=false.
+- Trường EditText có giá trị 125.000 và nút Button mang tên Lưu khoản chi. Không lưu dữ liệu.
+
+Đây là bằng chứng về tên, trạng thái và tiêu điểm trong bài thử. Không có bản thu giọng nói hay chứng nhận WCAG. Máy ảo, Auth và Firestore đã tắt sau khi kiểm tra. Bộ chạy thường kiểm các bước web và thông tin cơ bản của Android. Phải bật tùy chọn TalkBack ở trên để có thêm readerControls và categoryStates.
