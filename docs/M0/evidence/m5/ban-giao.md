@@ -4,7 +4,9 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 144 có bằng chứng PASS ở phạm vi đã nêu, 6 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng f55a12f7 · [Dựng từ bản sạch](clean37/build.txt) · [243 bài kiểm thử](clean37/tests.txt) · [Đối soát riêng sau khi rời](contention/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+Mã ứng dụng f2420f5a · [Dựng từ bản sạch](clean40/build.txt) · [243 bài kiểm thử](clean40/tests.txt) · [Đối soát riêng sau khi rời](contention/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+
+[Quản lý chuyến bằng phím](sort/manage.json) · [Tạo nhanh khi xoay màn hình](rotation/README.md) · [Chọn người xem bài viết](audience/README.md) · [Sắp lại ảnh và mô tả](photo-order/README.md) · [Thay bản lịch ngoại tuyến](road/README.md).
 
 [Ghi chú khi xoay màn hình](typing/README.md) · [Phạm vi đọc dữ liệu riêng](plan-reads/README.md) · [Hành trình Đà Lạt sau sửa](size/flow.json) · [Giữ nháp khi lịch đầy](size/README.md) · [Đối chiếu 44 yêu cầu qua sáu lượt](workload/README.md).
 
@@ -74,12 +76,16 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case tabs
 node --experimental-strip-types scripts/check-m5-city-map.mjs after --built --all
 ./scripts/check-m1.ps1 -Case menus
+./scripts/check-m1.ps1 -Case audience
+./scripts/check-m1.ps1 -Case discussion
 node scripts/check-discussion-refinement.mjs after --pin-keys --all
 node scripts/check-album-swipes.mjs after --no-artifacts --all
 ./scripts/check-m1.ps1 -Case compose
 ./scripts/check-m1.ps1 -Case sort-motion
 ./scripts/check-m1.ps1 -Case frame
 ./scripts/check-m1.ps1 -Case motion
+./scripts/check-m1.ps1 -Case rotation
+./scripts/check-m1.ps1 -Case offline
 ./scripts/check-m1.ps1 -Case chat-motion
 ./scripts/check-m1.ps1 -Case inbox
 ./scripts/check-m1.ps1 -Case arrange

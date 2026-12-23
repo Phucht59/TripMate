@@ -465,3 +465,14 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 - 569a2739 · [Thay lịch mang theo](road/README.md). Khi tải chậm, giữ nguyên những gì người dùng đã xác nhận. Hủy trước bước ghi hoặc nhận 503 giữ bản cũ. Thử lại với liên hệ mới, bỏ ghi chú và mở từ tab khác.
 - 6f6e197c · [Tạo nhanh](rotation/README.md). Sửa mất phần cuối khi co khung và lỗi Home trên bản trung gian. Kiểm cả hai chế độ chuyển động, đóng và Back.
 - d72f2eee · [Menu người xem](audience/README.md). Trước sửa, khung 568 × 240 chỉ hiện hai lựa chọn đầu dù bàn phím đang nhắm tới nhóm cuối. Sau sửa thấy rõ viền và nút. eb9ea5a6 thêm dấu tích cho đối tượng được chọn. [Dựng lại](clean38/build.txt) và [243 kiểm thử](clean38/tests.txt) đạt. Ca tương tác bổ sung phát hiện lỗi đường kết nối máy giả lập WebKit khi chọn nhóm, lưu riêng trong hồ sơ.
+
+### 23/12 · Người xem bài và thứ tự ảnh trong nháp
+
+06a531fe đưa ca chọn nhóm vào máy chủ thử HTTPS cùng nguồn. Ở f5d976e9, [8 lượt với 24 lần kiểm lựa chọn](audience/after-result.json) cho đúng một dấu tích, Listen trả 200 trên bốn trình duyệt. Có thể đối chiếu [khi chọn nhóm](audience/group.png) với [chỉ mình tôi](audience/private.png). [Dựng sạch](clean39/build.txt) và [243 bài kiểm thử](clean39/tests.txt) đạt. Đợt thử soạn bài có ảnh phát hiện [viền bị cắt](photo-order/thin-dark.png) và [WebKit chặn cả ảnh do trang tạo](photo-order/webkit.md). Các kết quả này được lưu riêng vì bộ kiểm thử tự động chung không bao phủ cả hai tình huống.
+
+### 23/12 · Bản sạch f2420f5a
+
+- [Kết quả dựng](clean40/build.txt) và [kiểm thử](clean40/tests.txt) trên Git archive của src. Node 24, npm ci offline, OpenAPI khớp, kiểm kiểu và lint đạt, build web và API thành công. 141 bài web, 8 Node, 94 API, kiểm tra token đạt. Còn cảnh báo phụ thuộc cũ ở bước cài đặt. Không triển khai dịch vụ.
+- [Xếp ảnh, mô tả và thử lại](photo-order/README.md). Bộ chạy với sửa đổi ở 7ba3e90e cho phép blob của chính trang thử. So tệp đã xử lý với từng ảnh được phép tải từ bài riêng tư sau khi mở lại. Edge, Chrome, Firefox, WebKit đều đạt trên Windows. 28 yêu cầu Listen ngắt khi đổi tài liệu, không ghi nhận lỗi trang. Chưa kiểm điện thoại thật.
+- 2abbd324 bổ sung kiểm tra [Quản lý chuyến đi](sort/manage.json). Trước bước xếp lịch, chọn bằng phím End rồi Home trên [nền tối 350 px](sort/manage-350.png) và [nền sáng 1440 px](sort/manage-1440.png). Hai đầu còn 5 px, vùng bấm cao ít nhất 44 px. Escape trả focus và không gửi yêu cầu thay lịch. Khi áp dụng thật trong giả lập và bị mất phản hồi, chỉ có một lần ghi và độ tăng phiên bản bằng 1 trong mỗi trình duyệt.
+- Mốc kiểm tiếp theo cho D03 là lặp lại bài nhập, xoay, người xem và xếp ảnh trên thiết bị được phép, dùng bàn phím hệ thống và trình đọc thực tế. Với B02, cần đối chiếu số đọc tính phí, chỉ mục, tác vụ dọn kho và tải đồng thời trên môi trường có phê duyệt. Không suy chi phí thật từ bộ giả lập. Chưa mở R03.

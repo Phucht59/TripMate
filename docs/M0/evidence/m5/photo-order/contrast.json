@@ -1,0 +1,178 @@
+[
+  {
+    "name": "edge-reorder.png",
+    "y": 451,
+    "bg": [
+      220,
+      220,
+      221
+    ],
+    "ink": [
+      28,
+      28,
+      31
+    ],
+    "textRatio": 12.41,
+    "ringPixels": 3,
+    "edge": [
+      179,
+      51,
+      20
+    ],
+    "focusRatio": 4.51
+  },
+  {
+    "name": "edge-five.png",
+    "y": 383,
+    "bg": [
+      59,
+      59,
+      61
+    ],
+    "ink": [
+      247,
+      246,
+      245
+    ],
+    "textRatio": 10.35,
+    "ringPixels": 3,
+    "edge": [
+      255,
+      154,
+      123
+    ],
+    "focusRatio": 5.41
+  },
+  {
+    "name": "chrome-reorder.png",
+    "y": 451,
+    "bg": [
+      220,
+      220,
+      221
+    ],
+    "ink": [
+      28,
+      28,
+      31
+    ],
+    "textRatio": 12.41,
+    "ringPixels": 3,
+    "edge": [
+      179,
+      51,
+      20
+    ],
+    "focusRatio": 4.51
+  },
+  {
+    "name": "chrome-five.png",
+    "y": 383,
+    "bg": [
+      59,
+      59,
+      61
+    ],
+    "ink": [
+      247,
+      246,
+      245
+    ],
+    "textRatio": 10.35,
+    "ringPixels": 3,
+    "edge": [
+      255,
+      154,
+      123
+    ],
+    "focusRatio": 5.41
+  },
+  {
+    "name": "webkit-reorder.png",
+    "y": 451,
+    "bg": [
+      244,
+      244,
+      244
+    ],
+    "ink": [
+      28,
+      28,
+      31
+    ],
+    "textRatio": 15.46,
+    "ringPixels": 3,
+    "edge": [
+      179,
+      51,
+      20
+    ],
+    "focusRatio": 5.62
+  },
+  {
+    "name": "webkit-five.png",
+    "y": 383,
+    "bg": [
+      52,
+      52,
+      52
+    ],
+    "ink": [
+      247,
+      246,
+      245
+    ],
+    "textRatio": 11.53,
+    "ringPixels": 3,
+    "edge": [
+      255,
+      154,
+      123
+    ],
+    "focusRatio": 6.02
+  },
+  {
+    "name": "firefox-reorder.png",
+    "y": 451,
+    "bg": [
+      220,
+      220,
+      220
+    ],
+    "ink": [
+      28,
+      28,
+      31
+    ],
+    "textRatio": 12.4,
+    "ringPixels": 3,
+    "edge": [
+      179,
+      51,
+      20
+    ],
+    "focusRatio": 4.5
+  },
+  {
+    "name": "firefox-five.png",
+    "y": 383,
+    "bg": [
+      57,
+      57,
+      59
+    ],
+    "ink": [
+      247,
+      246,
+      245
+    ],
+    "textRatio": 10.68,
+    "ringPixels": 3,
+    "edge": [
+      255,
+      154,
+      123
+    ],
+    "focusRatio": 5.58
+  }
+]
