@@ -6,6 +6,7 @@ export function useViewportSpace(ref: RefObject<HTMLElement | null>, enabled = t
     const viewport = window.visualViewport;
     if (!enabled || !node || !viewport) return;
     let frame = 0;
+    const auth = node.matches('main.tm-auth');
     const schedule = node.matches('dialog.tm-schedule-sheet,dialog.tm-plan-inspector-sheet');
     const revealField = () => {
       cancelAnimationFrame(frame);
@@ -13,6 +14,17 @@ export function useViewportSpace(ref: RefObject<HTMLElement | null>, enabled = t
       frame = requestAnimationFrame(() => {
         const field = document.activeElement;
         if (!(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) || !node.contains(field)) return;
+        if (auth) {
+          if (field.name !== 'password') return;
+          const button = field.form?.querySelector('button.tm-primary');
+          if (!button) return;
+          const bottom = button.getBoundingClientRect().bottom;
+          // Keep the field visible first on short landscape screens.
+          const room = field.getBoundingClientRect().top - viewport.offsetTop - 8;
+          const delta = bottom - viewport.offsetTop - viewport.height + 12;
+          if (delta > 0 && room > 0) window.scrollBy({ top: Math.min(delta, room), behavior: 'instant' });
+          return;
+        }
         const body = field.closest('.tm-dialog-body');
         if (!body) return;
         const bounds = body.getBoundingClientRect();
@@ -29,15 +41,15 @@ export function useViewportSpace(ref: RefObject<HTMLElement | null>, enabled = t
       node.style.setProperty('--tm-visible-viewport', `${viewport.height}px`);
       node.style.setProperty('--tm-viewport-inset', `${inset}px`);
       node.dataset.keyboard = String(window.innerHeight - viewport.height > 80);
-      if (schedule && event?.type !== 'scroll') revealField();
+      if ((auth || schedule) && event?.type !== 'scroll') revealField();
     };
-    if (schedule) node.addEventListener('focusin', revealField);
+    if (auth || schedule) node.addEventListener('focusin', revealField);
     measure();
     viewport.addEventListener('resize', measure);
     viewport.addEventListener('scroll', measure);
     return () => {
       cancelAnimationFrame(frame);
-      if (schedule) node.removeEventListener('focusin', revealField);
+      if (auth || schedule) node.removeEventListener('focusin', revealField);
       viewport.removeEventListener('resize', measure);
       viewport.removeEventListener('scroll', measure);
     };

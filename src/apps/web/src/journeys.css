@@ -21,6 +21,7 @@
 .tm-password small {display:block;margin-top:.45rem;font-size:.8rem}
 .tm-reset-done {display:flex;align-items:center;gap:var(--tm-space-lg);margin-bottom:var(--tm-space-md)}
 .tm-reset-done svg {background:#21805d;color:white;box-sizing:content-box;border-radius:50%;padding:.48rem;flex-shrink:0}
+main.tm-auth[data-keyboard="true"] {margin-block-end:var(--tm-viewport-inset)}
 .tm-auth-image > a {color:white;background:transparent}
 .tm-auth .tm-auth-image {background-image:linear-gradient(#0809118c,transparent 50%,#050514b5),url('/assets/catalog/hoi-an-evening.webp')}
 @media(width < 1024px) {

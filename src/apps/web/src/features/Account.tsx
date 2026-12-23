@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup, browserPopupRedirectResolver } from 'firebase/auth';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { MapPin, ChevronRight, ShieldCheck, Eye, EyeOff, Check } from 'lucide-react';
+import { useViewportSpace } from '@/lib/useViewportSpace';
 import { Brand } from '@/components/tripmate/Brand';
 import { Message } from '@/components/tripmate/Controls';
 import { api, TripMateError, useMutation } from '@/lib/api';
@@ -24,7 +25,9 @@ export function signOutAccount() {
 
 function AuthFrame({ title, children, verification }: { title: string; children: React.ReactNode; verification?: boolean }) {
   const t = useTranslate();
-  return <main className="tm-auth">
+  const frame = useRef<HTMLElement>(null);
+  useViewportSpace(frame);
+  return <main ref={frame} className="tm-auth">
     <div className="tm-auth-image">
       <Link to="/community" aria-label={t("Về Cộng đồng")}><Brand /></Link>
       <div className="tm-auth-caption">{t("Tối nay, phố cổ lên đèn.")}<small>{t("Lưu nơi bạn muốn ghé, rủ bạn đồng hành và cùng lên lịch.")}</small></div>
