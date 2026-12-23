@@ -2872,9 +2872,21 @@ try{
   assert.deepEqual((await merge.locator('.tm-merge-existing small').allInnerTexts()).map(v=>v.slice(-5)),['07:30','08:30','18:30']);
   assert.deepEqual((await merge.locator('.tm-merge-day p:not([data-new])').allInnerTexts()).map(v=>v.slice(0,5)),['08:30','17:00','18:30']);
   const submit=merge.locator('button.tm-primary');await submit.scrollIntoViewIfNeeded();await shot('preview');
+  // Break only this write so the second session can still change the selection.
+  let dropped;
+  await p.route('**'+path+'/apply',route=>{
+    dropped=route.request().postDataJSON();return route.abort('internetdisconnected');
+  },{times:1});
+  await submit.click();
+  await merge.locator('[role=alert]').waitFor();
+  assert(dropped?.operationId);
+  assert.equal(await day.inputValue(),'2');assert.equal(await merge.locator('select').count(),3);
+  assert.equal((await trip()).trip.revision,start.trip.revision);
+  await shot('disconnected');
   await save('dinh-doc-lap',false);
   const apply=()=>p.waitForResponse(r=>r.url().endsWith(path+'/apply') && r.request().method()==='POST');
   const refused=apply();await submit.click();assert.equal((await refused).status(),403);
+  assert.equal((await refused).request().postDataJSON().operationId,dropped.operationId);
   const skip=btn('Bỏ các điểm không còn trong Đã lưu');await skip.waitFor();
   assert.equal((await trip()).activities.length,start.activities.length);
   await skip.scrollIntoViewIfNeeded();await shot('removed');await skip.click();
@@ -2892,7 +2904,7 @@ try{
   assert.equal(final.activities.filter(a=>a.placeId==='da-lat').length,start.activities.filter(a=>a.placeId==='da-lat').length);
   assert.equal(final.activities.find(a=>a.placeId==='thien-mu').date,null);
   assert.equal(final.activities.find(a=>a.placeId==='son-tra').date,new Date(Date.parse(start.trip.startDate)+86400000).toISOString().slice(0,10));
-  c.merge={chosen:4,existing:1,removedElsewhere:1,stale:403,confirmed:200,replay:200,added:2,afterUnsave:2};
+  c.merge={disconnected:true,sameOperation:true,chosen:4,existing:1,removedElsewhere:1,stale:403,confirmed:200,replay:200,added:2,afterUnsave:2};
   await second.close();
  }else if(facts){
   const info=l('.tm-place-information'),notes=l('.tm-city-notes');
