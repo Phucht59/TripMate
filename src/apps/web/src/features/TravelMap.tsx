@@ -102,7 +102,11 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
   const centerLat=current?Math.atan(Math.sinh((mercator(north)+mercator(south))*Math.PI/360))*180/Math.PI:0;
   const cos=Math.max(.1,Math.cos(centerLat*Math.PI/180));
   const heightDegrees=(mercator(north)-mercator(south))*cos;
-  const span=Math.max(route && pins.length>1 ? .005 : .52,heightDegrees,(east-west)*cos);
+  // A city search should fit the results, even if the whole walk is short.
+  // Retain the regional overview for a single point or a mixed list.
+  const oneCity=!route && !detail && pins.length>1 && !!current.destination &&
+    pins.every(pin=>pin.destination===current.destination && pin.region===current.region);
+  const span=Math.max(route && pins.length>1 ? .005 : oneCity ? .012 : .52,heightDegrees,(east-west)*cos);
   // Fit the route between the counter and the place card. Keep the selected
   // marker in the usable area even on short displays.
   // Leave the selected marker above the whole card, including a failed save or enlarged text.
@@ -122,6 +126,12 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
   // The projection uses scale CSS pixels per degree of latitude.
   const kmPerPixel=111.2*Math.cos(camera.latitude*Math.PI/180)/((scale || 1)*cos);
   const scaleKm=[500,200,100,50,20,10,5,2,1,.5,.2,.1].find(km=>km/kmPerPixel<=90);
+  // Only show a straight-line scale on the local overview, never on a
+  // street map or itinerary. Rings are spaced in metres at the selected pin.
+  const pinKm=111.2*Math.cos((current?.coordinates[0]??0)*Math.PI/180)/((scale||1)*cos);
+  const interval=oneCity && !zoom && data && scale && w>=350 && h>=300
+    ? [100,50,20,10,5,2,1,.5,.2,.1,.05].find(km=>km/pinKm<Math.min(150,w*.32)) : undefined;
+  const radius=interval ? interval/pinKm : 0;
   const drag=useRef<{x:number;y:number;id:number}|undefined>(undefined);
   const tap=useRef<{x:number;y:number;id:number}|undefined>(undefined);
   const moving=useRef<{x:number;y:number;id:number}|undefined>(undefined);
@@ -153,7 +163,7 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
       visible.push(n);
     }
   }
-  const labels=JSON.stringify(visible.map(n=>[n,pins[n].destination]));
+  const labels=JSON.stringify(visible.map(n=>[n,oneCity ? pins[n].name : pins[n].destination]));
   useEffect(()=>{
     if(!local)return;
     let mounted=true;
@@ -240,6 +250,20 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
       }
       if(raster?.length)return;
       const projected=coords.map(([x,y])=>[w/2+(x-midLon)*cos*scale,centerY+(midY-mercator(y))*pixels,30]);
+      if(radius>=32 && projected[index]){
+        const [cx,cy]=projected[index];
+        ctx.save();
+        ctx.strokeStyle=paint('ink');
+        ctx.lineWidth=1;
+        for(let i=1;i<=8 && i*radius<=Math.hypot(w,h);i++){
+          ctx.globalAlpha=i===1 ? .28 : .15;
+          ctx.setLineDash(i===1?[]:[4,5]);
+          ctx.beginPath();
+          ctx.arc(cx,cy,i*radius,0,2*Math.PI);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
       const markers:[number,string][]=JSON.parse(labels);
       const busy=markers.map(([n])=>projected[n]);
       const named=new Set<string>();
@@ -286,7 +310,7 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
     const theme=new MutationObserver(draw);
     theme.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     return ()=>theme.disconnect();
-  },[w,h,cos,midY,pixels,midLon,scale,data,local,positions,tiles,preview,legs,activeDay,towns,span,zoom,centerY,labels,desktop,index]);
+  },[w,h,cos,midY,pixels,midLon,scale,data,local,positions,tiles,preview,legs,activeDay,towns,span,zoom,centerY,labels,desktop,index,radius]);
   if(!current)return null;
   const formatDistance=(m:number)=>distance(m,document.documentElement.lang);
   const formatTime=(s:number)=>travelTime(s,document.documentElement.lang);
@@ -368,7 +392,9 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
         <a href="https://valhalla.openstreetmap.de/" target="_blank" rel="noreferrer">Valhalla</a>}
       <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a>
     </div>}
-    {desktop && (detail || w>690) && scaleKm && scale>0 &&
+    {interval && radius>=32 ? <small className="tm-map-interval" title={t('Khoảng cách đường chim bay từ ghim đang chọn')}>
+      {t('Mỗi vòng')} ≈ {formatDistance(interval*1000)}
+    </small> : desktop && (detail || w>690) && scaleKm && scale>0 &&
       <span className="tm-map-scale" style={{width:scaleKm/kmPerPixel}}>
         {scaleKm>=1 ? scaleKm+' km' : scaleKm*1000+' m'}
       </span>}

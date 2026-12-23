@@ -151,6 +151,12 @@
 }
 :is(.tm-main,.tm-question-sheet) .tm-pin-pager span {min-width:2.4rem;text-align:center}
 :is(.tm-main,.tm-question-sheet) .tm-atlas .tm-pin-pager button {border-radius:50%}
+.tm-atlas .tm-map-interval {
+  position:absolute;top:14px;inset-inline:144px 68px;min-height:44px;
+  display:grid;place-items:center;text-align:center;pointer-events:none;
+  font-size:.78rem;font-weight:600;line-height:1.2;color:var(--atlas-ink);
+  text-shadow:0 0 4px var(--atlas-land);
+}
 .tm-main .tm-atlas .tm-place-callout {
   background:var(--tm-surface-base);border-radius:1.28rem;box-shadow:var(--journey-float);
   width:min(420px,calc(100% - 24px));gap:4px;padding:8px;

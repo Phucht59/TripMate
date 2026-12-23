@@ -1047,6 +1047,8 @@ export const english: Readonly<Record<string, string>> = {
   "Bộ lọc": "Filters",
   "địa điểm gần nhau": "nearby places",
   "Sơ đồ hành trình": "Trip overview",
+  "Mỗi vòng": "Ring spacing",
+  "Khoảng cách đường chim bay từ ghim đang chọn": "Straight-line distance from the selected pin",
   "Bản đồ tổng quan": "Map overview",
   "Phóng to": "Zoom in",
   "Thu nhỏ": "Zoom out",
