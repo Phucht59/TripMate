@@ -312,7 +312,34 @@ try{
   await p.goBack();await p.waitForURL('**/community?feed=for-you');await wait(300);
   c.backClosed=!(await menu.count());c.issues=issues;
   console.log(JSON.stringify(c));
-  if(!observe){assert.deepEqual(issues,[]);assert.equal(c.outsideFocus,'Tạo');assert.equal(c.rotateFocus,'Tạo');assert(c.backClosed)}
+  if(!observe){
+    assert.deepEqual(issues,[]);assert.equal(c.outsideFocus,'Tạo');assert.equal(c.rotateFocus,'Tạo');assert(c.backClosed);
+    c.motion=[];
+    for(const [w,h] of [[1440,900],[390,844]])for(const reducedMotion of ['no-preference','reduce']){
+      await resize([w,h]);await p.emulateMedia({reducedMotion});await wait(200);
+      await trigger.focus();
+      await p.keyboard.press('Enter');await menu.waitFor();
+      const first=await menu.evaluate(panel=>{
+        const icon=[...document.querySelectorAll('button[data-create-trigger] svg')].find(n=>n.getBoundingClientRect().width);
+        const css=getComputedStyle(icon),box=getComputedStyle(panel);
+        return {iconMs:parseFloat(css.transitionDuration)*1000,easing:css.transitionTimingFunction,
+          panel:box.animationName,panelMs:parseFloat(box.animationDuration)*1000,
+          inside:panel.contains(document.activeElement),rows:panel.querySelectorAll('a').length};
+      });
+      assert.equal(first.rows,4);assert(first.inside);
+      if(reducedMotion==='reduce'){assert(first.iconMs<1 && first.panelMs<1);}
+      else {assert(first.iconMs>0 && first.iconMs<=240);assert(first.panelMs<=320);}
+      await p.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
+      await p.keyboard.press('Enter');await menu.waitFor();await p.keyboard.press('Escape');
+      await menu.waitFor({state:'hidden'});await wait(340);
+      const end=await trigger.evaluate(n=>({focused:document.activeElement===n,
+        closed:n.getAttribute('aria-expanded')==='false',angle:new DOMMatrix(getComputedStyle(n.querySelector('svg')).transform).b,
+        running:n.getAnimations({subtree:true}).filter(a=>a.playState==='running').length}));
+      c.motion.push({width:w,reducedMotion,...first,...end});
+      console.log('motion',JSON.stringify(c.motion.at(-1)));
+      assert(end.focused && end.closed && Math.abs(end.angle)<.001 && !end.running);
+    }
+  }
  }else if(skipCase){
   const owner=await login(6),friend=await login(5),second=await login(6);
   const tab=owner.tab;
