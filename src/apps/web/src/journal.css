@@ -227,10 +227,8 @@
  .tm-post-actions a.tm-post-action-icon > span {display:none}
  .tm-feed .tm-post .tm-post-actions {gap:.15rem}
 }
-@media(prefers-reduced-motion:no-preference){
- .tm-heart[aria-pressed=true] svg {animation:tm-heart-beat .28s ease-out}
-}
-@keyframes tm-heart-beat {0%{transform:scale(.8)}46%{transform:scale(1.24)}100%{transform:scale(1)}}
+.tm-post-actions .tm-heart[aria-busy=true] {cursor:progress}
+.tm-post-actions .tm-heart-error {order:2;flex:1 0 100%;margin:0;padding:4px 8px 8px;line-height:1.45;font-size:var(--tm-type-secondary);color:var(--tm-ink-primary)}
 
 .tm-trip-hint :is(small,button) {display:flex;align-items:center;gap:var(--tm-space-sm)}
 .tm-trip-hint small {flex:1;min-width:0}

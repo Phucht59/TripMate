@@ -242,7 +242,7 @@
   .tm-dialog .tm-photo-consent input {transition:background-color .18s ease}
   :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-photo-pin,.tm-height-control) {transition:scale .1s ease-out,background-color .16s ease,color .16s ease}
   :is(.tm-icon-button,.tm-button,.tm-day-rail button,.tm-chapters button,.tm-height-control):enabled:active {scale:.955}
-  .tm-post-actions .tm-heart[aria-pressed=true] svg {animation:tm-pop-heart .27s var(--tm-settle)}
+  .tm-post-actions .tm-heart[data-reacted=true] svg {animation:tm-pop-heart .2s var(--tm-settle)}
   .tm-post-actions .tm-post-action-icon[aria-pressed=true] svg {animation:tm-save-drop .22s var(--tm-settle)}
   .tm-today-timeline [data-stop=visited] svg {animation:tm-pop-heart .32s var(--tm-settle)}
   .tm-dialog-post-detail:not(.tm-viewing) .tm-detail-discussion {animation:tm-read-in .28s var(--tm-settle)}

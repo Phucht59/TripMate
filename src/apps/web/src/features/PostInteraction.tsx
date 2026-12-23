@@ -9,7 +9,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { z } from 'zod';
 import { mentions } from '@tripmate/api-contract/social';
 import type { chatThread } from '@tripmate/api-contract/connection';
-import { api, TripMateError, operationKey, useMutation, usePaged, writePost } from '@/lib/api';
+import { api, TripMateError, operationKey, useMutation, usePaged, setPostHeart } from '@/lib/api';
 import { useSession } from '@/lib/session';
 import { Message, Modal, More } from '@/components/tripmate/Controls';
 import type { Post } from './PostCard';
@@ -132,13 +132,19 @@ export function Interaction({item,children,shareOptions}:{item:Post;children?:Re
   const {hearted=false,heartCount=0}=update.value??item;
   if (!user) return <><button className="tm-icon-button" aria-label={t("Đăng nhập để thích bài viết")} onClick={()=>navigate('/auth',{state:{returnTo:'/posts/'+item.id}})}><Heart size={21}/>{heartCount||null}</button>{children}</>;
   return <>
-    <button type="button" aria-label={hearted?t("Bỏ thích"):t("Thích bài viết")} className="tm-icon-button tm-heart" aria-pressed={hearted} disabled={update.pending} onClick={()=>{
-      void update.run(generation=>writePost(item.id,path,{generation,method:'PUT',body:{enabled:!hearted}}),
+    <button type="button" aria-label={hearted?t("Bỏ thích"):t("Thích bài viết")} className="tm-icon-button tm-heart" aria-pressed={hearted}
+      data-reacted={update.value?.hearted} aria-busy={update.pending} aria-disabled={update.pending} onClick={()=>{
+      if(update.pending)return;
+      void update.run(generation=>setPostHeart(item.id,generation,!hearted),
         {hearted:!hearted,heartCount:Math.max(0,heartCount+(hearted?-1:1))});
     }}><Heart size={21} fill={hearted?'currentColor':'none'}/>{heartCount||null}</button>
     {children}
     {(item.visibility!=='private'||item.groupId) && <button type="button" className="tm-icon-button tm-forward" aria-label={t("Gửi qua tin nhắn")} onClick={()=>setForward(true)}><Send size={20}/></button>}
     {forward && <Forward item={item} options={shareOptions} close={()=>setForward(false)}/>}
-    <Message error={update.error}/>
+    {update.error instanceof TripMateError && update.error.status >= 500
+      ? <p className="tm-heart-error" role="alert">{hearted
+        ? t("Chưa xác nhận được thay đổi. Nhấn Bỏ thích để thử lại.")
+        : t("Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.")}</p>
+      : <Message error={update.error}/>}
   </>;
 }

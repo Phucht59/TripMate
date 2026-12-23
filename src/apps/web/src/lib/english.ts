@@ -1973,6 +1973,8 @@ export const english: Readonly<Record<string, string>> = {
   "Chỉ người có quyền xem bài mới mở được liên kết.": "Only people who can view the post can open this link.",
   "Mở Tin nhắn để bắt đầu trò chuyện": "Open Messages to start a chat",
   "Đăng nhập để thích bài viết": "Sign in to like this post",
+  "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.": "Couldn’t confirm your change. Press Like to try again.",
+  "Chưa xác nhận được thay đổi. Nhấn Bỏ thích để thử lại.": "Couldn’t confirm your change. Press Unlike to try again.",
   "Bỏ thích": "Unlike",
   "Thích bài viết": "Like post",
   "Gửi qua tin nhắn": "Send in a message",

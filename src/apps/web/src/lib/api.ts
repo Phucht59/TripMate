@@ -1,6 +1,6 @@
 // The API can move into a shared chunk evaluated before the app entry.
 import './schema-runtime';
-import { bookmarkRepresentation, shelfRepresentation } from '@tripmate/api-contract/social';
+import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripmate/api-contract/social';
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { collectCatalog, createPlaceCache, publicPlacePath } from './catalog';
@@ -93,18 +93,44 @@ type ApiOptions = { beforeSend?: AbortSignal; onDispatch?: (actor?: string) => v
 
 const readPlace = createPlaceCache();
 
-// Only writes that check the post itself can invalidate its open views.
+// Only requests that check the post itself can invalidate its open views.
 // Removing a personal bookmark does not check or confer post access.
 export async function writePost<T>(postId: string, path: string,
   options: { method: 'POST' | 'PUT' | 'PATCH'; body: unknown; generation: number }) {
   try {
     return await api<T>(path, options);
   } catch (error) {
-    if (options.generation === useSession.getState().generation && error instanceof TripMateError &&
-      error.code !== 'collection-unavailable' && [401, 403, 404, 410].includes(error.status)) {
-      window.dispatchEvent(new CustomEvent('tripmate:post-write-denied', { detail: { postId, error } }));
-    }
+    handlePostDenial(postId, options.generation, error);
     throw error;
+  }
+}
+
+function handlePostDenial(postId: string, generation: number, error: unknown) {
+  if (generation === useSession.getState().generation && error instanceof TripMateError &&
+    error.code !== 'collection-unavailable' && [401, 403, 404, 410].includes(error.status)) {
+    window.dispatchEvent(new CustomEvent('tripmate:post-write-denied', { detail: { postId, error } }));
+  }
+}
+
+export async function setPostHeart(postId: string, generation: number, enabled: boolean) {
+  const path = '/v1/posts/' + postId;
+  try {
+    const result = heartState.safeParse(await writePost(postId, path + '/heart',
+      { generation, method: 'PUT', body: { enabled } }));
+    if (result.success && result.data.hearted === enabled) return result.data;
+    throw new TripMateError(503, 'authority-unavailable');
+  } catch (error) {
+    const failure = error instanceof SyntaxError ? new TripMateError(503, 'authority-unavailable') : error;
+    if (!(failure instanceof TripMateError && failure.status >= 500)) throw failure;
+    // The acknowledgement may have been lost after commit. Read once under the
+    // same account, keep only the reaction and never replay the mutation.
+    const current = await api<{ id: string }>(path, { generation }).catch(readError => {
+      handlePostDenial(postId, generation, readError);
+      throw readError instanceof SyntaxError ? failure : readError;
+    });
+    const checked = heartState.safeParse(current);
+    if (current?.id === postId && checked.success && checked.data.hearted === enabled) return checked.data;
+    throw failure;
   }
 }
 
