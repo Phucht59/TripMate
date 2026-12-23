@@ -1,0 +1,102 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "roles": {
+      "editorDefault": false,
+      "companionDefault": false,
+      "viewer": 404,
+      "ownerOnly": true,
+      "replayed": 200,
+      "stale": 409
+    },
+    "initial": {
+      "A": 1000000,
+      "B": 200000,
+      "C": -500000,
+      "D": -700000
+    },
+    "proposed": {
+      "oldRoute": 409,
+      "wrongParty": 403,
+      "replayed": 200,
+      "duplicate": 409,
+      "unrelatedHistory": 0
+    },
+    "probe": {
+      "reads": 24,
+      "signals": 3,
+      "problems": [
+        "ERR_FAILED"
+      ]
+    },
+    "observedAfterDialogMs": 101,
+    "disputed": {
+      "receiver": true,
+      "confirm": 409,
+      "unchanged": true,
+      "cancelledByPayer": true
+    },
+    "lostResponse": {
+      "attempts": 2,
+      "operationIds": 1
+    },
+    "ui": true,
+    "livePermission": true,
+    "concurrent": {
+      "statuses": [
+        200,
+        409
+      ],
+      "replay": 200,
+      "changedIntent": 409
+    },
+    "final": {
+      "A": 0,
+      "B": 0,
+      "C": 0,
+      "D": 0
+    },
+    "immutable": true,
+    "adjustments": {
+      "events": 2,
+      "stale": 409
+    },
+    "revokedDelegation": true,
+    "roster": {
+      "displayed": 4,
+      "joinedAfterOpening": 1,
+      "charged": 4,
+      "expired": 422,
+      "retained": 125000,
+      "reviewed": 200
+    }
+  },
+  "errors": []
+}

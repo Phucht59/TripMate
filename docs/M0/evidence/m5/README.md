@@ -476,3 +476,9 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 - [Xếp ảnh, mô tả và thử lại](photo-order/README.md). Bộ chạy với sửa đổi ở 7ba3e90e cho phép blob của chính trang thử. So tệp đã xử lý với từng ảnh được phép tải từ bài riêng tư sau khi mở lại. Edge, Chrome, Firefox, WebKit đều đạt trên Windows. 28 yêu cầu Listen ngắt khi đổi tài liệu, không ghi nhận lỗi trang. Chưa kiểm điện thoại thật.
 - 2abbd324 bổ sung kiểm tra [Quản lý chuyến đi](sort/manage.json). Trước bước xếp lịch, chọn bằng phím End rồi Home trên [nền tối 350 px](sort/manage-350.png) và [nền sáng 1440 px](sort/manage-1440.png). Hai đầu còn 5 px, vùng bấm cao ít nhất 44 px. Escape trả focus và không gửi yêu cầu thay lịch. Khi áp dụng thật trong giả lập và bị mất phản hồi, chỉ có một lần ghi và độ tăng phiên bản bằng 1 trong mỗi trình duyệt.
 - Mốc kiểm tiếp theo cho D03 là lặp lại bài nhập, xoay, người xem và xếp ảnh trên thiết bị được phép, dùng bàn phím hệ thống và trình đọc thực tế. Với B02, cần đối chiếu số đọc tính phí, chỉ mục, tác vụ dọn kho và tải đồng thời trên môi trường có phê duyệt. Không suy chi phí thật từ bộ giả lập. Chưa mở R03.
+
+### 23/12 · Quỹ và đối soát riêng tại fbc690dd
+
+[So sánh cùng thao tác](finance-reads/README.md) ở 3 và 20 thành viên. Với nhóm 20 người, 187 lô đọc còn 108 và số kết quả truy vấn giảm từ 432 xuống 314, giữ 22 lượt ghi. Kiểm lại quyền quản lý quỹ, tranh chấp, hoàn tiền và phân trang trên Edge. [Thử hai đề nghị đồng thời](finance-reads/concurrent.json) bằng kịch bản cadea1a5 cho đúng một đề nghị được ghi khi còn một chỗ, giữ nguyên số dư sau khi chặn và chuyển vai. Đây là kết quả trên giả lập. B02 còn thiếu số đo chỉ mục và chi phí thực tế.
+
+[Dựng sạch](clean41/build.txt) từ Git archive src của fbc690dd và [243 bài kiểm thử](clean41/tests.txt) đạt, OpenAPI khớp và đồng bộ token đạt. Còn cảnh báo phụ thuộc cũ, hai gói có script cài đặt chưa nằm trong danh sách cho phép. Không đổi chính sách cài đặt.
