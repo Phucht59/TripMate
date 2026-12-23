@@ -1,3 +1,4 @@
+import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
 import { pageReader, type PageReader, type BatchReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -14,6 +15,7 @@ import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveT
 import { matchesAsset, attachedMediaMetadata, mediaForPost, rememberPublishedAlbum, readAttachedMedia, retireMedia } from './media.ts';
 import { readGuide, readGuideCard } from './guides.ts';
 
+const reactionTurn = createWriteTurn();
 const browseSecurity = [...bearer, {}];
 const postParams = z.object({ postId: entityId });
 
@@ -679,12 +681,25 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const { enabled } = c.req.valid('json');
     const ref = store.doc('beta2Posts/' + id);
     const reaction = store.doc(`beta2Accounts/${uid}/hearts/${id}`);
-    const result = await store.runTransaction(async tx => {
-      const [postDoc, existing] = await tx.getAll(ref, reaction);
+    const result = await reactionTurn(store, id, waited => store.runTransaction(async tx => {
+      // A queued caller may have lost membership since the middleware ran.
+      // Recheck inside the transaction, without sharing any reader across retries.
+      const reader = pageReader(tx);
+      const [postDoc, existing, membership] = await reader.getAll(ref, reaction,
+        ...(waited ? [store.doc('members/' + uid)] : []));
+      if (waited) {
+        const actor = membership.data();
+        if (actor?.enabled !== true || actor.status === 'disabling' || actor.sandboxSynthetic === true)
+          throw new ApiError(403,'account-unavailable');
+      }
       const row = postDoc.data();
-      if (!row || !await postVisible(store, tx, row, uid) || await blocked(store, tx, row.uid, uid)) throw new ApiError(404,'unavailable');
-      const author = (await tx.get(store.doc('members/' + row.uid))).data();
-      if (!author?.enabled || author.status === 'disabling') throw new ApiError(404,'unavailable');
+      if (!row || !await postVisible(store, reader, row, uid)) throw new ApiError(404,'unavailable');
+      const [denied, member] = await Promise.all([
+        blocked(store, reader, row.uid, uid),
+        reader.get(store.doc('members/' + row.uid)),
+      ]);
+      const author = member.data();
+      if (denied || author?.enabled !== true || author.status === 'disabling') throw new ApiError(404,'unavailable');
       let heartCount = row.heartCount ?? 0;
       if (existing.exists !== enabled) {
         heartCount = Math.max(0, heartCount + (enabled ? 1 : -1));
@@ -693,7 +708,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         else tx.delete(reaction);
       }
       return { hearted: enabled, heartCount };
-    });
+    }));
     return c.json(result, 200);
   });
   app.openapi(createRoute({
