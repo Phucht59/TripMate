@@ -71,10 +71,15 @@ export async function verifyPilot({p,go,shot,wait,c}){
       await fit();await shot(id+'-map-'+width);
       await selected.click();await p.waitForURL('**/places/'+id);
       await l('.tm-place-information').waitFor();
+      const facts=await l('.tm-place-information').innerText();
       if(id==='hoi-an-chua-cau'){
-        assert.match(await l('.tm-place-information').innerText(),/09:00–11:00, 15:00–22:00/);
-      }
-      assert.match(await l('.tm-place-information').innerText(),/Chưa xác nhận/);
+        // Both published fields have a source. M6 omits unreported visit
+        // length instead of labelling these verified facts as unconfirmed.
+        assert.match(facts,/09:00–11:00, 15:00–22:00/);
+        assert.match(facts,/Trong vé tham quan Phố cổ Hội An/);
+        assert.match(facts,/Nguồn thông tin tham quan · 23\/12\/2026/);
+        assert.doesNotMatch(facts,/Thời gian ghé|Chưa xác nhận/);
+      }else assert.match(facts,/Chưa xác nhận/);
       assert.equal(await l('.tm-local-places a[href="/places/'+nearby+'"]').getAttribute('href'),'/places/'+nearby);
       await l('.tm-place-summary').waitFor();
       if(id==='hai-cafe'){
