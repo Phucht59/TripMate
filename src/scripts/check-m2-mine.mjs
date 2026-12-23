@@ -276,7 +276,13 @@ export async function verifyMine({p,f,out,c,login,wait,shot,go,data}){
       const amount=await selectedRow.locator('strong').innerText();
       const described=await open.evaluate(el=>el.getAttribute('aria-describedby')?.split(' ').map(id=>document.getElementById(id)?.innerText).join(' '));
       assert(described?.includes(code)&&described.includes(amount),name);
-      await open.press('Enter');
+      // Establish keyboard modality through real Tab navigation. Firefox
+      // need not show focus rings for programmatic focus alone.
+      await open.focus();
+      await press('Shift+Tab');
+      await press('Tab');
+      assert(await open.evaluate(el=>el===document.activeElement),name);
+      await press('Enter');
       const review=detail.getByRole('group');
       await review.waitFor();
       assert(await review.evaluate(el=>el===document.activeElement),name);
@@ -286,6 +292,12 @@ export async function verifyMine({p,f,out,c,login,wait,shot,go,data}){
       await open.waitFor();
       assert(await open.evaluate(el=>el===document.activeElement),name);
       assert.equal(await selectedRow.locator('bdi').innerText(),code);
+      const ring=()=>page.evaluate(()=>{
+        const el=document.activeElement;
+        const style=getComputedStyle(el);
+        return el.matches(':focus-visible')&&style.outlineStyle!=='none'&&parseFloat(style.outlineWidth)>=2;
+      });
+      const restoredRing=await ring();
       await page.screenshot({path:out+name+'-restored.png'});
       await press('Enter');
       await review.waitFor();
@@ -300,6 +312,7 @@ export async function verifyMine({p,f,out,c,login,wait,shot,go,data}){
       const text=await detail.innerText();
       assert(!text.includes(code)&&!text.includes(amount),name);
       clean(text);
+      const deniedRing=await ring();
       await page.screenshot({path:out+name+'-denied.png'});
       await blocked.delete();
       await press('Enter');
@@ -307,7 +320,7 @@ export async function verifyMine({p,f,out,c,login,wait,shot,go,data}){
       assert(await detail.locator('[data-step]').evaluate(el=>el===document.activeElement),name);
       assert.equal(posts,0);
       assert.deepEqual(errors,[]);
-      c.reviewAccess.push({name,version:browser.version(),described:true,restored:true,denied:404,hidden:true,retry:true,posts,errors});
+      c.reviewAccess.push({name,version:browser.version(),described:true,restored:true,denied:404,hidden:true,retry:true,restoredRing,deniedRing,posts,errors});
     }finally{await browser.close();}
   }
   const blockedPage=(await loadPage(B)).nextCursor;
