@@ -1,0 +1,133 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "rpc": [
+      {
+        "name": "community",
+        "streams": 11,
+        "refs": 22,
+        "found": 16,
+        "queries": 3,
+        "results": 10,
+        "writes": 0,
+        "status": 200,
+        "bytes": 5951
+      },
+      {
+        "name": "trips",
+        "streams": 3,
+        "refs": 3,
+        "found": 3,
+        "queries": 1,
+        "results": 2,
+        "writes": 0,
+        "status": 200,
+        "bytes": 632
+      },
+      {
+        "name": "trip",
+        "streams": 3,
+        "refs": 3,
+        "found": 3,
+        "queries": 0,
+        "results": 0,
+        "writes": 0,
+        "status": 200,
+        "bytes": 2004
+      },
+      {
+        "name": "members-owner",
+        "streams": 6,
+        "refs": 10,
+        "found": 5,
+        "queries": 1,
+        "results": 2,
+        "writes": 0,
+        "status": 200,
+        "bytes": 413
+      },
+      {
+        "name": "members-companion",
+        "streams": 7,
+        "refs": 10,
+        "found": 6,
+        "queries": 1,
+        "results": 2,
+        "writes": 0,
+        "status": 200,
+        "bytes": 299
+      },
+      {
+        "name": "overview-owner",
+        "streams": 7,
+        "refs": 9,
+        "found": 5,
+        "queries": 2,
+        "results": 2,
+        "writes": 0,
+        "status": 200,
+        "bytes": 814
+      },
+      {
+        "name": "overview-denied",
+        "streams": 3,
+        "refs": 5,
+        "found": 3,
+        "queries": 0,
+        "results": 0,
+        "writes": 0,
+        "status": 404,
+        "bytes": 73
+      },
+      {
+        "name": "private",
+        "streams": 5,
+        "refs": 8,
+        "found": 4,
+        "queries": 0,
+        "results": 0,
+        "writes": 4,
+        "status": 200,
+        "bytes": 78
+      },
+      {
+        "name": "replay",
+        "streams": 4,
+        "refs": 6,
+        "found": 4,
+        "queries": 0,
+        "results": 0,
+        "writes": 0,
+        "status": 200,
+        "bytes": 78
+      },
+      {
+        "name": "overview-after",
+        "streams": 7,
+        "refs": 9,
+        "found": 5,
+        "queries": 2,
+        "results": 2,
+        "writes": 0,
+        "status": 200,
+        "bytes": 814
+      }
+    ],
+    "listeners": {
+      "adds": 3,
+      "removes": 3,
+      "peak": 1,
+      "after": [
+        0,
+        0,
+        0
+      ]
+    },
+    "images": {
+      "objects": 21,
+      "bytes": 1800731
+    }
+  },
+  "errors": []
+}

@@ -53,3 +53,22 @@ Cài sạch 54117553. Giải nén git archive 54117553:src vào thư mục trố
 [Ca account](account/result.json) phát hiện phiên hợp lệ còn lấy được hồ sơ cá nhân khi nhân viên xử lý yêu cầu đã khóa quyền thành viên. Sửa GET /v1/account/export để kiểm quyền trên từng trang. Chi phí tăng một lần đọc thành viên mỗi trang xuất. Đã xác minh 200 khi còn hoạt động, 403 ngay sau begin và 401 sau khi thu hồi phiên. Không áp dụng hạn chế này cho tra cứu tiến độ bằng mã. Khoản riêng của người rời chuyến vẫn thuộc tài khoản còn hoạt động.
 
 Dùng -Case account với một tài khoản tổng hợp không có chuyến hay cuộc trò chuyện. Đặt lại mật khẩu bằng hộp OTP cục bộ, kiểm hệ thống, sáng, tối, hai ngôn ngữ, bỏ chặn và xuất 15 nhóm. [Mất mạng](account/interrupted.png) không tải tệp dở. Nhập sai OTP không tạo yêu cầu, xác minh lại giữ mã cũ. Đăng xuất, tra cứu [đã gửi](account/tracking.png), [đang xử lý](account/processing.png), [hoàn tất](account/completed.png). Từ chối ghi nhận hoàn tất sớm. Xác minh lặp begin và complete an toàn. Chỉ xóa Auth, hồ sơ, tư cách thành viên và cây dữ liệu tài khoản thử trong emulator. Không thử xóa tài khoản thật, tệp ở nhà cung cấp ngoài, dữ liệu chung hoặc quyết định lưu giữ.
+
+## Đọc, ghi và theo dõi · 23/12/2026 · c03ba3f5
+
+[Ca usage](usage/result.json) chạy check-m1.ps1 -Case usage. Đo riêng API Hono trong tiến trình dùng cùng Auth, Firestore và ba tài khoản trên demo. Đếm qua SDK Admin trong bài kiểm, không gắn đo lường vào ứng dụng. refs gồm cả tài liệu không tồn tại. results là số tài liệu truy vấn trả về, không tính vào refs. writes đếm thao tác gửi trong commit. bytes ở API là độ dài JSON UTF-8.
+
+| Thao tác | Tham chiếu trực tiếp | Truy vấn | Dòng trả về từ truy vấn | Ghi |
+|---|---:|---:|---:|---:|
+| Cộng đồng | 22 | 3 | 10 | 0 |
+| Danh sách chuyến | 3 | 1 | 2 | 0 |
+| Chi tiết | 3 | 0 | 0 | 0 |
+| Thành viên, mỗi vai chủ hoặc bạn đồng hành | 10 | 1 | 2 | 0 |
+| Tổng chi, chủ chuyến | 9 | 2 | 2 | 0 |
+| Tổng chi, Viewer bị từ chối | 5 | 0 | 0 | 0 |
+| Ghi riêng 125.000 ₫ | 8 | 0 | 0 | 4 |
+| Thử lại | 6 | 0 | 0 | 0 |
+
+Mở và rời Thành viên 3 lần bằng điều hướng web. Qua giao thức trình duyệt, thấy 3 lần đăng ký và 3 lần hủy theo dõi tài liệu chuyến. Cao nhất một, sau mỗi lần rời còn 0. Tổng 21 phản hồi ảnh hoàn tất, 1.800.731 byte trên tuyến thử qua Chuyến, Cộng đồng và Khám phá. Tính cả cache và biểu tượng nếu trình duyệt ghi nhận là ảnh. Không lưu URL riêng, token hoặc nội dung yêu cầu. Đây là mẫu nhỏ để so hồi quy. Không suy ra hóa đơn, số mục index quét, chi phí rules hay số kết nối ở quy mô thật.
+
+[Lần đo bổ sung](film/sources.json) vẫn dưới 0,1. Ở 390 px, hàng bài viết tại mép dưới rời khung khi tải, hàng Story và nút soạn dịch trong vùng đã giữ chỗ. Đỉnh 0,0881. Giữ cảnh báo P2 cho trường hợp đổi chiều cao nội dung hoặc dùng cỡ chữ lớn, đặc biệt khi gợi ý cẩm nang tải trễ.
