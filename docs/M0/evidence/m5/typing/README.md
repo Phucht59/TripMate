@@ -27,6 +27,10 @@ Khi mở bàn phím ở màn ngang thấp, nút lưu nằm cùng hàng với ti�
 
 Sau khi tải lại thật, phát thêm sự kiện beforeunload có chủ ý và giữ tài liệu đang mở để mô phỏng nhánh hủy. Cả bốn nhận phản hồi Listen 200 sau sự kiện này. Lúc chủ chuyến thu hồi, cả bốn phiên Editor nhận 404 khi đọc lại lịch và phần riêng. Việc ẩn hoạt động được kiểm tra trên giao diện. Chưa thao tác với hộp thoại xác nhận rời trang của hệ điều hành hoặc đo tỷ lệ khôi phục bộ nhớ đệm Back/Forward. Chưa kết luận hành vi khi quá trình điều hướng mất trên 500 ms hoặc mạng thật bị ngắt.
 
+### Kiểm tra chéo với trình soạn bài
+
+[Trước](../compose/result.json) có ba lỗi trang WebKit liên quan tới Listen. [Chạy lại ở f55a12f7](compose.json) bằng `./scripts/check-m1.ps1 -Case compose` không còn lỗi trang hoặc thất bại nghiệp vụ. Có 78 phản hồi Listen 200 và 21 sự kiện requestfailed của Listen, gồm sáu trên Edge, sáu trên Chrome, sáu trên WebKit và ba trên Firefox. Cả 21 xảy ra trong lúc chuyển tài liệu. Hai loại sự kiện có thể trùng trên một kết nối, không cộng chúng thành số yêu cầu riêng biệt. Bộ thử xác nhận từng trình duyệt vẫn chặn bản lưu cũ, giữ chữ mới và không đăng sau khi hủy. Kiểm tra trực tiếp quyền khi tín hiệu trở lại nằm trong ca typing ở trên.
+
 ## Chạy lại
 
 Từ src, chuẩn bị Node 24, JDK 21, phụ thuộc theo lock, Edge, Chrome và các bản Playwright Firefox, WebKit như [hướng dẫn](../README.md). Dùng `./scripts/check-m1.ps1 -Case typing` trên cổng trống và đọc .local/m1/typing/result.json. Chạy `node scripts/check-m5-unload.mjs` để xem riêng hành vi trình duyệt trong .local/m5-stream.json. Trang chẩn đoán này chỉ dùng loopback, không có Firebase, không tạo tài khoản. Trong kịch bản chính, HTTPS, Auth, API và dữ liệu thử dùng trình giả lập tạm.

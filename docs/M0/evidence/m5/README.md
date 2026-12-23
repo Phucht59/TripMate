@@ -449,3 +449,13 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 ### 23/12 · 8bb51a65 · Giới hạn đọc phần riêng trên lịch
 
 [Đối chiếu 16 lệnh trên lịch nhỏ và lớn](plan-reads/README.md) cho thấy tám thao tác chung bỏ tám lần lấy tài liệu riêng, số ghi giữ nguyên. [Lần thất bại và lần đạt](plan-reads/regression.txt) của bài thử theo dõi giao dịch. [Hai phiên trên Edge](plan-reads/arrange.json) giữ giờ mới khi có xung đột. Chỉ bật mặc định cho dự án demo với Auth và Firestore cùng chạy trên loopback. Tắt bằng TRIPMATE_SCOPED_PLAN_READS=off. B02 còn thiếu dữ liệu vận hành và chi phí ngoài giả lập.
+
+### 23/12 · 5ffcb904 → f55a12f7 · Viết ghi chú ở màn ngang
+
+[Trước](typing/before-568-160.png), [sau](typing/after-568-160.png) khi vùng nhìn chỉ còn cao 160 px. Nút lưu cạnh tiêu đề khi màn ngang thấp, phạm vi ghi chú hiện ở đầu khi gõ. [Hai mươi lượt](typing/final.json) giữ đúng nội dung riêng và chung. Từng trình duyệt tải lại lịch, mô phỏng hủy rời trang, chờ kết nối lại và nhận thu hồi quyền Editor từ chủ chuyến. Đã đọc lại cả hai tài khoản. Bốn trình duyệt đều không còn lỗi trang trong [ca soạn bài](typing/compose.json). Vẫn có 21 lần ngắt yêu cầu trong lúc chuyển tài liệu.
+
+[Bối cảnh và cách tái hiện lỗi WebKit](typing/README.md). Giới hạn thay đổi kết nối vào bản device-review chạy HTTPS qua proxy cùng nguồn của dự án demo. Chưa xác nhận trải nghiệm bàn phím ảo Android, tiếng đọc hoặc Safari trên máy thật. Kiểm tra tiếp trên thiết bị được phép bằng cùng hành trình, đặc biệt khi hủy điều hướng, đổi tab chậm, chuyển ứng dụng và quay lại sau khi quyền bị thu hồi.
+
+### 23/12 · f55a12f7 · Kiểm tra lại bản sạch sau sửa kết nối
+
+[Lần 36](clean36/tests.txt) và [lần 37](clean37/tests.txt) đều qua 141 bài web, 8 bài Node, 94 bài API và kiểm tra đồng bộ token. [Bản dựng cuối](clean37/build.txt) dùng archive src, cài offline, so OpenAPI, kiểm kiểu, lint và dựng lại web lẫn API. Giữ cảnh báo phiên bản gói và script cài đặt. Không bật thêm script. Kết quả trình duyệt ghi riêng ở trên và trong [bàn giao](ban-giao.md). M5 vẫn PARTIAL, 144 mã PASS, 6 PARTIAL, 2 NOT STARTED thuộc R03 ngoài phạm vi.
