@@ -13,9 +13,11 @@ import { AddPlaceToTrip } from './AddPlaceToTrip';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { Ideas } from './GroupIdeas';
 
-type Pin = { image?:PhotoOrigin; name:string; id?:string; source:string; photo?:boolean };
+type Pin = { placeOrigin:Omit<PhotoOrigin,'mediaId'>; image?:PhotoOrigin; name:string; id?:string; source:string; photo?:boolean };
 
-export function InvitePlace(pin:Pin) {
+type TaggedPlace = {id:string; name?:string};
+
+export function InvitePlace({choices,...pin}:Pin & {choices?:TaggedPlace[]}) {
   const t = useTranslate();
   const [open,setOpen] = useState(false);
   const signedIn = useSession(s => s.verified && !!s.user);
@@ -30,11 +32,33 @@ export function InvitePlace(pin:Pin) {
         <b>{t('Rủ nhóm')} <ChevronUp size={16}/></b>
       </> : <><Users size={18}/>{t('Rủ nhóm')}</>}
     </button>
-    {open && createPortal(<Recipients {...pin} close={()=>setOpen(false)}/>,document.body)}
+    {open && createPortal(choices
+      ? <PickPlace choices={choices} pin={pin} close={()=>setOpen(false)}/>
+      : <Recipients {...pin} close={()=>setOpen(false)}/>,document.body)}
   </>;
 }
 
-function Recipients({name,id,image,source,close}:Pin & {close:()=>void}) {
+// Tags belong to the post as a whole. Only an explicit pick can pair one
+// with the current image. Leaving this dialog discards the selection.
+function PickPlace({choices,pin,close}:{choices:TaggedPlace[];pin:Pin;close:()=>void}) {
+  const t=useTranslate();
+  const [selected,select]=useState<string>();
+  const place=choices.find(item=>item.id===selected);
+  if (place?.name) return <Recipients {...pin} id={place.id} name={place.name} close={close}/>;
+  return <Modal title={t('Chọn địa điểm')} close={close} sheet>
+    <div className="tm-stack">
+      <small>{pin.source}</small>
+      <p>{t('Bạn muốn rủ nhóm đến đâu trong bài viết này?')}</p>
+      {choices.map((item,index)=><button key={item.id} type="button" className="tm-button"
+        disabled={!item.name} onClick={()=>select(item.id)}>
+        <MapPin size={18} aria-hidden="true"/>
+        {item.name ?? t('Địa điểm {n} chưa có thông tin').replace('{n}',String(index+1))}
+      </button>)}
+    </div>
+  </Modal>;
+}
+
+function Recipients({name,id,image,placeOrigin,source,close}:Pin & {close:()=>void}) {
   const t = useTranslate();
   const rooms = usePaged<Contact>('/v1/inbox?box=main');
   const groups = rooms.items.filter(row=>row.kind==='trip').filter(row=>row.tripId);
@@ -50,10 +74,10 @@ function Recipients({name,id,image,source,close}:Pin & {close:()=>void}) {
       <Link className="tm-inline-action" to={added.target} onClick={close}>{t(added.suggested ? 'Xem đề xuất' : 'Mở chuyến đi')}</Link>
     </div>
   </Modal>;
-  if (choosingTrip) return <AddPlaceToTrip place={{id,name,destination:''}} close={close} onAdded={setAdded}/>;
+  if (choosingTrip) return <AddPlaceToTrip placeOrigin={placeOrigin} place={{id,name,destination:''}} close={close} onAdded={setAdded}/>;
   const group = groups.find(row=>row.id===selected);
   const note = source+' · '+t(image?'Nhóm nhận địa điểm. Chỉ người còn quyền xem bài gốc mới thấy ảnh.':'Chỉ gửi địa điểm, không kèm ảnh hay nội dung bài.');
-  if (group?.tripId) return <Ideas tripId={group.tripId} venueId={id} meeting={name}
+  if (group?.tripId) return <Ideas placeOrigin={placeOrigin} tripId={group.tripId} venueId={id} meeting={name}
     image={image} origin={group.title+' · '+source} close={()=>select('')}/>;
   return <Modal title={t('Rủ nhóm')} close={close} sheet>
     <div className="tm-stack">

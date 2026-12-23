@@ -1053,8 +1053,15 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
   const navigate = useNavigate();
   const location = useLocation();
   const directory = useCatalog<CatalogPlace>(!!post.placeIds.length);
-  const place = directory.data?.items.find(item=>item.id===post.placeIds[0]);
-  const name = place ? placeLabel(place,directory.data!.items) : post.placeIds.length ? undefined : post.location;
+  const places = directory.data?.items ?? [];
+  const tagged = post.placeIds.map(id=>{
+    const place=places.find(item=>item.id===id);
+    return {id,name:place && placeLabel(place,places)};
+  });
+  const choices = tagged.length>1 ? tagged : undefined;
+  const place = tagged.length===1 ? tagged[0] : undefined;
+  const name = choices ? t('{n} địa điểm').replace('{n}',String(choices.length))
+    : place ? place.name : post.location;
   const user = useSession(state=>state.verified && state.user);
   const [quiet,setQuiet] = useState(false);
   const order:string[] = location.state?.albumOrder ?? [];
@@ -1128,7 +1135,7 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
         state={{returnTo:location.pathname+'?photo='+(current+1)}}>
         <MapPin size={20}/><span>{name}</span>{t('Đăng nhập để rủ nhóm')}
       </Link> : post.visibility==='public' && !post.groupId
-        ? <InvitePlace key={activeId} photo image={{postId:post.id,mediaId:activeId}} name={name} id={place?.id} source={t('Bài viết')+' · '+post.author.displayName+' · '+(current+1)+'/'+count}/>
+        ? <InvitePlace placeOrigin={{postId:post.id}} key={post.id+':'+activeId} photo choices={choices} image={{postId:post.id,mediaId:activeId}} name={name} id={place?.id} source={t('Bài viết')+' · '+post.author.displayName+' · '+(current+1)+'/'+count}/>
         : <strong>{name}</strong>)}
       <ThreadGrip up activate={discuss}/>
       {gallery}
@@ -1554,7 +1561,7 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
     const draft = meeting?.replyId === replyId && meeting.placeId === place?.id && meeting.name === name
       ? meeting.draft : undefined;
     const mediaId=reading.currentPhoto();
-    return <>{post.visibility==='public' && !post.groupId && <InvitePlace name={name} id={place?.id}
+    return <>{post.visibility==='public' && !post.groupId && <InvitePlace placeOrigin={{postId:post.id,commentId:replyId}} name={name} id={place?.id}
       image={mediaId && post.mediaIds.includes(mediaId) ? {postId:post.id,mediaId,commentId:replyId} : undefined} source={t('Bình luận')+' · '+t(place?'Danh mục':'Nhập tay')}/>}
       <CommentPlan postId={postId} commentId={replyId} name={name} place={place} draft={draft}
       onSuspend={draft => setMeeting({replyId,name,placeId:place?.id,draft})}/></>;

@@ -1294,7 +1294,7 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
   & .tm-gallery-nav button,.tm-post-step button {background:transparent;color:white;min-width:44px;min-height:44px}
   & .tm-photo-context {position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:.6rem;padding:2rem 1rem calc(.75rem + env(safe-area-inset-bottom));background:linear-gradient(transparent,#050b0df5 45%)}
   & .tm-photo-context small {position:absolute;top:.5rem;text-shadow:0 1px 3px black;background:#090e10b3;padding:0 .25rem}
-  & .tm-photo-pin {touch-action:pinch-zoom;display:flex;align-items:center;gap:.35rem;color:#8cffe9;white-space:nowrap;min-width:0;background:none;min-height:44px}
+  & .tm-photo-pin {touch-action:pinch-zoom;display:flex;align-items:center;gap:.35rem;color:#ffb89e;white-space:nowrap;min-width:0;background:none;min-height:44px}
   & .tm-photo-pin svg {flex:none}
   & button.tm-photo-pin {display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .65rem;text-align:left}
   & button.tm-photo-pin>svg {grid-row:span 2;align-self:center}

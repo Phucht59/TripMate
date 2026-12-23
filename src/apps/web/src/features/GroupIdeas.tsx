@@ -31,10 +31,11 @@ export function GroupIdeas(source: Source) {
     {open && createPortal(<Ideas key={generation} {...source} close={() => setOpen(false)}/>, document.body)}</>;
 }
 
-type Intent = { action:'suggest'; photo?:PhotoOrigin; location:string } | { action:'suggest'; photo?:PhotoOrigin; placeId:string } | { action:'vote'; suggestionId:string; support:boolean }
+type PlaceOrigin = Omit<PhotoOrigin,'mediaId'>;
+type Intent = ({ action:'suggest'; photo?:PhotoOrigin; placeOrigin?:PlaceOrigin } & ({location:string} | {placeId:string})) | { action:'vote'; suggestionId:string; support:boolean }
   | { action:'accept-suggestion'; suggestionId:string; day?:number; time?:string };
 
-export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {image?:PhotoOrigin;close:()=>void;origin?:string}) {
+export function Ideas({tripId,meeting,venueId,close,origin,image,placeOrigin}: Source & {placeOrigin?:PlaceOrigin;image?:PhotoOrigin;close:()=>void;origin?:string}) {
   const t = useTranslate();
   const language = useLanguage(state=>state.language);
   const formatDate = (day: string) => new Date(day).toLocaleDateString(language === 'vi' ? 'vi-VN' : 'en-US', {
@@ -92,7 +93,8 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
     setRepeat(undefined);
     changeLocation(value);
   });
-  const attached=image && (venueId || (meeting && normalize(meeting)===normalize(address.label))) ? image : undefined;
+  const samePlace=venueId || (meeting && normalize(meeting)===normalize(address.label));
+  const attached=samePlace ? image : undefined;
   const photo=linkImage ? attached : undefined;
   const normalized = venueId ?? address.label.toLowerCase();
   useEffect(() => {
@@ -319,7 +321,8 @@ export function Ideas({tripId,meeting,venueId,close,origin,image}: Source & {ima
       {!showSchedule && meeting && active && !pending && !sentVenue && <small className="tm-muted">{t('Thành viên chuyến đi sẽ thấy địa điểm sau khi bạn gửi đề xuất.')}</small>}
       {(!showSchedule || !fromPin) && active && <form onSubmit={e=>{
         e.preventDefault();
-        if(canSuggest)void submit(venueId ? {action:'suggest',placeId:venueId,photo} : {action:'suggest',location:address.label,photo});
+        if(canSuggest)void submit({action:'suggest',...(venueId ? {placeId:venueId} : {location:address.label}),
+          photo,placeOrigin:!photo && samePlace ? placeOrigin : undefined});
       }}>
         {venueId ? <strong>{meeting}</strong> : <input aria-label={t('Gợi ý một điểm dừng cho nhóm')} disabled={save.pending}
           {...address.input} placeholder={t('Tên địa điểm, địa chỉ')}/>}

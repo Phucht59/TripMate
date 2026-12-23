@@ -139,7 +139,7 @@
   & .tm-dialog-header {gap:.45rem}
   & .tm-photo-context {background:linear-gradient(transparent,#061216e6 38%);padding-inline:clamp(.75rem,3vw,2.5rem)}
   & .tm-photo-context small {background:#071312c9;padding:.14rem .45rem;border-radius:.42rem}
-  & .tm-photo-pin>svg {color:#82f7dd}
+  & .tm-photo-pin>svg {color:inherit}
 }
 .tm-dialog-post-detail .tm-detail-discussion .tm-comment-field,
 .tm-dialog .tm-story-reply {background:var(--tm-mist);border-radius:1.45rem}
