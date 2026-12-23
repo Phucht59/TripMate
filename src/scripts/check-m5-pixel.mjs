@@ -149,6 +149,13 @@ async function runPixel({baseURL,f,out,variant}){
     assert(!await keyboard());
     assert.equal(await search.inputValue(),'da lat');
     await measure('results');
+    if(process.env.TRIPMATE_QA_PIXEL_MOTION==='1'){
+      const {measureInteractions}=await import('./check-m5-pixel-motion.mjs');
+      await measureInteractions({p,f,baseURL,record,log,wait,touch,button,search});
+      assert.deepEqual(record.errors,[]);
+      record.completed=true;
+      return;
+    }
     if(process.env.TRIPMATE_QA_MENU_PROFILE){
       log('profile');
       const {profileMenu}=await import('./check-m5-menu-profile.mjs');
@@ -331,7 +338,7 @@ async function runPixel({baseURL,f,out,variant}){
       await shell('settings delete secure enabled_accessibility_services');
       await shell('settings put secure accessibility_enabled 0');
     }
-    await writeFile(out+(process.env.TRIPMATE_QA_MENU_PROFILE?'profile-result.json':'result.json'),JSON.stringify(record,null,2)+'\n');
+    await writeFile(out+(process.env.TRIPMATE_QA_PIXEL_MOTION==='1'?'interactions.json':process.env.TRIPMATE_QA_MENU_PROFILE?'profile-result.json':'result.json'),JSON.stringify(record,null,2)+'\n');
     await shell('settings put system user_rotation '+rotation);
     await shell('settings put system accelerometer_rotation '+auto);
     await ctx?.close();
