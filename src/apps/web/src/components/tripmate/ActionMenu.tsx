@@ -1,5 +1,22 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
+// Keep the focused row visible when the surrounding dialog changes size.
+// The panel owns the scroll, so the composer stays where the author left it.
+function revealAction(panel: HTMLElement) {
+  const action = document.activeElement;
+  if (!(action instanceof HTMLElement) || !panel.contains(action)) return;
+  let offset = action.offsetTop;
+  for (let parent = action.offsetParent; parent !== panel; parent = parent.offsetParent) {
+    if (!(parent instanceof HTMLElement) || !panel.contains(parent)) return;
+    offset += parent.offsetTop + parent.clientTop - parent.scrollTop;
+  }
+  const inset = Math.min(4, Math.max(0, (panel.clientHeight - action.offsetHeight) / 2));
+  const top = offset - inset;
+  const bottom = offset + action.offsetHeight + inset;
+  if (top < panel.scrollTop) panel.scrollTop = top;
+  else if (bottom > panel.scrollTop + panel.clientHeight) panel.scrollTop = bottom - panel.clientHeight;
+}
+
 export function ActionMenu({ trigger, label, children, className, onOpen, onClose }: {
   onOpen?: () => void; onClose?: (outside: Element | null) => void; trigger: ReactNode; label: string; children: ReactNode; className?: string;
 }) {
@@ -76,6 +93,10 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
       }
     };
     align();
+    const reveal = () => revealAction(panel);
+    const reflow = new ResizeObserver(reveal);
+    reflow.observe(panel);
+    panel.addEventListener('focusin', reveal);
     const observer = body || shell ? new ResizeObserver(align) : null;
     if (body) observer?.observe(body);
     headers.forEach(el=>observer?.observe(el));
@@ -88,6 +109,8 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
     window.addEventListener('resize', align);
     window.addEventListener('scroll', align, true);
     return () => {
+      reflow.disconnect();
+      panel.removeEventListener('focusin', reveal);
       observer?.disconnect();
       viewport?.removeEventListener('resize', align);
       viewport?.removeEventListener('scroll', align);
@@ -123,15 +146,11 @@ export function ActionMenu({ trigger, label, children, className, onOpen, onClos
       const index = document.activeElement?.matches('.tm-clear-address') ? 0 : actions.indexOf(document.activeElement as HTMLElement);
       const next = event.key === 'Home' ? 0 : event.key === 'End' ? actions.length - 1 :
         event.key === 'ArrowDown' ? (index + 1) % actions.length : index <= 0 ? actions.length - 1 : index - 1;
-      const target=actions[next];
-      target?.focus({preventScroll:true});
-      const panel=target?.closest<HTMLElement>('.tm-action-menu-panel');
-      if (panel && target) {
-        const start=target.offsetTop;
-        const end=start+target.offsetHeight;
-        if(start<panel.scrollTop) panel.scrollTop=start;
-        else if(end>panel.scrollTop+panel.clientHeight) panel.scrollTop=end-panel.clientHeight;
-      }
+      const target = actions[next];
+      if (!target) return;
+      const panel = target.closest<HTMLElement>('.tm-action-menu-panel');
+      if (panel && target === document.activeElement) revealAction(panel);
+      else target.focus({ preventScroll: true });
     }}>
     <summary aria-label={label}>{trigger}</summary>
     <div className="tm-action-menu-panel tm-static-panel" onClick={event => {

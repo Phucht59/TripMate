@@ -33,7 +33,7 @@
 .tm-dialog .tm-dialog-footer .tm-button.tm-destructive:hover {background:#982020;}
 .tm-action-menu-panel {overflow:auto;overscroll-behavior:contain;max-width:min(21rem,calc(100vw - 20px));color:var(--tm-ink-primary);}
 .tm-action-menu-panel :is(button,a) {min-height:44px;font-size:.9rem;white-space:normal;overflow-wrap:anywhere;}
-.tm-action-menu-panel :is(button,a):focus-visible {outline-offset:-3px;}
+.tm-action-menu .tm-action-menu-panel :is(button,a):focus-visible {outline-offset:-3px;}
 .tm-action-menu-panel button.tm-danger-action {margin-top:.35rem;position:relative;}
 .tm-danger-action::before {pointer-events:none;}
 .tm-action-menu-panel .tm-danger-action::before {content:"";position:absolute;top:-.2rem;left:.4rem;right:.4rem;border-top:1px solid var(--tm-edge);}

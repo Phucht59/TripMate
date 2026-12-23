@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import {writeFile} from 'node:fs/promises';
+import {chromium,firefox,webkit} from 'playwright-core';
+
+function measure(menu){
+  const panel=menu.querySelector('.tm-action-menu-panel');
+  const body=menu.closest('.tm-dialog-body');
+  const options=[...panel.querySelectorAll('button')];
+  const focus=document.activeElement;
+  const p=panel.getBoundingClientRect(),b=body.getBoundingClientRect(),f=focus.getBoundingClientRect();
+  const style=getComputedStyle(focus);
+  const room=Math.min(f.top-Math.max(p.top,b.top,0),Math.min(p.bottom,b.bottom,innerHeight)-f.bottom,
+    f.left-Math.max(p.left,b.left,0),Math.min(p.right,b.right,innerWidth)-f.right);
+  return {index:options.indexOf(focus),count:options.length,selected:options.findIndex(o=>o.matches('[aria-pressed=true]')),
+    room:Math.floor(room),outline:style.outlineStyle,offset:style.outlineOffset,height:f.height,visible:focus.matches(':focus-visible'),hit:focus.contains(document.elementFromPoint(f.x+f.width/2,f.y+f.height/2)),
+    bodyScroll:body.scrollTop,menuScroll:panel.scrollTop,bodyHeight:b.height,menuHeight:p.height,
+    outside:Math.ceil(Math.max(0,p.bottom-b.bottom,b.top-p.top,p.right-b.right,b.left-p.left))};
+}
+async function exercise(page,engine,reduced,out){
+  const picker=page.locator('.tm-audience-picker');
+  const trigger=picker.locator('summary');
+  const key=k=>page.keyboard.press(k);
+  const resize=async(width,height)=>{
+    await page.setViewportSize({width,height});
+    await page.waitForTimeout(400);
+  };
+  await page.emulateMedia({reducedMotion:reduced?'reduce':'no-preference'});
+  await resize(390,844);
+  await trigger.focus();
+  await key('Enter');
+  await picker.locator('[data-audience-group]').first().waitFor();
+  await page.waitForTimeout(330);
+  await key('End');
+  await page.waitForTimeout(150);
+  const first=await picker.evaluate(measure);
+  await resize(568,320);
+  const short=await picker.evaluate(measure);
+  if(!reduced)await page.screenshot({path:out+engine+'-short.png'});
+  await resize(568,240);
+  const tiny=await picker.evaluate(measure);
+  if(!reduced)await page.screenshot({path:out+engine+'-tiny.png'});
+  await key('Home');
+  await page.waitForTimeout(180);
+  const home=await picker.evaluate(measure);
+  await key('End');
+  await resize(360,640);
+  const back=await picker.evaluate(measure);
+  await key('Escape');
+  await page.waitForTimeout(250);
+  const restored=await trigger.evaluate(n=>n===document.activeElement&&!n.closest('details').open);
+  await key('Enter');
+  await picker.locator('button[aria-pressed=true]').waitFor();
+  const same=await picker.evaluate((n,initial)=>[...n.querySelectorAll('button')].indexOf(n.querySelector('button[aria-pressed=true]'))===initial,first.selected);
+  await key('Escape');
+  return {engine,reduced,first,short,tiny,home,back,restored,same};
+}
+export async function checkAudience({baseURL,out,f}){
+  assert.equal(baseURL,'https://127.0.0.1:4173');
+  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  const report={engines:{},checks:[],errors:[]};
+  try{
+    for(const [engine,driver,options] of [['edge',chromium,{channel:'msedge'}],['webkit',webkit,{}],['firefox',firefox,{}],['chrome',chromium,{channel:'chrome'}]]){
+      const browser=await driver.launch({headless:true,...options});
+      try{
+        report.engines[engine]=browser.version();
+        const page=await browser.newPage({baseURL,locale:'vi-VN',ignoreHTTPSErrors:true,serviceWorkers:'block'});
+        page.setDefaultTimeout(10000);
+        await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+        page.on('pageerror',e=>report.errors.push([engine,e.name]));
+        await page.goto('/trips');
+        await page.locator('[name=email]').fill(f.accounts[0]);
+        await page.locator('[name=password]').fill(f.password);
+        await page.getByRole('button',{name:'Đăng nhập',exact:true}).click();
+        await page.waitForURL('**/trips');
+        await page.goto('/community');
+        await page.getByRole('button',{name:'Bạn vừa đi đâu?',exact:true}).click();
+        await page.locator('.tm-audience-picker summary').waitFor();
+        await page.evaluate(()=>document.fonts.ready);
+        for(const reduced of [false,true]){
+          const row=await exercise(page,engine,reduced,out);
+          console.log(engine,reduced,row.short.room,row.short.hit,row.tiny.room,row.tiny.hit,row.home.room,row.restored,row.same);
+          report.checks.push(row);
+        }
+      }finally{await browser.close()}
+    }
+  }finally{await writeFile(out+'result.json',JSON.stringify(report,null,2)+'\n')}
+  assert.deepEqual(report.errors,[]);
+  assert.equal(report.checks.length,8);
+  for(const row of report.checks){
+    assert(row.restored&&row.same&&row.first.selected>=0);
+    for(const step of ['first','short','tiny','home','back']){
+      const m=row[step];
+      assert.equal(m.index,step==='home'?0:m.count-1);
+      assert.equal(m.selected,row.first.selected);
+      assert.equal(m.bodyScroll,row.first.bodyScroll);
+      assert(m.height>=44&&m.outline!=='none'&&parseFloat(m.offset)<=0);
+      assert(m.hit&&m.visible&&m.room>=3&&m.outside<=1,JSON.stringify([row.engine,step,m]));
+    }
+  }
+}
