@@ -39,10 +39,10 @@
 .tm-action-menu-panel .tm-danger-action::before {content:"";position:absolute;top:-.2rem;left:.4rem;right:.4rem;border-top:1px solid var(--tm-edge);}
 .tm-action-menu-panel .tm-danger-action,.tm-button.tm-danger-action,.tm-remove-stop.tm-danger-action {color:var(--tm-danger-ink);}
 .tm-create-popover {max-height:calc(100dvh - 20px);overflow:auto;}
-.tm-create-options a {display:flex;align-items:center;gap:1rem;min-height:64px;padding:.75rem;border-radius:1rem;}
+.tm-create-options a {display:flex;align-items:center;gap:var(--tm-space-lg);min-height:64px;padding:var(--tm-space-md);border-radius:1rem;}
 .tm-create-options a:is(:hover,:active) {background:var(--tm-hover-fill);}
 .tm-create-options svg {color:var(--tm-accent-ink);flex:none;}
-.tm-create-options small {display:block;color:var(--tm-ink-secondary);margin-top:.2rem;line-height:1.4;}
+.tm-create-options small {display:block;color:var(--tm-ink-secondary);margin-top:.2rem;line-height:var(--tm-leading-meta);}
 .tm-post-menu[open],.tm-action-menu[open] {z-index:10;}
 @keyframes tm-anchor-in {from {opacity:0;transform:scale(.955)}}
 @media (prefers-reduced-motion:no-preference) {
@@ -67,7 +67,7 @@
 .tm-static-panel:is(.tm-action-menu-panel,.tm-create-popover,.tm-floating-inbox) {
   box-shadow:0 5px 18px #090c131c;
 }
-.tm-floating-inbox.tm-static-panel {border-radius:999px;}
+.tm-floating-inbox.tm-static-panel {border-radius:var(--tm-radius-pill);}
 .tm-desktop-active {position:absolute;inset:0;border-radius:var(--tm-radius-md);}
 .tm-dialog-drawer::backdrop {backdrop-filter:none;}
 .tm-segments {background:var(--tm-hover-fill);border:1px solid var(--tm-border-subtle);border-radius:var(--tm-radius-lg);}
@@ -88,7 +88,7 @@
 
 .tm-confirm-removal .tm-dialog-header {padding:1.25rem 1.35rem .375rem;border:0;}
 
-.tm-confirm-removal .tm-dialog-body {padding:.2rem 1.35rem 1.25rem;font-size:.9375rem;color:var(--tm-ink-secondary);}
+.tm-confirm-removal .tm-dialog-body {padding:.2rem 1.35rem 1.25rem;font-size:var(--tm-type-body);color:var(--tm-ink-secondary);}
 .tm-confirm-removal .tm-dialog-footer {padding:0 1.35rem 1.25rem;border:0;}
 .tm-confirm-removal .tm-dialog-footer [data-cancel] {background:var(--tm-hover-fill);color:var(--tm-ink-primary);}
 .tm-confirm-removal .tm-dialog-footer [data-cancel]:hover {background:var(--tm-press-fill);}

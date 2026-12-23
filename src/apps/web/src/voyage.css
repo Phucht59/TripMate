@@ -6,7 +6,7 @@
   --tint: color-mix(in srgb,var(--tm-accent-ink) 10%,var(--paper));
   --lift: 0 1px 3px #12364312,0 5px 16px #18333809;
 }
-.tm-screen .tm-trip-create {gap:1rem;margin-inline:auto}
+.tm-screen .tm-trip-create {gap:var(--tm-space-lg);margin-inline:auto}
 .tm-trip-create .tm-create-modes {
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px;gap:0;
   border-radius:1.1rem;background:var(--wash);
@@ -25,8 +25,8 @@
 .tm-trip-create .tm-departure .tm-voyage label.tm-writing-title {
   position:relative;display:grid;grid-template-columns:minmax(0,1fr);color:#42676b;
   backdrop-filter:blur(14px);background:#fcfffcf2;border:1px solid #fff9;
-  padding:.58rem .88rem .5rem 3.05rem;gap:0;border-radius:1.12rem;font-weight:600;
-  font-size:.74rem;line-height:1.25;box-shadow:0 5px 18px #103d4d24;
+  padding:.58rem .88rem .5rem 3.05rem;gap:0;border-radius:1.12rem;font-weight:var(--tm-weight-semibold);
+  font-size:.74rem;line-height:var(--tm-leading-title);box-shadow:0 5px 18px #103d4d24;
 }
 .tm-voyage label svg {position:absolute;left:.87rem;top:50%;transform:translateY(-50%);color:var(--lagoon);stroke-width:2.25}
 .tm-departure.tm-form .tm-voyage .tm-writing-title input[name=destination] {
@@ -60,8 +60,8 @@
 .tm-date-quick button[aria-pressed=true] {color:var(--tm-on-accent);background:var(--tm-accent)}
 .tm-date-quick small {font-size:.8rem;color:var(--tm-ink-secondary);margin-left:auto}
 .tm-date-clash {
-  display:flex;align-items:center;gap:.75rem;background:var(--tint);border-radius:1rem;padding:.7rem .9rem;
-  color:var(--tm-accent-ink);line-height:1.4;overflow-wrap:anywhere;
+  display:flex;align-items:center;gap:var(--tm-space-md);background:var(--tint);border-radius:1rem;padding:.7rem .9rem;
+  color:var(--tm-accent-ink);line-height:var(--tm-leading-meta);overflow-wrap:anywhere;
 }
 .tm-date-clash > svg {flex:none}
 .tm-date-clash small {display:block;font-size:.8rem;color:var(--tm-ink-secondary)}
@@ -69,11 +69,11 @@
 .tm-date-clash a svg {flex:none}
 .tm-trip-create .tm-departure label.tm-invite-after:not(.tm-check) {
   display:flex;flex-direction:row;align-items:center;gap:.7rem;font-size:.96rem;letter-spacing:-.01em;color:var(--tm-ink-primary);
-  font-weight:590;cursor:pointer;padding-block:.5rem;border-top:1px solid var(--tm-border-subtle);min-height:3.3rem;
+  font-weight:590;cursor:pointer;padding-block:var(--tm-space-sm);border-top:1px solid var(--tm-border-subtle);min-height:3.3rem;
 }
 .tm-invite-after input[role=switch] {
   appearance:none;flex:none;cursor:pointer;background:color-mix(in srgb,var(--tm-ink-secondary) 32%,transparent);
-  width:48px;height:29px;min-height:0;border-radius:24px;border:none;margin:0 0 0 auto;padding:3px;
+  width:48px;height:29px;min-height:0;border-radius:var(--tm-radius-sheet-top);border:none;margin:0 0 0 auto;padding:3px;
 }
 .tm-invite-after input::before {content:"";display:block;width:23px;height:23px;background:white;border-radius:50%;box-shadow:0 2px 4px #10273338}
 .tm-invite-after input:checked {background:var(--tm-accent)}
@@ -98,7 +98,7 @@
 .tm-calendar .tm-month {margin-block:.7rem}
 .tm-month strong::first-letter {text-transform:uppercase}
 .tm-month-grid {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;row-gap:3px}
-.tm-month-grid small {font-weight:570;color:var(--tm-ink-secondary);padding-bottom:.5rem}
+.tm-month-grid small {font-weight:570;color:var(--tm-ink-secondary);padding-bottom:var(--tm-space-sm)}
 .tm-month-grid button {
   cursor:pointer;color:var(--tm-ink-primary);background:none;min-height:clamp(39px,5.8vh,48px);
   border:0;border-radius:.9rem;font-size:1rem;padding:0;font-weight:520;font-variant-numeric:tabular-nums;
@@ -144,7 +144,7 @@
 .tm-invite-sheet .tm-invite-form .tm-invite-recipient input[required] {min-height:3.1rem}
 .tm-invite-recipient svg {flex:none}
 .tm-invite-people {display:flex;flex-wrap:wrap;gap:.45rem;min-width:0}
-.tm-invite-people button {display:flex;align-items:center;max-width:100%;gap:.45rem;padding:.25rem .7rem .25rem .25rem;min-height:44px;color:var(--tm-ink-primary);font-size:.84rem;font-weight:600;cursor:pointer;border:1px solid var(--tm-border-subtle);border-radius:2rem;background:transparent}
+.tm-invite-people button {display:flex;align-items:center;max-width:100%;gap:.45rem;padding:.25rem .7rem .25rem .25rem;min-height:44px;color:var(--tm-ink-primary);font-size:.84rem;font-weight:var(--tm-weight-semibold);cursor:pointer;border:1px solid var(--tm-border-subtle);border-radius:2rem;background:transparent}
 .tm-invite-people .tm-avatar {width:2rem;height:2rem}
 .tm-invite-match > div {font-size:.94rem}
 .tm-invite-match [role=alert] {color:var(--tm-ink-primary)}
@@ -159,8 +159,8 @@
 .tm-invite-roles[data-role=EDITOR] > span {transform:translateX(100%)}
 .tm-invite-roles[data-role=VIEWER] > span {transform:translateX(200%)}
 .tm-invite-sheet .tm-invite-roles button {background:transparent;border:none;min-height:4.3rem;font-size:.8rem;gap:.4rem;padding:.48rem .23rem}
-.tm-invite-sheet .tm-invite-roles button[aria-pressed=true] {color:var(--tm-accent-ink);font-weight:700}
-.tm-invite-sheet .tm-invite-form .tm-role-copy {margin-top:-.2rem;font-size:.86rem;line-height:1.4;min-height:2.8em}
+.tm-invite-sheet .tm-invite-roles button[aria-pressed=true] {color:var(--tm-accent-ink);font-weight:var(--tm-weight-bold)}
+.tm-invite-sheet .tm-invite-form .tm-role-copy {margin-top:-.2rem;font-size:.86rem;line-height:var(--tm-leading-meta);min-height:2.8em}
 .tm-role-copy span {display:block}
 .tm-invite-sheet .tm-invite-form .tm-invite-letter {display:grid;font-size:.85rem;color:var(--tm-ink-secondary);gap:.35rem;min-width:0;padding:.8rem .9rem;border-radius:1.1rem;background:var(--wash)}
 .tm-invite-letter:focus-within {box-shadow:0 0 0 1.5px var(--tm-accent-ink)}
@@ -175,7 +175,7 @@
 .tm-invitation .tm-ticket {box-shadow:0 8px 28px #032a3810;border-radius:1.55rem}
 .tm-ticket .tm-invite-cover:not(:has(img)) {background:url("./features/lagoon.svg") center/cover}
 @media (max-width:360px) {
-  .tm-airmail {grid-template-columns:4.5rem minmax(0,1fr);gap:.75rem}
+  .tm-airmail {grid-template-columns:4.5rem minmax(0,1fr);gap:var(--tm-space-md)}
   .tm-airmail > svg {display:none}
 }
 @media (prefers-reduced-motion:no-preference) {
