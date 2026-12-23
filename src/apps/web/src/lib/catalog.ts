@@ -16,8 +16,8 @@ export async function collectCatalog<T>(first: Page<T>, next: (cursor: string) =
   return { items, nextCursor: null };
 }
 
-// Only the two anonymous endpoints in community.ts return identical place
-// facts. Never retain queries, reviews, member data, or authenticated reads.
+// Anonymous catalog pages and details have different contracts. A list row
+// omits notes, nearby places and offer capability. Cache each URL separately.
 export function publicPlacePath(path: string) {
   return /^\/v1\/places(?:\?cursor=[\w-]{1,128}|\/[\w-]{1,128})?$/.test(path);
 }
@@ -44,11 +44,6 @@ export function createPlaceCache() {
         if (value && typeof value === 'object' && 'id' in value && path === '/v1/places/' + value.id) put(path, { value, expires });
       } else if (value && typeof value === 'object' && 'items' in value && Array.isArray(value.items) && value.items.length) {
         put(path, { value, expires });
-        for (const place of value.items) {
-          if (typeof place?.id === 'string' && /^[\w-]{1,128}$/.test(place.id) && place.photoCredit) {
-            put('/v1/places/' + place.id, { value: place, expires });
-          }
-        }
       }
       return value;
     }).finally(() => active.delete(key));

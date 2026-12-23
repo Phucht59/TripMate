@@ -20,20 +20,41 @@ it('uses the trip day and year at a calendar boundary', () => {
   expect(localDate('America/Los_Angeles', at)).toBe('2026-12-31');
 });
 
-it('shares public facts with detail while keeping private and filtered reads out', async () => {
+it('shares public list requests without priming detail or retaining private and filtered reads', async () => {
   const read = createPlaceCache();
   const row = { id: 'hoi-an', photoCredit: { author: 'QA' } };
   const load = vi.fn(async () => ({ items: [row], nextCursor: 'hoi-an' }));
   await Promise.all([read('/v1/places', 1, load), read('/v1/places', 1, load)]);
   expect(load).toHaveBeenCalledTimes(1);
-  const detail = vi.fn(async () => row);
-  expect(await read('/v1/places/hoi-an', 2, detail)).toBe(row);
-  expect(detail).not.toHaveBeenCalled();
+  const result = { ...row, notes: [{subject:'Đi bộ'}], sameArea: [{id:'hoi-an-cho'}], placeOffers:true };
+  const detail = vi.fn(async () => result);
+  expect(await read('/v1/places/hoi-an', 2, detail)).toBe(result);
+  expect(await read('/v1/places/hoi-an', 2, detail)).toBe(result);
+  expect(detail).toHaveBeenCalledTimes(1);
+  detail.mockClear();
   expect(publicPlacePath('/v1/places?cursor=hoi-an')).toBe(true);
   for (const path of ['/v1/places/hoi-an/reviews','/v1/places?query=Hue','/v1/places?cursor=a&query=b','/v1/trips','/v1/account','/v1/places/../account','/v1/places/a%2Freviews']) {
     await expect(read(path, 1, detail)).rejects.toThrow();
   }
   expect(detail).not.toHaveBeenCalled();
+});
+
+it('does not replace a resolved detail with a late page containing the same place', async () => {
+  const read = createPlaceCache();
+  const row = { id:'hoi-an-cho', photoCredit:{author:'QA'} };
+  const full = {...row, notes:[{subject:'Ăn sáng'}], sameArea:[{id:'hoi-an'}]};
+  const detail = vi.fn(async()=>full);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve=>{release=resolve});
+  const page = read('/v1/places?cursor=hoi-an',1,async()=>{
+    await gate;
+    return {items:[row],nextCursor:null};
+  });
+  expect(await read('/v1/places/hoi-an-cho',1,detail)).toBe(full);
+  release();
+  expect((await page).items[0]).toBe(row);
+  expect(await read('/v1/places/hoi-an-cho',1,detail)).toBe(full);
+  expect(detail).toHaveBeenCalledTimes(1);
 });
 
 it('does not cache errors and expires public facts after five minutes', async () => {

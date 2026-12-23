@@ -38,7 +38,7 @@ export function DiscoveryGrid(props:Props) {
   const covers = new Set(props.places.map(place=>place.photo));
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
-  return <div className="tm-moments" data-single={single} data-count={Math.min(3,cards.length)}>
+  return <div className="tm-moments" data-single={single} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;

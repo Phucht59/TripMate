@@ -69,6 +69,8 @@ export async function verifyPilot({p,go,shot,wait,c}){
       await l('.tm-place-information').waitFor();
       assert.match(await l('.tm-place-information').innerText(),/Chưa xác nhận/);
       assert.equal(await l('.tm-local-places a[href="/places/'+nearby+'"]').getAttribute('href'),'/places/'+nearby);
+      await l('.tm-place-summary').waitFor();
+      assert.equal(await l('.tm-city-notes article a').count(),1);
       const img=l('.tm-place-hero img');
       await img.evaluate(el=>el.decode());
       assert.equal(await img.getAttribute('alt'),name);

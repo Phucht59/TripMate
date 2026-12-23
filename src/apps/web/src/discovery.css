@@ -111,6 +111,7 @@
 .tm-moments[data-count="1"] {grid-template-columns:minmax(0,36rem)}
 .tm-moments[data-count="2"] {grid-template-columns:repeat(2,minmax(0,28rem))}
 @container (min-width:620px){:is(.tm-moments,.tm-discovery-wait){--cols:3}}
+@container (min-width:920px){.tm-moments[data-count="3"][data-single=false]{grid-template-columns:repeat(3,minmax(0,28rem))}}
 @container (min-width:920px){:is(.tm-moments,.tm-discovery-wait){--cols:4}}
 @container (min-width:1180px){:is(.tm-moments,.tm-discovery-wait){--cols:5}}
 @container (max-width:310px){:is(.tm-moments,.tm-discovery-wait){--cols:1}}

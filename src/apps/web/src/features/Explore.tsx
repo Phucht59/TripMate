@@ -384,7 +384,7 @@ export function ExplorePage() {
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
-          <input type="search" aria-label={t("Tìm kiếm trên TripMate")} placeholder={allowPins && filter==='Tất cả' ? t('Tìm kiếm hoặc dán liên kết…') : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t("Tìm kiếm…") : t("Tìm địa điểm…")} maxLength={100}
+          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={allowPins && filter==='Tất cả' ? t('Tìm kiếm hoặc dán liên kết…') : filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t("Tìm kiếm…") : t("Tìm địa điểm…")} maxLength={100}
             value={draft.query} onPaste={event=>{if(interceptLink(event.clipboardData.getData('text/plain')))event.preventDefault();}}
             onChange={event=>{if(!interceptLink(event.target.value)){previewPin(undefined);changeFilter({query:event.target.value});}}} />
         </label>
