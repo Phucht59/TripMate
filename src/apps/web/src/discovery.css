@@ -694,3 +694,7 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
   }
   .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search .tm-clear-area {justify-self:start}
 }
+
+.tm-composer-form .tm-failed-image {display:grid;place-items:center;height:100%;padding:8px;background:var(--tm-hover-fill);font-size:.875rem}
+.tm-composer-form .tm-photo-errors {display:flex;align-items:center;gap:12px;color:var(--tm-ink-primary);font-size:.875rem;line-height:1.45}
+.tm-photo-errors button {flex:none;min-height:44px}

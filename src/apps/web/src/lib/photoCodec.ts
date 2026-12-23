@@ -168,11 +168,15 @@ export function preparePhoto(file: File) {
 }
 
 export async function warmPhotos(files: File[], signal: AbortSignal) {
-  for (const file of files) {
+  const failed: number[] = [];
+  for (const [index,file] of files.entries()) {
     if (signal.aborted) break;
-    // A failed preview must not prevent a fresh attempt on submission.
-    await preparePhoto(file).catch(() => {});
+    // Only failed conversions leave the shared encode cache. A retry will
+    // preserve the remaining images, their captions and display order.
+    try { await preparePhoto(file); }
+    catch { failed.push(index); }
   }
+  return failed;
 }
 
 export async function prepareDraftPhotos(files: File[]) {

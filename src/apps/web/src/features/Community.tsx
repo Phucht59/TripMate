@@ -261,12 +261,19 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const [describePhotos, setDescribePhotos] = useState(false);
   const descriptions = draft.files.map((_, i) => draft.photoDescriptions?.[i] ?? '');
   const hasPhotos = draft.kind==='photo' && draft.files.length>0;
+  const [photoAttempt,retryPhotos] = useState(0);
+  const [checked,setChecked] = useState<{files:File[];attempt:number;failed:number[]}>();
+  const checking = hasPhotos && (checked?.files!==draft.files || checked.attempt!==photoAttempt);
+  const failed = hasPhotos && !checking ? checked?.failed ?? [] : [];
+  const needsPhotos = checking || failed.length>0;
   useEffect(() => {
     if (!hasPhotos) return;
     const controller = new AbortController();
-    void warmPhotos(draft.files, controller.signal);
+    void warmPhotos(draft.files, controller.signal).then(failed=>{
+      if(!controller.signal.aborted)setChecked({files:draft.files,attempt:photoAttempt,failed});
+    });
     return () => controller.abort();
-  },[draft.files,hasPhotos]);
+  },[draft.files,hasPhotos,photoAttempt]);
   // A saved album belongs to the author even if the chat becomes unavailable.
   const trips = useResource(hasPhotos && (!groupId || group?.tripId || draft.albumTripId) ? '/v1/trips' : null, fetchCatalog<TripEntry>);
   const intendedTrip = groupId ? group?.tripId : captureTrip;
@@ -405,7 +412,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           picker.querySelector('summary')?.focus({ preventScroll: true });
           picker.open = true;
         }}>{audienceBadge}<ChevronDown size={16}/></button>);
-  const save = <button type="button" className="tm-button" disabled={busy || !(draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
+  const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
     {keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
   const filePicker = <input type="file" accept="image/*" multiple onChange={event => {
                 const files = draft.files.concat(Array.from(event.target.files ?? []));
@@ -416,7 +423,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const saveError = keep.error && <small role="alert">{t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
-  const cannotPost=busy || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const cannotPost=busy || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId);
   return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
     {saveError}{!preview && save}
@@ -432,6 +439,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     {confirmClose ? <div className="tm-stack">
       <p className="tm-muted">{t("Bài và ảnh được giữ trên thiết bị này tối đa 7 ngày hoặc đến khi bạn đăng xuất.")}</p>
       {saveError}
+      {needsPhotos && <small role="status">{t(checking?'Đang kiểm tra ảnh…':'Chọn Viết tiếp để sửa ảnh trước khi lưu nháp.')}</small>}
       <div className="tm-actions">
         {save}
         <button type="button" className="tm-button tm-danger-action" disabled={busy} onClick={() => {
@@ -503,13 +511,18 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           </div>}
         {draft.kind==='photo' && <div className="tm-roll" data-single={draft.files.length===1}>
             {draft.files.map((file, index) => <figure key={index}>
-              <PhotoPreview file={file}/>
+              {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption> : <PhotoPreview file={file}/>}
               <button type="button" className="tm-icon-button" aria-label={t('Bỏ ảnh')+' ' + (index + 1)}
                 onClick={() => { setFileError(''); edit({files: draft.files.filter((_, i) => i !== index), photoDescriptions: descriptions.filter((_, i) => i !== index)}); }}><X size={16}/></button>
             </figure>)}
           {!hasPhotos && <label className="tm-add-image"><Camera size={24}/>{t("Chọn ảnh")}
             {filePicker}
           </label>}
+        </div>}
+        {checking && <small role="status">{t('Đang kiểm tra ảnh…')}</small>}
+        {failed.length>0 && <div className="tm-photo-errors" role="alert">
+          <span>{t('Không xử lý được ảnh {n}. Hãy thử lại hoặc bỏ ảnh lỗi.').replace('{n}',failed.map(i=>i+1).join(', '))}</span>
+          <button type="button" className="tm-text-button" onClick={()=>retryPhotos(value=>value+1)}>{t('Thử lại')}</button>
         </div>}
         {hasPhotos && <details className="tm-photo-descriptions" onToggle={event => setDescribePhotos(event.currentTarget.open)}>
           <summary>{t('Mô tả ảnh')}{descriptions.some(s => s.trim()) && <small> · {descriptions.filter(s => s.trim()).length}/{descriptions.length}</small>}</summary>

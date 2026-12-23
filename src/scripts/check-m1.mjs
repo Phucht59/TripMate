@@ -3174,10 +3174,54 @@ try{
   assert.ok(await pictures.evaluateAll(images=>images.every(i=>i.naturalWidth>0 && i.getBoundingClientRect().height>50)));
   await shot('photos');await p.keyboard.press('Escape');await text.waitFor();assert.equal(await text.inputValue(),'Hai lần dừng chân trong chuyến đi.');
   c.photoPreview=2;
+  await l('.tm-photo-descriptions summary').click();
+  const descriptions=l('.tm-photo-descriptions textarea');
+  await descriptions.first().fill('Mặt hồ buổi sáng');await descriptions.nth(1).fill('Đèn phố cổ');
+  await l('.tm-photo-descriptions summary').click();
+  await files.setInputFiles({name:'bad.webp',mimeType:'image/webp',buffer:Buffer.from('invalid')});
+  const failure=l('.tm-photo-errors');
+  await failure.waitFor();
+  assert.match(await failure.innerText(),/ảnh 3/);assert(await btn('Đăng bài').isDisabled());
+  assert(await btn('Lưu nháp').isDisabled());assert(await btn('Xem trước').isDisabled());
+  await failure.getByRole('button',{name:'Thử lại'}).click();
+  await failure.waitFor();await wait(300);
+  assert.match(await failure.innerText(),/ảnh 3/);
+  await failure.scrollIntoViewIfNeeded();await shot('photo-error');
+  await btn('Bỏ ảnh 3').click();await failure.waitFor({state:'hidden'});
+  await btn('Lưu nháp').click();await text.waitFor({state:'hidden'});
+  const restored=await context.newPage();restored.setDefaultTimeout(13000);
+  await restored.goto('/community');
+  await restored.getByRole('button',{name:'Viết tiếp bản nháp',exact:true}).first().click();
+  assert.equal(await restored.locator('[aria-labelledby=tm-post-composer-body]').inputValue(),'Hai lần dừng chân trong chuyến đi.');
+  await restored.getByRole('button',{name:'Xem trước',exact:true}).click();
+  const savedImages=restored.locator('.tm-draft-preview figure img');
+  await savedImages.nth(1).waitFor();
+  await restored.waitForFunction(()=>[...document.querySelectorAll('.tm-draft-preview figure img')].filter(img=>img.naturalWidth>0).length===2);
+  assert.deepEqual(await savedImages.evaluateAll(images=>images.map(img=>img.alt)),['Mặt hồ buổi sáng','Đèn phố cổ']);
+  await restored.screenshot({path:out+'restored-photos.png'});await restored.close();
+  c.photoDraft={bad:3,blocked:true,retry:true,removedOnlyFailed:true,restored:2,descriptions:2};
+
   const original=await other.request.get('/v1/trips/'+id,{headers:{authorization:(await request).headers().authorization}});
   assert.ok([403,404].includes(original.status()));
   const replyId=crypto.randomUUID().replaceAll('-','').slice(0,20);
   const headers={authorization:(await request).headers().authorization};
+  const readers=await Promise.all([0,0,2].map(login));
+  const path='/v1/posts/'+f.photoPostId;
+  const react=async(actor,enabled,status=200)=>{
+    const res=await actor.tab.request.put(path+'/heart',{headers:actor.headers,data:{enabled}});
+    assert.equal(res.status(),status);return res.json();
+  };
+  const readHearts=async(actor,total,enabled)=>{
+    const res=await actor.tab.request.get(path,{headers:actor.headers});
+    assert.equal(res.status(),200);
+    const row=await res.json();assert.equal(row.heartCount,total);assert.equal(row.hearted,enabled);
+  };
+  await readHearts(readers[0],0,false);
+  await Promise.all(readers.map(actor=>react(actor,true)));
+  await readHearts(readers[0],2,true);await readHearts(readers[2],2,true);
+  await Promise.all(readers.slice(0,2).map(actor=>react(actor,false)));
+  await readHearts(readers[1],1,false);await readHearts(readers[2],1,true);
+  await react(readers[2],false);await readHearts(readers[0],0,false);
   const reply=await other.request.post('/v1/posts/'+f.photoPostId+'/comments',{headers,data:{
     operationId:replyId,placeIds:[],placeNames:['Cổng phía đông'],body:'Gặp nhau trước khi đi dạo nhé.'
   }});
@@ -3191,6 +3235,8 @@ try{
   const withdrawn=await other.request.delete('/v1/posts/'+f.photoPostId,{headers});
   assert.equal(withdrawn.status(),200);
   const retired=await other.request.get(media,{headers});assert.equal(retired.status(),404);c.withdrawnPhoto=404;
+  await react(readers[0],true,404);c.reactions={sessions:3,accounts:2,counts:[0,2,1,0],withdrawn:404};
+  await Promise.all(readers.map(actor=>actor.tab.context().close()));
   const deniedWrite=p.waitForResponse(r=>r.url().endsWith('/v1/trips/'+id+'/apply'));
   await btn('Lưu vào ý tưởng').click();const verdict=await deniedWrite;assert.equal(verdict.status(),404);
   assert.equal((await verdict.json()).code,'post-unavailable');
