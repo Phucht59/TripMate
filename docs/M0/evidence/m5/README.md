@@ -441,3 +441,7 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 [So sánh sáu lượt cùng hành trình](workload/README.md). Tập lớn có 1.200 quan hệ và 300 bài thêm vào bộ demo. Tổng truy vấn của 44 yêu cầu giảm từ 133 còn 16, tham chiếu từ 218 lên 221. Lưu mười hoạt động, giữ tài liệu riêng đầu tiên và chỉ cập nhật khi cần, từ 50 lần ghi xuống 41. [Phép thử ghi cùng giá trị](workload/timestamp.txt) thất bại khi dựa vào mốc cập nhật. Bài kiểm tra mới theo dõi trực tiếp lệnh của giao dịch ở 787a19bd. [Chạy lại riêng](clean33/targeted.txt) đạt.
 
 [Kiểm tra dung lượng lịch và phần riêng](size/README.md) ở 70187a22. Khi vượt ngưỡng, chỉ rõ phần cần rút gọn, giữ nháp và dữ liệu trước khi lưu. [Thử lại với màu nút mới](size/hover-result.json) trên 810d41fa. [Tìm Hồ Xuân Hương](size/flow-lake-search.png) → [sửa lịch](journey/breakfast-options.png) → [ngày khởi hành](size/flow-today-390.png) → [ghi chi phí](size/flow-private.png).
+
+### 23/12 · 810d41fa · Kiểm tra bản sạch
+
+[Dựng web và API](clean35/build.txt) từ archive src, cài offline theo lock, đối chiếu OpenAPI, kiểm kiểu và lint. [Kết quả](clean35/tests.txt) gồm 141 bài web, 8 bài Node, 93 bài API và kiểm tra token. Có cảnh báo phụ thuộc cũ và danh sách script cài đặt của npm. Không bật thêm script. [Đo màu và lưu lại](size/hover-result.json) dùng Edge, mô phỏng 390 và 1440 px. [Bàn giao](ban-giao.md) ghi cách mở bản demo và các điều kiện còn thiếu. M5 vẫn PARTIAL với 144 mã PASS, 6 PARTIAL và 2 NOT STARTED thuộc R03. Chưa có xác nhận phát hành.

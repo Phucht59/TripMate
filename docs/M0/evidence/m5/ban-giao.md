@@ -4,7 +4,7 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 144 có bằng chứng PASS ở phạm vi đã nêu, 6 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng d0cce040 · [Dựng từ bản sạch](clean30/build.txt) · [241 bài kiểm thử](clean30/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+Mã ứng dụng 810d41fa · [Dựng từ bản sạch](clean35/build.txt) · [242 bài kiểm thử](clean35/tests.txt) · [Đối soát riêng sau khi rời](contention/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
 
 [Hành trình Đà Lạt sau sửa](size/flow.json) · [Giữ nháp khi lịch đầy](size/README.md) · [Đối chiếu 44 yêu cầu qua sáu lượt](workload/README.md).
 
