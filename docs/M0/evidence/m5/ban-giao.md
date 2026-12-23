@@ -4,7 +4,9 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 143 có bằng chứng PASS ở phạm vi đã nêu, 7 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng e54f24ad · [Dựng từ bản sạch](clean28/build.txt) · [232 bài kiểm thử](clean28/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+Mã ứng dụng bc74d024 · [Dựng từ bản sạch](clean29/build.txt) · [241 bài kiểm thử](clean29/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](places15/README.md).
+
+[Đặc tả thao tác và chuyển động](tuong-tac.md) · [Thích khi mất phản hồi](hearts/result.json) · [Thử lại bằng bàn phím](hearts/retry-390.png).
 
 [Bản đồ Hội An trước](city-map/before-hai-cafe-390.png) và [sau](city-map/hai-cafe-390.png) ở 390 px. [30 lượt](city-map/result.json) mở đúng điểm và giữ mức phóng khi quay lại. Vòng đo khoảng cách thẳng gần đúng.
 
@@ -62,6 +64,7 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case skip
 ./scripts/check-m1.ps1 -Case stories
 ./scripts/check-m1.ps1 -Case pins
+./scripts/check-m1.ps1 -Case hearts
 node --experimental-strip-types scripts/check-m5-city-map.mjs after --built --all
 ./scripts/check-m1.ps1 -Case menus
 node scripts/check-discussion-refinement.mjs after --pin-keys --all

@@ -1,0 +1,565 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "edge",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "edge",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "edge",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "chrome",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "chrome",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "chrome",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 270,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    },
+    {
+      "engine": "chrome",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      }
+    }
+  ],
+  "errors": []
+}

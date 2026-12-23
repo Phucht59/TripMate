@@ -1,0 +1,1317 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "edge",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "edge",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "edge",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "webkit",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "firefox",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "firefox",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "chrome",
+      "width": 1440,
+      "theme": "light",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "chrome",
+      "width": 1440,
+      "theme": "light",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "chrome",
+      "width": 390,
+      "theme": "dark",
+      "reduced": false,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 200,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    },
+    {
+      "engine": "chrome",
+      "width": 390,
+      "theme": "dark",
+      "reduced": true,
+      "initial": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "duration": 0.01,
+      "waiting": {
+        "focused": true,
+        "busy": true,
+        "disabled": true,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "writesWhileBusy": 1,
+      "rollback": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "error": "Chưa xác nhận được thay đổi. Nhấn Thích để thử lại.",
+      "overflow": 0,
+      "readAfterFailure": 1,
+      "committed": 200,
+      "lost": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "readAfterLost": 2,
+      "reloadAnimation": "none",
+      "reloaded": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": true,
+        "count": 1,
+        "name": "Bỏ thích",
+        "size": 44
+      },
+      "undo": {
+        "focused": true,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "restored": {
+        "focused": false,
+        "busy": false,
+        "disabled": false,
+        "pressed": false,
+        "count": 0,
+        "name": "Thích bài viết",
+        "size": 44
+      },
+      "requests": [
+        true,
+        true,
+        false
+      ]
+    }
+  ],
+  "errors": []
+}
