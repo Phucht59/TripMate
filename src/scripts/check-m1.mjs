@@ -3422,6 +3422,95 @@ try{
   const photoPath='/v1/stories/'+id+'/photo';
   const portraitHeaders={...viewerHeaders,accept:'image/webp;variant=story-portrait'};
   assert.equal((await other.request.get(photoPath,{headers:portraitHeaders})).status(),200);
+  // Two distinct demo assets. A key press while a slide still owns focus
+  // must leave the keyboard inside the viewer after the content changes.
+  const dayId='m2-hoi-an-day',dayOp=crypto.randomUUID().replaceAll('-','').slice(0,20);
+  const dayPhoto=await (await import('node:fs/promises')).readFile(new URL('../apps/web/public/assets/catalog/hoi-an.webp',import.meta.url));
+  const {createHash}=await import('node:crypto');
+  await db.doc('beta2Media/'+dayId).create({uid,scope:'post',bytes:dayPhoto.length,
+    sha256:createHash('sha256').update(dayPhoto).digest('hex'),targetId:dayOp});
+  const day=await p.request.post('/v1/stories',{headers,data:{operationId:dayOp,photoId:dayId,caption:'Dạo phố Hội An ban ngày'}});
+  assert.equal(day.status(),200);
+  const storyDay=(await day.json()).id;
+  await other.goto('/community');
+  const chips=other.locator('.tm-story-chip'),dialog=other.locator('.tm-story-viewer');
+  await chips.nth(1).waitFor();
+  const first=chips.first();
+  const slide=dialog.locator('.tm-story-frame');
+  const image=slide.locator('img');
+  const toggle=dialog.getByRole('button',{name:/^(Tạm dừng|Tiếp tục)$/});
+  const step=async (key,label)=>{
+    await other.keyboard.press(key);
+    await slide.getByText(label,{exact:true}).waitFor();
+    await other.waitForTimeout(320);
+    return dialog.evaluate(n=>({focus:n.contains(document.activeElement),play:n.querySelector('.tm-story-meter span').style.getPropertyValue('--play'),
+      ms:parseFloat(getComputedStyle(n.querySelector('.tm-story-frame img')).animationDuration)*1000}));
+  };
+  const evening='Phố cổ Hội An lúc lên đèn',morning='Dạo phố Hội An ban ngày';
+  const slides=[];
+  for(const reduce of [false,true]){
+    await other.emulateMedia({reducedMotion:reduce?'reduce':'no-preference'});
+    await first.focus();await other.keyboard.press('Enter');
+    await slide.getByText(morning,{exact:true}).waitFor();
+    if(!reduce)await toggle.click();
+    await dialog.locator('.tm-story-next').focus();
+    const forward=await step('Enter',evening);
+    const backward=await step('ArrowLeft',morning);
+    const response=dialog.locator('input');
+    await response.fill('Mình gặp ở đâu?');
+    await other.keyboard.press('ArrowRight');
+    assert(await slide.getByText(morning,{exact:true}).isVisible());
+    await response.blur();
+    const box=await image.boundingBox();
+    const swipe=async dist=>{
+      const x=box.x+box.width*.55,y=box.y+box.height*.5;
+      await other.mouse.move(x,y);await other.mouse.down();
+      await other.mouse.move(x+dist,y,{steps:8});await other.mouse.up();
+    };
+    await swipe(-20);await other.waitForTimeout(270);
+    assert(await slide.getByText(morning,{exact:true}).isVisible());
+    await swipe(-100);await slide.getByText(evening,{exact:true}).waitFor();
+    await swipe(100);await slide.getByText(morning,{exact:true}).waitFor();
+    await other.waitForTimeout(330);
+    const draft=await response.inputValue();
+    await other.screenshot({path:out+(reduce?'reduced':'return')+'.png'});
+    await other.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+    const restored=await first.evaluate(n=>document.activeElement===n);
+    slides.push({reduce,forward,backward,restored,draft:draft==='Mình gặp ở đâu?'});
+  }
+  c.slides=slides;
+  await p.reload();
+  const ownChip=p.locator('[data-story-id="'+storyDay+'"]');
+  await ownChip.click();
+  const own=p.locator('.tm-story-viewer');
+  await own.getByText(morning,{exact:true}).waitFor();
+  await own.getByRole('button',{name:'Tùy chọn tin'}).click();
+  await own.getByRole('button',{name:'Xóa tin',exact:true}).click();
+  const del='/v1/stories/'+storyDay;
+  let attempts=0;
+  await p.route('**'+del,route=>{
+    if(route.request().method()==='DELETE' && ++attempts===1)
+      return route.fulfill({status:503,json:{code:'authority-unavailable'}});
+    return route.continue();
+  });
+  const retry=own.getByRole('button',{name:'Xác nhận xóa tin'});
+  const verify=()=>p.waitForResponse(r=>new URL(r.url()).pathname===del+'/photo' && !!r.request().headers().accept?.includes('story-portrait'));
+  const saved=verify();
+  await retry.click();await own.getByRole('alert').waitFor();
+  assert.equal((await saved).status(),200);
+  assert(await own.getByText(morning,{exact:true}).isVisible());
+  const withdrawn=verify();
+  const cleanup=p.waitForResponse(r=>new URL(r.url()).pathname===del && r.request().method()==='DELETE');
+  await retry.click();
+  const cleanupStatus=(await cleanup).status(),reread=(await withdrawn).status();
+  await p.getByText('Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.',{exact:true}).waitFor({timeout:5000});
+  assert.equal(await own.count(),0);assert.equal(await ownChip.count(),0);
+  const outsider=(await other.request.get(del+'/photo',{headers:viewerHeaders})).status();
+  const slot=(await db.doc('beta2Media/'+dayId).get()).data();
+  c.withdraw={attempts,firstRead:200,cleanupStatus,reread,other:outsider,retiring:slot.retiring,removed:!!slot.removedAt};
+  assert.deepEqual(c.withdraw,{attempts:2,firstRead:200,cleanupStatus:503,reread:404,other:404,retiring:true,removed:false});
+  await p.keyboard.press('Escape');
+  await other.emulateMedia({reducedMotion:'no-preference'});
   await other.clock.setFixedTime(new Date(Date.now()-36*3600_000));
   const deadline=Date.now()+12000;
   await document.update({expiresAt:deadline});
@@ -3451,6 +3540,13 @@ try{
   const expired=await p.request.get('/v1/stories/'+id+'/photo',{headers});
   assert.equal(expired.status(),404);c.expired=expired.status();
   await p.reload();await wait(1300);assert.equal(await l('.tm-story-chip').count(),0);
+  for(const slide of slides){
+    assert(slide.restored && slide.draft);
+    for(const step of [slide.forward,slide.backward]){
+      assert(step.focus && step.play==='paused');
+      assert(slide.reduce?step.ms<1:step.ms>=240 && step.ms<=320);
+    }
+  }
  }else if(review){
   await p.setViewportSize({width:1440,height:900});
   await go('/saved');await l('.tm-saved-collection-card').first().click();await wait(700);

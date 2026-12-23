@@ -2024,6 +2024,7 @@ export const english: Readonly<Record<string, string>> = {
   "Gửi trả lời": "Send reply",
   "Story 24 giờ": "24-hour stories",
   "Tạo Story": "Create story",
+  "Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.": "The story is no longer visible. Photo deletion is unconfirmed.",
   "Tin này không còn khả dụng.": "This story is no longer available.",
   "Chọn ảnh từ thiết bị": "Choose a photo from your device",
   "Vùng ảnh": "Crop area",

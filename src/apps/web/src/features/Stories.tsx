@@ -3,7 +3,7 @@ import { useNearTile } from '@/lib/useNearTile';
 import { usePageVisibility } from '@/lib/pageVisibility';
 import { useCommunityProfile } from '@/lib/openingProfile';
 import { useTranslate } from '@/lib/language';
-import { useCallback, useEffect, useLayoutEffect, useId, useImperativeHandle, type Ref, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useId, useImperativeHandle, type Dispatch, type SetStateAction, type Ref, useRef, useState, type CSSProperties } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Ellipsis, Pause, Play, Plus, Send } from 'lucide-react';
 import type { z } from 'zod';
@@ -37,19 +37,27 @@ const firstStories = (path:string,signal:AbortSignal) => readStories(path,{signa
 type Capabilities = z.infer<typeof capabilities>;
 
 type Draft = { text: string; replyId: string; messageId: string };
-function StoryView({ item, index, count, mine, move, draft, update, denied, deleted }: {
+function StoryView({ item, index, count, mine, move, draft, update, denied, deleted, paused, pause }: {
+  paused: boolean; pause: Dispatch<SetStateAction<boolean>>;
   item: Story; index: number; count: number; mine?: boolean;
-  move: (step: number) => void; draft?: Draft; update: (draft: Draft) => void; denied: () => void; deleted: () => void;
+  move: (step: number) => void; draft?: Draft; update: (draft: Draft) => void; denied: () => void; deleted: (pendingCleanup: boolean) => void;
 }) {
   const t = useTranslate();
   const navigate = useNavigate();
-  const [paused, pause] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const frame = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // The viewer stays open but the focused previous/next button can be
+    // removed with the previous frame. Keep keyboard navigation in the dialog.
+    const dialog = frame.current?.closest('dialog[open]');
+    if (dialog && (document.activeElement === document.body || document.activeElement === dialog))
+      dialog.querySelector<HTMLElement>('.tm-dialog-header h2')?.focus({ preventScroll: true });
+  }, []);
   useEffect(() => {
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const changed = () => { if (preference.matches) pause(true); };
     preference.addEventListener('change', changed);
     return () => preference.removeEventListener('change', changed);
-  }, []);
+  }, [pause]);
   const [held, hold] = useState(false);
   const [ready, setReady] = useState(false);
   const [hidden, setHidden] = useState(document.hidden);
@@ -58,7 +66,24 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
   const [menu, setMenu] = useState(false);
   const [removing, setRemoving] = useState(false);
   const start = useRef<{x:number;y:number} | null>(null);
-  const withdraw = useMutation(() => api('/v1/stories/'+item.id, { method:'DELETE' }));
+  const withdraw = useMutation(async () => {
+    const generation = useSession.getState().generation;
+    const path = '/v1/stories/' + item.id;
+    try {
+      await api(path, { method:'DELETE', generation });
+      return 'removed';
+    } catch (error) {
+      if (!(error instanceof TripMateError) || (error.status < 500 && error.status !== 408)) throw error;
+      // Withdrawal and storage cleanup are separate. Read the small portrait
+      // once after an ambiguous response, without repeating the deletion.
+      try {
+        await api<Blob>(path + '/photo', { binary:true, storyPortrait:true, generation });
+      } catch (readError) {
+        if (readError instanceof TripMateError && [404,410].includes(readError.status)) return 'unavailable';
+      }
+      throw error;
+    }
+  });
   const send = useMutation(async () => {
     if (!draft || !ready || document.hidden || item.deadline <= performance.now()) return;
     return api<{ id: string }>(`/v1/stories/${item.id}/reply`, {
@@ -93,9 +118,9 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
     return () => {
       document.removeEventListener('keydown', onKey);
     };
-  }, [busy, move, item.deadline]);
+  }, [busy, move, item.deadline, pause]);
   return <>
-    <div className="tm-story-frame" onPointerDown={event => {
+    <div ref={frame} className="tm-story-frame" onPointerDown={event => {
       if ((event.target as Element).closest('a,button,p') || !event.isPrimary || busy) return;
       event.currentTarget.setPointerCapture(event.pointerId);
       start.current = {x:event.clientX,y:event.clientY};
@@ -129,7 +154,8 @@ function StoryView({ item, index, count, mine, move, draft, update, denied, dele
     {mine && menu && <div className="tm-actions">
       <button type="button" className="tm-text-button tm-danger-action" disabled={withdraw.pending} onClick={async () => {
         if (!removing) return setRemoving(true);
-        if (await withdraw.run(undefined)) deleted();
+        const result = await withdraw.run(undefined);
+        if (result) deleted(result === 'unavailable');
       }}>{removing ? t("Xác nhận xóa tin") : t("Xóa tin")}</button>
       <button type="button" className="tm-text-button" onClick={() => { setRemoving(false); setMenu(false); }}>{t("Giữ lại")}</button>
       <Message error={withdraw.error}/>
@@ -195,6 +221,9 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
   const session = useSession();
   const capability = useResource<Capabilities>(session.verified ? '/v1/capabilities' : null);
   const [open, setOpen] = useState<Story | null>(null);
+  const [pendingCleanup, setPendingCleanup] = useState<string>();
+  // A deliberate pause belongs to this viewing session, not to one slide.
+  const [paused, pause] = useState(false);
   const [strip, setStrip] = useState<'hidden' | 'viewer' | 'visible'>(() => globalThis.document?.hidden ? 'hidden' : 'visible');
   // The open viewer reauthorizes its own photo on return. Keep its place
   // and reply draft while dropping every portrait behind it. Re-read the
@@ -386,20 +415,29 @@ function StorySession({ retryFailed, feedUnavailable }: Recovery) {
         denied={() => hideStory(item.id)}
         open={() => {
           if (performance.now() >= item.deadline) return stories.refresh();
+          pause(matchMedia('(prefers-reduced-motion: reduce)').matches);
           setOpen(item);
         }} />)}
       {!press && strip === 'visible' && <More cursor={stories.cursor} pending={stories.more.pending} onMore={() => void stories.more.run(undefined)} />}
     </div>
     {!press && !combined && <Message error={stories.error} retry={stories.refresh} />}
     {open && unavailable.has(open.id) && <Modal title="Story" close={() => setOpen(null)}>
-      <p role="status">{t("Tin này không còn khả dụng.")}</p>
+      <p role="status">{pendingCleanup === open.id
+        ? t("Tin không còn hiển thị. Chưa xác nhận xóa tệp ảnh.")
+        : t("Tin này không còn khả dụng.")}</p>
     </Modal>}
     {open && index >= 0 && <Modal className="tm-story-viewer" title={`${t('Story của')} @${open.author.handle}`} close={() => setOpen(null)}>
-      <StoryView key={open.id} item={open} index={index} count={live.length}
+      <StoryView key={open.id} paused={paused} pause={pause} item={open} index={index} count={live.length}
         mine={account.data?.profile ? open.author.handle === account.data.profile.handle : undefined}
         draft={drafts[open.id]} update={draft => setDrafts(previous => ({...previous,[open.id]:draft}))}
         denied={() => hideStory(open.id)}
-        deleted={() => { setOpen(null); refresh(); }}
+        deleted={uncertain => {
+          if (uncertain) {
+            setPendingCleanup(open.id);
+            hideStory(open.id);
+          } else setOpen(current => current?.id === open.id ? null : current);
+          refresh();
+        }}
         move={step => { if (index+step < 0) return;
           const target = live[index+step];
           setOpen(target && target.deadline > performance.now() ? target : null); }} />

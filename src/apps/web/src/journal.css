@@ -452,6 +452,10 @@ body:has(dialog[open]) .tm-outbox {visibility:hidden}
 .tm-story-viewer .tm-dialog-body {padding:0}
 .tm-story-viewer .tm-story-frame {width:100%;margin:0;touch-action:pan-y;user-select:none;overflow:hidden;background:#141619;color:white}
 .tm-story-frame img {pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes tm-story-photo {from{opacity:.55}}
+  .tm-story-viewer .tm-story-frame img {animation:tm-story-photo 260ms cubic-bezier(.2,.8,.2,1)}
+}
 .tm-story-frame .tm-photo-status button {color:white;background:#ffffff18;border:1px solid #ffffff3d}
 .tm-story-frame .tm-photo-status {background:transparent;color:white;position:absolute;top:45%;text-align:center;width:100%}
 .tm-story-meter {position:absolute;inset:.55rem .8rem auto;height:3px;background:#ffffff55;z-index:1;overflow:hidden;border-radius:3px}
