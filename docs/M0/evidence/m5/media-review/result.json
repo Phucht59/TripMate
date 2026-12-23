@@ -1,0 +1,28 @@
+{
+  "checks": {
+    "pages": [
+      4,
+      4,
+      4,
+      3
+    ],
+    "counts": {
+      "manualReview": 1,
+      "recent": 2,
+      "linkedOrRetiring": 6,
+      "reverseReference": 5,
+      "unknown": 1
+    },
+    "repeatIdentical": true,
+    "mediaVersionsUnchanged": true,
+    "afterAttachment": {
+      "reverseReference": 6,
+      "recent": 2,
+      "linkedOrRetiring": 6,
+      "unknown": 1
+    },
+    "objectsDeleted": 0,
+    "fixtureGraceDays": 7
+  },
+  "errors": []
+}

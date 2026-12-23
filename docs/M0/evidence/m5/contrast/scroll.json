@@ -1,0 +1,1633 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 5.507,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 5.507,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          33
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > a[title=\"Linh Nguyễn\"][href$=\"demo-owner\"][data-discover=\"true\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "time[datetime=\"2026-12-23T03:47:42.835Z\"] > .tm-post-clock[title=\"10:47 23 thg 12, 2026\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > .tm-post-meta > .tm-own-audience",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 33,
+        "measured": 33,
+        "minimum": 5.468,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 6.697,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-map-scale",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 1,
+        "measured": 1,
+        "minimum": 8.988,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-spend-card > h3",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-spend-card > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-budget-link > span:nth-child(2)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 5,
+        "measured": 5,
+        "minimum": 6.52,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 9.17,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 6.737,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "notifications",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 20,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "nav[aria-label=\"Mục cài đặt\"] > .active[aria-current=\"page\"][href$=\"settings\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 1,
+        "measured": 1,
+        "minimum": 16.856,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 7.518,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 7.518,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 6.347,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-chip:nth-child(5)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(6)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(7)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 8,
+        "measured": 8,
+        "minimum": 6.615,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 7.002,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 9.163,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "notifications",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-chip:nth-child(5)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(6)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(7)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 3,
+        "measured": 3,
+        "minimum": 10.494,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 7.454,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 7.454,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 6.697,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-map-scale",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 1,
+        "measured": 1,
+        "minimum": 12.253,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-spend-card > h3",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-spend-card > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-budget-link > span:nth-child(2)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 5,
+        "measured": 5,
+        "minimum": 6.52,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 9.17,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 9.137,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "notifications",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 20,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "nav[aria-label=\"Mục cài đặt\"] > .active[aria-current=\"page\"][href$=\"settings\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 1,
+        "measured": 1,
+        "minimum": 14.146,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 5.507,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 5.507,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          28
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > a[title=\"Linh Nguyễn\"][href$=\"demo-owner\"][data-discover=\"true\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "time[datetime=\"2026-12-23T03:47:42.835Z\"] > .tm-post-clock[title=\"10:47 23 thg 12, 2026\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > .tm-post-meta > .tm-own-audience",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 28,
+        "measured": 28,
+        "minimum": 5.566,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 6.347,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-chip:nth-child(5)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(6)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(7)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 8,
+        "measured": 8,
+        "minimum": 6.615,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 6,
+        "measured": 6,
+        "minimum": 7.002,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 2,
+        "measured": 2,
+        "minimum": 6.741,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "notifications",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-chip:nth-child(5)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(6)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(7)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": [],
+      "paint": {
+        "flagged": 3,
+        "measured": 3,
+        "minimum": 7.321,
+        "below": [],
+        "unmeasured": []
+      }
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [],
+      "review": [],
+      "violations": [],
+      "paint": {
+        "flagged": 0,
+        "measured": 0,
+        "minimum": null,
+        "below": [],
+        "unmeasured": []
+      }
+    }
+  ],
+  "checks": {
+    "brand": [
+      16,
+      28,
+      32,
+      36
+    ],
+    "timestamp": 4,
+    "keyboard": [
+      {
+        "theme": "light",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 64,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "light",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 64,
+        "height": 44,
+        "outline": "3px"
+      }
+    ],
+    "filters": [
+      {
+        "width": 1440,
+        "theme": "light",
+        "excess": 299,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "theme": "dark",
+        "excess": 204,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "theme": "dark",
+        "excess": 299,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "theme": "light",
+        "excess": 204,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      }
+    ],
+    "violations": 0,
+    "painted": 185
+  },
+  "errors": []
+}

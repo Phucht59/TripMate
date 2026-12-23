@@ -1,0 +1,35 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "pin": [
+      {
+        "width": 390,
+        "top": 1317,
+        "returned": 1317,
+        "origin": 400,
+        "y": 400,
+        "delta": 0,
+        "chosen": "Chùa Thiên Mụ",
+        "grouped": 1,
+        "zoom": 1,
+        "write": true,
+        "undo": true
+      },
+      {
+        "width": 1440,
+        "top": 0,
+        "returned": 0,
+        "origin": 835,
+        "y": 835,
+        "delta": 0,
+        "chosen": "Chùa Thiên Mụ",
+        "grouped": 1,
+        "zoom": 1,
+        "write": true,
+        "undo": true
+      }
+    ]
+  },
+  "errors": []
+}

@@ -1,0 +1,129 @@
+# TripMate · Bản web thử nghiệm ngày 23/12/2026
+
+Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [TRACE](../../TRACE.csv). Mốc đối chiếu là 4149b3fd. Các dòng theo ngày bổ sung bằng chứng cho từng phạm vi, không xóa thất bại cũ. Phê duyệt thiết kế và phát hành còn thuộc chủ sản phẩm. Toàn bộ kết quả bên dưới là QA nội bộ.
+
+**M5 đang ở mức PARTIAL.** Trong 152 dòng đối chiếu gồm cả mục cha và con, 138 có bằng chứng PASS ở phạm vi đã nêu, 12 còn một phần, 2 thuộc R03 ngoài phạm vi. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
+
+## Thử như một người đi du lịch
+
+1. Từ [Khám phá](film/explore-1440-warm.png), tìm “da lat”, mở [ghim trong bài](journey/tip.png), xem [Hồ Xuân Hương](journey/place.png). Tài khoản chỉ xem có thể lưu riêng. Chủ và Editor xếp lịch. Bạn đồng hành gửi đề xuất.
+2. Với chuyến 26–27/12, [chọn nhầm 28/12](journey/outside.png) rồi lưu [Ý tưởng](journey/ideas.png). Xếp hồ 08:00, mở bữa sáng 08:15, [xem hai giờ đề nghị](journey/breakfast-options.png). Với giả định di chuyển 15 phút, xác nhận 09:15. [Lịch sử](journey/edited.png) lưu cả giờ cũ. [Kết quả](journey/result.json) có ba cách viết địa danh và các giá trị tiền không hợp lệ.
+3. Tải lại [Hôm nay 390 px](journey/today-390.png) hoặc [350 px](journey/today-350.png), xem việc kế tiếp. Đến nơi mới bấm đã ghé. Kiểm tra hoàn tác và [khoản riêng 125.000 ₫](journey/private.png). Đồng hồ cố định thuộc ca flow. Phiên preview dùng đồng hồ của trình duyệt.
+4. Mở [chuyến nhóm và ảnh có đồng thuận](handoff/album.png), [cẩm nang](handoff/guide.png) và [bản sao ở tài khoản khác](handoff/independent.png). Thử lại theo T25 trong README. Một số bước tạo dữ liệu qua API được ghi rõ trong ca này.
+
+## Những thay đổi qua từng mốc
+
+| Mốc | Phần đã thay đổi và nơi xem bằng chứng |
+|---|---|
+| [M1](../m1/README.md) | Khám phá, Story, giữ vị trí, bộ chọn chuyến, lịch và Hôm nay. Củng cố quyền, phiên bản, biên nhận, chi phí riêng, chia sẻ tối thiểu. |
+| [M2](../m2/README.md) | Chốt ngày, đề xuất, nhiệm vụ, chuẩn bị, quyền quỹ và lịch sử điều chỉnh. Người trả đề nghị, người nhận xác nhận hoặc tranh chấp. Người trả hủy được trước xác nhận. |
+| [M3](../m3/README.md) | Cộng đồng, hỏi đáp, nhóm, cẩm nang có nguồn, sao chép, dấu chân riêng, đồng thuận ảnh và tổng kết. |
+| [M4](../m4/README.md) | Điểm cố định, thời gian di chuyển, đánh giá lịch theo ngày, cuối tuần, nhập tay, ngoại tuyến có hạn dùng và nối lại. |
+| [M5](README.md) | Kiểm tra liên mốc, truy vấn, quyền, khôi phục, trường hợp tài khoản đã rời và lịch sử dài. [F15](F15.md) chỉ ở mức đề án. |
+
+## Kiến trúc, quyền và dữ liệu
+
+React dùng API Hono trong [services/api](../../../../src/services/api), cùng hợp đồng [OpenAPI](../../../../src/packages/api-contract/openapi.json). [Danh mục API M5](api.csv) có 136 cặp phương thức và đường dẫn. So với [93 cặp M0](../../api.csv), giữ đủ 93, thêm 43, 44 khai báo cũ có nội dung JSON thay đổi. So sánh này không chứng minh mọi client cũ tương thích. Phải kiểm cả schema dùng chung, hành vi và quyền trong transaction.
+
+- Dùng Firebase Auth để xác định người gọi. Lệnh phải kiểm tư cách, vai trò, trạng thái chuyến, chặn và quyền theo tài nguyên ở máy chủ. Con trỏ chuyến thuộc tài khoản hỗ trợ truy vấn. Mỗi gợi ý đều cần kiểm lại quyền. Gỡ khỏi chuyến và gỡ khỏi chat là hai thao tác riêng. Muốn gỡ cả hai cần chọn rõ và phiên bản hợp lệ của cả hai.
+- Lịch dùng phiên bản chuyến, khóa thời gian, lịch sử và hoàn tác có điều kiện. Khi có xung đột, đọc lại trước khi xác nhận. Biên nhận gắn tài khoản, mã thao tác và nội dung. Mất phản hồi cần thử lại cùng mã và cùng nội dung. Đổi ý phải dùng mã mới. Khi ngoại tuyến chỉ giữ dữ liệu người dùng đã chọn. [Ca nối lại](../m4/offline/result.json) kiểm ghi một lần, hết quyền và hết hạn.
+- Sổ riêng tách theo tài khoản. Sổ chung ghi số tiền theo đơn vị nhỏ nhất từng loại tiền. Không cộng chéo tiền tệ. Chủ chuyến cấp hoặc thu quyền quản lý quỹ riêng cho Editor và bạn đồng hành. Tranh chấp giữ nguyên số dư. Không đổi sổ cũ. Chi chung thông thường và ngân sách còn dùng phiên bản chuyến nên thay đổi lịch có thể yêu cầu xác nhận lại.
+- [Đối soát sau khi rời](directory/mine.json) chỉ dành cho người tự rời có dấu xác nhận theo chính sách thử nghiệm. Đường dẫn finance/mine chỉ trả phần liên quan tới chính họ. Người bị gỡ, lịch sử thiếu căn cứ tự rời, người bị chặn và Viewer không có quyền này. Không mở lịch, danh sách thành viên hay sổ chung. Việc xác nhận ghi vào sổ thử và không gửi tiền.
+- Ảnh riêng cần được chủ ảnh cho phép trước khi đưa vào album và tổng kết. Tải lại phải kiểm lại nguồn. Thu hồi liên kết không làm mất nội dung đã sao chép độc lập đúng quyền. Môi trường T25 dùng ảnh và kho cục bộ. Supabase thật, chính sách lưu giữ và việc dọn tệp bên ngoài chưa được đo bằng ca này.
+
+## Dựng lại, kiểm tra và lùi phiên bản
+
+Trên Windows dùng PowerShell 7, Node 24, JDK 21, Edge, npm và Firebase CLI theo lock của dự án. Đặt JAVA_HOME trỏ tới JDK 21 và thêm thư mục bin của JDK vào PATH. Chuẩn bị cache trình giả lập từ nguồn đã cho phép. Dùng cửa sổ PowerShell không chứa biến kết nối tới hệ thống thật. Chạy từ thư mục gốc, dừng ở bước đầu trả lỗi.
+
+```powershell
+Set-Location src
+npm.cmd ci --no-audit --no-fund
+npm.cmd ci --prefix firebase --no-audit --no-fund
+npm.cmd run openapi --workspace @tripmate/api
+git diff --exit-code -- packages/api-contract/openapi.json
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd run build
+$env:TRIPMATE_RUN_KIND='canonical-ephemeral'
+$env:METADATA_SERVER_DETECTION='none'
+$env:CI='true'
+$env:FIREBASE_CLI_DISABLE_UPDATE_CHECK='true'
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "npm.cmd test"
+./scripts/check-m1.ps1 -Case flow
+./scripts/check-m1.ps1 -Case finance
+./scripts/check-m1.ps1 -Case mine
+./scripts/check-m1.ps1 -Case handoff
+./scripts/check-m5-restore.ps1
+```
+
+- Mỗi ca trình duyệt dựng web ở chế độ device-review, nạp dữ liệu bằng seed-beta2-demo.mjs trong emulator tạm rồi chạy Edge trên HTTPS loopback. Không chạy song song nhiều ca trên cùng cổng. Riêng ca a11y cần axe-core 4.14.1 ở thư mục công cụ riêng. Chuẩn bị từ src bằng `npm.cmd install --prefix .local/polish --no-save --no-package-lock --ignore-scripts --no-audit --no-fund axe-core@4.14.1`, rồi chạy `./scripts/check-m1.ps1 -Case a11y`. Không đóng gói axe vào web.
+- [Máy chủ demo](../../../../src/scripts/serve-beta2-demo-api.mjs) đặt mặc định on cho các biến có tiền tố TRIPMATE_ gồm TEAM_IDEAS, MEMBER_PRECONDITIONS, MANUAL_AGENDA, OFFLINE, RANKED_FEED, PLACE_OFFERS, QUESTION_PLACES, PROFILE_MAP, GROUP_ALBUM, GUIDE_REMIX, GROUP_ROUNDS, TWO_PARTY_FINANCE. [Trình kiểm tra](../../../../src/scripts/check-m1.mjs) chọn nhóm tính năng cho từng ca, bật TODAY_INDEX và chỉ dùng VITE_TRIPMATE_LOCAL_OUTLOOK ở phases. Không dùng cấu hình demo cho phát hành. Biến VITE_ cần dựng lại web khi đổi.
+- Khi cần dừng thử, ngừng ghi, lưu bản xuất cô lập nếu cần tái hiện, đóng preview rồi khởi động lại phiên demo với cờ liên quan bằng off. Tắt chức năng không xóa dữ liệu đã tạo. Không dùng tắt cờ tài chính để mở ghi theo quyền cũ trên sổ đang thử. Khi đổi mô hình quyền hãy khôi phục trọn bộ dữ liệu và bản ứng dụng cùng mốc trong emulator khác, giữ ngừng ghi cho đến khi kiểm xong.
+- T26 cần Git có commit 4149b3fd. [Cũ](directory/old.json) → [mới](directory/new.json) → [lùi](directory/rollback.json) → [chạy lại](directory/forward.json). Khôi phục từng bản xuất vào emulator trống. Kiểm số dư, quyền, lịch, cẩm nang, biên nhận và đối chiếu kết quả trước khi tiếp tục. [Chi tiết thử lại chỉ mục](README.md) kèm số lần ghi. Không ghi đè dữ liệu đang sử dụng. Dừng nếu so sánh khác dự kiến.
+- Nếu chuẩn bị một môi trường khác sau phê duyệt, cần tách dự án Auth và Firestore, kiểm rules và index, cấu hình nguồn ảnh và đường dẫn đăng nhập, xác minh chính sách dọn tệp, định mức và bản khôi phục. Kiểm tra bản đọc tương thích trước, triển khai theo nhóm cờ trong phạm vi mới được duyệt, theo dõi lỗi quyền, ghi trùng, tổng tiền và lịch. Dừng ghi ngay khi có sai lệch. Quy trình này chưa được chạy trên hệ thống thật.
+
+## Giao diện và chuyển động
+
+Xem [so sánh trước sau ở năm kích thước](../m1/README.md), [video 1440](film/load-1440.webm), [video 390](film/load-390.webm), [số đo tải](film/result.json) và [thử menu ở nhiều chiều rộng, chiều cao và mức phóng](../m1/frame/result.json). Màu trung tính và điểm nhấn đỏ cam theo chỉ thị tiếp nối. Địa điểm và ảnh dẫn vào hành động. Bản đồ bật khi cần. Thanh trên dành cho desktop, dock năm nút trên điện thoại và menu Tạo dùng chung. [Hệ thống chữ và khoảng cách](../../../../src/apps/web/src/design-system.css) lấy cỡ thân bài 0,9375 rem, phụ 0,8125 rem, chiều cao điều khiển 2,75 rem, ứng với 15, 13 và 44 px ở cỡ gốc 16 px. [Bàn phím và chữ lớn](../m1/navigation/result.json) có tiếng Việt và Anh. Đo trên Edge mô phỏng chưa thay thế thử bàn phím ảo hoặc trình đọc màn hình trên máy thật.
+
+Đối chiếu [ma trận chuyển động M01–M27](../../ky-thuat.md) với [ca bàn phím](contrast/result.json). Nút cộng đổi từ 0° sang 45° quanh tâm, CSS dùng transform 160 ms và cubic-bezier(.2,.8,.2,1) khi cho phép chuyển động. Khi thoát phải trả focus, chọn lối khác thì giữ focus ở đích. Các lớp phụ thuộc quyền phải dừng khi đổi route hoặc mất quyền. Không gắn việc xác nhận ghi với thời gian hoạt ảnh. Chưa có phép đo từng khung hình cho toàn bộ M01–M27.
+
+## Bản đồ dữ liệu và các lệnh quan trọng
+
+[Kiến trúc M0](../../ky-thuat.md) giữ lại các quan hệ gốc. Bảng này mô tả ranh giới ghi trên demo. Xem schema cụ thể và mã HTTP theo từng endpoint ở [hợp đồng hiện tại](../../../../src/packages/api-contract/openapi.json). Lỗi mạng và quá thời gian chờ chưa xác định lệnh đã ghi hay chưa. Tra biên nhận khi có mã thao tác trước khi thử lại, dừng thử khi đã mất quyền. Mã 401 yêu cầu xác thực lại. 403 từ chối thao tác, 404 cũng dùng khi không được biết tài nguyên, 409 cần đọc phiên bản hoặc trạng thái mới, 422 yêu cầu sửa đầu vào, 429 giới hạn tần suất, 503 dịch vụ tạm thời không khả dụng.
+
+| Chủ thể và lệnh | Dữ liệu và vòng đời | Ghi, xung đột và giới hạn |
+|---|---|---|
+| Tài khoản sửa hồ sơ, theo dõi, chặn và yêu cầu xóa | Hồ sơ công khai theo quyền, quan hệ hai tài khoản, thiết lập riêng, trạng thái yêu cầu | Kiểm UID và xác thực lại khi cần. Chặn có hiệu lực ở nguồn, loại kết quả cũ khi làm mới. Kiểm quyền trên từng trang xuất. [T23](account/result.json). |
+| Chủ mời, người nhận phản hồi, chủ đổi vai trò | Lời mời 48 giờ, quyền gắn từng lần tham gia, con trỏ theo tài khoản và quyền phòng riêng | Kiểm tài khoản, hạn, grantVersion, chatVersion khi chọn cả chat. Tranh chấp không ghi đè. Chuyển chủ kiểm lịch nháp. [T13](directory/members.json). |
+| Chủ hoặc Editor dời lịch, người đồng hành đề xuất | Chuyến, ngày địa phương, hoạt động, chặng, khóa, phiên bản và lịch sử | Kiểm phiên bản và ràng buộc ở transaction. Từ chối 409 hoặc 422 khi cũ hoặc sai. Áp dụng bản người dùng đã xem, hoàn tác không ghi đè thay đổi kế tiếp. [T11](../m4/routecheck/result.json). |
+| Người đủ quyền gửi ý tưởng, chọn ngày, chốt và nhận việc | Nguồn theo quyền, đề xuất, thảo luận, vòng, phiếu gắn thành viên, nhiệm vụ và đặt chỗ riêng | Kiểm nguồn, thời hạn, tư cách và phiên bản. Chốt một kết quả, lịch sử riêng khi mở lại. Không công khai ngân sách từng người. [T16](directory/rounds.json), [T17](../m2/ideas/result.json). |
+| Thành viên ghi khoản, người quản lý quỹ phân bổ, hai phía đối soát | Dòng chi, người ứng, phần chia, cọc, hoàn, quỹ, số dư và xác nhận | Kiểm người tham gia và người trả. Cập nhật dòng, tổng và biên nhận trong giao dịch. Xác nhận cũ không được dùng sau chỉnh sửa. Một trong hai phiên thắng. [T15](finance/result.json). |
+| Chủ tài khoản lưu nơi và đánh dấu ghé | Nơi, quan hệ lưu, bộ sưu tập và dấu ghé riêng | Tách dấu lưu khỏi hoạt động. Kiểm lại từng nguồn khi lưu nhiều và trước khi chép. [T07](saved/result.json), [dấu chân](../m3/footprints/result.json). |
+| Tác giả đăng, người đọc phản hồi hoặc sao chép | Bài, Story, bình luận, cẩm nang và ấn bản, tham chiếu nguồn theo quyền | Xác minh quyền người xem, không chia sẻ trường riêng. Story hết hạn 24 giờ. Sao chép tạo chuyến riêng với phiên bản nguồn. [T18](../m3/remix/result.json). |
+| Chủ ảnh tải lên và đồng ý chia sẻ | Ý định tải, ảnh WebP trong kho, thông tin mô tả, kỷ niệm, quyền album và tổng kết | Kiểm tệp, chủ ảnh và phiên bản đồng thuận. Khi gỡ phải kiểm lại ảnh ở cả bản xem và khi chia sẻ. [T22](../m3/consent/result.json). |
+| Người trong phòng gửi tin và chủ hộp thư đánh dấu | Hội thoại, tin, thông báo, lượt đọc và liên kết có thể mất quyền | Tách tin chờ khỏi phòng đã chấp nhận, khóa gửi lại theo lệnh, kiểm nguồn và phiên bản thông báo khi mở. [T21](regression/inbox.json). |
+| Chủ thiết bị chọn ngoại tuyến | Bản cục bộ theo tài khoản và chuyến, nháp và hàng chờ riêng có mã ổn định | Thử lại cùng nội dung, đọc lại quyền khi kết nối. Khóa khi đăng xuất, dừng khi sai tài khoản hoặc quyền đã thay. [T20](../m4/offline/result.json). |
+
+## Đo hiệu quả khi có phép
+
+Đây là thiết kế phép đo. Không thêm telemetry, không suy ra hành vi thật từ QA. Chỉ tính sự kiện có quyền thu thập, loại tài khoản thử, bot, lệnh trùng theo biên nhận và lần tải lại. Lấy nhóm bắt đầu trong tuần theo múi giờ đã công bố, chờ đủ cửa sổ trước khi báo. Tách người mới, chủ, người đi cùng và người xem theo vai trò tại đầu hành trình. Không đưa vào mẫu số người bị cấm thực hiện tác vụ từ đầu. Báo số lượng bị loại và số bỏ dở do mất quyền riêng. Mẫu số bằng 0 ghi không đủ dữ liệu.
+
+| Chỉ số | Tử số trong cửa sổ | Mẫu số |
+|---|---|---|
+| Tạo chuyến đầu | Tạo thành công trong 24 giờ | Tài khoản chưa có chuyến bắt đầu tạo |
+| Xem → lưu | Lưu trong 7 ngày | Cặp tài khoản và nội dung đã xem, chưa lưu |
+| Lưu → lập lịch | Đưa vào hoạt động có ngày trong 14 ngày | Cặp tài khoản và nơi vừa lưu |
+| Chốt nhóm | Chốt một kết quả trong 7 ngày từ hạn | Vòng đã mở có hạn trong tuần |
+| Sửa trùng | Đọc lại không còn trùng trong 24 giờ | Cặp hoạt động có cảnh báo mới, tách riêng trường hợp chủ động giữ |
+| Đối soát | Hai phía hoàn tất trong 7 ngày | Đề nghị hợp lệ mới, báo riêng tranh chấp và hủy |
+| Tổng kết | Có bản tổng kết đã lưu trong 14 ngày | Chuyến kết thúc trong tuần có người được phép tạo |
+| Dùng lại | Tạo chuyến độc lập trong 14 ngày | Cặp người đọc và ấn bản đã xem, được phép sao chép |
+
+Nếu được phép đo, dùng tổng theo nhóm đủ lớn. Không thu nội dung tin, nơi ghé riêng, số tiền, vé, danh sách người chia, URL có token hoặc nhận dạng ảnh. Trước khi dùng cần xác định căn cứ thu thập, thời hạn lưu và cách rút lại.
+
+## Kết quả và giới hạn của bản thử
+
+**Trạng thái M5 là PARTIAL.** T01–T26 đều có bằng chứng ở phạm vi demo, gồm các bước qua UI và API. Đây là kết quả tích lũy qua các commit. Không phải 26 lần chạy mới ở cùng một SHA. Xem cột Test và Bằng chứng của các dòng M5.20261223.QA và M5.20261223.REVIEW trong [TRACE](../../TRACE.csv). Các ID cha và con cùng có mặt. Số dòng không phải số tính năng hay tỷ lệ hoàn thành. R03 và R03.01 ngoài phạm vi, không triển khai. F15 chỉ có đề án. R02 dùng nhập tay. Không thêm dịch vụ nhận diện, định vị nền, lịch ngoài, video, thanh toán hay ứng dụng native.
+
+- **T10, T19 và T25** · [Khôi phục bữa sáng 09:15](labels/journey.json), [bài → cẩm nang](labels/handoff.json), [hai tài khoản sau reload](labels/preview.json). Với bữa sáng 08:15, lựa chọn 09:00 chỉ phù hợp nếu không mất thời gian di chuyển. 09:15 có 15 phút di chuyển do người dùng chọn.
+- **X06 và F06** · [Kiểm lại quyền](directory/mine.json). Hai lần thử sau mất phản hồi dùng một mã. Tranh chấp giữ số dư. Người trả hủy rồi đề nghị lại. Hai phiên của người nhận xác nhận đồng thời có một 200 và một 409. Sau đối soát còn 0, có khoản trả quỹ 50.000 ₫. Thử 65 số dư theo loại tiền với bốn trang 20, 20, 20, 5. Kiểm sáu đường dẫn bị từ chối, khóa lại sau khi bị chặn, bị gỡ hoặc trở thành Viewer. Dữ liệu cũ thiếu dấu tự rời không được suy diễn thành tự rời.
+- **D02 và D03** · [Tải lạnh và ấm](paint-film/result.json) trên Edge với dữ liệu mẫu. Khám phá 0, Cộng đồng 0,08922 ở 390 và 0,03250 ở 1440 px. Một lần cho mỗi tổ hợp. Dùng để phát hiện xê dịch, không kết luận p75 trên mạng thực. [Đo tương phản](contrast/scroll.json) ở 48 trạng thái, 185 lượt lấy mẫu bổ sung. [WebKit và Firefox](../m1/storage/result.json) chỉ có phạm vi đã ghi ở M1. Chưa bao phủ tương đương Edge ở bản cuối. Xem [máy đo và cách tái lập](../../ky-thuat.md).
+- **B02** · [Mẫu đo](directory/usage.json) ghi 22 tham chiếu, 3 truy vấn và 5.951 byte cho Cộng đồng. Thành viên có 10 tham chiếu mỗi lần mở theo hai vai. Ghi khoản riêng thực hiện 4 ghi, lặp cùng lệnh 0 ghi. Ba lần gắn listener có ba lần tháo, đỉnh 1, cuối 0. Tập 21 ảnh có 1.800.732 byte. Ưu tiên theo dõi bảng tin, việc đọc quyền thành viên và chi phí phân phối ảnh. Số tham chiếu của SDK khác lượt đọc tính phí. Chưa suy ra số hóa đơn, mức tiết kiệm hoặc chi phí tháng.
+
+### Những mục còn mở và cách xử lý
+
+Mức P1 ở dòng yêu cầu là ảnh hưởng dự kiến của phạm vi đó. Bảng dưới mô tả phần thiếu thực tế. Chưa có cơ sở kết luận hết lỗi P0/P1 ở các môi trường chưa thử.
+
+| Mục | Cách thấy và ảnh hưởng | Cách tránh trong bản thử và điều kiện đóng |
+|---|---|---|
+| D02.02 | Đối chiếu design-system.css với các tệp theo trang. Cỡ chữ, khoảng cách và hiệu ứng vẫn có giá trị riêng, có thể lệch khi đổi theme. | Dùng token chung cho phần mới. Chuyển từng nhóm còn lại khi so được cả ảnh trước và sau với chữ lớn. |
+| Ngoài bộ ảnh D02.05 | Đã [đối chiếu bộ ảnh danh mục](README.md). Cần kiểm riêng nguồn và phạm vi sử dụng ảnh mới trước khi chia sẻ ra ngoài. Ảnh thử không chứng minh quyền phân phối mọi ảnh người dùng. | Giữ ghi công, chỉ dùng ảnh trong bộ có nguồn. Không thêm địa điểm bằng ảnh của nơi khác. |
+| D03.03–05 | Thử thao tác liên tục, bàn phím ảo và đọc tên nút ở màn nhỏ. Ca tự động không cho biết cách đọc thực tế, tốc độ khung hình trên máy yếu hoặc hành vi Safari thật. | Hỗ trợ giảm chuyển động, kiểm bàn phím và màu hệ thống trong demo. Cần đưa cùng dữ liệu thử lên thiết bị được phép, nghe tên, vai trò, trạng thái, kiểm focus, đóng khi lưu, xoay màn và đo cả M01–M27. |
+| S02.03–04 | Tìm bữa sáng, quán cà phê, săn mây hay lưu trú. Danh mục chính chỉ có 9 điểm. Một số điểm thiếu giờ, giá hoặc thời lượng đã xác minh. | Hiện trạng thái chưa xác nhận, nhập tay khi cần. Dùng [quy trình rà nguồn M1](../m1/README.md) để bổ sung theo thành phố, kiểm trùng theo vùng và tọa độ. Giữ bộ 61 điểm thử ngoài danh mục. |
+| B02.02–03 | Chạy usage, directory và media-review trong emulator. Không quan sát được số index entry tính phí, tải thật, egress hay dọn kho ngoài. Sau khi gỡ bài có thể còn tệp chờ dọn. | Giữ chặn đọc tại API. Chỉ rà [danh sách thử](media-review/result.json), không xóa theo báo cáo. Cần môi trường và ngân sách được duyệt, chính sách lưu giữ và phục hồi, kiểm tham chiếu trước xử lý, đo cùng tập nhỏ và lớn rồi đối chiếu định mức. |
+| Phát hành | Các bài thử không gửi thư, chuyển tiền, đo phí, kiểm thông báo hoặc đối tượng thật. Không có xác nhận vận hành ngoài máy. | Giữ mọi tích hợp ngoài ở chế độ tắt. Trước phát hành cần chủ sản phẩm duyệt thẩm mỹ, phạm vi, ngoại lệ nếu có và mục tiêu triển khai riêng. Chạy lại kiểm quyền, biên nhận, khôi phục và hồi quy từng cờ. |
+
+### X05 · Đề xuất kiểm tra trước khi hợp nhất
+
+Đã kiểm tra chuỗi lệnh cục bộ ở trên. Đề xuất dùng môi trường tạm theo commit, quyền đọc mã, cài đúng lock, so OpenAPI, đồng bộ token, kiểm kiểu, lint, dựng web và API, chạy test trên giả lập rồi smoke hai vai. Dừng khi một bước lỗi. Chỉ đính kèm log đã lọc và ảnh thử. Không cấp khóa của hệ thống thật cho nhánh hoặc mã gửi từ ngoài. Tách bước phát hành khỏi quyền chạy kiểm tra. Đây là phương án trong repo, chưa tạo workflow, đặt điều kiện merge hay bật dịch vụ từ xa.

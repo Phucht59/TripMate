@@ -1,0 +1,42 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "group": {
+      "chatMembers": 3,
+      "initialTrip": 404,
+      "initialGroupPost": 200,
+      "afterInvite": 200,
+      "removedChat": 404,
+      "removedGroupPost": 404,
+      "keptTrip": 200
+    },
+    "inbox": {
+      "profileReport": 200,
+      "filter": "schedule",
+      "composerBottom": {
+        "350": 836,
+        "390": 836,
+        "768": 836,
+        "1280": 884,
+        "1440": 884
+      },
+      "request": 200,
+      "repeatBeforeAccept": 403,
+      "declineBySender": 403,
+      "staleAccept": 409,
+      "staleDecline": 409,
+      "restored": true,
+      "blocked": 404,
+      "redacted": true,
+      "newerOtherNotifications": 21,
+      "prefetchRead": false,
+      "stale": 409,
+      "tabs": 2,
+      "acknowledged": true,
+      "attempts": 2,
+      "delivered": 1
+    }
+  },
+  "errors": []
+}

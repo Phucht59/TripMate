@@ -1,0 +1,16 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "preview": {
+      "separateContexts": true,
+      "roles": [
+        "OWNER",
+        "COMPANION"
+      ],
+      "reload": true,
+      "ownerFeed": true
+    }
+  },
+  "errors": []
+}

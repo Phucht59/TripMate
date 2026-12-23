@@ -1,0 +1,1251 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 8,
+          "samples": [
+            {
+              "selector": "a[aria-label=\"Bãi Sao · Phú Quốc\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ Xuân Hương · Đà Lạt\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(4) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Dinh Độc Lập · TP. Hồ Chí Minh\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(7) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Vịnh Hạ Long · Hạ Long\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          33
+        ],
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 5,
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(3) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(4) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(5) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 3,
+          "samples": [
+            {
+              "selector": "button[title=\"Hồ Xuân Hương\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "button[title=\"Phố cổ Hội An\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "button[title=\"Vịnh Hạ Long\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 1,
+          "samples": [
+            {
+              "selector": ".tm-invite-launch",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "incomplete": [
+        [
+          "aria-prohibited-attr",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 1,
+          "samples": [
+            {
+              "selector": ".tm-chat-attachment",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 8,
+          "samples": [
+            {
+              "selector": "a[aria-label=\"Bãi Sao · Phú Quốc\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ Xuân Hương · Đà Lạt\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(4) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Dinh Độc Lập · TP. Hồ Chí Minh\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(7) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Vịnh Hạ Long · Hạ Long\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 5,
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(3) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(4) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(5) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "violations": []
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 1,
+          "samples": [
+            {
+              "selector": ".tm-invite-launch",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "violations": []
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [],
+      "violations": []
+    },
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 8,
+          "samples": [
+            {
+              "selector": "a[aria-label=\"Bãi Sao · Phú Quốc\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ Xuân Hương · Đà Lạt\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(4) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Dinh Độc Lập · TP. Hồ Chí Minh\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(7) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Vịnh Hạ Long · Hạ Long\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 5,
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(3) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(4) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(5) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 3,
+          "samples": [
+            {
+              "selector": "button[title=\"Hồ Xuân Hương\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "button[title=\"Phố cổ Hội An\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "button[title=\"Vịnh Hạ Long\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 1,
+          "samples": [
+            {
+              "selector": ".tm-invite-launch",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "incomplete": [
+        [
+          "aria-prohibited-attr",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 1,
+          "samples": [
+            {
+              "selector": ".tm-chat-attachment",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 10,
+          "samples": [
+            {
+              "selector": ".tm-new-story",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(2) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(4) > article[data-kind=\"status\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-feed-entry:nth-child(5) > article[data-kind=\"trip\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"photo\"] > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Minh Trần\"][href$=\"demo-companion\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 8,
+          "samples": [
+            {
+              "selector": "a[aria-label=\"Bãi Sao · Phú Quốc\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ Xuân Hương · Đà Lạt\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(4) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Dinh Độc Lập · TP. Hồ Chí Minh\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "article[data-kind=\"guide\"]:nth-child(7) > div > a[data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Vịnh Hạ Long · Hạ Long\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          28
+        ],
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 5,
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": "a[aria-label=\"Hồ sơ của An Phạm\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(3) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(4) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"status\"][data-component=\"social-post\"]:nth-child(5) > .tm-post-heading > .tm-author-photo[aria-label=\"Hồ sơ của Linh Nguyễn\"][href$=\"demo-owner\"]",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "violations": []
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 1,
+          "samples": [
+            {
+              "selector": ".tm-invite-launch",
+              "reason": "Fix any of the following:\n  Text inside the element is not included in the accessible name"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "violations": []
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [],
+      "violations": []
+    }
+  ],
+  "checks": {
+    "keyboard": [
+      {
+        "theme": "light",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 64,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "light",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 64,
+        "height": 44,
+        "outline": "3px"
+      }
+    ],
+    "violations": 24
+  },
+  "errors": [
+    "Expected values to be strictly equal:\n\n24 !== 0\n"
+  ]
+}

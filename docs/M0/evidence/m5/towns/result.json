@@ -1,0 +1,143 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "catalog": [
+      {
+        "id": "hoi-an",
+        "name": "Phố cổ Hội An",
+        "destination": "Hội An",
+        "aliases": [],
+        "byCity": [
+          "hoi-an"
+        ]
+      },
+      {
+        "id": "da-lat",
+        "name": "Hồ Xuân Hương",
+        "destination": "Đà Lạt",
+        "aliases": [
+          "Xuan Huong Lake"
+        ],
+        "byCity": [
+          "da-lat"
+        ]
+      },
+      {
+        "id": "son-tra",
+        "name": "Bán đảo Sơn Trà",
+        "destination": "Đà Nẵng",
+        "aliases": [],
+        "byCity": [
+          "son-tra"
+        ]
+      },
+      {
+        "id": "ha-long",
+        "name": "Vịnh Hạ Long",
+        "destination": "Hạ Long",
+        "aliases": [
+          "Ha Long Bay"
+        ],
+        "byCity": [
+          "ha-long"
+        ]
+      },
+      {
+        "id": "dai-noi",
+        "name": "Đại Nội Huế",
+        "destination": "Huế",
+        "aliases": [],
+        "byCity": [
+          "dai-noi",
+          "thien-mu"
+        ]
+      },
+      {
+        "id": "thien-mu",
+        "name": "Chùa Thiên Mụ",
+        "destination": "Huế",
+        "aliases": [],
+        "byCity": [
+          "dai-noi",
+          "thien-mu"
+        ]
+      },
+      {
+        "id": "hoa-lo",
+        "name": "Di tích Nhà tù Hỏa Lò",
+        "destination": "Hà Nội",
+        "aliases": [
+          "Hoa Lo Prison"
+        ],
+        "byCity": [
+          "hoa-lo"
+        ]
+      },
+      {
+        "id": "dinh-doc-lap",
+        "name": "Dinh Độc Lập",
+        "destination": "TP. Hồ Chí Minh",
+        "aliases": [
+          "Independence Palace"
+        ],
+        "byCity": [
+          "dinh-doc-lap"
+        ]
+      },
+      {
+        "id": "bai-sao",
+        "name": "Bãi Sao",
+        "destination": "Phú Quốc",
+        "aliases": [],
+        "byCity": [
+          "bai-sao"
+        ]
+      }
+    ],
+    "superseded": "aborted",
+    "homonyms": true,
+    "room": [
+      {
+        "width": 390,
+        "field": 304,
+        "excess": 0,
+        "overflow": 0,
+        "top": 430
+      },
+      {
+        "width": 350,
+        "field": 264,
+        "excess": 0,
+        "overflow": 0,
+        "top": 430
+      },
+      {
+        "width": 320,
+        "field": 234,
+        "excess": 0,
+        "overflow": 0,
+        "top": 478
+      },
+      {
+        "width": 430,
+        "field": 342,
+        "excess": 0,
+        "overflow": 0,
+        "top": 430
+      }
+    ],
+    "sameRegion": {
+      "cities": 2,
+      "distinctLinks": true,
+      "keptFilterAfterBack": true
+    },
+    "pages": [
+      20,
+      20,
+      20,
+      1
+    ]
+  },
+  "errors": []
+}

@@ -1,5 +1,7 @@
 # M5 · Kiểm tra tích hợp và khôi phục
 
+[Hồ sơ bàn giao](ban-giao.md) · [Thử hành trình Đà Lạt](ban-giao.md#thử-như-một-người-đi-du-lịch) · [Bảng truy vết](../../TRACE.csv)
+
 ## Mở bản thử tại máy · 23/12/2026 · d7e29c18
 
 Từ thư mục gốc của repo trên máy Windows đã chuẩn bị, chạy một lệnh trong PowerShell 7.
@@ -134,3 +136,78 @@ Chạy lần lượt bằng check-m1.ps1 -Case với Edge, Auth và Firestore de
 Trước đây, khi không đánh dấu từng người, biểu mẫu gửi danh sách rỗng. Máy chủ hiểu là tất cả người đủ điều kiện vào thời điểm ghi, có thể khác người vừa hiển thị. Web hiện yêu cầu có danh sách khi ghi chung và gửi đúng mã của từng người. Máy chủ kiểm lại quyền trong transaction. Giữ hành vi của lệnh đã gửi, biên nhận cũ và API cho client cũ. Bản web cũ gửi danh sách rỗng vẫn có rủi ro trên. Khi thử nâng cấp nên đóng tab cũ và nạp lại web trước khi ghi khoản chung mới.
 
 Chạy check-m1.ps1 -Case finance. [Kết quả](finance/result.json) gồm 4 người khi mở, người thứ 5 có quyền sau đó, chỉ 4 người bị tính. Khi mở lại, 5 người có quyền, một người hết hạn trong lúc nhập, 422 giữ nguyên tổng. [Biểu mẫu](finance/review-split.png) vẫn có 125.000 ₫, hiển thị lại 4 người và cảnh báo. Chỉ lần lưu tiếp theo mới tăng tổng đúng 125.000 ₫. Đã kiểm lại vai trò, 2 phiên xác nhận song song, hủy, tranh chấp, điều chỉnh và giữ nguyên sổ cũ.
+
+## Tên điều khiển và bàn phím · D03.05 · 23/12/2026 · 43c49db7
+
+[Trước](a11y-before/result.json) có 144 lượt phần tử bị báo tên truy cập khác nội dung hiển thị trong 24/44 trạng thái, có tính lặp theo giao diện và kích thước. [Sau](a11y/result.json) còn 0 lượt bị báo, 0 trang tràn ngang. Chạy check-m1.ps1 -Case a11y ở đúng commit này, dùng axe-core 4.14.1 và Edge 159. Mười trang cùng menu Tạo, 1440 và 390 px, sáng và tối, giảm chuyển động. Enter mở, Escape đóng và trả focus. Bỏ qua điều hướng rồi Tab đặt focus trong main. [Tương phản hệ thống](a11y/contrast-390-light.png) cho thấy nút đang chọn cao 44 px và viền 3 px.
+
+Máy quét để lại quy tắc chưa kết luận ở 34 trạng thái, chủ yếu do nền có ảnh, lớp phủ hoặc chuyển màu. Tên danh sách chat cần vai trò cụ thể. Nút đánh dấu trên ảnh khó thấy khi trình duyệt bỏ nền chuyển màu trong chế độ màu hệ thống. Còn đo tiếp, không suy ra toàn bộ sản phẩm đạt WCAG.
+
+## Bản Git sạch · 149bc42a · 23/12/2026
+
+[Nhật ký dựng rút gọn](clean5/build.txt) và [kết quả kiểm thử](clean5/tests.txt). Git archive của 149bc42a:src trong thư mục tạm mới, Node 24.19.0, npm 11.17.0, npm ci --offline --no-audit --no-fund theo lock với cache cục bộ. Đã kiểm hash OpenAPI trước sau sinh lại, typecheck, lint, build web và API. Chạy npm test trong bản giải nén với CLI Firebase đã chuẩn bị ở workspace gốc, JDK 21 và Auth, Firestore mới trên demo. Kết quả 131 web + 8 cấu hình + 85 API = 224 ca qua, sync.mjs --check qua. Gói phụ thuộc có cảnh báo deprecated và hai postinstall chưa có trong allowScripts. Không thay cấu hình phê duyệt cài đặt. Đây là thử cài đặt từ cache, không phải máy trắng chưa có công cụ.
+
+## Kiểm tra chữ trên nền ảnh · 23/12/2026 · 149bc42a, 05d92257
+
+Mở rộng a11y lên 11 trang và menu Tạo, 48 trạng thái. Đo bổ sung cho các mục mà axe không đọc được màu nền bằng cách giữ nguyên bố cục, lần lượt lấy nền dưới chữ và hai mặt nạ chữ đen, trắng. Chỉ xét điểm ảnh có chênh lệch ít nhất 140 trên cả ba kênh để tránh viền chữ. Tính tỉ lệ giữa màu chữ CSS và độ chói nền sRGB. Đây là kiểm tra bổ sung với ảnh trong tập thử. Vẫn giữ quy tắc chưa kết luận trong báo cáo.
+
+- [Trước](contrast-before/result.json) có 6 trạng thái dưới ngưỡng. [Chuyến đang đi](contrast-before/trips-1440-light.png) thấp nhất 4,318 và [phần trăm ngân sách](contrast-before/expenses-390-dark.png) thấp nhất trên điện thoại là 3,683, trên desktop là 3,466.
+- [Sau](contrast/result.json) có 0 vi phạm axe, 0 tràn ngang trong 48 trạng thái. Kiểm được 96/185 lượt chữ có nền chưa xác định ngay ở khung đầu. Giá trị nhỏ nhất trong các mẫu [thẻ chuyến](contrast/trips-1440-light.png) là 6,347 và [chi phí](contrast/expenses-390-dark.png) là 6,520. Không coi 89 lượt chưa đo là đạt.
+- [Bộ lọc thông báo](contrast/notices-390-light.png) cao 44 px, qua đủ 7 mục bằng Tab. Mục cuối giữ focus khi bấm Enter, nhìn trọn cả ở desktop và điện thoại. [Màu hệ thống](contrast/contrast-390-dark.png) có viền và nền phân biệt nút đã lưu. [Thời điểm bài viết](contrast/time-390-dark.png) mở bằng Enter hoặc nhấn chuột, Escape hoặc rời focus để thu gọn. Hai test mới qua ngày đầu năm theo lịch cục bộ và nhãn thời gian ngắn. [Dải biểu tượng](contrast/logo-1440-light.png) dùng cùng SVG trong sản phẩm, đặt cạnh nhau ở 16, 28, 32, 36 px trong lúc chạy kiểm thử.
+
+### Kiểm tra bổ sung ở phần phải cuộn · 4af80624
+
+[Đo lại toàn bộ](contrast/scroll.json) với -Case a11y. Vẫn 48/48 trạng thái, 0 vi phạm axe, 0 trang tràn. Quy tắc còn lại cần xem xét là color-contrast ở 32 trạng thái. Đã cuộn từng vùng tới chữ chưa đo và trả vị trí sau lấy mẫu. 185/185 lượt gồm cả phần lặp theo trạng thái đều có mẫu chữ. Mức thấp nhất 5,468. Không thay kết luận của axe bằng chứng nhận WCAG. Chưa thử trên thiết bị thật hoặc nghe bằng phần mềm đọc màn hình.
+
+### Lập danh sách tệp cần xem lại · B02 · 4af80624
+
+Chạy trong src với cùng biến kiểm tra ở [hướng dẫn](ban-giao.md) và emulator trống, thay lệnh npm test trong emulators:exec bằng `node --experimental-strip-types scripts/check-m5-media-review.mjs`. Script từ chối dự án khác. Phần tạo fixture chỉ ghi dữ liệu thử tạm. Bước lập báo cáo dùng transaction chỉ đọc, không có mã xóa hay kết nối kho đối tượng. [Kết quả](media-review/result.json) gồm 15 hàng chia 4+4+4+3. Sáu hàng đã liên kết hoặc đang gỡ, hai còn mới, một sai kiểu, năm có tham chiếu ngược từ vị trí tải mới, bài, Story, kỷ niệm và quyền album. Còn một hàng cần xem lại. Chạy hai lần cho kết quả giống nhau, khi gắn vào bài thì còn 0. Mọi phiên bản metadata giữ nguyên. Bảy ngày là ngưỡng minh họa riêng cho fixture, không phải thời hạn xóa được duyệt. Có thể còn nháp cục bộ hoặc tệp ngoài DB. Không dùng báo cáo để cho phép xóa.
+
+### Chuyển động và tải trang · 55c74f0a
+
+[Ca frame](frame/result.json) có 16 cấu hình gồm ba mức mô phỏng thu hẹp viewport tương ứng 125/150/200%, kiểm cả [xoay ngang](frame/rotated.png). Kiểm thêm 4 trường hợp ở 390 và 1440 px. CSS tính được nút đổi góc trong 160 ms, menu mở trong 155 ms. Khi giảm chuyển động, nút về 0 ms, menu không chạy animation. Đóng rồi mở và đóng liên tiếp vẫn trả focus đúng, góc cuối 0°, không còn chuyển động chạy. Đây là thời lượng CSS, không đo số khung hình thực tế.
+
+[Ca film](paint-film/result.json) trên bản mới nhất sau thay đổi thời điểm đăng. Lạnh và ấm ở [390 px](paint-film/load-390.webm) có tổng điểm dịch chuyển Cộng đồng 0,08922. Ở [1440 px](paint-film/load-1440.webm) là 0,03250. Khám phá đạt 0 ở cả bốn lượt. Vẫn còn xê dịch ở đầu bảng tin mobile. Nên đo lại nếu đổi kích thước hàng Story hoặc thông tin tác giả.
+
+### Cùng tên trong một miền và quyền xem hồ sơ · 961919ab
+
+Chạy -Case towns. Hai điểm giả cùng tên ở Đà Lạt và Phú Quốc có liên kết riêng. Chọn Phú Quốc rồi Back giữ đúng từ khóa và miền, không lẫn Hà Nội. [Trước](towns/narrow.png) ô tìm kiếm bị thu hẹp. [Sau](towns/same-region.png) khi mở bộ lọc, từ khóa dùng đủ chiều ngang, vùng ở hàng kế. [320 px](towns/region-320.png) vẫn nhìn thấy kết quả. [Số đo](towns/result.json) đủ 320, 350, 390, 430 px, không tràn. Tập 61 điểm tạm chia 20+20+20+1, không trùng. Hình thử lấy từ tài sản địa phương, không tạo địa điểm mới trong danh mục.
+
+Chạy -Case profile với 43 bài bổ sung trong emulator và một phiên đọc độc lập. [Kiểm tra](profile/result.json) khi đang theo dõi, số bài tải lũy kế 19, 39, 46. Sau bỏ theo dõi, [còn 13, 26, 30](profile/pages-after.png). Chỉ hiện tổng sau trang cuối, không trùng, không hiện bài riêng, ảnh bị thu hồi trả 404. Thử thêm lúc đang mở ảnh, lúc chờ tải lại và chặn hai chiều. Kết quả phân trang sau thay đổi quan hệ được đo khi mở lại hồ sơ. Chưa đo độ trễ cập nhật mọi thẻ trong một phiên đọc thụ động.
+
+### Hồi quy sau đổi nhãn và tìm kiếm · 43c49db7, 961919ab
+
+Các ca độc lập -Case [members](labels/members.json), [flow](labels/journey.json), [inbox](labels/inbox.json), [pin](labels/pin.json), [stories](labels/stories.json), [handoff](labels/handoff.json) đã qua khi avatar dùng tên và vai trò truy cập mới. Sau thay đổi chiều rộng ô tìm kiếm, ca [filters](labels/filters.json) kiểm lại chủ đề, nơi đến, ngân sách, Back và xóa lọc. Không dùng ảnh của lần trước làm bằng chứng cho kích thước đã đổi.
+
+### Đổi lịch khi còn phiếu · S03 · 9943029a
+
+Chạy -Case together, [kết quả](together/result.json) và [xem trước](together/zone-poll.png). Sau ba xác nhận và sáu lần thử lại, bốn số dư đều về 0. Tạo vòng tiếp và ghi phiếu. Xem trước 28–29/12 ở Asia/Tokyo, nhắc riêng từ 24 sang 26/12. Hạn hủy cố định vẫn là 21/12 theo Asia/Ho_Chi_Minh. Mã, liên hệ và ghi chú không xuất hiện. Thoát xem trước, gửi thay đổi qua API, phát lại đúng lệnh và gửi thêm từ phiên giữ phiên bản cũ. Chỉ tăng một phiên bản, phiên cũ nhận 409. Cả vòng, phiếu, hạn và số dư không đổi. Người khác đọc danh sách đặt chỗ riêng rỗng.
+
+### Khôi phục nháp và phản hồi đồng thời · S01 · d4a73bed, 99526a02
+
+Chạy -Case community. [Ở 350 px](community/photo-error.png), tệp WebP thứ ba chứa dữ liệu hỏng. Chặn xem trước, lưu và đăng khi chưa xử lý được. Thử lại không đổi nội dung. Kiểm tọa độ nút bỏ nằm trọn dải ảnh trước khi thao tác. Chỉ bỏ ảnh 3, lưu nháp, mở tab mới trong cùng hồ sơ trình duyệt. [Hai ảnh mở lại](community/restored-photos.png) có mô tả đúng thứ tự. Ảnh chụp khi hiệu ứng xuất hiện còn chạy. Ca kiểm đo cả naturalWidth và alt.
+
+[Ba phiên thuộc hai tài khoản](community/result.json) cùng thích, hai phiên của cùng một người cùng bỏ thích. Từ 0 lên 2, xuống 1, về 0. Sau khi tác giả gỡ, ảnh, thả tim và thêm từ bình luận đều bị từ chối 404. Cùng [kiểm ẩn bài và báo cáo](../m1/hide/result.json), [đổi quyền tác giả](../m1/edit-post/result.json) và [chặn trong hộp thư](labels/inbox.json). Quyền quản trị ở đây giới hạn trong vai trò đã có. Báo cáo vào hàng đợi thử. Không tạo quyền kiểm duyệt toàn hệ thống. Ca community có một sự kiện media-cleanup-pending khi kho ngoài không kết nối. Không suy ra tệp vật lý đã được xóa từ việc ứng dụng chặn truy cập.
+
+### Nguồn ảnh địa điểm · D02.05 · 23/12/2026 · 99526a02
+
+Kiểm 10 trang nguồn Wikimedia Commons dưới đây, so tác giả và giấy phép với [ghi công](../../../../src/apps/web/public/assets/catalog/CREDITS.txt) và [9 mục trong danh mục](../../../../src/services/api/src/catalog.ts). Ảnh Hội An buổi tối là ảnh bổ sung. Đã xem từng ảnh nhỏ. Đọc kích thước trong src bằng sharp(tênTệp).metadata() với hai đuôi .webp và -thumb.webp. Bản WebP đã đổi kích thước và mã hóa lại theo ghi công. Các kích thước làm tròn theo pixel. Thẻ chi tiết dẫn tới nguồn khi ảnh hiển thị. Phạm vi chỉ gồm tài sản địa điểm đang dùng trong bản thử, không suy rộng cho ảnh do người dùng tải lên.
+
+| Nguồn gốc | Tệp nhỏ | Tác giả | Giấy phép được ghi | WebP lớn, nhỏ (px) |
+|---|---|---|---|---|
+| [Ngọ Môn](https://commons.wikimedia.org/wiki/File:Hu%E1%BA%BF_%282024%29_-_Meridian_Gate_-_Ng%E1%BB%8D_M%C3%B4n_%28Ho%C3%A0ng_th%C3%A0nh_Hu%E1%BA%BF%29_-_img_01.jpg) | [dai-noi](../../../../src/apps/web/public/assets/catalog/dai-noi-thumb.webp) | Chainwit. | CC BY 4.0 | 1350×1013, 300×225 |
+| [Thiên Mụ](https://commons.wikimedia.org/wiki/File:Hue_ThienMuPagoda.JPG) | [thien-mu](../../../../src/apps/web/public/assets/catalog/thien-mu-thumb.webp) | Daniel6651 | CC BY-SA 1.0 | 338×506, 300×449 |
+| [Hội An](https://commons.wikimedia.org/wiki/File:Lanterns_in_Hoi_An_1.jpg) | [hoi-an](../../../../src/apps/web/public/assets/catalog/hoi-an-thumb.webp) | Christophe95 | CC BY-SA 4.0 | 1440×1080, 640×480 |
+| [Hội An buổi tối](https://commons.wikimedia.org/wiki/File:Lanterns_in_Hoi_An_4.jpg) | [hoi-an-evening](../../../../src/apps/web/public/assets/catalog/hoi-an-evening-thumb.webp) | Christophe95 | CC BY-SA 4.0 | 1440×1080, 640×480 |
+| [Sơn Trà](https://commons.wikimedia.org/wiki/File:Da_Nang_and_the_Son_Tra_Peninsula.jpg) | [son-tra](../../../../src/apps/web/public/assets/catalog/son-tra-thumb.webp) | Christophe95 | CC BY-SA 4.0 | 960×720, 640×480 |
+| [Hồ Xuân Hương](https://commons.wikimedia.org/wiki/File:Da_Lat_-_Xuan_Huong_Lake.jpg) | [da-lat](../../../../src/apps/web/public/assets/catalog/da-lat-thumb.webp) | P. Hughes | CC BY 4.0 | 960×638, 640×426 |
+| [Hạ Long](https://commons.wikimedia.org/wiki/File:Ha_Long_Bay_-_Halong1419.jpg) | [ha-long](../../../../src/apps/web/public/assets/catalog/ha-long-thumb.webp) | lumoplank | CC0 1.0 | 960×640, 640×426 |
+| [Hỏa Lò](https://commons.wikimedia.org/wiki/File:H%E1%BB%8Fa_L%C3%B2_Prison.jpg) | [hoa-lo](../../../../src/apps/web/public/assets/catalog/hoa-lo-thumb.webp) | Christophe95 | CC BY-SA 4.0 | 1280×960, 420×315 |
+| [Dinh Độc Lập](https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_City_-_Independence_Palace.jpg) | [dinh-doc-lap](../../../../src/apps/web/public/assets/catalog/dinh-doc-lap-thumb.webp) | P. Hughes | CC BY 4.0 | 1280×843, 420×277 |
+| [Bãi Sao](https://commons.wikimedia.org/wiki/File:Bai-sao-phu-quoc-tuonglamphotos.jpg) | [bai-sao](../../../../src/apps/web/public/assets/catalog/bai-sao-thumb.webp) | Trantuonglam | CC BY-SA 4.0 | 1280×720, 420×236 |
+
+### Kiểm lại từ thư mục mới · 99526a02 · 23/12/2026
+
+[Nhật ký dựng](clean8/build.txt) và [kết quả](clean8/tests.txt). Lặp quy trình clean5 với git archive 99526a02:src, thư mục mới, 499 gói từ lock và cache. OpenAPI giữ nguyên hash, kiểm kiểu, lint, dựng web và API thành công. 131 ca web, 8 cấu hình, 85 API qua, đồng bộ token thành công. Vẫn có cảnh báo phụ thuộc cũ và hai postinstall chưa có trong allowScripts. Firebase CLI chạy từ công cụ sẵn có ở repo gốc với Auth và Firestore tạm. [Smoke hai vai](labels/preview.json) chạy riêng tại workspace bằng -Case preview-smoke. Commit 9943029a tiếp theo chỉ bổ sung ca together. Không thay mã ứng dụng sau bản dựng này.
+
+Đối chiếu các dòng M5.20261223.REVIEW trong TRACE với 152 ID gốc A, D, S, F, R, B và X. Có 138 PASS trong phạm vi từng dòng, 12 PARTIAL, hai dòng R03 ngoài phạm vi. Xem [điều kiện còn thiếu](ban-giao.md#những-mục-còn-mở-và-cách-xử-lý) trước khi xem xét nghiệm thu. Không coi đây là phê duyệt của chủ sản phẩm.

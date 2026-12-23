@@ -1,0 +1,1243 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          33
+        ],
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > a[title=\"Linh Nguyễn\"][href$=\"demo-owner\"][data-discover=\"true\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "time[datetime=\"2026-12-23T03:35:33.991Z\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > .tm-post-meta > .tm-own-audience",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        },
+        {
+          "id": "link-in-text-block",
+          "samples": [
+            {
+              "selector": ".tm-place-insight > a[href$=\"demo-owner\"][data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Element's contrast ratio could not be determined because of element overlap"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-map-scale",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-spend-card > h3",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-spend-card > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-budget-link > span:nth-child(2)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "incomplete": [
+        [
+          "aria-prohibited-attr",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "aria-prohibited-attr",
+          "samples": [
+            {
+              "selector": ".tm-chat-list",
+              "reason": "Fix all of the following:\n  aria-label attribute is not well supported on \"div\" elements with no valid role attribute."
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "nav[aria-label=\"Mục cài đặt\"] > .active[aria-current=\"page\"][href$=\"settings\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "link-in-text-block",
+          "samples": [
+            {
+              "selector": ".tm-place-insight > a[href$=\"demo-owner\"][data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Element's contrast ratio could not be determined because of element overlap"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-chip:nth-child(5)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(6)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(7)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "link-in-text-block",
+          "samples": [
+            {
+              "selector": ".tm-place-insight > a[href$=\"demo-owner\"][data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Element's contrast ratio could not be determined because of element overlap"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-map-scale",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because element contains an image node"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-spend-card > h3",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-spend-card > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-budget-link > span:nth-child(2)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "incomplete": [
+        [
+          "aria-prohibited-attr",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "aria-prohibited-attr",
+          "samples": [
+            {
+              "selector": ".tm-chat-list",
+              "reason": "Fix all of the following:\n  aria-label attribute is not well supported on \"div\" elements with no valid role attribute."
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "nav[aria-label=\"Mục cài đặt\"] > .active[aria-current=\"page\"][href$=\"settings\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-daily-question > span > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-daily-question > span > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-guide-teaser[data-discover=\"true\"]:nth-child(2) > div > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "incomplete": [
+        [
+          "color-contrast",
+          28
+        ],
+        [
+          "link-in-text-block",
+          1
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > a[title=\"Linh Nguyễn\"][href$=\"demo-owner\"][data-discover=\"true\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "time[datetime=\"2026-12-23T03:35:33.991Z\"]",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-post[data-kind=\"trip\"][data-component=\"social-post\"]:nth-child(1) > .tm-post-heading > .tm-post-identity > .tm-post-meta > .tm-own-audience",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        },
+        {
+          "id": "link-in-text-block",
+          "samples": [
+            {
+              "selector": ".tm-place-insight > a[href$=\"demo-owner\"][data-discover=\"true\"]",
+              "reason": "Fix any of the following:\n  Element's contrast ratio could not be determined because of element overlap"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "article[data-phase=\"active\"] > .tm-primary[data-discover=\"true\"] > div > small",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": ".tm-hub-day",
+              "reason": "Fix any of the following:\n  Element content is too short to determine if it is actual text content"
+            },
+            {
+              "selector": ".tm-hub-day > span",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-chip:nth-child(5)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(6)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            },
+            {
+              "selector": ".tm-chip:nth-child(7)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it's partially obscured by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": ".tm-photo-eyebrow",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "#today-stop",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            },
+            {
+              "selector": "p:nth-child(4)",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined because it is overlapped by another element"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ],
+      "review": [
+        {
+          "id": "color-contrast",
+          "samples": [
+            {
+              "selector": "button[aria-describedby=\"invite-route\"] > strong",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            },
+            {
+              "selector": "#invite-route",
+              "reason": "Fix any of the following:\n  Element's background color could not be determined due to a background gradient"
+            }
+          ]
+        }
+      ],
+      "violations": []
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "incomplete": [],
+      "review": [],
+      "violations": []
+    }
+  ],
+  "checks": {
+    "keyboard": [
+      {
+        "theme": "light",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 64,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "light",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 64,
+        "height": 44,
+        "outline": "3px"
+      }
+    ],
+    "violations": 0
+  },
+  "errors": []
+}

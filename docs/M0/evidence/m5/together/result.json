@@ -1,0 +1,73 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "group": {
+      "contributions": 2,
+      "activities": 1,
+      "ballots": 4,
+      "results": 1,
+      "duplicate": 409,
+      "from": "2026-12-24",
+      "to": "2026-12-26",
+      "taskDue": "2026-12-25",
+      "privateDeadlineMoved": true,
+      "cancellationFixed": true
+    },
+    "today": {
+      "reloaded": true,
+      "stop": "Hồ Xuân Hương"
+    },
+    "balance": {
+      "initial": [
+        1000000,
+        200000,
+        -500000,
+        -700000
+      ],
+      "final": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "settlements": 3,
+      "receiptReplays": 6,
+      "viewer": 404
+    },
+    "zone": {
+      "openRoundUnchanged": true,
+      "oneRevision": true,
+      "stale": 409,
+      "bookingPrivate": true,
+      "balanceUnchanged": true
+    }
+  },
+  "errors": []
+}

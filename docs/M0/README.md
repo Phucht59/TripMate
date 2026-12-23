@@ -1,6 +1,8 @@
 # TripMate · Quyết định M0
 
-**AWAITING PRODUCT APPROVAL** · 21/12/2026 · `main` · `4149b3fd048b9a564e34c9cce517de2613d74363`
+**Cập nhật 23/12/2026** · Chủ sản phẩm đã cho phép M1–M5 trên web thử nghiệm tách biệt, cập nhật hướng thiết kế và chốt hai quyết định về quỹ và đối soát. [Bản thử và kết quả M5](evidence/m5/README.md) · [Hướng dẫn bàn giao](evidence/m5/ban-giao.md) · [TRACE duy nhất](TRACE.csv). Các đề nghị và số liệu bên dưới thuộc hồ sơ gốc.
+
+**AWAITING PRODUCT APPROVAL tại M0** · 21/12/2026 · `main` · `4149b3fd048b9a564e34c9cce517de2613d74363`
 
 [Thử 5 mẫu giao diện](duyet.html) · [57 ảnh trước nâng cấp](evidence/index.html) · [Bảng truy vết sống](TRACE.csv) · [Kiến trúc, QA và cách lặp lại](ky-thuat.md)
 
