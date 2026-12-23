@@ -1,0 +1,23 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "replace": {
+      "contactLocked": false,
+      "notesLocked": false,
+      "oldLink": true,
+      "canCancel": false,
+      "status": [],
+      "premature": false,
+      "stored": {
+        "old": false,
+        "submitted": true,
+        "edited": false,
+        "note": true
+      }
+    }
+  },
+  "errors": [
+    "{\"contactLocked\":false,\"notesLocked\":false,\"oldLink\":true,\"canCancel\":false,\"status\":[],\"premature\":false,\"stored\":{\"old\":false,\"submitted\":true,\"edited\":false,\"note\":true}}"
+  ]
+}
