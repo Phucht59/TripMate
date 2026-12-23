@@ -1,7 +1,7 @@
 # Run from any directory with Node 24, JDK 21 and Edge installed.
 [CmdletBinding()]
 param(
-  [ValidateSet('flow','tab-path','audience','rotation','typing','size','discussion','desktop','tabs','hearts','menus','pins','pilot','sort-motion','chat-motion','compose','search-motion','motion','deep','layout','preview','preview-smoke','a11y','directory','usage','handoff','manualplan','constraints','routecheck','weekend','phases','offline','ranking','offers','questions','footprints','recap','consent','maplink','remix','together','prep','mine','near','deposit','limits','fund','split','ideas','rounds','finance','live','frame','skip','towns','shelf','starter','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
+  [ValidateSet('flow','pixel','tab-path','audience','rotation','typing','size','discussion','desktop','tabs','hearts','menus','pins','pilot','sort-motion','chat-motion','compose','search-motion','motion','deep','layout','preview','preview-smoke','a11y','directory','usage','handoff','manualplan','constraints','routecheck','weekend','phases','offline','ranking','offers','questions','footprints','recap','consent','maplink','remix','together','prep','mine','near','deposit','limits','fund','split','ideas','rounds','finance','live','frame','skip','towns','shelf','starter','film','priority','pin','totals','reader','year','navigation','midnight','storage','export','ledger','clash','edit-post','hide','arrange','calendar','locks','withdrawal','album','members','account','profile','inbox','purpose','guides','saved','facts','filters','community','access','faults','stories','shell','review','before')][string]$Case = 'flow',
   [string]$Baseline,
   [switch]$RecordJourney
 )
@@ -9,6 +9,14 @@ $ErrorActionPreference = 'Stop'
 if ($Case -eq 'before' -and -not $Baseline) { throw 'Supply the absolute path to the baseline src directory.' }
 Push-Location (Join-Path $PSScriptRoot '..')
 try {
+  if($Case -eq 'pixel'){
+    $adb=Join-Path $env:ANDROID_HOME 'platform-tools/adb.exe'
+    if ((& $adb -s emulator-5584 shell getprop ro.boot.qemu.avd_name) -ne 'TripMate_Pixel_API35') {throw 'Only run on the isolated TripMate QA emulator.'}
+    if ((& $adb -s emulator-5584 shell getprop sys.boot_completed) -ne '1') {throw 'Wait for the QA emulator to boot.'}
+    & $adb -s emulator-5584 reverse tcp:4173 tcp:4173
+    if($LASTEXITCODE){throw 'Could not connect to local demo.'}
+    $pixelConnected=$true
+  }
   $env:TRIPMATE_RUN_KIND='canonical-ephemeral'
   $env:METADATA_SERVER_DETECTION='none'
   $env:CI='true'
@@ -19,7 +27,7 @@ try {
   if($Case -in 'handoff','compose','preview','preview-smoke'){$san=[System.Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder]::new();$san.AddIpAddress([Net.IPAddress]::Loopback);$request.CertificateExtensions.Add($san.Build());}
   $cert=$request.CreateSelfSigned([DateTimeOffset]::Now.AddMinutes(-1),[DateTimeOffset]::Now.AddHours(1))
   $env:TRIPMATE_REVIEW_PFX=[Convert]::ToBase64String($cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx))
-  if($Case -in 'offline','preview','preview-smoke') { $env:TRIPMATE_REVIEW_SPKI=[Convert]::ToBase64String([Security.Cryptography.SHA256]::HashData($key.ExportSubjectPublicKeyInfo())) }
+  if($Case -in 'offline','preview','preview-smoke','pixel') { $env:TRIPMATE_REVIEW_SPKI=[Convert]::ToBase64String([Security.Cryptography.SHA256]::HashData($key.ExportSubjectPublicKeyInfo())) }
   if($Case -in 'handoff','compose','preview','preview-smoke'){ $env:TRIPMATE_REVIEW_CERT=[Convert]::ToBase64String($cert.Export([Security.Cryptography.X509Certificates.X509ContentType]::Cert)) }
   $cert.Dispose()
   $key.Dispose()
@@ -32,6 +40,7 @@ try {
   node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "node --experimental-strip-types scripts/check-m1.mjs $flags"
   if($LASTEXITCODE -ne 0){throw "M1 $Case failed. See .local/m1."}
 } finally {
+  if ($pixelConnected) { & $adb -s emulator-5584 reverse --remove tcp:4173 }
   $env:TRIPMATE_REVIEW_CERT=$null
   $env:TRIPMATE_REVIEW_PFX=$null
   $env:TRIPMATE_REVIEW_SPKI=$null

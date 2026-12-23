@@ -24,6 +24,7 @@ const sortMotion=process.argv.includes('--sort-motion');
 const composeCase=process.argv.includes('--compose');
 const searchMotion=process.argv.includes('--search-motion');
 const motionCase=process.argv.includes('--motion');
+const pixelCase=process.argv.includes('--pixel');
 const previewCase=process.argv.includes('--preview') || process.argv.includes('--preview-smoke');
 if (!previewCase && !process.argv.includes('--a11y') && !process.argv.includes('--usage') && !process.argv.includes('--handoff') && !process.argv.includes('--phases') && !process.argv.includes('--together') && !process.argv.includes('--prep') && !process.argv.includes('--near') && !process.argv.includes('--maplink') && !process.argv.includes('--ideas')) process.env.TRIPMATE_TEAM_IDEAS='off';
 if (!previewCase && !process.argv.includes('--a11y') && !process.argv.includes('--usage') && !process.argv.includes('--handoff') && !process.argv.includes('--phases') && !process.argv.includes('--together') && !process.argv.includes('--rounds') && !process.argv.includes('--ideas')) process.env.TRIPMATE_GROUP_ROUNDS='off';
@@ -101,12 +102,12 @@ const shell=process.argv.includes('--shell');
 const stories=process.argv.includes('--stories');
 const review=process.argv.includes('--review');
 const before=process.argv.includes('--before');
-const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(audienceCase?'audience':rotationCase?'rotation':typingCase?'typing':sizeCase?'size':discussionCase?'discussion':desktopCase?'desktop':tabsCase?'tabs':heartsCase?'hearts':menusCase?'menus':pinsCase?'pins':pilotCase?'pilot':composeCase?'compose':sortMotion?'sort-motion':chatMotion?'chat-motion':searchMotion?'search-motion':motionCase?'motion':previewCase?'preview':tabPath?'tab-path':a11yCase?'a11y':directoryCase?'directory':usageCase?'usage':handoffCase?'handoff':manualplanCase?'manualplan':constraintsCase?'constraints':routecheckCase?'routecheck':weekendCase?'weekend':phasesCase?'phases':offlineCase?'offline':rankingCase?'ranking':offersCase?'offers':questionsCase?'questions':footprintsCase?'footprints':recapCase?'recap':consentCase?'consent':maplinkCase?'maplink':remixCase?'remix':togetherCase?'together':prepCase?'prep':mineCase?'mine':nearCase?'near':depositCase?'deposit':limitsCase?'limits':fundCase?'fund':splitCase?'split':ideasCase?'ideas':roundsCase?'rounds':financeCase?'finance':liveCase?'live':frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
+const baseURL='https://127.0.0.1:4173',out='.local/m1/'+(pixelCase?'pixel':audienceCase?'audience':rotationCase?'rotation':typingCase?'typing':sizeCase?'size':discussionCase?'discussion':desktopCase?'desktop':tabsCase?'tabs':heartsCase?'hearts':menusCase?'menus':pinsCase?'pins':pilotCase?'pilot':composeCase?'compose':sortMotion?'sort-motion':chatMotion?'chat-motion':searchMotion?'search-motion':motionCase?'motion':previewCase?'preview':tabPath?'tab-path':a11yCase?'a11y':directoryCase?'directory':usageCase?'usage':handoffCase?'handoff':manualplanCase?'manualplan':constraintsCase?'constraints':routecheckCase?'routecheck':weekendCase?'weekend':phasesCase?'phases':offlineCase?'offline':rankingCase?'ranking':offersCase?'offers':questionsCase?'questions':footprintsCase?'footprints':recapCase?'recap':consentCase?'consent':maplinkCase?'maplink':remixCase?'remix':togetherCase?'together':prepCase?'prep':mineCase?'mine':nearCase?'near':depositCase?'deposit':limitsCase?'limits':fundCase?'fund':splitCase?'split':ideasCase?'ideas':roundsCase?'rounds':financeCase?'finance':liveCase?'live':frameCase?(process.argv.includes('--observe-frame')?'frame-old':'frame'):skipCase?'skip':townsCase?'towns':shelfCase?(observeShelf?'shelf-old':'shelf'):starterCase?(observeStarter?'starter-old':'starter'):filmCase?(before?'film-m0':'film'):priorityCase?(oldPriority?'priority-old':'priority'):pinCase?(observePin?'pin-old':'pin'):totalsCase?(oldTotals?'totals-old':'totals'):readerCase?'reader':yearCase?'year':navCase?(observeNav?'navigation-old':'navigation'):midnightCase?(observeMidnight?'midnight-old':'midnight'):storageCase?'storage':exportCase?'export':ledgerCase?(before?'ledger-m0':'ledger'):clashCase?(priorClash?(before?'clash-m0':'clash-before'):'clash'):editCase?'edit-post':hideCase?'hide':arrangeCase?'arrange':calendarCase?'calendar':lockCase?'locks':withdrawal?'withdrawal':albumCase?'album':membersCase?'members':accountCase?'account':profileCase?'profile':inboxCase?'inbox':purposeCase?'purpose':guidesCase?'guides':saved?'saved':facts?'facts':filters?'filters':community?'community':access?'access':faults?'faults':stories?'stories':shell?'shell':review?'review':deep?'deep':flow?'journey':before?'before':'after')+'/';
 const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
 Object.assign(process.env,{HOST:'127.0.0.1',PORT:'8787',TRIPMATE_UX_TEN:'1',TRIPMATE_STORIES_ENABLED:'true',TRIPMATE_PUBLIC_BROWSING:'true',TRIPMATE_AUTH_ORIGINS:'http://127.0.0.1:4173',VITE_API_BASE_URL:'',VITE_FIREBASE_PROJECT_ID:process.env.GCLOUD_PROJECT,VITE_FIREBASE_AUTH_EMULATOR_URL:'same-origin',VITE_FIRESTORE_EMULATOR_PORT:'19830', VITE_FIREBASE_API_KEY:'local-emulator',VITE_FIREBASE_APP_ID:'demo-local',VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1'});
-const reviewListen=tabPath || ledgerCase || audienceCase || typingCase || composeCase || sortMotion || chatMotion;
+const reviewListen=pixelCase || tabPath || ledgerCase || audienceCase || typingCase || composeCase || sortMotion || chatMotion;
 if(reviewListen)process.env.VITE_FIRESTORE_REVIEW_PROXY='same-origin';
 if(previewCase){
   for(const name of Object.keys(process.env)){
@@ -134,7 +135,7 @@ if(filmCase)config.plugins=[{name:'load-film-cache',configurePreviewServer(serve
 const serverOptions={host:'127.0.0.1',port:4173,strictPort:true,cors:false,
  // Let WebKit manage its own connection during page teardown. Isolate the
  // page at the server rather than intercepting every live request in Playwright.
- ...(typingCase && {headers:{'Content-Security-Policy':"default-src 'self' blob: data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"}}),
+ ...((typingCase || pixelCase) && {headers:{'Content-Security-Policy':"default-src 'self' blob: data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"}}),
  https:{pfx,passphrase:'',ALPNProtocols:['http/1.1']},proxy:{
  ...(reviewListen && {'^/google[.]firestore[.]v1[.]Firestore/':'http://127.0.0.1:19830'}),
  '^/v1/':{target:'http://127.0.0.1:8787',headers:{origin:'http://127.0.0.1:4173'}},
@@ -167,9 +168,10 @@ if(accountCase){
   const app=previewCase?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   serve({fetch:app.fetch,hostname:'127.0.0.1',port:8787});
 }else await import('./serve-beta2-demo-api.mjs');
-if (audienceCase || rotationCase || typingCase || sizeCase || discussionCase || desktopCase || tabsCase || heartsCase || menusCase || motionCase || searchMotion || composeCase || sortMotion || chatMotion) {
+if (pixelCase || audienceCase || rotationCase || typingCase || sizeCase || discussionCase || desktopCase || tabsCase || heartsCase || menusCase || motionCase || searchMotion || composeCase || sortMotion || chatMotion) {
   try {
-    const check = audienceCase ? (await import('./check-m5-audience.mjs')).checkAudience
+    const check = pixelCase ? (await import('./check-m5-pixel.mjs')).checkPixel
+      : audienceCase ? (await import('./check-m5-audience.mjs')).checkAudience
       : rotationCase ? (await import('./check-m5-rotation.mjs')).checkRotation
       : typingCase ? (await import('./check-m5-typing.mjs')).checkTyping
       : sizeCase ? (await import('./check-m5-size.mjs')).checkSize
