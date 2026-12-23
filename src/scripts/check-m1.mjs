@@ -465,6 +465,30 @@ try{
   await wait(700);assert.equal(await tiles.count(),1);assert.match(await tiles.first().innerText(),/Hà Nội/);
   assert.equal(await tiles.first().locator('a').first().getAttribute('href'),'/places/qa-north');await shot('north');
   c.homonyms=true;
+  catalog.set('qa-island',sample(catalog.get('bai-sao'),'qa-island','Sân chung QA'));
+  const region=l('.tm-explore-search select');
+  if(!await region.isVisible())await l('.tm-filter-toggle').click();
+  await region.selectOption('Miền Nam');
+  await tiles.filter({hasText:'Phú Quốc'}).waitFor();assert.equal(await tiles.count(),2);
+  for(const [city,id] of [['Đà Lạt','qa-south'],['Phú Quốc','qa-island']]){
+    const result=tiles.filter({hasText:city});
+    assert.equal(await result.count(),1);assert.equal(await result.locator('a').first().getAttribute('href'),'/places/'+id);
+  }
+  c.room=[];
+  for(const width of [390,350,320,430]){
+    await p.setViewportSize({width,height:844});await wait(200);
+    const layout=await search.evaluate(el=>({width:innerWidth,field:el.clientWidth,excess:el.scrollWidth-el.clientWidth,
+      overflow:document.documentElement.scrollWidth-innerWidth,top:document.querySelector('.tm-moment').getBoundingClientRect().top}));
+    c.room.push(layout);assert(layout.field>=width-125 && layout.excess<=1 && !layout.overflow && layout.top<510);
+    await shot('region-'+width);
+  }
+  await p.setViewportSize({width:390,height:844});await shot('same-region');
+  await tiles.filter({hasText:'Phú Quốc'}).locator('a').first().click();
+  await p.waitForURL('**/places/qa-island');
+  await p.goBack();await tiles.filter({hasText:'Đà Lạt'}).waitFor();
+  assert.equal(await search.inputValue(),'san chung qa');
+  assert.equal(await tiles.count(),2);assert.equal(await tiles.filter({hasText:'Hà Nội'}).count(),0);
+  c.sameRegion={cities:2,distinctLinks:true,keptFilterAfterBack:true};
   const fixture='Điểm thử phân trang';
   for(let i=0;i<61;i++){
     const id='qa-page-'+String(i).padStart(2,'0');
@@ -2651,6 +2675,44 @@ try{
   await mirror.screenshot({path:out+'revoked.png'});
   await mirror.keyboard.press('Escape');await viewer.waitFor({state:'hidden'});await inspect(mirror,self,false);
   await btn('Theo dõi').click();await waitForPhoto(p);await waitForPhoto(mirror);
+  // Load several pages in a separate session before the author relationship
+  // changes. A partial page must never be announced as a definitive total.
+  const bulk=db.batch(),stamp=Date.now();
+  for(let i=0;i<43;i++){
+    bulk.create(db.doc('beta2Posts/qa-visible-'+i),{uid:'beta2-demo-companion',createdAt:stamp-86400000-i,
+      body:'Ngày bên sông '+(i+1),kind:'status',visibility:i%3===0?'followers':'public',placeIds:[],mediaIds:[],guideId:null,withdrawn:false});
+  }
+  await bulk.commit();
+  const dense=await login(0),grid=dense.tab.locator('.tm-profile-grid [data-feed-id]');
+  const total=dense.tab.locator('.tm-profile-tabs button:first-child small');
+  const loadAll=async (expected,withPhoto)=>{
+    await dense.tab.goto(profile);await grid.first().waitFor();
+    const sizes=[await grid.count()];
+    const more=dense.tab.getByRole('button',{name:'Tải thêm',exact:true});
+    while(await more.count()){
+      assert.equal(await total.count(),0);
+      assert(sizes.length<10);
+      const next=dense.tab.waitForResponse(r=>r.url().includes('/v1/community?') && r.url().includes('cursor='));
+      await more.click();assert.equal((await next).status(),200);
+      await dense.tab.waitForFunction(n=>document.querySelectorAll('.tm-profile-grid [data-feed-id]').length>n,sizes.at(-1));
+      await wait(240);
+      sizes.push(await grid.count());
+    }
+    assert(sizes.length>=2);assert.equal(sizes.at(-1),expected);
+    assert.equal(Number(await total.innerText()),expected);
+    const ids=await grid.evaluateAll(nodes=>nodes.map(n=>n.dataset.feedId));
+    assert.equal(new Set(ids).size,ids.length);
+    assert(!ids.includes(privateId));assert.equal(ids.includes(f.photoPostId),withPhoto);
+    assert.equal((await dense.tab.request.get(media,{headers:dense.headers})).status(),withPhoto?200:404);
+    return sizes;
+  };
+  const following=await loadAll(count+43,true);
+  await btn('Bỏ theo dõi').click();await btn('Theo dõi').waitFor();
+  const unfollowed=await loadAll(publicCount+28,false);
+  await dense.tab.evaluate(()=>window.scrollTo(0,0));await wait(300);
+  await dense.tab.screenshot({path:out+'pages-after.png'});
+  await dense.tab.close();c.pages={following,unfollowed,duplicates:0,hiddenPhoto:404,privateHidden:true};
+  await btn('Theo dõi').click();await btn('Bỏ theo dõi').waitFor();
   await l('.tm-profile-connect summary[aria-label="Tùy chọn hồ sơ"]').click();await p.getByText('Chặn',{exact:true}).last().click();
   await p.getByRole('button',{name:'Chặn',exact:true}).last().click();await p.waitForURL('**/community');
   await mirror.getByText('Hồ sơ này hiện không khả dụng.').waitFor();

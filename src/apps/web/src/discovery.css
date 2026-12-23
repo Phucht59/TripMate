@@ -680,3 +680,17 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
   font:inherit; cursor:pointer; text-align:start; text-underline-offset:.2em;
 }
 .tm-post-clock:is(:focus-visible,:hover) {text-decoration:underline dotted}
+
+/* Keep a Vietnamese search readable beside the area control on small screens. */
+@media(max-width:540px) {
+  .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search:has(>select,>.tm-clear-area) {
+    display:grid; grid-template-columns:minmax(0,1fr); gap:6px;
+  }
+  .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search :is(label.tm-search-field,select) {
+    width:100%; max-width:100%; min-width:0;
+  }
+  .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search select {
+    background-color:var(--tm-surface-base); border:1px solid var(--tm-border-subtle); border-radius:12px;
+  }
+  .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search .tm-clear-area {justify-self:start}
+}
