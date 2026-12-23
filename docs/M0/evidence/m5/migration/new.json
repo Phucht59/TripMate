@@ -1,0 +1,125 @@
+{
+  "stage": "new",
+  "client": "candidate",
+  "semantics": {
+    "version": 1,
+    "sharedVnd": 4220000,
+    "revision": 18,
+    "slots": [
+      [
+        "xuan-huong",
+        "2026-12-23",
+        "07:30",
+        "da-lat"
+      ],
+      [
+        "pho-co",
+        "2026-12-24",
+        "17:00",
+        "hoi-an"
+      ],
+      [
+        "ha-long",
+        "2026-12-25",
+        "09:30",
+        "ha-long"
+      ],
+      [
+        "coffee",
+        null,
+        null,
+        null
+      ],
+      [
+        "demo-morning-0",
+        "2026-12-23",
+        "08:30",
+        "da-lat"
+      ],
+      [
+        "demo-evening-0",
+        "2026-12-23",
+        "18:30",
+        "da-lat"
+      ],
+      [
+        "demo-morning-1",
+        "2026-12-24",
+        "08:30",
+        "hoi-an"
+      ],
+      [
+        "demo-evening-1",
+        "2026-12-24",
+        "18:30",
+        "hoi-an"
+      ],
+      [
+        "demo-morning-2",
+        "2026-12-25",
+        "08:30",
+        "ha-long"
+      ],
+      [
+        "demo-evening-2",
+        "2026-12-25",
+        "18:30",
+        "ha-long"
+      ]
+    ],
+    "priority": true
+  },
+  "snapshot": {
+    "accounts": 4,
+    "identities": "0957b42a81e68316580515bb6119de9051846de8725ce3f8e630ac6e95f2ce02",
+    "documents": 157,
+    "counts": {
+      "audit": 5,
+      "beta2Accounts": 3,
+      "beta2Demo": 1,
+      "beta2Guides": 3,
+      "beta2Invites": 3,
+      "beta2Media": 1,
+      "beta2Posts": 9,
+      "beta2Profiles": 3,
+      "beta2Threads": 2,
+      "beta2Trips": 4,
+      "collections": 4,
+      "commentReceipts": 2,
+      "comments": 2,
+      "copySource": 1,
+      "expensePrivate": 1,
+      "expenses": 4,
+      "exportEntries": 11,
+      "financial": 1,
+      "following": 1,
+      "grants": 2,
+      "inviteSlots": 3,
+      "items": 1,
+      "members": 3,
+      "memories": 3,
+      "messageKeys": 4,
+      "messages": 4,
+      "notifications": 10,
+      "operations": 22,
+      "plans": 4,
+      "private": 1,
+      "projections": 4,
+      "receipts": 15,
+      "saved": 6,
+      "threads": 5,
+      "trips": 6,
+      "versions": 3
+    },
+    "content": "86d9de2133d28c303757759b1ffa817a1e184c367775f3736c859bbb51716cf3"
+  },
+  "attribution": {
+    "planned": 1,
+    "moved": 1,
+    "originalVersion": 1,
+    "visibleHeader": false,
+    "copiedStops": 3
+  },
+  "restored": true,
+  "links": 2
+}

@@ -33,3 +33,9 @@ Giới hạn diễn tập là bộ dữ liệu tổng hợp, không có ghi đ�
 Khi bật TRIPMATE_MEMBER_PRECONDITIONS=on ở demo, năm lệnh thay đổi thiếu phiên bản trả 409. Chủ xem danh sách có người tham gia sẽ tốn thêm một lần đọc hội thoại do mình tạo mỗi trang. Chỉ gửi phiên bản chat cho chủ khi đúng thành viên thuộc nhóm đó. Khi có thể gỡ cả hai, ô gỡ chat ban đầu không chọn. [Chủ chọn cả hai](members/both.png) mới gửi điều kiện cho cả hai trong một giao dịch. Thiếu phiên bản chat hoặc dùng bản cũ thì không đổi bên nào. Đúng cả hai thì chuyến và chat cùng trả 404 cho tài khoản bị gỡ.
 
 Bật sau khi client hỗ trợ đọc lại danh sách và gửi phiên bản. Client cũ cần cập nhật để tiếp tục các thao tác quản trị. Giữ chức năng đọc khi khóa các thao tác ghi cũ. Không tắt điều kiện trên dữ liệu đang có nhiều phiên ghi, vì sẽ mở lại rủi ro xác nhận cũ ghi lên lượt tham gia mới. Ngoài demo chưa đổi mặc định. Không thay đổi vai trò trên dữ liệu thật.
+
+## Nguồn cẩm nang cũ · 23/12/2026 · 368b45aa
+
+Chạy lại bốn lần khởi động trong check-m5-restore.ps1 với một bản sao ba điểm của người đồng hành. [Trước](migration/old.json) và [sau khi quay lui](migration/rollback.json) có cùng dấu kiểm nội dung của 155 tài liệu. Bản cũ cho phép thành viên đọc trường source trên đầu chuyến. [Bản mới](migration/new.json) và [bản phục hồi mới](migration/forward.json) có cùng 157 tài liệu, gồm một biên nhận và một liên kết nguồn riêng. Đọc thử thấy đúng một mục cần chuyển. Giao dịch chuyển một lần, thử lại không ghi thêm. Sau phục hồi, tác giả gỡ cẩm nang. Phiên còn lại mất tên và liên kết nguồn nhưng giữ nguyên cả ba hoạt động.
+
+Phạm vi chỉ là dữ liệu demo với bản sao v1 có nguồn hợp lệ. Nếu có bản cũ ngoài demo, cần kiểm kê cả bản thiếu nguồn và lệch phiên bản, chặn đọc trực tiếp trường cũ trước khi mở rộng, sao lưu, đối soát quyền và xin duyệt riêng. Khôi phục bản cũ cũng phục hồi rủi ro đọc trường cũ. Không mở truy cập vào vùng khôi phục đó.
