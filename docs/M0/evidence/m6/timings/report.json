@@ -1,0 +1,1921 @@
+{
+  "version": "159.0.4402.78",
+  "mode": "timings",
+  "requests": [
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/place/bai-sao",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196601-9fb8e48a5b46ae0ec27bf8083db34b3a",
+      200
+    ],
+    [
+      "/v1/saved/guide/40d4126e350581ff3b177e34caf5afdd",
+      200
+    ],
+    [
+      "/v1/saved/place/cau-dat",
+      200
+    ],
+    [
+      "/v1/saved/place/da-lat",
+      200
+    ],
+    [
+      "/v1/saved/post/9999999999998-demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/posts/9999999999998-demo-hoi-an-photo/media/demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/saved/place/dalat-palace",
+      200
+    ],
+    [
+      "/v1/saved/place/dinh-doc-lap",
+      200
+    ],
+    [
+      "/v1/saved/place/son-tra",
+      200
+    ],
+    [
+      "/v1/saved/place/hai-cafe",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-cho",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196442-4584573dfe4ad51905e86b8e3b2bd856",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197978-896be1dd8f9836eb92fa4c03727285c8",
+      200
+    ],
+    [
+      "/v1/saved/guide/e83feff6ecdaa9d53bbfa980f855dfb0",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196507-77d9c6e4e7d115f26f99d97277010b2d",
+      200
+    ],
+    [
+      "/v1/saved/place/ga-da-lat",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-chua-cau",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028/comments",
+      200
+    ],
+    [
+      "/v1/profiles/demo-companion",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/bai-sao",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/posts/9999999999998-demo-hoi-an-photo/media/demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196601-9fb8e48a5b46ae0ec27bf8083db34b3a",
+      200
+    ],
+    [
+      "/v1/saved/place/cau-dat",
+      200
+    ],
+    [
+      "/v1/saved/guide/40d4126e350581ff3b177e34caf5afdd",
+      200
+    ],
+    [
+      "/v1/saved/place/da-lat",
+      200
+    ],
+    [
+      "/v1/saved/post/9999999999998-demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/place/dinh-doc-lap",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196442-4584573dfe4ad51905e86b8e3b2bd856",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-chua-cau",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/place/dalat-palace",
+      200
+    ],
+    [
+      "/v1/saved/guide/e83feff6ecdaa9d53bbfa980f855dfb0",
+      200
+    ],
+    [
+      "/v1/saved/place/son-tra",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197978-896be1dd8f9836eb92fa4c03727285c8",
+      200
+    ],
+    [
+      "/v1/saved/place/ga-da-lat",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196507-77d9c6e4e7d115f26f99d97277010b2d",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-cho",
+      200
+    ],
+    [
+      "/v1/saved/place/hai-cafe",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028/comments",
+      200
+    ],
+    [
+      "/v1/profiles/demo-companion",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196601-9fb8e48a5b46ae0ec27bf8083db34b3a",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/place/bai-sao",
+      200
+    ],
+    [
+      "/v1/posts/9999999999998-demo-hoi-an-photo/media/demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/guide/40d4126e350581ff3b177e34caf5afdd",
+      200
+    ],
+    [
+      "/v1/saved/place/dalat-palace",
+      200
+    ],
+    [
+      "/v1/saved/place/dai-noi",
+      200
+    ],
+    [
+      "/v1/saved/guide/e83feff6ecdaa9d53bbfa980f855dfb0",
+      200
+    ],
+    [
+      "/v1/saved/place/hai-cafe",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/saved/place/ga-da-lat",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/place/dinh-doc-lap",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197978-896be1dd8f9836eb92fa4c03727285c8",
+      200
+    ],
+    [
+      "/v1/saved/post/9999999999998-demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/guide/7a5fd1f00fe2e79c02bab0dae02314d0",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-cho",
+      200
+    ],
+    [
+      "/v1/saved/place/son-tra",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196507-77d9c6e4e7d115f26f99d97277010b2d",
+      200
+    ],
+    [
+      "/v1/saved/place/thien-mu",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-chua-cau",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197804-b40f54fc70214c64d9041cad2db333df",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197915-9a0bb17dae65825a43ec3ffb326c4a89",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196442-4584573dfe4ad51905e86b8e3b2bd856",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028/comments",
+      200
+    ],
+    [
+      "/v1/profiles/demo-companion",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/saved/place/bai-sao",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196601-9fb8e48a5b46ae0ec27bf8083db34b3a",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/place/dai-noi",
+      200
+    ],
+    [
+      "/v1/saved/guide/40d4126e350581ff3b177e34caf5afdd",
+      200
+    ],
+    [
+      "/v1/posts/9999999999998-demo-hoi-an-photo/media/demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/place/dalat-palace",
+      200
+    ],
+    [
+      "/v1/saved/place/dinh-doc-lap",
+      200
+    ],
+    [
+      "/v1/saved/place/ga-da-lat",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197978-896be1dd8f9836eb92fa4c03727285c8",
+      200
+    ],
+    [
+      "/v1/saved/guide/7a5fd1f00fe2e79c02bab0dae02314d0",
+      200
+    ],
+    [
+      "/v1/saved/post/9999999999998-demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/place/hai-cafe",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/guide/e83feff6ecdaa9d53bbfa980f855dfb0",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-cho",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197804-b40f54fc70214c64d9041cad2db333df",
+      200
+    ],
+    [
+      "/v1/saved/place/thien-mu",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196507-77d9c6e4e7d115f26f99d97277010b2d",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955196442-4584573dfe4ad51905e86b8e3b2bd856",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-chua-cau",
+      200
+    ],
+    [
+      "/v1/saved/place/son-tra",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955197915-9a0bb17dae65825a43ec3ffb326c4a89",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/post/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028",
+      200
+    ],
+    [
+      "/v1/posts/8201955198134-ab3c5edf492234de6a586dab5384b028/comments",
+      200
+    ],
+    [
+      "/v1/profiles/demo-companion",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ]
+  ],
+  "screens": [
+    {
+      "name": "bench-390-cold",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        239
+      ],
+      "chapters": [
+        16,
+        590,
+        358,
+        51
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          303,
+          0.00025771198428615365,
+          false,
+          [
+            [
+              "tm-button",
+              534.984375,
+              534.984375
+            ],
+            [
+              "[object SVGAnimatedString]",
+              549.484375,
+              549.484375
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          3254,
+          0.00025771198428615365,
+          true,
+          [
+            [
+              "tm-button",
+              532.0625,
+              532.0625
+            ],
+            [
+              "[object SVGAnimatedString]",
+              546.5625,
+              546.5625
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bench-390-warm",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        239
+      ],
+      "chapters": [
+        16,
+        590,
+        358,
+        51
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          3228,
+          0.00025771198428615365,
+          true,
+          [
+            [
+              "tm-button",
+              532.0625,
+              532.0625
+            ],
+            [
+              "[object SVGAnimatedString]",
+              546.5625,
+              546.5625
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bench-1440-cold",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        96,
+        155,
+        703,
+        469
+      ],
+      "chapters": [
+        96,
+        706,
+        1248,
+        51
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          278,
+          0.0009430153510534551,
+          false,
+          [
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          292,
+          0.0011696931396819273,
+          false,
+          [
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          300,
+          0.000025646369839891972,
+          false,
+          [
+            [
+              "tm-button tm-place-map-toggle",
+              519.8976440429688,
+              519.8976440429688
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          3228,
+          0.000025646369839891972,
+          true,
+          [
+            [
+              "tm-button tm-place-map-toggle",
+              517.203125,
+              517.203125
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "bench-1440-warm",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        96,
+        155,
+        703,
+        469
+      ],
+      "chapters": [
+        96,
+        706,
+        1248,
+        51
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          310,
+          0.0009430153510534551,
+          false,
+          [
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          320,
+          0.0011696931396819273,
+          false,
+          [
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ],
+            [
+              "",
+              705.90625,
+              705.90625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          3206,
+          0.000025646369839891972,
+          true,
+          [
+            [
+              "tm-button tm-place-map-toggle",
+              517.203125,
+              517.203125
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "search": {},
+  "runs": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 23,
+          "dom": 79,
+          "content": 84,
+          "motion": [
+            200,
+            190
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 19,
+              "end": 34
+            },
+            {
+              "kind": "posts",
+              "start": 19,
+              "end": 42
+            },
+            {
+              "kind": "saved",
+              "start": 84,
+              "end": 115
+            },
+            {
+              "kind": "saved",
+              "start": 86,
+              "end": 124
+            },
+            {
+              "kind": "community",
+              "start": 93,
+              "end": 152
+            },
+            {
+              "kind": "guides",
+              "start": 93,
+              "end": 146
+            },
+            {
+              "kind": "places",
+              "start": 93,
+              "end": 135
+            },
+            {
+              "kind": "places",
+              "start": 181,
+              "end": 197
+            }
+          ],
+          "lastResponse": 197,
+          "dataMs": 59,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 21,
+            "missing": 10,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 25,
+          "paint": 30,
+          "content": 30,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 25,
+              "end": 56
+            },
+            {
+              "kind": "posts",
+              "start": 25,
+              "end": 63
+            },
+            {
+              "kind": "profiles",
+              "start": 93,
+              "end": 123
+            }
+          ],
+          "lastResponse": 123,
+          "dataMs": 38,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 21,
+          "paint": 24,
+          "content": 24,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 14,
+          "paint": 16,
+          "content": 16,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 7,
+          "dom": 47,
+          "content": 49,
+          "motion": [],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 43
+            }
+          ],
+          "lastResponse": 43,
+          "dataMs": 42,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 2,
+            "missing": 0,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 59,
+        "api": 13,
+        "transfer": 1517980,
+        "images": 390562,
+        "shiftSum": 0,
+        "lcp": 464,
+        "visibleMs": 451,
+        "sdk": {
+          "keys": 53,
+          "queries": 3,
+          "results": 12,
+          "found": 37,
+          "missing": 16,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 50,
+        "api": 8,
+        "transfer": 128760,
+        "images": 95590,
+        "shiftSum": 0.00025771198428615365,
+        "lcp": 288,
+        "visibleMs": 269,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 18,
+          "missing": 7,
+          "writes": 0
+        }
+      }
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 18,
+          "dom": 50,
+          "content": 55,
+          "motion": [
+            200,
+            190
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 15,
+              "end": 30
+            },
+            {
+              "kind": "posts",
+              "start": 15,
+              "end": 40
+            },
+            {
+              "kind": "saved",
+              "start": 54,
+              "end": 80
+            },
+            {
+              "kind": "saved",
+              "start": 57,
+              "end": 90
+            },
+            {
+              "kind": "community",
+              "start": 66,
+              "end": 112
+            },
+            {
+              "kind": "places",
+              "start": 66,
+              "end": 100
+            },
+            {
+              "kind": "guides",
+              "start": 66,
+              "end": 106
+            },
+            {
+              "kind": "places",
+              "start": 121,
+              "end": 126
+            }
+          ],
+          "lastResponse": 126,
+          "dataMs": 46,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 20,
+            "missing": 11,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 14,
+          "paint": 18,
+          "content": 18,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 14,
+              "end": 39
+            },
+            {
+              "kind": "posts",
+              "start": 14,
+              "end": 43
+            },
+            {
+              "kind": "profiles",
+              "start": 52,
+              "end": 76
+            }
+          ],
+          "lastResponse": 76,
+          "dataMs": 29,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 18,
+          "paint": 20,
+          "content": 20,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 10,
+          "paint": 11,
+          "content": 11,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 7,
+          "dom": 53,
+          "content": 55,
+          "motion": [
+            160
+          ],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 42
+            }
+          ],
+          "lastResponse": 42,
+          "dataMs": 42,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 1,
+            "missing": 1,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 61,
+        "api": 13,
+        "transfer": 161143,
+        "images": 372422,
+        "shiftSum": 0,
+        "lcp": 344,
+        "visibleMs": 415,
+        "sdk": {
+          "keys": 46,
+          "queries": 3,
+          "results": 12,
+          "found": 31,
+          "missing": 15,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 50,
+        "api": 8,
+        "transfer": 33171,
+        "images": 0,
+        "shiftSum": 0,
+        "lcp": 236,
+        "visibleMs": 259,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 17,
+          "missing": 8,
+          "writes": 0
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 18,
+          "dom": 74,
+          "content": 79,
+          "motion": [
+            190,
+            200
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 15,
+              "end": 28
+            },
+            {
+              "kind": "posts",
+              "start": 15,
+              "end": 37
+            },
+            {
+              "kind": "saved",
+              "start": 79,
+              "end": 119
+            },
+            {
+              "kind": "saved",
+              "start": 81,
+              "end": 119
+            },
+            {
+              "kind": "community",
+              "start": 85,
+              "end": 139
+            },
+            {
+              "kind": "guides",
+              "start": 85,
+              "end": 134
+            },
+            {
+              "kind": "places",
+              "start": 85,
+              "end": 127
+            },
+            {
+              "kind": "places",
+              "start": 161,
+              "end": 166
+            }
+          ],
+          "lastResponse": 166,
+          "dataMs": 54,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 21,
+            "missing": 10,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 13,
+          "paint": 17,
+          "content": 17,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 13,
+              "end": 34
+            },
+            {
+              "kind": "posts",
+              "start": 13,
+              "end": 39
+            },
+            {
+              "kind": "profiles",
+              "start": 54,
+              "end": 84
+            }
+          ],
+          "lastResponse": 84,
+          "dataMs": 30,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 17,
+          "paint": 21,
+          "content": 21,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 8,
+          "paint": 10,
+          "content": 10,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 8,
+          "dom": 41,
+          "content": 42,
+          "motion": [],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 37
+            }
+          ],
+          "lastResponse": 37,
+          "dataMs": 36,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 2,
+            "missing": 0,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 73,
+        "api": 22,
+        "transfer": 2558855,
+        "images": 1427034,
+        "shiftSum": 0,
+        "lcp": 452,
+        "visibleMs": 467,
+        "sdk": {
+          "keys": 87,
+          "queries": 4,
+          "results": 14,
+          "found": 57,
+          "missing": 30,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 52,
+        "api": 9,
+        "transfer": 80623,
+        "images": 46690,
+        "shiftSum": 0.0021383548605752745,
+        "lcp": 248,
+        "visibleMs": 275,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 27,
+          "missing": 11,
+          "writes": 0
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 17,
+          "dom": 53,
+          "content": 57,
+          "motion": [
+            190,
+            200
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 13,
+              "end": 28
+            },
+            {
+              "kind": "posts",
+              "start": 14,
+              "end": 38
+            },
+            {
+              "kind": "saved",
+              "start": 56,
+              "end": 88
+            },
+            {
+              "kind": "saved",
+              "start": 58,
+              "end": 92
+            },
+            {
+              "kind": "community",
+              "start": 65,
+              "end": 109
+            },
+            {
+              "kind": "guides",
+              "start": 65,
+              "end": 105
+            },
+            {
+              "kind": "places",
+              "start": 65,
+              "end": 99
+            },
+            {
+              "kind": "places",
+              "start": 119,
+              "end": 124
+            }
+          ],
+          "lastResponse": 124,
+          "dataMs": 44,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 20,
+            "missing": 11,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 12,
+          "paint": 16,
+          "content": 16,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 12,
+              "end": 32
+            },
+            {
+              "kind": "posts",
+              "start": 12,
+              "end": 37
+            },
+            {
+              "kind": "profiles",
+              "start": 42,
+              "end": 65
+            }
+          ],
+          "lastResponse": 65,
+          "dataMs": 25,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 14,
+          "paint": 17,
+          "content": 17,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 8,
+          "paint": 10,
+          "content": 10,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 7,
+          "dom": 27,
+          "content": 29,
+          "motion": [
+            160
+          ],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 20
+            }
+          ],
+          "lastResponse": 20,
+          "dataMs": 19,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 1,
+            "missing": 1,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 73,
+        "api": 22,
+        "transfer": 164946,
+        "images": 123004,
+        "shiftSum": 0,
+        "lcp": 352,
+        "visibleMs": 407,
+        "sdk": {
+          "keys": 75,
+          "queries": 4,
+          "results": 14,
+          "found": 48,
+          "missing": 27,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 52,
+        "api": 9,
+        "transfer": 33934,
+        "images": 0,
+        "shiftSum": 0.0021127084907353825,
+        "lcp": 268,
+        "visibleMs": 290,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 26,
+          "missing": 12,
+          "writes": 0
+        }
+      }
+    }
+  ],
+  "legacy": false
+}

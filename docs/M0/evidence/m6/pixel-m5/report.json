@@ -1,0 +1,76 @@
+{
+  "mode": "pixel",
+  "errors": [],
+  "screens": [],
+  "responses": [],
+  "device": {
+    "release": "15",
+    "size": "Physical size: 1080x2400",
+    "ime": "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME",
+    "browser": "Chrome/124.0.6367.219",
+    "steps": [
+      {
+        "pass": "cold",
+        "target": "story",
+        "type": "click",
+        "paint": 246,
+        "dom": 550,
+        "content": 582,
+        "motion": [
+          140,
+          850
+        ],
+        "api": 3,
+        "lastResponse": 868,
+        "dataMs": 118,
+        "animationMs": 280
+      },
+      {
+        "pass": "cold",
+        "target": "composer",
+        "type": "click",
+        "dom": 306,
+        "paint": 325,
+        "content": 325,
+        "motion": [
+          280
+        ],
+        "api": 0,
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 280
+      },
+      {
+        "pass": "warm",
+        "target": "story",
+        "type": "click",
+        "dom": 140,
+        "paint": 161,
+        "content": 161,
+        "motion": [
+          140,
+          850
+        ],
+        "api": 3,
+        "lastResponse": 506,
+        "dataMs": 109,
+        "animationMs": 0
+      },
+      {
+        "pass": "warm",
+        "target": "composer",
+        "type": "click",
+        "dom": 210,
+        "paint": 222,
+        "content": 222,
+        "motion": [
+          280
+        ],
+        "api": 0,
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 280
+      }
+    ]
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "footprints": {
+      "abroadOptIn": true,
+      "hiddenMilestoneRemoved": true,
+      "partialPageNoFirst": true,
+      "pages": [
+        20,
+        1
+      ],
+      "unknownOmitted": true,
+      "viewerOfflineRevocation": true,
+      "initial": [
+        3,
+        3,
+        1
+      ],
+      "sameProvince": [
+        2,
+        1,
+        1
+      ],
+      "countsAfterEditedRepeat": [
+        2,
+        2,
+        1
+      ],
+      "albumUnchanged": true,
+      "otherAccount": 404,
+      "guest": 401,
+      "blocked": 404,
+      "race": [
+        409,
+        200
+      ],
+      "replay": true,
+      "hiddenList": true
+    }
+  },
+  "errors": []
+}

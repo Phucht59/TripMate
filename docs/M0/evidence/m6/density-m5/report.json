@@ -1,0 +1,1143 @@
+{
+  "version": "159.0.4402.78",
+  "mode": "density",
+  "requests": [
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/trips",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/cau-dat",
+      200
+    ],
+    [
+      "/v1/saved/place/bai-sao",
+      200
+    ],
+    [
+      "/v1/saved/place/dalat-palace",
+      200
+    ],
+    [
+      "/v1/saved/place/dai-noi",
+      200
+    ],
+    [
+      "/v1/saved/place/da-lat",
+      200
+    ],
+    [
+      "/v1/saved/place/ga-da-lat",
+      200
+    ],
+    [
+      "/v1/saved/place/dinh-doc-lap",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/hoa-lo",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places/hoa-lo/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/bai-sao",
+      200
+    ],
+    [
+      "/v1/saved/place/cau-dat",
+      200
+    ],
+    [
+      "/v1/saved/post/8201956014072-36805da4eb7a949362807e72d348b9fb",
+      200
+    ],
+    [
+      "/v1/saved/guide/40d4126e350581ff3b177e34caf5afdd",
+      200
+    ],
+    [
+      "/v1/saved/place/dalat-palace",
+      200
+    ],
+    [
+      "/v1/saved/post/9999999999998-demo-hoi-an-photo",
+      200
+    ],
+    [
+      "/v1/saved/place/da-lat",
+      200
+    ],
+    [
+      "/v1/saved/place/dai-noi",
+      200
+    ],
+    [
+      "/v1/saved/guide/7a5fd1f00fe2e79c02bab0dae02314d0",
+      200
+    ],
+    [
+      "/v1/saved/place/hai-cafe",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/saved/place/ga-da-lat",
+      200
+    ],
+    [
+      "/v1/saved/place/dinh-doc-lap",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-cho",
+      200
+    ],
+    [
+      "/v1/saved/guide/e83feff6ecdaa9d53bbfa980f855dfb0",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/saved/place/hoi-an-chua-cau",
+      200
+    ],
+    [
+      "/v1/saved/place/son-tra",
+      200
+    ],
+    [
+      "/v1/saved/place/thien-mu",
+      200
+    ],
+    [
+      "/v1/places",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/hoa-lo",
+      200
+    ],
+    [
+      "/v1/places/hoa-lo/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/hoa-lo",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ],
+    [
+      "/v1/inbox",
+      200
+    ],
+    [
+      "/v1/account",
+      200
+    ],
+    [
+      "/v1/places/ha-long",
+      200
+    ],
+    [
+      "/v1/community",
+      200
+    ],
+    [
+      "/v1/places/ha-long/reviews",
+      200
+    ],
+    [
+      "/v1/guides",
+      200
+    ],
+    [
+      "/v1/saved/place/ha-long",
+      200
+    ]
+  ],
+  "screens": [
+    {
+      "name": "one-390",
+      "path": "/explore",
+      "overflow": 0,
+      "cards": 1,
+      "shifts": []
+    },
+    {
+      "name": "sparse-390",
+      "path": "/places/hoa-lo",
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        179
+      ],
+      "chapters": [
+        16,
+        982,
+        358,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          204,
+          0.0018188205821482112,
+          false,
+          [
+            [
+              "",
+              752.265625,
+              752.265625
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "medium-390",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        179
+      ],
+      "chapters": [
+        16,
+        938,
+        358,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          242,
+          0.00551098194297822,
+          false,
+          [
+            [
+              "",
+              708.265625,
+              708.265625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          260,
+          0.00027624189044107107,
+          false,
+          [
+            [
+              "tm-button",
+              463.375,
+              463.375
+            ],
+            [
+              "[object SVGAnimatedString]",
+              477.875,
+              477.875
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "one-1440",
+      "path": "/explore",
+      "overflow": 0,
+      "cards": 1,
+      "shifts": [
+        [
+          "layout-shift",
+          368,
+          0.5527942753879458,
+          true,
+          [
+            [
+              "tm-moments",
+              206,
+              250
+            ],
+            [
+              "",
+              0,
+              250
+            ],
+            [
+              "",
+              0,
+              570
+            ],
+            [
+              "",
+              0,
+              602
+            ],
+            [
+              "",
+              0,
+              250
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          372,
+          0.17795818162454988,
+          true,
+          [
+            [
+              "",
+              570,
+              570
+            ],
+            [
+              "tm-moment-photo",
+              602,
+              602
+            ],
+            [
+              "tm-moment",
+              626,
+              634
+            ],
+            [
+              "tm-moment",
+              546,
+              546
+            ],
+            [
+              "tm-moment-photo",
+              634,
+              654
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "sparse-1440",
+      "path": "/places/hoa-lo",
+      "overflow": 0,
+      "hero": [
+        50,
+        155,
+        807,
+        342
+      ],
+      "chapters": [
+        50,
+        926,
+        1340,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          206,
+          0.00033658264746227714,
+          false,
+          [
+            [
+              "",
+              696.015625,
+              696.015625
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "medium-1440",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        50,
+        155,
+        807,
+        342
+      ],
+      "chapters": [
+        50,
+        887,
+        1340,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          217,
+          0.0010244329842356824,
+          false,
+          [
+            [
+              "",
+              657.203125,
+              657.203125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          232,
+          0.00004257310153034979,
+          false,
+          [
+            [
+              "tm-inline-action tm-offer-trigger",
+              412.8125,
+              412.8125
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dense-1440",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        50,
+        155,
+        807,
+        342
+      ],
+      "chapters": [
+        50,
+        887,
+        1340,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          275,
+          0.0005476132156099966,
+          false,
+          [
+            [
+              "",
+              657.203125,
+              657.203125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          309,
+          0.00004257310153034979,
+          false,
+          [
+            [
+              "tm-inline-action tm-offer-trigger",
+              412.8125,
+              412.8125
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "guides-1440",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        50,
+        -554,
+        807,
+        342
+      ],
+      "chapters": [
+        50,
+        178,
+        1340,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          275,
+          0.0005476132156099966,
+          false,
+          [
+            [
+              "",
+              657.203125,
+              657.203125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          309,
+          0.00004257310153034979,
+          false,
+          [
+            [
+              "tm-inline-action tm-offer-trigger",
+              412.8125,
+              412.8125
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "reviews-1440",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        50,
+        -732,
+        807,
+        342
+      ],
+      "chapters": [
+        50,
+        0,
+        1340,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          275,
+          0.0005476132156099966,
+          false,
+          [
+            [
+              "",
+              657.203125,
+              657.203125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          309,
+          0.00004257310153034979,
+          false,
+          [
+            [
+              "tm-inline-action tm-offer-trigger",
+              412.8125,
+              412.8125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2141,
+          0.00015743537138846023,
+          true,
+          [
+            [
+              "",
+              239.515625,
+              241.203125
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "experiences-1440",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        50,
+        -252,
+        807,
+        342
+      ],
+      "chapters": [
+        50,
+        480,
+        1340,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          275,
+          0.0005476132156099966,
+          false,
+          [
+            [
+              "",
+              657.203125,
+              657.203125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          309,
+          0.00004257310153034979,
+          false,
+          [
+            [
+              "tm-inline-action tm-offer-trigger",
+              412.8125,
+              412.8125
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2141,
+          0.00015743537138846023,
+          true,
+          [
+            [
+              "",
+              239.515625,
+              241.203125
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "dense-390",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        179
+      ],
+      "chapters": [
+        16,
+        938,
+        358,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          302,
+          0.0029678997368139154,
+          false,
+          [
+            [
+              "",
+              708.265625,
+              708.265625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          343,
+          0.00027624189044107107,
+          false,
+          [
+            [
+              "tm-button",
+              463.375,
+              463.375
+            ],
+            [
+              "[object SVGAnimatedString]",
+              477.875,
+              477.875
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "guides-390",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        -867,
+        358,
+        179
+      ],
+      "chapters": [
+        16,
+        0,
+        358,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          302,
+          0.0029678997368139154,
+          false,
+          [
+            [
+              "",
+              708.265625,
+              708.265625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          343,
+          0.00027624189044107107,
+          false,
+          [
+            [
+              "tm-button",
+              463.375,
+              463.375
+            ],
+            [
+              "[object SVGAnimatedString]",
+              477.875,
+              477.875
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "reviews-390",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        -867,
+        358,
+        179
+      ],
+      "chapters": [
+        16,
+        0,
+        358,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          302,
+          0.0029678997368139154,
+          false,
+          [
+            [
+              "",
+              708.265625,
+              708.265625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          343,
+          0.00027624189044107107,
+          false,
+          [
+            [
+              "tm-button",
+              463.375,
+              463.375
+            ],
+            [
+              "[object SVGAnimatedString]",
+              477.875,
+              477.875
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2067,
+          0.000791410233373015,
+          true,
+          [
+            [
+              "",
+              61.515625,
+              64.265625
+            ]
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "experiences-390",
+      "path": "/places/ha-long",
+      "overflow": 0,
+      "hero": [
+        16,
+        -387,
+        358,
+        179
+      ],
+      "chapters": [
+        16,
+        480,
+        358,
+        44
+      ],
+      "cards": 0,
+      "shifts": [
+        [
+          "layout-shift",
+          302,
+          0.0029678997368139154,
+          false,
+          [
+            [
+              "",
+              708.265625,
+              708.265625
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          343,
+          0.00027624189044107107,
+          false,
+          [
+            [
+              "tm-button",
+              463.375,
+              463.375
+            ],
+            [
+              "[object SVGAnimatedString]",
+              477.875,
+              477.875
+            ]
+          ]
+        ],
+        [
+          "layout-shift",
+          2067,
+          0.000791410233373015,
+          true,
+          [
+            [
+              "",
+              61.515625,
+              64.265625
+            ]
+          ]
+        ]
+      ]
+    }
+  ],
+  "search": {},
+  "density": {
+    "sparse-390": {
+      "count": 0,
+      "media": 0,
+      "y": 982,
+      "sdk": {
+        "keys": 8,
+        "queries": 3,
+        "results": 0,
+        "found": 6,
+        "missing": 2,
+        "writes": 0
+      },
+      "heroMs": 202,
+      "requests": 42,
+      "api": 7,
+      "transfer": 14475,
+      "images": 283090,
+      "shiftSum": 0.0018188205821482112,
+      "lcp": 228
+    },
+    "medium-390": {
+      "count": 5,
+      "media": 0,
+      "y": 938,
+      "sdk": {
+        "keys": 29,
+        "queries": 3,
+        "results": 10,
+        "found": 20,
+        "missing": 9,
+        "writes": 0
+      },
+      "heroMs": 181,
+      "requests": 42,
+      "api": 7,
+      "transfer": 21818,
+      "images": 0,
+      "shiftSum": 0.00578722383341929,
+      "lcp": 168
+    },
+    "sparse-1440": {
+      "count": 0,
+      "media": 0,
+      "y": 926,
+      "sdk": {
+        "keys": 21,
+        "queries": 4,
+        "results": 2,
+        "found": 15,
+        "missing": 6,
+        "writes": 0
+      },
+      "heroMs": 202,
+      "requests": 44,
+      "api": 8,
+      "transfer": 15238,
+      "images": 0,
+      "shiftSum": 0.00033658264746227714,
+      "lcp": 220
+    },
+    "medium-1440": {
+      "count": 5,
+      "media": 0,
+      "y": 887,
+      "sdk": {
+        "keys": 42,
+        "queries": 4,
+        "results": 12,
+        "found": 29,
+        "missing": 13,
+        "writes": 0
+      },
+      "heroMs": 190,
+      "requests": 44,
+      "api": 8,
+      "transfer": 22581,
+      "images": 0,
+      "shiftSum": 0.0010670060857660322,
+      "lcp": 180
+    },
+    "dense-1440": {
+      "count": 20,
+      "media": 0,
+      "y": 887,
+      "sdk": {
+        "keys": 55,
+        "queries": 4,
+        "results": 28,
+        "found": 34,
+        "missing": 21,
+        "writes": 0
+      },
+      "heroMs": 222,
+      "requests": 44,
+      "api": 8,
+      "transfer": 35498,
+      "images": 0,
+      "shiftSum": 0.0005901863171403465,
+      "lcp": 208
+    },
+    "dense-390": {
+      "count": 20,
+      "media": 0,
+      "y": 938,
+      "sdk": {
+        "keys": 42,
+        "queries": 3,
+        "results": 26,
+        "found": 25,
+        "missing": 17,
+        "writes": 0
+      },
+      "heroMs": 241,
+      "requests": 42,
+      "api": 7,
+      "transfer": 34735,
+      "images": 0,
+      "shiftSum": 0.0032441416272549865,
+      "lcp": 240
+    }
+  }
+}
