@@ -1,0 +1,1138 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "routes": [],
+    "filters": [
+      {
+        "engine": "edge",
+        "width": 350,
+        "scale": 100,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 63,
+            "right": 182,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 152,
+            "right": 113,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 221,
+            "right": 35,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 219,
+            "right": 0,
+            "width": 99,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 176,
+            "right": 75,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 259,
+            "right": 20,
+            "width": 39,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 176,
+            "right": 75,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 61,
+            "right": 158,
+            "width": 99,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 256,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 132,
+            "right": 133,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 43,
+            "right": 202,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 271,
+            "width": 47,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0
+      },
+      {
+        "engine": "edge",
+        "width": 320,
+        "scale": 150,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 95,
+            "right": 84,
+            "width": 110,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 208,
+            "right": 0,
+            "width": 80,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 98,
+            "right": 97,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 140,
+            "right": 0,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 94,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 218,
+            "right": 11,
+            "width": 59,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 94,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 140,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 98,
+            "right": 97,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 208,
+            "width": 80,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 90,
+            "right": 89,
+            "width": 110,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 217,
+            "width": 71,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0
+      },
+      {
+        "engine": "chrome",
+        "width": 350,
+        "scale": 100,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 63,
+            "right": 182,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 152,
+            "right": 113,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 221,
+            "right": 35,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 219,
+            "right": 0,
+            "width": 99,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 176,
+            "right": 75,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 259,
+            "right": 20,
+            "width": 39,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 176,
+            "right": 75,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 61,
+            "right": 158,
+            "width": 99,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 256,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 132,
+            "right": 133,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 43,
+            "right": 202,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 271,
+            "width": 47,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0,
+        "version": "159.0.8154.113"
+      },
+      {
+        "engine": "chrome",
+        "width": 320,
+        "scale": 150,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 95,
+            "right": 84,
+            "width": 110,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 208,
+            "right": 0,
+            "width": 80,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 98,
+            "right": 97,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 140,
+            "right": 0,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 94,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 218,
+            "right": 11,
+            "width": 59,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 94,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 140,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 98,
+            "right": 97,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 208,
+            "width": 80,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 90,
+            "right": 89,
+            "width": 110,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 217,
+            "width": 71,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0,
+        "version": "159.0.8154.113"
+      },
+      {
+        "engine": "firefox",
+        "width": 350,
+        "scale": 100,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 63,
+            "right": 182,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 152,
+            "right": 113,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 221,
+            "right": 34,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 219,
+            "right": 0,
+            "width": 99,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 176,
+            "right": 75,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 259,
+            "right": 20,
+            "width": 39,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 176,
+            "right": 75,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 61,
+            "right": 158,
+            "width": 99,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 256,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 132,
+            "right": 132,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 43,
+            "right": 202,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 271,
+            "width": 47,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0,
+        "version": "159.0"
+      },
+      {
+        "engine": "firefox",
+        "width": 320,
+        "scale": 150,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 95,
+            "right": 84,
+            "width": 110,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 208,
+            "right": 0,
+            "width": 80,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 98,
+            "right": 98,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 140,
+            "right": 0,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 94,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 218,
+            "right": 11,
+            "width": 59,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 94,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 140,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 98,
+            "right": 98,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 208,
+            "width": 80,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 89,
+            "right": 89,
+            "width": 110,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 217,
+            "width": 71,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0,
+        "version": "159.0"
+      },
+      {
+        "engine": "webkit",
+        "width": 350,
+        "scale": 100,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 63,
+            "right": 182,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 152,
+            "right": 114,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 220,
+            "right": 36,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 220,
+            "right": -1,
+            "width": 98,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 252,
+            "right": 0,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 270,
+            "right": 9,
+            "width": 39,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 188,
+            "right": 64,
+            "width": 67,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 73,
+            "right": 146,
+            "width": 98,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 256,
+            "width": 62,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 1,
+            "right": 265,
+            "width": 53,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 1,
+            "right": 244,
+            "width": 73,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 271,
+            "width": 47,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0,
+        "version": "27.2"
+      },
+      {
+        "engine": "webkit",
+        "width": 320,
+        "scale": 150,
+        "samples": [
+          {
+            "index": 1,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 94,
+            "right": 85,
+            "width": 109,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 209,
+            "right": -1,
+            "width": 79,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 196,
+            "right": 0,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 141,
+            "right": -1,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 189,
+            "right": -1,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 6,
+            "reverse": false,
+            "focus": true,
+            "outline": true,
+            "left": 230,
+            "right": -1,
+            "width": 59,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 5,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 106,
+            "right": 82,
+            "width": 100,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 4,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 140,
+            "width": 148,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 3,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 1,
+            "right": 195,
+            "width": 93,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 2,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 208,
+            "width": 79,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 1,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 179,
+            "width": 109,
+            "height": 44,
+            "unchanged": true
+          },
+          {
+            "index": 0,
+            "reverse": true,
+            "focus": true,
+            "outline": true,
+            "left": 0,
+            "right": 218,
+            "width": 70,
+            "height": 44,
+            "unchanged": true
+          }
+        ],
+        "issues": 0,
+        "version": "27.2"
+      }
+    ]
+  },
+  "errors": [
+    "Expected values to be strictly deep-equal:\n+ actual - expected\n\n+ [\n+   'Fetch API cannot load http',\n+   'Fetch API cannot load http',\n+   'Fetch API cannot load http',\n+   'Fetch API cannot load http',\n+   'Fetch API cannot load http'\n+ ]\n- []\n"
+  ]
+}

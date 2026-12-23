@@ -490,3 +490,9 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 [So sánh trước và sau](finance-reads/README.md) ở 350 px. Trên trang cuối của 65 khoản, chuyển trang, xem và trở lại đều giữ tiêu điểm trong hộp thoại. Phím Enter tại thông tin khoản chưa gửi đề nghị. Kiểm tra riêng ca mất quyền trong khi ngoại tuyến và khi ngắt phản hồi. [Bản sạch](clean42/build.txt) và [243 bài kiểm thử](clean42/tests.txt) đạt, không thay đổi API. Giữ cảnh báo về phiên bản phụ thuộc ở lần dựng trước.
 
 Kiểm tra bổ sung ở 0131868a và 616d48b9 chỉ thay kịch bản thử. [Kiểm lại quyền giữa hai bước](finance-reads/browsers.json) và [thử phím Tab](finance-reads/tab.json) đạt trong Edge, Chrome, Firefox và WebKit trên Windows. Sau chặn, khi quay lại, API trả 404 và ẩn khoản. Cửa sổ giữ nguyên có thể còn dữ liệu đã hiện tới lần kiểm tiếp theo. Xem [chu kỳ kiểm tra và ảnh](finance-reads/README.md).
+
+### 23/12 · Bộ lọc chi phí và thứ tự Tab
+
+[Trước và sau sửa](tab-path/README.md). Ở 350 px, bộ lọc “Vé tham quan” nhận tiêu điểm nhưng chỉ hiện 19 px. Sau 2c250372 và 1b87c6a0, đủ cả nút trên 96 lượt, 274 lượt Tab có tên và vai trò trên năm trang. Bài thử 4782a396 kiểm kết nối Listen cục bộ sau lỗi WebKit. [Lọc 21 khoản riêng](tab-path/ledger.json) trả đúng tổng từng bước.
+
+[Dựng sạch](clean43/build.txt) và [243 bài kiểm thử](clean43/tests.txt) tại 2c250372. Sau đó 1b87c6a0 chỉ đổi editorial.css. Dựng lại từ Git archive của src, cài 499 gói offline, so OpenAPI, typecheck, lint, build, [chạy lại 141 bài web và token](clean44/tests.txt). Hai dòng mã cây Git giống nhau trong tệp này đối chiếu services/api ở hai commit. [Kết quả dựng sau chỉnh CSS](clean44/build.txt) giữ cảnh báo phụ thuộc ở bước cài đặt. Chưa chạy trình đọc hệ thống hoặc điện thoại thật.

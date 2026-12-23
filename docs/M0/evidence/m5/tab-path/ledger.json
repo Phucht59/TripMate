@@ -1,0 +1,123 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "matrix": [
+      {
+        "history": 19,
+        "order": "before",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 19,
+        "order": "after",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 19,
+        "order": "both",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 20,
+        "order": "before",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 20,
+        "order": "after",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 20,
+        "order": "both",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 21,
+        "order": "before",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 21,
+        "order": "after",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      },
+      {
+        "history": 21,
+        "order": "both",
+        "members": 2,
+        "written": 1,
+        "share": 100000
+      }
+    ],
+    "privatePages": {
+      "rows": 21,
+      "first": "145.000 ₫",
+      "server": 145000,
+      "filtered": 20000
+    },
+    "checks": {
+      "private": 125000,
+      "shared": 200000,
+      "invalidAmount": 5,
+      "ownerPrivateRows": 0,
+      "duplicatedWrites": 0,
+      "viewerOverview": 404,
+      "afterLeave": 404,
+      "retained": 100000,
+      "newcomerDebt": 0,
+      "unrelatedSettlement": 403,
+      "rejoined": 100000,
+      "concurrent": [
+        200,
+        409
+      ],
+      "entries": 1,
+      "remaining": 0
+    }
+  },
+  "errors": []
+}

@@ -1,0 +1,6 @@
+src/apps/web/src/editorial.css
+2142639eb1c2f72b53ee8857a89e16f87d837511
+2142639eb1c2f72b53ee8857a89e16f87d837511
+      Tests  141 passed (141)
+> node sync.mjs --check
+Exit 0
