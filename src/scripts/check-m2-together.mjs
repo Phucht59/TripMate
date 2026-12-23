@@ -123,4 +123,39 @@ export async function verifyTogether({p,c,login,wait,shot,go,data}){
   await p.setViewportSize({width:1440,height:900});await go(ledger.slice(3));
   await p.locator('#trip-transfers').waitFor();await wait(400);await shot('settled');
   c.balance={initial,final,settlements:3,receiptReplays:6,viewer:404};
+
+  // A new open poll and a private booking coexist with an active plan.
+  // Moving calendar dates must not reinterpret a vote or a fixed cancellation.
+  const deadline=Date.now()+300000;
+  await vote('draft',{setup:{kind:'destination',options:['Đà Lạt','Măng Đen'],start:'2026-12-24',end:'2026-12-31',
+    days:2,deadline,multiple:false,suggestions:false}});
+  await vote('open');
+  const open=(await call(C,rounds)).round;
+  const answer={choices:[1],free:[{start:'2026-12-26',end:'2026-12-27'}],busy:[],weekend:true,maxDays:2,budget:null};
+  await call(C,rounds,{action:'answer',operationId:key(),expected:'initial',round:open.id,answer});
+  const before=(await call(C,rounds)).round;
+  await go(path+'?dates=1');
+  const change=p.getByRole('dialog');
+  await change.locator('[name=end]').fill('2026-12-29');
+  await change.locator('[name=start]').fill('2026-12-28');
+  await change.locator('select').first().selectOption('Asia/Tokyo');
+  await change.locator('.tm-prep-impact').getByText(/24.12.2026 → 26.12.2026/).first().waitFor();
+  await change.locator('.tm-prep-impact').getByText(/21.12.2026 · Asia\/Ho_Chi_Minh/).first().waitFor();
+  const preview=await change.innerText();
+  assert.match(preview,/phiếu ủng hộ giữ nguyên/);
+  assert.doesNotMatch(preview,/QA-PRIVATE|QA-CONTACT|QA-NOTE/);
+  await shot('zone-poll');
+  await p.keyboard.press('Escape');
+  const baseRevision=(await call(A,trip)).trip.revision;
+  const move={action:'dates',operationId:key(),baseRevision,startDate:'2026-12-28',endDate:'2026-12-29',timezone:'Asia/Tokyo'};
+  await call(A,apply,move);await call(A,apply,move);await call(A2,apply,{...move,operationId:key()},409);
+  assert.deepEqual((await call(C,rounds)).round,before);
+  assert.equal(before.state,'open');assert.equal(before.setup.deadline,deadline);
+  const moved=await call(B,trip);assert.equal(moved.trip.timezone,'Asia/Tokyo');
+  assert.equal(moved.trip.revision,baseRevision+1);
+  assert.equal((await call(A,prep+'?details=yes')).items[0].cancellation,booking.cancellation);
+  assert.deepEqual((await call(B,prep+'?details=yes')).items,[]);
+  assert.deepEqual(await totals(),final);
+  c.zone={openRoundUnchanged:true,oneRevision:true,stale:409,bookingPrivate:true,balanceUnchanged:true};
+
 }
