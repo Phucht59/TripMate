@@ -1,0 +1,143 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 390,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        {
+          "at": 1381,
+          "value": 0.06018864004648627
+        },
+        {
+          "at": 1494,
+          "value": 0.027420076610346372
+        },
+        {
+          "at": 1657,
+          "value": 0.0004669493043724973
+        }
+      ],
+      "score": 0.08807566596120514,
+      "overflow": 0,
+      "fromCache": 0,
+      "diskCache": 0
+    },
+    {
+      "width": 390,
+      "path": "community",
+      "pass": "warm",
+      "shifts": [
+        {
+          "at": 683,
+          "value": 0.06018864004648627
+        },
+        {
+          "at": 805,
+          "value": 0.027420076610346372
+        },
+        {
+          "at": 968,
+          "value": 0.0004669493043724973
+        }
+      ],
+      "score": 0.08807566596120514,
+      "overflow": 0,
+      "fromCache": 35,
+      "diskCache": 0
+    },
+    {
+      "width": 390,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "score": 0,
+      "overflow": 0,
+      "fromCache": 0,
+      "diskCache": 0
+    },
+    {
+      "width": 390,
+      "path": "explore",
+      "pass": "warm",
+      "shifts": [],
+      "score": 0,
+      "overflow": 0,
+      "fromCache": 35,
+      "diskCache": 0
+    },
+    {
+      "width": 1440,
+      "path": "community",
+      "pass": "cold",
+      "shifts": [
+        {
+          "at": 1319,
+          "value": 0.00013843811621227708
+        },
+        {
+          "at": 1363,
+          "value": 0.0004557055563593107
+        },
+        {
+          "at": 1501,
+          "value": 0.031231676392103908
+        },
+        {
+          "at": 1691,
+          "value": 0.00006951071238158007
+        }
+      ],
+      "score": 0.03189533077705708,
+      "overflow": 0,
+      "fromCache": 0,
+      "diskCache": 0
+    },
+    {
+      "width": 1440,
+      "path": "community",
+      "pass": "warm",
+      "shifts": [
+        {
+          "at": 767,
+          "value": 0.0011576505433384772
+        },
+        {
+          "at": 905,
+          "value": 0.031231676392103908
+        },
+        {
+          "at": 1056,
+          "value": 0.00006951071238158007
+        }
+      ],
+      "score": 0.032458837647823965,
+      "overflow": 0,
+      "fromCache": 35,
+      "diskCache": 0
+    },
+    {
+      "width": 1440,
+      "path": "explore",
+      "pass": "cold",
+      "shifts": [],
+      "score": 0,
+      "overflow": 0,
+      "fromCache": 0,
+      "diskCache": 0
+    },
+    {
+      "width": 1440,
+      "path": "explore",
+      "pass": "warm",
+      "shifts": [],
+      "score": 0,
+      "overflow": 0,
+      "fromCache": 35,
+      "diskCache": 0
+    }
+  ],
+  "checks": {},
+  "errors": []
+}
