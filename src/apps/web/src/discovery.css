@@ -11,6 +11,7 @@
   --tm-accent:#ff906d;--tm-on-accent:#281307;--tm-accent-ink:#ff9a7b;
   --tm-accent-soft:#41261e;--tm-brand-color:#ff805c;
 }
+:root[data-theme],:root:not([data-theme]) {--tm-accent-hover:var(--tm-accent-ink)}
 .tm-shell .tm-brand-mark {color:var(--tm-brand-color)}
 .tm-topbar {display:none}
 .tm-shell button[data-create-trigger][aria-expanded=true] svg {transform:rotate(45deg)}

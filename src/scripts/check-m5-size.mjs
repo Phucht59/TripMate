@@ -86,7 +86,30 @@ export async function checkSize({baseURL,f,out}){
         const r=n.getBoundingClientRect();
         return r.top>=0 && r.bottom<=innerHeight && n.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
       });
-      await page.screenshot({path:out+scope+'.png'});
+      row.hover=[];
+      for(const colorScheme of ['light','dark']){
+        await page.emulateMedia({colorScheme});
+        const button=page.getByRole('button',{name:'Thêm vào lịch',exact:true});
+        await button.hover();
+        await page.waitForTimeout(400);
+        const colors=await button.evaluate(n=>{
+          const style=getComputedStyle(n);
+          const lightness=rgb=>{
+            const [r,g,b]=rgb.match(/\d+/g).map(n=>n/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+            return .05+.2126*r+.7152*g+.0722*b;
+          };
+          const fg=lightness(style.color),bg=lightness(style.backgroundColor);
+          return {theme:document.documentElement.dataset.theme,ink:style.color,background:style.backgroundColor,
+            ratio:Math.round(1000*Math.max(fg/bg,bg/fg))/1000};
+        });
+        console.log(scope,colorScheme,JSON.stringify(colors));
+        row.hover.push(colors);
+        await page.screenshot({path:out+scope+(colorScheme==='dark'?'-dark':'')+'.png'});
+        assert.equal(colors.theme,colorScheme);
+        assert.equal(colors.background,colorScheme==='light'?'rgb(179, 51, 20)':'rgb(255, 154, 123)');
+        assert(colors.ratio>=4.5);
+      }
+      await page.emulateMedia({colorScheme:'light'});
       const short='Gặp nhau bên hồ';
       await field.fill(short);
       const ok=await submit();
