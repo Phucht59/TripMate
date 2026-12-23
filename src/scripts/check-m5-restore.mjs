@@ -56,6 +56,70 @@ async function inventory(){
   return {accounts:identities.length,identities:digest(identities),documents:rows.length,
     counts:canonical(counts),content:digest(rows.sort(([a],[b])=>a.localeCompare(b,'en')))};
 }
+// Rehearse moving a legacy, member-readable source to the server-only
+// subcollection. This deliberately targets one seeded copy in the emulator.
+async function checkAttribution(guideId,tab,headers){
+  assert.equal(env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  assert.equal(env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
+  const {createRequire}=await import('node:module');
+  const {FieldValue}=createRequire(resolve(home,'services/api/server.ts'))('firebase-admin/firestore');
+  const copies=await db.collection('beta2Trips').where('ownerUid','==','beta2-demo-companion').limit(10).get();
+  const sample=copies.docs.find(d=>d.get('linkedGuide') || d.get('source')?.guideId===guideId);
+  assert(sample,'Missing original guide copy');
+  const root=sample.ref,privateRef=root.collection('copySource').doc('current');
+  const link={guideId,version:1};
+  const move=async dry=>db.runTransaction(async tx=>{
+    const [main,pointer]=await tx.getAll(root,privateRef);
+    assert.equal(main.get('ownerUid'),'beta2-demo-companion');
+    if(main.get('linkedGuide')){
+      assert.equal(main.get('source'),undefined);assert.deepEqual(pointer.data(),link);
+      return 0;
+    }
+    assert.equal(main.get('source').guideId,guideId);
+    assert.equal(main.get('source').version,1);assert(!pointer.exists);
+    if(!dry){
+      tx.create(privateRef,link);
+      tx.update(root,{source:FieldValue.delete(),linkedGuide:true});
+    }
+    return 1;
+  });
+  const planned=await move(true);
+  assert.equal(planned,stage==='forward'?0:1);
+  if(stage==='new'){
+    assert.equal(await move(false),1);
+    assert.equal(await move(false),0);
+  }
+  const identity=await tab.request.post('http://127.0.0.1:19829/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=emulator-only',{
+    data:{email:'companion@tripmate.example.test',password:env.TRIPMATE_AUDIT_EXISTING_PASSWORD,returnSecureToken:true}});
+  assert.equal(identity.status(),200);
+  const visitor={authorization:'Bearer '+(await identity.json()).idToken};
+  const read=async()=>{
+    const response=await tab.request.get('/v1/trips/'+root.id,{headers:visitor});
+    assert.equal(response.status(),200);
+    return response.json();
+  };
+  const before=await read();
+  assert.equal(before.trip.source.guideId,guideId);
+  const checked=await root.get();
+  if(!old){
+    assert.equal(checked.get('source'),undefined);
+    assert.equal(checked.get('linkedGuide'),true);
+    assert.equal((await privateRef.get()).get('guideId'),guideId);
+  }
+  const proof={planned,moved:stage==='new'?1:0,originalVersion:before.trip.source.version,
+    visibleHeader:!!checked.get('source'),copiedStops:before.activities.length};
+  // This destructive assertion is restricted to the final, disposable
+  // post-restore emulator, after capturing both snapshots and screenshots.
+  if(stage==='forward'){
+    const remove=await tab.request.delete('/v1/guides/'+guideId,{headers});
+    assert.equal(remove.status(),200);
+    const after=await read();
+    assert(!after.trip.source);
+    assert.deepEqual(after.activities,before.activities);
+    proof.withdrawnHidden=true;
+  }
+  return proof;
+}
 let browser;
 async function run(){
   console.log('T26',stage,old?'4149b3fd':'candidate');
@@ -134,9 +198,11 @@ async function run(){
   const semantics={version:guide.version,sharedVnd:spending.sharedActual.VND,revision:plan.trip.revision,
     slots:plan.activities.map(row=>[row.id,row.date,row.time,row.placeId]),priority:!old};
   if(stage==='rollback'||stage==='forward')assert.deepEqual(semantics,(await json(old?'old':'new')).semantics);
+  const restored=stage==='forward'?await inventory():undefined;
+  const attribution=await checkAttribution(guideId,tab,headers);
   await browser.close();browser=undefined;
-  const snapshot=await inventory();
-  await write(stage,{stage,client:old?'4149b3fd':'candidate',semantics,snapshot,restored:stage!=='old',links:2});
+  const snapshot=restored??await inventory();
+  await write(stage,{stage,client:old?'4149b3fd':'candidate',semantics,snapshot,attribution,restored:stage!=='old',links:2});
   console.log('T26 complete',stage,snapshot.documents);
 }
 try{await run();process.exit(0)}
