@@ -482,3 +482,9 @@ Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/resu
 [So sánh cùng thao tác](finance-reads/README.md) ở 3 và 20 thành viên. Với nhóm 20 người, 187 lô đọc còn 108 và số kết quả truy vấn giảm từ 432 xuống 314, giữ 22 lượt ghi. Kiểm lại quyền quản lý quỹ, tranh chấp, hoàn tiền và phân trang trên Edge. [Thử hai đề nghị đồng thời](finance-reads/concurrent.json) bằng kịch bản cadea1a5 cho đúng một đề nghị được ghi khi còn một chỗ, giữ nguyên số dư sau khi chặn và chuyển vai. Đây là kết quả trên giả lập. B02 còn thiếu số đo chỉ mục và chi phí thực tế.
 
 [Dựng sạch](clean41/build.txt) từ Git archive src của fbc690dd và [243 bài kiểm thử](clean41/tests.txt) đạt, OpenAPI khớp và đồng bộ token đạt. Còn cảnh báo phụ thuộc cũ, hai gói có script cài đặt chưa nằm trong danh sách cho phép. Không đổi chính sách cài đặt.
+
+### 23/12 · Chọn khoản bằng phím tại fc2106e6
+
+[So sánh trước và sau](finance-reads/README.md) ở 350 px. Trên trang cuối của 65 khoản, chuyển trang, xem và trở lại đều giữ tiêu điểm trong hộp thoại. Phím Enter tại thông tin khoản chưa gửi đề nghị. Kiểm tra riêng ca mất quyền trong khi ngoại tuyến và khi ngắt phản hồi. [Bản sạch](clean42/build.txt) và [243 bài kiểm thử](clean42/tests.txt) đạt, không thay đổi API. Giữ cảnh báo về phiên bản phụ thuộc ở lần dựng trước.
+
+Kiểm tra bổ sung ở 0131868a và 616d48b9 chỉ thay kịch bản thử. [Kiểm lại quyền giữa hai bước](finance-reads/browsers.json) và [thử phím Tab](finance-reads/tab.json) đạt trong Edge, Chrome, Firefox và WebKit trên Windows. Sau chặn, khi quay lại, API trả 404 và ẩn khoản. Cửa sổ giữ nguyên có thể còn dữ liệu đã hiện tới lần kiểm tiếp theo. Xem [chu kỳ kiểm tra và ảnh](finance-reads/README.md).

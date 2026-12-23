@@ -4,9 +4,9 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 144 có bằng chứng PASS ở phạm vi đã nêu, 6 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng fbc690dd · [Dựng từ bản sạch](clean41/build.txt) · [243 bài kiểm thử](clean41/tests.txt) · [Quỹ và đối soát riêng sau khi rời](finance-reads/README.md) · [Địa điểm thí điểm và nguồn](places15/README.md).
+Mã ứng dụng fc2106e6 · [Dựng từ bản sạch](clean42/build.txt) · [243 bài kiểm thử](clean42/tests.txt) · [Quỹ và đối soát riêng sau khi rời](finance-reads/README.md) · [Địa điểm thí điểm và nguồn](places15/README.md).
 
-[Quản lý chuyến bằng phím](sort/manage.json) · [Tạo nhanh khi xoay màn hình](rotation/README.md) · [Chọn người xem bài viết](audience/README.md) · [Sắp lại ảnh và mô tả](photo-order/README.md) · [Thay bản lịch ngoại tuyến](road/README.md).
+[Xem khoản cá nhân bằng phím](finance-reads/after-review-focus.png) · [Trở lại đúng khoản](finance-reads/after-back-focus.png) · [Quản lý chuyến bằng phím](sort/manage.json) · [Tạo nhanh khi xoay màn hình](rotation/README.md) · [Chọn người xem bài viết](audience/README.md) · [Sắp lại ảnh và mô tả](photo-order/README.md) · [Thay bản lịch ngoại tuyến](road/README.md).
 
 [Ghi chú khi xoay màn hình](typing/README.md) · [Phạm vi đọc dữ liệu riêng](plan-reads/README.md) · [Hành trình Đà Lạt sau sửa](size/flow.json) · [Giữ nháp khi lịch đầy](size/README.md) · [Đối chiếu 44 yêu cầu qua sáu lượt](workload/README.md).
 

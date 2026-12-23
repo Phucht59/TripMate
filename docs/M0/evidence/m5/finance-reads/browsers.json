@@ -1,0 +1,155 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "access": {
+      "viewer": 404,
+      "viewerLeft": 404,
+      "blocked": 404,
+      "thirdParty": 0,
+      "deniedRoutes": 6,
+      "direction": 403,
+      "token": 409,
+      "substitution": 422
+    },
+    "lost": {
+      "attempts": 2,
+      "uniqueOperation": 1
+    },
+    "offlineRevocation": true,
+    "balance": {
+      "proposedByPayer": true,
+      "disputedUnchanged": true,
+      "cancelled": true,
+      "statuses": [
+        409,
+        200
+      ],
+      "retry": true,
+      "debt": 0,
+      "returned": 50000,
+      "otherCurrencyUnaffected": true,
+      "redacted": true
+    },
+    "revoked": {
+      "viewer": 404,
+      "removed": 404,
+      "replay": 404,
+      "clearedOnRefresh": true
+    },
+    "keyboard": {
+      "page": {
+        "inside": true,
+        "tag": "P",
+        "role": null,
+        "visible": true
+      },
+      "described": true,
+      "review": {
+        "inside": true,
+        "tag": "DIV",
+        "role": "group",
+        "visible": true
+      },
+      "restored": true,
+      "back": {
+        "inside": true,
+        "tag": "BUTTON",
+        "role": null,
+        "visible": true
+      },
+      "posts": 0
+    },
+    "reviewAccess": [
+      {
+        "name": "edge",
+        "version": "159.0.4402.72",
+        "described": true,
+        "restored": true,
+        "denied": 404,
+        "hidden": true,
+        "retry": true,
+        "posts": 0,
+        "errors": []
+      },
+      {
+        "name": "chrome",
+        "version": "159.0.8154.113",
+        "described": true,
+        "restored": true,
+        "denied": 404,
+        "hidden": true,
+        "retry": true,
+        "posts": 0,
+        "errors": []
+      },
+      {
+        "name": "firefox",
+        "version": "159.0",
+        "described": true,
+        "restored": true,
+        "denied": 404,
+        "hidden": true,
+        "retry": true,
+        "posts": 0,
+        "errors": []
+      },
+      {
+        "name": "webkit",
+        "version": "27.2",
+        "described": true,
+        "restored": true,
+        "denied": 404,
+        "hidden": true,
+        "retry": true,
+        "posts": 0,
+        "errors": []
+      }
+    ],
+    "paging": {
+      "backAndNext": true,
+      "footerVisible": true,
+      "pages": [
+        20,
+        20,
+        20,
+        5
+      ],
+      "unique": 65,
+      "settledFromLastPage": 1,
+      "left": 64,
+      "wrongAccount": 409,
+      "stale": 409,
+      "replay": true,
+      "blocked": 404,
+      "viewer": 404
+    }
+  },
+  "errors": []
+}

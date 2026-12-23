@@ -29,7 +29,7 @@ Hai quy mô dùng hai nhóm thử riêng, mỗi nhóm có thêm một sổ đố
 
 ## Hành trình kiểm thử trên trình duyệt
 
-- [Đối soát riêng](mine.json) trên Edge 159 với cửa sổ rộng 350, 390, 768, 1280 và 1440 px. Người đã tự rời nhóm duyệt 65 khoản riêng theo 4 trang gồm 20, 20, 20 và 5 khoản. [Trang cuối](page4.png) vẫn cho thao tác. Một khoản được xử lý, còn 64. Không có khoản bên thứ ba, sáu đường dẫn chung bị từ chối. Khi bị chặn hoặc chuyển thành Viewer, API trả 404. Sau khi tải lại, màn hình xóa dữ liệu đã mất quyền.
+- [Đối soát riêng](mine.json) trên Edge 159 với cửa sổ rộng 350, 390, 768, 1280 và 1440 px. Người đã tự rời nhóm duyệt 65 khoản riêng theo 4 trang gồm 20, 20, 20 và 5 khoản. [Trang cuối](page4.png) vẫn cho thao tác. Một khoản được xử lý, còn 64. Không có khoản bên thứ ba, sáu đường dẫn chung bị từ chối. Khi bị chặn hoặc chuyển thành Viewer, API trả 404. Sau khi tải lại, màn hình xóa dữ liệu đã mất quyền. Quyền được kiểm tra ở máy chủ với từng yêu cầu. Một cửa sổ đã hiển thị có thể còn thông tin cũ tới lần kiểm lại. Bảng đang mở đặt lịch đọc lại mỗi 30 giây khi trang hiện và không đang lưu, đồng thời kiểm lại khi kết nối trở lại. Không có cam kết xóa tức thì trên thiết bị.
 - [Tranh chấp](disputed.png) giữ nguyên số dư. Người trả hủy được khi chưa xác nhận. Khi người nhận xác nhận từ hai phiên cùng lúc, một yêu cầu thành công và một yêu cầu nhận 409. Ca mất phản hồi gửi hai lần với một mã thao tác. Kiểm cả khoản hoàn 50.000 ₫ và số dư loại tiền khác.
 - [Quỹ chung](fund.json) kiểm quyền quản lý tách riêng, thu hồi và cấp lại. Editor và bạn đồng hành chưa được cấp quyền đều nhận 403. Sau khi hoàn 240.000 ₫, quỹ còn 160.000 ₫. Khi người liên quan thành Viewer, hệ thống [giữ riêng khoản còn lại](held.png) và từ chối chi. Xác nhận cùng lúc với hủy chỉ áp dụng một lần, không đổi số dư cá nhân.
 - [Phân chia và đối soát nhóm](finance.json) kiểm trường hợp một người tham gia khi hộp thoại đang mở. [Cảnh báo kiểm lại phần chia](review-split.png) giữ 125.000 ₫. Máy chủ từ chối danh sách hết hạn, chỉ ghi sau khi người dùng rà lại. Bốn số dư về 0 sau đối soát. Hai lần gửi do giả lập mất phản hồi dùng một mã thao tác. Lỗi ERR_FAILED trong phép thử mất phản hồi được giữ lại trong bản ghi.
@@ -56,3 +56,32 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ```
 
 Bộ đo tự chuyển cờ trong tiến trình thử. Lượt trình duyệt ban đầu dựng lại ở mine và dùng lại cùng bản web cho fund và finance, mỗi lượt khởi động lại giả lập. Tắt riêng tối ưu bằng TRIPMATE_SCOPED_FINANCE_READS=off và khởi động lại máy chủ thử. Chỉ áp dụng tối ưu trong chế độ hai bên trên dự án giả lập. Không đổi định dạng hay chuyển đổi sổ cũ.
+
+## Dùng bàn phím để chọn đúng khoản
+
+Kiểm lại mục Đối soát sau khi rời nhóm trên cửa sổ 350 × 680 px. Mở trang bốn trong bộ 65 khoản. Năm nút cùng tên “Đề nghị xác nhận” khiến người dùng khó phân biệt khi di chuyển bằng phím. Lỗi quan sát được ở bản fbc690dd là tiêu điểm ra khỏi hộp thoại khi đổi trang, xem chi tiết và quay lại.
+
+| Bước | [Trước sửa](before-result.json) | [Sau sửa ở fc2106e6](after-result.json) |
+|---|---|---|
+| Sang trang bốn | Tiêu điểm ở body | Hướng dẫn đầu trang trong vùng nhìn |
+| Chọn khoản cuối bằng Enter | [Không có vị trí bàn phím](before-review-focus.png) | [Số tiền và mã đối chiếu](after-review-focus.png) |
+| Quay lại | [Mất vị trí và cuộn lên đầu](before-back-focus.png) | [Trở về đúng nút](after-back-focus.png) |
+
+Ở bản mới, mỗi nút dùng aria-describedby để gắn số tiền và mã của chính dòng đó. Bước xem lại đưa tiêu điểm vào thông tin khoản đang chọn. Nhấn Enter thêm một lần tại đây chưa gửi gì. Tab tới nút gửi, Tab tiếp tới Quay lại rồi Enter. Máy chủ kiểm tra lại quyền và trả danh sách mới. Chỉ khôi phục nút khi còn cùng mã thao tác của khoản và cùng hành động. Không dựa vào số thứ tự cũ. Trong các bước xem và quay lại không có yêu cầu POST. Sau đó vẫn xử lý được khoản trên trang bốn. Mã hiển thị trong ảnh trước và sau khác nhau vì mỗi lần khởi động tạo chuyến thử mới.
+
+Bằng chứng này kiểm cấu trúc, tiêu điểm và vùng nhìn. Cần kiểm riêng cách thiết bị thực đọc số tiền, mã và tên nút bằng công nghệ hỗ trợ.
+
+## Bị chặn giữa lúc xem và quay lại
+
+[Kiểm tra trong bốn trình duyệt](browsers.json) trên Windows với mã ứng dụng fc2106e6, kịch bản 0131868a. Khi còn 64 khoản, tài khoản đã tự rời mở dòng 20, trở về đúng dòng, rồi mở lần nữa. Bên kia chặn trước khi người dùng chọn Quay lại. Cả bốn trường hợp đều nhận 404, không còn dòng tiền hoặc mã trong hộp thoại và tiêu điểm nằm trong cảnh báo. Mở chặn rồi nhấn Enter ở nút thử lại mới thấy danh sách. Không có POST hoặc lỗi trang trong bốn ca này. Các thẻ phía sau hộp thoại là chuyến khác mà tài khoản thử còn quyền xem.
+
+| Cửa sổ 350 × 680, nền tối, giảm chuyển động | Quay lại khi có quyền | Quay lại sau chặn |
+|---|---|---|
+| Edge | [Dòng 20](edge-restored.png) | [Đã ẩn](edge-denied.png) |
+| Chrome | [Dòng 20](chrome-restored.png) | [Đã ẩn](chrome-denied.png) |
+| Firefox | [Dòng 20](firefox-restored.png) | [Đã ẩn](firefox-denied.png) |
+| WebKit | [Dòng 20](webkit-restored.png) | [Đã ẩn](webkit-denied.png) |
+
+Ở lượt trên, kịch bản đặt tiêu điểm vào nút, rồi dùng Enter. Firefox trả đúng phần tử đang giữ tiêu điểm nhưng hai ảnh không có viền. Ghi nhận riêng với phép thử Tab để tránh đánh đồng hai kết quả.
+
+[Đo lại bằng Shift+Tab rồi Tab](tab.json) ở 616d48b9 trên cùng mã ứng dụng. Tám lần kiểm trên bốn trình duyệt cho thấy phần tử đang chọn khớp :focus-visible, có viền rộng ít nhất 2 CSS px. Trên Firefox, thấy rõ viền [ở đúng khoản](tab-firefox-restored.png) và [khi mất quyền](tab-firefox-denied.png). Chỉ thay cách kiểm, giữ nguyên bản web. Cả bốn lượt vẫn không phát sinh lệnh ghi trong quá trình xem lại.
