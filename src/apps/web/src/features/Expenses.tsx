@@ -223,13 +223,13 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const [amount, setAmount] = useState(String(initial?.originalAmount ?? ''));
   const [problem,setProblem] = useState('');
   const formId = useId();
-  // Opening the amount field needs only the group label. Resolve the latest
-  // payer/split choices on first expansion, and retain edits across toggles.
+  // A shared quick entry must identify the recipients even with options collapsed.
   useLayoutEffect(() => {
     if (!retry) draft?.save({note,category,visibility,splitWith,payerUid:payer,currency,originalAmount:amount,operationId});
   }, [draft,retry,note,category,visibility,splitWith,payer,currency,amount,operationId]);
   const [optionsMounted, setOptionsMounted] = useState(Boolean(initial));
-  const summary = useResource<Overview>(optionsMounted ? `/v1/trips/${data.trip.id}/expenses/overview` : null);
+  const checkPeople = !retry && visibility === 'shared';
+  const summary = useResource<Overview>(optionsMounted || (checkPeople && !overview) ? `/v1/trips/${data.trip.id}/expenses/overview` : null);
   usePageVisibility(hidden => { if (hidden) summary.discard(); });
   const [rejectedRoster, setRejectedRoster] = useState(false);
   // Once the server rejects a payer or split, the ledger's earlier roster
@@ -242,12 +242,11 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const noneRemain = splitWith.length > 0 && !remainingMembers.length;
   const missingPayer = !!payer && !!roster && !selected(payer);
   const missingShare = remainingMembers.length !== splitWith.length;
-  const checkPeople = !retry && visibility === 'shared';
   const missingMember = checkPeople && !!roster && (missingPayer || missingShare);
   const unavailable = !retry && summary.error instanceof TripMateError && [401, 403, 404].includes(summary.error.status);
   const restrictedPayer = checkPeople && roster?.canManage === false && !!payer && payer !== uid;
   // Restored selections can outlive membership. Keep receipt retries intact.
-  const waitingForRoster = checkPeople && !roster && (rejectedRoster || !!payer || splitWith.length > 0);
+  const waitingForRoster = checkPeople && !roster?.members.length;
   const cannotSave = missingMember || restrictedPayer || waitingForRoster || unavailable;
   const repairLabel = missingPayer
     ? noneRemain ? t("Tôi trả và chịu toàn bộ khoản chi")
@@ -260,7 +259,10 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       operationId, baseRevision: revision, expenseId: existing?.id, expectedVersion:base ? base.version ?? 1 : undefined, visibility, category,
       ...(visibility==='private' && import.meta.env.VITE_TRIPMATE_PRIVATE_ENTRY_VERSION!=='off' && {independentPrivate:true as const}),
       originalAmount: Number(form.get('amount')), currency, note,
-      payerUid: visibility === 'shared' ? payer || undefined : undefined, splitWith: visibility === 'shared' ? splitWith : [],
+      payerUid: visibility === 'shared' ? payer || undefined : undefined,
+      // The old empty array expands to whoever is active at commit time.
+      // Bind the default to the people displayed when the user pressed Save.
+      splitWith: visibility === 'private' ? [] : splitWith.length ? splitWith : roster!.members.map(member => member.uid),
     };
     const clear = () => {
       const state = useWorkspace.getState();
@@ -366,6 +368,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         {t('Chia cho')} · {roster.members.filter(member=>!splitWith.length || splitWith.includes(member.uid)).map(member=>member.name).join(', ')}
       </small>}
       {checkPeople && roster && <small className="tm-muted">{t('Người chỉ xem lịch trình không tham gia chia chi phí.')}</small>}
+      {checkPeople && rejectedRoster && !waitingForRoster && !missingMember && !restrictedPayer &&
+        <small role="alert">{t('Nhóm đã thay đổi. Kiểm tra lại phần chia trước khi lưu.')}</small>}
       {problem && <small role="alert">{problem}</small>}
       <fieldset disabled={locked}><legend>{t("Hạng mục")} · <strong>{t(category)}</strong></legend><div className="tm-expense-categories">
         {expenseCategories.map((item, index) => {

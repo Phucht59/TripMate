@@ -214,4 +214,42 @@ export async function verifyFinance({p,f,c,out,login,wait,shot,go,data}){
   await call(C,ledger,{...meal(20000,10),expenseId:delegated.id,payerUid:C.uid},404);
   c.revokedDelegation=true;
 
+  // Change eligibility without advancing the planner (e.g. membership expiry).
+  // A new eligible person must not be billed for a split they weren't shown in.
+  const add=async()=>{
+    await go(path);
+    await p.getByRole('button',{name:'Ghi nhanh chi phí',exact:true}).click();
+    await p.locator('.tm-expense-sheet').getByText(/Chia cho.*·/).first().waitFor();
+    await p.locator('[name=vnd-display]').fill('125000');
+  };
+  const save=async status=>{
+    const saved=p.waitForResponse(r=>r.url().endsWith(ledger) && r.request().method()==='POST');
+    await p.getByRole('button',{name:'Lưu khoản chi',exact:true}).click();
+    const res=await saved;
+    assert.equal(res.status(),status);
+    return res.request().postDataJSON();
+  };
+  const visitor=grants.doc(V.uid);
+  await add();
+  await visitor.update({role:'COMPANION'});
+  const charged=await save(200);
+  assert.deepEqual([...charged.splitWith].sort(),users.map(u=>u.uid).sort());
+  const latest=await read(A);
+  assert.equal(latest.members.length,5);
+  assert.equal(latest.split.some(row=>row.from===V.uid || row.to===V.uid),false);
+  await add();
+  await visitor.update({expiresAt:new Date(0)});
+  const expired=await save(422);
+  assert.equal(expired.splitWith.length,5);
+  assert.deepEqual((await read(A)).sharedActual,latest.sharedActual);
+  await p.getByText(/Nhóm đã thay đổi. Kiểm tra lại phần chia/).waitFor();
+  assert.equal(await p.locator('[name=amount]').inputValue(),'125000');
+  await shot('review-split');
+  const corrected=await save(200);
+  assert.notEqual(expired.operationId,corrected.operationId);
+  assert.deepEqual(corrected.splitWith,charged.splitWith);
+  assert.equal((await read(A)).sharedActual.VND,latest.sharedActual.VND+125000);
+  c.roster={displayed:4,joinedAfterOpening:1,charged:4,expired:422,retained:125000,reviewed:200};
+
+
 }

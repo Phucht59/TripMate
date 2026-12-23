@@ -1510,6 +1510,7 @@ export const english: Readonly<Record<string, string>> = {
   "Tôi trả và chịu toàn bộ khoản chi": "I paid and will cover the full amount",
   "Tôi trả, chỉ chia cho người còn lại": "I paid. Split only among remaining participants",
   "Đổi người trả thành tôi": "Set me as payer",
+  "Nhóm đã thay đổi. Kiểm tra lại phần chia trước khi lưu.": "The group has changed. Review the split before saving.",
   "Kiểm tra người trả và phần chia": "Review payer and split",
   "Bạn chỉ có thể ghi khoản chi do mình trả.": "You can only record expenses you paid for.",
   "Có người đã rời nhóm. Hãy kiểm tra lại người trả và phần chia.": "Someone left the group. Review who paid and how the expense is split.",
