@@ -72,3 +72,7 @@ Dùng -Case account với một tài khoản tổng hợp không có chuyến ha
 Mở và rời Thành viên 3 lần bằng điều hướng web. Qua giao thức trình duyệt, thấy 3 lần đăng ký và 3 lần hủy theo dõi tài liệu chuyến. Cao nhất một, sau mỗi lần rời còn 0. Tổng 21 phản hồi ảnh hoàn tất, 1.800.731 byte trên tuyến thử qua Chuyến, Cộng đồng và Khám phá. Tính cả cache và biểu tượng nếu trình duyệt ghi nhận là ảnh. Không lưu URL riêng, token hoặc nội dung yêu cầu. Đây là mẫu nhỏ để so hồi quy. Không suy ra hóa đơn, số mục index quét, chi phí rules hay số kết nối ở quy mô thật.
 
 [Lần đo bổ sung](film/sources.json) vẫn dưới 0,1. Ở 390 px, hàng bài viết tại mép dưới rời khung khi tải, hàng Story và nút soạn dịch trong vùng đã giữ chỗ. Đỉnh 0,0881. Giữ cảnh báo P2 cho trường hợp đổi chiều cao nội dung hoặc dùng cỡ chữ lớn, đặc biệt khi gợi ý cẩm nang tải trễ.
+
+## Xác minh lại sau sửa quyền · 23/12/2026 · 620f2564
+
+[Build sạch lần hai](clean2/build.txt) từ git archive 620f2564:src, cùng quy trình và bộ nhớ đệm như trên, ở thư mục trống khác. OpenAPI khớp, typecheck, lint, build qua. [222 kiểm thử và kiểm token](clean2/tests.txt) đều qua, gồm kiểm 403 với hồ sơ, tin nhắn và bản riêng khi đang xử lý xóa. Các thay đổi công cụ QA sau đây được kiểm riêng.
