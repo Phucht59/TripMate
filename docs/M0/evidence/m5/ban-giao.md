@@ -22,6 +22,8 @@ Mã ứng dụng fc2106e6 · [Dựng từ bản sạch](clean42/build.txt) · [2
 
 ## Thử như một người đi du lịch
 
+**Xem ba đoạn ghi trực tiếp** · [Từ bài tới Ý tưởng](journey-video/01-idea.webm) → [Dời bữa sáng](journey-video/02-schedule.webm) → [Hôm nay 350 px](journey-video/03-today.webm). [Bối cảnh và cách chạy lại](journey-video/README.md).
+
 1. Từ [Khám phá](film/explore-1440-warm.png), tìm “da lat”, xem [bốn điểm ở Đà Lạt](places15/lake-search.png) hoặc mở [ghim trong bài](journey/tip.png), xem [Hồ Xuân Hương](journey/place.png). Tài khoản chỉ xem có thể lưu riêng. Chủ và Editor xếp lịch. Bạn đồng hành gửi đề xuất.
 2. Với chuyến 26–27/12, [chọn nhầm 28/12](journey/outside.png) rồi lưu [Ý tưởng](journey/ideas.png). Xếp hồ 08:00, mở bữa sáng 08:15, [xem hai giờ đề nghị](journey/breakfast-options.png). Với giả định di chuyển 15 phút, xác nhận 09:15. [Lịch sử](journey/edited.png) lưu cả giờ cũ. [Kết quả](journey/result.json) có ba cách viết địa danh và các giá trị tiền không hợp lệ.
 3. Tải lại [Hôm nay 390 px](journey/today-390.png) hoặc [350 px](journey/today-350.png), xem việc kế tiếp. Đến nơi mới bấm đã ghé. Kiểm tra hoàn tác và [khoản riêng 125.000 ₫](journey/private.png). Đồng hồ cố định thuộc ca flow. Phiên preview dùng đồng hồ của trình duyệt.

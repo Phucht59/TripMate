@@ -1,0 +1,36 @@
+{
+  "browser": "159.0.4402.72",
+  "speed": 2,
+  "playback": [
+    {
+      "name": "01-idea",
+      "bytes": 3593121,
+      "width": 1440,
+      "height": 900,
+      "seconds": 17.16,
+      "ended": true,
+      "totalVideoFrames": 434,
+      "droppedVideoFrames": 4
+    },
+    {
+      "name": "02-schedule",
+      "bytes": 2530688,
+      "width": 1440,
+      "height": 900,
+      "seconds": 16.52,
+      "ended": true,
+      "totalVideoFrames": 418,
+      "droppedVideoFrames": 0
+    },
+    {
+      "name": "03-today",
+      "bytes": 756443,
+      "width": 350,
+      "height": 844,
+      "seconds": 9.92,
+      "ended": true,
+      "totalVideoFrames": 253,
+      "droppedVideoFrames": 0
+    }
+  ]
+}

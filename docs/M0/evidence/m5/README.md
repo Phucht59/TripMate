@@ -4,6 +4,8 @@
 
 **M5 · PARTIAL** · [Hành trình Đà Lạt](pilot/flow.json) · [Hôm nay 390 px](pilot/today-390.png) · [Nguồn cho 15 địa điểm thử](places15/README.md) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
 
+[Xem hành trình Đà Lạt bằng ba video](journey-video/README.md) · [Xem thao tác kiểm soát quyền trong đối soát](finance-reads/README.md)
+
 ## Mở bản thử tại máy · 23/12/2026 · d7e29c18
 
 Từ thư mục gốc của repo trên máy Windows đã chuẩn bị, chạy một lệnh trong PowerShell 7.
