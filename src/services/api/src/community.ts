@@ -367,11 +367,22 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     if (!target || (target.groupId && !await inDiscussion(store, store, target.groupId, uid))) return { items: [], nextCursor: null };
     query = query.where('uid', '==', target.uid);
   }
-  // Apply the relationship before pagination. Merge sorted Firestore "in" queries
-  // by document ID so one cursor works across all author groups.
-  const following = uid && mode === 'following'
-    ? (await store.collection('beta2Accounts/' + uid + '/following').select().get()).docs.map(doc => doc.id)
-    : null;
+  // A small list can be queried by author. For larger lists a fresh batch of
+  // edges for just the current page bounds both the reads and query fan-out.
+  // Never treat a truncated set of followed accounts as a complete list.
+  const edges = uid && mode === 'following' ? store.collection('beta2Accounts/' + uid + '/following') : null;
+  const bounded = edges && process.env.TRIPMATE_BOUNDED_FOLLOWING !== 'off' &&
+    process.env.GCLOUD_PROJECT === 'demo-tripmate-foundation' &&
+    !!process.env.FIRESTORE_EMULATOR_HOST && !!process.env.FIREBASE_AUTH_EMULATOR_HOST;
+  const maxAuthors = 60;
+  let following: string[] | null = null;
+  if (edges && !(bounded && (profileHandle || placeId))) {
+    const probe = edges.select();
+    const authors = await (bounded ? probe.limit(maxAuthors + 1) : probe).get();
+    signal?.throwIfAborted();
+    if (!bounded || authors.size <= maxAuthors) following = authors.docs.map(doc => doc.id);
+  }
+  const pageEdges = following === null ? edges : null;
   const sources: Query[] = [];
   if (following && !profileHandle && !placeId) {
     for (let i = 0; i < following.length; i += 30) sources.push(query.where('uid', 'in', following.slice(i, i + 30)));
@@ -407,6 +418,9 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     if (albumTripId && row.uid!==uid) return null;
     if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return null;
     if (authors && !authors.has(row.uid)) return null;
+    // pageReader deduplicates per author, including postVisible's follower
+    // check. A later page or a different visitor gets a new reader.
+    if (pageEdges && !(await relationships.get(pageEdges.doc(row.uid))).exists) return null;
     // The board request already checked membership once. Only this query
     // has a group equality constraint. Never reuse that grant on other routes.
     if (groupId && row.groupId === groupId && row.visibility === 'private' && !row.withdrawn) {
