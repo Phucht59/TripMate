@@ -85,7 +85,7 @@ async function exercise(page,engine,reduced,out){
 export async function checkAudience({baseURL,out,f}){
   assert.equal(baseURL,'https://127.0.0.1:4173');
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
-  const report={engines:{},checks:[],errors:[]};
+  const report={engines:{},checks:[],errors:[],listen:[]};
   try{
     for(const [engine,driver,options] of [['edge',chromium,{channel:'msedge'}],['webkit',webkit,{}],['firefox',firefox,{}],['chrome',chromium,{channel:'chrome'}]]){
       const browser=await driver.launch({headless:true,...options});
@@ -94,6 +94,11 @@ export async function checkAudience({baseURL,out,f}){
         const page=await browser.newPage({baseURL,locale:'vi-VN',ignoreHTTPSErrors:true,serviceWorkers:'block'});
         page.setDefaultTimeout(10000);
         await page.route(url=>url.hostname!=='127.0.0.1',route=>route.abort());
+        page.on('response',response=>{
+          const url=new URL(response.url());
+          if(url.pathname==='/google.firestore.v1.Firestore/Listen/channel')
+            report.listen.push({engine,sameOrigin:url.origin===baseURL,status:response.status()});
+        });
         page.on('pageerror',e=>report.errors.push([engine,e.name]));
         await page.goto('/trips');
         await page.locator('[name=email]').fill(f.accounts[0]);
@@ -114,6 +119,7 @@ export async function checkAudience({baseURL,out,f}){
   }finally{await writeFile(out+'result.json',JSON.stringify(report,null,2)+'\n')}
   assert.deepEqual(report.errors,[]);
   assert.equal(report.checks.length,8);
+  for(const engine of Object.keys(report.engines))assert(report.listen.some(l=>l.engine===engine&&l.sameOrigin&&l.status===200),engine);
   for(const row of report.checks){
     assert(row.choices[1].group&&!row.choices[1].private&&row.choices[2].private&&!row.choices[2].group);
     for(const state of row.choices)assert(state.titleMatches&&state.marked&&state.count===1&&state.icons===1&&state.overflow<=1,JSON.stringify(state));

@@ -105,7 +105,8 @@ const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
 Object.assign(process.env,{HOST:'127.0.0.1',PORT:'8787',TRIPMATE_UX_TEN:'1',TRIPMATE_STORIES_ENABLED:'true',TRIPMATE_PUBLIC_BROWSING:'true',TRIPMATE_AUTH_ORIGINS:'http://127.0.0.1:4173',VITE_API_BASE_URL:'',VITE_FIREBASE_PROJECT_ID:process.env.GCLOUD_PROJECT,VITE_FIREBASE_AUTH_EMULATOR_URL:'same-origin',VITE_FIRESTORE_EMULATOR_PORT:'19830', VITE_FIREBASE_API_KEY:'local-emulator',VITE_FIREBASE_APP_ID:'demo-local',VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1'});
-if(typingCase || composeCase || sortMotion || chatMotion)process.env.VITE_FIRESTORE_REVIEW_PROXY='same-origin';
+const reviewListen=audienceCase || typingCase || composeCase || sortMotion || chatMotion;
+if(reviewListen)process.env.VITE_FIRESTORE_REVIEW_PROXY='same-origin';
 if(previewCase){
   for(const name of Object.keys(process.env)){
     if(/^(?:TRIPMATE_(?:AUDIT_|OTP_|AUTH_OTP|MEDIA_)|VITE_.*(?:SECRET|TOKEN|MAPBOX|GOOGLE_MAPS)|RESEND_API_KEY)/.test(name))delete process.env[name];
@@ -134,7 +135,7 @@ const serverOptions={host:'127.0.0.1',port:4173,strictPort:true,cors:false,
  // page at the server rather than intercepting every live request in Playwright.
  ...(typingCase && {headers:{'Content-Security-Policy':"default-src 'self' blob: data:; connect-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'"}}),
  https:{pfx,passphrase:'',ALPNProtocols:['http/1.1']},proxy:{
- ...((typingCase || composeCase || sortMotion || chatMotion) && {'^/google[.]firestore[.]v1[.]Firestore/':'http://127.0.0.1:19830'}),
+ ...(reviewListen && {'^/google[.]firestore[.]v1[.]Firestore/':'http://127.0.0.1:19830'}),
  '^/v1/':{target:'http://127.0.0.1:8787',headers:{origin:'http://127.0.0.1:4173'}},
  '^/(identitytoolkit|securetoken)[.]googleapis[.]com/v1/':'http://127.0.0.1:19829',
  }};
