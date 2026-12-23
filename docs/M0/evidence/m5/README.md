@@ -2,7 +2,7 @@
 
 [Hồ sơ bàn giao](ban-giao.md) · [Thử hành trình Đà Lạt](ban-giao.md#thử-như-một-người-đi-du-lịch) · [Bảng truy vết](../../TRACE.csv)
 
-**M5 · PARTIAL** · [Hành trình Đà Lạt](pilot/flow.json) · [Hôm nay 390 px](pilot/today-390.png) · [Nguồn cho 12 địa điểm thử](pilot/README.md) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
+**M5 · PARTIAL** · [Hành trình Đà Lạt](pilot/flow.json) · [Hôm nay 390 px](pilot/today-390.png) · [Nguồn cho 15 địa điểm thử](places15/README.md) · [Đối soát khi rời chuyến](directory/mine.json). Kết quả tổng hợp dùng bản ghi cuối của từng ID trong nhóm REVIEW và RECHECK. Giữ nguyên số đếm ở các mốc lịch sử.
 
 ## Mở bản thử tại máy · 23/12/2026 · d7e29c18
 
@@ -421,3 +421,13 @@ Vòng trên nền giản lược giúp đọc khoảng cách thẳng xấp xỉ 
 [Trước](hearts/before.json), cả 16 lần máy chủ trả 503 trước khi ghi đều làm mất focus. Trường disabled trong tệp đo riêng thuộc tính aria-disabled. Nút trước sửa dùng disabled của HTML. [Sau](hearts/result.json), giữ focus ở [nút đang chờ](hearts/pending-390.png) và [khi lỗi](hearts/retry-390.png). Enter, Space và bấm tiếp vẫn chỉ gửi một lệnh trong lúc chờ. Trả lại số cũ khi máy chủ chưa ghi, dùng Space để thử lại. Khi máy chủ ghi thành công nhưng trình duyệt nhận 503, chỉ GET lại một lần trong cùng phiên. Giữ lượt đã ghi sau reload. Bỏ thích và tải lại lần nữa, khớp số ban đầu. Không giữ nội dung bài trong kho tương tác.
 
 Chạy `./scripts/check-m1.ps1 -Case hearts` trong src, dữ liệu demo và bộ giả lập. Edge, Chrome, Firefox và WebKit ở 1440 sáng và 390 tối, có và không giảm chuyển động. Nút nhỏ nhất 44 px mỗi chiều. Hiệu ứng khi Thích 200 ms, giảm chuyển động còn 0,01 ms, không chạy lại khi tải trang. Kiểm thêm `npm.cmd test --workspace @tripmate/web -- postHeart.test.ts` gồm 9 ca về phản hồi hỏng, bị từ chối, sai bài, trạng thái khác, đổi tài khoản và số lượt. Không khẳng định mọi lỗi mạng đều bắt kịp giao dịch. Nếu cả lượt kiểm tra cũng thất bại hoặc trả về trước khi giao dịch hoàn tất, cần tải lại hoặc chủ động thử lại.
+
+### 23/12 · e11366a2 · Chuyển nguồn bài viết
+
+Ở [bản cũ](feed-tabs/before.json), vạch chọn dựa vào bóng của nút. Quy tắc 250 ms gắn vào phần tử giả không có nội dung. Ở [lần sửa đầu](feed-tabs/intermediate.json), viền bàn phím [che vạch khi dùng màu hệ thống](feed-tabs/contrast-overlap.png). Một lượt Edge chưa thấy vạch hoàn chỉnh sau khoảng chờ cố định 260 ms. Giữ lại phép thử thất bại này. Đã tách vạch ra khỏi viền 6 px, kiểm riêng thời lượng CSS, điểm kết thúc và tổng thời gian thao tác. Xem [ảnh 350 px](feed-tabs/contrast.png) và [390 px](feed-tabs/group-390.png).
+
+Chạy `./scripts/check-m1.ps1 -Case tabs` từ src. [24 lượt](feed-tabs/result.json) với Edge, Chrome, WebKit và Firefox, 1440, 390 và 350 px, có và không giảm chuyển động. Hoãn yêu cầu Đang theo dõi, chuyển ngay sang Nhóm rồi thả yêu cầu cũ. Yêu cầu cũ có thể bị hủy. Không hiển thị nhầm bài hoặc danh sách tác giả. Mở lại Đang theo dõi rồi về Dành cho bạn, đối chiếu liên kết đầu. Cả 72 lần đo có đúng một nút được chọn, focus đúng nút, vùng chạm tối thiểu 44 px và không tràn ngang. Chuyển vạch trong 190 ms hoặc 0 khi giảm chuyển động. Cả lượt từ trước khi focus đến khi thấy nội dung và vạch hiện đủ, gồm thời gian công cụ, trong khoảng 212–373 ms và 46–267 ms tương ứng. Không dùng các khoảng này thay INP.
+
+### 23/12 · a819a215 · Đo truy vấn ở Đang theo dõi
+
+[Phương pháp, giới hạn và cách tái lập](following/README.md). Trên 1.200 quan hệ mẫu, trang đầu giảm từ 42 còn 3 truy vấn, tăng từ 6 lên 7 tham chiếu đọc trực tiếp. Đọc hết dải 100 bài có đúng 59 ID được phép và cùng thứ tự ở hai cách. Trong trường hợp thưa, cần kiểm thêm thao tác tải tiếp sau bốn trang trống. [18 chỉ mục ghép](following/inventory.json) không trùng hoàn toàn, 6 cấu hình cần xác minh thêm. Không dùng danh mục tĩnh để kết luận thừa chỉ mục hoặc suy ra chi phí thực.

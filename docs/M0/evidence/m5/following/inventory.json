@@ -1,0 +1,95 @@
+{
+  "total": 18,
+  "overrides": 13,
+  "counts": {
+    "api": 5,
+    "other": 7,
+    "review": 6
+  },
+  "indexes": [
+    {
+      "signature": "trips throughDay+ fromDay+",
+      "category": "api",
+      "source": "services/api/src/today-index.ts"
+    },
+    {
+      "signature": "recipientDirectory active+ lookupName+",
+      "category": "other",
+      "source": "firebase/tests/afterglow-inbox.test.mjs"
+    },
+    {
+      "signature": "recipientDirectory active+ userAccount+ lookupName+",
+      "category": "other",
+      "source": "firebase/tests/afterglow-registration.test.mjs"
+    },
+    {
+      "signature": "recipientDirectory active+ userAccount+ __name__+",
+      "category": "review"
+    },
+    {
+      "signature": "directThreads participants* updatedAt-",
+      "category": "other",
+      "source": "firebase/tests/afterglow-inbox.test.mjs"
+    },
+    {
+      "signature": "tripMeta ownerId+ state+ updatedAt-",
+      "category": "review"
+    },
+    {
+      "signature": "tripMeta ownerId+ state+ createdAt- __name__-",
+      "category": "other",
+      "source": "firebase/b13c/smoke.mjs"
+    },
+    {
+      "signature": "posts releaseId+ status+ audience+ synthetic+ publishedAt-",
+      "category": "other",
+      "source": "firebase/test-functions-trigger.mjs"
+    },
+    {
+      "signature": "posts releaseId+ status+ audience+ synthetic+ authorId+ publishedAt-",
+      "category": "review"
+    },
+    {
+      "signature": "recoveryJournal environment+ issuedAt-",
+      "category": "other",
+      "source": "firebase/b13c/smoke.mjs"
+    },
+    {
+      "signature": "posts releaseId+ status+ audience+ synthetic+ publicationKind+ publishedAt-",
+      "category": "review"
+    },
+    {
+      "signature": "posts releaseId+ status+ audience+ synthetic+ authorId+ publicationKind+ publishedAt-",
+      "category": "review"
+    },
+    {
+      "signature": "bookmarks kind+ savedAt-",
+      "category": "review"
+    },
+    {
+      "signature": "v5Media/** status+ expiresAt+",
+      "category": "other",
+      "source": "firebase/afterglow-media/cloud.mjs"
+    },
+    {
+      "signature": "notifications read+ createdAt-",
+      "category": "api",
+      "source": "services/api/src/notifications.ts"
+    },
+    {
+      "signature": "beta2Posts visibility+ placeIds*",
+      "category": "api",
+      "source": "services/api/src/community.ts"
+    },
+    {
+      "signature": "beta2Posts uid+ placeIds*",
+      "category": "api",
+      "source": "services/api/src/community.ts"
+    },
+    {
+      "signature": "beta2Posts uid+ visibility+ placeIds*",
+      "category": "api",
+      "source": "services/api/src/community.ts"
+    }
+  ]
+}
