@@ -1287,9 +1287,9 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
   & .tm-detail-photo {background:#090e10; border-radius:0; color:white; overflow:hidden}
   & .tm-detail-photo .tm-media-grid {margin:0; touch-action:pinch-zoom}
   @media(prefers-reduced-motion:no-preference){
-    & .tm-detail-photo .tm-media-grid:not([data-drag]) > img {transition:translate .18s ease-out}
+    & .tm-detail-photo .tm-media-grid:not([data-drag]) > img {transition:translate .26s cubic-bezier(.2,.8,.2,1)}
   }
-  & .tm-detail-photo .tm-gallery-nav {position:absolute;inset:auto 0 calc(6.2rem + env(safe-area-inset-bottom)); margin:auto; width:max-content;height:auto; color:white; background:#080e11cf;border-radius:1.5rem;pointer-events:auto}
+  & .tm-detail-photo .tm-gallery-nav {position:absolute;inset:0 0 auto; margin:auto; width:max-content;height:auto; color:white; background:#080e11cf;border-radius:1.5rem;pointer-events:auto}
   & .tm-gallery-nav span {position:static;color:inherit}
   & .tm-gallery-nav button,.tm-post-step button {background:transparent;color:white;min-width:44px;min-height:44px}
   & .tm-photo-context {position:absolute;inset:auto 0 0;display:flex;align-items:center;gap:.6rem;padding:2rem 1rem calc(.75rem + env(safe-area-inset-bottom));background:linear-gradient(transparent,#050b0df5 45%)}

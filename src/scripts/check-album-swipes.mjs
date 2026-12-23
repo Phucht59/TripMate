@@ -248,7 +248,12 @@ try{
    await transfer(body.length);
    return r.fulfill({body,contentType:'image/webp'});
  }
- await new Promise(ok=>setTimeout(ok,500));return r.fulfill({body:path.endsWith("two")?await readFile("apps/web/public/assets/catalog/thien-mu.webp"):path.endsWith("three")?await readFile("apps/web/public/assets/catalog/ha-long.webp"):img,contentType:'image/webp'})}
+ await new Promise(ok=>setTimeout(ok,500));
+ const second=burst||covers?'thien-mu':'hoi-an-evening';
+ const third=burst||covers?'ha-long':'hoi-an-chua-cau';
+ const file=path.endsWith('two')?second:path.endsWith('three')?third:null;
+ return r.fulfill({body:file?await readFile('apps/web/public/assets/catalog/'+file+'.webp'):img,contentType:'image/webp'});
+ }
  if(path.startsWith('/saved/')){
  if(r.request().method()==='PUT'){saved=!saved;return r.fulfill({json:{ok:true}})}
  return r.fulfill({body:saved?'{"id":"post-one"}':'null',contentType:'application/json'})
@@ -935,14 +940,33 @@ try{
     return b.left<counter.right && b.right>counter.left && b.bottom>counter.top && b.top<counter.bottom;
    });
    const hit=n=>{const b=n.getBoundingClientRect();return n.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))};
-   return {width:innerWidth,height:innerHeight,collision,shown:Math.round(Math.min(r.height,r.width*el.naturalHeight/el.naturalWidth)),fit:getComputedStyle(el).objectFit,
-   overflow:dlg.scrollWidth-dlg.clientWidth,visible:[...dlg.querySelectorAll('.tm-dialog-header button,.tm-gallery-nav button')].every(hit),
+   const bounds=nav.getBoundingClientRect();
+   const captions=[...dlg.querySelectorAll('.tm-photo-context > :not(.tm-gallery-nav),.tm-dialog-header button,.tm-post-step button')];
+   const covered=captions.filter(node=>{
+     const b=node.getBoundingClientRect();
+     return b.width && b.height && b.left<bounds.right && b.right>bounds.left && b.top<bounds.bottom && b.bottom>bounds.top;
+   }).map(node=>node.className||node.tagName);
+   return {covered,width:innerWidth,height:innerHeight,collision,shown:Math.round(Math.min(r.height,r.width*el.naturalHeight/el.naturalWidth)),fit:getComputedStyle(el).objectFit,
+   overflow:dlg.scrollWidth-dlg.clientWidth,visible:[...dlg.querySelectorAll('.tm-dialog-header button:last-child,.tm-gallery-nav button,.tm-thread-pull')].every(hit),
    overlap:Math.max(0,...[...nav.children].map(el=>{
     const a=el.getBoundingClientRect();
     return Math.min(r.right-a.left,a.right-r.left,r.bottom-a.top,a.bottom-r.top);
    })),bottom:r.bottom};
   });
   report.matrix.push(row);
+  if(row.overlap>1){
+   // The current viewer overlays controls. A single tap must remove them
+   // all, leaving the whole, uncropped image, and a second tap restore them.
+   const tap=()=>viewer.tap({position:{x:width*.46,y:height*.42}});
+   await tap();
+   row.unobstructed=await viewer.evaluate(el=>{
+     const dlg=el.closest('dialog');
+     return el.closest('.tm-detail-photo').dataset.quiet==='true' &&
+       [...dlg.querySelectorAll('.tm-gallery-nav,.tm-dialog-header,.tm-photo-context,.tm-post-step')].every(n=>getComputedStyle(n).visibility==='hidden');
+   });
+   await tap();
+   row.returned=await p.locator('.tm-gallery-nav').isVisible();
+  }
   if([320,390,568,844,1440].includes(width))await shot('view-'+width);
   if(width===568 && variant==='after'){
    await btn('Ảnh tiếp theo').tap();await ready();
@@ -953,15 +977,17 @@ try{
   }
  }
  await p.setViewportSize({width:390,height:844});
- await btn('Thảo luận').tap();await field.fill('Một chiều ở Huế');
- await btn('Xem ảnh').focus();await p.keyboard.press('ArrowRight');
- await btn('Xem ảnh').tap();await ready();
+ const discussions=p.locator('dialog .tm-thread-pull:visible');
+ const returnToPhoto=p.locator('dialog .tm-thread-collapse:visible');
+ await discussions.tap();await field.fill('Hẹn ở Chùa Cầu nhé.');
+ await returnToPhoto.focus();await p.keyboard.press('ArrowRight');
+ await returnToPhoto.tap();await ready();
  report.afterHiddenArrow=await pageNo();
  await p.keyboard.press('Escape');await p.waitForURL('**/community');await p.waitForTimeout(300);
  report.restored=await p.evaluate(()=>scrollY);
  await p.locator('.tm-feed [aria-label="Thảo luận"]').first().tap();
  await field.waitFor();report.draft=await field.inputValue();
- await btn('Xem ảnh').tap();await ready();
+ await returnToPhoto.tap();await ready();
  report.reopen=await pageNo();
  report.extra=media-initial;
  await writeFile(out+'/report.json',JSON.stringify(report,null,2)+'\n');
@@ -969,9 +995,9 @@ try{
  if(variant==='after'){
   assert.deepEqual(report.swipes,['3 / 3','2 / 3','2 / 3','2 / 3','2 / 3']);
   assert.equal(report.afterHiddenArrow,'2 / 3');assert.equal(report.reopen,'2 / 3');
-  assert.equal(report.draft,'Một chiều ở Huế');assert(Math.abs(report.before-report.restored)<2);
+  assert.equal(report.draft,'Hẹn ở Chùa Cầu nhé.');assert(Math.abs(report.before-report.restored)<2);
   assert.equal(report.extra,0);assert.deepEqual(errors,[]);
-  for(const r of report.matrix)assert(!r.collision&&(r.height>512||r.shown>=r.height-60)&&r.overflow<=1&&r.visible&&r.fit==='contain'&&r.bottom<=r.height+1&&r.overlap<=1,JSON.stringify(r));
+  for(const r of report.matrix)assert(!r.collision&&(r.height>512||r.shown>=r.height-60)&&r.overflow<=1&&r.visible&&r.fit==='contain'&&r.bottom<=r.height+1&&!r.covered.length&&(r.overlap<=1||(r.unobstructed&&r.returned)),JSON.stringify(r));
  }
 }finally{await b.close()}
 }

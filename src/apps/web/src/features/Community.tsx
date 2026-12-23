@@ -1071,6 +1071,11 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
     el.style.removeProperty('--photo-drag');
     el.removeAttribute('data-drag');
   };
+  const gallery = count > 1 && <div className="tm-gallery-nav">
+      <button type="button" className="tm-icon-button" aria-label={t("Ảnh trước")} onClick={() => select((current + count - 1) % count)}><ChevronLeft /></button>
+      <span aria-live="polite">{current + 1} / {count}</span>
+      <button type="button" className="tm-icon-button" aria-label={t("Ảnh tiếp theo")} onClick={() => select((current + 1) % count)}><ChevronRight /></button>
+    </div>;
   return <section ref={viewer} className="tm-detail-photo" data-quiet={quiet && viewing} aria-label={t("Ảnh bài viết")}>
     <div className="tm-media-grid" onClick={e=>{
       if (viewing && !zoomed() && e.target instanceof HTMLImageElement) setQuiet(value=>!value);
@@ -1126,14 +1131,11 @@ function PostMediaViewer({ discuss, showPhoto, post, initial, missing, onDenied,
         ? <InvitePlace key={activeId} photo image={{postId:post.id,mediaId:activeId}} name={name} id={place?.id} source={t('Bài viết')+' · '+post.author.displayName+' · '+(current+1)+'/'+count}/>
         : <strong>{name}</strong>)}
       <ThreadGrip up activate={discuss}/>
+      {gallery}
     </div>}
     {viewing && <div className="tm-post-step">{neighbors.map((id,i)=>id && <button type="button" key={id}
       aria-label={t(i?'Bài tiếp theo':'Bài trước')} onClick={()=>jump(id)}>{i?'↓':'↑'}</button>)}</div>}
-    {count > 1 && <div className="tm-gallery-nav">
-      <button type="button" className="tm-icon-button" aria-label={t("Ảnh trước")} onClick={() => select((current + count - 1) % count)}><ChevronLeft /></button>
-      <span aria-live="polite">{current + 1} / {count}</span>
-      <button type="button" className="tm-icon-button" aria-label={t("Ảnh tiếp theo")} onClick={() => select((current + 1) % count)}><ChevronRight /></button>
-    </div>}
+    {!viewing && gallery}
   </section>;
 }
 
