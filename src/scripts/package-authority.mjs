@@ -19,6 +19,17 @@ const save = (file, value) => writeFile(join(dest, file), JSON.stringify(value, 
 await mkdir(join(dest, 'api'), { recursive: true });
 const build = await rolldown({
   input: 'services/api/index.ts', platform: 'node',
+  // Cloud deployments never run the emulator pilot. Fold only those comparisons
+  // and preserve runtime project validation in the Firebase and OIDC adapters.
+  plugins: [{
+    name: 'exclude-emulator-pilot',
+    transform(code, id) {
+      if (!id.replaceAll('\\', '/').includes('/services/api/src/') || !id.endsWith('.ts')) return null;
+      const cloud = code.replace(/\bprocess\.env\.GCLOUD_PROJECT\s*(===|!==)\s*(['"])demo-tripmate-foundation\2/g,
+        (_, operator) => operator === '===' ? 'false' : 'true');
+      return cloud === code ? null : { code: cloud, map: null };
+    },
+  }],
   external(id) { return Object.keys(dependencies).some(n => id === n || id.startsWith(n+'/')) || id.startsWith('node:'); },
 });
 try {
