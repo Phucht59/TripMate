@@ -579,6 +579,7 @@
 
 .tm-dialog.tm-personal-balance {width:min(100%,30rem);overflow-wrap:anywhere}
 .tm-personal-balance button {min-height:44px}
+.tm-personal-balance [data-step] {scroll-margin-block:.75rem}
 .tm-personal-balance .tm-money-event bdi {font-variant-numeric:tabular-nums;letter-spacing:.05em;color:var(--tm-ink-primary)}
 .tm-trip-row:has(.tm-money-history) {flex-wrap:wrap}
 
