@@ -1,0 +1,35 @@
+{
+  "version": "159.0.4402.72",
+  "metrics": [],
+  "checks": {
+    "tabs": true,
+    "menu": true,
+    "idea": "one after reload",
+    "replayed": true,
+    "privateDenied": 404,
+    "photoPreview": 2,
+    "photoDraft": {
+      "bad": 3,
+      "revealed": true,
+      "blocked": true,
+      "retry": true,
+      "removedOnlyFailed": true,
+      "restored": 2,
+      "descriptions": 2
+    },
+    "withdrawnPhoto": 404,
+    "reactions": {
+      "sessions": 3,
+      "accounts": 2,
+      "counts": [
+        0,
+        2,
+        1,
+        0
+      ],
+      "withdrawn": 404
+    },
+    "withdrawnWhileAdding": 404
+  },
+  "errors": []
+}

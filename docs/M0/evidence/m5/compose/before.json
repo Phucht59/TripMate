@@ -1,0 +1,67 @@
+{
+  "runs": [
+    {
+      "engine": "edge",
+      "version": "159.0.4402.72",
+      "kept": false
+    },
+    {
+      "engine": "chrome",
+      "version": "159.0.8154.108",
+      "kept": false
+    },
+    {
+      "engine": "firefox",
+      "version": "159.0",
+      "kept": false
+    },
+    {
+      "engine": "webkit",
+      "version": "27.2",
+      "kept": true,
+      "photos": 2,
+      "newerText": true
+    }
+  ],
+  "failures": [
+    {
+      "engine": "edge",
+      "error": "AssertionError",
+      "location": "57:3)"
+    },
+    {
+      "engine": "chrome",
+      "error": "AssertionError",
+      "location": "57:3)"
+    },
+    {
+      "engine": "firefox",
+      "error": "AssertionError",
+      "location": "57:3)"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load http"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load http"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load http"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load http"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load http"
+    },
+    {
+      "engine": "webkit",
+      "error": "Fetch API cannot load http"
+    }
+  ]
+}

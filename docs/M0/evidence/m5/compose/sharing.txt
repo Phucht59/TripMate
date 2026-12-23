@@ -1,0 +1,10 @@
+PASS background upload, navigation, independent draft, interrupted confirmation and exact replay after reload
+PASS quota failure, saved photo after reload, group, album, metadata, discard and no transfer on user change
+PASS background upload, navigation, independent draft, interrupted confirmation and exact replay after reload
+PASS quota failure, saved photo after reload, group, album, metadata, discard and no transfer on user change
+RESTORED webkit [ [ 'Bài đầu', 1, 'paused' ], [ 'Bài thứ hai', 5, 'paused' ] ]
+PASS two tabs, stale discard, busy retry and cancel, stale success webkit
+RESTORED chromium [ [ 'Bài đầu', 1, 'paused' ], [ 'Bài thứ hai', 5, 'paused' ] ]
+PASS two tabs, stale discard, busy retry and cancel, stale success chromium
+RESTORED firefox [ [ 'Bài đầu', 1, 'paused' ], [ 'Bài thứ hai', 5, 'paused' ] ]
+PASS two tabs, stale discard, busy retry and cancel, stale success firefox

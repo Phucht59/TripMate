@@ -4,7 +4,7 @@ Trên nhánh Tripmate_beta2, xem [bản chạy hai cửa sổ](README.md) và [T
 
 **M5 đang ở mức PARTIAL.** Trong 152 ID đối chiếu gồm cả mục cha và con, 141 có bằng chứng PASS ở phạm vi đã nêu, 9 còn một phần, 2 thuộc R03 ngoài phạm vi. Tính theo dòng REVIEW hoặc RECHECK cuối cùng của từng ID nguồn. Ghi nhận X05 và F15 ở mức đề xuất. Xem [kết quả và giới hạn](#kết-quả-và-giới-hạn-của-bản-thử). Kiểm tra đầu tiên nên làm là mở [bản thử](README.md) bằng hai tài khoản demo và đi cùng chuyến dưới đây.
 
-Mã ứng dụng 45bac083 · [Dựng từ bản sạch](clean14/build.txt) · [232 bài kiểm thử](clean14/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
+Mã ứng dụng 2a5b389b · [Dựng từ bản sạch](clean17/build.txt) · [232 bài kiểm thử](clean17/tests.txt) · [Đối soát riêng sau khi rời](directory/mine.json) · [Địa điểm thí điểm và nguồn](pilot/README.md).
 
 ## Thử như một người đi du lịch
 
@@ -55,6 +55,7 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ./scripts/check-m1.ps1 -Case flow
 ./scripts/check-m1.ps1 -Case pilot
 ./scripts/check-m1.ps1 -Case search-motion
+./scripts/check-m1.ps1 -Case compose
 ./scripts/check-m1.ps1 -Case towns
 ./scripts/check-m1.ps1 -Case facts
 ./scripts/check-m1.ps1 -Case finance
@@ -72,6 +73,8 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ## Giao diện và chuyển động
 
 Xem [so sánh trước sau ở năm kích thước](../m1/README.md), [video 1440](film/load-1440.webm), [video 390](film/load-390.webm), [số đo tải](film/result.json) và [thử menu ở nhiều chiều rộng, chiều cao và mức phóng](../m1/frame/result.json). Màu trung tính và điểm nhấn đỏ cam theo chỉ thị tiếp nối. Địa điểm và ảnh dẫn vào hành động. Bản đồ bật khi cần. Thanh trên dành cho desktop, dock năm nút trên điện thoại và menu Tạo dùng chung. [Hệ thống chữ và khoảng cách](../../../../src/apps/web/src/design-system.css) lấy cỡ thân bài 0,9375 rem, phụ 0,8125 rem, chiều cao điều khiển 2,75 rem, ứng với 15, 13 và 44 px ở cỡ gốc 16 px. [Bàn phím và chữ lớn](../m1/navigation/result.json) có tiếng Việt và Anh. Đo trên Edge mô phỏng chưa thay thế thử bàn phím ảo hoặc trình đọc màn hình trên máy thật.
+
+[Trình soạn bài trên desktop](compose/story-1440.png) và [màn hình 350 px](compose/story-350.png) hiển thị ảnh cạnh nhau, giữ nút đăng trong tầm nhìn. Khi [hai tab cùng sửa](compose/edge-conflict.png), tab cũ giữ văn bản để sao chép. [Tải lại](compose/edge-retry.png) chỉ gửi ảnh còn thiếu trong cùng phiên. [Kết quả](compose/result.json) kiểm cả phản hồi trễ, hủy và thu hồi quyền nhóm. WebKit còn ba lỗi kết nối Listen lúc đổi trang ở lần chạy cuối.
 
 Đối chiếu [ma trận chuyển động M01–M27](../../ky-thuat.md) với [ca bàn phím](contrast/result.json). Nút cộng đổi từ 0° sang 45° quanh tâm, mở trong 190 ms với cubic-bezier(.2,.8,.2,1), xoay về trong 140 ms với ease-in. Thoát gỡ bảng ngay. [Kiểm menu trên bốn trình duyệt](motion/result.json) và [ảnh màn ngang](motion/chrome-568.png) sau sửa viền focus. Khi thoát phải trả focus, chọn lối khác thì giữ focus ở đích. Các lớp phụ thuộc quyền phải dừng khi đổi route hoặc mất quyền. Không gắn việc xác nhận ghi với thời gian hoạt ảnh. [Báo lỗi khi lưu](search-motion/retry-390.png) nằm dưới nội dung. Sau khi chọn kiểm tra lại, focus trở về nút Lưu. Chưa có phép đo từng khung hình cho toàn bộ M01–M27.
 
