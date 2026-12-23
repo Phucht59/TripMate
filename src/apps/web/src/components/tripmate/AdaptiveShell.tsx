@@ -5,7 +5,7 @@ import { InboxHint } from '@/lib/inboxHint';
 import { useTranslate } from '@/lib/language';
 import { useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import { Bell, Bookmark, Compass, Ellipsis, House, Luggage, Plus, Send, MessageCircle, NotebookPen, MapPin, Route, SquarePen, UserRound } from 'lucide-react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import type { z } from 'zod';
 import type { chatThread, inboxShortcut } from '@tripmate/api-contract/connection';
 import { Brand } from './Brand';
@@ -144,14 +144,42 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
   const hint = user && desktop && shortcut?.generation === generation && shortcut.epoch === visit.epoch
     ? shortcut.id : undefined;
   const tripWorkspace = /^\/trips\/[^/]+\/(planner|expenses|memories|members)(\/|$)/.test(pathname);
-  const [menu,setMenu] = useState<{button:HTMLButtonElement; visit:string; generation:number} | null>(null);
+  const [menu,setMenu] = useState<{button:HTMLButtonElement; visit:string; generation:number; closing?:boolean} | null>(null);
   const trigger = menu?.button;
-  const createOpen = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
-  if (menu && !createOpen) setMenu(null);
+  const sameVisit = !!menu && menu.generation===generation && menu.visit===locationKey && !!user;
+  if (menu && !sameVisit) setMenu(null);
+  const createOpen = sameVisit && !menu.closing;
+  function fold() {
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setMenu(previous => !previous || reduce ? null : { ...previous, closing: true });
+  }
+  useLayoutEffect(() => {
+    if (!menu?.closing) return;
+    // Also release a panel closed before it painted or while the tab was hidden.
+    const timeout = window.setTimeout(() => setMenu(null), 200);
+    return () => window.clearTimeout(timeout);
+  }, [menu]);
   const panelRef = useRef<HTMLDivElement>(null);
+  const action = useNavigationType();
+  const opener = useRef<typeof menu>(null);
+  useLayoutEffect(() => {
+    // A history traversal can commit the new route before popstate reaches
+    // the panel. Restore only the opener from the previous committed visit.
+    const last = opener.current;
+    opener.current = createOpen ? menu : null;
+    if (action !== 'POP' || !last || last.visit === locationKey || last.generation !== generation) return;
+    const frame = requestAnimationFrame(() => {
+      if (last.button.offsetWidth && (document.activeElement === document.body || document.activeElement?.id === 'main-content'))
+        last.button.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [action, locationKey, generation, createOpen, menu]);
   function toggleCreate(event:MouseEvent<HTMLButtonElement>) {
     event.preventDefault();
-    setMenu(createOpen ? null : {button:event.currentTarget,visit:locationKey,generation});
+    if (createOpen) {
+      event.currentTarget.focus({ preventScroll: true });
+      fold();
+    } else setMenu({button:event.currentTarget,visit:locationKey,generation});
   }
   useLayoutEffect(() => {
     if (!createOpen) return;
@@ -178,21 +206,25 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
       panel.style.transformOrigin = (anchor.left+anchor.width/2-panel.offsetLeft)+'px '+(above ? 'bottom' : 'top');
     }
     align();
-    const fold = () => setMenu(null);
+    const back = () => {
+      trigger?.focus({ preventScroll: true });
+      fold();
+    };
     panel?.querySelector('a')?.focus({ preventScroll: true });
     window.addEventListener('resize', align);
     window.addEventListener('scroll',align,{passive:true});
+    const restoreIfEmpty = () => {
+      // A pointer's default action can clear focus
+      // after the event handler returns. Never override another control.
+      requestAnimationFrame(() => {
+        if ((document.activeElement === document.body || document.activeElement?.id === 'main-content') && trigger?.offsetWidth)
+          trigger.focus({ preventScroll:true });
+      });
+    };
     const dismiss = (event: PointerEvent | FocusEvent) => {
       if (trigger?.contains(event.target as Node) || panel?.contains(event.target as Node)) return;
       fold();
-      if (event.type === 'pointerdown') {
-        // Keep the clicked control's native focus. Restore the opener only
-        // for a tap on non-interactive space after the pointer default action.
-        requestAnimationFrame(() => {
-          if ((document.activeElement === document.body || document.activeElement?.id === 'main-content') && trigger?.offsetWidth)
-            trigger.focus({ preventScroll:true });
-        });
-      }
+      if (event.type === 'pointerdown') restoreIfEmpty();
     };
     const escape = (event: KeyboardEvent) => {
       if (panel && ['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
@@ -203,10 +235,7 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           (index + (event.key === 'ArrowUp' ? -1 : 1) + links.length) % links.length;
         links[next]?.focus();
       }
-      if (event.key === 'Escape') {
-        fold();
-        trigger?.focus({ preventScroll: true });
-      }
+      if (event.key === 'Escape') back();
     };
     document.addEventListener('pointerdown', dismiss);
     document.addEventListener('focusin', dismiss);
@@ -239,7 +268,10 @@ export function AdaptiveShell({ overlay }: { overlay?: 'notifications' }) {
           {([4, 6, 5] as const).map(index => <NavItem key={index} item={navigation[index]} />)}
         </nav>
       </header>}
-      {createOpen && <div ref={panelRef} id="tm-create-actions" className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}>
+      {sameVisit && <div ref={panelRef} id="tm-create-actions" className="tm-create-popover tm-static-panel" role="region" aria-label={t("Tạo nội dung")}
+        inert={!createOpen} onTransitionEnd={event => {
+          if (!createOpen && event.target === event.currentTarget && event.propertyName === 'opacity') setMenu(null);
+        }}>
         <CreateLinks dismiss={()=>setMenu(null)}/>
       </div>}
       {user && !visit.hidden && !overlay && !pathname.startsWith('/saved') &&

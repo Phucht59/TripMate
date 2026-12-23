@@ -79,7 +79,7 @@ async function scenario(page, entry, out) {
   entry.open=await trigger.evaluate(node=>{
     const panel=document.getElementById(node.getAttribute('aria-controls'));
     return {expanded:node.getAttribute('aria-expanded'),region:panel?.getAttribute('role'),
-      inside:panel?.contains(document.activeElement),ms:panel?parseFloat(getComputedStyle(panel).animationDuration)*1000:null};
+      inside:panel?.contains(document.activeElement),ms:panel?parseFloat(getComputedStyle(panel).transitionDuration)*1000:null};
   });
   assert(entry.open.expanded==='true' && entry.open.region==='region' && entry.open.inside);
   entry.items=[await page.evaluate(focusDetails)];
@@ -96,6 +96,13 @@ async function scenario(page, entry, out) {
   }
   if(!reduced && (height<320 || engine==='chrome'))await page.screenshot({path:out+engine+'-'+width+'.png'});
   await page.keyboard.press('Escape');
+  entry.dismiss=await page.evaluate(()=>{
+    const panel=document.querySelector('.tm-create-popover');
+    const trigger=document.querySelector('button[data-create-trigger][aria-expanded=true]');
+    return {inert:!panel || panel.inert,expanded:!!trigger,focus:document.activeElement.hasAttribute('data-create-trigger'),
+      ms:panel?parseFloat(getComputedStyle(panel).transitionDuration)*1000:0};
+  });
+  assert(entry.dismiss.inert && !entry.dismiss.expanded && entry.dismiss.focus);
   await panel.waitFor({state:'hidden'});
   await page.waitForTimeout(290);
   const trace=await page.evaluate(()=>window.stopSampling());
@@ -116,15 +123,28 @@ async function scenario(page, entry, out) {
     assert.equal(entry.intermediate,0);
     assert(entry.open.ms<1 && entry.closeMs<1);
   } else {
-    assert(entry.open.ms>=180 && entry.open.ms<=240);
-    assert(entry.closeMs>=120 && entry.closeMs<=180);
+    assert(entry.open.ms===230 && entry.dismiss.ms===170);
+    const beforeClose=trace.events.find(e=>e[0]==='Escape')[1];
+    const mid=(s)=>s[2]>0 && s[2]<1;
+    entry.openFrames=trace.samples.filter(s=>s[0]<beforeClose && mid(s)).length;
+    entry.exitFrames=trace.samples.filter(s=>s[0]>beforeClose && mid(s)).length;
+    assert(entry.openFrames && entry.exitFrames);
+    assert.equal(entry.closeMs,170);
     assert(entry.intermediate>0);
   }
   await page.keyboard.press('Enter');
+  await page.waitForTimeout(125);
   await page.keyboard.press('Escape');
+  await page.waitForTimeout(40);
   await page.keyboard.press('Enter');
-  await panel.waitFor();
+  await page.locator('.tm-create-popover:not([inert])').waitFor();
   await page.keyboard.press('End');
+  assert.equal((await page.evaluate(focusDetails)).name,names.at(-1));
+  await page.keyboard.press('Home');
+  assert.equal((await page.evaluate(focusDetails)).name,names[0]);
+  await page.waitForTimeout(240);
+  assert.equal(await panel.count(),1);
+  assert.equal(await trigger.getAttribute('aria-expanded'),'true');
   await page.keyboard.press('Escape');
   await page.waitForTimeout(300);
   entry.afterInterrupt=await trigger.evaluate(node=>({
@@ -138,7 +158,7 @@ async function scenario(page, entry, out) {
 export async function checkMotion({baseURL,f,out}) {
   assert.equal(baseURL,'https://127.0.0.1:4173');
   const runs=[];
-  const failures=[];
+  const failures=[],history=[];
   for(const [engine,driver,options] of cases) {
     let browser,page;
     try {
@@ -163,6 +183,23 @@ export async function checkMotion({baseURL,f,out}) {
         await scenario(page,item,out);
         console.log(engine,width,reduced,item.intermediate,item.themeApplied,item.items.map(i=>i.room));
       }
+      for (const width of [390,1440]) {
+        await page.setViewportSize({width,height:844});
+        await page.emulateMedia({reducedMotion:'no-preference'});
+        const trigger=page.locator('[data-create-trigger]:visible');
+        await page.locator('.tm-nav-link[href="/explore"]:visible').click();
+        await page.locator('.tm-explore-search input').waitFor();
+        await trigger.click();
+        await page.locator('.tm-create-popover').waitFor();
+        await page.goBack();
+        await page.waitForURL(url=>url.pathname==='/community');
+        await page.locator('.tm-feed-entry').first().waitFor();
+        await page.waitForTimeout(350);
+        const focus=await trigger.evaluate(n=>document.activeElement===n);
+        const panels=await page.locator('.tm-create-popover').count();
+        history.push({engine,width,focus,panels});
+        assert(focus && !panels);
+      }
     } catch(error) {
       console.error(engine,error.message.slice(0,230),error.stack?.split('\n').find(s=>s.includes('check-m5-motion'))?.split(':').slice(-2).join(':'));
       failures.push(engine+' '+error.name);
@@ -170,9 +207,10 @@ export async function checkMotion({baseURL,f,out}) {
     } finally {await browser?.close();}
   }
   const clipped=runs.filter(r=>r.items?.some(i=>i.clipped)).length;
-  await writeFile(out+'result.json',JSON.stringify({runs,failures,clipped},null,2));
+  await writeFile(out+'result.json',JSON.stringify({runs,history,failures,clipped},null,2));
   assert.deepEqual(failures,[]);
   assert.equal(runs.length,24);
+  assert.equal(history.length,8);
   for(const run of runs) for(const item of run.items) {
     assert(item.focusVisible && item.outline!=='none' && item.width>=44 && item.height>=44 && !item.overflow);
   }

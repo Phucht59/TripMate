@@ -47,7 +47,17 @@
 @keyframes tm-anchor-in {from {opacity:0;transform:scale(.955)}}
 @media (prefers-reduced-motion:no-preference) {
   .tm-action-menu[open] > .tm-action-menu-panel {animation:tm-anchor-in 155ms cubic-bezier(.18,.78,.25,1);}
-  .tm-create-popover.tm-static-panel {animation:tm-anchor-in 190ms cubic-bezier(.2,.8,.2,1);}
+  .tm-shell .tm-create-popover.tm-static-panel {
+    animation:none;
+    transition:opacity 230ms cubic-bezier(.2,.8,.2,1),transform 230ms cubic-bezier(.2,.8,.2,1);
+  }
+  .tm-shell .tm-create-popover.tm-static-panel[inert] {
+    opacity:0;transform:scale(.955);pointer-events:none;
+    transition-duration:170ms;transition-timing-function:ease-in;
+  }
+  @starting-style {
+    .tm-shell .tm-create-popover.tm-static-panel {opacity:0;transform:scale(.955)}
+  }
 }
 @media (pointer:coarse),(max-width:767px) {
   .tm-action-menu-panel :is(button,a),.tm-post-menu summary {min-height:44px;}

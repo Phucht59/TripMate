@@ -15,8 +15,8 @@
 .tm-topbar {display:none}
 .tm-shell button[data-create-trigger][aria-expanded=true] svg {transform:rotate(45deg)}
 @media (prefers-reduced-motion:no-preference) {
-  .tm-shell button[data-create-trigger] svg {transition:transform 140ms ease-in}
-  .tm-shell button[data-create-trigger][aria-expanded=true] svg {transition:transform 190ms cubic-bezier(.2,.8,.2,1)}
+  .tm-shell button[data-create-trigger] svg {transition:transform 170ms ease-in}
+  .tm-shell button[data-create-trigger][aria-expanded=true] svg {transition:transform 230ms cubic-bezier(.2,.8,.2,1)}
 }
 .tm-shell .tm-create-popover.tm-static-panel {
   position:fixed;z-index:150;width:min(19rem,calc(100vw - 20px));border:1px solid var(--tm-hairline);

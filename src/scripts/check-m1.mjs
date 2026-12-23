@@ -335,9 +335,11 @@ try{
   await trigger.click();await menu.waitFor();
   await p.goBack();await p.waitForURL('**/community?feed=for-you');await wait(300);
   c.backClosed=!(await menu.count());c.issues=issues;
+  c.backFocus=await trigger.evaluate(el=>el===document.activeElement);
+  if(!c.backFocus)console.log('Back focused',await p.evaluate(()=>[document.activeElement.tagName,document.activeElement.className]));
   console.log(JSON.stringify(c));
   if(!observe){
-    assert.deepEqual(issues,[]);assert.equal(c.outsideFocus,'Tạo');assert.equal(c.rotateFocus,'Tạo');assert(c.backClosed);
+    assert.deepEqual(issues,[]);assert.equal(c.outsideFocus,'Tạo');assert.equal(c.rotateFocus,'Tạo');assert(c.backClosed && c.backFocus);
     c.motion=[];
     for(const [w,h] of [[1440,900],[390,844]])for(const reducedMotion of ['no-preference','reduce']){
       await resize([w,h]);await p.emulateMedia({reducedMotion});await wait(200);
@@ -347,7 +349,7 @@ try{
         const icon=[...document.querySelectorAll('button[data-create-trigger] svg')].find(n=>n.getBoundingClientRect().width);
         const css=getComputedStyle(icon),box=getComputedStyle(panel);
         return {iconMs:parseFloat(css.transitionDuration)*1000,easing:css.transitionTimingFunction,
-          panel:box.animationName,panelMs:parseFloat(box.animationDuration)*1000,
+          panel:box.transitionProperty,panelMs:parseFloat(box.transitionDuration)*1000,
           inside:panel.contains(document.activeElement),rows:panel.querySelectorAll('a').length};
       });
       assert.equal(first.rows,4);assert(first.inside);
