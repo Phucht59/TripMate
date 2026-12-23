@@ -2527,6 +2527,8 @@ try{
   await lookup;await wait(350);
   assert.equal(await l('.tm-privacy-receipt [role=status]').count(),0);
   assert.equal(mail.size,0);
+  const {checkOperator}=await import('./check-m5-deletion.mjs');
+  await checkOperator({p,c,value,headers,btn,cleanShot});
   c.account={sameReceiptAfterVerification:true,staleLookupHidden:true,systemTheme:true,simulated401:denied,manualCopy:true,passwordReset:true,languageThemeReload:true,unblock:true,exportGroups:Object.keys(result).length,partialFiles:0,invalidCodeWrites:0,status:'requested',checkedSignedOut:true};
  }
  else if(profileCase){
@@ -3415,7 +3417,7 @@ try{
   }
  }
 } catch(error){
- const summary=accountCase?String(error.stack).split('\n').filter(line=>line.includes('check-m1.mjs:')).join(' ').slice(0,240):error.message.slice(0,350);
+ const summary=accountCase?String(error.stack).split('\n').filter(line=>line.includes('check-m1.mjs:') || line.includes('check-m5-deletion.mjs:')).join(' ').slice(0,240):error.message.slice(0,350);
  data.errors.push(summary);console.error(summary);
  if(!accountCase)await shot('failure');
 }

@@ -190,7 +190,9 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   });
 
   app.openapi(createRoute({
-    method: 'get', path: '/v1/account/export', middleware: [activeIdentity] as const, security: bearer,
+    // Recheck membership on each page. Disabling access must stop an ongoing
+    // export even before token revocation. Receipt lookup remains independent.
+    method: 'get', path: '/v1/account/export', middleware: [member] as const, security: bearer,
     request: { query: pageQuery.extend({ group: z.enum(exportGroups) }) },
     responses: responses(pageOf(z.record(z.string(), z.unknown())), 'Actor-authored data, one group per page'),
   }), async c => {

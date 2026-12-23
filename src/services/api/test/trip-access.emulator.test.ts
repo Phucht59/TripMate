@@ -2644,10 +2644,17 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
       expect(await result.json()).toEqual({ status });
     };
     await check('requested');
+    const download = (group: string) => authority.request('/v1/account/export?group=' + group, {
+      headers: { authorization: 'Bearer ' + subject.token },
+    });
+    expect((await download('profile')).status).toBe(200);
     const cli = fileURLToPath(new URL('../privacy-operator.ts', import.meta.url));
     const run = (action: string, ...args: string[]) => promisify(execFile)(process.execPath, ['--experimental-strip-types', cli, action, subject.uid, ...args]);
     await run('begin');
     await check('processing');
+    for (const group of ['profile', 'messages', 'privateTrips']) {
+      expect((await download(group)).status).toBe(403);
+    }
     await expect(run('complete', 'local-erasure-proof')).rejects.toHaveProperty('code', 1);
     await admin.auth.deleteUser(subject.uid);
     await admin.db.doc(`members/${subject.uid}`).delete();
