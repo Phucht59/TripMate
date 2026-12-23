@@ -17,7 +17,13 @@ export async function openPreview({p,login,f,c,smoke}) {
   await p.locator('.tm-feed-entry').first().waitFor();
   assert.equal(p.context()===tab.context(),false);
   c.preview={separateContexts:true,roles:['OWNER','COMPANION'],reload:true,ownerFeed:true};
-  if(smoke)return;
+  if(smoke){
+    if(process.env.TRIPMATE_QA_ROUTES==='1'){
+      const {checkRoutes}=await import('./check-m5-routes.mjs');
+      await checkRoutes({p,f,c});
+    }
+    return;
+  }
   await p.bringToFront();
   console.log('TripMate · Bản thử cục bộ. Linh mở Cộng đồng, Minh mở Thành viên.');
   console.log('Chỉ dùng dữ liệu và ảnh thử. Đóng cả hai cửa sổ để dừng.');
