@@ -120,3 +120,11 @@ Cột cũ đo cùng API không có tham số ngày, tối đa hai trang, ở 100
 - Bật TRIPMATE_TODAY_INDEX=on chỉ trong emulator demo. Client demo gửi today theo ngày UTC. Máy chủ tìm tối đa 8 mục giao khoảng ±1 ngày UTC và 2 mục sau đó. Chọn chính xác theo múi giờ IANA của chuyến ở client. Ngày gợi ý không phải bằng chứng quyền. Giữ lựa chọn cụ thể, cursor danh sách thường và nút tải thêm. Nhiều hơn 8 chuyến gần nhau, con trỏ cũ hoặc thiếu chỉ mục vẫn có thể cần chọn tay.
 - Chỉ mục ghép throughDay, fromDay nằm trong cấu hình Firestore của repo. Thư mục beta2Accounts/{uid}/trips chỉ lưu mã và khoảng ngày, không cấp quyền SDK đọc thêm. Chưa triển khai index từ xa. Tắt gợi ý bằng VITE_TRIPMATE_TODAY_INDEX=off rồi build lại. Tắt cờ API sẽ ngừng cập nhật và đọc gợi ý. Kiểm kê và tạo lại khoảng ngày trước khi bật lại.
 - check-m5-restore.ps1 xác minh [bản cũ](directory/old.json), [mới](directory/new.json), [quay lui](directory/rollback.json) và [phục hồi mới](directory/forward.json). Trên chuyến mẫu ba người, đọc thử có 2 bản ghi cần bổ sung, không tạo cho Viewer, lặp 0 ghi. Hai cặp 155 và 157 tài liệu khớp dấu kiểm từng cặp. Không sửa dữ liệu ngoài demo.
+
+### Hồi quy sau đổi chỉ mục · 23/12/2026 · bc17bb95
+
+Chạy lần lượt bằng check-m1.ps1 -Case với Edge, Auth và Firestore demo. Mỗi liên kết là một kết quả JSON trên build trước thay đổi biểu mẫu chia chi phí.
+
+- [rounds](directory/rounds.json) chốt, mở lại, khóa lịch, chuyển chủ, phiếu cũ trả 409. [members](directory/members.json) kiểm cả thu hồi quyền trò chuyện riêng và đồng thời với chuyến, giữ nguyên tài liệu chi phí khi chuyển chủ.
+- [mine](directory/mine.json) trả quỹ 50.000 ₫, giữ số dư khi tranh chấp, một xác nhận thắng, một 409. Sau khi bị chặn hoặc chuyển Viewer, ngay cả trang tiếp và yêu cầu thử lại bị từ chối. [access](directory/access.json) kiểm đổi tài khoản, thu hồi và bản độc lập.
+- [usage](directory/usage.json) ghi riêng 4 lần ghi ở cấp SDK, phát lại cùng lệnh không ghi thêm. Ba lần vào và ra màn hình có 3 lượt đăng ký và 3 lượt hủy, đỉnh đồng thời bằng 1. Không suy ra mức phí thực tế.
