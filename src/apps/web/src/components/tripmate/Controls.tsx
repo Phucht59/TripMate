@@ -1,6 +1,6 @@
 import { expandGlass, foldGlass } from './glassMotion';
 import { useTranslate } from '@/lib/language';
-import { useEffect, useId, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, type KeyboardEventHandler, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { TripMateError } from '@/lib/api';
@@ -31,8 +31,9 @@ function queueDialogOpen(dialog: HTMLDialogElement, show: () => void) {
   else queueMicrotask(show);
 }
 
-export function Modal({ onKeyDown, title, emblem, headerAction, children, close, footer, className = '', preset = 'modal-surface', wide = false, alert = false, busy = false, sheet = false, drawer = false }: {
+export function Modal({ onKeyDown, dismissInPlace, title, emblem, headerAction, children, close, footer, className = '', preset = 'modal-surface', wide = false, alert = false, busy = false, sheet = false, drawer = false }: {
   onKeyDown?: KeyboardEventHandler<HTMLDialogElement>;
+  dismissInPlace?: boolean;
   title: string; emblem?: ReactNode; headerAction?: ReactNode; children: ReactNode; close: () => void; footer?: ReactNode; className?: string;
   preset?: 'modal-surface' | 'inspector-panel'; wide?: boolean;
   alert?: boolean; busy?: boolean; sheet?: boolean; drawer?: boolean;
@@ -41,19 +42,25 @@ export function Modal({ onKeyDown, title, emblem, headerAction, children, close,
   const id = useId();
   const ref = useRef<HTMLDialogElement>(null);
   useViewportSpace(ref);
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    if (!dialog?.open || className !== 'tm-dialog-composer') return;
+    dialog.querySelector('.tm-dialog-body')?.scrollTo({top:0,behavior:'instant'});
+    dialog.querySelector<HTMLElement>('.tm-dialog-header h2')?.focus({preventScroll:true});
+  }, [title,className]);
   const leaving = useRef(false);
   const startedInside = useRef(false);
   function dismiss() {
     if (busy) return;
     const dialog = ref.current;
-    if (!dialog || matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
+    if (dismissInPlace || !dialog || matchMedia('(prefers-reduced-motion: reduce)').matches) return close();
     if (className === 'tm-create-sheet' || (className === 'tm-attachment-sheet' && matchMedia('(max-width:767px)').matches)) return foldGlass(dialog, () => { if (dialog.open && dialog === ref.current) close(); });
     if (leaving.current) return;
     leaving.current = true;
     dialog.dataset.closing = "true";
     const offset = drawer ? '-12px 0' : sheet && matchMedia('(width < 768px)').matches ? '0 24px' : '0 6px';
     const animation = dialog.animate([{ opacity: 1 }, { opacity: 0, translate: offset }], {
-      duration: 130, easing: 'ease-in',
+      duration: className === 'tm-dialog-composer' ? 190 : 130, easing: 'ease-in',
     });
     const finish = () => {
       leaving.current = false;

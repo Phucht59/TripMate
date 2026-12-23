@@ -7,7 +7,15 @@ import { firebaseAuth } from './session';
 let connected = false;
 async function signalStore() {
   if (!firebaseAuth || !crypto.subtle) throw new Error('No signal transport');
-  const { getFirestore, connectFirestoreEmulator, onSnapshot, doc } = await import('firebase/firestore');
+  const { initializeFirestore, getFirestore, connectFirestoreEmulator, onSnapshot, doc } = await import('firebase/firestore');
+  // WebKit blocks insecure listeners from the HTTPS review page.
+  if (!connected && import.meta.env.MODE === 'device-review' &&
+      import.meta.env.VITE_FIRESTORE_REVIEW_PROXY === 'same-origin' &&
+      firebaseAuth.app.options.projectId === 'demo-tripmate-foundation' &&
+      location.origin === 'https://127.0.0.1:4173') {
+    initializeFirestore(firebaseAuth.app,{host:location.host,ssl:true});
+    connected = true;
+  }
   const db = getFirestore(firebaseAuth.app);
   if (!connected && firebaseAuth.app.options.projectId?.startsWith('demo-')) {
     if (location.hostname !== '127.0.0.1') throw new Error('Local only');

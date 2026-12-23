@@ -18,7 +18,7 @@ export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
 export type PostDraft = ReturnType<typeof blankPost>;
-export const blankPost = () => ({ purpose: undefined as 'question'|'review'|undefined, photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
+export const blankPost = () => ({ purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
     visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' });
 export type PhotoJob = {
   queuedAt?: number;
@@ -129,16 +129,25 @@ function restoreToday(uid:string|null) {
   catch { return ''; }
 }
 const draftKey = (uid: string) => 'tripmate.post.v1.' + uid;
+// Compare the local autosave with the value this tab last read or wrote.
+// The explicit photo snapshot has its own transaction in postDrafts.
+let observedDraft: string | null = null;
+export function composerChanged(uid:string) {
+  try { return localStorage.getItem(draftKey(uid)) !== observedDraft; }
+  catch { return false; }
+}
 function restore(uid: string | null) {
   const empty = drafts().composer;
   if (!uid) return empty;
   try {
-    const saved = JSON.parse(localStorage.getItem(draftKey(uid)) ?? 'null');
+    observedDraft = localStorage.getItem(draftKey(uid));
+    const saved = JSON.parse(observedDraft ?? 'null');
     if (!saved) return empty;
-    if (!(saved.until > Date.now())) { localStorage.removeItem(draftKey(uid)); return empty; }
+    if (!(saved.until > Date.now())) { localStorage.removeItem(draftKey(uid)); observedDraft = null; return empty; }
     if (!['status','photo','trip'].includes(saved.kind) || !['public','followers','private'].includes(saved.visibility)
       || typeof saved.body !== 'string' || !Array.isArray(saved.placeIds) || typeof saved.tripId !== 'string') return empty;
     return { ...empty, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
+      baseKey:typeof saved.baseKey==='string'?saved.baseKey:typeof saved.photoKey==='string'?saved.photoKey:'',
       photoKey:typeof saved.photoKey==='string'?saved.photoKey:'', groupId: typeof saved.groupId==='string'?saved.groupId:'', kind: saved.kind, visibility: saved.visibility, body: saved.body, location: typeof saved.location === 'string' ? saved.location : '', placeIds: saved.placeIds,
       tripId: saved.tripId, operationId: saved.kind === 'photo' && !saved.photoKey ? '' : saved.operationId ?? '' } as Drafts['composer'];
   } catch { return empty; }
@@ -231,11 +240,22 @@ useWorkspace.subscribe((state, previous) => {
     storeExpenses(state.actor, state.pendingExpenses);
   }
   if (!state.actor || previous.composer === state.composer || previous.restoringPosts) return;
-  const { photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, operationId } = state.composer;
+  if (composerChanged(state.actor)) return;
+  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, operationId } = state.composer;
   try {
-    if (!photoKey && !body && !location && !tripId && !placeIds.length) localStorage.removeItem(draftKey(state.actor));
-    else localStorage.setItem(draftKey(state.actor), JSON.stringify({ photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, operationId,
-      until: Date.now() + 7 * 86400000 }));
+    const key = draftKey(state.actor);
+    if (!photoKey && !body && !location && !tripId && !placeIds.length) {
+      localStorage.removeItem(key);
+      observedDraft = null;
+    } else {
+      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, operationId };
+      // Opening a draft without editing it should not invalidate other tabs.
+      const until = observedDraft && JSON.parse(observedDraft).until;
+      if (until && observedDraft === JSON.stringify({...fields,until})) return;
+      const next = JSON.stringify({...fields,until:Date.now()+7*86400000});
+      localStorage.setItem(key,next);
+      observedDraft = next;
+    }
   } catch { /* in-memory draft remains available */ }
 });
 

@@ -27,7 +27,7 @@ async function transaction<T>(action: (store: IDBObjectStore) => IDBRequest<T>) 
   try {
     return await new Promise<T>((resolve,reject) => {
       const tx = db.transaction('drafts','readwrite');
-      tx.onabort = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error ?? new DOMException('Draft transaction aborted','AbortError'));
       const request = action(tx.objectStore('drafts'));
       tx.oncomplete = () => resolve(request.result);
     });
@@ -130,7 +130,7 @@ export function readDrafts(actor:string) {
       .sort((a,b) => (a.queuedAt ?? 0) - (b.queuedAt ?? 0))
       .map(({scope,post,images,mediaIds,queuedAt}) => ({
         queuedAt, scope, mediaIds, reserved: slots.get(reservationScope(scope)),
-        post:{...post,files:images.map((bytes,i) => new File([bytes], 'tripmate-'+(i+1)+'.webp', {type:'image/webp'}))}
+        post:{...post,baseKey:post.baseKey ?? post.photoKey ?? '',files:images.map((bytes,i) => new File([bytes], 'tripmate-'+(i+1)+'.webp', {type:'image/webp'}))}
       }));
   });
 }
@@ -159,6 +159,46 @@ export function requirePhotoRepair(actor: string, id: string, mediaIds: string[]
   });
 }
 
+// Compare and write in one IndexedDB transaction. A tab may have opened
+// the same saved post before another tab edited, published or discarded it.
+export class DraftChanged extends Error {}
+export async function saveComposerDraft(actor:string, scope:string, post:PostDraft, current:()=>boolean) {
+  const {files,...fields} = post;
+  const images = await Promise.all(files.map(file => file.arrayBuffer()));
+  const now = Date.now();
+  let changed = false;
+  await transaction(store => {
+    const prior = store.get([actor,scope]);
+    prior.onsuccess = () => {
+      const row: Snapshot | undefined = prior.result;
+      if (!current() || (row && row.expires > now ? row.post.photoKey : '') !== post.baseKey) {
+        changed = true;
+        return;
+      }
+      try {
+        store.put({actor,scope,expires:now+7*86400000,post:{...fields,baseKey:post.photoKey},images} satisfies Snapshot);
+      } catch {
+        // A synchronous quota or clone error inside onsuccess must reject
+        // the outer save just like an asynchronous IndexedDB failure.
+        store.transaction.abort();
+      }
+    };
+    return prior;
+  });
+  if (changed) throw new DraftChanged();
+}
+
+export function discardComposerDraft(actor:string, scope:string, baseKey:string) {
+  if (!baseKey) return Promise.resolve();
+  return transaction(store => {
+    const prior = store.get([actor,scope]);
+    prior.onsuccess = () => {
+      if (prior.result?.post.photoKey === baseKey) store.delete([actor,scope]);
+    };
+    return prior;
+  });
+}
+
 // Only saved drafts and user-submitted posts reach disk, after metadata stripping.
 export const outgoing = (id:string) => 'outbox:' + id;
 export async function putDraft(actor:string, scope:string, post:PostDraft, current:()=>boolean, mediaIds?:string[], source?:string, queuedAt?:number) {
@@ -170,10 +210,11 @@ export async function putDraft(actor:string, scope:string, post:PostDraft, curre
     if (!current()) throw new DOMException('Session changed', 'AbortError');
     // Move only the exact saved draft, atomically with its outgoing copy.
     // A new draft in the same composer may already have replaced it.
-    if (source && post.photoKey && scope.startsWith('outbox:')) {
+    const baseKey = post.baseKey || post.photoKey;
+    if (source && baseKey && scope.startsWith('outbox:')) {
       const prior = store.get([actor,source]);
       prior.onsuccess = () => {
-        if (prior.result?.post.photoKey === post.photoKey) store.delete([actor,source]);
+        if (prior.result?.post.photoKey === baseKey) store.delete([actor,source]);
       };
     }
     return store.put({actor,scope,expires,post:fields,images,mediaIds,queuedAt} satisfies Snapshot);

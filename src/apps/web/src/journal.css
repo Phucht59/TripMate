@@ -344,6 +344,16 @@
   box-shadow:0 5px 20px #0002;border-radius:18px;font-size:.88rem;font-weight:550;
 }
 .tm-outbox > svg {width:20px;color:var(--tm-accent-ink);flex:none}
+.tm-outbox progress {display:block;width:100%;height:.35rem;appearance:none;border:none;border-radius:1rem;overflow:hidden;background:var(--tm-border-subtle);margin-block:.3rem}
+.tm-outbox progress::-webkit-progress-bar {background:transparent}
+.tm-outbox progress::-webkit-progress-value {background:var(--tm-accent-ink)}
+.tm-outbox progress::-moz-progress-bar {background:var(--tm-accent-ink)}
+@media (forced-colors:active) {.tm-outbox progress {appearance:auto}}
+@media (prefers-reduced-motion:no-preference) {
+  .tm-dialog.tm-dialog-composer[open] {animation-duration:280ms}
+  .tm-dialog-composer .tm-roll figure,.tm-dialog-composer .tm-draft-preview,.tm-outbox {animation:tm-photo-appear 150ms ease-out}
+}
+@keyframes tm-photo-appear {from {opacity:0} to {opacity:1}}
 .tm-outbox small {display:block;font-weight:var(--tm-weight-regular)}
 .tm-outbox :is(button,a) {display:grid;place-items:center;color:var(--tm-accent-ink);white-space:nowrap;border:none;background:none;min-height:44px;min-width:44px;padding:0;font:inherit;cursor:pointer}
 .tm-outbox button:last-child {color:inherit}

@@ -11,10 +11,16 @@ function label(job:PhotoJob, t: ReturnType<typeof useTranslate>) {
     case 'checking': return t('Đang kiểm tra…');
     case 'queued': return t('Đang chờ tải ảnh');
     case 'paused': return t('Bài ảnh đang dở');
-    case 'failed': return t(job.reason ?? 'Chưa xác nhận được bài');
+    case 'failed': {
+      if (job.partial && job.reason === 'Chưa xác nhận được bài') {
+        const remaining = job.post.files.flatMap((_,i)=>job.partial?.has(i) ? [] : [i+1]);
+        if (remaining.length) return t('Cần tải tiếp ảnh {n}').replace('{n}',remaining.join(', '));
+      }
+      return t(job.reason ?? 'Chưa xác nhận được bài');
+    }
     case 'publishing': return t('Đang đăng bài…');
     case 'sent': return t('Đã đăng bài');
-    case 'uploading': return t('Đang tải ảnh') + ' ' + job.done + '/' + job.post.files.length;
+    case 'uploading': return t('Đã tải {n} ảnh').replace('{n}',job.done + '/' + job.post.files.length);
   }
 }
 
@@ -55,6 +61,7 @@ export function PostOutbox() {
         {job.queuedAt && ' · ' + new Date(job.queuedAt).toLocaleTimeString(document.documentElement.lang,
           {hour:'2-digit', minute:'2-digit', second:'2-digit'})}
       </small>}
+      {job.state==='uploading' && <progress aria-label={t("Đang tải ảnh")} max={job.post.files.length} value={job.done}/>}
       {job.state==='uploading' && job.stages && <small>{job.stages.map((state,i)=>
         state==='prepare' ? t('Chuẩn bị ảnh')+' '+(i+1) : state==='send' ? t('Đang tải ảnh')+' '+(i+1) : null
       ).filter(Boolean).join(' · ')}</small>}

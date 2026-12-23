@@ -344,7 +344,7 @@ async function upload(job: PhotoJob, actor: string, generation: number, signal: 
       const saved = await putDraft(actor,scope,copy.value,current,mediaIds,job.draftScope,job.queuedAt).then(() => true, () => false);
       if (!current()) return;
       update(key,{saved});
-      if (!saved && post.photoKey && job.draftScope) {
+      if (!saved && (post.baseKey || post.photoKey) && job.draftScope) {
         update(key,{mediaIds:undefined});
         throw new Error('Draft checkpoint unavailable');
       }

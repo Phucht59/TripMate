@@ -38,7 +38,7 @@ import { PostActions, photoCaption, photoLabel } from './PostCard';
 import { TripMateError, writePost } from '@/lib/api';
 import { PrivatePhoto, usePhotoAlbum } from '@/components/tripmate/PrivatePhoto';
 import { fetchCatalog, useCatalog, api, endpoint, operationKey, useMutation, usePaged, useVisiblePages, useResource, type Page } from '@/lib/api';
-import { clearDrafts, putDraft } from '@/state/postDrafts';
+import { DraftChanged, discardComposerDraft, saveComposerDraft } from '@/state/postDrafts';
 import { isDraftPhoto, prepareDraftPhotos, warmPhotos } from '@/lib/photoCodec';
 import { enqueue } from '@/state/postOutbox';
 import { useSession } from '@/lib/session';
@@ -46,7 +46,7 @@ import { LocationHint, NearbySearch } from './LocationHint';
 import { phase, type TripEntry } from './journey';
 import { groupHints, TaggedText,type Contact } from './PostInteraction';
 import { captureStops } from '@/lib/captureStop';
-import { blankPost, useWorkspace, type PostKind } from '@/state/workspace';
+import { composerChanged, blankPost, useWorkspace, type PostKind } from '@/state/workspace';
 import { PhotoPreview } from './PhotoPreview';
 import { StoryStrip } from './Stories';
 import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
@@ -222,6 +222,15 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const captureTrip = origin?.captureTrip;
   const scope = board ? 'group:'+board : captureTrip ? 'trip:'+captureTrip : 'main';
   const draft = useWorkspace(state => scope==='main' ? state.composer : state.scopedPosts[scope]) ?? blankPost();
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
+  function liveDraft() {
+    const state = useWorkspace.getState();
+    return scope==='main' ? state.composer : state.scopedPosts[scope];
+  }
   const purpose = draft.kind==='trip' ? undefined : draft.purpose;
   const missingPlace = purpose==='review' && draft.placeIds.length!==1;
   const [tagging,setTagging]=useState(false);
@@ -358,53 +367,66 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const keep = useMutation(async () => {
     const {actor} = useWorkspace.getState();
     const generation = useSession.getState().generation;
-    const current = () => generation===useSession.getState().generation && useWorkspace.getState().actor===actor;
+    const current = () => generation===useSession.getState().generation && useWorkspace.getState().actor===actor && liveDraft()===draft;
     if (!actor) throw new Error('Phiên đăng nhập đã thay đổi.');
     const snapshot = {...draft, files:await prepareDraftPhotos(draft.files), photoKey:operationKey(),
       albumTripId:hasPhotos && (!groupId || group) ? albumId : draft.albumTripId};
-    await putDraft(actor,scope,snapshot,current);
-    if (current()) saveDraft(snapshot);
+    if (scope==='main' && composerChanged(actor)) throw new DraftChanged();
+    await saveComposerDraft(actor,scope,snapshot,current);
+    if (current()) saveDraft({...snapshot,baseKey:snapshot.photoKey});
     return true;
   });
+  const [stale, setStale] = useState(false);
+  const conflict = stale || keep.error instanceof DraftChanged;
   async function clear() {
     const {actor} = useWorkspace.getState();
+    const newer = actor && scope==='main' && composerChanged(actor);
     saveDraft(blankPost());
-    if (actor) await clearDrafts(actor,scope).catch(()=>{});
+    if (actor && !newer) await discardComposerDraft(actor,scope,draft.baseKey).catch(()=>{});
   }
   async function saveAndClose() {
-    if (await keep.run(undefined)) close();
+    if (await keep.run(undefined) && mounted.current) close();
   }
   const write = useMutation(async () => {
     const generation = useSession.getState().generation;
     const operationId = draft.operationId || operationKey();
-    edit({ operationId,albumTripId:albumId });
-    return api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
+    const submitted = {...draft,operationId,albumTripId:albumId};
+    saveDraft(submitted);
+    const result = await api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
       operationId, kind: draft.kind, purpose, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
+    return {...result,submitted};
   });
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (cannotPost) return;
+    const {actor} = useWorkspace.getState();
+    if (actor && scope==='main' && draft.baseKey && composerChanged(actor)) {
+      setStale(true);
+      return;
+    }
     if (draft.kind === 'photo') {
       if (!hasPhotos || albumUnchecked || unavailable) return;
       enqueue({...draft, location:address.label, operationId:draft.operationId || operationKey(), albumTripId:albumId, groupId}, scope);
-      if (draft.photoKey) saveDraft(blankPost());
-      else void clear();
+      saveDraft(blankPost());
       close();
       return;
     }
     const result = await write.run(undefined);
-    if (result) {
+    // Back can unmount this form and reopen a fresh editor before the
+    // receipt arrives. Only clear the exact draft that was submitted.
+    if (result && liveDraft()===result.submitted) {
       void clear();
-      posted(result.id);
+      if (mounted.current) posted(result.id);
     }
   }
+  const dirty = Boolean(draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId);
   function requestClose() {
     if (write.pending || keep.pending) return;
     if (preview) return setPreview(false);
-    if (confirmClose) return close();
-    if (draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId) setConfirmClose(true);
+    if (confirmClose) return setConfirmClose(false);
+    if (dirty) setConfirmClose(true);
     else close();
   }
   const busy = write.pending || keep.pending;
@@ -428,12 +450,12 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
                 edit({ files: files.slice(0, 5) });
                 event.target.value = '';
               }}/>;
-  const saveError = keep.error && <small role="alert">{t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
+  const saveError = (conflict || keep.error) && <small role="alert">{conflict ? t("Bản nháp đã thay đổi ở tab khác. Hãy sao chép phần bạn muốn giữ trước khi tải lại.") : t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
-  const cannotPost=busy || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const cannotPost=busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId);
-  return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
+  return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
     {saveError}{!preview && save}
     <button type="button" className="tm-text-button" disabled={preview ? busy : cannotPost || !user.data?.profile || (draft.kind==='trip' && !guide)}
       onClick={()=>{
