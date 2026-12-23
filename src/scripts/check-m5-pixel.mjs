@@ -1,9 +1,21 @@
 // Run on the disposable TripMate Android emulator, never on a physical device.
 import { _android } from 'playwright-core';
-import {writeFile,stat} from 'node:fs/promises';
+import {writeFile,stat,copyFile} from 'node:fs/promises';
 import assert from 'node:assert/strict';
 
 export async function checkPixel({baseURL,f,out}){
+  const profile=process.env.TRIPMATE_QA_MENU_PROFILE;
+  if(!profile||profile==='1')return runPixel({baseURL,f,out});
+  const variants=profile.split(',');
+  for(const [index,variant] of variants.entries()){
+    assert(/^[a-z]+$/.test(variant));
+    console.log('QA variant',index,variant);
+    await runPixel({baseURL,f,out,variant});
+    await copyFile(out+'profile.json',out+index+'-'+variant+'.json');
+  }
+}
+
+async function runPixel({baseURL,f,out,variant}){
   assert.equal(baseURL,'https://127.0.0.1:4173');
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   const devices=await _android.devices({omitDriverInstall:true});
@@ -14,6 +26,7 @@ export async function checkPixel({baseURL,f,out}){
   assert.equal(await shell('getprop ro.boot.qemu.avd_name'),'TripMate_Pixel_API35');
   const record={release:await shell('getprop ro.build.version.release'),size:await shell('wm size'),
     density:await shell('wm density'),ime:await shell('settings get secure default_input_method'),errors:[],listen:[],steps:[]};
+  record.renderer=await shell("dumpsys SurfaceFlinger | grep '^GLES:'");
   const boot=process.env.TRIPMATE_REVIEW_SPKI;
   assert(boot && /^[A-Za-z0-9+/]{43}=$/.test(boot));
   let ctx,p,step='launch';
@@ -136,6 +149,12 @@ export async function checkPixel({baseURL,f,out}){
     assert(!await keyboard());
     assert.equal(await search.inputValue(),'da lat');
     await measure('results');
+    if(process.env.TRIPMATE_QA_MENU_PROFILE){
+      log('profile');
+      const {profileMenu}=await import('./check-m5-menu-profile.mjs');
+      await profileMenu({p,cdp,record,out,wait,variant});
+      return;
+    }
     log('create');
     const trigger=p.locator('[data-create-trigger]:visible');
     const panel=p.locator('.tm-create-popover');
@@ -312,7 +331,7 @@ export async function checkPixel({baseURL,f,out}){
       await shell('settings delete secure enabled_accessibility_services');
       await shell('settings put secure accessibility_enabled 0');
     }
-    await writeFile(out+'result.json',JSON.stringify(record,null,2)+'\n');
+    await writeFile(out+(process.env.TRIPMATE_QA_MENU_PROFILE?'profile-result.json':'result.json'),JSON.stringify(record,null,2)+'\n');
     await shell('settings put system user_rotation '+rotation);
     await shell('settings put system accelerometer_rotation '+auto);
     await ctx?.close();
