@@ -106,13 +106,15 @@ export function TripInvitations({members, refreshMembers}: {members: Member[]; r
   }
   const noPending = pending.data && !pending.cursor && !pending.items.length;
   return <section className="tm-host-invitations">
-    <button type="button" className="tm-invite-launch" aria-label={t("Mời bạn đồng hành")} aria-describedby="invite-route" onClick={() => {setOpened(true); setFeedback('');}}>
+    <div className="tm-invite-launch">
       {members.length > 0 && <span className="tm-travel-party" aria-hidden="true">
         {members.slice(0, 4).map(member => <Avatar key={member.uid} name={member.name} handle={member.handle ?? ''}/>)}
       </span>}
-      <span><strong>{t("Mời bạn đồng hành")}</strong><small id="invite-route">{itinerary(data.trip, data.trip.title) || t("Chưa chốt ngày")}</small></span>
+      <span><button type="button" aria-describedby="invite-route" onClick={() => {setOpened(true); setFeedback('');}}>
+        <strong>{t("Mời bạn đồng hành")}</strong>
+      </button><small id="invite-route">{itinerary(data.trip, data.trip.title) || t("Chưa chốt ngày")}</small></span>
       <UserPlus size={20} aria-hidden="true"/>
-    </button>
+    </div>
     {feedback && <p className="tm-invite-result" role="status"><Check size={18}/>{feedback}</p>}
     <div className="tm-invite-queue">
       {noPending ? <p className="tm-muted">{t("Không có lời mời đang chờ.")}</p> :

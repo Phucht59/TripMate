@@ -10,7 +10,7 @@ export function Avatar({ handle, name = handle, className = '' }: { handle: stri
   const initials = [words[0], ...(words.length > 1 ? [words.at(-1)!] : [])]
     .map(word => Array.from(word)[0]).join('').toLocaleUpperCase('vi');
   const tone = Array.from(handle).reduce((sum, char) => sum + char.charCodeAt(0), 0) % 4;
-  return <span data-tone={photo ? undefined : tone} className={('tm-avatar ' + className).trim()} aria-hidden="true">
-    {photo ? <img src={photo} alt="" /> : initials}
+  return <span data-initials={photo ? undefined : initials} data-tone={photo ? undefined : tone} className={('tm-avatar ' + className).trim()} aria-hidden="true">
+    {photo && <img src={photo} alt="" />}
   </span>;
 }

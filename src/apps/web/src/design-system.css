@@ -1,4 +1,5 @@
 /* Semantic roles layered on the generated TripMate tokens. */
+.tm-avatar[data-initials]::before { content:attr(data-initials) }
 :root {
   --tm-type-display: clamp(1.625rem, 1.25rem + 1.05vw, 2.25rem);
   --tm-type-page: clamp(1.25rem, 1.1rem + .35vw, 1.5rem);

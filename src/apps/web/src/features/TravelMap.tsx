@@ -382,6 +382,8 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
       const stops=[n,...cluster].sort((a,b)=>a-b);
       const consecutive=stops.at(-1)!-stops[0]===cluster.length;
       const range=cluster.length && consecutive ? (stops[0]+1)+'–'+(stops.at(-1)!+1) : n+1;
+      const indexLabel=route ? String(range)+(!consecutive ? ' +'+cluster.length : '')+' · ' : '';
+      const name=cluster.length ? pins[n].name+' · '+(1+cluster.length)+' '+t('địa điểm gần nhau') : pins[n].name;
       return <button type="button" key={pins[n].id} className="tm-map-pin" data-movable={!!placePin && !cluster.length}
       style={{left:point(n).x,top:point(n).y,transform:offset?.n===n?'translate('+offset.x+'px,'+offset.y+'px)':undefined}}
       onPointerDown={e=>{
@@ -410,7 +412,7 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,route,driving
           placePin?.(fromPixel(pins[n].coordinates,x,y,pixels),pins[n].id);
       }}
       onLostPointerCapture={()=>{moving.current=undefined;setOffset(undefined);}}
-      title={pins[n].name} aria-label={cluster.length ? pins[n].name+' · '+(1+cluster.length)+' '+t('địa điểm gần nhau') : pins[n].name} aria-pressed={n===index}
+      title={pins[n].name} aria-label={indexLabel+name} aria-pressed={n===index}
       onClick={e=>{
         if(ignoreClick.current && e.detail){ignoreClick.current=false;return;}
         if(n!==index){choose?.(pins[n].id); if(cluster.length && zoom<maxZoom)setZoom(zoom+1);}

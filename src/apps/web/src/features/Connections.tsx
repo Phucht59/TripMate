@@ -1161,8 +1161,8 @@ function ChatAttachment({ item, thread, rich = false }: { thread?: Thread | null
       : item.type === 'trip' ? { tripOrigin: 'chat' } : undefined,
   };
   const link = <Link ref={tile} {...target} className="tm-chat-attachment tm-chat-link tm-chat-preview"
-    data-component="chat-attachment" data-kind={item.type} aria-label={[t(view), title, place.data?.destination].filter(Boolean).join(' · ')}>
-    {media}<span>{summary}</span><ChevronRight size={17} aria-hidden="true" />
+    data-component="chat-attachment" data-kind={item.type}>
+    {media}<span><span className="sr-only">{t(view)} </span>{summary}</span><ChevronRight size={17} aria-hidden="true" />
   </Link>;
   return rich && item.type !== 'trip' ? <>
     <div className="tm-chat-saveable">

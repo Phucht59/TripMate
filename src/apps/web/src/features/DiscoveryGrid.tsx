@@ -86,7 +86,7 @@ function Moment({card,index,active,focus,denied,cover,add}:{
   return <article className="tm-moment" data-feed-id={post?.id} data-kind={card.kind} data-selected={active}
     style={{'--crop':[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div ref={content}>
-      <Link ref={tile} {...link} aria-label={label+' · '+(place?.destination || by?.displayName || by?.handle || '')+scope}>
+      <Link ref={tile} {...link}>
         <div className="tm-moment-photo" data-text={!media && !showPhoto}>
           {media && post ? visible && <PrivatePhoto path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[0] ?? ''}/> :
