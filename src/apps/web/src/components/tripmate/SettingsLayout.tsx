@@ -11,7 +11,7 @@ export function ThemePicker() {
   const t = useTranslate();
   const theme = usePreferences(state => state.theme);
   const setTheme = usePreferences(state => state.setTheme);
-  return <div className="tm-segments tm-theme-options" role="group" aria-label={t("Chế độ giao diện")}>
+  return <div className="tm-segments tm-theme-options tm-appearance" role="group" aria-label={t("Chế độ giao diện")}>
     {themes.map(([choice, label]) => <button type="button" key={choice} aria-pressed={theme === choice} onClick={() => setTheme(choice)}>{t(label)}</button>)}
   </div>;
 }

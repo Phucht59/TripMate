@@ -102,6 +102,29 @@ async function measure(page,row,out){
   await ready(true);assert(await focused(save));
   assert.equal(await save.getAttribute('aria-label'),'Bỏ lưu');
   if(engine==='edge')await page.screenshot({path:out+'saved-'+width+'.png'});
+  const notice=l('.tm-saved-notice a');
+  await notice.waitFor();
+  row.notice=await notice.evaluate(link=>{
+    const style=getComputedStyle(link.parentElement);
+    return {ms:parseFloat(style.animationDuration)*1000,name:style.animationName};
+  });
+  if(width===390){
+    // Simulate a 320 px keyboard without shrinking the layout viewport.
+    const vv=await page.evaluate(()=>{
+      const vv=window.visualViewport;
+      Object.defineProperty(vv,'height',{configurable:true,value:innerHeight-320});
+      vv.dispatchEvent(new Event('resize'));
+      return vv.height;
+    });
+    await page.waitForTimeout(220);
+    const rect=await notice.boundingBox();
+    Object.assign(row.notice,{visibleHeight:vv,bottom:Math.round(rect.y+rect.height),retained:await focused(save)});
+    await page.evaluate(()=>{
+      const vv=window.visualViewport;
+      delete vv.height;
+      vv.dispatchEvent(new Event('resize'));
+    });
+  }
   await page.keyboard.press('Enter');await ready(false);
   assert.equal(await save.getAttribute('aria-label'),'Lưu địa điểm');
   assert.deepEqual(writes,[true,false]);
@@ -119,6 +142,7 @@ async function measure(page,row,out){
   await save.focus();await page.keyboard.press('Enter');
   const error=market.getByRole('alert');
   await error.waitFor();
+  row.errorMs=await error.evaluate(n=>parseFloat(getComputedStyle(n).animationDuration)*1000);
   assert.equal(await save.getAttribute('aria-disabled'),'true');
   assert((await error.locator('p').innerText()).trim().length>0);
   row.layout=await market.evaluate(card=>{
@@ -142,6 +166,35 @@ async function measure(page,row,out){
   row.overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
   assert.equal(row.overflow,0);
 }
+async function checkTheme(page,row,out){
+  await page.goto('/settings');
+  const group=page.getByRole('group',{name:'Chế độ giao diện'});
+  await group.waitFor();
+  const theme=async name=>{
+    const btn=group.getByRole('button',{name,exact:true});
+    await btn.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(230);
+    const state=await btn.evaluate(n=>({
+      page:document.documentElement.dataset.theme,focus:document.activeElement===n,
+      pressed:n.getAttribute('aria-pressed'),height:n.offsetHeight,
+      ms:parseFloat(getComputedStyle(n,'::after').animationDuration)*1000,
+      overflow:document.documentElement.scrollWidth-innerWidth,
+    }));
+    assert(state.focus && state.pressed==='true' && !state.overflow);
+    return state;
+  };
+  const first=await theme(row.reduced?'Sáng':'Tối');
+  if(row.engine==='edge' && row.width===390)await page.screenshot({path:out+'theme-'+first.page+'.png'});
+  await page.reload();await group.waitFor();
+  const restored=await page.locator('html').getAttribute('data-theme');
+  assert.equal(restored,first.page);
+  const system=await theme('Theo hệ thống');
+  assert.equal(first.page,row.reduced?'light':'dark');
+  assert.equal(system.page,row.reduced?'dark':'light');
+  row.theme={first,restored,system};
+}
+
 export async function checkSearchMotion({baseURL,out,f}){
   assert.equal(baseURL,'https://127.0.0.1:4173');
   const runs=[],failures=[];
@@ -160,7 +213,7 @@ export async function checkSearchMotion({baseURL,out,f}){
       await page.waitForURL('**/trips');
       for(const width of [1440,390])for(const reduced of [false,true]){
         const row={engine,version:browser.version(),width,reduced};
-        runs.push(row);await measure(page,row,out);
+        runs.push(row);await measure(page,row,out);await checkTheme(page,row,out);
         console.log('checked',engine,width,reduced);
       }
     }catch(e){
@@ -173,4 +226,11 @@ export async function checkSearchMotion({baseURL,out,f}){
   await writeFile(out+'result.json',JSON.stringify({runs,failures},null,2)+'\n');
   assert.equal(failures.length,0);
   assert.equal(runs.length,16);
+  for(const {width,notice,reduced,errorMs,theme} of runs){
+    if(width===390)assert(notice.bottom<=notice.visibleHeight && notice.retained);
+    assert(reduced?notice.ms<1 && errorMs<1:notice.ms===160 && errorMs===150);
+    for(const state of [theme.first,theme.system]){
+      assert(state.height>=44 && (reduced?state.ms<1:state.ms===180));
+    }
+  }
 }

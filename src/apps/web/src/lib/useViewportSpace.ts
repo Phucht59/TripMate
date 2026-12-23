@@ -1,10 +1,10 @@
 import { useEffect, type RefObject } from 'react';
 
-export function useViewportSpace(ref: RefObject<HTMLElement | null>) {
+export function useViewportSpace(ref: RefObject<HTMLElement | null>, enabled = true) {
   useEffect(() => {
     const node = ref.current;
     const viewport = window.visualViewport;
-    if (!node || !viewport) return;
+    if (!enabled || !node || !viewport) return;
     let frame = 0;
     const schedule = node.matches('dialog.tm-schedule-sheet,dialog.tm-plan-inspector-sheet');
     const revealField = () => {
@@ -41,5 +41,5 @@ export function useViewportSpace(ref: RefObject<HTMLElement | null>) {
       viewport.removeEventListener('resize', measure);
       viewport.removeEventListener('scroll', measure);
     };
-  }, [ref]);
+  }, [ref, enabled]);
 }

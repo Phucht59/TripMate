@@ -82,6 +82,28 @@
 .tm-saved-notice a {display:flex;gap:.65rem;align-items:center;padding:.65rem 1rem;min-height:46px;font-size:.94rem;font-weight:620;color:inherit;border-radius:inherit}
 @media(min-width:1024px){.tm-saved-notice:not(:empty){bottom:2rem}}
 
+.tm-saved-notice[data-keyboard=true]:not(:empty) {
+  bottom:calc(var(--tm-viewport-inset,0px) + .75rem);
+}
+.tm-settings-content .tm-appearance button {position:relative;min-height:44px}
+.tm-appearance button[aria-pressed=true]::after {
+  content:"";position:absolute;inset:auto 30% 3px;height:2px;
+  border-radius:2px;background:currentColor;pointer-events:none;
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes tm-feedback {from {opacity:.78}}
+  @keyframes tm-appearance {from {opacity:.4;transform:scaleX(.4)}}
+  .tm-appearance button[aria-pressed=true]::after {
+    animation:tm-appearance 180ms cubic-bezier(.2,.8,.2,1);
+  }
+  .tm-saved-notice:not(:empty),.tm-checkin-receipt,.tm-undo-order {
+    animation:tm-feedback 160ms ease-out;
+  }
+  .tm-message[role=alert],.tm-pin-problem[role=alert] {
+    animation:tm-feedback 150ms ease-out;
+  }
+}
+
 /* Social surfaces. Keep media at its natural reading size. */
 .tm-main .tm-community .tm-feed .tm-post[data-component] {gap:var(--tm-space-md);padding-block:1.1rem;border-color:var(--journey-edge)}
 .tm-main .tm-community .tm-feed .tm-post .tm-post-body {font-size:clamp(1rem,1.1vw,1.09rem);letter-spacing:-.011em;line-height:1.55}
@@ -386,7 +408,7 @@
 @media (prefers-reduced-motion:no-preference) {
   .tm-shell :is(.tm-plan-day-list,.tm-ledger-scope,.tm-pin-actions) button {transition:background-color 170ms var(--journey-ease),color 170ms var(--journey-ease),transform 140ms var(--journey-ease)}
   .tm-shell :is(.tm-plan-day-list,.tm-pin-actions) button:active:not(:disabled) {transform:scale(.97)}
-  .tm-trip-create .tm-voyage-art img,.tm-invite-match small,.tm-saved-notice a,.tm-next-description,.tm-map-recovery {animation:journey-enter .21s var(--journey-ease)}
+  .tm-trip-create .tm-voyage-art img,.tm-invite-match small,.tm-next-description,.tm-map-recovery {animation:journey-enter .21s var(--journey-ease)}
   @keyframes journey-enter {from {opacity:0;transform:translateY(5px)}}
 }
 @media (prefers-reduced-motion:reduce) {
