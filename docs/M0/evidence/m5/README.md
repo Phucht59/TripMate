@@ -301,3 +301,19 @@ node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --p
 ### Bản cài sạch · 2aaab9b7 · 23/12/2026
 
 [Dựng và kiểm tra](clean13/build.txt) từ git archive 2aaab9b7:src, 499 gói cài ngoại tuyến theo lock, Node 24.19.0 và npm 11.17.0. OpenAPI không đổi, kiểm kiểu, lint và build web, API qua. Còn cảnh báo phụ thuộc và postinstall như mốc trước. [Kết quả](clean13/tests.txt) gồm 132 web, 8 cấu hình và 92 API, tổng 232, đồng bộ token qua. Bổ sung một ca phản hồi danh sách đến muộn và ba ca cho cờ thử nghiệm, tương thích sau khi tắt cùng dữ liệu ảnh. Hành trình và kiểm trình duyệt tính riêng.
+
+### Tìm, lưu và khôi phục sau lỗi · D03, M04–06 và M25 · 45bac083 · 23/12/2026
+
+[Ảnh 390 trước](search-motion/before-390.png), [sau](search-motion/retry-390.png), [ảnh 1440 trước](search-motion/before-1440.png) và [sau](search-motion/retry-1440.png). Trên bản 2aaab9b7, giả lập 503 khi lưu Chợ Hội An. Thông báo trong vùng nút nổi làm vùng bấm giãn ngang, che ảnh và ép hình nút thử lại. [Lượt đầu](search-motion/before.json) kiểm hành vi qua nhưng ảnh lộ lỗi bố cục. Đưa thông báo vào luồng nội dung được đo chiều cao, chỉ giữ hai biểu tượng trên ảnh, trả focus cho nút Lưu khi kiểm tra lại.
+
+Từ src chạy `./scripts/check-m1.ps1 -Case search-motion`. [Trình đo](../../../../src/scripts/check-m5-search-motion.mjs) chạy 16 tổ hợp trên Edge, Chrome, Firefox và WebKit bằng Playwright ở Windows. Mỗi trình duyệt thử cả 1440 × 900 và 390 × 844, sáng với chuyển động bình thường và tối với giảm chuyển động. Hai chế độ gắn với hai màu nền trong ca này. Không suy ra thay đổi nào do màu nền nếu chưa thử chéo.
+
+- [Dữ liệu sau sửa](search-motion/result.json) ghi thời gian, scale và màu nền bộ lọc ở requestAnimationFrame. Giữ phím cách khoảng 145 ms. CSS chuyển màu 160 ms, scale 120 ms. Trên Edge, Chrome và WebKit ghi nhận scale thấp nhất xấp xỉ 0,98 khi cho phép chuyển động. Firefox có chuyển màu và giữ scale 1 khi nhấn bằng phím. Cả 8 trường hợp giảm chuyển động đều không phát transitionstart, scale 1, chỉ có màu đầu và cuối.
+- Giữ phản hồi Hà Nội 200, gõ “an sang hoi an” rồi mới nhả phản hồi cũ. Chỉ còn Chợ Hội An, focus vẫn ở ô tìm kiếm. Khi chờ lưu, nhấn thêm Enter và phím cách. Một PUT bật, chuyển trạng thái sau phản hồi, [đã lưu](search-motion/saved-390.png). Một PUT tắt khi chủ động bỏ lưu.
+- Lần tiếp theo chủ động trả 503 trước khi ghi. Có một PUT bị từ chối, hai lượt đọc gồm kiểm lại sau lỗi và lệnh kiểm tra của người dùng. Không tự ghi lặp. Nút Lưu 44 × 44 px, lỗi nằm dưới ảnh, nút thử lại cao 44 px, phục hồi trạng thái chưa lưu và focus. Không tràn ngang. Đây là thử nghiệm điều khiển bằng phím với một kết quả, chưa phủ máy thật hoặc thao tác khác trong toàn bộ M01–M27.
+
+[Ca pin trên cùng bản 45bac083](search-motion/pin.json) sau thay đổi bố cục nút. Ở 1440 và 390 px, mở bản đồ từ thẻ, chọn cụm bằng phím, lưu từ bản đồ và bỏ lưu ở chi tiết. Back giữ ghim, mức phóng, trả đúng vị trí danh sách, lệch cuộn 0 px. Thử lại tìm “ho xuan huong” khi chỉ có một kết quả.
+
+### Bản sạch sau sửa lỗi hiển thị · 45bac083 · 23/12/2026
+
+[Dựng](clean14/build.txt) từ git archive 45bac083:src và cài mới theo lock từ cache. Kiểm OpenAPI, kiểu, lint, web và API qua. Cảnh báo gói cũ và postinstall vẫn còn. [Bộ kiểm](clean14/tests.txt) có 132 bài web, 8 cấu hình và 92 API qua, đồng bộ token thành công. Các phép thử trình duyệt tính riêng. Đọc dòng REVIEW hoặc RECHECK cuối cho mỗi mã nguồn trong [TRACE](../../TRACE.csv). 141 PASS, 9 PARTIAL và 2 NOT STARTED ngoài phạm vi. Chưa duyệt phát hành. Việc kiểm tiếp gồm gián đoạn editor, tải ảnh, hội thoại và đổi giao diện, kiểm bằng thiết bị thật, xác minh nguồn cho điểm mới và đo truy vấn khi có môi trường phù hợp.
