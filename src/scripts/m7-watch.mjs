@@ -18,7 +18,14 @@ export async function check({p,shot,login,report,stage}){
     await sheet.getByText('Chưa rõ giá',{exact:true}).waitFor();
     assert.match(await sheet.innerText(),/22\/12\/2026/);
     assert.equal(await sheet.locator('section').count(),2);
-    await shot('small');
+    for(const width of [320,390]){
+      await p.setViewportSize({width,height:700});
+      for(const term of ['Giờ mở cửa','Giá vé']){
+        const y=await sheet.getByText(term,{exact:true}).evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().top));
+        assert.equal(y.length,2);assert(Math.abs(y[0]-y[1])<1);
+      }
+      await shot(width===320?'small':'phone');
+    }
     const second=sheet.locator('select').last();
     assert(await second.locator('option[value=hoa-lo]').isDisabled());
     await second.selectOption('hoi-an');

@@ -1,4 +1,5 @@
 import {useState} from 'react';
+import {ChevronDown} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import type {CatalogPlace} from '@/components/tripmate/PlacePicker';
 import {Message} from '@/components/tripmate/Controls';
@@ -17,8 +18,8 @@ function Option({id,postId}:{id:string;postId:string}){
   return <section>
     <Message error={query.error} loading={query.loading} retry={query.refresh}/>
     {place && <>
-      <Link to={'/places/'+id} state={{fromPostId:postId,viaDetail:true}}>{place.name}</Link>
-      <small>{place.destination} · {t(place.category)}</small>
+      <div><Link to={'/places/'+id} state={{fromPostId:postId,viaDetail:true}}>{place.name}</Link>
+      <small>{place.destination} · {t(place.category)}</small></div>
       <dl>
         <dt>{t('Giờ mở cửa')}</dt><dd>{place.hours || t('Chưa rõ giờ mở cửa')}</dd>
         <dt>{t('Giá vé')}</dt><dd>{place.admission || t('Chưa rõ giá')}</dd>
@@ -38,10 +39,13 @@ export function QuestionComparison({places,postId}:{places:CatalogPlace[];postId
     <summary>{t('So sánh địa điểm')}</summary>
     {open && !hidden && <>
       <div>{pair.map((id,i)=><div key={i}>
-        {places.length>2 && <select aria-label={t('Địa điểm')+' '+(i+1)} value={id}
+        {places.length>2 && <label>
+          <span aria-hidden="true">{t('Địa điểm')} {i+1}</span><ChevronDown size={16} aria-hidden="true"/>
+          <select aria-label={t('Địa điểm')+' '+(i+1)} value={id}
           onChange={event=>setPair(pair.map((previous,j)=>i===j?event.target.value:previous))}>
           {places.map(p=><option value={p.id} key={p.id} disabled={p.id===pair[1-i]}>{p.name}</option>)}
-        </select>}
+          </select>
+        </label>}
         <Option key={id} id={id} postId={postId}/>
       </div>)}</div>
       <small>{t('Giờ và giá có thể thay đổi. Kiểm tra lại trước khi đi.')}</small>
