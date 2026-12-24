@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
-import {webkit} from 'playwright-core';
+import {webkit,_android} from 'playwright-core';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
 import {call} from './m6-pilot.mjs';
 
 const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
-export async function check({p,login,shot,report,f,baseURL}){
+export async function check({p,login,shot,report,f,baseURL,stage}){
   assert.equal(baseURL,'https://127.0.0.1:4173');
   const {db}=getFirebaseAdmin();
   const progress=report.steps=[];
@@ -122,7 +122,8 @@ export async function check({p,login,shot,report,f,baseURL}){
   await call(A,mine,confirm);await call(A,mine,confirm);
   assert.equal((await call(D,mine)).items.length,0);
   done('two-party settlement after leaving, replay unchanged');
-  await root.update({state:'CLOSED'});
+  await apply(A,{action:'state',state:'CLOSED'});
+  assert.equal((await read()).trip.state,'CLOSED');
   const recap=path+'/recap',info=()=>call(A,recap);
   const payload=(state,action)=>({operationId:key(),expected:state.version,snapshot:state.snapshot,action});
   const photo=(await call(A,path+'/album')).items[0];assert(photo.canRecap);
@@ -142,20 +143,34 @@ export async function check({p,login,shot,report,f,baseURL}){
   const {id:guide}=await call(A,path+'/share/guide',{operationId:key(),selection,includeSchedule:true,baseRevision:plan.trip.revision,
     visibility:'public',summary:'Một buổi sáng đi dạo Hồ Xuân Hương và ghé Ga Đà Lạt.',tips:'Kiểm tra giờ khởi hành trước khi rời hồ.'});
   const route='/guides/'+guide;
-  const mobile=await webkit.launch();
+  let mobile,device,ctx;
   try{
-    const ctx=await mobile.newContext({baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'vi-VN',ignoreHTTPSErrors:true});
+    if(stage==='pixel'){
+      const devices=await _android.devices({omitDriverInstall:true});
+      device=devices.find(d=>d.serial()==='emulator-5584');
+      assert(device);
+      const shell=async cmd=>(await device.shell(cmd)).toString().trim();
+      assert.equal(await shell('getprop ro.kernel.qemu'),'1');
+      assert.equal(await shell('getprop ro.boot.qemu.avd_name'),'TripMate_Pixel_API35');
+      const boot=process.env.TRIPMATE_REVIEW_SPKI;
+      assert(boot && /^[A-Za-z0-9+/]{43}=$/.test(boot));
+      ctx=await device.launchBrowser({viewport:null,locale:'vi-VN',serviceWorkers:'block',args:['--ignore-certificate-errors-spki-list='+boot]});
+    }else{
+      mobile=await webkit.launch();
+      ctx=await mobile.newContext({baseURL,viewport:{width:390,height:844},isMobile:true,hasTouch:true,locale:'vi-VN',ignoreHTTPSErrors:true});
+    }
     await ctx.route('**/*',r=>['localhost','127.0.0.1'].includes(new URL(r.request().url()).hostname)?r.continue():r.abort());
-    const tab=await ctx.newPage();tab.setDefaultTimeout(13000);
+    const tab=await ctx.newPage();await tab.bringToFront();tab.setDefaultTimeout(device?25000:13000);
     tab.on('pageerror',e=>report.errors.push(e.name));
-    await tab.goto('/trips');await tab.locator('[name=email]').fill(f.accounts[4]);await tab.locator('[name=password]').fill(f.password);
+    await tab.goto(baseURL+'/trips');await tab.locator('[name=email]').fill(f.accounts[4]);await tab.locator('[name=password]').fill(f.password);
     const loginReq=tab.waitForRequest(r=>r.url().includes('/v1/trips')&&r.headers().authorization);
     await tab.getByRole('button',{name:'Đăng nhập',exact:true}).click();
-    const C={tab,headers:{authorization:(await loginReq).headers().authorization}};
+    // Use the local test HTTP client with only the new mobile login token.
+    const C={tab:p,headers:{authorization:(await loginReq).headers().authorization}};
     await call(C,recap,undefined,'GET',404);await call(C,path+'/album',undefined,'GET',404);
     const publicView=await call(C,'/v1'+route);
     assert.doesNotMatch(JSON.stringify(publicView),/Quán bánh căn|nội dung riêng|nhật ký bí mật|sổ riêng của nhóm/);
-    await tab.goto(route);
+    await tab.goto(baseURL+route);
     const create=tab.getByRole('button',{name:'Tạo chuyến riêng',exact:true}).first();await create.waitFor();await shot('guide',tab);
     await create.click();const dialog=tab.locator('dialog[open]');
     await dialog.locator('input[name=startDate]').fill('2027-02-27');
@@ -173,8 +188,8 @@ export async function check({p,login,shot,report,f,baseURL}){
     await call(C,'/v1'+route,undefined,'GET',404);
     assert.equal((await call(C,newPath)).activities.length,2);
     await tab.reload();await tab.getByText('Ga Đà Lạt',{exact:true}).first().waitFor();await shot('independent',tab);
-    report.mobile={webkit:mobile.version(),copied:2,ledgerEmpty:true,originalWithdrawn:true};
-    done('new WebKit session, two-stop copy preserved after withdrawal');
-  }finally{await mobile.close()}
+    report.mobile={browser:device?(await (await ctx.newCDPSession(tab)).send('Browser.getVersion')).product:'WebKit '+mobile.version(),copied:2,ledgerEmpty:true,originalWithdrawn:true};
+    done('new '+report.mobile.browser+' session, two-stop copy preserved after withdrawal');
+  }finally{await ctx?.close();await mobile?.close();await device?.close()}
   assert(report.screens.every(s=>!s.overflow));
 }
