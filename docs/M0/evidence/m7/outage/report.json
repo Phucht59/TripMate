@@ -1,0 +1,44 @@
+{
+  "stage": "after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure-state",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "catalog",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        289,
+        366,
+        2232
+      ]
+    },
+    {
+      "name": "recovered",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        535,
+        366,
+        3128
+      ]
+    }
+  ],
+  "errors": [],
+  "outage": {
+    "errors": 2,
+    "writeCount": 0
+  }
+}

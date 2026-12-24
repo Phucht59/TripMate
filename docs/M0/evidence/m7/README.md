@@ -69,3 +69,7 @@ Bản 9361b395, ca sequence. Từ hai đến tám địa điểm danh mục đã
 ## M7-D04 · Hai tab theo dõi cùng một câu
 
 Bản c03feeca. Trước khi bổ sung phiên bản, một lệnh bỏ theo dõi cũ có thể xóa lượt theo dõi mới. Giữ mã thao tác theo từng tài khoản và kiểm mã phiên bản trước khi gỡ. [Ca watch sau sửa](watch/race.json) dùng hai phiên đăng nhập cùng tài khoản. Phiên B bỏ theo dõi rồi theo dõi lại. Phát lại lệnh gỡ cũ không thay đổi lựa chọn, cùng mã với nội dung khác nhận 409. Phiên A nhấn bỏ theo dõi trên màn hình cũ nhận 409. Nạp lại vẫn theo dõi. Chạy tiếp qua chặn và thu hồi. Đã lưu dấu vết lệnh để chống phát lại, chưa đo chi phí lưu trữ trên dịch vụ thật.
+
+## M7-D01 · Khi tùy chọn gặp lỗi
+
+Bản b528199e, ca outage. Chặn riêng GET /v1/account/discovery và mô phỏng lỗi 503 trong trình duyệt. Các danh sách lấy từ máy chủ giả lập. [Trước](outage/before.png) trang trống với cảnh báo chung. [Sau](outage/failure-state.png) cho phép thử lại hoặc chủ động xem [riêng địa điểm](outage/catalog.png) với cảnh báo chủ đề đã ẩn có thể xuất hiện. Không phát bài cá nhân hay cẩm nang trong lựa chọn tạm, không ghi tùy chọn, tải lại trang cần chọn lại. [Sau khi khôi phục](outage/recovered.png) và [báo cáo](outage/report.json).
