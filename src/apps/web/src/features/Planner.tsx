@@ -30,6 +30,7 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from '
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, NotebookPen, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
+import {VisitConsent,useProposalVisits} from './VisitConsent';
 import { visitsFor } from '@tripmate/api-contract/journey';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -212,7 +213,8 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     (!draft.date && Number(draft.dayIndex)!==newer.dayIndex) || (draft.visit?.minutes??60)!==(newer.visit?.minutes??60));
   const check=inspectSlot(data.activities,{...draft,id:draft.activityId,dayIndex:Number(draft.dayIndex)||null},data.trip.timezone);
   const gap=check.clockIssue==='gap' && (newer?.time!==draft.time || newer?.date!==draft.date);
-  const repeated=newer?.placeId===draft.placeId?undefined:visitsFor(data.activities,draft.placeId,draft.activityId)[0];
+  const visits=newer?.placeId===draft.placeId?[]:visitsFor(data.activities,draft.placeId,draft.activityId);
+  const repeated=visits[0];
   const [acceptedVisit,acceptVisit]=useState('');
   const visitToken=JSON.stringify([data.trip.revision,draft.activityId,repeated?.id]);
   const invalidFields = (!!repeated && acceptedVisit!==visitToken) || changedLock || gap || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
@@ -348,10 +350,8 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => change({ date: '', dayIndex: '', time: '' })}>{t("Bỏ ngày và giờ")}</button>
       </div> : outsideTrip ? <small role="alert">{t("Chọn ngày trong chuyến đi.")}</small> : needsDay && <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>}
-      {repeated && <label className="tm-check-row">
-        <input type="checkbox" checked={acceptedVisit===visitToken} onChange={event=>acceptVisit(event.target.checked?visitToken:'')}/>
-        <span>{t('Đã có trong chuyến')} · {repeated.title} · {t('Thêm lần ghé khác')}</span>
-      </label>}
+      <VisitConsent visits={visits} tripId={data.trip.id} disabled={apply.pending} checked={acceptedVisit===visitToken}
+        change={value=>acceptVisit(value?visitToken:'')}/>
       {!needsDay && <SlotNotice check={check} change={time=>change({time})} disabled={locked || apply.pending}/>}
       {newer?.editorial && <Link className="tm-inline-action" to={'/places/'+newer.editorial.place+'?note='+newer.editorial.note}>
         {t('Xem gợi ý gốc')} · {newer.title}
@@ -647,8 +647,9 @@ export function PlannerPage() {
   const transfers=new Map(driving.legs.filter(leg=>leg.road && leg.from.day===leg.to.day).map(leg=>[leg.to.stopId,leg]));
   const pins = Array.from(new Map(activities.map(pinFor).filter((place):place is MapPlace & {coordinates:[number,number]}=>
     !!place && hasCoordinates(place.coordinates)).map(place=>[place.id,place])).values());
+  const reviewVisits=useProposalVisits(data);
   const proposalKeys = useRef(new Map<string, string>());
-  const proposal = useMutation(async (input: { action: 'suggest'; placeId: string } | { action:'suggest'; location:string } | { action: 'vote'; suggestionId:string; support:boolean } | { action: 'accept-suggestion'; suggestionId: string }) => {
+  const proposal = useMutation(async (input: { action: 'suggest'; placeId: string } | { action:'suggest'; location:string } | { action: 'vote'; suggestionId:string; support:boolean } | { action: 'accept-suggestion'; suggestionId: string; repeatOf?:string }) => {
     const key = JSON.stringify([trip.id, trip.revision, input]);
     const id = proposalKeys.current.get(key) ?? operationKey();
     proposalKeys.current.set(key, id);
@@ -858,16 +859,18 @@ export function PlannerPage() {
       </small>}
       {pendingPlaces.length > 0 && <section className="tm-proposal-list">
         <h3>{queueLabel}</h3>
-        {pendingPlaces.map(row => <div key={row.id} ref={row === linkedProposal ? linkedRow : undefined}
+        {pendingPlaces.map(row => {
+          const review=reviewVisits(row,proposal.pending);
+          return <div key={row.id} ref={row === linkedProposal ? linkedRow : undefined}
           tabIndex={row === linkedProposal ? -1 : undefined} aria-current={row === linkedProposal ? 'location' : undefined}>
           {row.hasPhoto && <ProposalPhoto tripId={trip.id} suggestionId={row.id}/>}
           <span>{row.title}</span>
           {trip.state === 'OPEN' && <button type="button" ref={row === duplicate ? ballot : undefined} className="tm-inline-action tm-ballot" aria-pressed={!!row.supported}
             disabled={proposal.pending} onClick={() => void submitProposal({ action:'vote', suggestionId:row.id, support:!row.supported })}>
             {row.supported ? t("Đã ủng hộ") : t("Ủng hộ")} · {row.votes ?? 0}</button>}
-          {canEdit && <button className="tm-inline-action" type="button" disabled={proposal.pending}
-            onClick={() => void submitProposal({ action: 'accept-suggestion', suggestionId: row.id })}>{t("Thêm vào ý tưởng")}</button>}
-        </div>)}
+          {canEdit && <>{review.notice}<button className="tm-inline-action" type="button" disabled={proposal.pending || review.blocked}
+            onClick={() => void submitProposal({ action: 'accept-suggestion', suggestionId: row.id,repeatOf:review.repeatOf })}>{t("Thêm vào ý tưởng")}</button></>}
+        </div>})}
       </section>}
       <Message error={suggestions.more.error} retry={suggestions.more.error ? search.retry : undefined} />
       <More cursor={search.failure || search.searching ? null : suggestions.cursor} pending={suggestions.more.pending} onMore={() => void suggestions.more.run(undefined)} />

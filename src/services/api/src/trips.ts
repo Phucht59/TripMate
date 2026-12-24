@@ -392,8 +392,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if (date ? !summary.startDate || date < summary.startDate || (summary.endDate && date > summary.endDate)
         : summary.startDate && dayIndex != null) throw new ApiError(422, 'activity-outside-trip');
       const previous = activities.find(item=>item.id===input.stopId);
-      if(!previous || previous.placeId!==input.fields.placeId){
-        const first=visitsFor(activities,input.fields.placeId,input.stopId)[0];
+      if(!previous || previous.placeId!==input.fields.placeId || input.editorial){
+        const first=visitsFor(activities,input.fields.placeId,input.stopId,input.editorial)[0];
         if(first?.id!==input.repeatOf)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
       }
       if (date && date !== previous?.date && tripSpan(summary.startDate, date) >
@@ -448,9 +448,11 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         throw new ApiError(422, 'invalid-route');
       }
       await checkRoute(store, tx, uid, placeIds, input.action === 'append-post' ? input.postId : undefined);
+      const confirmed=new Set(input.repeatOf);
+      if(confirmed.size!==(input.repeatOf?.length??0))throw new ApiError(422,'invalid-route');
       const additions = placeIds.map((placeId, index) => {
         const prior=visitsFor(activities,placeId)[0];
-        if(prior && !input.repeatOf?.includes(prior.id))throw new ApiError(409,'conflict',{currentRevision:trip.revision});
+        if(prior && !confirmed.delete(prior.id))throw new ApiError(409,'conflict',{currentRevision:trip.revision});
         const stop = placeStop(writeKey(placeId, input.operationId), placeId);
         const day = days?.[index];
         if (!day) return stop;
@@ -459,6 +461,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         if (!date || (summary.endDate && date > summary.endDate)) throw new ApiError(422, 'activity-outside-trip');
         return { ...stop, date };
       });
+      if(confirmed.size)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
       activities = [...activities, ...additions];
     }
     if (input.action === 'skip-today') {
@@ -509,6 +512,9 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const suggestion = ref.collection('suggestions').doc(input.suggestionId);
       const row = (await tx.get(suggestion)).data();
       if (!row || row.status !== 'pending') throw new ApiError(404, 'unavailable');
+      const editorial=row.editorial && resolveEditorial(row.editorial) ? row.editorial : undefined;
+      const prior=visitsFor(activities,row.placeId,undefined,editorial)[0];
+      if(prior?.id!==input.repeatOf)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
       if (input.time && !input.day) throw new ApiError(422, 'activity-day-required');
       const date = input.day && summary.startDate ? offsetDate(summary.startDate, input.day - 1) : null;
       if (input.day && summary.startDate && (!date || (summary.endDate && date > summary.endDate))) {
@@ -516,7 +522,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       }
       const stopId = writeKey(uid, input.operationId);
       activities = [...activities, { id: stopId, title: row.title, placeId: row.placeId,
-        ...(row.editorial && {editorial:row.editorial}),
+        ...(editorial && {editorial}),
         ...(row.photo && { photoSuggestionId:input.suggestionId }),
         ...(!row.placeId && { location: row.title,...(row.coordinates&&{coordinates:row.coordinates}) }), date, dayIndex: date ? null : input.day ?? null, time: input.time ?? null }];
       tx.delete(ref.collection('pendingPlaces').doc(row.slotId ?? row.placeId));
@@ -785,7 +791,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
             if(!(error instanceof ApiError && error.status===404))throw error;
           }
         }
-        return suggestion.parse({ ...row, hasPhoto, id: doc.id, votes: votes.length, supported: votes.includes(writeKey(uid, doc.id)), stop });
+        const editorial=row.editorial && resolveEditorial(row.editorial) ? row.editorial : undefined;
+        return suggestion.parse({ ...row, editorial, hasPhoto, id: doc.id, votes: votes.length, supported: votes.includes(writeKey(uid, doc.id)), stop });
       })), nextCursor: page.nextCursor };
     }, { readOnly: true });
     return c.json(result, 200);

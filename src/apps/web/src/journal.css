@@ -103,6 +103,10 @@
 .tm-proposal-list h3 {font-size:.88rem;color:var(--tm-ink-secondary);font-weight:530}
 .tm-proposal-list > div {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:var(--tm-space-md);overflow-wrap:anywhere}
 .tm-proposal-list > [aria-current="location"] {padding:.5rem .75rem;border-radius:.75rem;background:var(--tm-accent-soft);outline:2px solid var(--tm-accent-ink);outline-offset:1px}
+.tm-existing-visits {display:grid;justify-items:start;gap:4px;min-width:0;flex-basis:100%;overflow-wrap:anywhere;padding-block:8px;border-block:1px solid var(--tm-edge)}
+.tm-existing-visits a {min-height:44px;text-decoration:underline;text-underline-offset:4px}
+.tm-existing-visits label.tm-check-row,.tm-merge-existing label.tm-check-row {display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer}
+.tm-existing-visits label.tm-check-row input,.tm-merge-existing label.tm-check-row input {flex:none;width:20px;height:20px;min-height:0;accent-color:var(--tm-accent)}
 .tm-proposal-list .tm-inline-action {min-height:44px;color:var(--tm-accent-ink);font-size:.9rem}
 @media(min-width:768px){.tm-plan-ideas > .tm-actions:first-child button span {display:none}}
 .tm-plan-timeline .tm-day-line {display:flex;align-items:center;justify-content:space-between;gap:var(--tm-space-sm);flex-wrap:wrap}
@@ -1115,6 +1119,8 @@ body:has(a[data-opening-photo="above"]) .tm-dialog.tm-dialog-post-detail.tm-view
 [data-from-post=true] .tm-departure .tm-primary {margin-top:.6rem}
 
 .tm-route-merge h3 {font-size:1rem;margin:.6rem 0}
+.tm-main .tm-merge-existing>div>a {justify-content:flex-end;text-decoration:underline;text-underline-offset:4px}
+.tm-merge-target {display:grid;gap:4px;overflow-wrap:anywhere}
 .tm-merge-existing {display:flex;align-items:center;gap:var(--tm-space-sm);color:var(--tm-muted);margin:.35rem 0}
 .tm-merge-existing svg {flex:none;color:var(--tm-accent-ink)}
 .tm-merge-existing span {flex:1;overflow-wrap:anywhere}

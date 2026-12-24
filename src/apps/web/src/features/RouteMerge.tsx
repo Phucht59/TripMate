@@ -79,12 +79,11 @@ export function RouteMerge({ target, selection, refreshSaved, places, postId, co
       {places.map(place => {
         const visits = present.get(place.id);
         return visits && <div className="tm-merge-existing" key={place.id}><Check size={16} aria-hidden="true"/>
-          <span>{place.name}</span><div>{visits.map(stop => <small key={stop.id}>
+          <span>{place.name}</span><div>{visits.map(stop => <Link className="tm-inline-action" key={stop.id} to={planner+'?stop='+stop.id} title={t('Xem trong lịch')}><small>
             {stop.date ? calendar.format(new Date(stop.date)) : dayLabel(stop.dayIndex ?? 0)}
             {stop.time ? ' · '+stop.time : ''}
-          </small>)}
-            <Link to={planner+'?stop='+visits[0].id} className="tm-inline-action">{t('Xem trong lịch')}</Link>
-            <label className="tm-check-row"><input type="checkbox" checked={confirmed[place.id]===token(place.id)} disabled={save.pending}
+          </small></Link>)}
+            <label className="tm-check-row"><input type="checkbox" name="repeatVisit" checked={confirmed[place.id]===token(place.id)} disabled={save.pending}
               onChange={event=>confirm({...confirmed,[place.id]:event.target.checked?token(place.id):''})}/>
               {t('Thêm lần ghé khác')}</label>
           </div></div>;
@@ -106,7 +105,8 @@ export function RouteMerge({ target, selection, refreshSaved, places, postId, co
         </div>;
       })}
       {[...new Set(additions.map(place => days[place.id]).filter(day => day && day<=count))].sort((a,b)=>a-b).map(day=>{
-        const previous = activities.filter(stop => first ? stop.date===date(day) : stop.dayIndex===day);
+        const previous = activities.filter(stop => first ? stop.date===date(day) : stop.dayIndex===day)
+          .sort((a,b)=>(a.time??'99').localeCompare(b.time??'99'));
         return <div className="tm-merge-day" key={day}>
           <strong>{dayLabel(day)}</strong>
           {previous.map(stop=><p key={stop.id}>{stop.time || t('Chưa xếp giờ')} · {stop.title}</p>)}

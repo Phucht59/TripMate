@@ -11969,6 +11969,10 @@
                           "accept-suggestion"
                         ]
                       },
+                      "repeatOf": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
                       "operationId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{20}$"
@@ -12327,6 +12331,29 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "editorial": {
+                            "type": "object",
+                            "properties": {
+                              "place": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "note": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "choice": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              }
+                            },
+                            "required": [
+                              "place",
+                              "note",
+                              "choice"
+                            ],
+                            "additionalProperties": false
+                          },
                           "coordinates": {
                             "type": "array",
                             "prefixItems": [

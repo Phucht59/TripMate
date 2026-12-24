@@ -45,6 +45,11 @@ export async function check({p,login,wait,shot,report}){
   assert.deepEqual(stop.editorial,source);assert(!stop.placeId && !stop.coordinates && !stop.time);
   assert(!JSON.stringify(plan).includes(privateText));
   mark('past trips expandable, editorial reference preserved without private note or pin');
+  const another={action:'save-stop',editorial:source,operationId:key(),stopId:key(),baseRevision:plan.trip.revision,
+    fields:{title:stop.title,location:stop.title,placeId:null,date:null,dayIndex:null,time:null,sharedNote:''},privateNote:''};
+  await call(me,apply,another,'POST',409);
+  await call(me,apply,{...another,repeatOf:'unknown'},'POST',409);
+  mark('same editorial choice requires confirmation separately from the parent place');
   const first={action:'save-stop',operationId:key(),stopId:key(),baseRevision:plan.trip.revision,fields:{title:'Hồ Xuân Hương',placeId:'da-lat',time:'08:00',date:'2030-12-26',dayIndex:null,sharedNote:''},privateNote:''};
   const receipt=await call(me,apply,first);
   assert.equal((await call(me,apply,first)).operationId,receipt.operationId);

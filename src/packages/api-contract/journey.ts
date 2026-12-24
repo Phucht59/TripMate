@@ -84,11 +84,13 @@ export const tripParams = z.object({ tripId: entityId });
 // Details are retrieved on demand, separately from public guide projections.
 // A place is canonical only when the catalog supplied its ID. Match a stable
 // earlier visit for an explicit repeat, independently of time overlaps.
-export function visitsFor<T extends {id:string;placeId?:string|null;date?:string|null;dayIndex?:number|null;time?:string|null}>(
-  activities:readonly T[],placeId?:string|null,except?:string,
+type Editorial=z.infer<typeof editorialOrigin>;
+export function visitsFor<T extends {id:string;editorial?:Editorial;placeId?:string|null;date?:string|null;dayIndex?:number|null;time?:string|null}>(
+  activities:readonly T[],placeId?:string|null,except?:string,source?:Editorial,
 ){
-  if(!placeId)return [];
-  return activities.filter(row=>row.placeId===placeId && row.id!==except).sort((a,b)=>
+  if(!placeId && !source)return [];
+  return activities.filter(row=>row.id!==except && (placeId ? row.placeId===placeId :
+    source && row.editorial?.place===source.place && row.editorial.note===source.note && row.editorial.choice===source.choice)).sort((a,b)=>
     (a.date??'9999').localeCompare(b.date??'9999') ||
     (a.dayIndex??Infinity)-(b.dayIndex??Infinity) ||
     (a.time??'99').localeCompare(b.time??'99') || a.id.localeCompare(b.id));
@@ -169,14 +171,14 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('suggest'), editorial:editorialOrigin.optional(), coordinates:tripStop.shape.coordinates, join:entityId.optional(), separate:z.literal(true).optional(), note:ideaNote.optional(), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
-  z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId,
+  z.object({ action: z.literal('accept-suggestion'), repeatOf:entityId.optional(), operationId, baseRevision: revision, suggestionId: entityId,
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),
 ]);
 export const privateTrip = z.object({
   skipped: z.array(z.object({stopId:entityId, date:z.iso.date(), operationId})).max(250).optional(),
   reminders: z.array(z.object({ id:operationId, text:z.string().max(160), done:z.boolean() })).max(60).optional(),
   stopNotes: z.record(entityId, z.string()), visited: z.array(entityId) });
-export const suggestion = z.object({ coordinates:tripStop.shape.coordinates, hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted','skipped']),
+export const suggestion = z.object({ editorial:editorialOrigin.optional(), coordinates:tripStop.shape.coordinates, hasPhoto: z.literal(true).optional(), id: entityId, placeId: entityId.nullable(), title: z.string(), status: z.enum(['pending', 'accepted','skipped']),
   votes: z.number().int().nonnegative(), supported: z.boolean(), stop: tripStop.pick({ id:true, title:true, date:true, dayIndex:true, time:true }).optional() });
 export const memory = z.object({
   role: z.enum(['OWNER','EDITOR','COMPANION']).optional(),

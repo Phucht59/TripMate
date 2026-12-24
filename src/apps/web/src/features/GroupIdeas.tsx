@@ -1,3 +1,4 @@
+import {useProposalVisits} from './VisitConsent';
 import { SlotNotice } from './SlotNotice';
 import { inspectSlot, maxTripDays } from '@tripmate/api-contract';
 import { ChevronDown } from 'lucide-react';
@@ -33,7 +34,7 @@ export function GroupIdeas(source: Source) {
 
 type PlaceOrigin = Omit<PhotoOrigin,'mediaId'>;
 type Intent = ({ action:'suggest'; photo?:PhotoOrigin; placeOrigin?:PlaceOrigin } & ({location:string} | {placeId:string})) | { action:'vote'; suggestionId:string; support:boolean }
-  | { action:'accept-suggestion'; suggestionId:string; day?:number; time?:string };
+  | { action:'accept-suggestion'; suggestionId:string; repeatOf?:string; day?:number; time?:string };
 
 export function Ideas({tripId,meeting,venueId,close,origin,image,placeOrigin}: Source & {placeOrigin?:PlaceOrigin;image?:PhotoOrigin;close:()=>void;origin?:string}) {
   const t = useTranslate();
@@ -250,7 +251,10 @@ export function Ideas({tripId,meeting,venueId,close,origin,image,placeOrigin}: S
     rows.refresh();
   };
   const max = summary?.startDate && summary.endDate ? Math.min(maxTripDays, 1+(Date.parse(summary.endDate)-Date.parse(summary.startDate))/86400000) : maxTripDays;
-  function schedule(id: string,title:string,placeId:string|null) {
+  const reviewVisits=useProposalVisits(trip.data);
+  function schedule(row:z.infer<typeof suggestion>) {
+    const {id,title,placeId}=row;
+    const review=reviewVisits(row,locked || committed===id);
     const slot = draft?.slots[id];
     const day = slot?.day ?? '1';
     const index = Number(day);
@@ -259,7 +263,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image,placeOrigin}: S
       ? formatDate(new Date(Date.parse(first) + (index - 1)*86400000).toISOString())
       : t('Chưa chọn ngày');
     const shifted = slot && slot.start !== start;
-    const blocked = locked || committed === id;
+    const blocked = locked || committed === id || review.blocked;
     const check = valid && !shifted && slot?.time && trip.data ? inspectSlot(trip.data.activities,{
       date:start ? new Date(Date.parse(start)+(index-1)*86400000).toISOString().slice(0,10) : null,
       dayIndex:index,time:slot.time,placeId,
@@ -283,8 +287,9 @@ export function Ideas({tripId,meeting,venueId,close,origin,image,placeOrigin}: S
         event.preventDefault();
         if (!valid || shifted || blocked || check?.clockIssue==='gap') return;
         const time = slot?.time;
-        void submit({action:'accept-suggestion',suggestionId:id,day:index,...(time && {time})});
+        void submit({action:'accept-suggestion',suggestionId:id,repeatOf:review.repeatOf,day:index,...(time && {time})});
       }}>
+        {review.notice}
         {trip.data && <DayRail title={title} setTime={time=>edit({slot:id,time})} data={trip.data} day={index} time={slot?.time ?? ''} disabled={blocked}
           choose={n=>edit({slot:id,day:String(n)})}/>}
         <label>{t('Xếp vào ngày')}<input name="day" disabled={save.pending} type="number" min={1} max={max} required value={day} onChange={e=>edit({slot:id,day:e.target.value})}/></label>
@@ -351,7 +356,7 @@ export function Ideas({tripId,meeting,venueId,close,origin,image,placeOrigin}: S
         {row.status==='skipped' ? <small>{t('Đã bỏ qua')}</small> : row.status === 'accepted' ? <div>{row.stop ? stopLink(row.stop) : <span className="tm-muted">{t('Đã gỡ khỏi lịch trình')}</span>}</div>
           : active && <><button type="button" className="tm-inline-action tm-ballot" aria-pressed={!!row.supported} disabled={locked || committed === row.id}
             onClick={()=>void submit({action:'vote',suggestionId:row.id,support:!row.supported})}>{t(row.supported?'Đã ủng hộ':'Ủng hộ')} · {row.votes ?? 0}</button>
-            {canEdit && schedule(row.id,row.title,row.placeId)}
+            {canEdit && schedule(row)}
           </>}
       </section>)}
       <More cursor={rows.cursor} pending={rows.more.pending} onMore={()=>void rows.more.run(undefined)}/>

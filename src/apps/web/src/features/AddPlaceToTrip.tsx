@@ -1,3 +1,4 @@
+import {VisitConsent} from './VisitConsent';
 import { relatedIdeas, visitsFor } from '@tripmate/api-contract/journey';
 import { SlotNotice } from './SlotNotice';
 import { inspectSlot, maxTripDays, lastTripDate } from '@tripmate/api-contract';
@@ -139,7 +140,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const check = timed && verified && plan.data ? inspectSlot(plan.data.activities,{
     time, date:trip.startDate ? day : null, dayIndex:trip.startDate ? null : Number(day), placeId:place.id,
   },trip.timezone) : undefined;
-  const visits=matchPin && verified && plan.data?visitsFor(plan.data.activities,place.id):[];
+  const visits=matchPin && verified && plan.data?visitsFor(plan.data.activities,place.id,undefined,place.editorial):[];
   const similar=!visits.length && matchPin && verified && plan.data?.activities.find(stop=>relatedIdeas(stop,{title:place.name,coordinates:point}));
   const approval=visits.length || similar ? JSON.stringify([tripId,trip?.revision,visits[0]?.id || (similar && similar.id)]) : '';
   const checking = (timed && !check) || (matchPin && !verified);
@@ -281,17 +282,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       {restored && !needsDay && !proposing && (schedule?.conflict || restored.trip.revision !== schedule?.revision) && !previous && <small role="status">{t("Lịch trình đã thay đổi. Kiểm tra ngày giờ trước khi thêm lại.")}</small>}
       {trip && place.fromMap && <small>{point?t('Nhóm sẽ nhận tên và tọa độ đã chọn, không nhận liên kết gốc.'):t('Nhóm chỉ nhận tên đã nhập.')}
         {place.destination && place.destination!==trip.destination && ' '+t('Địa điểm có thể khác khu vực chuyến đi')+' · '+trip.destination}</small>}
-      {!!visits.length && <div className="tm-existing-visits">
-        <strong>{t('Đã có trong chuyến')}</strong>
-        {visits.map(stop=><Link key={stop.id} to={'/trips/'+tripId+'/planner?stop='+stop.id} className="tm-inline-action">
-          {stop.title} · {stop.date?dates.format(new Date(stop.date)):stop.dayIndex?t('Ngày')+' '+stop.dayIndex:t('Đã trong Ý tưởng')}
-          {stop.time && ' · '+stop.time}
-        </Link>)}
-        <label className="tm-check-row"><input type="checkbox" name="repeatVisit" checked={!undecided}
-          onChange={e=>acknowledge(e.target.checked?approval:'')}/><span>{t('Thêm lần ghé khác')}</span></label>
-      </div>}
-      {similar && <label className="tm-check-row"><input type="checkbox" name="keepSeparate" checked={!undecided}
-        onChange={e=>acknowledge(e.target.checked?approval:'')}/><span>{t('Có thể trùng với')} “{similar.title}”. {t('Vẫn thêm thành điểm riêng')}</span></label>}
+      <VisitConsent tripId={tripId} visits={similar?[similar]:visits} similar={!!similar}
+        checked={!undecided} disabled={add.pending} change={value=>acknowledge(value?approval:'')}/>
       {trip && !place.id && !place.fromMap && !place.idea && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}
       {trip && place.id && fromComment && !pending && !previous && <small className="tm-muted">
         {proposing ? t("Nhóm sẽ nhận đề xuất địa điểm, không kèm bình luận hay tên người viết. Trưởng chuyến hoặc biên tập viên sẽ duyệt.")

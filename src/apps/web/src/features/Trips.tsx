@@ -8,7 +8,7 @@ import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
 import { entityId, maxTripDays } from '@tripmate/api-contract';
-import { useTripChoices, tripGroups } from './useTripChoices';
+import { useTripChoices, tripGroups, sameDestination } from './useTripChoices';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
 import { ProposalPhoto } from './ProposalPhoto';
@@ -335,8 +335,10 @@ function TripForm({ source }: { source?: RouteSource }) {
   const update = useWorkspace(state => state.update);
   const available = places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [];
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
-  const {labels} = useTripChoices(existing.items.filter(entry => entry.available &&
+  const {labels,period:datesForTarget} = useTripChoices(existing.items.filter(entry => entry.available &&
     entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')),chosen[0]?.destination);
+  const selectedTrip=labels.find(row=>row.item.id===target);
+  const removed=selection.filter(id=>!chosen.some(item=>item.id===id));
   const [showPast,setShowPast]=useState(false);
   const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source));
   const [duration, setDuration] = useState(draft?.duration);
@@ -521,7 +523,12 @@ function TripForm({ source }: { source?: RouteSource }) {
           <Message error={saved.error ?? places.error} loading={saved.loading || places.loading} retry={() => { saved.refresh(); places.refresh(); }}/>
           {available.length > 0 && <PlacePicker choices={available} selected={selection} change={setSelection} max={20} />}
           {complete && !target && !span && <p className="tm-muted">{chosen.length} {t("địa điểm sẽ vào mục Ý tưởng để bạn xếp lịch sau.")}</p>}
-          {saved.data && places.data && selection.length > chosen.length && <button type="button" className="tm-inline-action" onClick={() => setSelection(chosen.map(place => place.id))}>{t("Bỏ các điểm không còn trong Đã lưu")}</button>}
+          {saved.data && places.data && removed.length>0 && <section className="tm-stack" role="status">
+            <strong>{t('Không còn trong Đã lưu')} · {removed.length}</strong>
+            {removed.map(id=><span key={id}>{places.data?.items.find(place=>place.id===id)?.name ?? t('Địa điểm không còn khả dụng')}</span>)}
+            <small>{t('Chưa thêm điểm nào vào chuyến. Những ngày đã chọn cho các điểm khác vẫn được giữ.')}</small>
+            <button type="button" className="tm-inline-action" onClick={() => setSelection(chosen.map(place => place.id))}>{t("Bỏ các điểm không còn trong Đã lưu")}</button>
+          </section>}
           {saved.data && places.data && !available.length && <Empty>{t("Chưa có địa điểm đã lưu.")} <Link to="/saved">{t("Mở Đã lưu")}</Link></Empty>}
         </>}
         {mode !== 'blank' && !fromToday && (!source || existing.error || existing.cursor || existing.items.some(entry => entry.available &&
@@ -539,6 +546,13 @@ function TripForm({ source }: { source?: RouteSource }) {
             </select>
             <ChevronDown size={16} aria-hidden="true"/>
           </label>
+          {selectedTrip && <div className="tm-merge-target">
+            <strong>{selectedTrip.item.trip.title}</strong>
+            <small>{selectedTrip.item.trip.destination} · {datesForTarget(selectedTrip.item.trip.startDate,selectedTrip.item.trip.endDate)}</small>
+            <small>{t(tripGroups[selectedTrip.group])} · {t(selectedTrip.item.role==='OWNER'?'Trưởng chuyến':'Biên tập viên')}</small>
+            {chosen.some(place=>place.destination && selectedTrip.item.trip.destination && !sameDestination(place.destination,selectedTrip.item.trip.destination)) &&
+              <small>{t('Có điểm khác khu vực chuyến đi. Bạn vẫn có thể thêm nếu đi nhiều nơi.')}</small>}
+          </div>}
           {labels.some(row=>row.group===4) && <button type="button" className="tm-inline-action" aria-expanded={showPast}
             onClick={()=>setShowPast(!showPast)}>{t(showPast?'Thu gọn chuyến đã kết thúc':'Xem chuyến đã kết thúc')}</button>}
           <Message error={existing.error ?? existing.more.error} loading={existing.loading} retry={existing.refresh}/>
