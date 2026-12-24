@@ -846,3 +846,6 @@
 .tm-last-plan small {font-size:var(--tm-caption);color:var(--tm-ink-secondary);font-variant-numeric:tabular-nums}
 .tm-last-plan time {white-space:nowrap}
 .tm-last-plan .tm-inline-action {min-height:44px}
+
+.tm-notice-list .tm-task-notices {display:flex;align-items:center;min-height:44px;gap:10px;cursor:pointer;overflow-wrap:anywhere}
+.tm-task-notices input {flex:none;width:20px;height:20px;accent-color:var(--tm-accent)}

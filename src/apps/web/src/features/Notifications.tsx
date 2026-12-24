@@ -11,7 +11,7 @@ import { useSession } from '@/lib/session';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { readNotice, useReadSignal } from '@/lib/noticeRead';
 import { postLink } from '@/lib/postOpen';
-import { muteKey, isMuted } from '@/lib/muteKey';
+import { muteKey, isMuted, setMute } from '@/lib/muteKey';
 
 type Notice = z.infer<typeof notification>;
 
@@ -31,7 +31,7 @@ function noticeLabel(item: Notice, english: boolean) {
   if (item.type==='schedule' && item.label==='Hoạt động này không còn trong lịch trình.')
     return english ? 'This activity is no longer on the itinerary.' : item.label;
   if (item.type==='schedule' && item.href && english)
-    return item.label.replace(/^Việc nhóm · /,'Task · ').replace(/^Nhóm đã chốt lịch · /,'Group decision · ').replace(/^Lịch đã đổi · /,'Schedule changed · ').replace(/ · Ngày (\d+)(?= · \d\d:\d\d$|$)/,' · Day $1');
+    return item.label.replace(/^Đề nghị bàn giao · /,'Handoff request · ').replace(/^Việc nhóm · /,'Task · ').replace(/^Nhóm đã chốt lịch · /,'Group decision · ').replace(/^Lịch đã đổi · /,'Schedule changed · ').replace(/ · Ngày (\d+)(?= · \d\d:\d\d$|$)/,' · Day $1');
   if (item.type === 'invite' && !item.href)
     return english ? 'This invitation has expired or is no longer available.' : 'Lời mời đã hết hạn hoặc không còn khả dụng.';
   if (!item.href) return english ? 'This content is unavailable.' : 'Nội dung này hiện không khả dụng.';
@@ -106,6 +106,14 @@ export function NotificationsPage() {
     setParams(next, { replace: true, state });
   };
   const uid = useSession(state => state.user?.uid ?? '');
+  const taskKey=muteKey(uid,'notice:tasks');
+  const [,redrawTasks]=useState(0);
+  const muteTasks=isMuted(taskKey);
+  useEffect(()=>{
+    const sync=(event:StorageEvent)=>{if(!event.key || event.key===taskKey)redrawTasks(n=>n+1)};
+    window.addEventListener('storage',sync);
+    return ()=>window.removeEventListener('storage',sync);
+  },[taskKey]);
   const generation = useSession(state => state.generation);
   const visit = JSON.stringify([generation,key,mode,filter]);
   const [bookmark, setBookmark] = useState(() => ({ visit, position: positions.get(visit) }));
@@ -130,6 +138,7 @@ export function NotificationsPage() {
     if (notices.items.some(item => item.id === id && item.version === version && !item.read)) notices.refresh();
   });
   const visible = notices.items.filter(item => {
+    if (muteTasks && item.type==='schedule' && item.href?.endsWith('/planner?tasks=1')) return false;
     if (item.type === 'message' && item.href?.startsWith('/inbox/') && isMuted(muteKey(uid, item.href.slice(7)))) return false;
     return true;
   });
@@ -204,6 +213,13 @@ export function NotificationsPage() {
       </div>
       <button className="tm-icon-button" type="button" aria-label={t("Nhóm tiếp theo")} disabled={!edges.right} onClick={() => moveFilters(1)}><ChevronRight size={18}/></button>
     </div>
+    {(filter==='schedule' || (filter==='all' && muteTasks)) &&
+      <label className="tm-check tm-task-notices">
+        <input type="checkbox" checked={!muteTasks} onChange={event=>{
+          setMute(taskKey,!event.target.checked);redrawTasks(n=>n+1);
+        }}/>
+        {t('Hiện nhắc việc nhóm trên thiết bị này')}
+      </label>}
     <div className="sr-only" role="status" aria-atomic="true">
       {confirmation?.visit === visit && <span key={confirmation.sequence}>{t('Đã đánh dấu thông báo là đã đọc.')}</span>}
     </div>
