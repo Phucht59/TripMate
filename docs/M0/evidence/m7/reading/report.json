@@ -1,0 +1,61 @@
+{
+  "stage": "first",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "restored",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        -143,
+        366,
+        1432
+      ]
+    },
+    {
+      "name": "note",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        183,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        704,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "chapter",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        183,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        704,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "return": {
+    "before": 321,
+    "after": 321,
+    "query": "Hạ Long",
+    "third": true,
+    "focus": true
+  },
+  "authorizedAgain": true,
+  "missing": true
+}

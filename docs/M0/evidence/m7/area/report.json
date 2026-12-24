@@ -1,0 +1,160 @@
+{
+  "stage": "after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "before-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        16,
+        801,
+        358,
+        1624
+      ]
+    },
+    {
+      "name": "chosen-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        16,
+        927,
+        358,
+        460
+      ]
+    },
+    {
+      "name": "moved-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        16,
+        927,
+        358,
+        460
+      ]
+    },
+    {
+      "name": "before-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        35,
+        351,
+        478,
+        1652
+      ]
+    },
+    {
+      "name": "chosen-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        35,
+        519,
+        478,
+        356
+      ]
+    },
+    {
+      "name": "moved-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        35,
+        519,
+        478,
+        540
+      ]
+    },
+    {
+      "name": "before-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        16,
+        731,
+        288,
+        3280
+      ]
+    },
+    {
+      "name": "chosen-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        16,
+        879,
+        288,
+        412
+      ]
+    },
+    {
+      "name": "moved-320",
+      "width": 320,
+      "overflow": 0,
+      "grid": [
+        16,
+        879,
+        288,
+        412
+      ]
+    }
+  ],
+  "errors": [],
+  "cases": [
+    {
+      "width": 390,
+      "all": [
+        "place-hoi-an",
+        "place-hai-cafe",
+        "place-hoi-an-cho",
+        "place-hoi-an-chua-cau"
+      ],
+      "limited": [
+        "place-hai-cafe"
+      ],
+      "moved": [
+        "place-hoi-an-chua-cau"
+      ],
+      "level": "3",
+      "reads": []
+    },
+    {
+      "width": 1440,
+      "all": [
+        "place-hoi-an",
+        "place-hai-cafe",
+        "place-hoi-an-cho",
+        "place-hoi-an-chua-cau"
+      ],
+      "limited": [
+        "place-hai-cafe",
+        "place-hoi-an-chua-cau"
+      ],
+      "moved": [
+        "place-hoi-an-chua-cau"
+      ],
+      "level": "1",
+      "reads": []
+    },
+    {
+      "width": 320,
+      "all": [
+        "place-hoi-an",
+        "place-hai-cafe",
+        "place-hoi-an-cho",
+        "place-hoi-an-chua-cau"
+      ],
+      "limited": [
+        "place-hai-cafe"
+      ],
+      "moved": [
+        "place-hoi-an-chua-cau"
+      ],
+      "level": "3",
+      "reads": []
+    }
+  ]
+}

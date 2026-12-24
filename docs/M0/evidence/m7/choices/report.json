@@ -1,0 +1,51 @@
+{
+  "stage": "after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "priority",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        535,
+        366,
+        3320
+      ]
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        535,
+        366,
+        3320
+      ]
+    }
+  ],
+  "errors": [],
+  "access": {
+    "initial": false,
+    "replay": true,
+    "other": 0,
+    "stale": 409,
+    "contradictory": 422
+  },
+  "firstPostAfter": 4,
+  "authorHidden": true,
+  "reset": true
+}

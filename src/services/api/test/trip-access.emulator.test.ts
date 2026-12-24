@@ -1701,8 +1701,14 @@ describe.skipIf(!usesFirebaseEmulators())('Trip plan access on Auth and Firestor
     await grant.update({role:'EDITOR'});
     const approve = {...accept, suggestionId:queue.items[0].id, operationId:key()};
     expect((await call(reader, path + '/apply', approve)).status).toBe(409);
+    // Same place again requires the existing stop ID, even on the latest revision.
+    for(const repeatOf of [undefined, key()]){
+      const refused = await call(reader, path + '/apply', {...approve, operationId:key(), baseRevision:2, repeatOf});
+      expect(refused.status).toBe(409);
+    }
+    expect((await checked(await call(owner,path))).activities).toEqual(plan.activities);
     const race = await Promise.all([reader, owner].map(client => call(client, path + '/apply', {
-      ...approve, operationId:key(), baseRevision:2,
+      ...approve, operationId:key(), baseRevision:2, repeatOf:plan.activities[0].id,
     })));
     expect(race.map(result=>result.status).sort()).toEqual([200,409]);
     const finalPlan = await checked(await call(owner, path));
