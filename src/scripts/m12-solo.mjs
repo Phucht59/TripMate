@@ -8,6 +8,9 @@ export async function check({login,shot,report}){
   await tab.setViewportSize({width:350,height:740});
   const button=name=>tab.getByRole('button',{name,exact:true});
   await tab.goto('/places/hoa-lo');
+  const posts=await call(actor,'/v1/community?placeId=hoa-lo&mode=discovery');
+  assert.equal(posts.items.length,0);
+  assert.equal(await tab.locator('.tm-data-suggest').count(),0);
   await tab.locator('.tm-photo-launch').click();await tab.locator('.tm-full-frame').waitFor();
   assert.equal(await tab.locator('.tm-album-strip button').count(),0);
   await shot('single',tab);await tab.keyboard.press('Escape');
@@ -24,6 +27,7 @@ export async function check({login,shot,report}){
   };
   await tab.clock.setFixedTime(new Date(date+'T07:40:00+07:00'));
   await tab.goto('/today');await tab.locator('#today-stop').filter({hasText:'Hỏa Lò'}).waitFor();
+  assert.equal(await tab.locator('.tm-data-suggest').count(),0);
   await submit(tab.locator('.tm-arrival'),'/apply');
   await button('Đã xong').waitFor();await shot('arrived',tab);
   await button('Ghi chi phí').click();
@@ -49,5 +53,5 @@ export async function check({login,shot,report}){
   assert.equal(draft.moment,moment);assert.deepEqual(draft.photos,[]);
   assert(!draft.costRange);assert.equal((await call(actor,path+'/recaps')).items.length,0);
   assert(report.screens.every(s=>!s.overflow));
-  report.solo={singlePhoto:true,visits:1,sharedExpenses:0,recapPhotos:0,sharedRecaps:0};
+  report.solo={communityPosts:0,suggestionsDisabled:true,singlePhoto:true,visits:1,sharedExpenses:0,recapPhotos:0,sharedRecaps:0};
 }

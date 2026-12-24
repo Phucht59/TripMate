@@ -110,6 +110,7 @@ Object.assign(process.env,{HOST:'127.0.0.1',PORT:'8787',TRIPMATE_UX_TEN:'1',TRIP
 const reviewListen=previewCase || pixelCase || tabPath || ledgerCase || audienceCase || typingCase || composeCase || sortMotion || chatMotion;
 if(reviewListen)process.env.VITE_FIRESTORE_REVIEW_PROXY='same-origin';
 if(previewCase){
+  if(process.env.TRIPMATE_NEXT==='solo')process.env.VITE_TRIPMATE_SUGGESTIONS='off';
   for(const name of Object.keys(process.env)){
     if(/^(?:TRIPMATE_(?:AUDIT_|OTP_|AUTH_OTP|MEDIA_)|VITE_.*(?:SECRET|TOKEN|MAPBOX|GOOGLE_MAPS)|RESEND_API_KEY)/.test(name))delete process.env[name];
   }
