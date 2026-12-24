@@ -3422,13 +3422,16 @@ try{
  }else if(faults){
   await p.setViewportSize({width:350,height:816});
   const unavailable=route=>route.fulfill({status:503,contentType:'application/json',body:'{"code":"authority-unavailable"}'});
-  const guidePath='**/v1/guides*',placePhoto='**/assets/catalog/da-lat.webp',baseMap='**/assets/catalog/vn-map.json';
-  for(const route of [guidePath,placePhoto,baseMap])await p.route(route,unavailable);
+  const guidePath='**/v1/guides*',placePhoto=/\/assets\/catalog\/da-lat(?:-thumb)?\.webp$/,baseMap='**/assets/catalog/vn-map.json';
+  const failedFiles=new Set();
+  await p.route(placePhoto,route=>{failedFiles.add(new URL(route.request().url()).pathname.split('/').pop());return unavailable(route)});
+  for(const route of [guidePath,baseMap])await p.route(route,unavailable);
   await go('/explore');
   const query=l('.tm-explore-search input');
   await query.fill('dalat');await wait(850);
   const lake=l('.tm-moment[data-kind=place]').filter({hasText:'Hồ Xuân Hương'});
   await lake.locator('[data-text=true]').waitFor();
+  c.failedImages=[...failedFiles].sort();assert.deepEqual(c.failedImages,['da-lat-thumb.webp','da-lat.webp']);
   await l('main [role=alert]').first().waitFor();
   await shot('partial');assert.equal(await l('.tm-moment[data-kind=guide]').count(),0);
   c.partial='title present with image and guides unavailable';
