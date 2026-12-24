@@ -422,6 +422,9 @@ export function registerExpenses(scope: ApiScope) {
     // Only the itinerary revision may be refreshed on an explicit resubmit.
     // Keep the immutable expense payload and grant in the replay identity.
     const fingerprint = { type: 'expense', tripId, ...input, ...(input.offlineGrant && {baseRevision:0}) };
+    // Acknowledgement changes admission, never the payment or its replay key.
+    // Offline retries must still find a receipt after an interrupted response.
+    delete fingerprint.separatePayment;
     await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, uid, tripId);
       if (!access || access.role === 'VIEWER') throw new ApiError(403, 'role-denied');
@@ -451,6 +454,14 @@ export function registerExpenses(scope: ApiScope) {
         // The personal booking points to its receipt. No booking data is copied into the ledger.
         entry.recordedExpense=id;
         personal.version=id;
+      }
+      if(isPrivate && !input.expenseId && !input.separatePayment && preparationEnabled() &&
+        (accounting.data()?.actual?.[input.currency]??0)>=input.originalAmount){
+        // Serialize competing private writes through the same per-user total.
+        // Match both entry orders. Two unrelated manual payments stay independent.
+        const match=ref.parent.where('originalAmount','==',input.originalAmount).where('currency','==',input.currency);
+        const candidates=input.booking?match:match.where('fromBooking','==',true);
+        if(!(await tx.get(candidates.select().limit(1))).empty)throw new ApiError(409,'possible-booking-payment');
       }
       if (previous?.allocation) throw new ApiError(409,'adjustment-required');
       if (input.expenseId && (!previous || (!selfManaged(previous,uid) && !await canManageFinance(store,tx,tripId,uid,access)))) {
@@ -483,7 +494,7 @@ export function registerExpenses(scope: ApiScope) {
         checkTripSize(preparation.path,personal,'private');
         tx.set(preparation,personal);
       }
-      tx.set(ref, next);
+      tx.set(ref, isPrivate && (input.booking || previous?.fromBooking===true) ? {...next,fromBooking:true} : next);
       tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });
       advance?.();
       if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});

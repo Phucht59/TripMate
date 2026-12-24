@@ -374,10 +374,12 @@ export const tripListEntry = z.discriminatedUnion('available', [
 ]);
 export const expenseInput = expenseFields.extend({ operationId, baseRevision: revision, expenseId: entityId.optional(), expectedVersion: revision.optional(),
   booking:z.object({id:entityId,version:entityId}).strict().optional(),
+  separatePayment:z.literal(true).optional(),
   offlineGrant:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   // Only private rows can be guarded by their own version instead of the itinerary.
   independentPrivate: z.literal(true).optional(),
-}).strict().refine(row=>!row.booking || (row.independentPrivate && row.visibility==='private' && !row.offlineGrant &&
+}).strict().refine(row=>!row.separatePayment || (row.visibility==='private' && !row.expenseId))
+  .refine(row=>!row.booking || (row.independentPrivate && row.visibility==='private' && !row.offlineGrant &&
   !row.expenseId && !row.expectedVersion && !row.payerUid && !row.note && !row.splitWith.length))
   .refine(row=>!row.offlineGrant || (row.independentPrivate && !row.expenseId && !row.payerUid && !row.splitWith.length && row.currency==='VND' && Number.isSafeInteger(row.originalAmount)))
   .refine(row => !row.independentPrivate || (row.visibility === "private" && (!row.expenseId || !!row.expectedVersion)))

@@ -60,7 +60,7 @@ export async function check({p,shot,login,report,stage}){
   await invalid({start:'2026-03-08T02:30',zone:'America/New_York'});
   await invalid({url:'https://example.invalid/'});
   assert.deepEqual((await read()).version,book.version);
-  if(stage==='convert'){
+  if(['convert','duplicate','manual'].includes(stage)){
     const ledger=path+'/expenses';
     const purchase={operationId:key(),baseRevision:3,booking:{id:item.id,version:book.version},
       visibility:'private',independentPrivate:true,category:'Lưu trú',note:'',originalAmount:600000,currency:'VND',splitWith:[]};
@@ -68,6 +68,22 @@ export async function check({p,shot,login,report,stage}){
     await call(owner,ledger,{...purchase,originalAmount:599999},'POST',409);
     await call(owner,ledger,{...purchase,visibility:'shared'},'POST',422);
     await call(owner,ledger,{...purchase,note:secret},'POST',422);
+    const {booking,...amount}=purchase;
+    if(stage==='manual'){
+      await call(owner,ledger,{...amount,operationId:key()});
+      const res=await call(owner,ledger,purchase,'POST',409);
+      assert.equal(res.code,'possible-booking-payment');
+      assert(!(await read()).items[0].recordedExpense);
+      await button('Ghi vào chi phí riêng').click();
+      await field('paidOnce').check();await button('Xác nhận ghi riêng').click();
+      await field('separatePayment').waitFor();await shot('booking-warning');
+      await button('Xác nhận ghi riêng').click();
+      assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:600000});
+      await field('separatePayment').check();await button('Xác nhận ghi riêng').click();
+      await dialog.getByText(/Đã chuyển dự toán/).waitFor();
+      assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:1200000});
+      report.reverse=true;return;
+    }
     await button('Ghi vào chi phí riêng').click();
     const confirm=button('Xác nhận ghi riêng');
     await confirm.click();assert.deepEqual((await call(owner,ledger+'/overview')).actual,{});
@@ -87,6 +103,33 @@ export async function check({p,shot,login,report,stage}){
     assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:600000});
     await call(owner,url,{operationId:key(),action:'remove',baseRevision:3,id:item.id,version:changed.version});
     assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:600000});
+    if(stage==='duplicate'){
+      const candidate={...amount,operationId:key()};
+      assert.equal((await call(owner,ledger,candidate,'POST',409)).code,'possible-booking-payment');
+      await call(owner,ledger,{...purchase,operationId:key(),separatePayment:true},'POST',409);
+      await call(owner,ledger,{...candidate,visibility:'shared',independentPrivate:undefined,separatePayment:true},'POST',422);
+      const {offlineGrant}=await call(owner,path);
+      assert(offlineGrant);
+      await call(owner,ledger,{...candidate,offlineGrant},'POST',409);
+      await p.goto('/trips/'+id+'/expenses');
+      await button('Ghi nhanh chi phí',p).click();
+      const form=p.locator('.tm-dialog-expense');
+      await form.getByLabel('Số tiền',{exact:true}).fill('600000');
+      await form.locator('.tm-expense-private input').check();
+      await button('Lưu khoản chi',form).click();
+      const warning=form.locator('[name=separatePayment]');
+      await warning.waitFor();await warning.scrollIntoViewIfNeeded();await shot('quick-warning');
+      await button('Lưu khoản chi',form).click();
+      assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:600000});
+      await warning.check();
+      const sent=p.waitForResponse(r=>r.url().endsWith(ledger)&&r.request().method()==='POST');
+      await button('Lưu khoản chi',form).click();const result=await sent;assert.equal(result.status(),200);
+      const {separatePayment,...retry}=result.request().postDataJSON();
+      assert(separatePayment);
+      assert.deepEqual(await call(owner,ledger,retry),await result.json());
+      assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:1200000});
+      report.guard={afterRemoval:true,offline:409,manual:409,sharedOption:422,unrelatedAccepted:true,replayedOnce:true};
+    }
     report.conversion={submitted:600000,replay:true,duplicate:409,noSharedData:true,retainedAfterRemoval:true};
     return;
   }

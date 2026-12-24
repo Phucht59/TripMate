@@ -111,7 +111,8 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     intents.current.delete(key);
     return result;
   },book);
-  const stale=expired || trip.revision!==initial || (write.error instanceof TripMateError && [403,404,409].includes(write.error.status));
+  const duplicate=mode==='record' && write.error instanceof TripMateError && write.error.code==='possible-booking-payment';
+  const stale=expired || trip.revision!==initial || (!duplicate && write.error instanceof TripMateError && [403,404,409].includes(write.error.status));
   const disabled=write.pending||stale||!open;
   const limited=write.error instanceof TripMateError && write.error.code==='preparation-limit';
   const labels={booking:t('Đặt chỗ'),pack:t('Hành lý'),task:t('Việc riêng')};
@@ -158,14 +159,14 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     <div className="tm-stack tm-prep">
       <Message error={query.error} loading={query.loading} retry={refresh}/>
       {stale?<p role="alert">{t('Dữ liệu đã thay đổi. Đóng và mở lại để kiểm tra.')}</p>:
-        limited?<p role="alert">{t('Tối đa 80 mục. Hãy chọn ít hơn.')}</p>:<Message error={write.error}/>}
+        limited?<p role="alert">{t('Tối đa 80 mục. Hãy chọn ít hơn.')}</p>:!duplicate && <Message error={write.error}/>}
       {!stale && book && <>
       {mode==='record' && selected?.reservation?.amounts && <form className="tm-form" onSubmit={event=>{
         event.preventDefault();
         const f=new FormData(event.currentTarget);
         const amounts=selected.reservation!.amounts!;
         void save({visibility:'private',independentPrivate:true,originalAmount:amounts.total,currency:amounts.currency,
-          category:String(f.get('category')),note:'',splitWith:[],booking:{id:selected.id,version}});
+          category:String(f.get('category')),note:'',splitWith:[],booking:{id:selected.id,version},...(f.has('separatePayment') && {separatePayment:true})});
       }}>
         <strong>{selected.title}</strong>
         <h3>{new Intl.NumberFormat(document.documentElement.lang||'vi-VN',
@@ -177,6 +178,10 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
         </select></label>
         <small>{t('Chỉ lưu số tiền và danh mục vào sổ riêng. Sửa đặt chỗ sau này không tự sửa số đã ghi.')}</small>
         <label className="tm-check-row"><input name="paidOnce" type="checkbox" required disabled={disabled}/>{t('Tôi đã trả đủ và chưa ghi khoản này.')}</label>
+        {duplicate && <div role="alert">
+          <p>{t('Sổ riêng đã có một khoản cùng số tiền và loại tiền. Hãy kiểm tra lại trước khi ghi thêm.')}</p>
+          <label className="tm-check-row"><input name="separatePayment" type="checkbox" required disabled={disabled}/>{t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
+        </div>}
         <button className="tm-button tm-primary" disabled={disabled}>{t('Xác nhận ghi riêng')}</button>
       </form>}
       {mode==='file' && selected && <>

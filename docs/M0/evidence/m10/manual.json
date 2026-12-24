@@ -1,0 +1,28 @@
+{
+  "stage": "manual",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "links",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "payment",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "saved",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "booking-warning",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "reverse": true
+}

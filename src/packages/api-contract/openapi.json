@@ -17062,6 +17062,12 @@
                     ],
                     "additionalProperties": false
                   },
+                  "separatePayment": {
+                    "type": "boolean",
+                    "enum": [
+                      true
+                    ]
+                  },
                   "offlineGrant": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"

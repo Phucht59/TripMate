@@ -257,7 +257,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const [checking, setChecking] = useState(false);
   const [joining] = useState(() => retry && savingExpenses.get(retry));
   const submit = (form: FormData) => {
-    const body = retry ?? {
+    const command = retry ?? {
       operationId, baseRevision: revision, expenseId: existing?.id, expectedVersion:base ? base.version ?? 1 : undefined, visibility, category,
       ...(visibility==='private' && import.meta.env.VITE_TRIPMATE_PRIVATE_ENTRY_VERSION!=='off' && {independentPrivate:true as const}),
       originalAmount: Number(form.get('amount')), currency, note,
@@ -266,6 +266,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       // Bind the default to the people displayed when the user pressed Save.
       splitWith: visibility === 'private' ? [] : splitWith.length ? splitWith : roster!.members.map(member => member.uid),
     };
+    const body=form.has('separatePayment')?{...command,separatePayment:true as const}:command;
     const clear = () => {
       const state = useWorkspace.getState();
       if (state.pendingExpenses[key]?.body.operationId !== body.operationId) return;
@@ -332,6 +333,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   useTripDenial(recheck, summary.error, summary.loading);
   const conflict = action.error instanceof TripMateError && action.error.status===409 &&
     action.error.currentRevision && action.error!==resolved && base;
+  const duplicate=action.error instanceof TripMateError && action.error.code==='possible-booking-payment' &&
+    action.error!==resolved && visibility==='private';
   const locked = !!retry || action.pending;
   const payerName = payer && payer !== uid ? selected(payer)?.name ?? t('Thành viên') : null;
   return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
@@ -344,7 +347,10 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         setBase(latest); setUncertain(false); setNote(merged.note); setAmount(String(merged.originalAmount)); setCurrency(merged.currency);
         setPayer(merged.payerUid ?? ''); setSplitWith(merged.splitWith); setCategory(merged.category);
         setRevision(nextRevision); setOperationId(operationKey()); setResolved(action.error); summary.refresh();
-      }}/> : <form id={formId} className="tm-form tm-expense-sheet" onChange={()=>setProblem('')} onSubmit={async event => {
+      }}/> : <form id={formId} className="tm-form tm-expense-sheet" onChange={event=>{
+        setProblem('');
+        if(duplicate && event.target.getAttribute('name')!=='separatePayment')setResolved(action.error);
+      }} onSubmit={async event => {
       event.preventDefault();
       if (cannotSave) return;
       if (!retry) {
@@ -419,7 +425,12 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         }}>{repairLabel}</button>
       </div>}
       <Message error={summary.error} retry={summary.refresh} />
-      {action.error!==resolved && (!retry || checking || !(action.error instanceof TripMateError) || action.error.status !== 503) && <Message error={action.error} />}
+      {duplicate && <div role="alert">
+        <p>{t('Bạn đã ghi một đặt chỗ cùng số tiền và loại tiền. Kiểm tra sổ riêng trước khi ghi thêm.')}</p>
+        <label className="tm-check"><input name="separatePayment" type="checkbox" required disabled={action.pending}/>
+          {t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
+      </div>}
+      {!duplicate && action.error!==resolved && (!retry || checking || !(action.error instanceof TripMateError) || action.error.status !== 503) && <Message error={action.error} />}
       {action.error!==resolved && action.error instanceof TripMateError && action.error.status === 409 && action.error.currentRevision && (
         <button type="button" className="tm-button" onClick={() => {
           if (action.error instanceof TripMateError && action.error.currentRevision) {

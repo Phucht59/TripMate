@@ -57,6 +57,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   const [busy,lock]=useState(false);
   const [message,inform]=useState('');
   const [confirm,ask]=useState(false);
+  const [duplicate,reviewPayment]=useState('');
   const [amount,change]=useState('');
   const [category,choose]=useState<string>('Ăn uống');
   const refresh=()=>{show(undefined);retry(x=>x+1)};
@@ -137,12 +138,19 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   const changed=view.revision!==undefined && view.revision!==pack.revision;
   const needsReview=changed || pack.costs.some(row=>view.revision!==undefined && row.revision!==view.revision);
   const state=expiredNow?'Hết hạn':needsReview?'Cần xử lý':pack.costs.length?'Đang chờ':offline?'Bản trên máy':'Đã đồng bộ';
-  async function sync(row:PendingCost,current:Pack,revision:number){
+  async function sync(row:PendingCost,current:Pack,revision:number,separate=false){
+    reviewPayment('');
     const result=await api<{operationId:string}>(path+'/expenses',{method:'POST',generation,body:{
       operationId:row.operationId,baseRevision:revision,offlineGrant:current.grant,
       originalAmount:row.amount,currency:'VND',category:row.category,note:'',splitWith:[],
-      independentPrivate:true,visibility:'private',
-    }});
+      independentPrivate:true,visibility:'private',...(separate && {separatePayment:true}),
+    }}).catch(error=>{
+      if(error instanceof TripMateError && error.code==='possible-booking-payment'){
+        reviewPayment(row.operationId);return;
+      }
+      throw error;
+    });
+    if(!result)return;
     if(result.operationId!==row.operationId)throw new TripMateError(503,'authority-unavailable');
     await write({...current,costs:current.costs.filter(item=>item.operationId!==row.operationId)},'Đã ghi vào chi phí riêng.');
   }
@@ -175,9 +183,15 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
         <h3>{t('Chờ gửi')} · {pack.costs.length}</h3>
         {pack.costs.map(row=><article key={row.operationId}>
           <strong>{money(row.amount,'VND')}</strong> · {t(row.category)}
-          {!offline && view.revision && <button disabled={busy} onClick={()=>void run(()=>sync(row,pack,view.revision!))}>
+          {!offline && view.revision && (duplicate===row.operationId?<div role="alert">
+            <p>{t('Bạn đã ghi một đặt chỗ cùng số tiền và loại tiền. Kiểm tra sổ riêng trước khi ghi thêm.')}</p>
+            <button disabled={busy} onClick={()=>void run(()=>sync(row,pack,view.revision!,true))}>
+              {t('Đây là khoản khác, tôi muốn ghi thêm.')}</button>
+            <button disabled={busy} onClick={()=>void run(()=>write({...pack,costs:pack.costs.filter(entry=>entry.operationId!==row.operationId)},'Đã bỏ khoản chờ trên máy.'))}>
+              {t('Đã ghi rồi, bỏ khoản chờ này')}</button>
+          </div>:<button disabled={busy} onClick={()=>void run(()=>sync(row,pack,view.revision!))}>
             {t(expiredNow?'Xác nhận lại khoản riêng':row.revision===view.revision?'Gửi vào sổ riêng':'Xác nhận theo lịch mới')}
-          </button>}
+          </button>)}
         </article>)}
         <small>{t('Khi có mạng, bạn chọn gửi từng khoản sau khi TripMate kiểm tra quyền.')}</small>
         {!expiredNow && <form onSubmit={e=>{e.preventDefault();if(!value || !valid(pack))return;
