@@ -1,0 +1,55 @@
+{
+  "stage": "photo",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "amounts",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "preview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "posted",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "edit",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "audience",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "cost": {
+    "estimate": {
+      "scope": "person",
+      "days": 2,
+      "people": 3,
+      "min": 10.55,
+      "max": 15.5,
+      "currency": "USD"
+    },
+    "invalid": 8,
+    "stale": 409,
+    "otherEdit": 404,
+    "widerWithEstimate": 422,
+    "removed": true,
+    "photo": {
+      "min": 500000,
+      "max": 700000,
+      "currency": "VND",
+      "scope": "trip",
+      "people": 2,
+      "days": 1
+    }
+  }
+}

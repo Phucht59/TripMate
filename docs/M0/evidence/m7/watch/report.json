@@ -1,0 +1,31 @@
+{
+  "stage": "after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "watch",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "reply",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "revoked",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "watch": {
+    "repeated": 1,
+    "newer": 9,
+    "first": 8,
+    "last": 2,
+    "hiddenReply": true,
+    "hiddenQuestion": true,
+    "stopAfterRevocation": true
+  }
+}
