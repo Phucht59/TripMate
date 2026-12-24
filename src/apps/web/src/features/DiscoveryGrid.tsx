@@ -59,9 +59,9 @@ function EditorsSelection({places,focus}:{places:CatalogPlace[];focus:(id:string
       <Link to={'/places/'+main.id} state={{fromExplore:true}} aria-label={main.name+' · '+main.feature.title}>
         {main.photo && failed!==main.photo && <CatalogCover key={main.photo} src={main.photo} large priority failed={()=>setFailed(main.photo)}/>}
         <div>
-          <small><MapPin size={16}/>{main.name}</small>
+          <small>{t(main.feature.topic)}</small>
           <h2>{main.feature.title}</h2>
-          <span>{t('Khám phá')} <ArrowRight size={18}/></span>
+          <span>{t('Xem')} {main.name} <ArrowRight size={18}/></span>
         </div>
       </Link>
       <div className="tm-moment-actions">
@@ -73,7 +73,7 @@ function EditorsSelection({places,focus}:{places:CatalogPlace[];focus:(id:string
       <h2>{t('Đọc trước khi đi')}</h2>
       {rest.map(place=>place.feature && <Link key={place.id} to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
         <img src={place.feature.thumbnail??place.photo} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==place.photo)e.currentTarget.src=place.photo;else e.currentTarget.hidden=true}}/>
-        <div><small>{t(place.feature.topic)}</small><strong>{place.feature.title}</strong></div>
+        <div><small>{t(place.feature.topic)}</small><strong>{place.feature.title.replace(place.destination,place.destination.replaceAll(' ','\u00a0'))}</strong></div>
         <ArrowRight size={18}/>
       </Link>)}
     </div>
@@ -136,7 +136,8 @@ function Moment({card,query,index,active,focus,denied,cover,add}:{
     .find(text=>text && matchesSearch(query,text));
   const {tile,visible}=useNearTile(!!media);
   const [failed,setFailed]=useState('');
-  const photo=place?.match ? (place.feature?.noteId===place.match.id?place.feature.thumbnail:undefined) : place?.photo || cover;
+  const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
+  const photo=place?.match ? thumbnail?.replace('-thumb.webp','.webp') : place?.photo || cover;
   const [w,h]=dimensions[photo??'']??[];
   const showPhoto=!!photo && failed!==photo;
   const by=guide?.author ?? post?.author;
@@ -157,7 +158,7 @@ function Moment({card,query,index,active,focus,denied,cover,add}:{
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);
-  return <article className="tm-moment" data-result={card.kind+'-'+id} data-feed-id={post?.id} data-kind={card.kind} data-selected={active}
+  return <article className="tm-moment" data-result={card.kind+'-'+id} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div ref={content}>
       <Link ref={tile} {...link}>
@@ -169,11 +170,11 @@ function Moment({card,query,index,active,focus,denied,cover,add}:{
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
         {(media || showPhoto) && <strong>{label}</strong>}
-        {place?.lead && !place.match && query && <span className="tm-match-quote">{place.lead}</span>}
+        {place?.lead && !place.match && <span className={query?'tm-match-quote':'tm-place-hook'}>{place.lead.split(/(?<=\.) /)[0]}</span>}
         {place?.match && <span className="tm-match-quote">{place.match.text}</span>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
-        {place && <small><Icon size={14}/>{place.match ? t('Được nhắc trong gợi ý')+' '+place.destination : place.destination}</small>}
+        {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? t('Được nhắc trong gợi ý')+' '+place.destination : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
       {post && post.mediaIds.length>1 && <button type="button" className="tm-next-frame"
@@ -188,9 +189,11 @@ function Moment({card,query,index,active,focus,denied,cover,add}:{
       {place && !place.match && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
       <div className="tm-moment-actions">
         {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
-        {place && !place.match && hasCoordinates(place.coordinates) && <button type="button" onClick={()=>focus(id)}
-          aria-label={t('Xem trên bản đồ')+' · '+label} aria-pressed={active}><MapPin size={18}/></button>}
       </div>
+      {place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
+        aria-label={t('Xem trên bản đồ')+' · '+label} aria-pressed={active}>
+        <MapPin size={15}/>{place.destination}
+      </button>}
     </div>
   </article>;
 }

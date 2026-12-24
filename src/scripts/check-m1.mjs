@@ -224,6 +224,9 @@ try{
  }else if(pilotCase){
    const {verifyPilot}=await import('./check-m5-pilot.mjs');
    await verifyPilot({p,go,shot,wait,c});
+ }else if(previewCase && process.env.TRIPMATE_NEXT){
+   const {run}=await import('./check-next.mjs');
+   await run({p,login,f,cdp,baseURL,wait});
  }else if(previewCase && process.env.TRIPMATE_M6_QA){
    const {reviewDiscovery}=await import('./check-m6.mjs');
    await reviewDiscovery({p,login,f,cdp,baseURL,wait});
@@ -531,14 +534,14 @@ try{
   await search.fill('san chung qa');await tiles.nth(1).waitFor();assert.equal(await tiles.count(),2);
   for(const city of ['Đà Lạt','Hà Nội'])assert.equal(await tiles.filter({hasText:city}).count(),1);
   await shot('same-name');
-  await l('.tm-filter-toggle').click();await l('.tm-explore-search select').selectOption('Miền Bắc');
+  await l('.tm-filter-toggle').click();await l('.tm-explore-search select').selectOption('Miền Bắc');await btn('Xem kết quả').click();
   await wait(700);assert.equal(await tiles.count(),1);assert.match(await tiles.first().innerText(),/Hà Nội/);
   assert.equal(await tiles.first().locator('a').first().getAttribute('href'),'/places/qa-north');await shot('north');
   c.homonyms=true;
   catalog.set('qa-island',sample(catalog.get('bai-sao'),'qa-island','Sân chung QA'));
   const region=l('.tm-explore-search select');
   if(!await region.isVisible())await l('.tm-filter-toggle').click();
-  await region.selectOption('Miền Nam');
+  await region.selectOption('Miền Nam');await btn('Xem kết quả').click();
   await tiles.filter({hasText:'Phú Quốc'}).waitFor();assert.equal(await tiles.count(),2);
   for(const [city,id] of [['Đà Lạt','qa-south'],['Phú Quốc','qa-island']]){
     const result=tiles.filter({hasText:city});
@@ -3183,7 +3186,7 @@ try{
   c.openCatalogRequests=catalogs.slice(initial).filter(search=>!search).length;
   assert.equal(c.openCatalogRequests,0);
   await shot('within');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);
-  await guides.first().locator('a').click();await p.waitForURL('**/guides/*');await wait(700);await p.goBack();
+  await guides.first().locator('a[href^="/guides/"]').click();await p.waitForURL('**/guides/*');await wait(700);await p.goBack();
   await budget.waitFor();assert.equal(await budget.inputValue(),'5000000');
   await btn('Xóa mọi bộ lọc').click();await places.first().waitFor();
   assert.equal((await query.inputValue()).trim(),'ĐÀ    LẠT');assert.equal(await bar.locator('[aria-pressed=true]').first().innerText(),'Tất cả');

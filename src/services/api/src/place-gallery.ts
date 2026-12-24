@@ -11,7 +11,7 @@ const photos:(z.infer<typeof galleryImage> & {place:string})[] = [
   {
     place: 'ha-long',
     id: 'rock',
-    caption: 'Vách đá nhìn từ mặt nước',
+    caption: 'Vách đá nhìn từ thuyền kayak',
     scope: 'here',
     noteId: 'tren-vinh',
     src: '/assets/catalog/m6-rock.webp',

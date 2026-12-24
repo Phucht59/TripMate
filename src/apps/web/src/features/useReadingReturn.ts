@@ -1,5 +1,6 @@
 import {useLayoutEffect,type MouseEvent} from 'react';
 import {useLocation} from 'react-router-dom';
+import {rememberCover} from './placeMotion';
 import {useWorkspace} from '@/state/workspace';
 
 // Per browser entry, session memory only. Never keep a post, photo URL or API response.
@@ -43,6 +44,7 @@ export function useReadingReturn(){
     const link=event.target instanceof Element?event.target.closest('a[href]'):null;
     const href=link?.getAttribute('href');
     if(!link || !href?.startsWith('/') || href.startsWith('//') || link.hasAttribute('target'))return;
+    rememberCover(link,href);
     const links=[...event.currentTarget.querySelectorAll('a[href]')].filter(el=>el.getAttribute('href')===href);
     const readingReturns=new Map(useWorkspace.getState().readingReturns);
     readingReturns.delete(key);

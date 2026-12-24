@@ -102,7 +102,7 @@ export const visitorNotes = new Map<string, z.infer<typeof note>[]>([
       source: 'https://dinhdoclap.gov.vn/doan-hoc-sinh-truong-tieu-hoc-minh-dao-tham-quan-di-tich-lich-su-dinh-doc-lap/', checkedAt: '2026-12-23' },
   ]],
   ['bai-sao', [
-    { id:'phia-nam-dao', subject: 'Phía nam đảo', text: 'Bãi Sao nằm gần An Thới, ở phía nam Phú Quốc. Bạn có thể xếp các điểm phía nam vào cùng một ngày.',
+    { id:'phia-nam-dao', subject: 'Phía nam đảo', text: 'Bãi Sao gần An Thới, phía nam đảo. Bạn có thể xếp các điểm phía nam vào cùng một ngày.',
       source: 'https://vietnam.travel/place-to-go/mekong-delta/phu-quoc/', checkedAt: '2026-12-23' },
   ]],
 ]);
@@ -126,8 +126,8 @@ const leads = new Map([
 // Editorial selections target a note, never a purported visit, venue or trending count.
 const selections = new Map([
   ['ha-long',{title:'Hạ Long từ mặt nước',topic:'Trên vịnh',noteId:'tren-vinh',order:1}],
-  ['hoi-an',{title:'Cao lầu buổi sớm ở Hội An',topic:'Ăn uống',noteId:'buoi-sang',order:2}],
-  ['da-lat',{title:'Một khoảng lặng ở Đà Lạt',topic:'Cà phê',noteId:'ca-phe',order:3}],
+  ['hoi-an',{title:'Gợi ý ăn sáng ở Hội An',topic:'Ăn uống',noteId:'buoi-sang',order:2}],
+  ['da-lat',{title:'Dạo ven hồ ở Đà Lạt',topic:'Đi bộ',noteId:'ben-ho',order:3}],
   ['cau-dat',{title:'Đón bình minh ở Cầu Đất',topic:'Thiên nhiên',noteId:'san-may',order:4}],
 ]);
 function selection(id:string) {
@@ -156,7 +156,7 @@ export function discoverPlaces(query?:string,destination?:string,includeNotes=fa
     const exact=[place.name,...place.aliases??[]].some(equals);
     // On a city query prefer the editorial introduction, never a venue sorted first by ID.
     const overview=equals(place.destination) && leads.has(place.id);
-    hits.push({priority:match?3:exact?0:overview?1:2,value:includeNotes?{...place,lead:process.env.TRIPMATE_VISITOR_NOTES!=='off'?leads.get(place.id):undefined,feature:selection(place.id),match}:place});
+    hits.push({priority:match?3:exact?0:overview?1:2,value:includeNotes?{...place,lead:process.env.TRIPMATE_VISITOR_NOTES!=='off'?leads.get(place.id)??notesFor(place.id)[0]?.text:undefined,feature:selection(place.id),match}:place});
   }
   return hits.sort((a,b)=>a.priority-b.priority || a.value.id.localeCompare(b.value.id)).map(hit=>hit.value);
 }

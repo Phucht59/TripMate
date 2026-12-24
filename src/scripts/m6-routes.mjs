@@ -88,6 +88,7 @@ export async function runRoutes({p,shot,metrics,login,wait}){
   await call(reader,'/v1/account/reports',invalid,'POST',404);
   await call(writer,'/v1/account/reports',{...invalid,placeId:'ha-long'},'POST',404);
   ok('Review reporting bound to visible review, right place and different author');
+  await btn('Viết đánh giá').click();
   await review.fill('[QA] Cần hỏi kỹ chuyến về.');
   assert.equal(await l('#reviews input[type=radio]:checked').count(),0);
   await l('#reviews input[type=radio]').nth(2).check({force:true});

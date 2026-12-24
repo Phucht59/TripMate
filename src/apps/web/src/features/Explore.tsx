@@ -1,4 +1,6 @@
 import {useReadingReturn} from './useReadingReturn';
+import {enterCover} from './placeMotion';
+import catalogImages from './catalog-images.json';
 import {type EditorialPhoto,PlaceChapters, PlacePhoto, revealChapter} from './PlaceChapters';
 import {StoryReader, StoryLink, useStory} from './PlaceStory';
 export {StandaloneStory} from './PlaceStory';
@@ -21,7 +23,7 @@ import { ArrowRight, ArrowLeft, Expand, Compass, Map as MapIcon, SlidersHorizont
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import type { z } from 'zod';
 import { visitLengths, type guideDetail, type placeReview, type ownReview } from '@tripmate/api-contract/social';
-import { ConfirmRemoval, Empty, Message } from '@/components/tripmate/Controls';
+import { ConfirmRemoval, Empty, Message, Modal } from '@/components/tripmate/Controls';
 import { GuideArticle } from './GuideArticle';
 import { GuideFacts } from '@/components/tripmate/GuideFacts';
 import { SaveButton } from '@/components/tripmate/SaveButton';
@@ -179,7 +181,7 @@ export function ExplorePage() {
   const filter = draft.filter || filters[0];
   const interest = interests[draft.interest];
   const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
-  const filterCount = [draft.destination, interest, budget, filter!=='Tất cả'].filter(Boolean).length;
+  const filterCount = [draft.destination, interest, budget].filter(Boolean).length;
   const [query, setQuery] = useState(draft.query.trim());
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(draft.query.trim()), 240);
@@ -308,6 +310,11 @@ export function ExplorePage() {
   // an interest on empty place results without turning the title into a stop.
   const noStories = !matchingGuides.length && !matchingPosts.length && !guides.loading && !posts.loading && !scanning && !guides.cursor && !posts.cursor && !guides.error && !posts.error;
   const offerManual = filter === 'Địa điểm' || noStories;
+  const refine = <span className="tm-actions">
+    {query && <button type="button" className="tm-inline-action" onClick={()=>{changeFilter({query:''});document.querySelector<HTMLInputElement>('.tm-explore-search input')?.focus()}}>{t('Đổi từ khóa')}</button>}
+    {!!filterCount && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({destination:'',interest:'',guideBudget:0})}>{t('Bỏ điều kiện phụ')}</button>}
+    {!query && !filterCount && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({filter:'Tất cả'})}>{t('Xem gợi ý của TripMate')}</button>}
+  </span>;
   useLayoutEffect(() => {
     if (!hidden && !places.loading && !result.loading && !guides.loading && !posts.loading && !result.error && !guides.error && !posts.error && restore.current > 0) {
       returnToResults(restore.current, anchor.current);
@@ -387,30 +394,21 @@ export function ExplorePage() {
   }
   return <section onClickCapture={rememberLink} className="tm-screen tm-discover-page" data-atlas={mapped && mapOpen} data-compact-map={compactMap}>
     <header className="tm-page-header tm-explore-header"><h1>{t("Khám phá")}</h1>
-      {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped} type="button" className="tm-atlas-toggle" aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
-        <MapIcon size={18}/>{t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')}
+      {filter!=='Bài viết' && filter!=='Cẩm nang' && <button disabled={!mapped} type="button" className="tm-atlas-toggle" aria-label={t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')} aria-expanded={mapOpen} onClick={()=>toggleMap(!mapOpen)}>
+        <MapIcon size={18}/><span>{t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')}</span>
       </button>}
-      <button type="button" className="tm-filter-toggle" aria-expanded={expanded} aria-controls="explore-filters"
+      <button type="button" className="tm-filter-toggle" aria-expanded={expanded} aria-haspopup="dialog"
           aria-label={expanded ? t("Thu gọn bộ lọc") : t("Xem tất cả bộ lọc")} aria-description={filterCount?t("Đã chọn")+" "+filterCount:undefined} onClick={() => setExpanded(!expanded)}>
           <SlidersHorizontal size={18} aria-hidden="true"/>{wide && t("Bộ lọc")}{filterCount>0 && <span className="tm-condition-count">{filterCount}</span>}
         </button>
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
       <div className="tm-explore-search">
         <label className="tm-search-field"><Search size={20} aria-hidden="true" />
-          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t('Tìm điểm đến, món ăn, trải nghiệm') : t("Tìm địa điểm…")} maxLength={100}
+          <input type="search" spellCheck={false} aria-label={t("Tìm kiếm trên TripMate")} placeholder={filter === 'Bài viết' ? t("Tìm trong bài viết…") : filter === 'Cẩm nang' ? t("Tìm cẩm nang…") : filter === 'Tất cả' ? t(wide && !mapOpen?'Tìm điểm đến, món ăn, trải nghiệm':'Tìm nơi, món ăn…') : t("Tìm địa điểm…")} maxLength={100}
             value={draft.query} onPaste={event=>{if(interceptLink(event.clipboardData.getData('text/plain')))event.preventDefault();}}
             onChange={event=>{if(!interceptLink(event.target.value)){previewPin(undefined);changeFilter({query:event.target.value});}}} />
         </label>
-        {expanded && <select aria-label={t("Điểm đến")} value={draft.destination} onChange={event => changeFilter({ destination: event.target.value })}>
-          <option value="">{t("Mọi điểm đến")}</option>
-          {draft.destination && !destinationPresent && <option value={draft.destination}>{draft.destination}</option>}
-          {regions.map(region => <optgroup key={region} label={t(region)}>
-            <option value={region}>{t(region)}</option>
-            {destinations.filter((place, i, all) => place.region === region && all.findIndex(p => p.region === region && p.destination === place.destination) === i).map(place =>
-              <option key={place.destination} value={place.destination}>{place.destination}</option>)}
-          </optgroup>)}
-        </select>}
-        {!expanded && draft.destination && <button className="tm-clear-area" type="button" onClick={()=>changeFilter({destination:''})}
+        {draft.destination && <button className="tm-clear-area" type="button" onClick={()=>changeFilter({destination:''})}
           aria-label={t("Bỏ lọc")+' · '+draft.destination}>{t(draft.destination)} ×</button>}
       </div>
     </header>
@@ -455,14 +453,29 @@ export function ExplorePage() {
               changeFilter({filter:next,guideBudget:next==='Cẩm nang'?budget:0});
             }}>{t(name)}</button>)}
         </div>
-        {(expanded || interest) && <div role="group" aria-label={t('Gu du lịch')} className="tm-interest-row">
-          {expanded && <strong>{t('Bạn muốn thử gì?')}</strong>}
-          {filters.slice(4).filter(name=>expanded || name===draft.interest).map(name=>
+        {expanded && <Modal sheet title={t('Bộ lọc')} className="tm-filter-sheet" close={()=>setExpanded(false)}>
+          <div className="tm-explore-search"><label>{t('Điểm đến')}
+            <select aria-label={t("Điểm đến")} value={draft.destination} onChange={event => changeFilter({ destination: event.target.value })}>
+          <option value="">{t("Mọi điểm đến")}</option>
+          {draft.destination && !destinationPresent && <option value={draft.destination}>{draft.destination}</option>}
+          {regions.map(region => <optgroup key={region} label={t(region)}>
+            <option value={region}>{t(region)}</option>
+            {destinations.filter((place, i, all) => place.region === region && all.findIndex(p => p.region === region && p.destination === place.destination) === i).map(place =>
+              <option key={place.destination} value={place.destination}>{place.destination}</option>)}
+          </optgroup>)}
+        </select>
+          </label></div>
+          <div role="group" aria-label={t('Gu du lịch')} className="tm-interest-row">
+          <strong>{t('Bạn muốn thử gì?')}</strong>
+          {filters.slice(4).map(name=>
             <button key={name} type="button" className="tm-chip" aria-pressed={draft.interest===name}
               onClick={()=>{changeFilter({interest:draft.interest===name?'':name});setExpanded(false)}}>
               {t(name)}{name===draft.interest && ' ×'}
             </button>)}
-        </div>}
+          </div>
+          <button type="button" className="tm-button tm-primary" onClick={()=>setExpanded(false)}>{t('Xem kết quả')}</button>
+        </Modal>}
+        {interest && <div className="tm-interest-row"><button type="button" aria-pressed="true" onClick={()=>changeFilter({interest:''})}>{t(draft.interest)} ×</button></div>}
         {filter==='Cẩm nang' && <label className="tm-guide-budget">{t('Chi phí tối đa mỗi chuyến')}
           <select value={budget} onChange={event=>changeFilter({guideBudget:Number(event.target.value)})}>
             <option value="0">{t("Không giới hạn")}</option>
@@ -494,14 +507,17 @@ export function ExplorePage() {
       </section>}
       {showGuides && <section className="tm-stack">
         <Message error={guides.error} retry={guides.refresh} />
-        {filter === 'Cẩm nang' && guides.data && !matchingGuides.length && !guides.cursor && !guides.error && <Empty>{t("Chưa có cẩm nang phù hợp.")}</Empty>}
+        {filter === 'Cẩm nang' && guides.data && !matchingGuides.length && !guides.cursor && !guides.error && !guides.loading && !settling && <Empty>
+          {t(filterCount?'Chưa có cẩm nang thỏa các điều kiện này.':query?'Chưa có cẩm nang phù hợp.':'Chưa có cẩm nang để bạn đọc tại đây.')}{refine}
+        </Empty>}
         <MoreResults page={guides} label={t("Tìm thêm cẩm nang")} />
       </section>}
       {showPosts && <section className="tm-stack">
         <Message error={posts.error ?? places.error}
           retry={places.error ? places.refresh : posts.refresh} />
         {scanning && <p role="status" className="tm-muted">{t("Đang tìm trong các bài viết cũ hơn…")}</p>}
-        {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t("Chưa tìm thấy bài viết phù hợp.")}
+        {(filter === "Bài viết" || (posts.cursor && !matches.length && !matchingGuides.length)) && posts.data && !settling && !scanning && !places.loading && !places.error && !posts.error && !posts.loading && !posts.more.error && !matchingPosts.length && <Empty>{posts.cursor ? t("Chưa có kết quả trong các bài đã tải.") : t(filterCount?'Chưa có bài viết thỏa các điều kiện này.':query?'Chưa tìm thấy bài viết phù hợp.':'Chưa có bài viết để bạn đọc tại đây.')}
+          {!posts.cursor && refine}
           {!posts.cursor && searching && <button className="tm-button" onClick={() => changeFilter({ query: '', destination: '', filter: 'Bài viết',interest:'',guideBudget:0 })}>{t("Xem mọi bài viết")}</button>}
         </Empty>}
         {posts.cursor && searching && !scanning && matchingPosts.length>0 && <small>{t('Chỉ tìm trong các bài đã tải.')}</small>}
@@ -531,6 +547,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   // Start the selected, server-bound story alongside the public place.
   const story=useStory(storyId,params.get('photo')??undefined,placeId);
   const requestedNote=params.get('note');
+  const requestedChapter=params.get('chapter');
   const navigate = useNavigate();
   const savedKey = useWorkspace(store => store.savedView.key);
   const fromSaved = !!savedKey && state?.savedKey === savedKey;
@@ -647,7 +664,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
       }
     };
   }, [key]);
-  const reviewsPanel = useRef<HTMLElement>(null);
+  const [writingReview,writeReview]=useState(false);
   const album=state?.readingAlbum===placeId;
   const [slide,choose]=useState('main');
   function openAlbum(){
@@ -690,10 +707,11 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const note=notes.find(item=>item.id===requestedNote)??notes[0];
   const focused=useRef(!!view);
   useLayoutEffect(()=>{
-    if((!requestedNote && !allStories) || focused.current || !place.data || posts.loading || restore.current)return;
-    const frame=requestAnimationFrame(()=>{focused.current=true;revealChapter(allStories?'stories':'note-'+requestedNote)});
+    if((!requestedNote && !requestedChapter) || focused.current || !place.data || !previewReady || posts.loading || guides.loading || reviews.loading || inbox.loading || restore.current)return;
+    const frame=requestAnimationFrame(()=>{const id=requestedNote?'note-'+requestedNote:requestedChapter;
+      if(id && [...document.querySelectorAll('.tm-place-sections [id]')].some(el=>el.id===id)){focused.current=true;revealChapter(id)}});
     return ()=>cancelAnimationFrame(frame);
-  },[allStories,requestedNote,place.data,posts.loading]);
+  },[requestedChapter,requestedNote,place.data,previewReady,posts.loading,guides.loading,reviews.loading,inbox.loading]);
   useFeedVisibilitySignal(!visit.hidden,()=>{posts.discard();posts.refresh();inbox.discard();inbox.refresh()});
   useGuideRecheck(!visit.hidden && !!guides.data,()=>{guides.discard();guides.refresh()});
   const rating: ReviewDraft = draft ?? {
@@ -750,7 +768,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           <div className="tm-place-intro">
             {current && <figure className="tm-place-hero">
               <button className="tm-photo-launch" aria-label={t('Xem toàn ảnh')+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
-                <img src={current.src} alt={current.caption} fetchPriority="high" onError={()=>current.id==='main'?setFailedPhoto(current.src):choose('main')}/>
+                <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget)} onError={()=>current.id==='main'?setFailedPhoto(current.src):choose('main')}/>
                 <span><Expand size={18}/>{photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh')}</span>
               </button>
               {onSite.length>1 && <figcaption className="tm-angle-switch">
@@ -758,7 +776,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                   aria-pressed={current.id===image.id} aria-label={image.caption}>
                   <img src={image.thumb} alt=""/>
                 </button>)}
-                <span aria-live="polite">{current.caption}</span>
+                <span aria-live="polite">{current.id==='main'?t('Toàn cảnh'):current.caption}</span>
               </figcaption>}
             </figure>}
             <div className="tm-story-head">
@@ -783,11 +801,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         </div>
         {album && !!photos.length && <PlacePhoto name={place.data.name} photos={photos} selected={slide} choose={choose} close={closeAlbum}/>}
         {detailMap && hasMap && <TravelMap key={placeId} places={[place.data]} detail/>}
-        <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={openAlbum} available={{
-          intro:true,photos:!!photos.length,stories:!!stories.length || !!posts.cursor,experiences:!!notes.length || related,
-          guide:!!editions.length || !!guides.cursor,reviews:!!reviews.items.length || !!user,questions:!!user || !!questions.length || !!inbox.cursor,practical:true
-        }}/>
-        <div className="tm-place-sections" aria-busy={!previewReady}>
+        <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={photos.length?openAlbum:undefined}
+          ready={previewReady} sparse={!questions.length && !reviews.items.length && !inbox.cursor}>
           {(allStories || stories.length>0 || posts.error || posts.cursor) && <section id="stories" tabIndex={-1}>
             <h2>{t('Bài viết về nơi này')}</h2>
             <Message error={posts.error} retry={posts.refresh}/>
@@ -811,17 +826,26 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             <h2>{t(experienceTitle)}</h2>
             <div className="tm-experience-list">
               {notes.map(entry=><article key={entry.id} tabIndex={-1} id={'note-'+entry.id} data-match={requestedNote===entry.id}>
-                {photos.filter(pic=>pic.noteId===entry.id).map(pic=><button key={pic.id} type="button"
+                {photos.filter(pic=>pic.noteId===entry.id).map(pic=>{
+                  const [width,height,thumb]=(catalogImages as Record<string,number[]>)[pic.src]??[];
+                  return <button key={pic.id} type="button" data-portrait={height>width*1.25}
+                  aria-label={t('Xem ảnh')+' · '+pic.caption}
                   className="tm-note-photo" onClick={()=>{choose(pic.id);openAlbum()}}>
-                  <img src={pic.thumb} alt={pic.caption} loading="lazy"/><span>{t(pic.scope==='area'?'Trong khu vực':'Xem ảnh')}</span>
-                </button>)}
+                  <img src={pic.thumb} alt={pic.caption} loading="lazy" width={width} height={height}
+                    srcSet={thumb?pic.thumb+' '+thumb+'w, '+pic.src+' '+width+'w':undefined}
+                    sizes={height>width?'(max-width: 650px) 34vw, 180px':'(max-width: 650px) 90vw, 355px'}/>
+                  <span><Expand size={16}/>{t('Xem ảnh')}</span>
+                </button>})}
+                <div className="tm-note-detail">
+                {photos.some(pic=>pic.noteId===entry.id && pic.scope==='area') && <small>{t('Trong khu vực')}</small>}
                 <h3>{entry.subject}</h3>
                 <p>{entry.text}</p>
                 {entry.idea && user && <button type="button" className="tm-inline-action tm-add-suggestion"
-                  onClick={()=>setAdding(entry.idea!)}><Plus size={16}/>{t('Thêm ý tưởng')} · {entry.idea}</button>}
+                  aria-label={t('Thêm ý tưởng')+' · '+entry.idea} onClick={()=>setAdding(entry.idea!)}><Plus size={16}/>{t('Thêm vào Ý tưởng')}</button>}
                 <a target="_blank" rel="noopener noreferrer" href={entry.source}>
-                  {new URL(entry.source).hostname} · {entry.checkedAt.split('-').reverse().join('/')} ↗
+                  <span>{new URL(entry.source).hostname} · <time dateTime={entry.checkedAt}>{entry.checkedAt.split('-').reverse().join('/')} ↗</time></span>
                 </a>
+                </div>
               </article>)}
             </div>
             {!!place.data.sameArea?.length && !state?.nearbyId && <nav className="tm-actions tm-local-places" aria-label={t('Cùng điểm đến')}>
@@ -854,6 +878,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>}
           {(questions.length>0 || user || inbox.error || inbox.cursor) && <section id="questions" tabIndex={-1}>
             <h2>{t('Hỏi đáp')}</h2>
+            {!questions.length && !inbox.loading && !inbox.cursor && !inbox.error && !posts.error && notes.some(n=>n.id==='tren-vinh') &&
+              <p>{t('Gợi ý hỏi trước khi đặt tàu')} · {t('Tàu dừng ở đâu và có bao lâu để chèo kayak?')}</p>}
             {questions.slice(0,expandedQuestions?undefined:2).map((item,index)=><StoryLink reply={index===0} key={item.id} item={item} placeId={placeId} denied={posts.refresh}/>)}
             {!expandedQuestions && questions.length>2 && <button type="button" className="tm-inline-action" onClick={()=>showQuestions(true)}>{t('Xem thêm câu hỏi')}</button>}
             <Message loading={inbox.loading} error={inbox.error} retry={inbox.refresh}/>
@@ -864,7 +890,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             </div>}
             {draftNotice && <p role="status">{t('Bạn đang có bản nháp khác.')} <Link to="/community?create=post">{t('Mở bản nháp')}</Link></p>}
           </section>}
-          {(reviews.items.length>0 || reviews.error || user) && <section id="reviews" className="tm-stack" ref={reviewsPanel} tabIndex={-1} aria-label={t('Đánh giá')}>
+          {(reviews.items.length>0 || reviews.error || user) && <section id="reviews" className="tm-stack" tabIndex={-1} aria-label={t('Đánh giá')}>
           <h2>{t('Đánh giá')}</h2>
           {!!reviews.items.length && !reviews.cursor && <p className="tm-rating-summary">
             <Star size={18} fill="currentColor"/> {(reviews.items.reduce((sum,item)=>sum+item.stars,0)/reviews.items.length).toLocaleString('vi-VN',{maximumFractionDigits:1})}/5 · {reviews.items.length} {t('đánh giá')}
@@ -886,7 +912,10 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </article>)}
           {!expandedReviews && reviews.items.length>3 ? <button type="button" className="tm-inline-action" onClick={()=>showAllReviews(true)}>{t('Xem tất cả đánh giá')}</button> : <MoreResults page={reviews} />}
           {saved && <p role="status">{t("Đã lưu đánh giá của bạn.")}</p>}
-          {user && (reviews.data || draft) && <form className="tm-form tm-review-editor"
+          {user && reviews.data && !writingReview && !draft && !discarded && !own && <button type="button" className="tm-inline-action tm-review-start"
+            onClick={()=>{writeReview(true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('#reviews input[type=radio]')?.focus())}}>
+            {t('Viết đánh giá')}</button>}
+          {user && (writingReview || draft || discarded || own) && (reviews.data || draft) && <form className="tm-form tm-review-editor"
             onSubmit={async event => {
               event.preventDefault();
               if (!rating.text.trim() || conflict || !reviews.data) return;
@@ -964,7 +993,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               {place.data.placeOffers && <OfferPlace place={place.data}/>}
             </div>}
           </section>
-        </div>
+        </PlaceChapters>
 
         {typeof adding==='string'? <AddPlaceToTrip place={{name:adding,destination:place.data.destination,idea:true}} close={()=>setAdding(false)}/>:
          adding && <AddPlaceToTrip placeOrigin={comesFromPost ? {postId:comesFromPost,commentId:state?.fromCommentId}:undefined} groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}

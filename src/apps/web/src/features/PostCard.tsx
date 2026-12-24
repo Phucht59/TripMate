@@ -498,6 +498,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         }
       }:undefined}
       style={photoSize ? {
+        '--tm-photo-scale': photoSize.width / photoSize.height,
         '--tm-photo-ratio': photoSize.width + ' / ' + photoSize.height,
       } as CSSProperties : undefined}>
       {item.mediaIds.map((id, index) => check.missing.includes(id) ? <span key={id} className="tm-photo-status tm-photo-retry">

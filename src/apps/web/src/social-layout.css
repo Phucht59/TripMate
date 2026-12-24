@@ -295,3 +295,11 @@
   .tm-shell .tm-mobile-utility .tm-wordmark {font-size:min(1.125rem,5vw)}
   .tm-shell .tm-mobile-utility .tm-brand {gap:6px}
 }
+
+@media(min-width:768px){
+  .tm-main .tm-community .tm-feed .tm-feed-entry {width:min(100%,680px);margin-inline:auto}
+  .tm-main .tm-community .tm-feed .tm-post[data-kind=photo] .tm-photo-story[data-count="1"] {
+    max-width:clamp(240px,calc(min(64svh,680px) * var(--tm-photo-scale,2)),100%);
+    margin-inline:auto;
+  }
+}

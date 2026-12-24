@@ -84,7 +84,7 @@
 .tm-main .tm-discover-page .tm-discovery-content {container-type:inline-size}
 .tm-main .tm-discover-page .tm-explore-header .tm-atlas-toggle {
   display:inline-flex;align-items:center;gap:.45rem;justify-content:center;min-height:44px;
-  background:var(--tm-ink-primary);color:var(--tm-bg-canvas);border-radius:99px;font-weight:var(--tm-weight-semibold);font-size:.9rem;padding-inline:16px;
+  background:var(--tm-mist);color:var(--tm-ink-primary);border-radius:99px;font-weight:var(--tm-weight-semibold);font-size:.9rem;padding-inline:16px;
 }
 .tm-main .tm-discover-page .tm-explore-header .tm-atlas-toggle:disabled {opacity:.5}
 .tm-main .tm-discover-page .tm-explore-header .tm-filter-toggle {border-radius:99px;color:var(--tm-ink-primary)}
@@ -99,9 +99,9 @@
 }
 .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-discovery-content {gap:0;padding-top:10px}
 .tm-main .tm-discover-page .tm-filter-bar {position:static;padding:0;margin:0 0 12px}
-.tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters {gap:4px;padding:2px 0;margin:0;max-width:100%;border:0}
+.tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters {gap:4px;padding:2px 0;margin:0;max-width:100%;border:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
 .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip {
-  display:inline-flex;align-items:center;background:none;min-height:44px;border:0;box-shadow:none;font-size:.9rem;
+  display:inline-flex;align-items:center;background:none;min-height:44px;border:0;box-shadow:none;font-size:.9rem;flex:none;white-space:nowrap;
   color:var(--tm-ink-secondary);padding:0 14px;font-weight:560;border-radius:var(--tm-radius-sheet-top);
 }
 .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip[aria-pressed=true] {
@@ -118,7 +118,7 @@
   .tm-main .tm-screen.tm-discover-page[data-atlas=false] .tm-explore-header {padding-top:8px;gap:6px}
   .tm-main .tm-discover-page[data-atlas=false] .tm-explore-search {flex:1 0 100%;order:4}
   .tm-main .tm-discover-page .tm-explore-header .tm-atlas-toggle {font-size:.8rem;padding-inline:12px}
-  .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip {font-size:.84rem;padding-inline:12px}
+  .tm-main .tm-discover-page .tm-filter-bar .tm-explore-filters .tm-chip {font-size:.875rem;padding-inline:clamp(5px,calc(6vw - 14px),12px)}
 }
 .tm-moments,.tm-discovery-wait {display:grid;align-items:start;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));column-gap:clamp(10px,1.3vw,22px)}
 .tm-moments {grid-auto-rows:4px}
@@ -140,13 +140,20 @@
 .tm-moment[data-kind=guide] .tm-moment-photo[data-text=true] {background:var(--tm-accent-soft)}
 .tm-moment strong {display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;font-size:1rem;line-height:1.35;font-weight:675;letter-spacing:-.02em}
 .tm-moment-photo[data-text=true] strong {-webkit-line-clamp:5}
-.tm-moment a>strong {margin:9px 4px 0}
+.tm-moment a>strong {margin:8px 4px 0;font-weight:640;font-size:clamp(.9375rem,1.1vw,1rem);line-height:1.34}
 .tm-moment small {display:flex;align-items:center;gap:5px;margin:4px;line-height:var(--tm-leading-meta);color:var(--tm-ink-secondary);font-size:.82rem;overflow-wrap:anywhere}
 .tm-moment small svg {flex:none}
 .tm-moment[data-kind=place] small svg {color:var(--tm-accent-ink)}
 /* Only icons float over the photo. The error and its retry control must
    participate in the measured card height, including on narrow grids. */
 .tm-moment-actions {position:static}
+.tm-main .tm-moment .tm-location-link {
+  display:flex;align-items:center;gap:5px;text-align:start;padding:0 4px;min-height:44px;min-width:44px;
+  font-size:.875rem;color:var(--tm-ink-secondary);overflow-wrap:anywhere
+}
+.tm-location-link svg {flex:none;color:var(--tm-accent-ink)}
+.tm-location-link:is(:hover,[aria-pressed=true]) {text-decoration:underline;text-underline-offset:3px}
+.tm-location-link[aria-pressed=true] {font-weight:700}
 .tm-moment-actions > button {position:absolute;right:5px;top:5px;width:44px;height:44px}
 .tm-moment-actions > button:not(.tm-save-action) {top:49px}
 .tm-moment-actions .tm-message {margin-top:8px;padding:10px;font-size:var(--tm-type-meta)}
@@ -157,7 +164,6 @@
 .tm-main .tm-moment-actions > button svg {width:18px;height:18px}
 .tm-moment[data-selected=true] .tm-moment-photo {outline:3px solid var(--tm-accent);outline-offset:2px}
 @media(hover:hover) {
-  .tm-moment:not(:hover,:focus-within) .tm-moment-actions > button:not(.tm-save-action) {opacity:0}
   .tm-moment a:hover>strong {text-decoration:underline;text-underline-offset:3px}
 }
 @container (max-width:620px) {

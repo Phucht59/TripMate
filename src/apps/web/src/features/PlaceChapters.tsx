@@ -1,5 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import {Children,isValidElement,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import {BookOpen, Camera, ChevronLeft, ChevronRight, ChevronDown, CircleHelp, Compass, List, MessageSquareText, NotebookText, Star, ZoomIn, ZoomOut, Check} from 'lucide-react';
+import catalogImages from './catalog-images.json';
 import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
 
@@ -10,44 +11,102 @@ export const chapters={
 } as const;
 type Chapter=keyof typeof chapters;
 
-export function revealChapter(id:string){
-  const target=document.getElementById(id);
-  if(!target)return;
-  target.focus({preventScroll:true});
-  target.scrollIntoView({block:'start',behavior:'instant'});
+function align(target:HTMLElement,bar:HTMLElement){
+  const gap=target.id==='intro'?0:bar.getBoundingClientRect().height+14;
+  window.scrollBy({top:target.getBoundingClientRect().top-gap,behavior:'instant'});
 }
 
-export function PlaceChapters({name,available,album,experienceTitle}:{name:string;experienceTitle:string;available:Partial<Record<Chapter,boolean>>;album:()=>void}){
+export function revealChapter(id:string){
+  const target=document.getElementById(id);
+  const bar=target?.closest('.tm-reading-body')?.querySelector<HTMLElement>('.tm-place-index');
+  if(!target || !bar)return;
+  target.focus({preventScroll:true});
+  bar.dispatchEvent(new CustomEvent('chapterjump',{detail:target}));
+}
+
+type IndexProps={name:string;experienceTitle:string;album?:(()=>void);children:ReactNode;ready:boolean;sparse:boolean};
+
+export function PlaceChapters({name,children,album,experienceTitle,ready,sparse}:IndexProps){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const [current,setCurrent]=useState('intro');
   const ref=useRef<HTMLElement>(null);
   const drag=useRef<number>(0);
-  const keys=(Object.keys(chapters) as Chapter[]).filter(id=>available[id]);
-  const source=keys.join(' ');
-  useEffect(()=>{
+  const anchor=useRef<HTMLElement|null>(null);
+  // Read the actual permitted sections. Empty and withdrawn chapters have no tab.
+  const sections=Children.toArray(children).filter(child=>isValidElement<{id:Chapter}>(child));
+  if(sparse){
+    const practical=sections.findIndex(child=>child.props.id==='practical');
+    const insert=sections.findIndex(child=>['guide','reviews','questions'].includes(child.props.id));
+    if(insert>=0 && practical>insert)sections.splice(insert,0,...sections.splice(practical,1));
+  }
+  const ids=sections.map(child=>child.props.id);
+  const keys:Chapter[]=album?['intro','photos',...ids]:['intro',...ids];
+  const source=ids.join(' ');
+  useLayoutEffect(()=>{
     const bar=ref.current;
     if(!bar)return;
-    const targets=source.split(' ').map(id=>document.getElementById(id)).filter(Boolean);
+    const sections=bar.nextElementSibling!;
+    const targets=[...sections.querySelectorAll<HTMLElement>(':scope>section[id]')];
     let frame=0;
     function update(){
       frame=0;
-      const y=(bar?.getBoundingClientRect().height??52)+110;
-      const active=targets.filter(el=>el && el.getBoundingClientRect().top<y).at(-1);
+      const y=bar!.getBoundingClientRect().height+16;
+      const last=targets.at(-1);
+      const end=scrollY>0 && scrollY+innerHeight>=document.documentElement.scrollHeight-2;
+      const pinned=anchor.current;
+      if(pinned?.isConnected){
+        const at=pinned.getBoundingClientRect().top;
+        if(Math.abs(at-y+2)<3 || (end && at>=y-3) || pinned.id==='intro' && scrollY<2){
+          setCurrent(pinned.closest('section[id]')?.id??'intro');return;
+        }
+      }
+      anchor.current=null;
+      const active=end?last:targets.filter(el=>el.getBoundingClientRect().top<=y).at(-1);
       setCurrent(active?.id??'intro');
     }
     function scroll(){if(!frame)frame=requestAnimationFrame(update)}
-    update();window.addEventListener('scroll',scroll,{passive:true});
-    return ()=>{cancelAnimationFrame(frame);window.removeEventListener('scroll',scroll)};
+    function realign(){
+      if(anchor.current?.isConnected)align(anchor.current,bar!);
+      update();
+    }
+    function jump(event:Event){
+      anchor.current=(event as CustomEvent<HTMLElement>).detail;
+      realign();
+    }
+    const observer=new ResizeObserver(realign);
+    for(const node of [bar,sections,document.getElementById('intro'),...targets])if(node)observer.observe(node);
+    realign();
+    bar.addEventListener('chapterjump',jump);
+    window.addEventListener('scroll',scroll,{passive:true});
+    window.addEventListener('resize',realign);
+    return ()=>{
+      cancelAnimationFrame(frame);observer.disconnect();bar.removeEventListener('chapterjump',jump);
+      window.removeEventListener('scroll',scroll);window.removeEventListener('resize',realign);
+    };
   },[source]);
+  useLayoutEffect(()=>{
+    const bar=ref.current;
+    const selected=bar?.querySelector<HTMLElement>(':scope>button[aria-current]');
+    if(!bar)return;
+    if(!selected){bar.scrollLeft=0;return}
+    const left=selected.offsetLeft, right=left+selected.offsetWidth;
+    const menu=bar.firstElementChild?.clientWidth??0;
+    if(bar.scrollWidth>bar.clientWidth && matchMedia('(max-width:767px)').matches){
+      bar.scrollLeft=left-menu-18;
+      return;
+    }
+    if(left<bar.scrollLeft+menu+8)bar.scrollLeft=left-menu-12;
+    else if(right>bar.scrollLeft+bar.clientWidth-8)bar.scrollLeft=right-bar.clientWidth+12;
+  },[current,source]);
   function choose(id:Chapter){
     setOpen(false);
-    if(id==='photos')album();
+    if(id==='photos')album?.();
     else requestAnimationFrame(()=>revealChapter(id));
   }
-  return <nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
+  return <><nav ref={ref} className="tm-place-index" aria-label={t('Nội dung địa điểm')}>
     <button type="button" aria-haspopup="dialog" onClick={()=>setOpen(true)}><List size={19}/>{t('Mục lục')}<ChevronDown size={15}/></button>
-    {keys.filter(id=>id!=='photos' && id!=='intro').map(id=><button key={id} type="button"
+    {ids.map(id=><button key={id} type="button"
       data-chapter={id} aria-current={id===current?'location':undefined} onClick={()=>choose(id)}>{t(id==='experiences'?experienceTitle:chapters[id][0])}</button>)}
     {open && <Modal sheet title={name} className="tm-chapter-sheet" close={()=>setOpen(false)}>
       <div className="tm-chapter-links" onTouchStart={e=>{drag.current=e.touches[0].clientY}}
@@ -57,7 +116,9 @@ export function PlaceChapters({name,available,album,experienceTitle}:{name:strin
           <Icon size={20}/>{t(id==='experiences'?experienceTitle:label)}{current===id && <Check size={18}/>}</button>})}
       </div>
     </Modal>}
-  </nav>;
+  </nav>
+    <div className="tm-place-sections" aria-busy={!ready}>{sections}</div>
+  </>;
 }
 
 export type EditorialPhoto={
@@ -80,21 +141,28 @@ export function PlacePhoto({name,photos,selected,close,choose}:{
     setZoom(false);setError(undefined);
     choose(photos[(index+by+photos.length)%photos.length].id);
   }
-  function toggle(){
-    if(!zoom)requestAnimationFrame(()=>{
-      const node=frame.current;
-      if(node)node.scrollTo((node.scrollWidth-node.clientWidth)/2,(node.scrollHeight-node.clientHeight)/2);
-    });
+  const [width,height]=(catalogImages as Record<string,number[]>)[image.src]??[3,2];
+  const tap=useRef({x:.5,y:.5});
+  function toggle(x=.5,y=.5){
+    tap.current={x,y};
     setZoom(!zoom);
   }
+  useLayoutEffect(()=>{
+    const el=frame.current;
+    if(!el)return;
+    if(!zoom){el.scrollTo(0,0);return}
+    const {x,y}=tap.current;
+    el.scrollTo({left:x*el.scrollWidth-el.clientWidth/2,top:y*el.scrollHeight-el.clientHeight/2,behavior:'instant'});
+  },[zoom]);
   return <Modal title={name} wide className="tm-place-lightbox" close={close}
     onKeyDown={event=>{
       if(zoom || !['ArrowLeft','ArrowRight'].includes(event.key))return;
       event.preventDefault();move(event.key==='ArrowLeft'?-1:1);
     }}
-    headerAction={error!==image.id && <button className="tm-icon-button" type="button" aria-label={t(zoom?'Thu nhỏ':'Phóng to')} onClick={toggle}>
+    headerAction={error!==image.id && <button className="tm-icon-button" type="button" aria-label={t(zoom?'Thu nhỏ':'Phóng to')} onClick={()=>toggle()}>
       {zoom?<ZoomOut/>:<ZoomIn/>}</button>}>
-    <div className="tm-full-frame" ref={frame} data-zoom={zoom}
+    <div className="tm-full-frame" ref={frame} data-zoom={zoom} tabIndex={zoom?0:undefined}
+      style={{aspectRatio:width+'/'+height}} data-portrait={height>width}
       onTouchStart={e=>{
         const point=e.touches[0];
         touch.current=!zoom && e.touches.length===1 && (window.visualViewport?.scale??1)===1?{x:point.clientX,y:point.clientY}:undefined;
@@ -107,8 +175,16 @@ export function PlacePhoto({name,photos,selected,close,choose}:{
         if(Math.abs(dx)>55 && Math.abs(dx)>1.6*Math.abs(end.clientY-start.y))move(dx<0?1:-1);
       }}>
       {error===image.id?<button className="tm-button" onClick={()=>setError(undefined)}>{t('Thử lại')}</button>:
-        <img key={image.id} src={image.src} alt={image.caption} onClick={toggle} onError={()=>setError(image.id)}/>}
+        <img key={image.id} src={image.src} width={width} height={height} alt={image.caption} onClick={event=>{
+          const rect=event.currentTarget.getBoundingClientRect();
+          const factor=Math.min(rect.width/width,rect.height/height);
+          toggle(.5+(event.clientX-rect.left-rect.width/2)/(factor*width),.5+(event.clientY-rect.top-rect.height/2)/(factor*height));
+        }} onError={()=>setError(image.id)}/>}
     </div>
+    {photos.length>1 && <div className="tm-album-strip">
+      {photos.map((photo,i)=>Math.abs(i-index)<=3 && <button key={photo.id} type="button" aria-label={photo.caption}
+        aria-pressed={i===index} onClick={()=>move(i-index)}><img src={photo.thumb} alt=""/></button>)}
+    </div>}
     <div className="tm-album-footer">
       {photos.length>1 && <button className="tm-icon-button" aria-label={t('Ảnh trước')} onClick={()=>move(-1)}><ChevronLeft/></button>}
       <div aria-live="polite">
