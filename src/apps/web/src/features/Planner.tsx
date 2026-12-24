@@ -1,3 +1,4 @@
+import {Alternative} from './Alternative';
 import {DelayDay} from './DelayDay';
 import {copyModes} from '@/lib/guidePlan';
 import {Preparation} from './Preparation';
@@ -511,6 +512,7 @@ export function PlannerPage() {
     (suggestions.loading || !!suggestions.cursor || !!suggestions.error);
   const { state: routeState, key: visit } = useLocation();
   const [params,setParams] = useSearchParams();
+  const [backup,showBackup]=useState(false);
   const [late,setLate]=useState(()=>params.has('delay'));
   const [showDates, setShowDates] = useState(() => params.has('dates') && trip.state === 'OPEN' && (role === 'OWNER' || role === 'EDITOR'));
   const [removeTrip, setRemoveTrip] = useState(false);
@@ -981,6 +983,10 @@ export function PlannerPage() {
         {onlineMaps && <button type="button" className="tm-pick-stop" title={t('Ghim trên bản đồ')} aria-label={t('Ghim trên bản đồ')} onClick={()=>setPicker({tripId:trip.id,day:focused,revision:trip.revision})}>
           <MapPinPlus size={20}/>
         </button>}
+        {reviewEnabled && currentStops.some(row=>!!row.time) && !!idea.length &&
+          <button type="button" className="tm-sort-day tm-start-alternative" onClick={()=>showBackup(true)} disabled={refreshing || transport.pending || send.pending}>
+            {t('Dự phòng')}{currentStops.some(row=>'alternativeId' in row && row.alternativeId)?' · '+currentStops.filter(row=>'alternativeId' in row && row.alternativeId).length:''}
+          </button>}
         {reviewEnabled && currentStops.some(row=>!!row.time) &&
           <button type="button" className="tm-sort-day tm-start-delay" onClick={()=>setLate(true)} disabled={refreshing || transport.pending || send.pending}>
             {t('Báo trễ giờ')}
@@ -1077,6 +1083,14 @@ export function PlannerPage() {
         }
         return !!result;
       }}/>}
+    {backup && reviewEnabled && canEdit && !inspectorOpen && <Alternative
+      zone={trip.timezone} revision={trip.revision} day={ordered.filter(row=>currentStops.includes(row))} rows={activities}
+      busy={send.pending} refreshing={refreshing} error={send.error} close={()=>showBackup(false)}
+      save={async value=>{
+        const done=await send.run(value);
+        if(done)refresh();
+        return !!done;
+      }}/> }
     {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay
       zone={trip.timezone} revision={trip.revision} rows={ordered.filter(row=>currentStops.includes(row))}
       busy={send.pending} refreshing={refreshing} error={send.error}

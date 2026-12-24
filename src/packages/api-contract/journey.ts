@@ -1,3 +1,4 @@
+export {alternativeIssue} from './alternative.ts';
 import {reservation} from './booking.ts';
 export {reservation,bookingAmounts,type Reservation} from './booking.ts';
 import {delayIntent} from './delay.ts';
@@ -153,6 +154,8 @@ export const mutation = z.discriminatedUnion('action', [
       z.object({ kind:z.literal('remove'), id:operationId }).strict(),
     ]) }).strict(),
   z.object({ action: z.literal('set-time-lock'), operationId, baseRevision:revision, stopId:entityId, locked:z.boolean() }).strict(),
+  z.object({action:z.literal('alternative'),operationId,baseRevision:revision,
+    mode:z.enum(['link','activate','unlink']),stopId:entityId,ideaId:entityId.nullable()}).strict(),
   z.object({action:z.literal('delay-day'),operationId,baseRevision:revision,intent:delayIntent,
     expected:z.array(z.object({id:entityId,time:tripStop.shape.time.unwrap()}).strict()).min(1).max(250)}).strict(),
   z.object({ action: z.literal('undo-order'), operationId, baseRevision:revision }).strict(),

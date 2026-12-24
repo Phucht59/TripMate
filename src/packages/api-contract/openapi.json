@@ -11449,6 +11449,10 @@
                                   "visited": {
                                     "type": "boolean"
                                   },
+                                  "alternativeId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
                                   "photoSuggestionId": {
                                     "type": "string",
                                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -12320,6 +12324,10 @@
                               "visited": {
                                 "type": "boolean"
                               },
+                              "alternativeId": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
                               "photoSuggestionId": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -12669,6 +12677,53 @@
                       "baseRevision",
                       "stopId",
                       "locked"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "alternative"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "mode": {
+                        "type": "string",
+                        "enum": [
+                          "link",
+                          "activate",
+                          "unlink"
+                        ]
+                      },
+                      "stopId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "ideaId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision",
+                      "mode",
+                      "stopId",
+                      "ideaId"
                     ],
                     "additionalProperties": false
                   },

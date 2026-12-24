@@ -7,7 +7,7 @@ import type { z } from 'zod';
 import { ApiError } from './http.ts';
 
 export type TripSummary = z.infer<typeof tripSummary>;
-export type PlanStop = z.infer<typeof tripStop> & { sharedNote?: string; photoSuggestionId?: string; previousSlot?: z.infer<typeof previousSlot> };
+export type PlanStop = z.infer<typeof tripStop> & { alternativeId?:string; sharedNote?: string; photoSuggestionId?: string; previousSlot?: z.infer<typeof previousSlot> };
 
 export function offsetDate(date: string | null, days: number) {
   if (!date) return null;
@@ -19,9 +19,19 @@ export function offsetDate(date: string | null, days: number) {
 // Only the last route edit can be undone. Keep no notes or private data in this snapshot.
 export type PriorOrder = {
   actor:string; first:string;
-  slots:Pick<PlanStop,'id'|'time'|'arrival'>[];
+  slots:(Pick<PlanStop,'id'|'time'|'arrival'> & {calendar?:{date:string|null;dayIndex:number|null;alternativeId?:string}})[];
 };
 export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[], priorOrder?:PriorOrder) {
+  // Never leave a dangling link when another editor schedules or removes the idea.
+  if(activities.some(s=>s.alternativeId)){
+    const ideas=new Set(activities.filter(s=>!s.date && !s.dayIndex && !s.time).map(s=>s.id));
+    activities=activities.map(stop=>{
+      if(!stop.alternativeId || (stop.time && (stop.date || stop.dayIndex) && ideas.has(stop.alternativeId)))return stop;
+      const clean={...stop};
+      delete clean.alternativeId;
+      return clean;
+    });
+  }
   const plan = { revision: summary.revision, activities, ...(priorOrder && {priorOrder}) };
   const projection = {
     revision: summary.revision,

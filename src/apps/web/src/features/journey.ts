@@ -6,7 +6,7 @@ import { api, TripMateError } from '@/lib/api';
 
 export type TripResult = z.infer<typeof tripReadResult>;
 export type TripSummary = TripResult['trip'];
-export type Stop = TripResult['activities'][number] & { sharedNote?: string };
+export type Stop = TripResult['activities'][number] & { sharedNote?: string; alternativeId?:string };
 export type TripEntry = z.infer<typeof tripListEntry>;
 export type TripMutation = z.infer<typeof mutation>;
 export type PersonalTrip = z.infer<typeof privateTrip>;

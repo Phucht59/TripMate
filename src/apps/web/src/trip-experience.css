@@ -754,3 +754,16 @@
 .tm-prep-dialog .tm-booking-title~small {margin-left:0}
 .tm-prep-dialog .tm-booking-title {font-weight:620}
 .tm-prep-dialog .tm-booking-fields .tm-check-row span {overflow-wrap:anywhere}
+
+.tm-alternative select {width:100%;min-width:0;min-height:44px;font-size:1rem}
+.tm-alternative :is(label,button) {min-width:0}
+@media (max-width:600px) {
+  .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) {
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;width:100%
+  }
+  .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) .tm-undo-order {grid-column:1/-1}
+  .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) .tm-add-day-stop {grid-column:1/-1}
+  .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative):has(.tm-pick-stop) .tm-add-day-stop {grid-column:span 2}
+  .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) .tm-pick-stop {order:0;width:auto}
+  .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) button {min-width:0;min-height:44px;white-space:normal;line-height:1.25;padding-inline:3px}
+}

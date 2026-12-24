@@ -180,7 +180,7 @@ export const tripReadResult = z.discriminatedUnion('role', [
     undoOrderFrom: entityId.optional(),
     grantVersion: grantVersion.optional(),
     trip: tripSummary,
-    activities: z.array(tripStop.extend({ photoSuggestionId: entityId.optional(), previousSlot: previousSlot.optional(), sharedNote: z.string().max(2000).optional() })),
+    activities: z.array(tripStop.extend({ alternativeId:entityId.optional(), photoSuggestionId: entityId.optional(), previousSlot: previousSlot.optional(), sharedNote: z.string().max(2000).optional() })),
   }),
 ]);
 

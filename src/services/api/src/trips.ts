@@ -3,7 +3,7 @@ import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
-import {delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
+import {alternativeIssue,delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
@@ -96,7 +96,13 @@ function restoreOrder(stops:PlanStop[],prior:PriorOrder,revision:number,source:'
     const restored={...item,time:slot.time};
     if(slot.arrival)restored.arrival=slot.arrival;
     else delete restored.arrival;
-    if(item.time!==slot.time)restored.previousSlot={
+    if(slot.calendar){
+      restored.date=slot.calendar.date;
+      restored.dayIndex=slot.calendar.dayIndex;
+      if(slot.calendar.alternativeId)restored.alternativeId=slot.calendar.alternativeId;
+      else delete restored.alternativeId;
+    }
+    if(item.time!==slot.time || item.date!==restored.date || item.dayIndex!==restored.dayIndex)restored.previousSlot={
       date:item.date,dayIndex:item.dayIndex??null,time:item.time,revision,source,
     };
     return restored;
@@ -332,6 +338,49 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       else delete replacement.timeLocked;
       activities=activities.map(s=>s===target?replacement:s);
     }
+    if(input.action==='alternative'){
+      if(process.env.TRIPMATE_DAY_TOOLS==='off')throw new ApiError(409,'day-tools-disabled');
+      if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
+      const active=original.find(stop=>stop.id===input.stopId);
+      if(!active)throw new ApiError(409,'conflict');
+      const savedSlots=(first:string):PriorOrder=>({
+        actor:writeKey(uid,tripId),first,slots:original.map(({id,time,date,dayIndex,alternativeId,arrival})=>({
+          id,time,...(arrival && {arrival}),
+          ...((id===input.stopId || id===input.ideaId) && {calendar:{date,dayIndex:dayIndex??null,...(alternativeId && {alternativeId})}}),
+        })),
+      });
+      if(input.mode==='unlink'){
+        if(input.ideaId!==null || !active.alternativeId)throw new ApiError(409,'conflict');
+        const clean={...active};delete clean.alternativeId;
+        activities=original.map(stop=>stop===active?clean:stop);
+      }else{
+        const idea=original.find(stop=>stop.id===input.ideaId);
+        if(!idea)throw new ApiError(409,'conflict');
+        const issue=alternativeIssue(original,active.id,idea.id,summary.timezone,visitClock());
+        if(issue==='locked')throw new ApiError(409,'stop-time-locked');
+        if(issue)throw new ApiError(422,'invalid-route');
+        if(input.mode==='link'){
+          activities=original.map(stop=>stop===active?{...stop,alternativeId:idea.id}:stop);
+        }else{
+          if(active.alternativeId!==idea.id)throw new ApiError(409,'conflict');
+          const timeSlot=(stop:PlanStop)=>({date:stop.date,dayIndex:stop.dayIndex??null,time:stop.time});
+          const moved=(stop:PlanStop,target:PlanStop):PlanStop=>{
+            const next:PlanStop={...stop,...timeSlot(target),previousSlot:{...timeSlot(stop),revision:summary.revision+1,source:role}};
+            delete next.alternativeId;delete next.arrival;
+            return next;
+          };
+          // Swap schedule slots, never IDs. Notes, grants, check-ins and bookings stay with their original point.
+          activities=original.map(stop=>{
+            if(stop===active)return {...moved(idea,active),alternativeId:active.id};
+            if(stop===idea)return moved(active,idea);
+            if(stop.arrival?.from!==active.id && stop.arrival?.from!==idea.id)return stop;
+            const next={...stop};delete next.arrival;return next;
+          });
+          if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder=savedSlots(idea.id);
+          await notifySchedule(store,tx,tripId,access.ownerUid,uid,idea.id);
+        }
+      }
+    }
     if(input.action==='delay-day'){
       if(process.env.TRIPMATE_DELAY_DAY==='off')throw new ApiError(409,'day-tools-disabled');
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
@@ -428,6 +477,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if(input.editorial)stop.editorial=input.editorial;
       else if(previous?.editorial && previous.title===stop.title)stop.editorial=previous.editorial;
       if(previous?.timeLocked)stop.timeLocked=true;
+      if(previous?.alternativeId)stop.alternativeId=previous.alternativeId;
       if(previous?.arrival)stop.arrival=previous.arrival;
       if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
           (stop.placeId || previous.location===stop.location)) stop.photoSuggestionId=previous.photoSuggestionId;
