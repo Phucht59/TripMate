@@ -776,12 +776,16 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const lead=place.data?.lead ?? leadSource?.text;
   const notes=(place.data?.notes??[]).filter(item=>item.text!==lead);
   const experienceTitle=!notes.length?'Trong khu vực':place.data?.category==='Cà phê'?'Ở quán':place.data?.category==='Văn hóa'?'Góc khám phá':'Ăn & chơi';
-  const note=notes.find(item=>item.id===requestedNote)??notes[0];
+  const note=requestedNote?notes.find(item=>item.id===requestedNote):notes[0];
+  const [missingChapter,setMissingChapter]=useState(false);
   const focused=useRef(!!view);
   useLayoutEffect(()=>{
     if((!requestedNote && !requestedChapter) || focused.current || !place.data || !previewReady || posts.loading || guides.loading || reviews.loading || inbox.loading || restore.current)return;
     const frame=requestAnimationFrame(()=>{const id=requestedNote?'note-'+requestedNote:requestedChapter;
-      if(id && [...document.querySelectorAll('.tm-place-sections [id]')].some(el=>el.id===id)){focused.current=true;revealChapter(id)}});
+      const found=id==='intro' || (id && [...document.querySelectorAll('.tm-place-sections [id]')].some(el=>el.id===id));
+      if(found && id){focused.current=true;setMissingChapter(false);revealChapter(id)}
+      else if(requestedChapter && !requestedNote)setMissingChapter(true);
+    });
     return ()=>cancelAnimationFrame(frame);
   },[requestedChapter,requestedNote,place.data,previewReady,posts.loading,guides.loading,reviews.loading,inbox.loading]);
   useFeedVisibilitySignal(!visit.hidden,()=>{posts.discard();posts.refresh();inbox.discard();inbox.refresh()});
@@ -835,6 +839,10 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     <div className="tm-screen-body tm-place-content tm-reading-body" data-mapped={false}>
       <Message error={place.error} loading={place.loading} retry={place.refresh} />
       {place.data && <>
+        {!storyId && ((requestedNote && !note) || missingChapter) && <div role="status" className="tm-missing-chapter">
+          <span>{t(requestedNote?'Gợi ý này không còn hiển thị.':'Mục này hiện chưa có nội dung.')}</span>
+          <Link to={pathname} replace state={state} className="tm-inline-action">{t('Xem tổng quan')} · {place.data.name}</Link>
+        </div>}
         <div id="intro" tabIndex={-1}>
           {storyId ? <StoryReader source={story} album={photos.length?openAlbum:undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
           <div className="tm-place-intro">

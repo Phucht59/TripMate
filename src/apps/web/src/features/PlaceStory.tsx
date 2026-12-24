@@ -1,3 +1,4 @@
+import {useWorkspace} from '@/state/workspace';
 import {useReadingReturn} from './useReadingReturn';
 import { useNearTile } from '@/lib/useNearTile';
 import { useLayoutEffect } from 'react';
@@ -81,6 +82,8 @@ export function StoryReader({postId,photoId,place,source,album}:{postId:string;p
     return <div className="tm-story-wait" aria-busy={source.loading}>
       <Message loading={source.loading} error={source.error} retry={source.refresh}/>
       {!source.loading && <p role="status">{t(disconnected?'Kết nối lại để xem bài viết.':'Không thể mở bài viết này.')}</p>}
+      {photoId && !source.loading && !disconnected && <Link className="tm-inline-action" replace state={location.state}
+        to={endpoint(location.pathname,{post:postId})}>{t('Thử mở bài viết không chọn ảnh')}</Link>}
       {place && <Link className="tm-inline-action" to={'/places/'+place.id} replace>{t('Khám phá')} {place.name}</Link>}
     </div>;
   }
@@ -107,7 +110,10 @@ export function StoryReader({postId,photoId,place,source,album}:{postId:string;p
         </Link>
         {post.photoDescriptions?.[index] && <figcaption>{post.photoDescriptions[index]}</figcaption>}
         {mediaIds.length>1 && <div className="tm-actions">{mediaIds.map((id,i)=><button key={id} type="button" className="tm-chip"
-          aria-pressed={id===current} aria-label={t('Ảnh')+' '+(i+1)} onClick={()=>navigate(storyUrl(post,place?.id,id),{replace:true,preventScrollReset:true,state:location.state})}>{i+1}</button>)}</div>}
+          aria-pressed={id===current} aria-label={t('Ảnh')+' '+(i+1)} onClick={()=>{
+            useWorkspace.setState(state=>({postPhotos:{...state.postPhotos,[post.id]:id}}));
+            navigate(storyUrl(post,place?.id,id),{replace:true,preventScrollReset:true,state:location.state});
+          }}>{i+1}</button>)}</div>}
       </figure>}
       {content && <p className="tm-story-copy"><TaggedText text={content}/></p>}
       <PostActions item={post} detail={false}/>

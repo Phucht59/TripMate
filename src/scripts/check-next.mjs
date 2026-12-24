@@ -6,7 +6,7 @@ export async function run(context) {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
   const mode=process.env.TRIPMATE_NEXT,stage=process.env.TRIPMATE_STAGE??'after';
   assert(/^[a-z0-9-]+$/.test(stage));
-  const test={choices:()=>import('./m7-choices.mjs'),area:()=>import('./m7-area.mjs'),decisions:()=>import('./m62-decisions.mjs'),visits:()=>import('./m62-visits.mjs'),intent:()=>import('./m62-intent.mjs'),gestures:()=>import('./m61-gestures.mjs'),reader:()=>import('./m61-reader.mjs')}[mode];
+  const test={reading:()=>import('./m7-reading.mjs'),choices:()=>import('./m7-choices.mjs'),area:()=>import('./m7-area.mjs'),decisions:()=>import('./m62-decisions.mjs'),visits:()=>import('./m62-visits.mjs'),intent:()=>import('./m62-intent.mjs'),gestures:()=>import('./m61-gestures.mjs'),reader:()=>import('./m61-reader.mjs')}[mode];
   assert(test);
   const dir='.local/next/'+mode+'/'+stage+'/';
   await mkdir(dir,{recursive:true});

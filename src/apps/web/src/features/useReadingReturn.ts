@@ -17,7 +17,12 @@ export function useReadingReturn(){
     function restore(){
       if(!root || frame)return;
       const links=[...root.querySelectorAll<HTMLAnchorElement>('a[href]')];
-      const link=links.filter(el=>el.getAttribute('href')===mark?.href)[mark?.ordinal??0];
+      const card=root.classList.contains('tm-discover-page') && mark && new URL(mark.href,location.origin).searchParams.get('post');
+      // Changing photo in the reader changes the tile href. Only fall back to a
+      // currently visible tile of the very same post, never to a cached item.
+      const link=links.filter(el=>el.getAttribute('href')===mark?.href)[mark?.ordinal??0] ??
+        (card?links.find(el=>el.closest<HTMLElement>('.tm-moment')?.dataset.feedId===card &&
+          new URL(el.href).searchParams.get('post')===card):undefined);
       if(!link || !link.getClientRects().length)return;
       frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>{
         if(link.isConnected && useWorkspace.getState().readingReturns.get(key)===mark && mark){
