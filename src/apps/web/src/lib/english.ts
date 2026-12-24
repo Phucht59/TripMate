@@ -2422,5 +2422,7 @@ export const english: Readonly<Record<string, string>> = {
   "Không tìm thấy địa điểm có trong danh mục.": "No listed places found.",
   "Chọn mục khác": "Choose another item",
   "Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.": "A shared entry has the same amount and currency. Check the activity payment before adding another.",
+  "Bạn chưa gắn đặt chỗ riêng với hoạt động này.": "You have no private bookings linked to this activity.",
+  "Chỉ bạn thấy đặt chỗ của mình. Bàn giao việc không chuyển đặt chỗ.": "Only you see your bookings. Handing over the task does not transfer them.",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };

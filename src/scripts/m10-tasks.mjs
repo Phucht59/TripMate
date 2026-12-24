@@ -37,6 +37,14 @@ export async function check({p,login,shot,report}){
   await post(A,assign(next,'Báo giờ nhận phòng',{dependsOn:first,backup}));
   const one=await read(first),two=await read(next);
   assert(two.dependency && !two.dependency.done);
+  const prep=path+'/preparation',timing=prep+'?details=timing';
+  const secret=key(),zone='Asia/Ho_Chi_Minh';
+  await call(A,prep,{operationId:key(),version:(await call(A,timing)).version,baseRevision:3,action:'save',
+    value:{title:'Vé cá nhân',kind:'booking',daysBefore:1,cancellation:null,zone:null,code:secret,contact:secret,note:secret,
+      reservation:{kind:'transport',state:'confirmed',start:'2026-01-12T08:00',manager:secret,zone,stopIds:[one.stopId]}}});
+  assert(!JSON.stringify(await call(A,timing)).includes(secret));
+  assert.deepEqual((await call(B,timing)).items,[]);
+  assert(!JSON.stringify(await call(B,tasks)).includes(secret));
   const act=(task,action,more={})=>({suggestionId:task.id,operationId:key(),action,expected:task.version,...more});
   await post(A,assign(first,'Vòng lặp',{expected:one.version,dependsOn:next}),409);
   await post(B,act(two,'done',{done:true}),409);
@@ -52,10 +60,19 @@ export async function check({p,login,shot,report}){
   const modal=p.locator('.tm-team-assignment');
   const take=modal.getByRole('button',{name:'Nhận bàn giao',exact:true});
   await take.waitFor();await shot('offer');
+  const linked=modal.locator('.tm-booking-day');
+  await linked.locator('summary').click();
+  await linked.getByText(/12\/01\/2026 08:00/).first().waitFor();
+  assert(!(await modal.innerText()).includes(secret));
+  await shot('personal');
+  await linked.locator('summary').click();
   const posting=p.waitForResponse(r=>r.url().endsWith(tasks) && r.request().method()==='POST');
   await take.click();assert.equal((await posting).status(),200);await take.waitFor({state:'hidden'});
   const taken=await read(first);
   assert(taken.mine);
+  assert.deepEqual((await call(B,timing)).items,[]);
+  assert.equal((await call(A,timing)).items.length,1);
+  report.privateBooking={onTask:true,otherBefore:0,otherAfter:0,secretVisible:false};
   await post(B,act(offered,'withdraw'),409);
   await post(B,act(taken,'done',{done:true}),403);
   const complete=act(taken,'done',{done:true});
