@@ -116,7 +116,7 @@ const drafts = () => ({
     photos:{id:string;version:string}[];showVisits:boolean;showDistance:boolean;includeCost:boolean;
   }>(),
   // History holds only a random reference to a manual first stop.
-  manualStarts: new Map<string, { idea?:true;editorial?:{place:string;note:string;choice:string};name: string; destination: string; manualPoint?:[number,number] }>(),
+  manualStarts: new Map<string, { secondEditorial?:{source:{place:string;note:string;choice:string};title:string};idea?:true;editorial?:{place:string;note:string;choice:string};name: string; destination: string; manualPoint?:[number,number] }>(),
   // A conflict has no receipt ID. Keep only the last lookup in this actor's tab.
   proposalLookup: null as { key: string; tripId: string; placeId?: string; label?: string } | null,
   plannerViews: new Map<string, PlannerView>(),

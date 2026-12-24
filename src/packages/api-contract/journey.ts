@@ -57,6 +57,7 @@ export function draftIssue(slots:DraftSlot[],start:string,end:string,zone:string
   if(issue)return issue.reason==='travel'?'overlap':'clock';
 }
 export const tripCreate = z.object({
+  secondEditorial:z.object({source:editorialOrigin,title:z.string().trim().min(1).max(120)}).strict().optional(),
   firstEditorial:editorialOrigin.optional(),firstIdea:z.literal(true).optional(),
   agenda:z.array(draftSlot).min(1).max(12).optional(),
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
@@ -67,6 +68,11 @@ export const tripCreate = z.object({
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
   if(row.firstIdea && (!row.firstLocation && !row.firstPlaceId || row.agenda))return false;
+  if(row.secondEditorial){
+    const {source}=row.secondEditorial,first=row.firstEditorial;
+    if(!first || first.note!==source.note || first.place!==source.place || first.choice===source.choice ||
+      first.choice==='general' || source.choice==='general' || row.savedPlaceIds.length || row.agenda)return false;
+  }
   if(row.firstEditorial && (!row.firstLocation || row.firstCoordinates || row.placeOrigin))return false;
   if(row.agenda && (!row.firstPlaceId || row.placeOrigin || row.savedPlaceIds.length || row.postPlaces ||
     !row.startDate || !row.endDate || draftIssue(row.agenda,row.startDate,row.endDate,row.timezone)))return false;

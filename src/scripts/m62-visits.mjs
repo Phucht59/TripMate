@@ -16,6 +16,36 @@ export async function check({p,login,wait,shot,report,stage}){
   const button=name=>p.getByRole('button',{name,exact:true}).first();
   await p.goto('/places/da-lat?note=ca-phe');
   const note=p.locator('#note-ca-phe');
+  if(stage==='pair'){
+    await note.locator('input[value=both]').check();await shot('both');
+    await note.getByRole('link',{name:'Tạo chuyến với cả hai quán'}).click();
+    const first=p.locator('.tm-first-place');
+    await first.waitFor();assert.match(await first.innerText(),/Cà phê Tùng[\s\S]*Là Việt/);
+    assert.equal(await p.locator('input[name=destination]').inputValue(),'Đà Lạt');
+    await button('Bỏ cả hai').click();await button('Hoàn tác').click();
+    await first.waitFor();await shot('confirm');
+    const sent=p.waitForResponse(r=>r.url().endsWith('/v1/trips') && r.request().method()==='POST');
+    await p.locator('.tm-create-submit').click();
+    const response=await sent;assert.equal(response.status(),200);
+    const command=response.request().postDataJSON(),result=await response.json();
+    await p.waitForURL('**/planner?ideas=1');await p.reload();
+    await p.locator('.tm-plan-ideas .tm-plan-row').nth(1).waitFor();await shot('restored');
+    const rows=(await call(me,'/v1/trips/'+result.id)).activities;
+    assert.deepEqual(rows.map(a=>a.title),['Cà phê Tùng','Là Việt']);
+    assert.deepEqual(rows.map(a=>a.editorial.choice),['tung','la-viet']);
+    assert(rows.every(a=>!a.placeId && !a.coordinates && !a.date && !a.dayIndex && !a.time));
+    assert.equal((await call(me,'/v1/trips',command)).id,result.id);
+    for(const secondEditorial of [{...command.secondEditorial,title:'Tên khác'},{source:command.firstEditorial,title:command.firstLocation}]){
+      await call(me,'/v1/trips',{...command,operationId:key(),secondEditorial},'POST',422);
+    }
+    process.env.TRIPMATE_VISITOR_NOTES='off';
+    try{
+      await call(me,'/v1/trips',{...command,operationId:key()},'POST',422);
+      assert((await call(me,'/v1/trips/'+result.id)).activities.every(a=>!a.editorial));
+    }finally{delete process.env.TRIPMATE_VISITOR_NOTES}
+    mark('two distinct cafe ideas, one trip, no invented pins, one receipt, stale and forged source rejected');
+    assert(report.screens.every(s=>!s.overflow));return;
+  }
   await note.locator('input[value=tung]').check();await shot('options');
   await note.getByRole('button',{name:'Giữ riêng',exact:true}).click();
   const privateText='[QA] Lời nhắc chỉ mình tôi thấy';

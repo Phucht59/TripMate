@@ -5,6 +5,7 @@ import type {personalIdea} from '@tripmate/api-contract/social';
 import {Plus,Bookmark} from 'lucide-react';
 import {api,operationKey,usePaged,useMutation,TripMateError} from '@/lib/api';
 import {useTranslate} from '@/lib/language';
+import {useWorkspace} from '@/state/workspace';
 import {usePageHidden} from '@/lib/pageVisibility';
 import {Message,More,Modal} from '@/components/tripmate/Controls';
 import type {PlaceNote} from '@/components/tripmate/PlacePicker';
@@ -14,6 +15,7 @@ type Idea=z.infer<typeof personalIdea>;
 const endpoint='/v1/saved-ideas';
 export function NoteActions({note,place,destination}:{note:PlaceNote;place:string;destination:string}){
   const t=useTranslate();
+  const [manualStart]=useState(operationKey);
   const [choice,pick]=useState(note.options?'':'general');
   const [noteOpen,open]=useState(false);
   const [trip,add]=useState<StopSource>();
@@ -43,6 +45,15 @@ export function NoteActions({note,place,destination}:{note:PlaceNote;place:strin
         onClick={()=>add({name:selection[0].name,destination,idea:true,editorial:sources[0]})}>
         <Plus size={16}/>{t('Thêm vào Ý tưởng')}
       </button>}
+      {selection.length===2 && <Link to="/trips/new" className="tm-inline-action" state={{manualStart,tripOrigin:'place'}}
+        onClick={()=>{
+          const starts=useWorkspace.getState().manualStarts;
+          starts.set(manualStart,{name:selection[0].name,editorial:sources[0],destination,idea:true,
+            secondEditorial:{title:selection[1].name,source:sources[1]}});
+          if(starts.size>24)starts.delete(starts.keys().next().value!);
+        }}>
+        <Plus size={16}/>{t('Tạo chuyến với cả hai quán')}
+      </Link>}
       {!!selection.length && <button type="button" className="tm-inline-action" onClick={()=>open(true)}>
         <Bookmark size={16}/>{t(selection.length===1?'Giữ riêng':'Giữ riêng cả hai')}
       </button>}

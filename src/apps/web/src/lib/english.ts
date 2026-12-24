@@ -2424,5 +2424,9 @@ export const english: Readonly<Record<string, string>> = {
   "Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.": "A shared entry has the same amount and currency. Check the activity payment before adding another.",
   "Bạn chưa gắn đặt chỗ riêng với hoạt động này.": "You have no private bookings linked to this activity.",
   "Chỉ bạn thấy đặt chỗ của mình. Bàn giao việc không chuyển đặt chỗ.": "Only you see your bookings. Handing over the task does not transfer them.",
+  "Tạo chuyến với cả hai quán": "Start a trip with both cafés",
+  "Đã bỏ cả hai quán": "Both cafés removed",
+  "Bỏ cả hai": "Remove both",
+  "Gợi ý biên tập · Chưa xác minh vị trí.": "Editorial suggestion · Location not verified.",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };

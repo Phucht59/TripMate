@@ -10622,6 +10622,44 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "secondEditorial": {
+                    "type": "object",
+                    "properties": {
+                      "source": {
+                        "type": "object",
+                        "properties": {
+                          "place": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "note": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "choice": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "place",
+                          "note",
+                          "choice"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "title": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 120
+                      }
+                    },
+                    "required": [
+                      "source",
+                      "title"
+                    ],
+                    "additionalProperties": false
+                  },
                   "firstEditorial": {
                     "type": "object",
                     "properties": {

@@ -315,11 +315,12 @@ function TripForm({ source }: { source?: RouteSource }) {
   const pending = useWorkspace(state => state.creatingTrip);
   const [roundAfter,setRoundAfter]=useState(draft?.roundAfter??false);
   const [inviteAfter, setInviteAfter] = useState(draft?.inviteAfter ?? false);
-  const [asIdea,keepIdea]=useState(draft?.asIdea??false);
+  const manual = useWorkspace(store => store.manualStarts.get(state?.manualStart));
+  const pair=manual?.secondEditorial;
+  const [asIdea,keepIdea]=useState(draft?.asIdea??Boolean(manual?.idea));
   const [includeFirst, setIncludeFirst] = useState(draft?.includeFirst ?? true);
   const origin = useTripOrigin();
-  const [undated, setUndated] = useState(draft?.undated ?? Boolean(source));
-  const manual = useWorkspace(store => store.manualStarts.get(state?.manualStart));
+  const [undated, setUndated] = useState(draft?.undated ?? Boolean(source || manual?.idea));
   const weekend=useWorkspace(store=>weekendDemo && mode==='blank'?store.weekends.get(state?.weekend):undefined);
   const [agenda,setAgenda]=useState<Agenda|undefined>(draft?draft.agenda:weekend?.suggested);
   const firstStop: StopSource | undefined = weekend?.place ?? (state?.place?.id ? state.place : manual);
@@ -398,6 +399,7 @@ function TripForm({ source }: { source?: RouteSource }) {
       title: title?.trim() || city.trim(), destination: form.get('destination'), timezone: form.get('timezone'),
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
       placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
+      secondEditorial:includeFirst && mode==='blank' && firstStop===manual?pair:undefined,
       firstEditorial:includeFirst && mode==='blank'?firstStop?.editorial:undefined,
       firstIdea:includeFirst && mode==='blank' && firstStop && asIdea && !weekend?true:undefined,
       firstPlaceId: includeFirst && mode === 'blank' ? firstStop?.id : undefined,
@@ -432,7 +434,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         navigate('/trips/' + result.id + '/members', {replace:!!origin,state:{inviteHandle:'',tripOrigin:origin?.origin}});
         return;
       }
-      navigate(`/trips/${result.id}/planner` + (groupChoice?'?round=1':mode !== 'blank' && (!schedule || !route.some(stop => stop.day)) ? '?ideas=1' : ''), {replace: !!source || !!origin, state: origin ? { tripOrigin: origin.origin } : undefined});
+      navigate(`/trips/${result.id}/planner` + (groupChoice?'?round=1':(mode==='blank'?includeFirst && firstStop && asIdea && !weekend:!schedule || !route.some(stop=>stop.day))?'?ideas=1':''), {replace: !!source || !!origin, state: origin ? { tripOrigin: origin.origin } : undefined});
     }
   }
   if (pending && !write.pending) return <ResumeCreation request={pending} />;
@@ -476,11 +478,12 @@ function TripForm({ source }: { source?: RouteSource }) {
           {firstStop && mode === 'blank' && <p className={includeFirst ? 'tm-first-place' : 'tm-removed-place'}>
             {includeFirst && firstStop.photo && <img src={firstStop.photo} alt=""/>}
             <span aria-live="polite">{includeFirst ? <>
-              {asIdea?t("Ý tưởng chưa xếp lịch"):t("Điểm đầu tiên")+" · "+t("Ngày")+" 1"}<strong>{firstStop.name}</strong>
-              {!firstStop.id && <small>{firstStop.manualPoint?.join(', ') ?? t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>}
-            </> : t("Đã bỏ điểm đầu tiên")}</span>
+              {asIdea?t("Ý tưởng chưa xếp lịch"):pair?t("Ngày")+" 1":t("Điểm đầu tiên")+" · "+t("Ngày")+" 1"}<strong>{firstStop.name}</strong>
+              {pair && <strong>{pair.title}</strong>}
+              {!firstStop.id && <small>{firstStop.manualPoint?.join(', ') ?? t(firstStop.editorial?'Gợi ý biên tập · Chưa xác minh vị trí.':'Điểm tự nhập · Chưa có tọa độ để chỉ đường.')}</small>}
+            </> : t(pair?"Đã bỏ cả hai quán":"Đã bỏ điểm đầu tiên")}</span>
             <button type="button" className="tm-text-button" disabled={write.pending} onClick={()=>setIncludeFirst(!includeFirst)}>
-              {includeFirst ? t("Bỏ điểm") : t("Hoàn tác")}
+              {includeFirst ? t(pair?"Bỏ cả hai":"Bỏ điểm") : t("Hoàn tác")}
             </button>
           </p>}
           {firstStop && includeFirst && mode==='blank' && !weekend && <label className="tm-check-row">

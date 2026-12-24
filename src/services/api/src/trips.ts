@@ -780,6 +780,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       }
       if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
       if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
+      const second=input.secondEditorial;
+      if(second && resolveEditorial(second.source)?.title!==second.title)throw new ApiError(422,'invalid-input');
       if(input.firstEditorial && resolveEditorial(input.firstEditorial)?.title!==input.firstLocation)throw new ApiError(422,'invalid-input');
       const first: PlanStop | null = input.firstPlaceId ? placeStop(id, input.firstPlaceId)
         : input.firstLocation ? { id, ...(input.firstEditorial && {editorial:input.firstEditorial}), title: input.firstLocation, location: input.firstLocation, ...(input.firstCoordinates && {coordinates:input.firstCoordinates}), placeId: null, date: null, time: null } : null;
@@ -790,6 +792,8 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
           time:slot.time,dayIndex:null,visit:{minutes:slot.minutes}
         })):[
           ...(first ? [{ ...first, date: input.firstIdea?null:input.startDate, dayIndex: input.startDate || input.firstIdea ? null : 1 }] : []),
+          ...(second?[{title:second.title,location:second.title,editorial:second.source,placeId:null,time:null,
+            date:input.firstIdea?null:input.startDate,dayIndex:input.startDate || input.firstIdea?null:1}]:[]),
           ...places.filter(placeId => placeId !== input.firstPlaceId).map(placeId => {
             const stop = placeStop(id, placeId);
             const day = input.savedSchedule?.find(entry => entry.placeId === placeId)?.day;
