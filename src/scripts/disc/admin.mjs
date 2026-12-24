@@ -90,7 +90,20 @@ export async function adminTest({db,report,wait,login,reader,writer,model,shot,l
   assert(!await find());
   await review(again,'feature',{until:Date.now()+60000},404);
   assert(!(await ref.get()).exists);
-  report.admin={operatorOnly:true,score:item.score,model:item.model,preview,expires:true,appeal:true,configurationRestored:true,
+  // Build an inaccessible page boundary. It must never appear in the cursor.
+  const batch=db.batch();
+  for(let i=0;i<13;i++){
+    const key='guide_hidden_cursor_'+i;
+    batch.set(db.doc('discItems/'+key),{...featured,kind:'guide',id:key});
+  }
+  await batch.commit();
+  const page=await board();
+  assert.match(page.nextCursor,/^[a-f0-9]{36}$/);
+  assert(!JSON.stringify(page).includes('hidden_cursor'));
+  await call(operator,route+'?cursor='+page.nextCursor+'&kind=guide',undefined,'GET',409);
+  await call(reader,route+'?cursor='+page.nextCursor,undefined,'GET',403);
+  assert(!JSON.stringify(await call(operator,route+'?cursor='+page.nextCursor)).includes('hidden_cursor'));
+  report.admin={opaqueCursor:true,operatorOnly:true,score:item.score,model:item.model,preview,expires:true,appeal:true,configurationRestored:true,
     history:rolled.history.map(x=>x.action),sourceBlock:true,revoked:true,originalCommunity:true};
   assert(report.screens.every(s=>!s.overflow));
 }

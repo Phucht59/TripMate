@@ -1,0 +1,69 @@
+[
+  {
+    "case": "explore-journey",
+    "covers": [
+      "E03",
+      "E04",
+      "E09",
+      "E11"
+    ],
+    "ref": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "localChanges": false,
+    "endRef": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "endChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "explore-routes",
+    "covers": [
+      "E04",
+      "E09",
+      "E10",
+      "E12"
+    ],
+    "ref": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "localChanges": true,
+    "endRef": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "endChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "explore-recovery",
+    "covers": [
+      "E02",
+      "E05",
+      "E11",
+      "E13"
+    ],
+    "ref": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "localChanges": true,
+    "endRef": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "endChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "explore-density",
+    "covers": [
+      "E02",
+      "E05",
+      "E14"
+    ],
+    "ref": "d7c140af57e4f5f29ff25b6f207d70d2ce225036",
+    "localChanges": true,
+    "endRef": "7bc1824a35a1ec86679136df88b1cb688cde5306",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "explore-matrix",
+    "covers": [
+      "E01",
+      "E13"
+    ],
+    "ref": "7bc1824a35a1ec86679136df88b1cb688cde5306",
+    "localChanges": false,
+    "endRef": "7bc1824a35a1ec86679136df88b1cb688cde5306",
+    "endChanges": true,
+    "exit": 0
+  }
+]

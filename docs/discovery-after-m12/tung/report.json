@@ -1,0 +1,51 @@
+{
+  "stage": "tung",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "choice",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1728,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "tung": {
+    "preexisting": true,
+    "source": {
+      "place": "da-lat",
+      "note": "ca-phe",
+      "choice": "tung"
+    },
+    "bookmarkedParent": true,
+    "funnel": {
+      "views": 1,
+      "opens": 1,
+      "kept": 1,
+      "planned": 1,
+      "converted": 1
+    },
+    "undo": {
+      "views": 1,
+      "opens": 1,
+      "kept": 0,
+      "planned": 1,
+      "converted": 1
+    },
+    "retry": true,
+    "duplicateDenied": true,
+    "scheduled": 1,
+    "privateNotesIsolated": true
+  }
+}

@@ -1,0 +1,68 @@
+# TripMate · Khám phá sau M12
+
+Mở từ thư mục gốc trên máy phát triển đã cài công cụ M5 và Edge.
+
+```powershell
+pwsh -NoProfile -File src/scripts/preview-disc.ps1
+```
+
+Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm `-Economy` để chạy A hoặc `-Smoke` để tự kiểm rồi đóng. Khi môi trường mô hình không sẵn sàng, bỏ suy luận, không chuyển sang API thương mại. Ba cửa sổ đăng nhập thử tách biệt, đóng cả ba để dừng. Không dùng tài khoản thật.
+
+**Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
+
+[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm chứng](QA.md)
+
+## Duyệt trong 5 phút
+
+1. Xem cửa sổ Khám phá. Mở phần tùy chọn, bật cá nhân hóa cho người đọc và chọn Biển đảo. Thử chọn Cà phê ở tài khoản viết bài hoặc giữ mặc định không cá nhân hóa. Tạo lại phiên nếu muốn xóa toàn bộ dữ liệu thử.
+2. Trong Cộng đồng đăng ảnh công khai có quyền với địa điểm, quan sát bài trước khi xử lý xong. Dùng ảnh từ src/apps/web/public/assets/catalog theo [ghi công](../../src/apps/web/public/assets/catalog/CREDITS.txt). Có thể thử album Hội An với Bãi Sao ở vị trí 3, mô tả biển Bãi Sao và nhiều chặng, cho phép chọn lại bìa. [Hành trình đã ghi](album/report.json). Ca ảnh cá nhân hiện chỉ có đối chứng bằng đặc trưng giả lập. Không sử dụng ảnh người thật khi thiếu quyền.
+3. Bấm làm mới ở Khám phá. Xem lý do, chạm ảnh vào bài, đọc thảo luận, mở địa điểm, thử lưu nơi, giữ ý tưởng và thêm vào chuyến thử. Kiểm lại đúng đối tượng. Không tự tạo hay sửa lịch khi chưa xác nhận. Xem thêm [ca dấu lưu và chuyến](feedback.json) và [sao chép](consent/report.json).
+4. Ẩn mục, hoàn tác, thu hẹp phạm vi bài bên cửa sổ tác giả rồi tải lại. Ở Hạ Long có mục [trải nghiệm liên quan](related/related.png) và [lưu ý đã xác minh](related/notice.png). Lưu ý không có sẵn nếu chưa tạo và duyệt.
+5. Trong cửa sổ duyệt, so các hồ sơ thử, chọn lý do khi thay đổi cấu hình và thử khôi phục. Xem trạng thái hàng chờ, bộ đếm, [chi phí](COST.md) và [kiểm trần 0](limits.json). Có thể chạy lại với -Economy. Ngân sách AI trả phí luôn bằng 0.
+
+## Tái hiện kiểm thử
+
+Chạy lần lượt, không chạy hai bộ emulator cùng lúc. Tại src, dùng PowerShell 7, Node 24 và bộ JDK 21 hiện có. Bộ mô hình dùng Python 3.12 trong .local/disc-env. Nếu cần dựng lại trên máy mới với kết nối được phép, tạo venv tại đó, cài [các phiên bản đã ghim](../../src/scripts/disc/requirements.txt), chạy `.local/disc-env/Scripts/python.exe -B scripts/disc/fetch_model.py`. Trình tải chỉ lấy trọng số công khai đã ghim, kiểm tổng kiểm tra, không gửi dữ liệu TripMate. Không đưa .local vào Git.
+
+```powershell
+npm.cmd run typecheck
+npm.cmd run lint
+npm.cmd test --workspace services/api -- disc
+node --test scripts/disc/*.test.mjs
+node scripts/disc/check-label.mjs
+node --experimental-strip-types scripts/disc/compare.mjs
+node scripts/disc/costs.mjs > .local/disc-prices.json
+```
+
+Ví dụ chạy một ca trong quy trình tách biệt từ thư mục gốc.
+
+```powershell
+pwsh -NoProfile -Command {
+  $env:TRIPMATE_DISC='on'
+  $env:VITE_TRIPMATE_DISC='on'
+  $env:TRIPMATE_NEXT='disc'
+  $env:TRIPMATE_STAGE='album'
+  & ./src/scripts/preview-m5.ps1 -Smoke
+}
+```
+
+Thay album bằng ui, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+
+## Luồng dữ liệu và cách ngắt
+
+| Thành phần | Vai trò và vòng đời |
+|---|---|
+| beta2Posts, beta2Guides, beta2Media | Nguồn chính. Không đổi thứ tự ảnh. Quyền bài và tệp do API hiện có quyết định. |
+| discJobs | Cùng giao dịch với nguồn. Khóa theo loại và ID. Lease 120 giây, phiên bản và generation. Mặc định 3 lần, chờ tăng dần có độ trễ ngẫu nhiên, cách ly khi hết. Bình luận dùng việc riêng theo bài. |
+| discItems | Bản chiếu theo nguồn và phiên bản, ảnh được lấy mẫu, Q và tóm tắt. Quyền thu hồi ưu tiên. Chỉ dùng lại dữ liệu đo ảnh theo phiên bản, không trả chữ ký tệp trong thẻ. |
+| discFeedback, discPlaces | Biên nhận theo mã băm người dùng, tối đa 128 mục, hết hạn 7 ngày. Gộp theo cửa sổ và nhóm vị trí. Không đưa ID chuyến thật vào báo cáo. |
+| beta2Accounts/.../settings/discovery | Cài đặt hiện có. Tín hiệu học tối đa 48, mở 6 giờ và lưu 30 ngày. Tắt hoặc đặt lại để ngừng dùng. Mục ẩn là bộ lọc riêng. |
+| discTrials, discRestrictions | Mốc phân phối thử và quyết định hạn chế qua các phiên bản. Không dùng làm quyền đọc nguồn. |
+| discControl, discReviews | Chính sách, hạn mức, lịch sử và thao tác được kiểm quyền. Operator chỉ thuộc tài khoản thử được chỉ rõ trong máy giả lập. |
+| discCheckpoints | Từng loại nguồn, theo ID tăng dần, số đợt đối soát tăng sau thời gian tắt. Không ghi lại toàn kho mỗi lần đổi trọng số. |
+
+Các API chỉ đọc thẻ và phản hồi đã xác thực theo hợp đồng [OpenAPI](../../src/packages/api-contract/openapi.json). Client không ghi trực tiếp điểm. Giao diện và API kiểm dự án giả lập độc lập. Dọn biên nhận và tín hiệu học theo giờ trong preview. Hết hạn không được hiểu thành đã xóa vật lý ở mọi thiết bị. Thời hạn dọn nhật ký vận hành, dấu thử và các bản chiếu mồ côi sau xóa tài khoản cần kiểm riêng trước triển khai ngoài máy. Dữ liệu trong bộ chạy thử bị hủy khi tắt emulator.
+
+**Chỉ mục** Dùng rank và createdAt theo từng truy vấn riêng, due cho việc và phản hồi, expires và discExpiry cho dọn. Phân trang backfill theo ID tài liệu. Trước khi đưa ra môi trường được phép cần thử chỉ mục nhóm settings cho discExpiry, miễn lập chỉ mục trường lớn không lọc như photos, buckets và rows, đo Query Explain và chi phí thực. Không sửa chỉ mục hay Rules trực tuyến trong chặng này.
+
+**Quay lui** Đóng preview và worker, tắt TRIPMATE_DISC, VITE_TRIPMATE_DISC và gỡ tài khoản duyệt thử. Dùng lại cặp API và giao diện M12. Không xóa nguồn, album, dấu lưu hay chuyến. Khi thử bật lại, hoàn tất đợt quét đang dở rồi tăng epoch và dùng backfill theo từng lô. Không ghi lại các biên nhận phản hồi cũ. Worker kiểm quyền, phiên bản và lease trước khi ghi. Lỗi mô hình có đường dùng quy tắc, tắt cấu hình riêng bằng TRIPMATE_DISC_POLICY=off. Tắt mô hình trong bản chạy mẫu bằng -Economy. [Kết quả ngắt và khôi phục](restore/report.json).

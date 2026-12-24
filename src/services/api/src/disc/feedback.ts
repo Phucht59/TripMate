@@ -220,36 +220,46 @@ export async function sweep(db:Firestore,now=Date.now()){
 }
 
 type Action=Pointer & {stop:string;version?:number;action:'idea'|'schedule'|'copy'};
-type Changes={group:string;added?:Action[];removed?:string[];drop?:boolean};
-type Stop={id:string;placeId?:string|null;editorial?:{place:string};dayIndex?:number|null;date?:string|null};
+type Changes={group:string;moved?:{stop:string;action:'schedule'|'idea'}[];added?:Action[];removed?:string[];drop?:boolean};
+type Stop={id:string;placeId?:string|null;editorial?:{place:string;note?:string;choice?:string};dayIndex?:number|null;date?:string|null};
+const destination=(s:Stop)=>s.editorial?['note',s.editorial.place,s.editorial.note,s.editorial.choice].join('/'):s.placeId;
+const phase=(s:Stop)=>s.dayIndex!=null || s.date?'schedule' as const:'idea' as const;
 export function planChanges(group:string,before:Stop[],after:Stop[],postId?:string):Changes{
   const prior=new Map(before.map(s=>[s.id,s]));
-  const wasPresent=new Set(before.map(s=>s.placeId??s.editorial?.place));
-  const removed=before.filter(s=>!after.some(next=>s.id===next.id)).map(s=>s.id);
-  const added:Action[]=[];
+  const next=new Map(after.map(s=>[s.id,s]));
+  const wasPresent=new Set(before.map(destination));
+  const removed=before.filter(s=>!next.has(s.id)||destination(next.get(s.id)!)!==destination(s)).map(s=>s.id);
+  const added:Action[]=[],moved:NonNullable<Changes['moved']>=[];
   for(const stop of after){
     const id=stop.placeId??stop.editorial?.place;
-    if(!id || prior.has(stop.id) || wasPresent.has(id))continue;
-    added.push({stop:stop.id,kind:postId?'post':'place',id:postId??id,
-      action:stop.dayIndex || stop.date?'schedule':'idea'});
+    if(!id)continue;
+    const previous=prior.get(stop.id);
+    if(previous && destination(previous)===destination(stop)){
+      if(phase(stop)!==phase(previous))moved.push({stop:stop.id,action:phase(stop)});
+      continue;
+    }
+    if(wasPresent.has(destination(stop)))continue;
+    added.push({stop:stop.id,kind:postId?'post':'place',id:postId??id,action:phase(stop)});
   }
-  return {group,added,removed};
+  return {group,added,removed,moved};
 }
 // Only domain handlers that have committed a new operation call this function.
 // No trip, stop, account, operation or private note is copied into the counter.
 export async function afterPlan(db:Firestore,uid:string,changes:Changes){
-  if(!enabled() || !(changes.drop || changes.added?.length || changes.removed?.length))return;
+  if(!enabled() || !(changes.drop || changes.moved?.length || changes.added?.length || changes.removed?.length))return;
   const ref=actorRef(db,uid),pref=settings(db,uid),now=Date.now();
   const prefix=digest(['group',uid,changes.group]).slice(0,24)+'.';
   const identity=(stop:string)=>prefix+digest([uid,changes.group,stop]).slice(0,24);
   const removed=new Set(changes.removed?.map(identity));
+  const moved=new Map(changes.moved?.map(({stop,action})=>[identity(stop),action]));
   await db.runTransaction(async tx=>{
     const reader=pageReader(tx);
     const prior=(await reader.get(ref)).data();
     if(!prior)return;
     const rows=validRows(prior,now);
     for(const row of rows)if(row.plans){
-      row.plans=row.plans.filter(plan=>!removed.has(plan.slice(0,49)) && !(changes.drop && plan.startsWith(prefix)));
+      row.plans=row.plans.filter(plan=>!removed.has(plan.slice(0,49)) && !(changes.drop && plan.startsWith(prefix)))
+        .map(plan=>{const key=plan.slice(0,49);return moved.has(key)?key+'.'+moved.get(key):plan});
     }
     const pending=(changes.added??[]).slice(0,20);
     if(pending.length){

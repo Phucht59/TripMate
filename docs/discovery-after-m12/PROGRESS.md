@@ -126,3 +126,15 @@ Tại thư mục gốc chạy `pwsh -NoProfile -File src/scripts/preview-disc.ps
 [Thử lượt giới hạn](trial/report.json) bằng TRIPMATE_STAGE=trial. Dùng mốc và tổng lượt gộp cho cả mã nguồn và dấu nội dung theo tác giả. Khi sửa hoặc đăng lại cùng ảnh đã lấy mẫu, kế thừa thời điểm sớm hơn và số lượt lớn hơn. Thử trần một lượt, gửi trùng, sửa thêm chữ và đăng lại cùng văn bản. Không mở lại cơ hội thử. Trần là số lượt đã tổng hợp, có thể có lượt đang chờ, không dùng nó để khống chế tiền. Còn phải đo hành vi nhiều cụm đồng thời và ảnh thay đổi nhẹ.
 
 K09 giữ số lần mở trong phễu nhưng trừ phần đã chuyển đổi khi tính đóng góp tương tác. Hoàn tác chuyển đổi khôi phục phần mở. K14 hết hạn từng loại tín hiệu riêng, không làm mất sở thích dài hạn khi tín hiệu ngắn hết hạn trước lịch dọn. K10 giới hạn tín hiệu lịch sử ở các nguồn công khai đủ điều kiện đã nạp, cùng tác giả và cùng loại trong 30 ngày trước, bỏ bài đang chấm, không đọc hồ sơ ngoài. Mẫu có thiên lệch vì chỉ gồm cửa sổ ứng viên. Tài khoản mới trung lập 0,5. Chỉ thu hẹp phần tăng thêm từ chuyển đổi khi có ít nhất 12 chuyển đổi trong một phút và chiếm 60% trở lên. Cửa sổ tối đa 12 phút có sự kiện mới nhất theo nhóm, bỏ sau 24 giờ. Giữ nguyên phễu và quyền. Chưa có căn cứ phân loại nhóm thật hay kết luận gian lận.
+
+### K16 và K18
+
+[Ca Cà phê Tùng](tung/report.json) chạy với TRIPMATE_STAGE=tung. Dữ liệu ban đầu đã có dấu lưu địa điểm cha, nên lưu lại trả số chuyển đổi lưu mới bằng 0. Đã kiểm trạng thái cũ, bỏ dấu có sẵn ở tài khoản demo và thử lại từ đầu. Giữ đúng lựa chọn tung, không lẫn với Là Việt và không gắn mã hồ Xuân Hương thay cho quán. Mở danh sách riêng từ tài khoản khác không thấy ý tưởng. Gửi trùng nhận 409 khi chưa xác nhận. Retry cùng thao tác trả đúng bản ghi. Chuyển từ ý tưởng sang lịch chỉ đổi bước trong phễu. Lưu và lên lịch được tính một lần. Bỏ lưu giữ hoạt động đã hẹn.
+
+Hai ảnh giống hệt không cần tải hai lần. Ảnh gần giống có thể bỏ suy luận khi còn ảnh đại diện từ cùng bài. Trước sửa, lượt chỉnh chú thích có thể tải lại ảnh đã bỏ qua. Sau sửa thử [hai loại trùng, gỡ ảnh đại diện, sai phiên bản và encoder lỗi](../../src/services/api/test/disc-photos.test.ts). Không áp nhãn ảnh này cho tệp khác. Xem [kiểm độ nhạy](SCORING.md) với mười ca và bảy biến thể.
+
+Đã dựng bản sạch từ git archive 7bc1824a, npm ci ngoại tuyến, đối chiếu OpenAPI và build Vite cùng API. [Năm ca M12](legacy-journeys.json) đạt giữa d7c140af và 7bc1824a, có thay đổi cục bộ trong thời gian đo như nhật ký ghi. Không mặc định đây là chứng nhận cho mọi commit sau.
+
+### K12, K20 · Không tiết lộ ID khi phân trang
+
+Khi duyệt, mốc trang trước đây có thể chứa tên tài liệu cuối lô dù nguồn tương ứng không còn khả dụng cho người duyệt. Thay bằng mã ngẫu nhiên trong tiến trình, ràng buộc người duyệt và bộ lọc, hạn 5 phút và tối đa 256 mã. [Kiểm trên trang có nguồn không đọc được](admin/report.json) qua cả hai trang. Tài khoản thường bị từ chối. Đổi bộ lọc với mã cũ bị từ chối.
