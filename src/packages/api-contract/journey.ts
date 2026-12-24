@@ -1,3 +1,5 @@
+import {delayIntent} from './delay.ts';
+export {delayIntent,delayedDay} from './delay.ts';
 import { currencyCode, currencyDigits, fitsCurrency } from './currency.ts';
 export { currencyCode, currencyDigits, fitsCurrency };
 import { z } from 'zod';
@@ -149,6 +151,8 @@ export const mutation = z.discriminatedUnion('action', [
       z.object({ kind:z.literal('remove'), id:operationId }).strict(),
     ]) }).strict(),
   z.object({ action: z.literal('set-time-lock'), operationId, baseRevision:revision, stopId:entityId, locked:z.boolean() }).strict(),
+  z.object({action:z.literal('delay-day'),operationId,baseRevision:revision,intent:delayIntent,
+    expected:z.array(z.object({id:entityId,time:tripStop.shape.time.unwrap()}).strict()).min(1).max(250)}).strict(),
   z.object({ action: z.literal('undo-order'), operationId, baseRevision:revision }).strict(),
   z.object({ action: z.literal('arrange-day'), operationId, baseRevision:revision,
     stopIds:z.array(entityId).min(2).max(250) }).strict(),

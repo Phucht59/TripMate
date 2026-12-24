@@ -3,7 +3,7 @@ import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
-import {relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
+import {delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
@@ -331,6 +331,27 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if(input.locked)replacement.timeLocked=true;
       else delete replacement.timeLocked;
       activities=activities.map(s=>s===target?replacement:s);
+    }
+    if(input.action==='delay-day'){
+      if(process.env.TRIPMATE_DELAY_DAY==='off')throw new ApiError(409,'day-tools-disabled');
+      if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');
+      const ordered=scheduled(activities);
+      const anchor=ordered.find(stop=>stop.id===input.intent.first);
+      if(!anchor)throw new ApiError(422,'invalid-route');
+      const day=ordered.filter(stop=>dayKey(stop)===dayKey(anchor));
+      const preview=delayedDay(day,summary.timezone,input.intent,visitClock());
+      if('issue' in preview)throw new ApiError(preview.issue==='locked'?409:422,preview.issue==='locked'?'stop-time-locked':'invalid-route');
+      if(input.expected.length!==day.length || day.some((stop,i)=>input.expected[i].id!==stop.id || input.expected[i].time!==preview.times[i]))
+        throw new ApiError(409,'conflict',{currentRevision:trip.revision});
+      const replacements=new Map(preview.changed.map(i=>[day[i].id,preview.times[i]]));
+      if(!replacements.size)throw new ApiError(422,'invalid-route');
+      activities=activities.map(stop=>replacements.has(stop.id)?{...stop,time:replacements.get(stop.id)!,
+        previousSlot:{date:stop.date,dayIndex:stop.dayIndex??null,time:stop.time,revision:summary.revision+1,source:role}}:stop);
+      if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={
+        actor:writeKey(uid,tripId),first:anchor.id,
+        slots:original.map(({id,time,arrival})=>({id,time,...(arrival && {arrival})})),
+      };
+      await notifySchedule(store,tx,tripId,access.ownerUid,uid,anchor.id);
     }
     if (input.action==='undo-order') {
       if(role!=='OWNER' && role!=='EDITOR')throw new ApiError(403,'role-denied');

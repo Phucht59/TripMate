@@ -12673,6 +12673,93 @@
                       "action": {
                         "type": "string",
                         "enum": [
+                          "delay-day"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "intent": {
+                        "type": "object",
+                        "properties": {
+                          "first": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "minutes": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 720
+                          },
+                          "strategy": {
+                            "type": "string",
+                            "enum": [
+                              "absorb",
+                              "shift"
+                            ]
+                          },
+                          "travel": {
+                            "type": "array",
+                            "items": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 1440
+                            },
+                            "maxItems": 249
+                          }
+                        },
+                        "required": [
+                          "first",
+                          "minutes",
+                          "strategy",
+                          "travel"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "expected": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                            },
+                            "time": {
+                              "type": "string",
+                              "format": "time"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "time"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "minItems": 1,
+                        "maxItems": 250
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision",
+                      "intent",
+                      "expected"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
                           "undo-order"
                         ]
                       },

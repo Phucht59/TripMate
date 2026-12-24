@@ -1,3 +1,4 @@
+import {reviewEnabled} from './dayReview';
 import {ManualAgenda,agendaDemo,validateAgenda,type Agenda} from './ManualAgenda';
 import {Weekend,WeekendCost,weekendDemo} from './Weekend';
 import {TodayFocus} from './TodayFocus';
@@ -1210,6 +1211,8 @@ export function TodayPage() {
             <div className="tm-section-line"><h2>{active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
               {(next || finished || (active && !stops.length && editable) || !plan.trip.startDate) && <Link className="tm-inline-action" to={plannerPath}>{t("Xem lịch trình")}</Link>}
             </div>
+            {reviewEnabled && active && editable && remaining.some(row=>row.time) &&
+              <Link className="tm-inline-action tm-today-delay" to={plannerPath+'&delay=1'}>{t('Báo trễ giờ')}</Link>}
             {active && personal.data && plan.trip.state==='OPEN' && (skippedCount>0 || (next && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) &&
               <small role="status" className="tm-muted">{t('Bỏ qua chỉ thay đổi Hôm nay của bạn.')}</small>}
             <TodayError error={skip.error} reload={reloadPlan}/>

@@ -1,3 +1,4 @@
+import {DelayDay} from './DelayDay';
 import {copyModes} from '@/lib/guidePlan';
 import {Preparation} from './Preparation';
 import { TeamIdeas } from './IdeaDiscussion';
@@ -510,6 +511,7 @@ export function PlannerPage() {
     (suggestions.loading || !!suggestions.cursor || !!suggestions.error);
   const { state: routeState, key: visit } = useLocation();
   const [params,setParams] = useSearchParams();
+  const [late,setLate]=useState(()=>params.has('delay'));
   const [showDates, setShowDates] = useState(() => params.has('dates') && trip.state === 'OPEN' && (role === 'OWNER' || role === 'EDITOR'));
   const [removeTrip, setRemoveTrip] = useState(false);
   const [operationId, setOperationId] = useState(operationKey);
@@ -979,6 +981,10 @@ export function PlannerPage() {
         {onlineMaps && <button type="button" className="tm-pick-stop" title={t('Ghim trên bản đồ')} aria-label={t('Ghim trên bản đồ')} onClick={()=>setPicker({tripId:trip.id,day:focused,revision:trip.revision})}>
           <MapPinPlus size={20}/>
         </button>}
+        {reviewEnabled && currentStops.some(row=>!!row.time) &&
+          <button type="button" className="tm-sort-day tm-start-delay" onClick={()=>setLate(true)} disabled={refreshing || transport.pending || send.pending}>
+            {t('Báo trễ giờ')}
+          </button>}
         {onlineMaps && currentStops.length>=2 && <button type="button" className="tm-sort-day" disabled={refreshing || transport.pending || send.pending} onClick={()=>{
           const start=ordered.findIndex(s=>currentStops.includes(s));
           const end=start+currentStops.length;
@@ -1070,6 +1076,21 @@ export function PlannerPage() {
           refresh();
         }
         return !!result;
+      }}/>}
+    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay
+      zone={trip.timezone} revision={trip.revision} rows={ordered.filter(row=>currentStops.includes(row))}
+      busy={send.pending} refreshing={refreshing} error={send.error}
+      close={()=>{
+        setLate(false);
+        if(params.has('delay')){
+          const next=new URLSearchParams(params);next.delete('delay');
+          setParams(next,{replace:true,state:routeState});
+        }
+      }}
+      save={async value=>{
+        const done=await send.run(value);
+        if(done)refresh();
+        return !!done;
       }}/>}
     {canEdit && optimization && <OptimizeDay prior={optimization.prior} day={optimization.day} next={optimization.next}
       editPin={id=>{
