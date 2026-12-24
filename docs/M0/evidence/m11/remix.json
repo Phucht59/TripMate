@@ -1,0 +1,65 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "selection": {
+      "whole": 4,
+      "thirdDay": 1,
+      "selected": [
+        0,
+        3
+      ],
+      "days": [
+        1,
+        3
+      ],
+      "lostResponse": true,
+      "receipt": true,
+      "changedRetry": 409,
+      "notice": 1,
+      "hidden": [
+        "editor",
+        "viewer"
+      ],
+      "originalUnchanged": true
+    },
+    "single": {
+      "parallel": 2,
+      "created": 1,
+      "dayIndex": 1,
+      "undatedTime": true,
+      "flagOff": 404
+    },
+    "revoked": {
+      "confirm": 404,
+      "duplicateNotice": false,
+      "attribution": false,
+      "headerRedacted": true,
+      "editorRedacted": true,
+      "replay": true,
+      "editKept": true
+    }
+  },
+  "errors": []
+}

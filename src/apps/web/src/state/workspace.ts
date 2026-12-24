@@ -111,7 +111,7 @@ const drafts = () => ({
   weekends: new Map<string, import('@/features/weekendPlan').WeekendDraft>(),
   weekendQuery: null as {key:string;query:import('@/features/weekendPlan').WeekendInput}|null,
   tripDrafts: new Map<string, TripDraft>(),
-  recapNotes: new Map<string, {version:string;moment:string}>(),
+  recapNotes: new Map<string, {version:string;moment:string;title?:string}>(),
   // History holds only a random reference to a manual first stop.
   manualStarts: new Map<string, { idea?:true;editorial?:{place:string;note:string;choice:string};name: string; destination: string; manualPoint?:[number,number] }>(),
   // A conflict has no receipt ID. Keep only the last lookup in this actor's tab.

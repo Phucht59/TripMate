@@ -1,0 +1,83 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    },
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "upload": {
+      "interrupted": true,
+      "resume": true,
+      "identicalFiles": 2,
+      "distinctUploads": 2,
+      "privateUntilSaved": true
+    },
+    "rights": {
+      "privateByDefault": 2,
+      "sameStopSeparate": true,
+      "ownerCannotManage": true,
+      "freshOpen": true,
+      "viewer": 404,
+      "groupOnly": 1,
+      "ownOnly": 1,
+      "stale": 409,
+      "canRecap": true,
+      "dayOptIn": true,
+      "oldURL": 404,
+      "withdrawDuringLoad": 404,
+      "privateKept": true
+    },
+    "membership": {
+      "viewerDowngrade": 404,
+      "blocked": 404,
+      "left": 404,
+      "rejoinPrivate": true,
+      "oldReplayNoRestore": true,
+      "race": [
+        200,
+        409
+      ],
+      "disabled": 404,
+      "detached": 404
+    }
+  },
+  "errors": []
+}

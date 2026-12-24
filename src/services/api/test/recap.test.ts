@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {recapEdit} from '@tripmate/api-contract/journey';
-import {directMeters} from '../src/recap.ts';
+import {directMeters,measuredSegments} from '../src/recap.ts';
 import {guideBand} from '../src/trip-sharing.ts';
 
 describe('F09 recap',()=>{
@@ -11,6 +11,9 @@ describe('F09 recap',()=>{
     expect(directMeters([[10,106],[10,106]])).toBe(0);
     expect(directMeters([[0,0],[0,1],[0,0]])).toBe(222390);
     expect(directMeters([[0,179.5],[0,-179.5]])).toBe(111195);
+  });
+  it('reports partial distance without drawing a line across a missing pin',()=>{
+    expect(measuredSegments([[0,0],[0,1],null,[0,2],[0,3]])).toEqual({known:2,missing:2,meters:222390});
   });
   it('excludes zero, malformed or out-of-range totals and rounds into the preview band',()=>{
     for(const total of [undefined,-1,0,1.2,1_000_000_001])expect(guideBand(total)).toBeUndefined();

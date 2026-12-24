@@ -1,3 +1,4 @@
+import {sharingWarning} from './sharingWarning';
 import {TripRecap} from './TripRecap';
 import {GroupAlbum,PhotoPermissions} from './GroupAlbum';
 import { useNearTile } from '@/lib/useNearTile';
@@ -555,6 +556,7 @@ export function MemoriesPage() {
   const t = useTranslate();
   const { data, share, recheck } = useTrip();
   const [view,setView]=useState('mine');
+  const [skip,dismiss]=useState(false);
   if (data.role === 'VIEWER') return <Empty>{t("Kỷ niệm không khả dụng trong chế độ Chỉ xem.")}</Empty>;
   const ready=data.recap && (data.trip.state==='CLOSED' || phase(data.trip)==='past');
   return <div className="tm-stack tm-memory-home">
@@ -568,6 +570,11 @@ export function MemoriesPage() {
       <button type="button" aria-pressed={view==='map'} aria-label={t('Bản đồ dấu chân')} onClick={()=>setView('map')}><span className="tm-full-tab">{t('Bản đồ dấu chân')}</span><span className="tm-small-tab">{t('Dấu chân')}</span></button>
       {ready && <button type="button" aria-pressed={view==='recap'} onClick={()=>setView('recap')}>{t('Tổng kết')}</button>}
     </div>
+    {ready && !skip && view==='mine' && <div className="tm-actions tm-after-trip">
+      <div><strong>{t('Bạn muốn nhớ điều gì nhất?')}</strong><p>{t('Viết nhật ký riêng, kể cả khi chưa có ảnh.')}</p></div>
+      <button type="button" className="tm-button" onClick={()=>setView('recap')}>{t('Mở nhật ký riêng')}</button>
+      <button type="button" className="tm-text-button" onClick={()=>dismiss(true)}>{t('Để sau')}</button>
+    </div>}
     {ready && view==='recap' ? <TripRecap id={data.trip.id} owner={data.role==='OWNER'} key={data.trip.id}/> : view==='group' && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
       <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={view==='map'} onRevoked={recheck} />}
   </div>;
@@ -711,6 +718,8 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
             {reading ? <article className="tm-guide-story">
               {stored && stored.revision!==preview.data.revision && <p role="status">{t("Lịch trình đã thay đổi. Hãy kiểm tra lại trước khi đăng.")}</p>}
               <GuideArticle catalog={catalog} guide={{ ...preview.data, ...release }}>
+                {scheduled.some(stop=>!excluded.includes(stop.id) && sharingWarning(stop.title)) &&
+                  <p role="alert">{t('Tên hoạt động có thể chứa số điện thoại, mã đặt chỗ hoặc địa chỉ riêng. Quay lại để bỏ các mục nhạy cảm.')}</p>}
                 <p className="tm-publish-safety"><LockKeyhole size={15} aria-hidden="true" />{t("Tên và giờ hoạt động sẽ hiển thị. Hãy kiểm tra số điện thoại và mã đặt chỗ trước khi đăng.")}</p>
               </GuideArticle>
             </article> : <>
@@ -741,7 +750,7 @@ export function ShareTrip({ data, close, initialTab }: { data: TripResult; close
                   <input type="checkbox" checked={!excluded.includes(stop.id)} onChange={e=>{
                     edit({excluded:e.target.checked ? excluded.filter(id=>id!==stop.id) : [...excluded,stop.id]});
                   }}/>
-                  <span>{stop.date || t('Ngày')+' '+stop.dayIndex} · {stop.time} {stop.title}</span>
+                  <span>{stop.date || t('Ngày')+' '+stop.dayIndex} · {stop.time} {stop.title}{sharingWarning(stop.title) && <strong> · {t('Kiểm tra thông tin riêng')}</strong>}</span>
                 </label>)}
                 {emptySelection && <small role="alert">{t("Chọn ít nhất một hoạt động.")}</small>}
               </details>

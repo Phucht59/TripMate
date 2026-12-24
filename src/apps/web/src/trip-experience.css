@@ -800,3 +800,22 @@
 .tm-dialog .tm-cost-report .tm-chip {justify-content:center;white-space:normal;text-wrap:balance;padding:6px;overflow-wrap:anywhere}
 .tm-cost-report small {color:var(--tm-ink-secondary);line-height:1.5}
 .tm-prep-dialog .tm-record-booking {grid-column:1/-1;justify-self:start;color:var(--tm-accent-ink)}
+
+.tm-recap-print fieldset {display:grid;gap:12px;min-width:0;border:0;padding:0}
+.tm-recap-print legend {padding-bottom:8px}
+.tm-recap-print img {display:block;max-width:100%;max-height:42svh;justify-self:center;border-radius:8px}
+.tm-after-trip {padding-block:16px;border-block:1px solid var(--tm-hairline)}
+.tm-after-trip p {margin:4px 0;color:var(--tm-ink-secondary)}
+.tm-recap-order {margin:0;padding:0;list-style:none}
+.tm-recap-order li,.tm-private-timeline>div {display:flex;gap:12px;justify-content:space-between;align-items:baseline;min-height:44px;overflow-wrap:anywhere}
+.tm-recap-order button,.tm-private-timeline time {flex-shrink:0}
+.tm-private-timeline summary,.tm-recap-print button {cursor:pointer;min-height:44px}
+.tm-private-timeline small {display:block;margin-bottom:12px;color:var(--tm-ink-secondary)}
+.tm-recap-poster h3,.tm-recap-print p,.tm-recap-print strong {overflow-wrap:anywhere}
+
+.tm-dialog .tm-recap-print .tm-segments {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;height:auto}
+.tm-dialog .tm-recap-print .tm-segments button {display:block;width:100%;text-align:center;padding:8px;border-radius:inherit}
+.tm-dialog .tm-recap-print .tm-segments button[aria-pressed=true] {background:var(--tm-accent);color:var(--tm-on-accent);font-weight:650}
+.tm-dialog :is(.tm-recap-print,.tm-recap-to-post) .tm-check-row {display:flex;align-items:flex-start;gap:10px;line-height:1.5;min-height:44px;padding:6px 0}
+.tm-dialog :is(.tm-recap-print,.tm-recap-to-post) input[type=checkbox] {flex:none;inline-size:20px;block-size:20px;margin-top:2px;accent-color:var(--tm-accent)}
+.tm-dialog :is(.tm-recap-print,.tm-recap-to-post) select {display:block;width:100%;min-height:44px}

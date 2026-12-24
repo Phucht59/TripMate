@@ -1,0 +1,64 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [
+    {
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "poster": {
+      "portrait": true,
+      "landscape": true,
+      "otherCoverExcluded": true,
+      "blockedAfterRevocation": true,
+      "controls": [
+        [
+          152,
+          44
+        ],
+        [
+          152,
+          44
+        ]
+      ],
+      "ownCover": true,
+      "postRedacted": true
+    },
+    "recap": {
+      "offlineTextRestored": true,
+      "selectedGuideOnly": true,
+      "costRequiresOwner": true,
+      "staleCost": 409,
+      "viewer": 404,
+      "unvisited": 0,
+      "distanceUnknown": true,
+      "groupOnlyRejected": 409,
+      "privateReload": true,
+      "withdrawBeforeShare": 409,
+      "redacted": true,
+      "republishedPhotoRequiresChoice": true,
+      "sharedOnce": true,
+      "newDraftIndependent": true,
+      "photoRemovedAfterShare": true,
+      "replayDoesNotPublish": true
+    }
+  },
+  "errors": []
+}

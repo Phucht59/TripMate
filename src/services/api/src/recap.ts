@@ -32,6 +32,16 @@ export function directMeters(points:(Point|null)[]){
   return Math.round(length);
 }
 
+export function measuredSegments(points:(Point|null)[]){
+  let known=0,missing=0,meters=0;
+  for(let i=1;i<points.length;i++){
+    const distance=directMeters([points[i-1],points[i]]);
+    if(distance===null)missing++;
+    else{known++;meters+=distance}
+  }
+  return {known,missing,meters};
+}
+
 async function access(db:Firestore,read:PageReader,tripId:string,uid:string){
   const grant=await permitted(db,read,uid,tripId);
   if(!grant || process.env.TRIPMATE_RECAP==='off')throw unavailable();
@@ -59,8 +69,10 @@ async function facts(db:Firestore,tx:Transaction,read:PageReader,tripId:string,u
     return [{...recapPlace.parse({...p,coordinates:p.coordinates??undefined}),day:clock.format(row.visitedAt)}];
   });
   const member=membership(grant);
-  return {visits:stops.length,places,partial,days,member,owner:grant.role==='OWNER',
-    meters:partial?null:directMeters(stops.map(row=>catalog.get(row.placeId)?.coordinates??null)),
+  const points=stops.map(row=>catalog.get(row.placeId)?.coordinates??null);
+  const timeline=stops.map(row=>({day:clock.format(row.visitedAt),placeId:catalog.get(row.placeId)?.id??null}));
+  return {timeline,...(!partial && {segments:measuredSegments(points)}),visits:stops.length,places,partial,days,member,owner:grant.role==='OWNER',
+    meters:partial?null:directMeters(points),
     snapshot:digest([member,trip.timezone,days,partial,stops])};
 }
 
@@ -79,10 +91,11 @@ async function render(db:Firestore,read:PageReader,trip:string,viewer:string,ite
 }
 
 function snapshotCard(input:Edit,state:Awaited<ReturnType<typeof facts>>):Snapshot{
-  const places=state.places.filter(p=>input.places.includes(p.id)).map(p=>recapPlace.parse(p));
+  const indexed=new Map(state.places.map(place=>[place.id,place]));
+  const places=input.places.flatMap(id=>indexed.has(id)?[recapPlace.parse(indexed.get(id))]:[]);
   if(places.length!==input.places.length || (input.showDistance && state.meters===null) ||
     (state.partial && input.showVisits))throw conflict();
-  return {days:state.days,places,moment:input.moment,favorite:input.favorite,photos:input.photos,
+  return {...(input.title && {title:input.title}),days:state.days,places,moment:input.moment,favorite:input.favorite,photos:input.photos,
     ...(input.showVisits && {visits:state.visits}),...(input.showDistance && state.meters!==null && {meters:state.meters}),
     ...(input.confirmCost && {costRange:input.confirmCost})};
 }

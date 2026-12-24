@@ -21633,6 +21633,52 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "timeline": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "day": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "placeId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          }
+                        },
+                        "required": [
+                          "day",
+                          "placeId"
+                        ]
+                      },
+                      "maxItems": 250
+                    },
+                    "segments": {
+                      "type": "object",
+                      "properties": {
+                        "known": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "meters": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "missing": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "known",
+                        "meters",
+                        "missing"
+                      ]
+                    },
                     "version": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -21720,6 +21766,10 @@
                     "draft": {
                       "type": "object",
                       "properties": {
+                        "title": {
+                          "type": "string",
+                          "maxLength": 72
+                        },
                         "author": {
                           "type": "string"
                         },
@@ -21974,6 +22024,10 @@
                       "edit": {
                         "type": "object",
                         "properties": {
+                          "title": {
+                            "type": "string",
+                            "maxLength": 72
+                          },
                           "moment": {
                             "type": "string",
                             "maxLength": 240
@@ -22223,6 +22277,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "title": {
+                            "type": "string",
+                            "maxLength": 72
+                          },
                           "author": {
                             "type": "string"
                           },

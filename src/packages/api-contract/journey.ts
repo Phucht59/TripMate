@@ -209,6 +209,7 @@ export const albumPhoto=z.object({
 });
 export const recapLink=albumPhoto.pick({id:true,version:true}).strict();
 export const recapEdit=z.object({
+  title:z.string().trim().max(72).optional(),
   moment:z.string().trim().max(240),favorite:entityId.nullable(),places:z.array(entityId).max(250),
   photos:z.array(recapLink).max(8),showVisits:z.boolean(),showDistance:z.boolean(),confirmCost:guideCostRange.strict().optional(),
 }).strict().refine(row=>new Set(row.places).size===row.places.length &&
@@ -240,11 +241,14 @@ export const mapChange=z.discriminatedUnion('action',[
   z.object({...mapWrite,action:z.literal('remove'),id:entityId}).strict(),
 ]);
 export const recapCard=z.object({
+  title:recapEdit.shape.title,
   author:z.string(),days:z.number().int().positive().nullable(),visits:z.number().int().nonnegative().optional(),
   meters:z.number().int().nonnegative().optional(),moment:z.string(),favorite:entityId.nullable(),places:z.array(recapPlace),
   photos:z.array(albumPhoto),costRange:guideCostRange.optional(),removed:z.boolean(),
 });
 export const recapRead=z.object({
+  timeline:z.array(z.object({day:z.iso.date(),placeId:entityId.nullable()})).max(250).optional(),
+  segments:z.object({known:z.number().int().nonnegative(),meters:z.number().int().nonnegative(),missing:z.number().int().nonnegative()}).optional(),
   version:entityId,snapshot:entityId,places:z.array(recapPlace.extend({day:z.iso.date()})),
   visits:z.number().int().nonnegative(),partial:z.boolean(),days:z.number().int().positive().nullable(),
   meters:z.number().int().nonnegative().nullable(),
