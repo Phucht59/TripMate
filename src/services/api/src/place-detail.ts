@@ -4,6 +4,7 @@ import { z } from '@hono/zod-openapi';
 import { catalog, discoverable, pilotAvailable, hoiAnSource, placeSchema, type Place } from './catalog.ts';
 
 const sourceNote = z.object({
+  options:z.array(z.object({id:z.string(),name:z.string()})).optional(),
   idea:z.string().max(100).optional(), subject: z.string(), text: z.string(), source: z.url(), checkedAt: z.iso.date(),
 });
 const note = sourceNote.extend({id:z.string()});
@@ -58,7 +59,7 @@ export const visitorNotes = new Map<string, z.infer<typeof note>[]>([
     { id:'ben-ho', subject: 'Bên hồ', idea:'Đi bộ ven hồ Xuân Hương', text: 'Đường ven hồ hợp để đi bộ, chạy nhẹ hoặc dừng uống trà.', source: dalat, checkedAt },
     { id:'an-sang', subject: 'Ăn sáng', idea:'Bánh căn ở khu Hòa Bình', text: 'Ở khu Hòa Bình, bạn có thể tìm bánh căn trứng cút ăn buổi sáng.',
       source: 'https://vietnam.travel/node/829', checkedAt },
-    { id:'ca-phe', subject: 'Cà phê Tùng và Là Việt', idea:'Uống cà phê ở Đà Lạt', text: 'Thử Cà phê Tùng nếu thích không gian xưa, hoặc tìm hiểu cách rang hạt ở Là Việt.', source: dalat, checkedAt },
+    { id:'ca-phe', subject: 'Cà phê Tùng và Là Việt', options:[{id:'tung',name:'Cà phê Tùng'},{id:'la-viet',name:'Là Việt'}], idea:'Uống cà phê ở Đà Lạt', text: 'Thử Cà phê Tùng nếu thích không gian xưa, hoặc tìm hiểu cách rang hạt ở Là Việt.', source: dalat, checkedAt },
     { id:'san-may', subject: 'Săn mây', text: 'Nếu muốn ngắm mây trên đồi, hãy dành một buổi riêng trước bình minh. Kiểm tra thời tiết và đường đi trước khi chốt.',
       source: 'https://vietnam.travel/things-to-do/chasing-gold-and-clouds-vietnam%E2%80%99s-best-september-escapes/', checkedAt: '2026-12-23' },
     { id:'cho-o', subject: 'Chỗ ở', text: 'Nếu thích gặp gỡ người địa phương, bạn có thể tìm homestay hoặc nhà nghỉ do người Đà Lạt quản lý.',
@@ -139,6 +140,14 @@ function selection(id:string) {
 function notesFor(id:string) {
   if(process.env.TRIPMATE_VISITOR_NOTES==='off')return [];
   return visitorNotes.get(id)??[];
+}
+
+export function resolveEditorial(source:{place:string;note:string;choice:string}){
+  const place=catalog.get(source.place);
+  if(!place || !discoverable(place))return;
+  const note=notesFor(source.place).find(n=>n.id===source.note);
+  const title=source.choice==='general'?note?.idea:note?.options?.find(o=>o.id===source.choice)?.name;
+  if(title)return {title,destination:place.destination};
 }
 
 // Opt in only from Explore. Pickers must never treat a mention as a venue.

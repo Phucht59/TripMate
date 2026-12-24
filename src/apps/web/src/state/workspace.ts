@@ -53,7 +53,7 @@ type PlannerView = { day?: string; ideasOpen?: boolean; inspector?: PlannerDraft
 
 export type TripDraft = {
   agenda?:import('../features/ManualAgenda').Agenda;
-  selection: string[]; choice: string; includeFirst: boolean; undated: boolean; inviteAfter?: boolean;
+  selection: string[]; choice: string; includeFirst: boolean; asIdea?:boolean; undated: boolean; inviteAfter?: boolean;
   title?: string; destination?: string; start: string; end: string; timezone: string;
   planning: boolean; duration?: number; moves: Record<string, number>;
   mergeDays: Record<string, number>;
@@ -110,7 +110,7 @@ const drafts = () => ({
   tripDrafts: new Map<string, TripDraft>(),
   recapNotes: new Map<string, {version:string;moment:string}>(),
   // History holds only a random reference to a manual first stop.
-  manualStarts: new Map<string, { name: string; destination: string; manualPoint?:[number,number] }>(),
+  manualStarts: new Map<string, { idea?:true;editorial?:{place:string;note:string;choice:string};name: string; destination: string; manualPoint?:[number,number] }>(),
   // A conflict has no receipt ID. Keep only the last lookup in this actor's tab.
   proposalLookup: null as { key: string; tripId: string; placeId?: string; label?: string } | null,
   plannerViews: new Map<string, PlannerView>(),

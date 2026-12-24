@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { maxTripDays, tripSpan, minuteOfDay, fitsVisit, routeIssue, entityId, operationId, tripStop, tripSummary } from './schemas.ts';
+import { maxTripDays, tripSpan, minuteOfDay, fitsVisit, routeIssue, entityId, operationId, editorialOrigin, tripStop, tripSummary } from './schemas.ts';
 import { publishedDay, audience, guideCostRange, travelMonth } from './social.ts';
 
 export const timezone = z.string().refine(value => {
@@ -49,6 +49,7 @@ export function draftIssue(slots:DraftSlot[],start:string,end:string,zone:string
   if(issue)return issue.reason==='travel'?'overlap':'clock';
 }
 export const tripCreate = z.object({
+  firstEditorial:editorialOrigin.optional(),firstIdea:z.literal(true).optional(),
   agenda:z.array(draftSlot).min(1).max(12).optional(),
   operationId, title: z.string().trim().min(1).max(120), destination: z.string().trim().min(1).max(120), timezone,
   ...dates, placeOrigin:placeOrigin.optional(), firstPlaceId: entityId.optional(), firstLocation: tripStop.shape.location, firstCoordinates:tripStop.shape.coordinates, savedPlaceIds: z.array(entityId).max(20),
@@ -57,6 +58,8 @@ export const tripCreate = z.object({
     placeId: entityId, day: z.number().int().min(1).max(maxTripDays),
   }).strict()).min(1).max(20).optional(),
 }).strict().refine(row => {
+  if(row.firstIdea && (!row.firstLocation && !row.firstPlaceId || row.agenda))return false;
+  if(row.firstEditorial && (!row.firstLocation || row.firstCoordinates || row.placeOrigin))return false;
   if(row.agenda && (!row.firstPlaceId || row.placeOrigin || row.savedPlaceIds.length || row.postPlaces ||
     !row.startDate || !row.endDate || draftIssue(row.agenda,row.startDate,row.endDate,row.timezone)))return false;
   if(row.firstCoordinates && (!row.firstLocation || row.placeOrigin))return false;
@@ -152,7 +155,7 @@ export const mutation = z.discriminatedUnion('action', [
     stopIds:z.array(entityId).min(2).max(250), times:z.array(tripStop.shape.time.unwrap()).min(2).max(250).optional() }).strict(),
   z.object({ action: z.literal('set-transport'), operationId, baseRevision: revision,
     stopId:entityId, arrival:tripStop.shape.arrival.unwrap().strict() }).strict(),
-  z.object({ action: z.literal('save-stop'), repeatOf:entityId.optional(), placeOrigin:placeOrigin.optional(), operationId, baseRevision: revision, stopId: entityId,
+  z.object({ action: z.literal('save-stop'), editorial:editorialOrigin.optional(), repeatOf:entityId.optional(), placeOrigin:placeOrigin.optional(), operationId, baseRevision: revision, stopId: entityId,
     fields: editFields, privateNote: z.string().max(2000) }).strict(),
   z.object({ action: z.literal('remove-stop'), operationId, baseRevision: revision, stopId: entityId }).strict(),
   z.object({ action: z.literal('append-saved'), repeatOf:z.array(entityId).max(20).optional(), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays }).strict(),
@@ -164,7 +167,7 @@ export const mutation = z.discriminatedUnion('action', [
   z.object({ action: z.literal('skip-today'), operationId, baseRevision: revision, stopId:entityId,
     date:z.iso.date(), undoOf:operationId.optional() }).strict(),
   z.object({ action: z.literal('check-in'), undoOf: operationId.optional(), confirmedEarly: z.boolean().optional(), operationId, baseRevision: revision, stopId: entityId }).strict(),
-  z.object({ action: z.literal('suggest'), coordinates:tripStop.shape.coordinates, join:entityId.optional(), separate:z.literal(true).optional(), note:ideaNote.optional(), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
+  z.object({ action: z.literal('suggest'), editorial:editorialOrigin.optional(), coordinates:tripStop.shape.coordinates, join:entityId.optional(), separate:z.literal(true).optional(), note:ideaNote.optional(), placeOrigin:placeOrigin.optional(), photo: proposalPhoto.optional(), operationId, baseRevision: revision, placeId: entityId.optional(), location: tripStop.shape.location }).strict(),
   z.object({ action: z.literal('vote'), operationId, baseRevision: revision, suggestionId: entityId, support: z.boolean() }).strict(),
   z.object({ action: z.literal('accept-suggestion'), operationId, baseRevision: revision, suggestionId: entityId,
     day: z.number().int().min(1).max(maxTripDays).optional(), time: z.string().regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/).optional() }).strict(),

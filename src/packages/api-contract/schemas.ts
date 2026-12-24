@@ -130,7 +130,9 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, ti
   return {overlaps,next,clockIssue};
 }
 
+export const editorialOrigin=z.object({place:entityId,note:entityId,choice:entityId}).strict();
 export const tripStop = z.object({
+  editorial:editorialOrigin.optional(),
   priority: z.literal(true).optional(),
   timeLocked: z.literal(true).optional(),
   visit:visitPlan.optional(),

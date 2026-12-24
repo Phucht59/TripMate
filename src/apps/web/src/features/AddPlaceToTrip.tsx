@@ -43,7 +43,7 @@ function CheckGroup({ id, role, onDenied }: {id: string; role: keyof typeof role
   </div>;
 }
 
-export type StopSource = { idea?:true;id?: string; name: string; destination: string; photo?: string; manualPoint?:[number,number]; fromMap?:true };
+export type StopSource = { editorial?:{place:string;note:string;choice:string};idea?:true;id?: string; name: string; destination: string; photo?: string; manualPoint?:[number,number]; fromMap?:true };
 
 type Schedule = { id:string; role:'OWNER'|'EDITOR'|'COMPANION'; dated:boolean; revision:number; depth:number; conflict?:boolean };
 function tripAnchor(schedule?: Schedule) {
@@ -70,7 +70,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const remember = () => {
     if (place.id) return;
     const starts = useWorkspace.getState().manualStarts;
-    starts.set(manualStart, { name:place.name, destination:place.destination, manualPoint:point });
+    starts.set(manualStart, { editorial:place.editorial,idea:place.idea,name:place.name, destination:place.destination, manualPoint:point });
     if (starts.size > 24) starts.delete(starts.keys().next().value!);
   };
   const eligible = trips.items.filter(item => item.available && item.trip.state === 'OPEN' && (item.role === 'OWNER' || item.role === 'EDITOR' || item.role === 'COMPANION'));
@@ -161,8 +161,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
     const existing = useWorkspace.getState().pendingStops[key];
     if (existing?.body.operationId !== previous?.operationId) return;
     const body: StopAttempt['body'] = existing?.body ?? (proposing
-      ? { action: 'suggest', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name, coordinates:point }) }
-      : { action: 'save-stop', repeatOf:visits[0]?.id, placeOrigin, operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
+      ? { action: 'suggest', editorial:place.editorial, placeOrigin, operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name, coordinates:point }) }
+      : { action: 'save-stop', editorial:place.editorial, repeatOf:visits[0]?.id, placeOrigin, operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
           fields: { title: place.name, placeId: place.id ?? null, location: place.id ? undefined : place.name, coordinates:point,
             time: day && time || null, date: trip.startDate && day || null, dayIndex: !trip.startDate && day ? Number(day) : null, sharedNote: '' }, privateNote: '' });
     if (!existing) useWorkspace.setState(state => ({
@@ -244,7 +244,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         {place.photo ? <img src={place.photo} alt=""/> : place.id ? <MapPin size={20} /> : null}
         <strong>{place.name}{(place.id || place.idea) && place.destination && ' · ' + place.destination}</strong>
       </div>
-      {place.idea && <p>{t('Chỉ thêm tên ý tưởng. Chưa có địa chỉ hoặc ghim. Bạn có thể chọn nơi cụ thể sau.')}</p>}
+      {place.idea && <p>{t('Thêm tên và nguồn gợi ý. Chưa có địa chỉ hoặc ghim. Bạn có thể chọn nơi cụ thể sau.')}</p>}
       {!place.id && !place.idea && <div className="tm-actions">
         <small className="tm-muted">{point?.join(', ')??t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>
         <a className="tm-inline-action" target="_blank" rel="noreferrer"
@@ -265,7 +265,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       </select></label>}
       {labels.some(row=>row.group===4) && <button type="button" className="tm-inline-action" aria-expanded={past}
         onClick={()=>showPast(!past)}>{t(past?'Thu gọn chuyến đã kết thúc':'Xem chuyến đã kết thúc')}</button>}
-      {chosen && <small>{t(tripGroups[chosen.group])} · {t(roles[chosen.item.role])}</small>}
+      {chosen && <small>{chosen.item.trip.title} · {chosen.item.trip.destination} · {period(chosen.item.trip.startDate,chosen.item.trip.endDate)}<br/>{t(tripGroups[chosen.group])} · {t(roles[chosen.item.role])}</small>}
       {trip && !place.fromMap && place.destination && trip.destination && !sameDestination(trip.destination,place.destination) &&
         <p role="status">{t('Khác khu vực chuyến đi')} · {trip.destination}. {t('Bạn vẫn có thể thêm nếu đi nhiều nơi.')}</p>}
       {chosen?.detail && <CheckGroup key={tripId} id={tripId} role={chosen.item.role} onDenied={error => {

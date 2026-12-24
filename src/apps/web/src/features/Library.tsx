@@ -1,3 +1,4 @@
+import {PersonalIdeas} from './PersonalIdeas';
 import {Footprints as ProfileMap} from './Footprints';
 import { updateSocialAccess } from '@/lib/socialAccess';
 import { matchesSearch } from '@tripmate/api-contract/search';
@@ -356,6 +357,7 @@ export function SavedPage() {
       </div>
     </header>
     <div className="tm-screen-body tm-stack tm-saved-body">
+      {!collectionId && !selecting && <PersonalIdeas/>}
       <div className="tm-library-tools">
         <label className="tm-search-field"><Search size={18} /><input type="search" value={query} onChange={event => search(event.target.value)}
           aria-label={t("Tìm trong Đã lưu")} placeholder={selecting ? t("Tìm địa điểm đã lưu…") : t("Tìm trong Đã lưu…")} /></label>

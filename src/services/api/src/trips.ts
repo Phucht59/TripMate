@@ -1,3 +1,4 @@
+import {resolveEditorial} from './place-detail.ts';
 import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
@@ -196,6 +197,12 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const place=input.action==='save-stop' ? input.fields : input;
       await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,place.placeId,place.location);
     }
+    if((input.action==='save-stop'||input.action==='suggest') && input.editorial){
+      const origin=resolveEditorial(input.editorial);
+      const fields=input.action==='save-stop'?input.fields:input;
+      if(!origin || fields.location!==origin.title || fields.placeId || fields.coordinates || input.placeOrigin ||
+        (input.action==='save-stop' && input.fields.title!==origin.title))throw new ApiError(422,'invalid-input');
+    }
     // Proposals and votes never read or modify the private itinerary.
     if (input.action === 'vote' || input.action === 'suggest') {
       let proposalId:string|undefined;
@@ -245,7 +252,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
           tx.create(slot, {pending:true,...(enhanced && {suggestionId:target.id})});
           tx.create(target, {
             ...(input.photo && {photo:input.photo,...(enhanced && {photoBy:uid})}),...(enhanced && {discussion:true}),
-            placeId:input.placeId??null,...(input.coordinates&&{coordinates:input.coordinates}),slotId,title,status:'pending',uid,votes:[],
+            ...(input.editorial && {editorial:input.editorial}),placeId:input.placeId??null,...(input.coordinates&&{coordinates:input.coordinates}),slotId,title,status:'pending',uid,votes:[],
           });
         }
         if(enhanced) {
@@ -397,6 +404,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if(priority && !previous?.priority && process.env.TRIPMATE_STOP_PRIORITY==='off')
         throw new ApiError(422,'priority-disabled');
       const stop:PlanStop = { ...fields, id: input.stopId, ...((priority ?? previous?.priority) && {priority:true}) };
+      if(input.editorial)stop.editorial=input.editorial;
+      else if(previous?.editorial && previous.title===stop.title)stop.editorial=previous.editorial;
       if(previous?.timeLocked)stop.timeLocked=true;
       if(previous?.arrival)stop.arrival=previous.arrival;
       if (previous?.photoSuggestionId && previous.placeId===stop.placeId &&
@@ -507,6 +516,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       }
       const stopId = writeKey(uid, input.operationId);
       activities = [...activities, { id: stopId, title: row.title, placeId: row.placeId,
+        ...(row.editorial && {editorial:row.editorial}),
         ...(row.photo && { photoSuggestionId:input.suggestionId }),
         ...(!row.placeId && { location: row.title,...(row.coordinates&&{coordinates:row.coordinates}) }), date, dayIndex: date ? null : input.day ?? null, time: input.time ?? null }];
       tx.delete(ref.collection('pendingPlaces').doc(row.slotId ?? row.placeId));
@@ -637,15 +647,16 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       if(input.agenda && process.env.TRIPMATE_MANUAL_AGENDA!=='on')throw new ApiError(422,'invalid-input');
       if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
       if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
+      if(input.firstEditorial && resolveEditorial(input.firstEditorial)?.title!==input.firstLocation)throw new ApiError(422,'invalid-input');
       const first: PlanStop | null = input.firstPlaceId ? placeStop(id, input.firstPlaceId)
-        : input.firstLocation ? { id, title: input.firstLocation, location: input.firstLocation, ...(input.firstCoordinates && {coordinates:input.firstCoordinates}), placeId: null, date: null, time: null } : null;
+        : input.firstLocation ? { id, ...(input.firstEditorial && {editorial:input.firstEditorial}), title: input.firstLocation, location: input.firstLocation, ...(input.firstCoordinates && {coordinates:input.firstCoordinates}), placeId: null, date: null, time: null } : null;
       const plan = initializeTrip(store, tx, uid, {
         id, title: input.title, destination: input.destination, timezone: input.timezone,
         startDate: input.startDate, endDate: input.endDate, activities: input.agenda?input.agenda.map((slot,i)=>({
           ...(i?{title:slot.title!,placeId:null}:first!),date:offsetDate(input.startDate!,slot.day-1),
           time:slot.time,dayIndex:null,visit:{minutes:slot.minutes}
         })):[
-          ...(first ? [{ ...first, date: input.startDate, dayIndex: input.startDate ? null : 1 }] : []),
+          ...(first ? [{ ...first, date: input.firstIdea?null:input.startDate, dayIndex: input.startDate || input.firstIdea ? null : 1 }] : []),
           ...places.filter(placeId => placeId !== input.firstPlaceId).map(placeId => {
             const stop = placeStop(id, placeId);
             const day = input.savedSchedule?.find(entry => entry.placeId === placeId)?.day;

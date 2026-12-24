@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { searchText } from './search.ts';
-import { copyPreferences, maxTripDays, entityId, operationId } from './schemas.ts';
+import { copyPreferences, maxTripDays, entityId, editorialOrigin, operationId } from './schemas.ts';
 
 export const travelTastes = [
   'Ẩm thực', 'Cà phê', 'Đi tự túc', 'Thiên nhiên', 'Văn hóa', 'Nghỉ dưỡng', 'Nhiếp ảnh', 'Đi bộ',
@@ -39,7 +39,7 @@ export const reportInput = z.object({
 }).strict().refine(input=>(input.type==='review')===!!input.placeId);
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
 export const exportGroups = [
-  'profile', 'posts', 'comments', 'reviews', 'saved', 'collections', 'guides', 'trips', 'privateTrips',
+  'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',
   'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
@@ -141,6 +141,13 @@ export const comment = z.object({
 export const collectionId = entityId;
 export const savedPlace = z.object({ kind: z.literal('place'), id: entityId, collectionId });
 export const bookmarkRepresentation = 'application/vnd.tripmate.bookmark+json';
+export const ideaWrite=z.object({
+  operationId, sources:z.array(editorialOrigin).min(1).max(8), personalNote:z.string().trim().max(500),
+}).strict();
+export const personalIdea=z.object({
+  id:entityId,version:operationId,personalNote:z.string(),
+  source:editorialOrigin.optional(),title:z.string().optional(),destination:z.string().optional(),
+});
 export const savedKind = z.enum(['place', 'guide', 'post']);
 const savedEntry = z.object({ kind: savedKind, id: entityId, collectionId });
 export const savedItem = z.discriminatedUnion('available', [

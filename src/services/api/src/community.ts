@@ -5,10 +5,10 @@ import { pageReader, type PageReader, type BatchReader } from './page-reader.ts'
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
-import { detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
+import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { placeOffers, questionPlaces, blocked, blockRefs, inDiscussion, resolveTripAccess } from './trip-access.ts';
@@ -950,6 +950,62 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     return c.body(preview ?? bytes, 200, { 'content-type': preview ? feedPhotoRepresentation : 'image/webp' });
   });
 
+  app.openapi(createRoute({
+    method:'get',path:'/v1/saved-ideas',middleware:[member] as const,security:bearer,
+    request:{query:pageQuery},responses:responses(pageOf(personalIdea),'My own notes and currently available editorial links'),
+  }),async c=>{
+    const ref=db().collection('beta2Accounts/'+c.get('actor').uid+'/ideas');
+    const page=await readPage(ref,c.req.valid('query').cursor);
+    const items=page.rows.map(doc=>{
+      const {source,personalNote,version}=doc.data();
+      const entry=resolveEditorial(source);
+      return personalIdea.parse({id:doc.id,version,personalNote,...(entry && {source,...entry})});
+    });
+    return c.json({items,nextCursor:page.nextCursor},200);
+  });
+  app.openapi(createRoute({
+    method:'post',path:'/v1/saved-ideas',middleware:[member] as const,security:bearer,
+    request:{body:jsonBody(ideaWrite)},responses:responses(acknowledgement,'Keep independent personal notes without copying source material'),
+  }),async c=>{
+    const input=c.req.valid('json'),store=db(),uid=c.get('actor').uid;
+    const account=store.doc('beta2Accounts/'+uid);
+    const keys=input.sources.map(source=>writeKey(uid,digest(source)));
+    if(new Set(keys).size!==keys.length)throw new ApiError(422,'invalid-input');
+    await store.runTransaction(async tx=>{
+      const receipt=account.collection('receipts').doc('idea-'+input.operationId);
+      const prior=(await tx.get(receipt)).data();
+      if(prior){
+        if(prior.digest!==digest(input))throw new ApiError(409,'changed-intent');
+        return;
+      }
+      if(input.sources.some(source=>!resolveEditorial(source)))throw new ApiError(404,'unavailable');
+      const docs=await tx.getAll(...keys.map(key=>account.collection('ideas').doc(key)));
+      docs.forEach((doc,i)=>{
+        if(doc.exists){
+          if(input.personalNote && doc.data()?.personalNote!==input.personalNote)throw new ApiError(409,'conflict');
+          return;
+        }
+        tx.create(doc.ref,{personalNote:input.personalNote,version:input.operationId,source:input.sources[i]});
+      });
+      tx.create(receipt,{digest:digest(input)});
+    });
+    return c.json({ok:true as const},200);
+  });
+  app.openapi(createRoute({
+    method:'delete',path:'/v1/saved-ideas/{id}',middleware:[member] as const,security:bearer,
+    request:{params:z.object({id:entityId}),body:jsonBody(personalIdea.pick({version:true}).strict())},
+    responses:responses(acknowledgement,'Remove one personal note at its saved version'),
+  }),async c=>{
+    const store=db(),ref=store.doc('beta2Accounts/'+c.get('actor').uid+'/ideas/'+c.req.valid('param').id);
+    const {version}=c.req.valid('json');
+    await store.runTransaction(async tx=>{
+      const prior=(await tx.get(ref)).data();
+      if(!prior)return;
+      if(prior.version!==version)throw new ApiError(409,'conflict');
+      tx.delete(ref);
+    });
+    return c.json({ok:true as const},200);
+  });
   app.openapi(createRoute({
     method: 'get', path: '/v1/saved', middleware: [member] as const, security: bearer,
     request: { query: resumeQuery.extend({ collectionId: entityId.optional(), kind: savedKind.optional() }) },

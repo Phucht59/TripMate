@@ -21,7 +21,11 @@ it('links editorial suggestions without manufacturing a place, price, duration o
       for (const item of notes ?? []) {
         expect(item.id).toMatch(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
         expect(new URL(item.source).protocol).toBe('https:');
-        expect(Object.keys(item).sort()).toEqual(['checkedAt','id',...item.idea?['idea']:[],'source','subject','text']);
+        expect(Object.keys(item).sort()).toEqual(['checkedAt','id',...item.idea?['idea']:[],...item.options?['options']:[],'source','subject','text']);
+        for(const option of item.options??[]){
+          expect(item.text).toContain(option.name);
+          expect(option.id).toMatch(/^[a-z0-9-]+$/);
+        }
         if(item.idea)expect(item.idea.length).toBeGreaterThan(8);
       }
       for (const link of sameArea ?? []) {

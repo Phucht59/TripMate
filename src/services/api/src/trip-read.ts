@@ -1,3 +1,4 @@
+import {resolveEditorial} from './place-detail.ts';
 import type { Firestore } from 'firebase-admin/firestore';
 import { tripReadResult } from '@tripmate/api-contract';
 import { offlineGrant, groupAlbum, guideRemix, preparationEnabled, teamIdeas, groupRounds, resolveTripAccess, scheduledSummary } from './trip-access.ts';
@@ -27,6 +28,9 @@ export async function readTrip(db: Firestore, uid: string, id: string) {
       grantVersion: process.env.TRIPMATE_SELF_LEAVE === 'off' ? undefined : access.grantVersion,
       trip: scheduledSummary({ ...trip, id, source:undefined }, plan.activities), activities: plan.activities });
     if (!result.success) return null;
+    for(const stop of result.data.activities){
+      if(stop.editorial && !resolveEditorial(stop.editorial))delete stop.editorial;
+    }
     // Copied activities belong to this trip. A live attribution link is
     // separate and must be checked for the current reader on each read.
     if (source) {

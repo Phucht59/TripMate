@@ -1,3 +1,4 @@
+import {NoteActions} from './PersonalIdeas';
 import {useReadingReturn} from './useReadingReturn';
 import {enterCover} from './placeMotion';
 import catalogImages from './catalog-images.json';
@@ -640,7 +641,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     });
     return () => cancelAnimationFrame(frame);
   }, [visit.hidden, place.data, guides.loading, posts.loading, reviews.loading]);
-  const [adding, setAdding] = useState<boolean|string>(false);
+  const [adding, setAdding] = useState(false);
   const lengths = useVisitLabels();
   const draft = useWorkspace(state => state.reviewDrafts.get(placeId));
   const [discarded, setDiscarded] = useState<ReviewDraft>();
@@ -860,8 +861,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {photos.some(pic=>pic.noteId===entry.id && pic.scope==='area') && <small>{t('Trong khu vực')}</small>}
                 <h3>{entry.subject}</h3>
                 <p>{entry.text}</p>
-                {entry.idea && user && <button type="button" className="tm-inline-action tm-add-suggestion"
-                  aria-label={t('Thêm ý tưởng')+' · '+entry.idea} onClick={()=>setAdding(entry.idea!)}><Plus size={16}/>{t('Thêm vào Ý tưởng')}</button>}
+                {entry.idea && user && <NoteActions note={entry} place={placeId} destination={place.data!.destination}/>}
                 <a target="_blank" rel="noopener noreferrer" href={entry.source}>
                   <span>{new URL(entry.source).hostname} · <time dateTime={entry.checkedAt}>{entry.checkedAt.split('-').reverse().join('/')}&nbsp;↗</time></span>
                 </a>
@@ -1015,8 +1015,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>
         </PlaceChapters>
 
-        {typeof adding==='string'? <AddPlaceToTrip place={{name:adding,destination:place.data.destination,idea:true}} close={()=>setAdding(false)}/>:
-         adding && <AddPlaceToTrip placeOrigin={comesFromPost ? {postId:comesFromPost,commentId:state?.fromCommentId}:undefined} groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}
+        {adding && <AddPlaceToTrip placeOrigin={comesFromPost ? {postId:comesFromPost,commentId:state?.fromCommentId}:undefined} groupTrip={state?.groupTrip} place={place.data} close={() => setAdding(false)} />}
       </>}
     </div>
   </section>;

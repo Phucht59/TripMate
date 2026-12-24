@@ -353,6 +353,9 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         <span>{t('Đã có trong chuyến')} · {repeated.title} · {t('Thêm lần ghé khác')}</span>
       </label>}
       {!needsDay && <SlotNotice check={check} change={time=>change({time})} disabled={locked || apply.pending}/>}
+      {newer?.editorial && <Link className="tm-inline-action" to={'/places/'+newer.editorial.place+'?note='+newer.editorial.note}>
+        {t('Xem gợi ý gốc')} · {newer.title}
+      </Link>}
       <details className="tm-stop-field" open={locationOpen} onToggle={event=>setLocationOpen(event.currentTarget.open)}>
         <summary><MapPin size={18}/>{t("Địa điểm",1)}
           <span>{cover?.name || (draft.coordinates?t("Đã ghim"):address.label) || t("Chọn địa điểm")}</span><ChevronDown size={17}/></summary>

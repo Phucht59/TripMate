@@ -288,6 +288,10 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       });
       return c.json({ items, nextCursor: page.nextCursor }, 200);
     }
+    if(group==='ideas'){
+      const page=await readPage(account.collection(group),cursor);
+      return c.json({items:page.rows.map(row=>({id:row.id,personalNote:row.get('personalNote')})),nextCursor:page.nextCursor},200);
+    }
     if(group==='hiddenPosts'){
       const page=await readPage(account.collection(group),cursor);
       return c.json({items:page.rows.map(row=>({id:row.id,since:row.get('since')})),nextCursor:page.nextCursor},200);

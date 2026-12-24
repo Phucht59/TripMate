@@ -229,7 +229,7 @@ function ResumeCreation({ request }: { request: Creation }) {
     const result = await retry.run(request);
     if (!result || (window.history.state?.key ?? 'default') !== entry) return;
     openCreated(result);
-    const ideas = (body.postPlaces || body.savedPlaceIds.length) && !body.savedSchedule?.length;
+    const ideas = body.firstIdea || (body.postPlaces || body.savedPlaceIds.length) && !body.savedSchedule?.length;
     if (body.savedPlaceIds.length) useWorkspace.getState().update('savedSelection', []);
     if (request.inviteAfter) {
       navigate('/trips/' + result.id + '/members', {replace:true,state:{inviteHandle:'',tripOrigin:origin?.origin}});
@@ -314,6 +314,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const target = mode === 'blank' ? '' : fromToday || choice;
   const pending = useWorkspace(state => state.creatingTrip);
   const [inviteAfter, setInviteAfter] = useState(draft?.inviteAfter ?? false);
+  const [asIdea,keepIdea]=useState(draft?.asIdea??false);
   const [includeFirst, setIncludeFirst] = useState(draft?.includeFirst ?? true);
   const origin = useTripOrigin();
   const [undated, setUndated] = useState(draft?.undated ?? Boolean(source));
@@ -350,7 +351,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     drafts.delete(key);
   }
   useLayoutEffect(() => {
-    latest.current = {selection, choice, includeFirst, inviteAfter, undated, title, destination, start, end,
+    latest.current = {selection, choice, includeFirst, asIdea, inviteAfter, undated, title, destination, start, end,
       planning, duration, moves, timezone, mergeDays,agenda};
   });
   useLayoutEffect(() => () => {
@@ -391,6 +392,8 @@ function TripForm({ source }: { source?: RouteSource }) {
       title: title?.trim() || city.trim(), destination: form.get('destination'), timezone: form.get('timezone'),
       startDate: undated ? null : form.get('startDate') || null, endDate: undated ? null : form.get('endDate') || form.get('startDate'),
       placeOrigin: includeFirst && mode==='blank' && firstStop ? state?.placeOrigin : undefined,
+      firstEditorial:includeFirst && mode==='blank'?firstStop?.editorial:undefined,
+      firstIdea:includeFirst && mode==='blank' && firstStop && asIdea && !weekend?true:undefined,
       firstPlaceId: includeFirst && mode === 'blank' ? firstStop?.id : undefined,
       firstCoordinates: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.manualPoint : undefined,
       firstLocation: includeFirst && mode === 'blank' && !firstStop?.id ? firstStop?.name : undefined,
@@ -467,13 +470,17 @@ function TripForm({ source }: { source?: RouteSource }) {
           {firstStop && mode === 'blank' && <p className={includeFirst ? 'tm-first-place' : 'tm-removed-place'}>
             {includeFirst && firstStop.photo && <img src={firstStop.photo} alt=""/>}
             <span aria-live="polite">{includeFirst ? <>
-              {t("Điểm đầu tiên")} · {t("Ngày")} 1<strong>{firstStop.name}</strong>
+              {asIdea?t("Ý tưởng chưa xếp lịch"):t("Điểm đầu tiên")+" · "+t("Ngày")+" 1"}<strong>{firstStop.name}</strong>
               {!firstStop.id && <small>{firstStop.manualPoint?.join(', ') ?? t("Điểm tự nhập · Chưa có tọa độ để chỉ đường.")}</small>}
             </> : t("Đã bỏ điểm đầu tiên")}</span>
             <button type="button" className="tm-text-button" disabled={write.pending} onClick={()=>setIncludeFirst(!includeFirst)}>
               {includeFirst ? t("Bỏ điểm") : t("Hoàn tác")}
             </button>
           </p>}
+          {firstStop && includeFirst && mode==='blank' && !weekend && <label className="tm-check-row">
+            <input type="checkbox" checked={asIdea} onChange={e=>keepIdea(e.target.checked)}/>
+            {t('Giữ trong Ý tưởng để xếp lịch sau')}
+          </label>}
           <DepartureDates timezone={timezone} start={start} end={end} flexible={undated} setFlexible={setUndated}
             change={range=>{setStart(range.start);setEnd(range.end);}} />
           {tooLong && <small role="alert">{t("Chọn tối đa 366 ngày cho một chuyến.")}</small>}
