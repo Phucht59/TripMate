@@ -909,7 +909,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         {detailMap && hasMap && <TravelMap key={placeId} places={[place.data]} detail/>}
         <DataSuggestions place={place.data}/>
         <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={photos.length?openAlbum:undefined}
-          ready={previewReady} sparse={!questions.length && !reviews.items.length && !inbox.cursor}>
+          ready={previewReady} checking={suspended || guides.loading || posts.loading || reviews.loading || inbox.loading} sparse={!questions.length && !reviews.items.length && !inbox.cursor}>
           {(allStories || stories.length>0 || posts.error || posts.cursor) && <section id="stories" tabIndex={-1}>
             <h2>{t('Bài viết về nơi này')}</h2>
             <Message error={posts.error} retry={posts.refresh}/>

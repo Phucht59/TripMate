@@ -24,15 +24,17 @@ export function revealChapter(id:string){
   bar.dispatchEvent(new CustomEvent('chapterjump',{detail:target}));
 }
 
-type IndexProps={name:string;experienceTitle:string;album?:(()=>void);children:ReactNode;ready:boolean;sparse:boolean};
+type IndexProps={name:string;experienceTitle:string;album?:(()=>void);children:ReactNode;ready:boolean;sparse:boolean;checking?:boolean};
 
-export function PlaceChapters({name,children,album,experienceTitle,ready,sparse}:IndexProps){
+export function PlaceChapters({name,children,album,experienceTitle,ready,sparse,checking}:IndexProps){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const [current,setCurrent]=useState('intro');
   const ref=useRef<HTMLElement>(null);
   const drag=useRef<number>(0);
   const anchor=useRef<HTMLElement|null>(null);
+  const pending=useRef<{id:string;index:number}|null>(null);
+  const previous=useRef<string[]>([]);
   // Read the actual permitted sections. Empty and withdrawn chapters have no tab.
   const sections=Children.toArray(children).filter(child=>isValidElement<{id:Chapter}>(child));
   if(sparse){
@@ -48,6 +50,26 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse}
     if(!bar)return;
     const sections=bar.nextElementSibling!;
     const targets=[...sections.querySelectorAll<HTMLElement>(':scope>section[id]')];
+    // Hide a withdrawn section immediately. If the reader jumped to it,
+    // preserve only its ordinal during the permission check, never its text.
+    const old=anchor.current;
+    if(old && !old.isConnected){
+      const index=previous.current.indexOf(old.id);
+      if(index>=0 && document.activeElement===document.body)pending.current={id:old.id,index};
+      anchor.current=null;
+    }
+    previous.current=targets.map(node=>node.id);
+    if(pending.current && !checking){
+      const {id,index}=pending.current;
+      pending.current=null;
+      if(document.activeElement===document.body){
+        const next=targets.find(node=>node.id===id)??targets[Math.min(index,targets.length-1)];
+        if(next){
+          next.focus({preventScroll:true});
+          anchor.current=next;
+        }else bar.querySelector('button')?.focus({preventScroll:true});
+      }
+    }
     let frame=0;
     function update(){
       frame=0;
@@ -71,9 +93,13 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse}
       update();
     }
     function jump(event:Event){
+      pending.current=null;
       anchor.current=(event as CustomEvent<HTMLElement>).detail;
       realign();
     }
+    const abandon=()=>{pending.current=null};
+    const gestures=['wheel','pointerdown','keydown'] as const;
+    for(const type of gestures)window.addEventListener(type,abandon,{passive:true});
     const observer=new ResizeObserver(realign);
     for(const node of [bar,sections,document.getElementById('intro'),...targets])if(node)observer.observe(node);
     realign();
@@ -81,10 +107,11 @@ export function PlaceChapters({name,children,album,experienceTitle,ready,sparse}
     window.addEventListener('scroll',scroll,{passive:true});
     window.addEventListener('resize',realign);
     return ()=>{
+      for(const type of gestures)window.removeEventListener(type,abandon);
       cancelAnimationFrame(frame);observer.disconnect();bar.removeEventListener('chapterjump',jump);
       window.removeEventListener('scroll',scroll);window.removeEventListener('resize',realign);
     };
-  },[source]);
+  },[source,checking]);
   useLayoutEffect(()=>{
     const bar=ref.current;
     const selected=bar?.querySelector<HTMLElement>(':scope>button[aria-current]');
