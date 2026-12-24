@@ -776,3 +776,16 @@
 .tm-delay-day .tm-delay-options summary {cursor:pointer;min-height:44px;color:var(--tm-accent-ink);padding-block:10px}
 .tm-delay-day .tm-delay-options[open] {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .tm-delay-day .tm-delay-options select {min-width:0;width:100%;min-height:44px;font-size:1rem}
+
+.tm-today-choice {display:block;padding:10px 12px;color:var(--tm-ink-secondary);line-height:1.45}
+.tm-today-timeline time small {display:block;white-space:normal;line-height:1.25;font-size:.72rem}
+.tm-live-duration {display:block;overflow-wrap:anywhere;line-height:1.4}
+.tm-day-focus a.tm-rain-preview {display:flex;align-items:center;min-height:44px;color:var(--tm-accent-ink)}
+.tm-today-trip-name {font-weight:600;display:block;overflow-wrap:anywhere}
+.tm-day-focus :is(.tm-empty-day,.tm-need-pin) {overflow-wrap:anywhere;min-height:44px;display:flex;align-items:center}
+
+.tm-day-focus .tm-origin {margin-block-start:12px;padding-block-start:8px;border-top:1px solid var(--tm-hairline);display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.tm-day-focus .tm-origin label {display:grid;gap:4px}
+.tm-day-focus .tm-origin input {width:100%;max-width:none;min-width:0}
+.tm-day-focus .tm-origin button {justify-self:start;min-height:44px}
+.tm-day-focus .tm-origin>div {display:flex;gap:12px;align-items:center;flex-wrap:wrap}

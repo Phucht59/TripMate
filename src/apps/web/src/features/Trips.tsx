@@ -8,7 +8,7 @@ import {roadDemo} from '@/lib/roadStore';
 import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
-import { entityId, maxTripDays } from '@tripmate/api-contract';
+import { entityId, maxTripDays, inProgress } from '@tripmate/api-contract';
 import { useTripChoices, tripGroups, sameDestination } from './useTripChoices';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
@@ -892,7 +892,6 @@ export function TodayPage() {
       useWorkspace.getState().update('todayTrip','');
     }
   },[actor,remembered,selectedTripId,trips.data,trips.error,trips.refreshing]);
-  const active = selected?.available && phase(selected.trip, clock) === 'active';
   const current = useResource<TripResult>(selected ? `/v1/trips/${selected.id}` : null, undefined, true);
   const personal = useResource<PersonalTrip>(selected ? `/v1/trips/${selected.id}/private` : null, undefined, true);
   const places = useCatalog<CatalogPlace>();
@@ -924,10 +923,13 @@ export function TodayPage() {
   const hasDraft = !!(capture && (capture.body || capture.files.length || capture.location || capture.tripId || capture.placeIds.length));
   const readSchedules = useWorkspace(state=>state.readSchedules);
   const today = plan ? localDate(plan.trip.timezone, clock) : '';
+  const liveIds=new Set(plan?.activities.filter(stop=>inProgress(stop,plan.trip.timezone,clock.getTime())).map(stop=>stop.id));
+  const active=!!plan && (phase(plan.trip,clock)==='active' || liveIds.size>0);
+  const carryOnly=active && plan?.trip.endDate && today>plan.trip.endDate;
   const checked = receipt && receipt.tripId === selected?.id && receipt.date === today;
-  const plannerPath = plan ? '/trips/' + plan.trip.id + '/planner' + (active ? '?day=' + today : '') : '';
-  const stops = plan?.activities.filter(stop => stop.date === today)
-    .sort((a, b) => (a.time ?? '99:99').localeCompare(b.time ?? '99:99')) ?? [];
+  const plannerPath = plan ? '/trips/' + plan.trip.id + '/planner' + (active ? '?day=' + (carryOnly?plan.trip.endDate:today) : '') : '';
+  const stops = plan?.activities.filter(stop => stop.date === today || liveIds.has(stop.id))
+    .sort((a, b) => (a.date??'').localeCompare(b.date??'') || (a.time ?? '99:99').localeCompare(b.time ?? '99:99')) ?? [];
   const visited = new Set(personal.data?.visited);
   // More than one write can finish before the next private list arrives.
   if (checked && personal.data) for (const id of receipt.confirmed) visited.add(id);
@@ -935,8 +937,9 @@ export function TodayPage() {
   const skipped = new Map(personal.data?.skipped?.filter(row=>row.date===today && !visited.has(row.stopId))
     .map(row=>[row.stopId,row.operationId]));
   const remaining = active && personal.data ? stops.filter(stop => !visited.has(stop.id) && !skipped.has(stop.id)) : [];
-  const upcomingStop = remaining.find(stop => !stop.time || stop.time >= now);
-  const automatic = upcomingStop ?? remaining.at(-1);
+  const underway=remaining.find(stop=>liveIds.has(stop.id));
+  const upcomingStop=remaining.find(stop=>!liveIds.has(stop.id) && stop.date===today && (!stop.time || stop.time>=now));
+  const automatic=underway??upcomingStop??remaining.at(-1);
   const [selection, chooseStop] = useState<{trip:string; date:string; id:string}>();
   const selectedStop = selection && selection.trip===plan?.trip.id && selection.date===today
     ? remaining.find(stop=>stop.id===selection.id) : undefined;
@@ -996,16 +999,16 @@ export function TodayPage() {
   const destination = hasCoordinates(point) ? point.join(',') : null;
   const searchName = next && (place ? [place.name, place.destination].join(', ') : next.location?.trim());
   const missingPlace = !!next?.placeId && !destination && !place && !searchName;
-  const finished = plan && phase(plan.trip, clock) === 'past';
+  const finished = !active && plan && phase(plan.trip, clock) === 'past';
   const editable = plan?.trip.state === 'OPEN' && (plan.role === 'OWNER' || plan.role === 'EDITOR');
-  const stage = plan ? t(phaseLabels[phase(plan.trip, clock)]) : '';
+  const stage = plan ? t(phaseLabels[active?'active':phase(plan.trip, clock)]) : '';
   const until = plan?.trip.startDate && phase(plan.trip, clock) === 'upcoming' ? (Date.parse(plan.trip.startDate)-Date.parse(today))/86400000 : null;
-  const dayNumber = plan?.trip.startDate && active ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
+  const dayNumber = plan?.trip.startDate && active && !carryOnly ? (Date.parse(today) - Date.parse(plan.trip.startDate)) / 86_400_000 + 1 : null;
   const checkedCount = stops.filter(stop => visited.has(stop.id)).length;
   const skippedCount = stops.filter(stop => skipped.has(stop.id)).length;
   const preview = plan?.activities.filter(stop => stop.date || stop.dayIndex)
     .sort((a,b) => (a.date ?? '').localeCompare(b.date ?? '') || (a.dayIndex ?? 0)-(b.dayIndex ?? 0) || (a.time ?? '99').localeCompare(b.time ?? '99')) ?? [];
-  const focus=plan && todayPhase(today,clock.getTime(),plan.trip.timezone,plan.trip.startDate,plan.trip.endDate,preview[0]);
+  const focus=active?'active':plan && todayPhase(today,clock.getTime(),plan.trip.timezone,plan.trip.startDate,plan.trip.endDate,preview[0]);
   const changes = plan?.activities.filter(stop=>'previousSlot' in stop && stop.previousSlot &&
     readSchedules.get(plan.trip.id+':'+stop.id)!==stop.previousSlot.revision &&
     (stop.date===today || stop.previousSlot.date===today)) ?? [];
@@ -1046,6 +1049,7 @@ export function TodayPage() {
       {plan && <time className="tm-local-time" title={plan.trip.timezone}>{now} · {t('Giờ địa phương')}</time>}
       {plan && (options.length > 1 || trips.cursor) && <div className="tm-actions">
         <ActionMenu label={`${t('Chuyến đi đang xem')} · ${stage} · ${plan.trip.title}${dayNumber ? ' · ' + t('Ngày') + ' ' + dayNumber : ''}`} trigger={<>{plan.trip.title}{dayNumber && ' · ' + t('Ngày') + ' ' + dayNumber} <ChevronDown size={16} /></>}>
+          <small className="tm-today-choice">{t(haveChoice?'Đang xem chuyến bạn đã chọn.':activeTrip?'Ưu tiên chuyến đang diễn ra.':upcoming?'Ưu tiên chuyến sắp khởi hành gần nhất.':selected?.available && !selected.trip.startDate?'Ưu tiên chuyến chưa chốt ngày.':'Đang xem chuyến vừa kết thúc gần nhất.')}</small>
           {options.map(entry => entry.available && <button type="button" key={entry.id} aria-pressed={entry.id === selected?.id}
             onClick={() => { chooseStop(undefined); if (location.state?.todayTrip) navigate('/today',{replace:true,state:{...location.state,todayTrip:undefined}}); useWorkspace.getState().update('todayTrip', entry.id); setReceipt(undefined); }}>
               <span className="tm-today-option">{entry.trip.title}<small>{t(roleLabels[entry.role])} · {entry.trip.startDate ? formatDate(entry.trip.startDate) : t("Chưa chốt ngày")}</small></span>
@@ -1086,8 +1090,13 @@ export function TodayPage() {
                     <ProposalPhoto tripId={plan.trip.id} suggestionId={next.photoSuggestionId}/>
                   </Link>
                 : active && place && next && <Link to={'/places/'+place.id} aria-label={t('Xem')+' '+place.name}><ArrowUpRight size={21}/></Link>}
-              <p className="tm-photo-eyebrow">{next ? (t(selectedStop ? 'Đang xem' : upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ')) + (next.time ? ' · ' + next.time : '') : active ? (!personal.data ? t("Lịch hôm nay") : skippedCount ? t("Không còn điểm nào trong hôm nay") : stops.length ? t("Đã ghé hết các điểm hôm nay") : t("Hôm nay chưa có lịch")) : until ? (until === 1 ? t("Ngày mai khởi hành") : t('Còn {days} ngày nữa').replace('{days}', String(until))) : stage}</p>
+              <p className="tm-photo-eyebrow">{next ? (t(selectedStop ? 'Đang xem' : underway ? 'Đang diễn ra theo lịch' : upcomingStop ? 'Hoạt động tiếp theo' : 'Đã qua giờ')) + (next.time ? ' · ' + next.time : '') : active ? (!personal.data ? t("Lịch hôm nay") : skippedCount ? t("Không còn điểm nào trong hôm nay") : stops.length ? t("Đã ghé hết các điểm hôm nay") : t("Hôm nay chưa có lịch")) : until ? (until === 1 ? t("Ngày mai khởi hành") : t('Còn {days} ngày nữa').replace('{days}', String(until))) : stage}</p>
+              {next && options.length===1 && !trips.cursor && <small className="tm-today-trip-name">{plan.trip.title}</small>}
               <h2 id="today-stop">{next?.title ?? plan.trip.title}</h2>
+              {next && next===underway && <small className="tm-live-duration">
+                {next.date!==today && t('Từ hôm qua')+' · '}{next.visit?.minutes} {t('phút')}
+                {upcomingStop && <> · {t('Tiếp theo')} {upcomingStop.time} · {upcomingStop.title}</>}
+              </small>}
               <p>{active ? [dayNumber && t('Ngày')+' '+dayNumber, next ? next.location || place?.name || plan.trip.title : plan.trip.destination].filter(text=>text && text!==next?.title).join(' · ') : plan.trip.startDate ? [formatDate(plan.trip.startDate), plan.trip.endDate && plan.trip.endDate!==plan.trip.startDate && formatDate(plan.trip.endDate)].filter(Boolean).join(' – ') : t("Chọn ngày đi để theo dõi lịch từng ngày.")}</p>
               {searchName && !destination && <small>{t("Chưa có tọa độ")}</small>}
               {missingPlace && <small role="status">{places.loading ? t("Đang tải tên địa điểm…")
@@ -1181,7 +1190,7 @@ export function TodayPage() {
           </div>}
           </div>
           <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus}
-            stop={active?next:preview[0]} budget={finances.data?.budget}/>
+            destination={destination||searchName||undefined} stop={active?next:preview[0]} missing={plan.activities.filter(row=>row.date && !hasCoordinates(row.coordinates) && !row.placeId)} budget={finances.data?.budget}/>
           {checked && <>
             <div role="status" className="tm-checkin-receipt">
               <strong>{t('Vừa đánh dấu đã ghé')} · {receipt.title}</strong>
@@ -1211,14 +1220,14 @@ export function TodayPage() {
             <div className="tm-section-line"><h2>{active ? t("Lịch hôm nay") : finished && !outline.length ? t("Nhìn lại hành trình") : outline.length ? (outline[0].date ? t('Lịch ngày')+' ' + formatDate(outline[0].date) : t('Ngày')+' ' + outline[0].dayIndex) : t("Lên lịch cùng nhau")}</h2>
               {(next || finished || (active && !stops.length && editable) || !plan.trip.startDate) && <Link className="tm-inline-action" to={plannerPath}>{t("Xem lịch trình")}</Link>}
             </div>
-            {reviewEnabled && active && editable && remaining.some(row=>row.time) &&
+            {reviewEnabled && active && editable && remaining.some(row=>row.time && row.date===today && !liveIds.has(row.id)) &&
               <Link className="tm-inline-action tm-today-delay" to={plannerPath+'&delay=1'}>{t('Báo trễ giờ')}</Link>}
             {active && personal.data && plan.trip.state==='OPEN' && (skippedCount>0 || (next && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) &&
               <small role="status" className="tm-muted">{t('Bỏ qua chỉ thay đổi Hôm nay của bạn.')}</small>}
             <TodayError error={skip.error} reload={reloadPlan}/>
             {outline.length ? <ol className="tm-today-timeline">{outline.map(stop => <li key={stop.id}
               data-stop={visited.has(stop.id) ? 'visited' : active && skipped.has(stop.id) ? 'skipped' : stop.id === next?.id ? 'next' : 'later'}>
-              <time>{stop.time ?? t("Chưa xếp giờ")}</time><Link to={`/trips/${plan.trip.id}/planner?stop=${stop.id}`}>{stop.placeId && <MapPin size={15} aria-hidden="true"/>}{stop.title}</Link>{visited.has(stop.id) ? <Check size={16} /> :
+              <time>{stop.time ?? t("Chưa xếp giờ")}{active && stop.date!==today && <small>{t('Hôm qua')}</small>}</time><Link to={`/trips/${plan.trip.id}/planner?stop=${stop.id}`}>{stop.placeId && <MapPin size={15} aria-hidden="true"/>}{stop.title}</Link>{visited.has(stop.id) ? <Check size={16} /> :
                 active && personal.data && plan.trip.state==='OPEN' && (skipped.has(stop.id) ||
                   (next?.id===stop.id && import.meta.env.VITE_TRIPMATE_SKIP_TODAY!=='off')) ?
                   <button type="button" className="tm-focus-stop tm-skip-today" disabled={visitBusy || personal.refreshing}

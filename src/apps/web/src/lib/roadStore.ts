@@ -12,6 +12,7 @@ type RecordData={stamp:string;key:CryptoKey;iv:Uint8Array<ArrayBuffer>;value:Arr
 
 const storeName='packs';
 const encoder=new TextEncoder();
+export const dataSize=(data:unknown)=>encoder.encode(JSON.stringify(data)).byteLength;
 export const roadDemo=import.meta.env.MODE==='device-review' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation';
 export const roadEvent='tripmate-road-change';
 export const storeFailure='Không thể lưu trên trình duyệt này. Kiểm tra dung lượng và quyền lưu dữ liệu.';

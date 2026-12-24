@@ -31,7 +31,11 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
     await btn(tab,'Mang theo khi mất mạng').click();
     const form=tab.locator('.tm-road-dialog');
     await form.locator('[name=stop]').first().check();
+    const size=form.locator('.tm-road-size');
+    const sizeValue=async()=>Number((await size.innerText()).split('·')[1].replace(/[^0-9]/g,''));
+    const bytes=await sizeValue();
     await form.locator('[name=notes]').check();
+    assert(bytes>0 && await sizeValue()>bytes);
     await form.locator('[name=contact]').fill('Điểm hẹn · Quầy hỗ trợ');
     await btn(form,'Tải điểm đã chọn').click();
     const done=form.getByText('Đã tải.',{exact:false});
@@ -49,6 +53,9 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   p.on('console',event=>{if(event.type()==='error' && /certificate|worker|SSL/i.test(event.text()))console.log(event.text().slice(0,180))});
   await verifyReplacement({p,path,btn,out,c});
   await download(p);console.log('downloaded');
+  const status=async(text,tab=p)=>tab.locator('.road-state strong').filter({hasText:text}).waitFor();
+  await status('Đã đồng bộ');
+  assert.match(await p.locator('.road-size').innerText(),/byte/);
   const cache=await p.evaluate(async()=>Promise.all((await caches.keys()).map(async name=>(await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname))));
   assert(cache.flat().every(path=>path==='/road.html'||/^\/assets\/[^/]+\.(js|css)$/.test(path)));
   c.cache=cache.flat().length;
@@ -68,6 +75,7 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
     await amount(p).fill(bad);assert(await btn(p,'Lưu trên máy').isDisabled());
   }
   await add(p,'125.000');console.log('offline expense');
+  await status('Đang chờ');
   await sizes(p,'after');
   const reopened=await context.newPage();
   reopened.setDefaultTimeout(15000);
@@ -113,6 +121,7 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   const conflict=p.waitForResponse(r=>r.url().endsWith(path+'/expenses') && r.request().method()==='POST');
   await send.click();assert.equal((await conflict).status(),409);
   await btn(p,'Xác nhận theo lịch mới').waitFor();
+  await status('Cần xử lý');
   await p.screenshot({path:out+'conflict.png'});
   assert(!(await list()).items.some(item=>item.originalAmount===53000));
   await btn(p,'Xác nhận theo lịch mới').click();await p.getByText('Chờ gửi · 0').waitFor();

@@ -512,7 +512,7 @@ export function PlannerPage() {
     (suggestions.loading || !!suggestions.cursor || !!suggestions.error);
   const { state: routeState, key: visit } = useLocation();
   const [params,setParams] = useSearchParams();
-  const [backup,showBackup]=useState(false);
+  const [backup,showBackup]=useState(()=>params.has('alternative'));
   const [late,setLate]=useState(()=>params.has('delay'));
   const [showDates, setShowDates] = useState(() => params.has('dates') && trip.state === 'OPEN' && (role === 'OWNER' || role === 'EDITOR'));
   const [removeTrip, setRemoveTrip] = useState(false);
@@ -1085,7 +1085,13 @@ export function PlannerPage() {
       }}/>}
     {backup && reviewEnabled && canEdit && !inspectorOpen && <Alternative
       zone={trip.timezone} revision={trip.revision} day={ordered.filter(row=>currentStops.includes(row))} rows={activities}
-      busy={send.pending} refreshing={refreshing} error={send.error} close={()=>showBackup(false)}
+      busy={send.pending} refreshing={refreshing} error={send.error} requested={params.get('alternative')} close={()=>{
+        showBackup(false);
+        if(params.has('alternative')){
+          const next=new URLSearchParams(params);next.delete('alternative');
+          setParams(next,{replace:true,state:routeState});
+        }
+      }}
       save={async value=>{
         const done=await send.run(value);
         if(done)refresh();

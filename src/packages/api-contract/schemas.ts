@@ -131,6 +131,14 @@ export function inspectSlot<T extends Slot>(items: readonly T[], draft: Slot, ti
 }
 
 export const editorialOrigin=z.object({place:entityId,note:entityId,choice:entityId}).strict();
+// Only a declared duration can carry an activity across a calendar boundary.
+// A missing duration does not establish that someone is still at a stop.
+export function inProgress(stop:{date:string|null;time:string|null;visit?:VisitPlan},zone:string,now:number){
+  if(!stop.date || !stop.time || !stop.visit || Math.abs(now-Date.parse(stop.date))>3*86400000)return false;
+  const start=localClockValue(zone,stop.date,stop.time);
+  return typeof start==='number' && start<=now && now<start+stop.visit.minutes*60000;
+}
+
 export const tripStop = z.object({
   editorial:editorialOrigin.optional(),
   priority: z.literal(true).optional(),

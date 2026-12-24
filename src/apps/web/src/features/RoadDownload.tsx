@@ -4,7 +4,7 @@ import {Modal} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
 import {useSession} from '@/lib/session';
 import {api,TripMateError} from '@/lib/api';
-import {getPack,prepareShell,race,setPack,storeFailure,type Pack} from '@/lib/roadStore';
+import {dataSize,getPack,prepareShell,race,setPack,storeFailure,type Pack} from '@/lib/roadStore';
 import type {TripResult} from './journey';
 
 type Plan=Exclude<TripResult,{role:'VIEWER'}>;
@@ -23,6 +23,9 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
   const t=useTranslate();
   const {user,generation}=useSession();
   const [selected,pick]=useState<string[]>([]);
+  const [address,includeAddress]=useState(false);
+  const [notes,includeNotes]=useState(false);
+  const [contact,changeContact]=useState('');
   const [phase,setPhase]=useState<'prepare'|'check'|'save'>();
   const task=useRef<AbortController|null>(null);
   const submit=useRef<HTMLButtonElement>(null);
@@ -43,7 +46,12 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
   const [done,setDone]=useState(false);
   useLayoutEffect(()=>{if(done)saved.current?.focus()},[done]);
   const stops=plan.activities.filter(stop=>stop.date).sort((a,b)=>(a.date!+(a.time??'~')).localeCompare(b.date!+(b.time??'~')));
-  async function save(form:FormData,downloaded:number){
+  const selectedStops=stops.filter(stop=>selected.includes(stop.id)).map(stop=>({
+    title:stop.title,date:stop.date!,time:stop.time??undefined,
+    location:address?stop.location:undefined,note:notes?stop.sharedNote:undefined,
+  }));
+  const content={stops:selectedStops,contact:contact.trim()||undefined};
+  async function save(downloaded:number){
     if(!user || task.current || !selected.length)return;
     const job=new AbortController();
     task.current=job;
@@ -70,11 +78,7 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
       }
       const pack:Pack={trip:fresh.trip.id,zone:fresh.trip.timezone,grant:fresh.offlineGrant,revision:fresh.trip.revision,
         title:fresh.trip.title,downloaded,until:Math.min(fresh.offlineUntil??Infinity,downloaded+86400000),login:user.metadata.lastSignInTime??'',
-        costs:[],contact:String(form.get('contact')??'').trim()||undefined,
-        stops:stops.filter(stop=>selected.includes(stop.id)).map(stop=>({
-          title:stop.title,date:stop.date!,time:stop.time??undefined,
-          location:form.has('address')?stop.location:undefined,note:form.has('notes')?stop.sharedNote:undefined,
-        }))};
+        costs:[],...content};
       // The local replacement is atomic. Cancellation ends at this
       // boundary, never report success until the transaction completes.
       setPhase('save');
@@ -93,19 +97,27 @@ function DownloadForm({plan,close}:{plan:Plan;close:()=>void}){
     <div className="tm-stack">
       <strong>{plan.trip.title}</strong>
       {done?<p role="status">{t('Đã tải. Mở và đánh dấu trang này để dùng khi mất mạng.')}</p>:
-        <form className="tm-stack" onSubmit={e=>{e.preventDefault();void save(new FormData(e.currentTarget),new Date().getTime())}}>
+        <form className="tm-stack" onSubmit={e=>{e.preventDefault();void save(new Date().getTime())}}>
           <p>{t('Chọn điểm để lưu tên, ngày và giờ trên thiết bị cá nhân tối đa 24 giờ. Bản tải cũ của chuyến này sẽ được thay thế.')}</p>
           {stops.length?<fieldset disabled={busy}>
             <legend>{t('Lịch mang theo')}</legend>
             {stops.map(stop=><label key={stop.id}>
               <input type="checkbox" name="stop" checked={selected.includes(stop.id)}
-                onChange={e=>pick(e.target.checked?[...selected,stop.id]:selected.filter(id=>id!==stop.id))}/>
+                onChange={e=>{
+                  const next=e.target.checked?[...selected,stop.id]:selected.filter(id=>id!==stop.id);
+                  if(!stops.some(row=>row.location && next.includes(row.id)))includeAddress(false);
+                  if(!stops.some(row=>row.sharedNote && next.includes(row.id)))includeNotes(false);
+                  pick(next);
+                }}/>
               <span><small>{stop.date?.split('-').reverse().join('/')} · {stop.time??t('Chưa có giờ')}</small>{stop.title}</span>
             </label>)}
           </fieldset>:<p>{t('Chốt ngày cho ít nhất một điểm trước khi tải.')}</p>}
-          {stops.some(stop=>stop.location && selected.includes(stop.id)) && <label><input type="checkbox" name="address" disabled={busy}/>{t('Kèm địa chỉ đã nhập')}</label>}
-          {stops.some(stop=>stop.sharedNote && selected.includes(stop.id)) && <label><input type="checkbox" name="notes" disabled={busy}/>{t('Kèm ghi chú chung của điểm đã chọn')}</label>}
-          <label className="tm-stack">{t('Liên hệ cần thiết (tùy chọn)')}<input type="text" autoComplete="off" maxLength={100} name="contact" disabled={busy}/></label>
+          {stops.some(stop=>stop.location && selected.includes(stop.id)) && <label><input type="checkbox" name="address" checked={address} onChange={event=>includeAddress(event.target.checked)} disabled={busy}/>{t('Kèm địa chỉ đã nhập')}</label>}
+          {stops.some(stop=>stop.sharedNote && selected.includes(stop.id)) && <label><input type="checkbox" name="notes" checked={notes} onChange={event=>includeNotes(event.target.checked)} disabled={busy}/>{t('Kèm ghi chú chung của điểm đã chọn')}</label>}
+          <label className="tm-stack">{t('Liên hệ cần thiết (tùy chọn)')}<input type="text" autoComplete="off" maxLength={100} name="contact" value={contact} onChange={event=>changeContact(event.target.value)} disabled={busy}/></label>
+          {!!selectedStops.length && <small className="tm-road-size" aria-live="polite">
+            {selectedStops.length} {t('điểm')} · {dataSize(content).toLocaleString(document.documentElement.lang||'vi')} {t('byte nội dung đã chọn, chưa tính ứng dụng và dữ liệu hệ thống.')}
+          </small>}
           <small>{t('Chỉ lưu nội dung được phép. Bỏ qua điểm hoặc ghi chú có thông tin nhạy cảm. Không lưu vé, ảnh hay bản đồ. Khi mất mạng, máy chưa nhận được thông báo thu hồi quyền.')}</small>
           {message && <p role="alert">{t(message)}</p>}
           <div className="tm-road-submit">

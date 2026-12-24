@@ -165,7 +165,7 @@ if(accountCase){
   const {serve}=createRequire(new URL('../services/api/server.ts',import.meta.url))('@hono/node-server');
   const {createAuthority}=await import('../services/api/index.ts');
   if(previewCase)for(const flag of ['MEMBER_PRECONDITIONS','MANUAL_AGENDA','OFFLINE','RANKED_FEED','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP'])process.env['TRIPMATE_'+flag]='on';
-  const app=previewCase && !['delay','alternative'].includes(process.env.TRIPMATE_NEXT)?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
+  const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative'].includes(process.env.TRIPMATE_NEXT)?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   serve({fetch:app.fetch,hostname:'127.0.0.1',port:8787});
 }else await import('./serve-beta2-demo-api.mjs');
 if (pixelCase || audienceCase || rotationCase || typingCase || sizeCase || discussionCase || desktopCase || tabsCase || heartsCase || menusCase || motionCase || searchMotion || composeCase || sortMotion || chatMotion) {

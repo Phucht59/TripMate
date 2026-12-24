@@ -1,3 +1,4 @@
+import {DepartureOrigin} from './DepartureOrigin';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
 import {Clock3,CloudRain} from 'lucide-react';
@@ -12,12 +13,13 @@ import type {Stop,TripResult} from './journey';
 type Plan=Exclude<TripResult,{role:'VIEWER'}>;
 type Stage=ReturnType<typeof todayPhase>;
 
-function Departure({zone,stop,clock}:{zone:string;stop:Stop;clock:Date}){
+function Departure({zone,stop,clock,destination}:{destination?:string;zone:string;stop:Stop;clock:Date}){
   const t=useTranslate();
   const [minutes,set]=useState('');
+  const [open,show]=useState(false);
   const leave=leaveAt(zone,stop,minutes);
   if(!stop.time)return <p>{t('Chưa chốt giờ đến. Kiểm tra lịch cùng nhóm.')}</p>;
-  return <details className="tm-when">
+  return <details className="tm-when" onToggle={event=>show(event.currentTarget.open)}>
     <summary><Clock3 size={17}/>{t('Mấy giờ nên đi?')}</summary>
     <label>{t('Di chuyển và dự phòng (phút)')}
       <input inputMode="numeric" maxLength={3} placeholder="15" value={minutes} onChange={e=>set(e.target.value)}/>
@@ -28,17 +30,27 @@ function Departure({zone,stop,clock}:{zone:string;stop:Stop;clock:Date}){
         {stop.date!==leave.date && ' · '+leave.date.split('-').reverse().join('/')}</strong>
         {' · '}{t('để đến lúc')} {stop.time}</>}</p>
     <small>{t('Tính theo giờ của chuyến. Chỉ xem thử, lịch nhóm giữ nguyên.')}</small>
+    {open && destination && <DepartureOrigin destination={destination}/>}
   </details>;
 }
 
-export function TodayFocus({plan,stage,clock,stop,budget}:{plan:Plan;stage:Stage;clock:Date;stop?:Stop;budget?:{currency:string;amount:number}|null}){
+export function TodayFocus({plan,stage,clock,stop,budget,missing,destination}:{destination?:string;plan:Plan;missing:Stop[];stage:Stage;clock:Date;stop?:Stop;budget?:{currency:string;amount:number}|null}){
   const t=useTranslate();
   const [publish,show]=useState(false);
   const {trip}=plan;
   const root='/trips/'+trip.id;
   const planner=root+'/planner';
+  const fallback=stop?.alternativeId && plan.activities.find(row=>row.id===stop.alternativeId && !row.date && !row.dayIndex);
   const ready=stage==='week' || stage==='tomorrow';
   const open=trip.state==='OPEN';
+  const scheduled=new Set(plan.activities.map(row=>row.date));
+  const empty:string[]=[];
+  if(ready && trip.startDate && trip.endDate){
+    for(let d=Date.parse(trip.startDate);d<=Date.parse(trip.endDate) && empty.length<366;d+=86400000){
+      const date=new Date(d).toISOString().slice(0,10);
+      if(!scheduled.has(date))empty.push(date);
+    }
+  }
   const tasks=plan.teamIdeas && open && <Link to={planner+'?tasks=1'}>{t('Việc của nhóm')}</Link>;
   if(stage==='later')return <section className="tm-day-focus">
     <h2>{t('Nhớ chuyến đi này?')}</h2>
@@ -60,10 +72,13 @@ export function TodayFocus({plan,stage,clock,stop,budget}:{plan:Plan;stage:Stage
     </div>
   </section>;
   if(stage==='active')return <section className="tm-day-focus tm-day-tools">
-    {stop && <Departure key={stop.id+stop.time} zone={trip.timezone} stop={stop} clock={clock}/>}
+    {stop && <Departure destination={destination} key={stop.id+stop.time} zone={trip.timezone} stop={stop} clock={clock}/>}
     <details>
       <summary><CloudRain size={17}/>{t('Nếu trời mưa')}</summary>
-      <p>{t('Cân nhắc quán cà phê hoặc bảo tàng trong nhà. Kiểm tra giờ mở cửa và hỏi nhóm trước khi đổi lịch.')}</p>
+      {fallback && stop?.date?<p>{t('Dự phòng')} · <strong>{fallback.title}</strong>
+        {open && (plan.role==='OWNER'||plan.role==='EDITOR') &&
+          <Link className="tm-rain-preview" to={planner+'?day='+stop.date+'&alternative='+stop.id}>{t('Xem trước khi đổi')}</Link>}
+      </p>:<p>{t('Cân nhắc quán cà phê hoặc bảo tàng trong nhà. Kiểm tra giờ mở cửa và hỏi nhóm trước khi đổi lịch.')}</p>}
       <div>
         <Link to={planner+'?ideas=1'}>{t('Xem Ý tưởng')}</Link>
         {plan.groupRounds && open && <Link to={planner+'?round=1'}>{t('Bình chọn nhóm')}</Link>}
@@ -83,6 +98,14 @@ export function TodayFocus({plan,stage,clock,stop,budget}:{plan:Plan;stage:Stage
     {ready?<p>{t(stage==='tomorrow'?'Kiểm tra vé, giấy tờ và điểm hẹn của bạn.':'Soạn hành lý và kiểm tra xác nhận đặt chỗ. Chưa có dự báo thời tiết.')}</p>
       :budget!==undefined && <p>{budget?t('Ngân sách chung')+' · '+money(budget.amount,budget.currency):t('Chưa đặt ngân sách chung.')}</p>}
     <div>
+      {ready && open && (plan.role==='OWNER'||plan.role==='EDITOR') && <>
+        {empty.length>0 && <Link className="tm-empty-day" to={planner+'?day='+empty[0]}>
+          {empty.length} {t('ngày chưa có lịch')} · {t('Xếp ngày')} {empty[0].slice(5).split('-').reverse().join('/')}
+        </Link>}
+        {missing.length>0 && <Link className="tm-need-pin" to={planner+'?stop='+missing[0].id}>
+          {missing.length} {t('điểm thiếu ghim')} · {missing[0].title}
+        </Link>}
+      </>}
       {ready && plan.preparation && <Preparation plan={plan} clock={clock}/>}
       {tasks}
       {!ready && <Link to={root+'/expenses'}>{t('Xem ngân sách')}</Link>}

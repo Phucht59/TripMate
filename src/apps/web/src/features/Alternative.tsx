@@ -14,12 +14,12 @@ const reasons={
   hours:'Không đủ thời gian trước khi đóng cửa hoặc hết ngày.',
   overlap:'Hoạt động thay thế sẽ trùng giờ với một điểm khác.',
 };
-type Props={rows:Stop[];day:Stop[];revision:number;zone:string;busy:boolean;refreshing:boolean;error?:Error;
+type Props={requested?:string|null;rows:Stop[];day:Stop[];revision:number;zone:string;busy:boolean;refreshing:boolean;error?:Error;
   close:()=>void;save:(value:TripMutation)=>Promise<boolean>};
-export function Alternative({rows,day,revision,zone,busy,refreshing,error,close,save}:Props){
+export function Alternative({requested,rows,day,revision,zone,busy,refreshing,error,close,save}:Props){
   const t=useTranslate();
   const [base,review]=useState(()=>({rows,day,revision,zone,now:Date.now()}));
-  const initial=day.find(row=>row.alternativeId)??day.find(row=>{
+  const initial=day.find(row=>row.id===requested && row.time)??day.find(row=>row.alternativeId)??day.find(row=>{
     if(!row.time || row.timeLocked)return false;
     const at=localClockValue(zone,row.date,row.time);
     return !row.date || (typeof at==='number' && at>base.now);

@@ -9,14 +9,14 @@ import {useTranslate,useLanguage} from './lib/language';
 import {api,operationKey,TripMateError} from './lib/api';
 import {useTripGrantSignal} from './lib/chatSignal';
 import {useDisconnected,usePageHidden} from './lib/pageVisibility';
-import {getPack,race,roadEvent,setPack,storeFailure,type LocalPack,type Pack,type PendingCost} from './lib/roadStore';
+import {dataSize,getPack,race,roadEvent,setPack,storeFailure,type LocalPack,type Pack,type PendingCost} from './lib/roadStore';
 import './road.css';
 
 const denied='Bản tải đã bị khóa. Không có khoản nào được gửi tự động.';
 const stale='Lịch đã đổi. Kiểm tra chuyến trước khi xác nhận khoản riêng.';
 const expired='Bản tải đã hết hạn. Kết nối mạng để xử lý khoản chờ và tải lại lịch.';
 const again='Chưa kiểm tra được quyền. Kết nối mạng và thử lại.';
-const stamp=(value:number)=>new Date(value).toLocaleString(useLanguage.getState().language==='vi'?'vi-VN':'en-GB',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+const stamp=(value:number,timeZone:string)=>new Date(value).toLocaleString(useLanguage.getState().language==='vi'?'vi-VN':'en-GB',{timeZone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
 const valid=(pack:Pack)=>pack.downloaded<=Date.now()+60000 && Date.now()<pack.until;
 type View={local?:LocalPack;error?:string;role?:string;revision?:number};
 
@@ -135,6 +135,8 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   const path='/v1/trips/'+pack.trip;
   const expiredNow=!valid(pack);
   const changed=view.revision!==undefined && view.revision!==pack.revision;
+  const needsReview=changed || pack.costs.some(row=>view.revision!==undefined && row.revision!==view.revision);
+  const state=expiredNow?'Hết hạn':needsReview?'Cần xử lý':pack.costs.length?'Đang chờ':offline?'Bản trên máy':'Đã đồng bộ';
   async function sync(row:PendingCost,current:Pack,revision:number){
     const result=await api<{operationId:string}>(path+'/expenses',{method:'POST',generation,body:{
       operationId:row.operationId,baseRevision:revision,offlineGrant:current.grant,
@@ -148,11 +150,16 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   return <>
     <p className="label"><CalendarDays size={17}/>{t('Lịch mang theo')}</p>
     <h1>{expiredNow?t('Bản tải hết hạn'):pack.title}</h1>
-    <small className="stamps"><span>{t('Đồng bộ lần cuối')} · {stamp(pack.downloaded)}</span><span>{t('Hết hạn')} · {stamp(pack.until)}</span></small>
+    <div className="road-state" aria-live="polite">
+      <strong>{t(state)}</strong>
+      {pack.costs.length>0 && <span> · {pack.costs.length} {t('khoản riêng chưa xác nhận')}</span>}
+    </div>
+    <small className="stamps"><span>{t('Đã tải lúc')} · {stamp(pack.downloaded,pack.zone)}</span><span>{t('Hết hạn')} · {stamp(pack.until,pack.zone)}</span></small>
+    <small className="road-size">{pack.zone} · {dataSize(pack).toLocaleString(document.documentElement.lang||'vi')} {t('byte dữ liệu trước mã hóa')}</small>
     {changed && <p role="alert">{t(stale)} <a href={'/trips/'+pack.trip+'/planner'}>{t('Xem lịch mới')}</a></p>}
     <div className="columns">
       <section>
-        {expiredNow?<p>{t(expired)}</p>:<>
+        {expiredNow?<p>{t('Lịch mang theo đã hết hạn. Bạn có thể kiểm tra từng khoản chờ khi đã kết nối và tải lịch mới sau khi xử lý xong.')}</p>:<>
           <h2>{t('Điểm đã chọn')}</h2><small>{pack.zone}</small>
           <ol>{pack.stops.map((stop,i)=><li key={i}>
             <time>{stop.date.slice(5).split('-').reverse().join('/')}<b>{stop.time??'—'}</b></time>
@@ -169,7 +176,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
         {pack.costs.map(row=><article key={row.operationId}>
           <strong>{money(row.amount,'VND')}</strong> · {t(row.category)}
           {!offline && view.revision && <button disabled={busy} onClick={()=>void run(()=>sync(row,pack,view.revision!))}>
-            {t(row.revision===view.revision?'Gửi vào sổ riêng':'Xác nhận theo lịch mới')}
+            {t(expiredNow?'Xác nhận lại khoản riêng':row.revision===view.revision?'Gửi vào sổ riêng':'Xác nhận theo lịch mới')}
           </button>}
         </article>)}
         <small>{t('Khi có mạng, bạn chọn gửi từng khoản sau khi TripMate kiểm tra quyền.')}</small>

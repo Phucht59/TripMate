@@ -10,7 +10,7 @@ import { calendarChange } from '@tripmate/api-contract/journey';
 import { checkPhoto, checkPlaceOrigin, registerProposalPhoto } from './proposal-photo.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
-import { routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, pageSize, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
+import { inProgress, routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, minuteOfDay, bearer, entityId, operationId, operationReceipt, pageQuery, pageSize, tripReadResult, tripStop, tripSummary } from '@tripmate/api-contract';
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
@@ -562,8 +562,9 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     if (input.action === 'skip-today') {
       const { actor, actorState } = eager ?? await loadPersonal();
       if (!input.undoOf && process.env.TRIPMATE_SKIP_TODAY === 'off') throw new ApiError(409, 'skip-disabled');
-      const date = new Intl.DateTimeFormat('sv-SE', { timeZone:summary.timezone }).format(visitClock());
-      const scheduled = new Set(activities.filter(stop => stop.date === date).map(stop => stop.id));
+      const instant=visitClock();
+      const date = new Intl.DateTimeFormat('sv-SE', { timeZone:summary.timezone }).format(instant);
+      const scheduled = new Set(activities.filter(stop => stop.date === date || inProgress(stop,summary.timezone,instant)).map(stop => stop.id));
       if (input.date !== date || !scheduled.has(input.stopId)) throw new ApiError(422, 'not-today');
       // Skip affects only this actor's current local day. It cannot create or erase a visit.
       const skipped = (actorState.skipped ?? []).filter(item => item.date === date && scheduled.has(item.stopId));
@@ -580,7 +581,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
       const visitedAt = visitClock();
-      if (!input.undoOf && actorState.skipped?.some(item=>item.stopId===stop.id && item.date===stop.date &&
+      if (!input.undoOf && actorState.skipped?.some(item=>item.stopId===stop.id && (item.date===stop.date || inProgress(stop,summary.timezone,visitedAt)) &&
           item.date===new Intl.DateTimeFormat('sv-SE', {timeZone:summary.timezone}).format(visitedAt)))
         throw new ApiError(409,'skip-changed');
       if (!input.undoOf && stop.date && !input.confirmedEarly && stop.date > new Intl.DateTimeFormat('sv-SE', { timeZone: summary.timezone }).format(visitedAt)) {
