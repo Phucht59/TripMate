@@ -184,8 +184,13 @@ export const comment = z.object({
   canRemove:z.literal(true).optional(),
   id: entityId, author, body: z.string(), createdAt: z.number().int(), placeIds: z.array(entityId), placeNames: commentPlaces,
 });
+export const watchChange=z.discriminatedUnion('enabled',[
+  z.object({enabled:z.literal(true),operationId}).strict(),
+  z.object({enabled:z.literal(false),operationId,previous:entityId}).strict(),
+]);
+export const watchState=z.object({enabled:z.boolean(),version:entityId.nullable()});
 export const watchedQuestion=z.object({
-  id:entityId, question:post.pick({author:true,body:true,createdAt:true}).optional(),reply:comment.optional(),
+  id:entityId,version:entityId, question:post.pick({author:true,body:true,createdAt:true}).optional(),reply:comment.optional(),
 });
 export const collectionId = entityId;
 export const savedPlace = z.object({ kind: z.literal('place'), id: entityId, collectionId });

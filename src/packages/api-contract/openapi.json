@@ -4686,10 +4686,18 @@
                   "properties": {
                     "enabled": {
                       "type": "boolean"
+                    },
+                    "version": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     }
                   },
                   "required": [
-                    "enabled"
+                    "enabled",
+                    "version"
                   ]
                 }
               }
@@ -4750,16 +4758,53 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "enabled": {
-                    "type": "boolean"
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "enum": [
+                          true
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "operationId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "enabled": {
+                        "type": "boolean",
+                        "enum": [
+                          false
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "previous": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "enabled",
+                      "operationId",
+                      "previous"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "enabled"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }
@@ -4774,10 +4819,18 @@
                   "properties": {
                     "enabled": {
                       "type": "boolean"
+                    },
+                    "version": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
                     }
                   },
                   "required": [
-                    "enabled"
+                    "enabled",
+                    "version"
                   ]
                 }
               }
@@ -4849,6 +4902,10 @@
                         "type": "object",
                         "properties": {
                           "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "version": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           },
@@ -4951,7 +5008,8 @@
                           }
                         },
                         "required": [
-                          "id"
+                          "id",
+                          "version"
                         ]
                       }
                     },

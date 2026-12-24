@@ -1,17 +1,19 @@
 import type {z} from 'zod';
-import type {watchedQuestion} from '@tripmate/api-contract/social';
+import type {watchState,watchedQuestion} from '@tripmate/api-contract/social';
 import {Link,useSearchParams} from 'react-router-dom';
 import {Bell,BellRing,RefreshCw} from 'lucide-react';
 import {Message,More} from '@/components/tripmate/Controls';
-import {api,useMutation,usePaged,useResource} from '@/lib/api';
+import {api,operationKey,useMutation,usePaged,useResource} from '@/lib/api';
 import {useTranslate} from '@/lib/language';
 import {useSession} from '@/lib/session';
 
-type Watch={enabled:boolean};
+type Watch=z.infer<typeof watchState>;
 const path=(id:string)=>'/v1/posts/'+id+'/watch';
 function useWatchChange(){
   const generation=useSession(state=>state.generation);
-  return useMutation(({id,enabled}:{id:string;enabled:boolean})=>api<Watch>(path(id),{method:'PUT',generation,body:{enabled}}));
+  return useMutation(({id,previous}:{id:string;previous?:string|null})=>api<Watch>(path(id),{
+    method:'PUT',generation,body:{enabled:!previous,operationId:operationKey(),previous:previous??undefined},
+  }));
 }
 export function QuestionWatch({id}:{id:string}){
   const t=useTranslate();
@@ -21,7 +23,7 @@ export function QuestionWatch({id}:{id:string}){
   return <div className="tm-watch-action">
     {!state.error && <button className="tm-inline-action" type="button" aria-pressed={active}
       disabled={!state.data || change.pending} onClick={async()=>{
-        if(await change.run({id,enabled:!active}))state.refresh();
+        if(state.data && await change.run({id,previous:state.data.version}))state.refresh();
       }}>
       {active?<BellRing size={17}/>:<Bell size={17}/>}
       {t(active?'Bỏ theo dõi câu hỏi':'Theo dõi câu hỏi')}
@@ -39,8 +41,8 @@ export function WatchedQuestions(){
   const unavailable=page.items.filter(row=>!row.question);
   const clear=useMutation(async()=>{
     // Only remove the pointers missing on the pages the reader has opened.
-    for(const {id} of unavailable){
-      if(!await change.run({id,enabled:false}))break;
+    for(const {id,version} of unavailable){
+      if(!await change.run({id,previous:version}))break;
     }
     page.refresh();
   });
@@ -57,14 +59,14 @@ export function WatchedQuestions(){
     {open && <>
       <Message loading={page.loading} error={page.error??change.error} retry={page.refresh}/>
       {page.data && !page.items.length && <p>{t('Mở một câu hỏi và chọn theo dõi để xem phản hồi ở đây.')}</p>}
-      {page.items.map(({id,question,reply})=>question && <article key={id}>
+      {page.items.map(({id,version,question,reply})=>question && <article key={id}>
         <Link to={'/posts/'+id}>
           <small>@{question.author.handle}</small>
           <strong>{question.body}</strong>
           {reply && <span>@{reply.author.handle} · {reply.body || reply.placeNames?.join(', ') || t('Đã gợi ý địa điểm')}</span>}
         </Link>
         <button type="button" className="tm-text-button" disabled={change.pending || clear.pending} onClick={async()=>{
-          if(await change.run({id,enabled:false}))page.refresh();
+          if(await change.run({id,previous:version}))page.refresh();
         }}>{t('Bỏ theo dõi')}</button>
       </article>)}
       {!!unavailable.length && <article className="tm-watch-unavailable">
