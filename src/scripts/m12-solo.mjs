@@ -13,6 +13,9 @@ export async function check({login,shot,report}){
   assert.equal(await tab.locator('.tm-data-suggest').count(),0);
   await tab.locator('.tm-photo-launch').click();await tab.locator('.tm-full-frame').waitFor();
   assert.equal(await tab.locator('.tm-album-strip button').count(),0);
+  assert.equal(await tab.locator('.tm-album-footer strong').count(),0);
+  assert.match(await tab.locator('.tm-album-footer').innerText(),/CC BY-SA/);
+  assert.equal(await tab.locator('.tm-full-frame img').getAttribute('alt'),'Di tích Nhà tù Hỏa Lò');
   await shot('single',tab);await tab.keyboard.press('Escape');
   const date='2026-12-26',placeId='hoa-lo',stopId=key();
   const {id}=await call(actor,'/v1/trips',{operationId:key(),title:'Một sáng ở Hà Nội',destination:'Hà Nội',

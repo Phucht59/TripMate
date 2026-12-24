@@ -215,7 +215,8 @@ export function PlacePhoto({name,photos,selected,close,choose,loaded}:{
     <div className="tm-album-footer">
       {photos.length>1 && <button className="tm-icon-button" aria-label={t('Ảnh trước')} onClick={()=>move(-1)}><ChevronLeft/></button>}
       <div aria-live="polite">
-        <strong>{photos.length>1 && (index+1)+' / '+photos.length+' · '}{image.caption}</strong>
+        {(photos.length>1 || image.caption.trim()!==name.trim()) &&
+          <strong>{photos.length>1 && (index+1)+' / '+photos.length+' · '}{image.caption}</strong>}
         <small>{t(image.scope==='area'?'Quanh khu vực':'Ảnh tại đây')} · <a href={credit.url} target="_blank" rel="noopener noreferrer">{credit.author} ↗</a>
           {' · '}{credit.licenseUrl?<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer">{credit.license}</a>:credit.license}</small>
       </div>
