@@ -594,7 +594,7 @@ try{
   await go('/explore');
   await tile.locator('button[aria-label^="Xem trên bản đồ"]').click();
   const pin=l('.tm-pin-actions .tm-save-action');
-  const place=detail.locator('.tm-place-intro button[aria-label="Lưu địa điểm"],.tm-place-intro button[aria-label="Bỏ lưu"]').first();
+  const place=detail.locator('.tm-place-tasks button[data-save-kind=place]');
   const ready=(button,on)=>button.and(button.page().locator('[aria-disabled=false][aria-pressed='+on+']')).waitFor();
   await ready(pin,false);
   await detail.goto('/places/thien-mu');await ready(place,false);
