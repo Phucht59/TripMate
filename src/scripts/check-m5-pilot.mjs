@@ -57,7 +57,7 @@ export async function verifyPilot({p,go,shot,wait,c}){
       if(interest){
         const toggle=l('.tm-filter-toggle');
         if(await toggle.getAttribute('aria-expanded')!=='true')await toggle.click();
-        await l('#explore-filters').getByRole('button',{name:interest,exact:true}).click();
+        await l('.tm-filter-sheet').getByRole('button',{name:interest,exact:true}).click();
         await wait(450);assert.equal(await tiles.count(),1);await place.waitFor();
         await shot((id==='hoi-an-cho'?'breakfast':id+'-filter')+'-'+width);
         await l('#explore-filters button[aria-pressed=true]').filter({hasText:interest}).click();
@@ -90,10 +90,10 @@ export async function verifyPilot({p,go,shot,wait,c}){
       if(id==='dalat-palace'){
         assert.match(await l('.tm-place-information').innerText(),/Giờ nhận phòng và giá phòng/);
         assert.match(await l('.tm-place-summary').innerText(),/2 Trần Phú/);
-        assert.equal(await l('.tm-city-notes article a,.tm-note-source,.tm-experience-list article a').getAttribute('href'),'https://www.dalatpalacehotel.com/en/roomssuites/');
+        assert.equal(await l('.tm-city-notes article a,.tm-note-source,.tm-experience-list article a[target=_blank]').getAttribute('href'),'https://www.dalatpalacehotel.com/en/roomssuites/');
       }
-      assert.equal(await l('.tm-city-notes article a,.tm-note-source,.tm-experience-list article a').count(),['hoi-an-chua-cau','ga-da-lat'].includes(id)?2:1);
-      const img=l('.tm-place-hero img');
+      assert.equal(await l('.tm-city-notes article a,.tm-note-source,.tm-experience-list article a[target=_blank]').count(),['hoi-an-chua-cau','ga-da-lat'].includes(id)?2:1);
+      const img=l('.tm-place-hero .tm-photo-launch img');
       await img.evaluate(el=>el.decode());
       assert.equal(await img.getAttribute('alt'),name);
       assert.equal(await img.evaluate(el=>el.naturalWidth),1440);
@@ -108,7 +108,7 @@ export async function verifyPilot({p,go,shot,wait,c}){
     }
     await l('.tm-moment[data-kind=place] a').first().click();
     await p.waitForURL('**/places/'+id);
-    await button('Thêm vào chuyến đi').click();
+    await l('.tm-place-tasks .tm-primary').click();
     const sheet=l('dialog[open]').last();
     await sheet.locator('select').first().selectOption(created.id);
     await sheet.locator('input[type=date]').fill('2026-12-26');
