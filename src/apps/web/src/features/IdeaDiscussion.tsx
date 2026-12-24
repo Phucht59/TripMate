@@ -195,7 +195,7 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
       <strong>{task.title}</strong>
       <p>{task.assignee??t('Cần phân công lại')} · {task.due?dayLabel(task.due):t('Chưa có hạn')} · {task.done?t('Đã xong'):t('Chưa xong')}</p>
       {!task.done && task.due && task.due<today && <small>{t('Quá hạn')}</small>}
-      {plan.preparation && stop && <BookingDay tripId={plan.trip.id} rows={[stop]}/>}
+      {plan.role!=='VIEWER' && plan.preparation && stop && <BookingDay tripId={plan.trip.id} rows={[stop]}/>}
       {task.dependency && <p>{t(waiting?'Chờ hoàn tất':'Đã hoàn tất trước')} · {task.dependency.title}</p>}
       {!task.done && task.backup && <p>{t(task.offered?'Chờ nhận bàn giao':'Người nhận thay')} · {task.backup}</p>}
       {open && !task.done && task.mine && (task.backup || task.offered) && <button type="button" className="tm-text-button" disabled={save.pending}
