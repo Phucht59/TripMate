@@ -56,7 +56,15 @@ export async function reviewDiscovery({p,wait,login,baseURL,f}){
     if(mode==='preview'){
       await actors.writer.tab.goto('/places/ha-long');
       await p.goto('/explore');
-      console.log('TripMate M6 · Emulator · Linh và Minh. Đóng cả hai cửa sổ để dừng.');
+      if(process.env.TRIPMATE_M12_PREVIEW==='on'){
+        await p.locator('.tm-explore-search input').waitFor();
+        await p.locator('.tm-data-suggest').first().waitFor();
+        await actors.writer.tab.locator('.tm-place-index').waitFor();
+        assert.notEqual(p.context(),actors.writer.tab.context());
+        await p.bringToFront();
+        console.log('TripMate M12 · Hai phiên thử trên máy. Linh mở Khám phá, Minh mở Hạ Long. Đóng cả hai cửa sổ để dừng.');
+        if(process.argv.includes('--preview-smoke'))return;
+      }else console.log('TripMate M6 · Emulator · Linh và Minh. Đóng cả hai cửa sổ để dừng.');
       await Promise.all([p,actors.writer.tab].map(page=>page.waitForEvent('close',{timeout:0})));
       return;
     }
