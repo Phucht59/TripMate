@@ -36,3 +36,9 @@ Ngày 24/12/2026 trên máy phát triển. Mỗi lần dùng Auth, Firestore, kh
 | E14 | density, timings, film | Đọc tới 105 ảnh, vị trí trước và sau Back đều 388,953125 px. [Phim và các lượt đo riêng](../README.md). |
 
 Giới hạn phép đo gồm hiệu năng máy, bộ nhớ đệm, trình duyệt và dữ liệu tổng hợp. Tín hiệu thay đổi quyền được chủ động kích hoạt trong ca thu hồi chương. Kiểm API phía máy chủ và các hành vi sản phẩm bằng UI được ghi riêng trong kịch bản. Không có dữ liệu thật hay tự động phát hành.
+
+## Chạy lại sau khi xem ảnh
+
+[Ba ca kiểm lại](review.json) đều qua. [So sánh 320 px](compare-after.png) dùng hai vị trí chọn, tên đầy đủ hiện ngay bên dưới. [Đo trên 320 và 390](compare-after.json) kiểm hai nhãn giá và giờ trong mỗi cặp lệch dưới 1 px. [Thêm hai quán](pair-after.png) đặt ô đánh dấu ở đầu nhãn, vùng nhấn cao ít nhất 44 px. [Album một ảnh](single-after.png) không nhắc lại tiêu đề, giữ văn bản thay thế cùng tác giả và giấy phép.
+
+**M12-J09** · [Trùng 45 phút](../regression/slot.json) cho 09:00 và 09:15. Mở Hôm nay sau khi sửa để kiểm tra lịch sử. [Khi thêm Ga Đà Lạt từ Đã lưu](clash.png) vào 08:00 ngày 26/12/2026, hệ thống báo trùng 60 phút. Giữa đi bộ 08:00 và bữa sáng 09:15 có 15 phút trống. Cả hai lựa chọn đều bỏ qua khe quá ngắn này. Các giờ đề nghị là 10:15 và 10:30 với giả định di chuyển 0 và 15 phút. Chọn 10:30, ghi và [kiểm lại hoạt động](saved-slot.json) sau tải lại. Đóng băng đồng hồ ở 25/12 trước khi tạo chuyến.

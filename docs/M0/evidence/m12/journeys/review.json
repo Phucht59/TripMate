@@ -1,0 +1,35 @@
+[
+  {
+    "case": "watch-compare",
+    "covers": [
+      "M7-D04"
+    ],
+    "ref": "90ebc88b7fbfab773efa8b06cfde8055f754127d",
+    "localChanges": false,
+    "endRef": "90ebc88b7fbfab773efa8b06cfde8055f754127d",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "visits-pair",
+    "covers": [
+      "M6.2-F04"
+    ],
+    "ref": "90ebc88b7fbfab773efa8b06cfde8055f754127d",
+    "localChanges": false,
+    "endRef": "38b1c2fb3e0a4eca3db280ceed7165c8cf763e1d",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "solo-review",
+    "covers": [
+      "J18"
+    ],
+    "ref": "38b1c2fb3e0a4eca3db280ceed7165c8cf763e1d",
+    "localChanges": false,
+    "endRef": "38b1c2fb3e0a4eca3db280ceed7165c8cf763e1d",
+    "endChanges": false,
+    "exit": 0
+  }
+]

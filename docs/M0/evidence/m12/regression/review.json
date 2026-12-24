@@ -1,0 +1,48 @@
+[
+  {
+    "case": "phases",
+    "covers": [
+      "T08",
+      "T19",
+      "T24"
+    ],
+    "ref": "48ad1c8936a910c7ff3270293d0f2c14bdcd1ac8",
+    "localChanges": false,
+    "endRef": "b02b4e04a19c70863aaece1703ad2f889775ce77",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "split",
+    "covers": [
+      "T15"
+    ],
+    "ref": "b02b4e04a19c70863aaece1703ad2f889775ce77",
+    "localChanges": false,
+    "endRef": "17b9731b643110f3d15705cacca408ce268f064e",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "navigation",
+    "covers": [
+      "T03"
+    ],
+    "ref": "17b9731b643110f3d15705cacca408ce268f064e",
+    "localChanges": false,
+    "endRef": "c9b7e04b70c53520c514bfefd64e943de0357047",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "offline",
+    "covers": [
+      "T20"
+    ],
+    "ref": "c9b7e04b70c53520c514bfefd64e943de0357047",
+    "localChanges": false,
+    "endRef": "90ebc88b7fbfab773efa8b06cfde8055f754127d",
+    "endChanges": false,
+    "exit": 1
+  }
+]

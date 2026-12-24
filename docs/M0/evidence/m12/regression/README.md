@@ -38,3 +38,12 @@ pwsh -NoProfile -File .\src\scripts\check-m12-journeys.ps1
 [Lượt hai](retry.json) có sáu kết quả thành công. [Cộng đồng](community.json) từ chối ảnh bị rút và bài riêng bằng 404. [Kiểm lại quyền](live.json) dừng truy vấn khi bị từ chối. [Đã lưu](shelf.json) giữ lựa chọn mới hơn sau hoàn tác. [Lỗi từng nguồn](faults.json) phục hồi sau khi chặn cả hai cỡ ảnh. [Tiền cọc](deposit.json) trả 409 trước khi người dùng xác nhận, phát lại biên nhận đúng và chỉ một phiên được dùng cọc. Navigation đã hết tràn, sau đó có thêm chỉnh sửa ngắt dòng ở 225b1525.
 
 Phases còn lỗi khi đọc ô giờ đang thu gọn sau tải lại. Ở d66fbbba mở lại đúng phần bằng giao diện. Ở f88299ac thêm giờ tải lịch và nút tải lại trên Hôm nay cùng kiểm tra giờ 07:40 tại Việt Nam. Các lượt đầu chỉ ghi HEAD và trạng thái thay đổi thư mục apps, services, packages, scripts khi bắt đầu mỗi ca. Từ e4c9a8e1 các lượt mới kiểm thêm firebase, package, lockfile và ghi lại cả khi kết thúc.
+
+## Lượt kiểm tra sau chỉnh sửa
+
+[Lượt ba](review.json) kiểm lại bốn ca, ba ca thành công gồm phases, navigation và split. Khi đối chiếu theo tên ca với lượt đầu và lượt hai, cả bảy lỗi của lượt đầu đều có lần chạy lại thành công.
+
+- [Ba giai đoạn](phases.json) hiển thị [giờ tải lịch](active.png) theo giờ chuyến. Thử tải lại, bản tin mô phỏng không hợp lệ, nhập 15 phút, mất kết nối, tải lại cả trang và mở lại điều khiển ngày đi.
+- [Điều hướng](navigation.json) thử ở 320 và 390 px, tiếng Việt và tiếng Anh. [Câu hỏi sau](wrapping-after.png) giữ cả dấu hỏi với chữ cuối ở mức 200%.
+- [Chia tiền](split-review.json) xác minh hai chiều và giữ nguyên biên nhận. [Trước](quick-before.png) và [sau](quick-after.png) cùng độ rộng 350 px. Cảnh báo và ô xác nhận nằm trên nút gửi. Chuyển danh mục bỏ xác nhận trước.
+- Offline được mở rộng thêm đặt chỗ cá nhân 81.000 đồng. API trả 404 khi đọc sổ chuẩn bị do kịch bản cũ tắt TRIPMATE_TEAM_IDEAS. Từ 38b1c2fb bật lại đúng cấu hình demo, xác nhận khả năng chuẩn bị trước khi chạy. Từ 0effacc8 một khoản chờ cần xác nhận sẽ hiện Cần xử lý. Mỗi khoản giữ trạng thái riêng theo phiên bản lịch, không tự gửi khi nối lại.
