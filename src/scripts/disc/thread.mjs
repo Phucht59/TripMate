@@ -30,6 +30,24 @@ export async function threadTest({db,reader,writer,story,wait,report,login}){
   assert.deepEqual(after.photos,before.photos);
   assert.equal(after.generation,before.generation);
   assert(!(await pending.get()).exists);
+  // Existing M12 forms are flat. Simulate a linked comment in the emulator
+  // and check that changing only the parent's visibility drops its context.
+  const comments=db.collection('beta2Posts/'+story.id+'/comments');
+  const child=await send(other,'Hẻm 14');
+  await comments.doc(child.id).update({parentId:first.id});
+  const roll=async()=>{
+    await pending.update({due:Date.now()-1});
+    assert.equal((await drain(db)).filter(x=>x.result==='discussion').length,1);
+    return (await ref.get()).get('discussion');
+  };
+  const linked=await roll();
+  assert.deepEqual(linked,{distinct:2,useful:2,correction:false});
+  await comments.doc(first.id).update({withdrawn:true});
+  await send(other,'Đẹp quá');
+  const withoutParent=await roll();
+  assert.deepEqual(withoutParent,after.discussion);
+  assert.deepEqual((await ref.get()).get('photos'),before.photos);
+  report.linkedFixture={linked,withoutParent,source:'emulator'};
   await send(reader,'Quán đã đóng cửa');
   await call(writer,post,{visibility:'private',body:'Đi thuyền',baseRevision:0,operationId:randomBytes(10).toString('hex')},'PATCH');
   assert(!(await pending.get()).exists);

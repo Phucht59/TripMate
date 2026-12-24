@@ -159,7 +159,7 @@ if(accountCase){
   serve({fetch:app.fetch,hostname:'127.0.0.1',port:8787});
 }else if(handoffCase || composeCase || previewCase){
   const {startMediaStore}=await import('./review-media-store.mjs');
-  await startMediaStore(pfx,baseURL,composeCase);
+  await startMediaStore(pfx,baseURL,composeCase || (previewCase && process.env.TRIPMATE_NEXT==='disc'));
   await import('../services/api/stage-vercel-workers.mjs');
   for(const flag of ['TEAM_IDEAS','GROUP_ROUNDS','TWO_PARTY_FINANCE','GROUP_ALBUM','GUIDE_REMIX'])process.env['TRIPMATE_'+flag]='on';
   const {createRequire}=await import('node:module');

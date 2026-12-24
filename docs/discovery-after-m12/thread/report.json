@@ -3,6 +3,19 @@
   "browser": "159.0.4402.78",
   "screens": [],
   "errors": [],
+  "linkedFixture": {
+    "linked": {
+      "distinct": 2,
+      "useful": 2,
+      "correction": false
+    },
+    "withoutParent": {
+      "distinct": 2,
+      "useful": 1,
+      "correction": false
+    },
+    "source": "emulator"
+  },
   "discussion": {
     "distinct": 2,
     "useful": 1,

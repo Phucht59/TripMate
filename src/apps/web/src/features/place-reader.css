@@ -228,6 +228,9 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 .tm-main .tm-place-sections[aria-busy=true] {visibility:hidden}
 .tm-main .tm-story-wait[aria-busy=true] {min-height:81svh}
 .tm-main .tm-story-wait {max-width:740px;margin:auto}
+.tm-main .tm-story-wait[aria-busy=false] {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-block:16px;overflow:visible}
+.tm-main .tm-story-wait[aria-busy=false] > p {margin:0}
+.tm-main .tm-story-wait[aria-busy=false] > a {justify-self:start;white-space:normal;text-align:start;min-height:44px;overflow-wrap:anywhere}
 
 .tm-reply-preview {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;line-height:1.5;padding:8px 12px;border-left:3px solid var(--tm-edge);color:var(--tm-ink-secondary);min-height:44px}
 .tm-reply-preview:hover {text-decoration:underline}
