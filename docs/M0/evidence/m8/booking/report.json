@@ -1,0 +1,59 @@
+{
+  "stage": "mobile",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "links",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "payment",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "saved",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "day-0",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "day-1",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "dates",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "unavailable",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "photo",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "photo": {
+    "private": true,
+    "unavailableKeptDescription": true,
+    "detached": true
+  },
+  "reservation": {
+    "days": 2,
+    "links": 2,
+    "partialRefund": true,
+    "ledgerUnchanged": true,
+    "private": true
+  }
+}

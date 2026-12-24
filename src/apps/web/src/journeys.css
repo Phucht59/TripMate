@@ -43,7 +43,8 @@ main.tm-auth[data-keyboard="true"] {margin-block-end:var(--tm-viewport-inset)}
 .tm-dialog .tm-dialog-footer .tm-primary {border-radius:1rem}
 .tm-section-line,.tm-compose-tools {display:flex;gap:var(--tm-space-md);flex-wrap:wrap;align-items:center;justify-content:space-between}
 .tm-section-line > a {font-size:.9rem;color:var(--tm-accent-ink)}
-.tm-calendar-pair {display:grid;grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);gap:.7rem}
+.tm-calendar-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:.7rem}
+.tm-calendar-pair input {width:100%;min-width:0;font-size:1rem;min-height:44px}
 .tm-calendar-pair label {min-width:0}
 .tm-place-match,.tm-place-match:is(button) {display:flex;align-items:center;min-height:44px;text-align:left;gap:var(--tm-space-md);max-width:100%;font-weight:540}
 .tm-place-match img {width:3.2rem;height:3.2rem;border-radius:.9rem;object-fit:cover}

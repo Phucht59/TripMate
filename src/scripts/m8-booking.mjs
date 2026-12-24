@@ -60,6 +60,32 @@ export async function check({p,shot,login,report}){
   await invalid({start:'2026-03-08T02:30',zone:'America/New_York'});
   await invalid({url:'https://example.invalid/'});
   assert.deepEqual((await read()).version,book.version);
+  await p.keyboard.press('Escape');
+  const timing=url+'?details=timing';
+  const mine=await call(owner,timing);
+  assert(!JSON.stringify(mine).includes(secret));
+  assert.equal(mine.items[0].estimate.total,600000);
+  assert.equal((await call(guest,timing)).items.length,0);
+  const planner='/trips/'+id+'/planner';
+  for(const [index,date] of dates.entries()){
+    await p.goto(planner+'?day='+date);
+    await p.locator('.tm-day-review>summary').click();
+    const card=p.locator('.tm-booking-day');
+    await card.locator('summary').click();
+    await card.getByText(/Mỗi dự toán/).waitFor();
+    assert(!(await card.innerText()).includes(secret));
+    const text=await card.innerText();
+    if(index){assert.match(text,/Đã tính ở ngày đầu/);assert.doesNotMatch(text,/600[., ]?000/)}
+    else assert.match(text,/600[., ]?000/);
+    await card.scrollIntoViewIfNeeded();await shot('day-'+index);
+  }
+  await p.goto(planner+'?dates=1');
+  const calendar=p.getByRole('dialog');
+  await calendar.locator('[name=end]').fill('2026-12-29');await calendar.locator('[name=start]').fill('2026-12-28');
+  await calendar.getByText(/Giờ đặt và lịch thanh toán giữ nguyên/).waitFor();
+  assert.match(await calendar.innerText(),/26.12.2026 14:00/);assert(!(await calendar.innerText()).includes(secret));await shot('dates');
+  assert(await calendar.locator('[name=end]').evaluate(el=>el.clientWidth>=145 && el.scrollWidth<=el.clientWidth));
+  await p.goto(planner);await button('Hành lý và đặt chỗ',p).click();
   await button(title).click();await field('bookingState').selectOption('partialRefund');
   await dialog.locator('.tm-booking-money summary').click();await fill('refunded','100000');await submit();
   await invalid({state:'cancelled'},409);

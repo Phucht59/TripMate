@@ -18952,7 +18952,8 @@
             "schema": {
               "type": "string",
               "enum": [
-                "yes"
+                "yes",
+                "timing"
               ]
             },
             "required": false,
@@ -19226,6 +19227,34 @@
                               },
                               "done": {
                                 "type": "boolean"
+                              },
+                              "fixed": {
+                                "type": "object",
+                                "properties": {
+                                  "zone": {
+                                    "type": "string"
+                                  },
+                                  "start": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "due": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "format": "date"
+                                    },
+                                    "maxItems": 12
+                                  }
+                                },
+                                "required": [
+                                  "zone",
+                                  "due"
+                                ]
                               }
                             },
                             "required": [
@@ -19237,6 +19266,86 @@
                               "zone",
                               "done"
                             ]
+                          },
+                          "maxItems": 80
+                        }
+                      },
+                      "required": [
+                        "version",
+                        "items"
+                      ]
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "version": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "stopIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "maxItems": 32
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "planned",
+                                  "booked",
+                                  "confirmed",
+                                  "cancelled",
+                                  "refundPending",
+                                  "partialRefund",
+                                  "refunded"
+                                ]
+                              },
+                              "zone": {
+                                "type": "string"
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "estimate": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  },
+                                  "total": {
+                                    "type": "number"
+                                  }
+                                },
+                                "required": [
+                                  "currency",
+                                  "total"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "stopIds",
+                              "state",
+                              "zone"
+                            ],
+                            "additionalProperties": false
                           },
                           "maxItems": 80
                         }

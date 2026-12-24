@@ -1,3 +1,4 @@
+import {BookingDay} from './BookingDay';
 import {ChevronDown,Clock3} from 'lucide-react';
 import {Link} from 'react-router-dom';
 import {useTranslate} from '@/lib/language';
@@ -5,9 +6,9 @@ import type {Stop} from './journey';
 import {budgetStatus,reviewDay} from './dayReview';
 import {money} from './Expenses';
 
-export function DayReview({rows,missingPins,roads,zone,edit,budget,tripId}:{
+export function DayReview({rows,missingPins,roads,zone,edit,budget,tripId,ordered}:{
   rows:Stop[];missingPins:Stop[];roads:Map<string,number>;zone:string;edit:(s:Stop,location?:boolean)=>void;
-  budget:ReturnType<typeof budgetStatus>;tripId:string;
+  budget:ReturnType<typeof budgetStatus>;tripId:string;ordered?:Stop[];
 }){
   const t=useTranslate();
   const {certain,estimates,active,drive,defaults,unknown,untimed,dense,tight,heavy,missingWindows,buffer,longestBreak,measuredGaps}=reviewDay(rows,zone,roads);
@@ -42,6 +43,7 @@ export function DayReview({rows,missingPins,roads,zone,edit,budget,tripId}:{
       {defaults>0 && <small>{defaults} {t('hoạt động tạm tính 60 phút mỗi mục.')}</small>}
       {untimed>0 && <small>{untimed} {t('hoạt động chưa hẹn giờ.')}</small>}
       <small>{t('Chưa có dự báo thời tiết đã xác minh. Chuẩn bị phương án khi mưa.')}</small>
+      {ordered && <BookingDay tripId={tripId} rows={rows} ordered={ordered}/>}
       {budget && <Link to={'/trips/'+tripId+'/expenses'}>{t('Ngân sách chung cả chuyến')} · {t(budget.remaining>=0?'Còn':'Vượt')} {money(Math.abs(budget.remaining),budget.currency,true)}
         {budget.other && <small>{t('Chưa tính các đồng tiền khác.')}</small>}</Link>}
     </div>

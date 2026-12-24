@@ -767,3 +767,7 @@
   .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) .tm-pick-stop {order:0;width:auto}
   .tm-main .tm-plan-timeline .tm-day-line .tm-day-tools:has(.tm-start-alternative) button {min-width:0;min-height:44px;white-space:normal;line-height:1.25;padding-inline:3px}
 }
+
+.tm-booking-day>summary {cursor:pointer;color:var(--tm-accent-ink);min-height:44px;padding-block:12px}
+.tm-booking-day>div {margin-block-end:10px}
+.tm-booking-day time {display:inline-block}

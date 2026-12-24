@@ -1,0 +1,40 @@
+{
+  "stage": "after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "overlap",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "link",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "locked",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "preview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "changed",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "swap": {
+    "locked": true,
+    "conflict": true,
+    "undo": true,
+    "active": 3,
+    "ideas": 2,
+    "privateNotesRetained": true
+  }
+}

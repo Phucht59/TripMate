@@ -2,7 +2,7 @@ import {checkTripSize} from './trip-size.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import {matchesAsset,readObject,retireMedia} from './media.ts';
 import {bearer,entityId} from '@tripmate/api-contract';
-import {prepBook,prepInput,prepPreview,tripParams,type PrepBook} from '@tripmate/api-contract/journey';
+import {prepBook,prepInput,prepPreview,prepTimeline,tripParams,type PrepBook} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {resolveTripAccess,preparationEnabled,tripPermissions} from './trip-access.ts';
@@ -62,8 +62,8 @@ function confirmationAsset(file:Record<string,unknown>|undefined,uid:string,trip
 export function registerPreparation({db,app,member}:ApiScope){
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/preparation',middleware:[member] as const,security:bearer,
-    request:{params:tripParams,query:z.object({details:z.literal('yes').optional()}).strict()},
-    responses:responses(z.union([prepBook,prepPreview]),'My checklist, optionally including my booking details'),
+    request:{params:tripParams,query:z.object({details:z.enum(['yes','timing']).optional()}).strict()},
+    responses:responses(z.union([prepBook,prepPreview,prepTimeline]),'My checklist, optionally including my booking details'),
   }),async c=>{
     if(!preparationEnabled())throw new ApiError(404,'unavailable');
     const uid=c.get('actor').uid;
@@ -75,7 +75,22 @@ export function registerPreparation({db,app,member}:ApiScope){
       return current((await tx.get(store.doc('beta2Trips/'+tripId+'/preparations/'+uid))).data());
     },{readOnly:true});
     c.header('Cache-Control','private, no-store');
-    return c.json(c.req.valid('query').details?result:prepPreview.parse(result),200);
+    const {details}=c.req.valid('query');
+    if(details==='yes')return c.json(result,200);
+    if(details==='timing'){
+      const items=result.items.flatMap(({id,reservation:r})=>r && r.stopIds.length?[{
+        id,stopIds:r.stopIds,state:r.state,zone:r.zone,start:r.start,end:r.end,
+        ...(r.amounts && {estimate:{currency:r.amounts.currency,total:r.amounts.total}}),
+      }]:[]);
+      return c.json(prepTimeline.parse({version:result.version,items}),200);
+    }
+    const items=result.items.map(row=>{
+      const r=row.reservation;
+      if(!r)return row;
+      if(!['planned','booked','confirmed'].includes(r.state))return {...row,cancellation:null,zone:null};
+      return {...row,fixed:{zone:r.zone,start:r.start,end:r.end,due:r.amounts?.installments.map(item=>item.due)??[]}};
+    });
+    return c.json(prepPreview.parse({version:result.version,items}),200);
   });
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/preparation/{entryId}/confirmation',middleware:[member] as const,security:bearer,

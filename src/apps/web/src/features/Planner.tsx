@@ -1017,7 +1017,7 @@ export function PlannerPage() {
           missingPins={stops.filter(stop=>!hasCoordinates(pinFor(stop)?.coordinates))}
           rows={ordered.filter(stop=>stops.includes(stop))} zone={trip.timezone} edit={(stop,location)=>edit(stop,undefined,location)}
           roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
-          budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/>}
+          ordered={data.preparation?ordered:undefined} budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/>}
         {stops.map(stop => {
           const clashes = inspectSlot(activities,stop).overlaps.filter(({item}) => !stops.includes(item) || stop.id < item.id);
           if (!clashes.length) return null;

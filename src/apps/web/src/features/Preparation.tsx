@@ -17,7 +17,13 @@ type Preview=z.infer<typeof prepPreview>;
 type Entry=Preview['items'][number];
 const path=(id:string)=>'/v1/trips/'+id+'/preparation';
 const format=(day:string)=>day.split('-').reverse().join('/');
-function due(row:Entry,start:string|null,zone:string,now:Date){
+function due(row:Entry|PrepEntry,start:string|null,zone:string,now:Date){
+  if('fixed' in row && row.fixed?.due.includes(localDate(row.fixed.zone,now)))return true;
+  if('reservation' in row && row.reservation){
+    const r=row.reservation;
+    if(!['planned','booked','confirmed'].includes(r.state))return false;
+    if(r.amounts?.installments.some(item=>item.due===localDate(r.zone,now)))return true;
+  }
   const day=prepDate(start,row.daysBefore);
   return (!row.done && !!day && day<=localDate(zone,now)) ||
     (!!row.cancellation && !!row.zone && row.cancellation===localDate(row.zone,now));
@@ -31,6 +37,8 @@ export function PreparationChanges({tripId,start,next}:{tripId:string;start:stri
   const items=result.data?.items??[];
   const changed=items.filter(item=>!item.done && start!==next);
   const bookings=items.filter(item=>item.cancellation);
+  const fixed=items.filter(item=>item.fixed?.start || item.fixed?.due.length);
+  const stamp=(raw:string)=>format(raw.slice(0,10))+' '+raw.slice(11);
   const deadlines=new Map<number,number>();
   for(const row of changed)deadlines.set(row.daysBefore,(deadlines.get(row.daysBefore)??0)+1);
   return <div className="tm-prep-impact">
@@ -40,6 +48,11 @@ export function PreparationChanges({tripId,start,next}:{tripId:string;start:stri
       <summary>{label(prepDate(start,offset))} → {label(prepDate(next,offset))} · {count}</summary>
       {changed.filter(row=>row.daysBefore===offset).map(row=><p key={row.id}>{row.title}</p>)}
     </details>)}
+    {!!fixed.length && <strong>{t('Giờ đặt và lịch thanh toán giữ nguyên')}</strong>}
+    {fixed.map(({id,fixed:f,title})=>f && <p key={id}>{title}
+      {f.start && ' · '+stamp(f.start)}{f.end && ' → '+stamp(f.end)} · {f.zone}
+      {!!f.due.length && <small> · {t('Đợt thanh toán')} {f.due.map(format).join(', ')}</small>}
+    </p>)}
     {!!bookings.length && <strong>{t('Hạn hủy giữ nguyên')}</strong>}
     {bookings.map(row=><p key={row.id}>{row.title} · {label(row.cancellation)} · {row.zone}</p>)}
   </div>;
@@ -180,6 +193,9 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
                   className="tm-text-button tm-confirmation-open" onClick={()=>{select(row);setVersion(book.version);setMode('file')}}>
                   {t(row.confirmationId?'Xem ảnh xác nhận':'Thêm ảnh xác nhận')}
                 </button>}
+                {row.reservation?.amounts && ['planned','booked','confirmed'].includes(row.reservation.state) &&
+                  row.reservation.amounts.installments.filter(item=>item.due===localDate(row.reservation!.zone,now))
+                    .map((item,index)=><small key={index}>{t('Đến hạn thanh toán hôm nay')} · {format(item.due)} · {row.reservation!.zone}</small>)}
                 {row.cancellation && <small>{t('Hạn hủy')} · {format(row.cancellation)} · {row.zone}</small>}
               </div>;
             })}

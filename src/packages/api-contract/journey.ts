@@ -466,8 +466,17 @@ const prepFields=z.object({
 }).strict();
 const prepRow=prepFields.extend({id:entityId,done:z.boolean(),confirmationId:entityId.nullable().optional()});
 export const prepBook=z.object({version:entityId,items:z.array(prepRow).max(80)});
+export const prepTimeline=z.object({
+  version:entityId,items:z.array(z.object({
+    id:entityId,stopIds:z.array(entityId).max(32),state:reservation.shape.state,zone:timezone,
+    start:reservation.shape.start,end:reservation.shape.end,
+    estimate:z.object({currency:currencyCode,total:z.number()}).optional(),
+  }).strict()).max(80),
+});
 export const prepPreview=z.object({
-  version:entityId,items:z.array(prepRow.pick({id:true,title:true,kind:true,daysBefore:true,cancellation:true,zone:true,done:true}).strip()).max(80),
+  version:entityId,items:z.array(prepRow.pick({id:true,title:true,kind:true,daysBefore:true,cancellation:true,zone:true,done:true})
+    .extend({fixed:z.object({zone:timezone,start:reservation.shape.start,end:reservation.shape.end,
+      due:z.array(z.iso.date()).max(12)}).optional()}).strip()).max(80),
 });
 export type PrepBook=z.infer<typeof prepBook>;
 export type PrepEntry=PrepBook['items'][number];
