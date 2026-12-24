@@ -1,3 +1,4 @@
+import { currencyCode, fitsCurrency } from './currency.ts';
 import { z } from 'zod';
 import { searchText } from './search.ts';
 import { copyPreferences, maxTripDays, entityId, editorialOrigin, operationId } from './schemas.ts';
@@ -68,7 +69,15 @@ export function postCaption(item: {mediaIds:string[];body:string}) {
   const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
   return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
 }
+// Voluntary author estimate only. Never include ledger/participant references.
+const estimateAmount=z.number().nonnegative().max(1_000_000_000);
+export const postEstimate=z.object({
+  min:estimateAmount,max:estimateAmount.positive(),currency:currencyCode,scope:z.enum(['trip','person']),
+  people:z.number().int().min(1).max(10000),days:z.number().int().min(1).max(maxTripDays),
+}).strict().refine(value=>value.min<=value.max && currencyCode.safeParse(value.currency).success &&
+  fitsCurrency(value.min,value.currency) && fitsCurrency(value.max,value.currency));
 export const postEdit = z.object({
+  estimate:postEstimate.nullable().optional(),
   operationId,baseRevision:z.number().int().nonnegative(),body:z.string().trim().max(4000),
   visibility:postVisibility,confirmWiderAudience:z.literal(true).optional(),
 }).strict();
@@ -77,6 +86,7 @@ export function widensAudience(previous:z.infer<typeof postVisibility>,next:z.in
 }
 export const postBody = z.object({
   // Author's own statement on this post. Never a lookup into a private check-in.
+  estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
   purpose: postPurpose.optional(),
   albumTripId: entityId.optional(),
@@ -90,6 +100,7 @@ export const postBody = z.object({
   mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
 }).strict().refine(post => (
+  (!post.estimate || post.kind!=='trip') &&
   (!post.sharedVisit || (post.placeIds.length===1 && post.placeIds[0]===post.sharedVisit && !post.groupId && post.kind!=='trip' && post.purpose!=='question')) &&
   (!post.purpose || (post.kind!=='trip' && post.body.length > 0)) &&
   (post.purpose!=='review' || post.placeIds.length===1) &&
@@ -112,6 +123,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
   feedHint:z.enum(['saved','variety','experience','recent']).optional(),
   recommendations:z.literal(true).optional(),

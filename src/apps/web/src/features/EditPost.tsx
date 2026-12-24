@@ -1,3 +1,5 @@
+import {EstimateForm,PostEstimate} from './PostEstimate';
+import {costDraftFor,readEstimate} from '@/lib/postEstimate';
 import { useState } from 'react';
 import { postCaption, widensAudience } from '@tripmate/api-contract/social';
 import { Message, Modal } from '@/components/tripmate/Controls';
@@ -19,7 +21,7 @@ export function EditPost({item,labels,close}:Props){
   });
   const [base,setBase]=useState(item);
   const [draft,set]=useState(()=>({
-    operationId:operationKey(),body:restored?.body??postCaption(item).text,visibility:item.visibility,confirmed:false,
+    operationId:operationKey(),costDraft:costDraftFor(item.estimate),body:restored?.body??postCaption(item).text,visibility:item.visibility,confirmed:false,
   }));
   const dismiss=()=>{
     if(useWorkspace.getState().captionDraft?.id===item.id)useWorkspace.setState({captionDraft:null});
@@ -33,11 +35,14 @@ export function EditPost({item,labels,close}:Props){
   const limit=4000-(credit?('\n\n📷 '+credit).length:0);
   const url='/v1/posts/'+base.id;
   const wider=widensAudience(base.visibility,draft.visibility);
-  const unchanged=draft.body.trim()===text && draft.visibility===base.visibility;
+  const estimate=readEstimate(draft.costDraft);
+  const changedEstimate=!wider && JSON.stringify(estimate)!==JSON.stringify(base.estimate);
+  const unchanged=!changedEstimate && draft.body.trim()===text && draft.visibility===base.visibility;
   const required=base.kind==='status'||!!base.purpose||!!credit;
-  const allowed=!unchanged && (!required||!!draft.body.trim()) && (!wider||draft.confirmed) && draft.body.length<=limit;
+  const allowed=(wider || !draft.costDraft || !!estimate) && !unchanged && (!required||!!draft.body.trim()) && (!wider||draft.confirmed) && draft.body.length<=limit;
   const save=useMutation(async()=>writePost<{ok:true}>(base.id,url,{method:'PATCH',generation,body:{
     operationId:draft.operationId,body:draft.body,baseRevision:base.revision??0,visibility:draft.visibility,
+    ...(changedEstimate && {estimate:estimate??null}),
     ...(wider && draft.confirmed && {confirmWiderAudience:true}),
   }}),draft);
   const [compare,show]=useState(!!restored && restored.revision!==(item.revision??0));
@@ -71,15 +76,19 @@ export function EditPost({item,labels,close}:Props){
         {wider && <label className="tm-check-row"><input type="checkbox" checked={draft.confirmed} disabled={save.pending}
           onChange={event=>update({confirmed:event.target.checked})}/><span>{t('Tôi đồng ý cho nhiều người hơn xem toàn bộ bài và nội dung đính kèm.')}</span></label>}
       </>}
+      {base.kind!=='trip' && !wider &&
+        <EstimateForm value={draft.costDraft} change={costDraft=>update({costDraft})}/>}
+      {wider && (base.estimate || draft.costDraft) && <p role="status">{t('Khi mở rộng người xem, bài sẽ bỏ khoảng chi phí. Bạn có thể chia sẻ lại sau khi lưu.')}</p>}
       <Message error={save.error}/>
       {stale && !compare && <button type="button" className="tm-button" onClick={()=>show(true)}>{t('Xem bản hiện tại')}</button>}
       {compare && <Message loading={latest.loading} error={latest.error} retry={latest.refresh}/>}
       {current && <section className="tm-stack">
         <strong>{t('Nội dung đang hiển thị')} · {audience(current)}</strong>
         <p>{postCaption(current).text}</p>
+        <PostEstimate value={current.estimate}/>
         <small>{t('Giữ người xem của bản mới nhất, kiểm tra lại nội dung trước khi lưu.')}</small>
         <button type="button" className="tm-button" onClick={()=>{
-          setBase(current);update({body:draft.body,visibility:current.visibility,confirmed:false},current.revision??0);show(false);
+          setBase(current);update({costDraft:costDraftFor(current.estimate),body:draft.body,visibility:current.visibility,confirmed:false},current.revision??0);show(false);
         }}>{t('Tiếp tục với bản nháp của tôi')}</button>
       </section>}
       <button className="tm-button tm-primary" disabled={!allowed||save.pending||stale||scopeDenied||compare}>{t('Lưu chỉnh sửa')}</button>

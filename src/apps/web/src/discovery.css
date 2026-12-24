@@ -772,3 +772,20 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 
 .tm-outside-selection {width:100%;display:grid;align-items:center;text-align:center;min-height:48px;font-size:.9rem;overflow-wrap:anywhere}
 .tm-outside-selection button {font-weight:550;color:var(--tm-accent-ink)}
+
+.tm-post-estimate {
+  display:grid; gap:3px; min-width:0; padding:12px 14px; margin-block:8px;
+  color:var(--tm-ink-primary); background:var(--tm-mist); border-radius:16px;
+  font-size:14px; line-height:1.45; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+.tm-post-estimate strong {font-size:17px;letter-spacing:-.015em}
+.tm-post-estimate small,.tm-estimate-fields small {color:var(--tm-ink-secondary);line-height:1.45}
+.tm-estimate-fields {display:grid;gap:8px;min-width:0}
+.tm-estimate-fields .tm-check-row {min-height:44px;display:flex;align-items:center;gap:10px}
+.tm-estimate-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tm-dialog .tm-form .tm-estimate-grid label {display:grid;gap:5px;min-width:0;font-size:14px}
+.tm-dialog .tm-form .tm-estimate-grid :is(input,select) {
+  min-width:0; width:100%; min-height:44px; border-radius:12px; padding:8px;
+  background:var(--tm-mist); color:var(--tm-ink-primary); font-size:16px;
+}
+@media(max-width:360px){.tm-estimate-grid {grid-template-columns:1fr}}

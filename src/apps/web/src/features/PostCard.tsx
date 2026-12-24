@@ -1,3 +1,4 @@
+import {PostEstimate} from './PostEstimate';
 import { postTime } from '@/lib/postTime';
 import { EditPost } from './EditPost';
 import { ReportPost } from './FeedSafety';
@@ -455,6 +456,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
+    <PostEstimate value={item.estimate}/>
     {item.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {item.purpose && <div className="tm-post-intent">
       <strong>{t(item.purpose==='review' ? 'Đánh giá địa điểm' : 'Hỏi đáp')}</strong>

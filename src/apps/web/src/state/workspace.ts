@@ -1,3 +1,4 @@
+import {restoreCost,type CostDraft} from '@/lib/postEstimate';
 import { restoreReviews, saveReviews, type ReviewDraft } from './reviewRecovery';
 import { restoreComments, saveComments, type CommentDrafts } from './commentRecovery';
 import { restoreChat, saveChat, type Deliveries } from './chatRecovery';
@@ -18,7 +19,7 @@ export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
 export type PostDraft = ReturnType<typeof blankPost>;
-export const blankPost = () => ({ ...({} as {sharedVisit?:string}), purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
+export const blankPost = () => ({ ...({} as {sharedVisit?:string;costDraft?:CostDraft}), purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
     visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' });
 export type PhotoJob = {
   queuedAt?: number;
@@ -149,7 +150,7 @@ function restore(uid: string | null) {
     if (!(saved.until > Date.now())) { localStorage.removeItem(draftKey(uid)); observedDraft = null; return empty; }
     if (!['status','photo','trip'].includes(saved.kind) || !['public','followers','private'].includes(saved.visibility)
       || typeof saved.body !== 'string' || !Array.isArray(saved.placeIds) || typeof saved.tripId !== 'string') return empty;
-    return { ...empty, sharedVisit:typeof saved.sharedVisit==='string'?saved.sharedVisit:undefined, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
+    return { ...empty, costDraft:restoreCost(saved.costDraft), sharedVisit:typeof saved.sharedVisit==='string'?saved.sharedVisit:undefined, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
       baseKey:typeof saved.baseKey==='string'?saved.baseKey:typeof saved.photoKey==='string'?saved.photoKey:'',
       photoKey:typeof saved.photoKey==='string'?saved.photoKey:'', groupId: typeof saved.groupId==='string'?saved.groupId:'', kind: saved.kind, visibility: saved.visibility, body: saved.body, location: typeof saved.location === 'string' ? saved.location : '', placeIds: saved.placeIds,
       tripId: saved.tripId, operationId: saved.kind === 'photo' && !saved.photoKey ? '' : saved.operationId ?? '' } as Drafts['composer'];
@@ -244,14 +245,14 @@ useWorkspace.subscribe((state, previous) => {
   }
   if (!state.actor || previous.composer === state.composer || previous.restoringPosts) return;
   if (composerChanged(state.actor)) return;
-  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, operationId } = state.composer;
+  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, costDraft, operationId } = state.composer;
   try {
     const key = draftKey(state.actor);
-    if (!photoKey && !body && !location && !tripId && !placeIds.length) {
+    if (!costDraft && !photoKey && !body && !location && !tripId && !placeIds.length) {
       localStorage.removeItem(key);
       observedDraft = null;
     } else {
-      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, operationId };
+      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, costDraft, operationId };
       // Opening a draft without editing it should not invalidate other tabs.
       const until = observedDraft && JSON.parse(observedDraft).until;
       if (until && observedDraft === JSON.stringify({...fields,until})) return;

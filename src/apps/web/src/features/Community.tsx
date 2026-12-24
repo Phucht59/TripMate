@@ -1,3 +1,5 @@
+import {EstimateForm,PostEstimate} from './PostEstimate';
+import {readEstimate} from '@/lib/postEstimate';
 import { useVerticalPull } from '@/lib/useVerticalPull';
 import {QuestionPlaces,RemoveAnswer} from './QuestionPlaces';
 import { InvitePlace } from './InvitePlace';
@@ -232,6 +234,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     return scope==='main' ? state.composer : state.scopedPosts[scope];
   }
   const purpose = draft.kind==='trip' ? undefined : draft.purpose;
+  const estimate=draft.kind==='trip'?undefined:readEstimate(draft.costDraft);
   const missingPlace = purpose==='review' && draft.placeIds.length!==1;
   const [tagging,setTagging]=useState(false);
   const query = draft.body.match(/(?:^|\s)@([a-zA-Z0-9_-]*)$/)?.[1];
@@ -385,6 +388,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     return () => observer.disconnect();
   }, [showAuthor, board]);
   const edit = (value: Partial<typeof draft>) => saveDraft({ ...draft, operationId: '', ...(value.files && {photoKey:''}),
+    ...((value.kind==='trip' || (value.visibility!==undefined && value.visibility!==draft.visibility) ||
+      (value.groupId!==undefined && value.groupId!==draft.groupId)) && {costDraft:undefined}),
     ...(['placeIds','groupId','purpose','kind','visibility'].some(key=>key in value) && {sharedVisit:undefined}), ...value });
   const address = useAddressField(draft.location, location => edit({ location }));
   const keep = useMutation(async () => {
@@ -416,7 +421,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     const submitted = {...draft,operationId,albumTripId:albumId};
     saveDraft(submitted);
     const result = await api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
-      operationId, kind: draft.kind, purpose, sharedVisit, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
+      operationId, kind: draft.kind, purpose, sharedVisit, estimate, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
     return {...result,submitted};
@@ -444,7 +449,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
       if (mounted.current) posted(result.id);
     }
   }
-  const dirty = Boolean(draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId);
+  const dirty = Boolean(draft.costDraft || draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId);
   function requestClose() {
     if (write.pending || keep.pending) return;
     if (preview) return setPreview(false);
@@ -465,7 +470,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           picker.querySelector('summary')?.focus({ preventScroll: true });
           picker.open = true;
         }}>{audienceBadge}<ChevronDown size={16}/></button>);
-  const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
+  const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.costDraft || draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
     {keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
   const filePicker = <input type="file" accept="image/*" multiple onChange={event => {
                 const files = draft.files.concat(Array.from(event.target.files ?? []));
@@ -476,7 +481,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const saveError = (conflict || keep.error) && <small role="alert">{conflict ? t("Bản nháp đã thay đổi ở tab khác. Hãy sao chép phần bạn muốn giữ trước khi tải lại.") : t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
-  const cannotPost=busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const cannotPost=(draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId);
   return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
     {saveError}{!preview && save}
@@ -510,6 +515,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         <small className="tm-inline-meta">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
         {sharedVisit && <strong>{t('Tôi đã ghé')} · {attached[0]?.name}</strong>}
         {purpose && <strong>{t(purpose==='review'?'Đánh giá địa điểm':'Hỏi đáp')}</strong>}
+        <PostEstimate value={estimate}/>
         {draft.body.trim() && <p>{draft.body}</p>}
         {hasPhotos && <div className="tm-roll" data-single={draft.files.length===1}>
           {draft.files.map((file,i)=><figure key={i}><PhotoPreview file={file} alt={descriptions[i] || t("Ảnh")}/></figure>)}
@@ -675,6 +681,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         {(locating || (draft.kind==='photo' && draft.files.length>0)) && !draft.location && !draft.placeIds.length &&
           <LocationHint key={draft.kind+':'+(draft.files[0]?.name??'')+draft.files[0]?.lastModified}
             photo={firstPhoto && !isDraftPhoto(firstPhoto) ? firstPhoto : undefined} choose={location=>{edit({location});setLocating(false);}}/>}
+        {draft.kind!=='trip' && <EstimateForm value={draft.costDraft} change={costDraft=>edit({costDraft})}/>}
         {allowVisit && attached[0] && <label className="tm-visit-consent">
           <input type="checkbox" checked={!!sharedVisit} onChange={e=>edit({sharedVisit:e.target.checked?draft.placeIds[0]:undefined})}/>
           <span>{t('Chia sẻ với người xem bài này rằng tôi đã ghé')} {attached[0].name}</span>
@@ -780,7 +787,7 @@ class CommunityFeed extends Component<FeedProps, unknown, FeedAnchor> {
 const FeedPost=memo(PostCard);
 const noPlaces:CatalogPlace[]=[];
 function hasContent(draft:ReturnType<typeof blankPost> | undefined) {
-  return Boolean(draft && (draft.body || draft.location || draft.placeIds.length || draft.files.length || draft.tripId));
+  return Boolean(draft && (draft.costDraft || draft.body || draft.location || draft.placeIds.length || draft.files.length || draft.tripId));
 }
 
 export function CommunityPage() {

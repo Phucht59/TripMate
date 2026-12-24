@@ -1,3 +1,5 @@
+import { currencyCode, currencyDigits, fitsCurrency } from './currency.ts';
+export { currencyCode, currencyDigits, fitsCurrency };
 import { z } from 'zod';
 import { maxTripDays, tripSpan, minuteOfDay, fitsVisit, routeIssue, entityId, operationId, editorialOrigin, tripStop, tripSummary } from './schemas.ts';
 import { publishedDay, audience, guideCostRange, travelMonth } from './social.ts';
@@ -255,19 +257,6 @@ export const guidePreview = z.object({
 });
 
 export const expenseCategories = ['Di chuyển', 'Lưu trú', 'Ăn uống', 'Vé tham quan', 'Mua sắm', 'Khác'] as const;
-export const currencyCode = z.string().regex(/^[A-Z]{3}$/).refine(value => Intl.supportedValuesOf('currency').includes(value));
-export function currencyDigits(currency: string) {
-  return new Intl.NumberFormat('en', { style:'currency', currency }).resolvedOptions().maximumFractionDigits ?? 2;
-}
-
-// Compare the round trip, not the product: 0.29 * 100 is not exactly 29.
-// An epsilon would silently accept tiny positive entries as zero.
-export function fitsCurrency(amount: number, currency: string) {
-  const factor = 10 ** currencyDigits(currency);
-  const minor = Math.round(amount * factor);
-  return Number.isSafeInteger(minor) && minor / factor === amount;
-}
-
 // Same integer allocation for writing, reversing and explaining an existing
 // shared expense. The stored participant list is independent of today's roster.
 export function equalExpenseShares(minorAmount: number, participants: readonly string[]) {

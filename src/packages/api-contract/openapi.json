@@ -743,6 +743,52 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "estimate": {
+                                "type": "object",
+                                "properties": {
+                                  "min": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                  },
+                                  "max": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000,
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  },
+                                  "scope": {
+                                    "type": "string",
+                                    "enum": [
+                                      "trip",
+                                      "person"
+                                    ]
+                                  },
+                                  "people": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 10000
+                                  },
+                                  "days": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 366
+                                  }
+                                },
+                                "required": [
+                                  "min",
+                                  "max",
+                                  "currency",
+                                  "scope",
+                                  "people",
+                                  "days"
+                                ],
+                                "additionalProperties": false
+                              },
                               "sharedVisit": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -3601,6 +3647,52 @@
                             "type": "integer",
                             "minimum": 0
                           },
+                          "estimate": {
+                            "type": "object",
+                            "properties": {
+                              "min": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000
+                              },
+                              "max": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1000000000,
+                                "exclusiveMinimum": 0
+                              },
+                              "currency": {
+                                "type": "string",
+                                "pattern": "^[A-Z]{3}$"
+                              },
+                              "scope": {
+                                "type": "string",
+                                "enum": [
+                                  "trip",
+                                  "person"
+                                ]
+                              },
+                              "people": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 10000
+                              },
+                              "days": {
+                                "type": "integer",
+                                "minimum": 1,
+                                "maximum": 366
+                              }
+                            },
+                            "required": [
+                              "min",
+                              "max",
+                              "currency",
+                              "scope",
+                              "people",
+                              "days"
+                            ],
+                            "additionalProperties": false
+                          },
                           "sharedVisit": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -3919,6 +4011,52 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "estimate": {
+                    "type": "object",
+                    "properties": {
+                      "min": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000
+                      },
+                      "max": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000,
+                        "exclusiveMinimum": 0
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "trip",
+                          "person"
+                        ]
+                      },
+                      "people": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      "days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 366
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max",
+                      "currency",
+                      "scope",
+                      "people",
+                      "days"
+                    ],
+                    "additionalProperties": false
+                  },
                   "sharedVisit": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -4464,6 +4602,52 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "estimate": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        },
+                        "max": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000000,
+                          "exclusiveMinimum": 0
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "trip",
+                            "person"
+                          ]
+                        },
+                        "people": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
+                        },
+                        "days": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 366
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "currency",
+                        "scope",
+                        "people",
+                        "days"
+                      ],
+                      "additionalProperties": false
+                    },
                     "sharedVisit": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -4774,6 +4958,55 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "estimate": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "min": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000
+                      },
+                      "max": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1000000000,
+                        "exclusiveMinimum": 0
+                      },
+                      "currency": {
+                        "type": "string",
+                        "pattern": "^[A-Z]{3}$"
+                      },
+                      "scope": {
+                        "type": "string",
+                        "enum": [
+                          "trip",
+                          "person"
+                        ]
+                      },
+                      "people": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 10000
+                      },
+                      "days": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 366
+                      }
+                    },
+                    "required": [
+                      "min",
+                      "max",
+                      "currency",
+                      "scope",
+                      "people",
+                      "days"
+                    ],
+                    "additionalProperties": false
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"
@@ -5293,6 +5526,52 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "estimate": {
+                      "type": "object",
+                      "properties": {
+                        "min": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000000
+                        },
+                        "max": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 1000000000,
+                          "exclusiveMinimum": 0
+                        },
+                        "currency": {
+                          "type": "string",
+                          "pattern": "^[A-Z]{3}$"
+                        },
+                        "scope": {
+                          "type": "string",
+                          "enum": [
+                            "trip",
+                            "person"
+                          ]
+                        },
+                        "people": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 10000
+                        },
+                        "days": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 366
+                        }
+                      },
+                      "required": [
+                        "min",
+                        "max",
+                        "currency",
+                        "scope",
+                        "people",
+                        "days"
+                      ],
+                      "additionalProperties": false
+                    },
                     "sharedVisit": {
                       "type": "string",
                       "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -5557,6 +5836,52 @@
                         "heartCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "estimate": {
+                          "type": "object",
+                          "properties": {
+                            "min": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1000000000
+                            },
+                            "max": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1000000000,
+                              "exclusiveMinimum": 0
+                            },
+                            "currency": {
+                              "type": "string",
+                              "pattern": "^[A-Z]{3}$"
+                            },
+                            "scope": {
+                              "type": "string",
+                              "enum": [
+                                "trip",
+                                "person"
+                              ]
+                            },
+                            "people": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 10000
+                            },
+                            "days": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 366
+                            }
+                          },
+                          "required": [
+                            "min",
+                            "max",
+                            "currency",
+                            "scope",
+                            "people",
+                            "days"
+                          ],
+                          "additionalProperties": false
                         },
                         "sharedVisit": {
                           "type": "string",
