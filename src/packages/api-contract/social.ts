@@ -69,6 +69,13 @@ export function postCaption(item: {mediaIds:string[];body:string}) {
   const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
   return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
 }
+export const sequenceDraft=z.object({
+  kind:z.enum(['list','diary','itinerary']),
+  stops:z.array(z.object({placeId:entityId,note:z.string().max(240),day:z.number().int().min(1).max(maxTripDays).optional()}).strict()).max(8),
+}).strict();
+export const postSequence=sequenceDraft.refine(({kind,stops})=>stops.length>=2 &&
+  new Set(stops.map(stop=>stop.placeId)).size===stops.length &&
+  stops.every(({day},index)=>kind==='itinerary'?!!day && day>=(stops[index-1]?.day??1):day===undefined));
 export const experienceDraft=z.object({
   kind:z.enum(['tip','caution','review']),month:z.string().max(7),recheckOn:z.string().max(10).optional(),
 }).strict();
@@ -84,6 +91,7 @@ export const postEstimate=z.object({
 }).strict().refine(value=>value.min<=value.max && currencyCode.safeParse(value.currency).success &&
   fitsCurrency(value.min,value.currency) && fitsCurrency(value.max,value.currency));
 export const postEdit = z.object({
+  sequence:postSequence.nullable().optional(),
   experience:postExperience.nullable().optional(),
   estimate:postEstimate.nullable().optional(),
   operationId,baseRevision:z.number().int().nonnegative(),body:z.string().trim().max(4000),
@@ -94,6 +102,7 @@ export function widensAudience(previous:z.infer<typeof postVisibility>,next:z.in
 }
 export const postBody = z.object({
   // Author's own statement on this post. Never a lookup into a private check-in.
+  sequence:postSequence.optional(),
   experience:postExperience.optional(),
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
@@ -109,6 +118,8 @@ export const postBody = z.object({
   mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
 }).strict().refine(post => (
+  (!post.sequence || (post.kind!=='trip' && !post.purpose && post.sequence.stops.length===post.placeIds.length &&
+    post.sequence.stops.every((stop,i)=>stop.placeId===post.placeIds[i]))) &&
   (!post.experience || (post.kind!=='trip' && post.body.length>0 &&
     (post.experience.kind==='review'?post.purpose==='review':!post.purpose))) &&
   (!post.estimate || post.kind!=='trip') &&
@@ -134,6 +145,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  sequence:postSequence.optional(),
   experience:postExperience.optional(),
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),

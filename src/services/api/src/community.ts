@@ -627,6 +627,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       tx.create(store.doc(`beta2Posts/${id}`), {
         ...(input.groupId && { groupId: input.groupId }),
         ...(input.albumTripId && {albumKey:writeKey(uid,'album:'+input.albumTripId)}),
+        ...(input.sequence && {sequence:input.sequence}),
         ...(input.experience && {experience:input.experience}),
         ...(input.estimate && {estimate:input.estimate}),
         ...(input.purpose && { purpose: input.purpose }),
@@ -846,6 +847,10 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         const replies=await tx.get(ref.collection('comments').limit(1).select());
         if(!replies.empty)throw new ApiError(409,'replies-visibility');
       }
+      const sequence=widening?null:input.sequence;
+      if(input.sequence && (widening || row.kind==='trip' || row.purpose || input.sequence.stops.length!==row.placeIds.length ||
+        input.sequence.stops.some((stop,i)=>stop.placeId!==row.placeIds[i])))throw new ApiError(422,'invalid-sequence');
+      const changedSequence=sequence!==undefined && !isDeepStrictEqual(sequence,row.sequence??null);
       const experience=widening?null:input.experience;
       if(input.experience && (widening || row.kind==='trip' || (input.experience.kind==='review'?row.purpose!=='review':!!row.purpose))){
         throw new ApiError(422,'invalid-experience');
@@ -855,8 +860,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       if(input.estimate && (widening || row.kind==='trip'))throw new ApiError(422,'invalid-estimate');
       const estimate=widening?null:input.estimate;
       const changed=estimate!==undefined && !isDeepStrictEqual(estimate,row.estimate??null);
-      if(body!==row.body || audience!==input.visibility || changed || changedExperience){
+      if(body!==row.body || audience!==input.visibility || changed || changedExperience || changedSequence){
         tx.update(ref,{body,visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now(),
+          ...(changedSequence && {sequence:sequence??FieldValue.delete()}),
           ...(changedExperience && {experience:experience??FieldValue.delete()}),
           ...(changed && {estimate:estimate??FieldValue.delete()}),
           // A broader audience was not part of the original visit declaration.

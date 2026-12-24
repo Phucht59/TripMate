@@ -806,3 +806,20 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-experience-fields small,.tm-experience-note span {color:var(--tm-ink-secondary)}
 .tm-dialog .tm-form .tm-experience-fields label {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;justify-content:space-between}
 .tm-dialog .tm-form .tm-experience-fields input {width:auto;min-height:44px;max-width:100%;min-width:0;font-size:16px}
+
+.tm-sequence-entry,.tm-sequence-fields,.tm-sequence-summary {display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.tm-sequence-summary {padding-block:8px}
+.tm-sequence-summary ol {padding-inline-start:24px;display:grid;gap:10px;margin:0}
+.tm-sequence-summary li::marker {color:var(--tm-accent-ink);font-weight:var(--tm-weight-semibold)}
+.tm-sequence-summary li p {margin:3px 0 0;line-height:1.45;color:var(--tm-ink-secondary);white-space:pre-line}
+.tm-sequence-entry {border-top:1px solid var(--tm-hairline);padding-block:8px}
+.tm-sequence-entry header,.tm-dialog .tm-form .tm-sequence-fields label {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;justify-content:space-between}
+.tm-sequence-entry strong {flex:1;min-width:0}
+.tm-dialog .tm-form .tm-sequence-fields :is(input,select) {width:auto;min-height:44px;max-width:100%;min-width:0;font-size:16px}
+.tm-dialog .tm-form .tm-sequence-fields textarea {width:100%;min-height:64px;font-size:16px}
+.tm-sequence-fields small {color:var(--tm-ink-secondary);line-height:1.5}
+
+.tm-sequence-summary .tm-sequence-row {display:flex;gap:4px;align-items:center}
+.tm-sequence-row a {display:flex;flex:1;min-width:0;min-height:44px;align-items:center;color:var(--tm-accent-ink);font-weight:var(--tm-weight-semibold)}
+.tm-sequence-row button {flex:none;min-height:44px;min-width:44px}
+.tm-sequence-entry button:disabled {opacity:.35}

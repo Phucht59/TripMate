@@ -165,7 +165,7 @@ export function TripsPage() {
   </section>;
 }
 
-type RouteSource = Pick<import('./PostCard').Post, 'id' | 'placeIds' | 'author'>;
+type RouteSource = Pick<import('./PostCard').Post, 'id' | 'placeIds' | 'author' | 'sequence'>;
 
 // Keep one exact create intent until the server acknowledges it. The server
 // checks the actor-scoped receipt and payload digest before creating a trip.
@@ -341,8 +341,9 @@ function TripForm({ source }: { source?: RouteSource }) {
   const removed=selection.filter(id=>!chosen.some(item=>item.id===id));
   const [showPast,setShowPast]=useState(false);
   const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source));
-  const [duration, setDuration] = useState(draft?.duration);
-  const [moves, setMoves] = useState<Record<string, number>>(draft?.moves ?? {});
+  const suggested=source?.sequence?.kind==='itinerary'?source.sequence.stops:undefined;
+  const [duration, setDuration] = useState(draft?.duration??suggested?.at(-1)?.day);
+  const [moves, setMoves] = useState<Record<string, number>>(()=>draft?.moves ?? Object.fromEntries((suggested??[]).map(row=>[row.placeId,row.day!])));
   const [timezone, setTimezone] = useState(draft?.timezone ?? 'Asia/Ho_Chi_Minh');
   const [mergeDays, setMergeDays] = useState<Record<string, number>>(draft?.mergeDays ?? {});
   // Keep only edits in this account's memory. Always resolve the source and permissions again.
@@ -571,7 +572,7 @@ function TripForm({ source }: { source?: RouteSource }) {
             {schedule && <>
 
               {undated && <label className="tm-route-length">{t("Số ngày dự kiến")}<select value={span} onChange={e => setDuration(Number(e.target.value))}>
-                {Array.from({length: 30}, (_,i) => <option key={i} value={i+1}>{i+1}</option>)}
+                {Array.from({length: Math.max(30,span)}, (_,i) => <option key={i} value={i+1}>{i+1}</option>)}
               </select></label>}
               {invalidDay && <p role="alert">{t("Chuyến đi đã ngắn hơn. Chọn lại ngày cho các điểm ngoài lịch.")}</p>}
               {route.map(({place,day}, index) => <div key={place.id}>

@@ -12,7 +12,7 @@ import { Message } from './Controls';
 type Kind = z.infer<typeof savedKind>;
 const labels: Record<Kind, string> = { place: 'Lưu địa điểm', guide: 'Lưu cẩm nang', post: 'Lưu bài viết' };
 
-export function SaveButton({ kind, id, compact = false, short = false, onMap = false }: { kind: Kind; id: string; compact?: boolean; short?: boolean; onMap?: boolean }) {
+export function SaveButton({ kind, id, context, compact = false, short = false, onMap = false }: { kind: Kind; id: string; context?:string; compact?: boolean; short?: boolean; onMap?: boolean }) {
   const t = useTranslate();
   const user = useSession(state => state.verified ? state.user : null);
   const path = `/v1/saved/${kind}/${id}`;
@@ -30,7 +30,7 @@ export function SaveButton({ kind, id, compact = false, short = false, onMap = f
   return <>
     <button ref={tile} type="button" className={compact ? 'tm-icon-button tm-post-action-icon tm-save-action' : 'tm-button'} aria-pressed={waiting || saved.error ? undefined : Boolean(saved.value)}
       aria-busy={waiting || !!saved.pending} aria-disabled={unavailable}
-      data-save-kind={kind} aria-label={saved.value?object:label} title={compact ? (saved.value?object:label) : undefined} onClick={saved.toggle}><BrandIcon name="bookmark" />{!compact && (short ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
+      data-save-kind={kind} aria-label={(saved.value?object:label)+(context?' · '+context:'')} title={compact ? (saved.value?object:label) : undefined} onClick={saved.toggle}><BrandIcon name="bookmark" />{!compact && (short ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
     {onMap && saved.error && !(saved.error instanceof TripMateError && saved.error.status === 401)
       ? <div className="tm-pin-problem" role="alert">
           <span>{saved.error instanceof TripMateError && [403, 404, 410].includes(saved.error.status)

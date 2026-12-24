@@ -1,3 +1,4 @@
+import {SequenceSummary} from './PostSequence';
 import {ExperienceNote} from './PostExperience';
 import {QuestionWatch} from './QuestionWatch';
 import {PostEstimate} from './PostEstimate';
@@ -443,7 +444,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
           <Trash2 size={17} aria-hidden="true" />{t("Xóa bài viết")}
         </button>}
       </ActionMenu>
-      {editing && user && item.canDelete && <EditPost item={item} labels={audiences} close={()=>setEditing(false)}/>}
+      {editing && user && item.canDelete && <EditPost names={item.placeIds.map(id=>tagged.find(place=>place.id===id)?.name)} item={item} labels={audiences} close={()=>setEditing(false)}/>}
       {explain && initial.feedHint && <Modal title={t('Vì sao có bài này?')} close={()=>setExplain(false)}>
         <div className="tm-stack">
           <p>{t(initial.feedHint==='saved'?'Bài viết nhắc đến một địa điểm bạn đã lưu.':initial.feedHint==='variety'?'Thêm một nơi khác để bạn khám phá.':initial.feedHint==='experience'?'Bài viết có cẩm nang hoặc trải nghiệm gắn với địa điểm.':'Bài viết nằm trong nhóm nội dung gần đây bạn có thể xem.')}</p>
@@ -478,7 +479,25 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
     {distinctLocation && (user ? <button type="button" className="tm-inline-action tm-location" aria-haspopup="dialog"
       onClick={() => setAdding({ name: locationName, destination: locationName })}><CalendarPlus size={16}/>{item.location}{!detail && leadAlbum!==undefined && <span> · {t("Thêm vào chuyến đi")}</span>}</button>
       : <a className="tm-inline-action tm-location" href={'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(locationName)} aria-label={t("Tìm trên bản đồ")+" · "+locationName} target="_blank" rel="noreferrer"><Search size={15}/>{item.location}</a>)}
-    {detail && tagged.map(place => <div className="tm-post-stop" key={place.id}>
+    {item.sequence && <>
+      <SequenceSummary value={item.sequence} compact={!detail} names={item.placeIds.map(id=>tagged.find(place=>place.id===id)?.name)}
+        row={(id,label)=>{
+          const place=tagged.find(entry=>entry.id===id);
+          if(!place)return label;
+          return <div className="tm-sequence-row">
+            <Link to={'/places/'+id} state={{fromPostId:item.id,viaDetail:detail}}>{label}</Link>
+            {user && detail && <>
+              <SaveButton compact kind="place" id={id} context={place.name}/>
+              <button type="button" className="tm-icon-button" aria-label={t('Thêm vào lịch')+' · '+place.name}
+                aria-haspopup="dialog" onClick={()=>setAdding(place)}><CalendarPlus size={19}/></button>
+            </>}
+          </div>;
+        }}/>
+      {!detail && item.sequence.stops.length>2 && <Link className="tm-inline-action" {...postLink(navigate,location,item.id)}>
+        {t('Xem đủ các điểm')} ({item.sequence.stops.length})
+      </Link>}
+    </>}
+    {detail && !item.sequence && tagged.map(place => <div className="tm-post-stop" key={place.id}>
       <Link to={'/places/' + place.id} state={{ fromPostId: item.id, viaDetail: true }}><MapPin size={17} aria-hidden="true"/>{placeLabel(place, places)}</Link>
       {user && <button type="button" aria-label={t('Thêm vào lịch') + ' · ' + placeLabel(place, places)} aria-haspopup="dialog"
         onClick={() => setAdding(place)}><CalendarPlus size={17} aria-hidden="true"/>{t("Thêm vào lịch")}</button>}
@@ -537,14 +556,14 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
     </GuideAttachment>}
     {item.kind === 'trip' && !trip && <Empty>{t("Lịch trình này hiện không khả dụng.")}</Empty>}
     {canPlan && user && <div className="tm-post-route">
-      {!detail && <div>{tagged.map(place => <Link to={'/places/' + place.id} key={place.id} state={{fromPostId:item.id}}>
+      {!detail && !item.sequence && <div>{tagged.map(place => <Link to={'/places/' + place.id} key={place.id} state={{fromPostId:item.id}}>
         {placeLabel(place, places)}
       </Link>)}</div>}
       <Link to="/trips/new?from=post" state={{ sourcePost: item.id, ...(detail && { tripOrigin: "post" }) }} className="tm-inline-action">
         <RouteIcon size={18} aria-hidden="true"/>{t("Lên lịch từ bài viết")}
       </Link>
     </div>}
-    {!detail && !onlyPlace && !(canPlan && user) && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
+    {!detail && !item.sequence && !onlyPlace && !(canPlan && user) && <PlaceTags ids={item.placeIds} places={places} postId={item.id} />}
     {!detail && <PostActions item={item} detail={false} />}
     {copy && trip && <GuideCopyDialog guide={trip} onUnavailable={() => { setUnavailableGuide(trip); setCopy(false); }} close={() => setCopy(false)} />}
   </article>;
