@@ -1,0 +1,37 @@
+{
+  "upload": {
+    "interrupted": true,
+    "resume": true,
+    "identicalFiles": 2,
+    "distinctUploads": 2,
+    "privateUntilSaved": true
+  },
+  "rights": {
+    "privateByDefault": 2,
+    "sameStopSeparate": true,
+    "ownerCannotManage": true,
+    "freshOpen": true,
+    "viewer": 404,
+    "groupOnly": 1,
+    "ownOnly": 1,
+    "stale": 409,
+    "canRecap": true,
+    "dayOptIn": true,
+    "oldURL": 404,
+    "withdrawDuringLoad": 404,
+    "privateKept": true
+  },
+  "membership": {
+    "viewerDowngrade": 404,
+    "blocked": 404,
+    "left": 404,
+    "rejoinPrivate": true,
+    "oldReplayNoRestore": true,
+    "race": [
+      200,
+      409
+    ],
+    "disabled": 404,
+    "detached": 404
+  }
+}

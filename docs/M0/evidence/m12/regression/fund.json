@@ -1,0 +1,38 @@
+{
+  "roles": {
+    "owner": true,
+    "companion": 403,
+    "editor": 403,
+    "viewer": 403,
+    "revoked": 403,
+    "reGranted": 409,
+    "self": 403,
+    "disputed": 0
+  },
+  "fund": {
+    "contributions": [
+      300000,
+      200000
+    ],
+    "expense": 150000,
+    "refund": 50000,
+    "returned": 240000,
+    "remaining": 160000,
+    "actual": 100000,
+    "replay": true,
+    "overspend": 409,
+    "wrongDebit": 409,
+    "overReturn": 409,
+    "confirmCancel": [
+      409,
+      200
+    ],
+    "unaffectedBalances": true
+  },
+  "former": {
+    "hidden": true,
+    "held": 160000,
+    "spend": 409,
+    "viewer": 404
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "step": "done",
+  "chain": {
+    "sameTrip": true,
+    "origin": true,
+    "invited": true,
+    "shared": 125000,
+    "confirmed": 62500,
+    "owed": 0,
+    "photoCount": 1,
+    "withdrawn": 0,
+    "guideVersion": 1,
+    "copyStart": "2027-02-27",
+    "outsider": 404
+  }
+}

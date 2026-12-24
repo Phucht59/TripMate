@@ -1,0 +1,50 @@
+{
+  "merged": {
+    "contributions": 2,
+    "rows": 1,
+    "votes": 2,
+    "attempts": 3,
+    "viewer": 404
+  },
+  "accepted": {
+    "authority": [
+      200,
+      409
+    ],
+    "stops": 1,
+    "sourceWithdrawn": true,
+    "sharedNotes": 3
+  },
+  "preview": true,
+  "assigned": {
+    "current": "2026-12-27",
+    "prior": "2026-12-25",
+    "taskCount": 1,
+    "notices": 1,
+    "doneNotices": 0,
+    "conflict": 409
+  },
+  "rejoined": {
+    "removed": 404,
+    "taskControl": 403,
+    "assigned": false
+  },
+  "manual": {
+    "duplicate": 409,
+    "skipped": true,
+    "repeatAllowed": true
+  },
+  "album": {
+    "images": 2,
+    "merged": true,
+    "noRawIdentifiers": true,
+    "distinct": true,
+    "viewer": 404,
+    "noStore": true,
+    "crossIdea": 404,
+    "accepted": true,
+    "afterWithdrawal": 1,
+    "afterRemoval": 0,
+    "notes": 2
+  }
+}

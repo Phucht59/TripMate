@@ -1,0 +1,508 @@
+[
+  {
+    "case": "starter",
+    "covers": [
+      "T01"
+    ],
+    "ref": "9d0c47921e04ee3832aeffc1d223fccd94d82e7c",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "community",
+    "covers": [
+      "T01",
+      "T02",
+      "T03",
+      "T05"
+    ],
+    "ref": "9d0c47921e04ee3832aeffc1d223fccd94d82e7c",
+    "localChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "ranking",
+    "covers": [
+      "T01"
+    ],
+    "ref": "c3182a26651a00c9bf2d22171c20e6e3f2c0036a",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "film",
+    "covers": [
+      "T02"
+    ],
+    "ref": "c3182a26651a00c9bf2d22171c20e6e3f2c0036a",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "stories",
+    "covers": [
+      "T02",
+      "T04"
+    ],
+    "ref": "613048fb185202c221198d52f4f11ee42932526a",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "deep",
+    "covers": [
+      "T02"
+    ],
+    "ref": "613048fb185202c221198d52f4f11ee42932526a",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "frame",
+    "covers": [
+      "T03"
+    ],
+    "ref": "613048fb185202c221198d52f4f11ee42932526a",
+    "localChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "navigation",
+    "covers": [
+      "T03"
+    ],
+    "ref": "904c501806ebd25c9598df1f9d70bd0ccd72ca69",
+    "localChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "edit-post",
+    "covers": [
+      "T04"
+    ],
+    "ref": "904c501806ebd25c9598df1f9d70bd0ccd72ca69",
+    "localChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "live",
+    "covers": [
+      "T04"
+    ],
+    "ref": "cffaa03a26cc0f99b5a4f5a63b003adad3d70642",
+    "localChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "profile",
+    "covers": [
+      "T04",
+      "T22"
+    ],
+    "ref": "f4e1b83352fc7521df004537bd8796cae0464f24",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "withdrawal",
+    "covers": [
+      "T05"
+    ],
+    "ref": "e1ef3d9a12b75b11c84aa0295fb514b5cbc2c711",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "flow",
+    "covers": [
+      "T06",
+      "T08",
+      "T09",
+      "T10",
+      "T14",
+      "T19"
+    ],
+    "ref": "e1ef3d9a12b75b11c84aa0295fb514b5cbc2c711",
+    "localChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "filters",
+    "covers": [
+      "T06"
+    ],
+    "ref": "8688b61f106fca2ca5ab188b158d6e95873a3558",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "towns",
+    "covers": [
+      "T06"
+    ],
+    "ref": "8688b61f106fca2ca5ab188b158d6e95873a3558",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "pin",
+    "covers": [
+      "T07"
+    ],
+    "ref": "8688b61f106fca2ca5ab188b158d6e95873a3558",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "shelf",
+    "covers": [
+      "T07"
+    ],
+    "ref": "8688b61f106fca2ca5ab188b158d6e95873a3558",
+    "localChanges": true,
+    "exit": 1
+  },
+  {
+    "case": "faults",
+    "covers": [
+      "T07"
+    ],
+    "ref": "e3b8992cbebf3678249df15479dd723c744fb36e",
+    "localChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "saved",
+    "covers": [
+      "T07"
+    ],
+    "ref": "e3b8992cbebf3678249df15479dd723c744fb36e",
+    "localChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "phases",
+    "covers": [
+      "T08",
+      "T19",
+      "T24"
+    ],
+    "ref": "bebcb37a66f8eb13c1bffd6de08bf3eca47849ca",
+    "localChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "members",
+    "covers": [
+      "T08",
+      "T13",
+      "T21"
+    ],
+    "ref": "bebcb37a66f8eb13c1bffd6de08bf3eca47849ca",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "routecheck",
+    "covers": [
+      "T10",
+      "T11"
+    ],
+    "ref": "7a197e335573087f4364168cf3261031e3e007ac",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "locks",
+    "covers": [
+      "T10",
+      "T11"
+    ],
+    "ref": "7a197e335573087f4364168cf3261031e3e007ac",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "constraints",
+    "covers": [
+      "T11"
+    ],
+    "ref": "6f4282aa2ade569432f6bf4d2c373cf7982ad03f",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "calendar",
+    "covers": [
+      "T12"
+    ],
+    "ref": "6f4282aa2ade569432f6bf4d2c373cf7982ad03f",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "arrange",
+    "covers": [
+      "T12"
+    ],
+    "ref": "deb3e6929e851a334cdebea25d0f5af27924ffb5",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "year",
+    "covers": [
+      "T12"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "access",
+    "covers": [
+      "T13",
+      "T19"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "ledger",
+    "covers": [
+      "T14"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "finance",
+    "covers": [
+      "T15"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "split",
+    "covers": [
+      "T15"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "fund",
+    "covers": [
+      "T15"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "limits",
+    "covers": [
+      "T15"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "deposit",
+    "covers": [
+      "T15"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "mine",
+    "covers": [
+      "T15"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "rounds",
+    "covers": [
+      "T16"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "together",
+    "covers": [
+      "T16",
+      "T17"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "ideas",
+    "covers": [
+      "T17"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "guides",
+    "covers": [
+      "T18"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "remix",
+    "covers": [
+      "T18"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "restore",
+    "covers": [
+      "T18",
+      "T26"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "skip",
+    "covers": [
+      "T19"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "midnight",
+    "covers": [
+      "T19"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "offline",
+    "covers": [
+      "T20"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "inbox",
+    "covers": [
+      "T21"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "reader",
+    "covers": [
+      "T21"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "consent",
+    "covers": [
+      "T22"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "recap",
+    "covers": [
+      "T22"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "handoff",
+    "covers": [
+      "T22",
+      "T25"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "account",
+    "covers": [
+      "T23"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "maplink",
+    "covers": [
+      "T24"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "weekend",
+    "covers": [
+      "T24"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "manualplan",
+    "covers": [
+      "T24"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "prep",
+    "covers": [
+      "T24"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  }
+]

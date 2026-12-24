@@ -1,0 +1,49 @@
+{
+  "purchase": {
+    "amount": 100000,
+    "paid": [
+      60000,
+      40000
+    ],
+    "shares": [
+      33333,
+      33334,
+      33333
+    ],
+    "badInputs": 6,
+    "badPercentage": true,
+    "legacyChange": 409,
+    "replay": 200
+  },
+  "refund": {
+    "partial": 25000,
+    "remaining": 75000,
+    "race": [
+      200,
+      409
+    ],
+    "full": 0,
+    "overRefund": 409,
+    "immutable": true
+  },
+  "final": {
+    "actual": {
+      "USD": 1001,
+      "VND": 200000
+    },
+    "methods": [
+      "equal",
+      "parts",
+      "percent",
+      "exact"
+    ],
+    "foreignDigits": 422
+  },
+  "distinct": {
+    "quickAfterActivity": 409,
+    "activityAfterQuick": 409,
+    "replay": 200,
+    "viewer": 403,
+    "private": 422
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "summary": {
+    "closed": 1,
+    "outside": 1,
+    "unestimated": 5,
+    "busy": false,
+    "dateRecheck": true
+  },
+  "denseAt600": true,
+  "departure": {
+    "minutesEarly": 30,
+    "reloaded": true,
+    "writes": 1
+  }
+}

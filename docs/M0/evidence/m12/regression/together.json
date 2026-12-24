@@ -1,0 +1,42 @@
+{
+  "group": {
+    "contributions": 2,
+    "activities": 1,
+    "ballots": 4,
+    "results": 1,
+    "duplicate": 409,
+    "from": "2026-12-24",
+    "to": "2026-12-26",
+    "taskDue": "2026-12-25",
+    "privateDeadlineMoved": true,
+    "cancellationFixed": true
+  },
+  "today": {
+    "reloaded": true,
+    "stop": "Hồ Xuân Hương"
+  },
+  "balance": {
+    "initial": [
+      1000000,
+      200000,
+      -500000,
+      -700000
+    ],
+    "final": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "settlements": 3,
+    "receiptReplays": 6,
+    "viewer": 404
+  },
+  "zone": {
+    "openRoundUnchanged": true,
+    "oneRevision": true,
+    "stale": 409,
+    "bookingPrivate": true,
+    "balanceUnchanged": true
+  }
+}

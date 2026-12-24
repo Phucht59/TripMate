@@ -1,0 +1,70 @@
+{
+  "regained": {
+    "priorLeaveRetry": 200,
+    "staleLeave": 409,
+    "staleRole": 409,
+    "staleTransfer": 409,
+    "staleRevoke": 409,
+    "sameRole": true
+  },
+  "invites": {
+    "hours": 48,
+    "expired": 410,
+    "duplicate": 409,
+    "other": 404,
+    "declined": 404,
+    "cancelled": 404,
+    "accepts": 2,
+    "newGrants": 1,
+    "profileLink": true
+  },
+  "permissions": {
+    "sessions": 4,
+    "leave": [
+      "COMPANION",
+      "VIEWER"
+    ],
+    "editorRemovedLive": true,
+    "allRolesAccepted": true,
+    "ownerLeave": 403,
+    "formerOwner": "EDITOR",
+    "pendingAfterTransfer": 404,
+    "expenseDocumentsUnchanged": true
+  },
+  "unversioned": {
+    "role": 409,
+    "revoke": 409,
+    "transfer": 409,
+    "chatAdd": 409,
+    "chatRemove": 409
+  },
+  "rollback": {
+    "missingActions": true,
+    "receiptRetained": true,
+    "newLeavesDenied": true
+  },
+  "combined": {
+    "noChatVersion": 409,
+    "oldChatVersion": 409,
+    "defaultChecked": false,
+    "confirmed": 200,
+    "chat": 404,
+    "trip": 404
+  },
+  "chat": {
+    "retryAfterDisconnect": true,
+    "leaveTripChatKept": true,
+    "leaveChatTripKept": true,
+    "groupPostsClosedInOtherTab": true,
+    "formerChat": 404,
+    "formerMessages": 404,
+    "formerGroupPost": 404,
+    "authorPost": 200,
+    "pointerCleared": true,
+    "noticeCleared": true,
+    "replayedLeave": 200,
+    "staleLeave": 409,
+    "staleRemove": 409,
+    "readmitted": 200
+  }
+}

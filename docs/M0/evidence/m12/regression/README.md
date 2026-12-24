@@ -1,0 +1,34 @@
+# Kiểm lại T01–T26 trên nhánh Tripmate_beta2
+
+Bộ [check-m12-regression.ps1](../../../../../src/scripts/check-m12-regression.ps1) ở 3a0c677a ánh xạ 26 hành trình gốc sang 54 ca độc lập và chạy từng ca đúng một lần trong mỗi lượt. Một ca có thể phục vụ nhiều hành trình. Mỗi lần chạy có phiên Auth và Firestore Emulator riêng. Dùng tài khoản thử và kho ảnh cục bộ. Không dùng tài khoản của chủ sản phẩm.
+
+## Bằng chứng theo lượt
+
+[Lượt đầu](first.json) từ 9d0c4792 đến 63363cd9, kết thúc với 47 ca qua và bảy ca cần xử lý. Trường ref là HEAD khi khởi chạy từng ca. Trường localChanges ghi nhận thay đổi cục bộ trong mã theo dõi tại thời điểm bắt đầu. Trong lượt này vẫn có chỉnh sửa ở thư mục làm việc. Không diễn giải thành một bản build duy nhất. Các tệp JSON theo tên ca là phần checks từ kết quả chạy, không lưu nhật ký đăng nhập và yêu cầu HTTP thô.
+
+| Ca | Điều đã quan sát | Cách xử lý |
+|---|---|---|
+| community | Mở bài đầu lưới nằm ở Đà Lạt, khác bài ảnh Hội An cần kiểm | Chọn đúng ID bài ảnh, đọc trong ngữ cảnh nơi rồi bấm Thảo luận tới bài đầy đủ |
+| navigation | [Tràn ngang 9 px](navigation-before.json) ở 320 px, tiếng Anh, chữ 200% | Thu khoảng cách ở khung hẹp và cho phép ngắt từ trên thẻ Chuyện hôm nay. Đo thêm chiều rộng thẻ |
+| live | Mỗi 90 giây hai nơi cùng kiểm lại quyền của một ấn bản | Hộp sao chép dùng lần kiểm của trang đọc. Hộp mở từ thẻ hoặc bài viết giữ cơ chế kiểm độc lập |
+| shelf | Tìm nút Lưu trong phần giới thiệu đã thay đổi | Chọn đúng nút lưu địa điểm theo đối tượng, vẫn kiểm ba tab, số lượt đọc, hoàn tác và xung đột |
+| faults | Dữ liệu ảnh nhỏ vẫn tải được khi ảnh gốc bị chặn | Chặn cả hai phiên bản, kiểm tên hai tệp bị lỗi, khôi phục nguồn, bản đồ và luồng Back |
+| phases | Có hai ô nhập thay vì một ô | Tìm ô thời gian theo nhãn để kiểm độ trễ, mất mạng và giới hạn số phút |
+| deposit | Ghi lại khoản cọc cùng số tiền của cùng hoạt động bị từ chối 409 sau khi hoàn | Kiểm cảnh báo và số dư trước, xác nhận cọc khác rồi kiểm lại biên nhận và cuộc đua hoàn hoặc dùng cọc |
+
+## Đối chiếu kết quả đã chạy
+
+- **M12-J07** · [Năm người bỏ phiếu](rounds.json) theo ba địa điểm lấy từ bài, cẩm nang và nơi đã lưu. [Nguồn đề xuất](places.png). Hòa 2–2–1. Khi hết hạn, đổi phiếu trả 409. Thiếu lý do trả 422. Hai phiên chốt hai nơi khác nhau nhận 200 và 409, phiên bản chuyến tăng một lần, lịch sử một kết quả. Vòng sáu người có một người không phản hồi. Phiếu cá nhân không xuất hiện ở phiên khác. Mở lại và chuyển chủ chuyến có lịch sử riêng.
+- **M12-J08** · [Thành viên](members.json) kiểm lời mời 48 giờ, hai lượt chấp nhận chỉ có một quyền mới. Vai trò chỉnh sửa được thu ngay. Rời chuyến vẫn ở trong hội thoại và rời hội thoại vẫn ở trong chuyến. [Quỹ](fund.json), [phân quyền và thay đổi người tham gia](finance.json), [ý tưởng nhóm](ideas.json).
+- **M12-J09–J12** · [Ràng buộc ngày](constraints.json), [chặng](routecheck.json), [đổi ngày](midnight.json), [hai tài khoản](together.json) và [mạng yếu](offline.json). Hai lần thử chỉ một dòng chi. Khi quyền bị thu thì số lệnh gửi từ hàng chờ bằng 0. Kiểm hết hạn, đổi người dùng, bộ nhớ đầy và xác nhận lại phiên bản.
+- **M12-J13–J14** · [Chia chi phí và phát hiện trùng hai chiều](split.json), [cảnh báo chia nâng cao](split-warning.png), [đối soát](finance.json) và [phạm vi sau khi tự rời](mine.json). Mã token trong báo cáo là tên phép kiểm HTTP 409, không lưu giá trị xác thực. Người nhận tranh chấp không đổi số dư. Xác nhận đồng thời có một lần thành công. Chỉ người trả hủy trước xác nhận. Hai lần gửi sau mất phản hồi giữ một mã thao tác. Thử người bị gỡ, bị chặn và Viewer qua URL riêng.
+- **M12-J15–J16** · [Đồng thuận](consent.json), [sao chép](remix.json), [chọn một điểm](one.png), [thu hồi](access.json). Thử cả một ngày và cả chuyến. Hai yêu cầu cùng thao tác chỉ sinh một chuyến. Thu hồi trước xác nhận trả 404. Sau khi sao chép độc lập, chỉnh sửa còn nguyên, liên kết nguồn và thông tin tác giả bị gỡ.
+
+## Chạy lại từ gốc repo
+
+```powershell
+pwsh -NoProfile -File .\src\scripts\check-m12-regression.ps1
+pwsh -NoProfile -File .\src\scripts\check-m12-journeys.ps1
+```
+
+Đợi từng lệnh kết thúc. Để kiểm tra riêng, chạy trong PowerShell bằng `& .\src\scripts\check-m12-regression.ps1 -Only navigation,live`. Các phiên thử mới ghi chỉ mục riêng trong src/.local, không ghi lên Firebase thật. Không chạy hai script dùng cùng cổng một lúc.

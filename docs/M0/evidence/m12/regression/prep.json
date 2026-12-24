@@ -1,0 +1,34 @@
+{
+  "privacy": {
+    "ownerOnly": true,
+    "editorEmpty": true,
+    "companionEmpty": true,
+    "viewer": 404,
+    "substitution": 422,
+    "noSecretsInSummary": true,
+    "packing": 8,
+    "confirmed": true,
+    "statuses": [
+      200,
+      409
+    ],
+    "revokedOnReconnect": true
+  },
+  "today": {
+    "oneWarning": true,
+    "bookedAfterReload": true
+  },
+  "date": {
+    "relativeMoved": true,
+    "bookingFixed": true,
+    "timezone": "Asia/Tokyo"
+  },
+  "print": {
+    "fields": true,
+    "items": 60,
+    "isolated": true,
+    "printInvoked": true,
+    "defaultPrivate": false,
+    "staleDenied": true
+  }
+}

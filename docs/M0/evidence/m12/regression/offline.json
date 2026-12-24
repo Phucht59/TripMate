@@ -1,0 +1,65 @@
+{
+  "replace": {
+    "contactLocked": true,
+    "notesLocked": true,
+    "oldLink": false,
+    "canCancel": true,
+    "status": [
+      "Đang kiểm tra quyền và lịch trình…"
+    ],
+    "premature": false,
+    "stored": {
+      "old": true,
+      "submitted": false,
+      "edited": false,
+      "note": true
+    },
+    "failed": {
+      "old": true,
+      "submitted": false,
+      "edited": false,
+      "note": true
+    },
+    "retry": {
+      "old": false,
+      "submitted": false,
+      "edited": true,
+      "note": false
+    }
+  },
+  "cache": 14,
+  "offline": {
+    "reload": true,
+    "reopen": true,
+    "personalOnly": true,
+    "validation": true
+  },
+  "retry": {
+    "attempts": 2,
+    "rows": 1,
+    "unchangedItinerary": true
+  },
+  "conflict": {
+    "stale": 409,
+    "explicit": true,
+    "viewerExcluded": true,
+    "wrongActor": 403,
+    "changedAmount": 409
+  },
+  "revoke": {
+    "beforeOnline": true,
+    "sends": 0,
+    "lockedOnReload": true,
+    "regrant": 403
+  },
+  "logout": {
+    "locked": true,
+    "viewerNoData": true
+  },
+  "storage": {
+    "quotaNoFalseSuccess": true,
+    "expired": true,
+    "removed": true,
+    "unavailable": true
+  }
+}
