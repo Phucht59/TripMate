@@ -1,5 +1,7 @@
 # M6 · Khám phá và Chi tiết địa điểm
 
+**Cập nhật ngày 24/12/2026** · [Đã phát hành lên heytripmate.me](production.md) sau xác nhận riêng của chủ dự án. Phần bên dưới ghi lại giai đoạn nghiệm thu cục bộ trước khi phát hành.
+
 Bản nghiệm thu cục bộ trên nhánh Tripmate_beta2, từ `503d825b`. Gốc M5 `6be48eae` nằm trong lịch sử của HEAD đầu đợt. Từ bản web M5 kiểm thử `3c0299c9` tới bàn giao chỉ đổi kiểm tra route trong src. Hai commit tiếp theo liên quan tới đóng gói, kiểm thử và hồ sơ phát hành. Toàn bộ phép thử M6 ở đây dùng dữ liệu mô phỏng trên máy. Không áp dụng thay đổi cho website công khai.
 
 ## Mở để thử
