@@ -23,7 +23,15 @@ export async function check({p,login,wait,shot,report,stage}){
     await first.waitFor();assert.match(await first.innerText(),/Cà phê Tùng[\s\S]*Là Việt/);
     assert.equal(await p.locator('input[name=destination]').inputValue(),'Đà Lạt');
     await button('Bỏ cả hai').click();await button('Hoàn tác').click();
-    await first.waitFor();await shot('confirm');
+    await first.waitFor();
+    const idea=p.getByRole('checkbox',{name:'Giữ trong Ý tưởng để xếp lịch sau'});
+    assert(await idea.isChecked());
+    const target=await idea.evaluate(input=>{
+      const row=input.labels[0].getBoundingClientRect(),box=input.getBoundingClientRect();
+      return {left:box.x-row.x,width:box.width,height:row.height};
+    });
+    assert(target.left<10 && target.width>=20 && target.height>=44,JSON.stringify(target));
+    await shot('confirm');
     const sent=p.waitForResponse(r=>r.url().endsWith('/v1/trips') && r.request().method()==='POST');
     await p.locator('.tm-create-submit').click();
     const response=await sent;assert.equal(response.status(),200);
