@@ -38,3 +38,9 @@ foreach ($case in 'recovery','routes','journey','density','matrix') {
 | M6.1-U11 | /places/hoi-an?note=buoi-sang. Dùng một hàng ảnh và đoạn nguồn, giới thiệu là gợi ý ăn sáng. | [Trước](before/cao-1440.png) · [Sau](after/cao-1440.png) | reader, routes và truy cập sâu bằng bàn phím |
 
 Không thay quyền hay chuyển đổi dữ liệu ở M6.1. Đọc tệp density.json cho lượt gọi, tải ảnh và dịch chuyển khi mở trang. Chưa có phân vị ngoài thực địa. Có thể dựng lại web và API từ 55691f2f trong thư mục khác để so sánh. Giữ các phiên bản dữ liệu và chỉ mục đang dùng. Chưa thử người dùng thật, máy vật lý hoặc trình đọc màn hình trong đợt này.
+
+## U09 · Ảnh hỏng giữa lúc vuốt
+
+Từ 55edeb90, màn 320 × 700, chữ 200%. Chặn ảnh thuyền thứ ba của Hạ Long. Khi ảnh bìa dùng chung trạng thái chọn với album, lỗi tải làm album [nhảy về đầu](album/before.png). Đã tách lựa chọn, chỉ thay bìa khi ảnh tại địa điểm đã tải thành công. Sau thay đổi, giữ nguyên [3 / 4, có Thử lại](album/retry.png), [phục hồi](album/restored.png) rồi đóng về đúng bìa. Không thay dữ liệu. Có thể lùi riêng thay đổi ở PlaceChapters và Explore.
+
+[Đo trên Edge](album/report.json) dùng CDP mô phỏng cảm ứng. [Một ảnh](album/count-1.png), [hai ảnh](album/count-2.png), [ảnh dọc](album/portrait.png), [kéo khi phóng](album/pan.png). Vuốt ngang đi một ảnh, vuốt dọc và hủy không đổi. Chạm lệch tâm phóng đúng phía và kéo từ 452 về 0 px. Phím mũi tên không đổi ảnh khi phóng. Escape trả focus. Tái hiện bằng TRIPMATE_NEXT=album, TRIPMATE_STAGE=fixed và preview-m5.ps1 -Smoke. Tách khỏi ca 105 ảnh bài đăng trong density.

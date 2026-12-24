@@ -765,6 +765,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const [writingReview,writeReview]=useState(false);
   const album=state?.readingAlbum===placeId;
   const [slide,choose]=useState('main');
+  // Only adopt a frame for the page cover after it has actually loaded.
+  // A failed network request in the album must keep its own Retry action.
+  const [coverId,setCoverId]=useState('main');
   function openAlbum(){
     navigate(pathname+search,{state:{...state,readingAlbum:placeId},preventScrollReset:true});
   }
@@ -794,7 +797,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     ...(place.data.gallery??[]),
   ]:[];
   const onSite=photos.filter(p=>p.scope==='here');
-  const current=onSite.find(p=>p.id===slide)??onSite[0];
+  const current=onSite.find(p=>p.id===coverId)??onSite[0];
   const leadSource=!place.data?.lead && !requestedNote?place.data?.notes?.[0]:undefined;
   const lead=place.data?.lead ?? leadSource?.text;
   const notes=(place.data?.notes??[]).filter(item=>item.text!==lead);
@@ -871,11 +874,11 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           <div className="tm-place-intro">
             {current && <figure className="tm-place-hero">
               <button className="tm-photo-launch" aria-label={t('Xem toàn ảnh')+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
-                <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget)} onError={()=>current.id==='main'?setFailedPhoto(current.src):choose('main')}/>
+                <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget)} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
                 <span><Expand size={18}/>{photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh')}</span>
               </button>
               {onSite.length>1 && <figcaption className="tm-angle-switch">
-                {onSite.slice(0,3).map(image=><button key={image.id} type="button" onClick={()=>choose(image.id)}
+                {onSite.slice(0,3).map(image=><button key={image.id} type="button" onClick={()=>{choose(image.id);setCoverId(image.id)}}
                   aria-pressed={current.id===image.id} aria-label={image.caption}>
                   <img src={image.thumb} alt=""/>
                 </button>)}
@@ -902,7 +905,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             </div>
           </div>}
         </div>
-        {album && !!photos.length && <PlacePhoto name={place.data.name} photos={photos} selected={slide} choose={choose} close={closeAlbum}/>}
+        {album && !!photos.length && <PlacePhoto name={place.data.name} photos={photos} selected={slide} choose={choose} loaded={setCoverId} close={closeAlbum}/>}
         {detailMap && hasMap && <TravelMap key={placeId} places={[place.data]} detail/>}
         <DataSuggestions place={place.data}/>
         <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={photos.length?openAlbum:undefined}

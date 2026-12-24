@@ -125,8 +125,8 @@ export type EditorialPhoto={
   id:string;src:string;thumb:string;caption:string;scope:'here'|'area';noteId?:string;
   credit:{title:string;author:string;license:string;url:string;licenseUrl?:string};
 };
-export function PlacePhoto({name,photos,selected,close,choose}:{
-  name:string;photos:EditorialPhoto[];selected:string;close:()=>void;choose:(id:string)=>void;
+export function PlacePhoto({name,photos,selected,close,choose,loaded}:{
+  name:string;photos:EditorialPhoto[];selected:string;close:()=>void;choose:(id:string)=>void;loaded:(id:string)=>void;
 }){
   const t=useTranslate();
   const [zoom,setZoom]=useState(false);
@@ -175,7 +175,7 @@ export function PlacePhoto({name,photos,selected,close,choose}:{
         if(Math.abs(dx)>55 && Math.abs(dx)>1.6*Math.abs(end.clientY-start.y))move(dx<0?1:-1);
       }}>
       {error===image.id?<button className="tm-button" onClick={()=>setError(undefined)}>{t('Thử lại')}</button>:
-        <img key={image.id} src={image.src} width={width} height={height} alt={image.caption} onClick={event=>{
+        <img key={image.id} src={image.src} width={width} height={height} alt={image.caption} onLoad={()=>{if(image.scope==='here')loaded(image.id)}} onClick={event=>{
           const rect=event.currentTarget.getBoundingClientRect();
           const factor=Math.min(rect.width/width,rect.height/height);
           toggle(.5+(event.clientX-rect.left-rect.width/2)/(factor*width),.5+(event.clientY-rect.top-rect.height/2)/(factor*height));
