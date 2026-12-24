@@ -31,3 +31,11 @@ foreach($case in 'phases','midnight','skip','offline'){
 ```
 
 Còn ghép hành trình xuyên thiết bị, phân biệt đã đến với đã hoàn tất và làm rõ thời điểm kiểm tra dữ liệu trực tuyến.
+
+## H01 · Đã đến và đã xong
+
+[Kiểm tra](arrival/report.json) · [Đến nơi](arrival/arrived.png) · [Kết thúc](arrival/done.png). Một hoạt động từ 23 giờ 30 kéo dài qua hôm sau, thử khi đồng hồ 0 giờ 15. Lượt đầu nhãn giờ dễ bị hiểu là giờ đến thật. Sau ảnh kiểm tra, đã ghi rõ giờ theo lịch.
+
+- Đã đến lưu một trạng thái riêng theo chuyến, ngày địa phương, hoạt động và mã thao tác. Không lưu tọa độ hay tạo kỷ niệm. Có thể hủy. Hôm nay ưu tiên điểm này cho đến khi kết thúc, hủy hoặc hết phạm vi ngày. Chỉ có một điểm đang đến mỗi lần. Vẫn có cách đánh dấu Đã ghé trực tiếp.
+- Đã xong dùng check-in có kiểm tra phiên bản đến. Giữ nguyên phiên bản lịch nhóm. Qua thử tải lại, hủy, đánh dấu lại, hoàn tất, gửi lặp và hai lệnh cũ bị chặn 409. Bỏ qua điểm đã đến cần hủy trạng thái đến trước. Tài khoản ngoài nhóm không đọc được. Một lần ghé sau cả hai lượt gửi.
+- Chạy TRIPMATE_NEXT=overnight, TRIPMATE_STAGE=arrival qua preview-m5.ps1 -Smoke. Không chạy ngoại tuyến. Trường riêng tùy chọn. Khi lùi bản, lùi giao diện trước, không sửa kỷ niệm đã ghi. Chưa thử máy khách cũ sửa cùng trạng thái đến với API cũ.

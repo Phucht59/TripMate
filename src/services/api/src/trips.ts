@@ -196,7 +196,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     const prior = checkReceipt((await tx.get(receipt)).data(), { tripId, ...input });
     if (prior) return operationReceipt.parse(prior);
     const ownerOnly = input.action === 'state';
-    const contribution = input.action === 'skip-today' || input.action === 'reminder' || input.action === 'check-in' || input.action === 'suggest' || input.action === 'vote';
+    const contribution = input.action==='arrive' || input.action === 'skip-today' || input.action === 'reminder' || input.action === 'check-in' || input.action === 'suggest' || input.action === 'vote';
     if (ownerOnly ? !tripPermissions.manage(role) : contribution ? !tripPermissions.contribute(role) : !tripPermissions.editPlan(role)) {
       throw new ApiError(403, 'role-denied');
     }
@@ -305,7 +305,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
         : [await tx.get(privateRef)];
       if (priorStop?.exists) throw new ApiError(409, 'stop-removed', { currentRevision: trip.revision });
       const actor = personal.data();
-      const actorState = privateTrip.parse({ ...(actor?.skipped && {skipped:actor.skipped}), reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
+      const actorState = privateTrip.parse({...(actor?.arrival && {arrival:actor.arrival}), ...(actor?.skipped && {skipped:actor.skipped}), reminders: actor?.reminders ?? [], stopNotes: actor?.stopNotes ?? {}, visited: actor?.visited ?? [] });
       const savePersonal = () => {
         const updated = { ...actorState, ownerUid: uid };
         checkTripSize(privateRef.path, updated, 'private');
@@ -559,6 +559,22 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if(confirmed.size)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
       activities = [...activities, ...additions];
     }
+    if (input.action==='arrive'){
+      // This is a personal marker, not a memory, location signal or shared plan edit.
+      const {actorState,savePersonal}=eager??await loadPersonal();
+      const instant=visitClock();
+      const date=new Intl.DateTimeFormat('sv-SE',{timeZone:summary.timezone}).format(instant);
+      const scheduled=activities.filter(stop=>stop.date===date || inProgress(stop,summary.timezone,instant));
+      if(input.date!==date || !scheduled.some(stop=>stop.id===input.stopId))throw new ApiError(422,'not-today');
+      const current=actorState.arrival;
+      const live=current?.date===date && scheduled.some(stop=>stop.id===current.stopId)?current:undefined;
+      if(live?.operationId!==input.undoOf || (live && live.stopId!==input.stopId) ||
+        actorState.visited.includes(input.stopId) || actorState.skipped?.some(row=>row.date===date && row.stopId===input.stopId))
+        throw new ApiError(409,'arrival-changed');
+      if(input.undoOf)delete actorState.arrival;
+      else actorState.arrival={stopId:input.stopId,date,operationId:input.operationId};
+      savePersonal();
+    }
     if (input.action === 'skip-today') {
       const { actor, actorState } = eager ?? await loadPersonal();
       if (!input.undoOf && process.env.TRIPMATE_SKIP_TODAY === 'off') throw new ApiError(409, 'skip-disabled');
@@ -569,7 +585,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       // Skip affects only this actor's current local day. It cannot create or erase a visit.
       const skipped = (actorState.skipped ?? []).filter(item => item.date === date && scheduled.has(item.stopId));
       const previous = skipped.find(item => item.stopId === input.stopId);
-      if (actorState.visited.includes(input.stopId) || previous?.operationId !== input.undoOf)
+      if ((actorState.arrival?.date===date && actorState.arrival.stopId===input.stopId) || actorState.visited.includes(input.stopId) || previous?.operationId !== input.undoOf)
         throw new ApiError(409, 'skip-changed');
       const updated = previous ? skipped.filter(item => item !== previous)
         : [...skipped, {stopId:input.stopId,date,operationId:input.operationId}];
@@ -581,6 +597,10 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const stop = activities.find(item => item.id === input.stopId);
       if (!stop) throw new ApiError(404, 'unavailable');
       const visitedAt = visitClock();
+      if(input.arrivalId && (input.undoOf || actorState.arrival?.operationId!==input.arrivalId ||
+        actorState.arrival.stopId!==stop.id || actorState.arrival.date!==new Intl.DateTimeFormat('sv-SE',{timeZone:summary.timezone}).format(visitedAt)))
+        throw new ApiError(409,'arrival-changed');
+      if(!input.undoOf && actorState.arrival?.stopId===stop.id)delete actorState.arrival;
       if (!input.undoOf && actorState.skipped?.some(item=>item.stopId===stop.id && (item.date===stop.date || inProgress(stop,summary.timezone,visitedAt)) &&
           item.date===new Intl.DateTimeFormat('sv-SE', {timeZone:summary.timezone}).format(visitedAt)))
         throw new ApiError(409,'skip-changed');
@@ -861,7 +881,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const role = await resolveTripAccess(store, tx, uid, tripId);
       if (!role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
       const row = (await tx.get(store.doc(`beta2Trips/${tripId}/private/${uid}`))).data();
-      return privateTrip.parse({ ...(row?.skipped && {skipped:row.skipped}), reminders: row?.reminders ?? [], stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
+      return privateTrip.parse({arrival:row?.arrival, ...(row?.skipped && {skipped:row.skipped}), reminders: row?.reminders ?? [], stopNotes: row?.stopNotes ?? {}, visited: row?.visited ?? [] });
     }, { readOnly: true });
     return c.json(personal, 200);
   });

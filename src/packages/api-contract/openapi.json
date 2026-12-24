@@ -13539,8 +13539,51 @@
                       "action": {
                         "type": "string",
                         "enum": [
+                          "arrive"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "stopId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "date": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "undoOf": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "baseRevision",
+                      "stopId",
+                      "date"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
                           "check-in"
                         ]
+                      },
+                      "arrivalId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
                       },
                       "undoOf": {
                         "type": "string",
@@ -13906,6 +13949,28 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "arrival": {
+                      "type": "object",
+                      "properties": {
+                        "stopId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "date": {
+                          "type": "string",
+                          "format": "date"
+                        },
+                        "operationId": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9]{20}$"
+                        }
+                      },
+                      "required": [
+                        "stopId",
+                        "date",
+                        "operationId"
+                      ]
+                    },
                     "skipped": {
                       "type": "array",
                       "items": {

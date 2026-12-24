@@ -1,0 +1,35 @@
+{
+  "stage": "arrival",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "preparing",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "night",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "arrived",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "done",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "arrival": {
+    "overnight": true,
+    "private": true,
+    "stale": 409,
+    "undo": true,
+    "visits": 1,
+    "revision": 5
+  }
+}

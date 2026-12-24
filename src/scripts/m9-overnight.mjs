@@ -27,6 +27,37 @@ export async function check({login,shot,report,stage}){
   await tab.locator('.tm-need-pin').click();await tab.waitForURL('**/planner?stop='+ids[0]);
   await clock('00:15');await hero('Xe đến Đà Lạt');await tab.locator('.tm-live-duration').filter({hasText:'Từ hôm qua'}).waitFor();
   assert.match(await tab.locator('.tm-live-duration').innerText(),/08:00/);await shot('night',tab);
+  if(stage==='arrival'){
+    const other=await login(9),outside=await login(8);
+    const current=()=>call(actor,path+'/private');
+    const count=async()=>(await call(actor,'/v1/memories')).items.filter(m=>m.tripId===id).length;
+    const arrive=tab.locator('.tm-arrival'),finish=tab.getByRole('button',{name:'Đã xong',exact:true});
+    const click=async control=>{
+      const posted=tab.waitForResponse(r=>r.url().endsWith(url)&&r.request().method()==='POST');
+      await control.click();const response=await posted;assert.equal(response.status(),200);
+      return response.request().postDataJSON();
+    };
+    const first=await click(arrive);await finish.waitFor();
+    await call(other,url,first);
+    assert.equal((await current()).arrival.stopId,ids[0]);assert.equal(await count(),0);
+    await call(outside,path+'/private',undefined,'GET',404);
+    assert(!JSON.stringify(await call(actor,path)).includes(first.operationId));
+    await call(actor,url,{...first,operationId:key(),stopId:ids[3]},'POST',422);
+    await call(actor,url,{...first,operationId:key(),action:'skip-today'},'POST',409);
+    await tab.reload();await finish.waitFor();await shot('arrived',tab);
+    await click(arrive);await finish.waitFor({state:'hidden'});
+    assert(!(await current()).arrival);
+    const second=await click(arrive);await finish.waitFor();
+    await call(other,url,{...first,operationId:key(),undoOf:first.operationId},'POST',409);
+    await call(other,url,{action:'check-in',baseRevision:5,operationId:key(),arrivalId:first.operationId,stopId:ids[0]},'POST',409);
+    assert.equal((await current()).arrival.operationId,second.operationId);
+    const completed=await click(finish);
+    await call(other,url,completed);await hero('Đi bộ ven hồ');
+    assert.equal(await count(),1);assert(!(await current()).arrival);
+    assert.equal((await call(actor,path)).trip.revision,5);
+    await shot('done',tab);report.arrival={overnight:true,private:true,stale:409,undo:true,visits:1,revision:5};
+    return;
+  }
   const skip=tab.locator('.tm-skip-today').first();await skip.click();await hero('Đi bộ ven hồ');
   assert.equal((await call(actor,path+'/private')).skipped[0].stopId,ids[0]);
   await skip.click();await hero('Xe đến Đà Lạt');
