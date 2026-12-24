@@ -1,0 +1,37 @@
+{
+  "stage": "pair",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "both",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1684,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "confirm",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "restored",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "two distinct cafe ideas, one trip, no invented pins, one receipt, stale and forged source rejected"
+  ]
+}

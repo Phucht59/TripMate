@@ -1,0 +1,681 @@
+{
+  "stage": "review",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "slow",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1943,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-0",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -420,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-1",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -791,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-2",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1599,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-3",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1943,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-4",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -2348,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-5",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -2348,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-6",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -2348,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-7",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -2348,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-8",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1943,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-9",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1599,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-10",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -791,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "select-11",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -420,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -2323,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "desktop",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -2132,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "withdrawn",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -1709,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "deep-withdrawn",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        239,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        834,
+        1248,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "chapters": [
+    {
+      "label": "slow",
+      "width": 1528,
+      "focus": "guide",
+      "selected": "guide",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-0",
+      "width": 1528,
+      "focus": "stories",
+      "selected": "stories",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-1",
+      "width": 1528,
+      "focus": "experiences",
+      "selected": "experiences",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-2",
+      "width": 1528,
+      "focus": "practical",
+      "selected": "practical",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-3",
+      "width": 1528,
+      "focus": "guide",
+      "selected": "guide",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-4",
+      "width": 1528,
+      "focus": "questions",
+      "selected": "questions",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 184,
+      "end": true
+    },
+    {
+      "label": "select-5",
+      "width": 1528,
+      "focus": "reviews",
+      "selected": "reviews",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 367,
+      "end": true
+    },
+    {
+      "label": "select-6",
+      "width": 1528,
+      "focus": "reviews",
+      "selected": "reviews",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 367,
+      "end": true
+    },
+    {
+      "label": "select-7",
+      "width": 1528,
+      "focus": "questions",
+      "selected": "questions",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 184,
+      "end": true
+    },
+    {
+      "label": "select-8",
+      "width": 1528,
+      "focus": "guide",
+      "selected": "guide",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-9",
+      "width": 1528,
+      "focus": "practical",
+      "selected": "practical",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-10",
+      "width": 1528,
+      "focus": "experiences",
+      "selected": "experiences",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "select-11",
+      "width": 1528,
+      "focus": "stories",
+      "selected": "stories",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "mobile",
+      "width": 390,
+      "focus": "guide",
+      "selected": "guide",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "desktop",
+      "width": 1440,
+      "focus": "guide",
+      "selected": "guide",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "gap": 14,
+      "end": false
+    },
+    {
+      "label": "withdrawn",
+      "width": 1440,
+      "focus": "questions",
+      "selected": "questions",
+      "content": [
+        "stories",
+        "experiences",
+        "practical",
+        "questions",
+        "reviews"
+      ],
+      "tabs": [
+        "stories",
+        "experiences",
+        "practical",
+        "questions",
+        "reviews"
+      ],
+      "gap": 437,
+      "end": true
+    }
+  ],
+  "withdrawn": 3
+}

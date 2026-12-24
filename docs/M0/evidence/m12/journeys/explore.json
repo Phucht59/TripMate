@@ -1,0 +1,207 @@
+{
+  "after": {
+    "mode": "after",
+    "version": "159.0.4402.78",
+    "search": {
+      "kayak": [
+        "ha-long"
+      ],
+      "cao lầu": [
+        "hoi-an"
+      ],
+      "Cà phê Tùng": [
+        "da-lat"
+      ],
+      "ha long": [
+        "ha-long"
+      ]
+    },
+    "frames": 18,
+    "requests": 203
+  },
+  "journey": {
+    "mode": "journey",
+    "version": "159.0.4402.78",
+    "tests": [
+      "authorized posts, private exclusion, URL bindings",
+      "separate saves after reload and actor change",
+      "two places, explicit second stop, browser Back",
+      "review, question and original reply",
+      "list rechecked when returning to focused window",
+      "visit consent, audience narrowed, author only",
+      "wider audience does not inherit visit declaration",
+      "withdrawn post, media, search and Saved",
+      "saved question draft survives another place, keeps original pin and purpose on publication"
+    ],
+    "search": {},
+    "frames": 8,
+    "requests": 144
+  },
+  "routes": {
+    "mode": "routes",
+    "version": "159.0.4402.78",
+    "checks": [
+      "One eligible edition, guest excluded, name-only and personal excluded",
+      "Travel article without a tag, no implied pin",
+      "Two days, selected second day, copy preview, single-stop retry and withdrawal",
+      "Blog to Hai Café, map and Back to the exact line",
+      "Map sheet, selected pin, zoom and restored query",
+      "Review reporting bound to visible review, right place and different author",
+      "No default grade, review edit after reload",
+      "Pre-filled composer, preview, consent and same community post",
+      "Food idea, no inferred place, time or map pin, after reload"
+    ],
+    "search": {},
+    "frames": 10,
+    "requests": 150
+  },
+  "recovery": {
+    "mode": "recovery",
+    "version": "159.0.4402.78",
+    "checks": [
+      "0/1/many, indirect hits without pin, source and Back",
+      "No hero, single image, failed download, retry, zoom and Escape",
+      "Offline map, fallback name and successful retry",
+      "Guide source failure isolated and retried",
+      "Delayed article, failed write, retry, offline and reconnect",
+      "Legacy detail switch off/on"
+    ],
+    "search": {},
+    "frames": 9,
+    "requests": 140
+  },
+  "density": {
+    "mode": "density",
+    "version": "159.0.4402.78",
+    "density": {
+      "sparse-390": {
+        "count": 0,
+        "media": 0,
+        "y": 634,
+        "sdk": {
+          "keys": 8,
+          "queries": 3,
+          "results": 0,
+          "found": 6,
+          "missing": 2,
+          "writes": 0
+        },
+        "heroMs": 397,
+        "requests": 45,
+        "api": 7,
+        "transfer": 298502,
+        "images": 283090,
+        "shiftSum": 0,
+        "lcp": 448
+      },
+      "medium-390": {
+        "count": 2,
+        "media": 1,
+        "y": 636,
+        "sdk": {
+          "keys": 36,
+          "queries": 4,
+          "results": 10,
+          "found": 25,
+          "missing": 11,
+          "writes": 0
+        },
+        "heroMs": 419,
+        "requests": 53,
+        "api": 9,
+        "transfer": 764728,
+        "images": 728544,
+        "shiftSum": 0.004050051374398224,
+        "lcp": 464
+      },
+      "sparse-1440": {
+        "count": 0,
+        "media": 0,
+        "y": 690,
+        "sdk": {
+          "keys": 21,
+          "queries": 4,
+          "results": 2,
+          "found": 15,
+          "missing": 6,
+          "writes": 0
+        },
+        "heroMs": 346,
+        "requests": 47,
+        "api": 8,
+        "transfer": 16175,
+        "images": 0,
+        "shiftSum": 0,
+        "lcp": 364
+      },
+      "medium-1440": {
+        "count": 2,
+        "media": 1,
+        "y": 750,
+        "sdk": {
+          "keys": 49,
+          "queries": 5,
+          "results": 12,
+          "found": 34,
+          "missing": 15,
+          "writes": 0
+        },
+        "heroMs": 324,
+        "requests": 55,
+        "api": 10,
+        "transfer": 271033,
+        "images": 234086,
+        "shiftSum": 0.0013540039397397978,
+        "lcp": 292
+      },
+      "dense-1440": {
+        "count": 2,
+        "media": 1,
+        "y": 750,
+        "sdk": {
+          "keys": 67,
+          "queries": 7,
+          "results": 29,
+          "found": 42,
+          "missing": 25,
+          "writes": 0
+        },
+        "heroMs": 480,
+        "requests": 56,
+        "api": 11,
+        "transfer": 51875,
+        "images": 1158,
+        "shiftSum": 0.0016461883754233112,
+        "lcp": 384
+      },
+      "dense-390": {
+        "count": 2,
+        "media": 1,
+        "y": 636,
+        "sdk": {
+          "keys": 54,
+          "queries": 6,
+          "results": 27,
+          "found": 33,
+          "missing": 21,
+          "writes": 0
+        },
+        "heroMs": 358,
+        "requests": 54,
+        "api": 10,
+        "transfer": 51112,
+        "images": 1158,
+        "shiftSum": 0.004050051374398224,
+        "lcp": 328
+      },
+      "selected": 105,
+      "restore": {
+        "offset": 388.953125,
+        "returned": 388.953125
+      }
+    },
+    "search": {},
+    "frames": 18,
+    "requests": 195
+  }
+}

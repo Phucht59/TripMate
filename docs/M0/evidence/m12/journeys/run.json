@@ -1,0 +1,132 @@
+[
+  {
+    "case": "chapters-review",
+    "covers": [
+      "J02"
+    ],
+    "ref": "d66fbbba2cb4a219ce25c71cb8929c37d7bd08f3",
+    "localChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "watch-compare",
+    "covers": [
+      "M7-D04"
+    ],
+    "ref": "f88299ac036de17093562b339d2d7f3d2f826441",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "visits-pin",
+    "covers": [
+      "J06"
+    ],
+    "ref": "f88299ac036de17093562b339d2d7f3d2f826441",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "visits-pair",
+    "covers": [
+      "M6.2-F04"
+    ],
+    "ref": "f88299ac036de17093562b339d2d7f3d2f826441",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "tasks-linked",
+    "covers": [
+      "J08"
+    ],
+    "ref": "f88299ac036de17093562b339d2d7f3d2f826441",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "solo-review",
+    "covers": [
+      "J18"
+    ],
+    "ref": "a3c693c2cbaf77304ddf3edd6ef67a3ae1b6139e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "journey-review",
+    "covers": [
+      "J18"
+    ],
+    "ref": "e4c9a8e1d38c2cf03ee43bec55ed1c9d7badde93",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "explore-after",
+    "covers": [
+      "E02",
+      "E03"
+    ],
+    "ref": "169c1f6796262ad32ee0f3ad98b25473573aa2ef",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "explore-journey",
+    "covers": [
+      "E03",
+      "E04",
+      "E09",
+      "E11"
+    ],
+    "ref": "169c1f6796262ad32ee0f3ad98b25473573aa2ef",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "explore-routes",
+    "covers": [
+      "E04",
+      "E09",
+      "E10",
+      "E12"
+    ],
+    "ref": "60a9b2b09e56c9b81689d33687d8e5c95a45db04",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "explore-recovery",
+    "covers": [
+      "E02",
+      "E05",
+      "E11",
+      "E13"
+    ],
+    "ref": "c00eeedeaac063eed3186bbe9de0869e6dced5f7",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "explore-density",
+    "covers": [
+      "E02",
+      "E05",
+      "E14"
+    ],
+    "ref": "c00eeedeaac063eed3186bbe9de0869e6dced5f7",
+    "localChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "explore-matrix",
+    "covers": [
+      "E01",
+      "E13"
+    ],
+    "ref": "62b2cb3bbb8711e17bd313001c4789b60a67c122",
+    "localChanges": false,
+    "exit": 0
+  }
+]

@@ -1,0 +1,56 @@
+{
+  "stage": "pin",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "options",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1684,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "destination",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "pin",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "back-to-note",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1684,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "one private idea survives reload and is scoped to its owner",
+    "past trips expandable, editorial reference preserved without private note or pin",
+    "manual test pin kept cafe name, original source and private note isolation"
+  ]
+}

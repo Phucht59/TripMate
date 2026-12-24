@@ -1,0 +1,48 @@
+{
+  "stage": "review",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "single",
+      "width": 350,
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        318,
+        212
+      ],
+      "bar": [
+        16,
+        563,
+        318,
+        51
+      ]
+    },
+    {
+      "name": "arrived",
+      "width": 350,
+      "overflow": 0
+    },
+    {
+      "name": "finished",
+      "width": 350,
+      "overflow": 0
+    },
+    {
+      "name": "private",
+      "width": 350,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "solo": {
+    "communityPosts": 0,
+    "suggestionsDisabled": true,
+    "singlePhoto": true,
+    "visits": 1,
+    "sharedExpenses": 0,
+    "recapPhotos": 0,
+    "sharedRecaps": 0
+  }
+}
