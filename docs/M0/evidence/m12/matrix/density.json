@@ -1,0 +1,132 @@
+{
+  "mode": "density",
+  "version": "159.0.4402.78",
+  "errors": null,
+  "density": {
+    "sparse-390": {
+      "count": 0,
+      "media": 0,
+      "y": 634,
+      "sdk": {
+        "keys": 8,
+        "queries": 3,
+        "results": 0,
+        "found": 6,
+        "missing": 2,
+        "writes": 0
+      },
+      "heroMs": 300,
+      "requests": 45,
+      "api": 7,
+      "transfer": 298502,
+      "images": 283090,
+      "shiftSum": 0,
+      "lcp": 352
+    },
+    "medium-390": {
+      "count": 2,
+      "media": 1,
+      "y": 636,
+      "sdk": {
+        "keys": 36,
+        "queries": 4,
+        "results": 10,
+        "found": 25,
+        "missing": 11,
+        "writes": 0
+      },
+      "heroMs": 293,
+      "requests": 53,
+      "api": 9,
+      "transfer": 764728,
+      "images": 728544,
+      "shiftSum": 0.004050051374398224,
+      "lcp": 324
+    },
+    "sparse-1440": {
+      "count": 0,
+      "media": 0,
+      "y": 690,
+      "sdk": {
+        "keys": 21,
+        "queries": 4,
+        "results": 2,
+        "found": 15,
+        "missing": 6,
+        "writes": 0
+      },
+      "heroMs": 290,
+      "requests": 47,
+      "api": 8,
+      "transfer": 16175,
+      "images": 0,
+      "shiftSum": 0,
+      "lcp": 296
+    },
+    "medium-1440": {
+      "count": 2,
+      "media": 1,
+      "y": 750,
+      "sdk": {
+        "keys": 49,
+        "queries": 5,
+        "results": 12,
+        "found": 34,
+        "missing": 15,
+        "writes": 0
+      },
+      "heroMs": 322,
+      "requests": 55,
+      "api": 10,
+      "transfer": 271033,
+      "images": 234086,
+      "shiftSum": 0.0017532140493719994,
+      "lcp": 272
+    },
+    "dense-1440": {
+      "count": 2,
+      "media": 1,
+      "y": 750,
+      "sdk": {
+        "keys": 67,
+        "queries": 7,
+        "results": 29,
+        "found": 42,
+        "missing": 25,
+        "writes": 0
+      },
+      "heroMs": 335,
+      "requests": 56,
+      "api": 11,
+      "transfer": 51875,
+      "images": 1158,
+      "shiftSum": 0.0013540039397397978,
+      "lcp": 304
+    },
+    "dense-390": {
+      "count": 2,
+      "media": 1,
+      "y": 636,
+      "sdk": {
+        "keys": 54,
+        "queries": 6,
+        "results": 27,
+        "found": 33,
+        "missing": 21,
+        "writes": 0
+      },
+      "heroMs": 382,
+      "requests": 54,
+      "api": 10,
+      "transfer": 51112,
+      "images": 1158,
+      "shiftSum": 0.004050051374398224,
+      "lcp": 360
+    },
+    "selected": 105,
+    "restore": {
+      "offset": 388.953125,
+      "returned": 388.953125
+    }
+  }
+}

@@ -38,3 +38,21 @@ Trong src chạy `npm.cmd run test --workspace apps/web -- suggestionRules`. [Th
 Pixel API 35, Chrome, 412 px CSS, 24/12. Dùng máy ảo riêng của dự án, phiên chỉ đọc, dữ liệu thử tạo lại trên localhost. Chạy với TRIPMATE_ASSISTANT_CHECK=1 và scripts/preview-m6.ps1 -Case pixel. Cả 9 màn không tràn ngang. [Bánh căn](pixel/pixel-breakfast.png) và [lịch ba ngày](pixel/pixel-schedule.png) có thanh gợi ý dịch của Chrome che một phần đầu hộp thoại. Giá trị tối đa đọc được là 1.999.999. Lượt đầu gặp URL tương đối không có baseURL trong kịch bản Chrome Android. Đã sửa và chạy lại từ đầu.
 
 [Phép đo](pixel/report.json) gồm một lượt lạnh và một lượt ấm. Nội dung bài hiện sau 451 và 466 ms, phản hồi hiển thị sau 123 và 135 ms. [Mốc M6](../m6/pixel/report.json) là 606 và 371 ms cho nội dung. Mỗi trạng thái chỉ có một mẫu, có kiểm tra tĩnh cùng lúc trong lượt mới. Cần đo riêng trước khi suy ra chênh lệch, đặc biệt phản hồi mở bài và soạn bài còn trên 100 ms. Không suy ra chỉ số thực địa hoặc trải nghiệm thiết bị vật lý.
+
+## J18 · Một sáng bên hồ
+
+[Hành trình bốn tài khoản](journey/report.json) · [Kịch bản](../../../../src/scripts/m12-journey.mjs). Chạy TRIPMATE_NEXT=journey, TRIPMATE_STAGE=proxy qua preview-m5.ps1 -Smoke với đồng hồ ghi nhận ngày 26/12/2026 và dữ liệu demo. Cùng một chuyến, kết hợp giao diện và API.
+
+1. Chủ chuyến tìm [ăn sáng Đà Lạt](journey/breakfast.png) và giữ riêng bánh căn. Mất 1.923 ms từ điền ô tìm đến phản hồi lưu, gồm thời gian chụp ảnh bằng máy. Người khác không thấy ý tưởng. Hai thành viên thử có quyền bạn đồng hành qua dữ liệu mẫu. Một người đề nghị quán với tọa độ thử, tách khỏi nguồn biên tập.
+2. Ba người chọn cùng ngày. Chủ đặt ngân sách 1.200.000 đồng, nhận đề nghị và thêm hồ, nhà ga. [Dời 45 phút](journey/locked.png) qua giao diện. Điểm đầu từ 8 giờ thành 8 giờ 45. Vé 11 giờ 30 giữ nguyên.
+3. Chặn phản hồi sau khi API đã ghi lần ghé, tắt mạng trình duyệt, gửi lại cùng thao tác rồi nối lại. Chỉ có một lần ghé. Đây là kiểm tra HTTP trong trình duyệt. Hàng chờ qua giao diện có ca offline riêng. Người cùng đi chia sẻ ảnh vào tổng kết. Người thứ ba tự rời và đề nghị đối soát 100.000 đồng. Chủ xác nhận hai lần cùng mã. Số dư hết, người đã rời không mở được chuyến.
+4. Đặt trạng thái kết thúc qua fixture. Ảnh bị rút sau khi lưu nháp. Chia sẻ bản cũ bị từ chối 409. Bản đã duyệt lại không chứa ảnh. Tác giả loại quán thử và chỉ công bố hai điểm trong emulator.
+5. Người đọc thứ tư dùng phiên WebKit mới mô phỏng điện thoại, không đọc được album hay tổng kết nhóm. [Cẩm nang](journey/guide.png) → [Xem trước](journey/copy.png) → [Bản sao giữ nguyên khi rút nguồn](journey/independent.png). Sổ mới trống. Phiên đầu có hai lỗi WebKit do trang HTTPS gọi Firestore Emulator bằng HTTP. Dùng proxy cùng nguồn sẵn có của môi trường xem thử và chạy lại thành công.
+
+Chưa dùng điện thoại thật. Ép vai trò và kết thúc chỉ dùng trong dữ liệu thử. Không có giao dịch thật. Kiểm thử độc lập quyền mời và phát hành thuộc M2, M3. Việc quay lui proxy chỉ ảnh hưởng kịch bản chạy thử.
+
+## Xác minh
+
+- 55edeb90, Node 24.19.0, archive HEAD:src vào thư mục sạch. Kiểm file package, lockfile, script và thư mục đích. Cài theo lock với npm ci --offline --no-audit --no-fund, dựng thành công cả web lẫn API. Tái tạo OpenAPI cho cùng SHA-256 EE87CD7C72C34FFA60E7E07F1B5B0439A060585A429D2837D2205ABAFBF089C8. Gói SuggestionPanel tải khi mở là 7,15 kB gzip. Có cảnh báo gói phụ thuộc cũ trong bộ cài.
+- 174 ca web, 8 cấu hình Node, 134 API và đồng bộ design token, typecheck, lint đạt trước các chỉnh sửa album, tổng kết và kiểm tra trùng. Rules trên 8080 qua 9/9 sau khi khôi phục biến TRIPMATE_RUN_KIND=canonical-ephemeral theo [lệnh M6](../m6/validation/README.md). Lần thiếu biến đã bị chặn trước khi chạy.
+- [32 khung](matrix/report.json) không lỗi hay tràn ngang. [Edge](matrix/edge-390-schedule.png) · [Firefox](matrix/firefox-390-schedule.png) · [WebKit](matrix/webkit-390-schedule.png). Xem thử trên 390 px dùng cùng lời gợi ý và nguồn, chế độ giảm chuyển động. [Mật độ 105 ảnh](matrix/density.json) thử sau khi sửa album, không tải cả bộ lúc vào trang. Sai lệch khi quay lại ảnh 103 bằng 0 px. API ảnh bài đã rút trả 404.

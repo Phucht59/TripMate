@@ -107,7 +107,7 @@ const pfx=Buffer.from(process.env.TRIPMATE_REVIEW_PFX,'base64');
 delete process.env.TRIPMATE_REVIEW_PFX;
 await mkdir(out,{recursive:true});
 Object.assign(process.env,{HOST:'127.0.0.1',PORT:'8787',TRIPMATE_UX_TEN:'1',TRIPMATE_STORIES_ENABLED:'true',TRIPMATE_PUBLIC_BROWSING:'true',TRIPMATE_AUTH_ORIGINS:'http://127.0.0.1:4173',VITE_API_BASE_URL:'',VITE_FIREBASE_PROJECT_ID:process.env.GCLOUD_PROJECT,VITE_FIREBASE_AUTH_EMULATOR_URL:'same-origin',VITE_FIRESTORE_EMULATOR_PORT:'19830', VITE_FIREBASE_API_KEY:'local-emulator',VITE_FIREBASE_APP_ID:'demo-local',VITE_FIREBASE_AUTH_DOMAIN:'127.0.0.1'});
-const reviewListen=pixelCase || tabPath || ledgerCase || audienceCase || typingCase || composeCase || sortMotion || chatMotion;
+const reviewListen=previewCase || pixelCase || tabPath || ledgerCase || audienceCase || typingCase || composeCase || sortMotion || chatMotion;
 if(reviewListen)process.env.VITE_FIRESTORE_REVIEW_PROXY='same-origin';
 if(previewCase){
   for(const name of Object.keys(process.env)){
@@ -165,7 +165,7 @@ if(accountCase){
   const {serve}=createRequire(new URL('../services/api/server.ts',import.meta.url))('@hono/node-server');
   const {createAuthority}=await import('../services/api/index.ts');
   if(previewCase)for(const flag of ['MEMBER_PRECONDITIONS','MANUAL_AGENDA','OFFLINE','RANKED_FEED','PLACE_OFFERS','QUESTION_PLACES','PROFILE_MAP'])process.env['TRIPMATE_'+flag]='on';
-  const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative'].includes(process.env.TRIPMATE_NEXT)?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
+  const app=previewCase && process.env.TRIPMATE_NEXT==='overnight'?createAuthority({visitClock:()=>Date.parse('2026-12-26T00:15:00+07:00')}):previewCase && !['delay','alternative','journey'].includes(process.env.TRIPMATE_NEXT)?createAuthority():createAuthority({visitClock:()=>Date.parse('2026-12-26T07:40:00+07:00')});
   serve({fetch:app.fetch,hostname:'127.0.0.1',port:8787});
 }else await import('./serve-beta2-demo-api.mjs');
 if (pixelCase || audienceCase || rotationCase || typingCase || sizeCase || discussionCase || desktopCase || tabsCase || heartsCase || menusCase || motionCase || searchMotion || composeCase || sortMotion || chatMotion) {
