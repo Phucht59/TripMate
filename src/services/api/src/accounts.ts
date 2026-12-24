@@ -1,12 +1,18 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
-import { account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
+import { discoveryPreferences, discoveryUpdate, account, post, deletionState, exportGroups, handle, profileSetup, pageOf, profile, profileView, reportInput, toggle } from '@tripmate/api-contract/social';
 import { privateTrip } from '@tripmate/api-contract/journey';
 import { placeOffers, profileMap, blocked, blockRefs, inDiscussion } from './trip-access.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
 
+const defaults=discoveryPreferences.parse({version:0,personalized:false,prefer:[],less:[],hidden:[],authors:[]});
+function discoveryState(raw?:FirebaseFirestore.DocumentData){
+  if(!raw)return defaults;
+  const {version,personalized,prefer,less,hidden,authors}=raw;
+  return discoveryPreferences.parse({version,personalized,prefer,less,hidden,authors});
+}
 export const acknowledgement = z.object({ ok: z.literal(true) });
 const exportStops = z.array(tripStop.extend({ sharedNote: z.string().optional() }));
 const profileParams = z.object({ handle });
@@ -198,6 +204,34 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
   });
 
   app.openapi(createRoute({
+    method:'get',path:'/v1/account/discovery',middleware:[member] as const,security:bearer,
+    responses:responses(discoveryPreferences,'Private Explore preferences'),
+  }),async c=>{
+    const doc=await db().doc('beta2Accounts/'+c.get('actor').uid+'/settings/discovery').get();
+    return c.json(discoveryState(doc.data()),200);
+  });
+  app.openapi(createRoute({
+    method:'put',path:'/v1/account/discovery',middleware:[member] as const,security:bearer,
+    request:{body:jsonBody(discoveryUpdate)},responses:responses(discoveryPreferences,'Replace my Explore preferences at a known version'),
+  }),async c=>{
+    const store=db(),ref=store.doc('beta2Accounts/'+c.get('actor').uid+'/settings/discovery');
+    const input=c.req.valid('json');
+    const updated=await store.runTransaction(async tx=>{
+      const prior=(await tx.get(ref)).data();
+      const current=discoveryState(prior);
+      if(prior?.operationId===input.operationId){
+        if(prior.digest!==digest(input))throw new ApiError(409,'changed-intent');
+        return current;
+      }
+      if(current.version!==input.version)throw new ApiError(409,'conflict');
+      const next={...input,version:current.version+1,digest:digest(input)};
+      tx.set(ref,next);
+      return discoveryState(next);
+    });
+    return c.json(updated,200);
+  });
+
+  app.openapi(createRoute({
     // Recheck membership on each page. Disabling access must stop an ongoing
     // export even before token revocation. Receipt lookup remains independent.
     method: 'get', path: '/v1/account/export', middleware: [member] as const, security: bearer,
@@ -287,6 +321,10 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         }];
       });
       return c.json({ items, nextCursor: page.nextCursor }, 200);
+    }
+    if(group==='discovery'){
+      const doc=await account.collection('settings').doc('discovery').get();
+      return c.json({items:doc.exists?[discoveryState(doc.data())]:[],nextCursor:null},200);
     }
     if(group==='ideas'){
       const page=await readPage(account.collection(group),cursor);

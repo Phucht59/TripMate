@@ -1717,6 +1717,354 @@
         }
       }
     },
+    "/v1/account/discovery": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Private Explore preferences",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "personalized": {
+                      "type": "boolean"
+                    },
+                    "prefer": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "less": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "hidden": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "authors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                      },
+                      "maxItems": 80
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "personalized",
+                    "prefer",
+                    "less",
+                    "hidden",
+                    "authors"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "version": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "personalized": {
+                    "type": "boolean"
+                  },
+                  "prefer": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Ẩm thực",
+                        "Cà phê",
+                        "Văn hóa",
+                        "Thiên nhiên",
+                        "Đi bộ",
+                        "Biển đảo",
+                        "Lưu trú",
+                        "Đi tự túc"
+                      ]
+                    },
+                    "maxItems": 8
+                  },
+                  "less": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Ẩm thực",
+                        "Cà phê",
+                        "Văn hóa",
+                        "Thiên nhiên",
+                        "Đi bộ",
+                        "Biển đảo",
+                        "Lưu trú",
+                        "Đi tự túc"
+                      ]
+                    },
+                    "maxItems": 8
+                  },
+                  "hidden": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "Ẩm thực",
+                        "Cà phê",
+                        "Văn hóa",
+                        "Thiên nhiên",
+                        "Đi bộ",
+                        "Biển đảo",
+                        "Lưu trú",
+                        "Đi tự túc"
+                      ]
+                    },
+                    "maxItems": 8
+                  },
+                  "authors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                    },
+                    "maxItems": 80
+                  },
+                  "operationId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
+                  }
+                },
+                "required": [
+                  "version",
+                  "personalized",
+                  "prefer",
+                  "less",
+                  "hidden",
+                  "authors",
+                  "operationId"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Replace my Explore preferences at a known version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "personalized": {
+                      "type": "boolean"
+                    },
+                    "prefer": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "less": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "hidden": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "Ẩm thực",
+                          "Cà phê",
+                          "Văn hóa",
+                          "Thiên nhiên",
+                          "Đi bộ",
+                          "Biển đảo",
+                          "Lưu trú",
+                          "Đi tự túc"
+                        ]
+                      },
+                      "maxItems": 8
+                    },
+                    "authors": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                      },
+                      "maxItems": 80
+                    }
+                  },
+                  "required": [
+                    "version",
+                    "personalized",
+                    "prefer",
+                    "less",
+                    "hidden",
+                    "authors"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/account/export": {
       "get": {
         "security": [
@@ -1753,7 +2101,8 @@
                 "following",
                 "blocks",
                 "messages",
-                "hiddenPosts"
+                "hiddenPosts",
+                "discovery"
               ]
             },
             "required": true,

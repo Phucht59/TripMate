@@ -19,7 +19,7 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
-type Props = {places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
+type Props = {reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
   add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
 function arrange({places,guides,posts,searching}:Props) {
@@ -103,7 +103,7 @@ export function DiscoveryGrid(props:Props) {
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
-      return <Moment key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
+      return <Moment reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
     {suggestion && destination && <aside className="tm-only-tip">
@@ -118,8 +118,8 @@ export function DiscoveryGrid(props:Props) {
   </div></>;
 }
 
-function Moment({card,query,index,active,focus,denied,cover,add}:{
-  card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
+function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
+  reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
   const t = useTranslate();
   const post=card.kind==='post'?card.value:null;
@@ -171,6 +171,7 @@ function Moment({card,query,index,active,focus,denied,cover,add}:{
           {guide && showPhoto && <span><BookOpen size={14}/>{t('Cẩm nang')}</span>}
         </div>
         {(media || showPhoto) && <strong>{label}</strong>}
+        {reason && <small className="tm-discovery-reason">{t('Bạn ưu tiên')} · {t(reason)}</small>}
         {place?.lead && !place.match && <span className={query?'tm-match-quote':'tm-place-hook'}>{place.lead.split(/(?<=\.) /)[0]}</span>}
         {place?.match && <span className="tm-match-quote">{place.match.text}</span>}
         {place?.match && <small>{t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}

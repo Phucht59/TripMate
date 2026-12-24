@@ -38,9 +38,19 @@ export const reportInput = z.object({
   reason: z.string().trim().min(10).max(1000),
 }).strict().refine(input=>(input.type==='review')===!!input.placeId);
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
+export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiên','Đi bộ','Biển đảo','Lưu trú','Đi tự túc'] as const;
+const topicList=z.array(z.enum(discoveryTopics)).max(discoveryTopics.length);
+export const discoveryPreferences=z.object({
+  version:z.number().int().nonnegative(),personalized:z.boolean(),
+  prefer:topicList,less:topicList,hidden:topicList,authors:z.array(handle).max(80),
+}).strict().refine(input=>{
+  const topics=[...input.prefer,...input.less,...input.hidden];
+  return new Set(topics).size===topics.length && new Set(input.authors).size===input.authors.length;
+});
+export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',
-  'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts',
+  'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts', 'discovery',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });

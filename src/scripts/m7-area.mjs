@@ -63,6 +63,8 @@ export async function check({p,wait,shot,report}){
     assert.deepEqual(await ids(),limited);
     await search.click();await wait(150);
     const moved=await ids();assert(!moved.includes('place-hai-cafe'));
+    await atlas.locator('.tm-outside-selection').waitFor();
+    assert.equal(await atlas.locator('.tm-add-pin,.tm-place-callout a').count(),0);
     await shot('moved-'+width);
     await button('Bỏ lọc vùng bản đồ').click();
     assert.deepEqual(await ids(),all);

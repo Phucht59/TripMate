@@ -1,3 +1,4 @@
+import {DiscoveryChoices,useDiscoveryChoices} from './DiscoveryChoices';
 import {NoteActions} from './PersonalIdeas';
 import {useReadingReturn} from './useReadingReturn';
 import {enterCover} from './placeMotion';
@@ -176,6 +177,7 @@ export function ExplorePage() {
   const [hidden, setHidden] = useState(() => globalThis.document?.hidden ?? false);
   const savedLeft = useRef(draft.placesLeft);
   const [expanded, setExpanded] = useState(false);
+  const [showChoices,setShowChoices]=useState(false);
   const filtersRow = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState(draft.query.trim());
   const areas = useResource<{items: Pick<CatalogPlace, 'destination'|'region'>[]}>(expanded || query ? '/v1/place-areas' : null);
@@ -252,6 +254,7 @@ export function ExplorePage() {
   };
   const wide=useSideMap();
   const signedIn = useSession(session=>session.verified && !!session.user);
+  const choices=useDiscoveryChoices(signedIn && !hidden);
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
   // A detail page can unmount the atlas. The grid position is distinct
@@ -360,14 +363,33 @@ export function ExplorePage() {
     };
   }, [expanded, filter]);
 
-  const ordered=term ? [...matches].sort((a,b)=>Number(searchText(b.name)===term)-Number(searchText(a.name)===term)) : matches;
-  const ranked=ordered.filter(place=>!place.match);
+  // Preferences can only demote or remove items that passed normal access
+  // checks. Do not rank by tastes during an explicit search.
+  const personalized=!!choices.value?.personalized && !searching;
+  const reasons=new Map<string,string>();
+  function arrange<T extends {id:string}>(items:T[],kind:string,describe:(item:T)=>[string,string?]){
+    const visible=items.flatMap(item=>{
+      const score=choices.evaluate(...describe(item));
+      if(score.hidden)return [];
+      if(personalized && score.prefer)reasons.set(kind+'-'+item.id,score.prefer);
+      return [{item,score:score.score}];
+    });
+    if(personalized)visible.sort((a,b)=>b.score-a.score);
+    return visible.map(row=>row.item);
+  }
+  const ordered=arrange(matches,'place',place=>[[place.name,place.category,place.feature?.topic,place.match?.subject].join(' ')]);
+  if(term)ordered.sort((a,b)=>Number(searchText(b.name)===term)-Number(searchText(a.name)===term));
+  const readablePosts=arrange(matchingPosts,'post',post=>[post.body,post.author.handle]);
+  const readableGuides=arrange(matchingGuides,'guide',guide=>[[guide.title,guide.summary].join(' '),guide.author.handle]);
+  const authors=[...matchingPosts,...matchingGuides].map(item=>item.author.handle);
+  const suppressed=matches.length+matchingPosts.length+matchingGuides.length-ordered.length-readablePosts.length-readableGuides.length;
+  const ranked=choices.query.loading || choices.query.error?[]:ordered.filter(place=>!place.match);
   // Keep the complete set of pins for a stable camera. Re-evaluate only the
   // permitted items we have loaded as more pages arrive or access changes.
   const scoped=area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
   const included=new Set(scoped.map(place=>place.id));
-  const localPosts=area?matchingPosts.filter(post=>post.placeIds.some(id=>included.has(id))):matchingPosts;
-  const localGuides=area?matchingGuides.filter(guide=>guide.itinerary.some(day=>day.placeIds.some(id=>included.has(id)))):matchingGuides;
+  const localPosts=area?readablePosts.filter(post=>post.placeIds.some(id=>included.has(id))):readablePosts;
+  const localGuides=area?readableGuides.filter(guide=>guide.itinerary.some(day=>day.placeIds.some(id=>included.has(id)))):readableGuides;
   const applyBounds=(value?:MapArea)=>{
     setBounds(value);
     setListTop(0);
@@ -417,7 +439,7 @@ export function ExplorePage() {
         <MapIcon size={18}/><span>{t(mapOpen?'Ẩn bản đồ':'Xem bản đồ')}</span>
       </button>}
       <button type="button" className="tm-filter-toggle" aria-expanded={expanded} aria-haspopup="dialog"
-          aria-label={expanded ? t("Thu gọn bộ lọc") : t("Xem tất cả bộ lọc")} aria-description={filterCount?t("Đã chọn")+" "+filterCount:undefined} onClick={() => setExpanded(!expanded)}>
+          aria-label={expanded ? t("Thu gọn bộ lọc") : t("Xem tất cả bộ lọc")} aria-description={filterCount?t("Đã chọn")+" "+filterCount:undefined} onClick={() => {setShowChoices(false);setExpanded(!expanded)}}>
           <SlidersHorizontal size={18} aria-hidden="true"/>{wide && t("Bộ lọc")}{filterCount>0 && <span className="tm-condition-count">{filterCount}</span>}
         </button>
       {state?.withdrawn && <p role="status">{t("Đã thu hồi hướng dẫn.")}</p>}
@@ -431,7 +453,10 @@ export function ExplorePage() {
           aria-label={t("Bỏ lọc")+' · '+draft.destination}>{t(draft.destination)} ×</button>}
       </div>
     </header>
-    {mapped && mapOpen && <TravelMap searchArea={applyBounds} appliedArea={area} places={ranked} selected={selectedPin} choose={id=>{setPin(id);setOffset(undefined)}} offsetView={offset} onOffset={setOffset} zoomLevel={zoom} onZoom={setZoom}
+    {mapped && mapOpen && <TravelMap searchArea={applyBounds} appliedArea={area} places={ranked} selected={selectedPin} choose={id=>{
+        if(area && !included.has(id))setBounds(undefined);
+        setPin(id);setOffset(undefined);
+      }} offsetView={offset} onOffset={setOffset} zoomLevel={zoom} onZoom={setZoom}
       actions={signedIn && !hidden && selectedPin && <div className="tm-pin-actions">
         <SaveButton key={selectedPin} compact onMap kind="place" id={selectedPin}/>
         <button type="button" className="tm-icon-button tm-add-pin" aria-haspopup="dialog" aria-label={t("Thêm vào chuyến đi")} title={t("Thêm vào chuyến đi")}
@@ -492,6 +517,7 @@ export function ExplorePage() {
               {t(name)}{name===draft.interest && ' ×'}
             </button>)}
           </div>
+          <DiscoveryChoices expanded={showChoices} choices={choices} authors={authors}/>
           <button type="button" className="tm-button tm-primary" onClick={()=>setExpanded(false)}>{t('Xem kết quả')}</button>
         </Modal>}
         {interest && <div className="tm-interest-row"><button type="button" aria-pressed="true" onClick={()=>changeFilter({interest:''})}>{t(draft.interest)} ×</button></div>}
@@ -507,6 +533,10 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
+      {choices.query.error && <Message error={choices.query.error} retry={choices.query.refresh}/>}
+      {suppressed>0 && !settling && <button className="tm-inline-action tm-muted-notice" type="button" onClick={()=>{setShowChoices(true);setExpanded(true)}}>
+        {t('Đã ẩn theo lựa chọn của bạn')} · {suppressed} · {t('Điều chỉnh')}
+      </button>}
       {area && <div className="tm-area-results">
         <button type="button" className="tm-chip" onClick={()=>applyBounds()} aria-label={t('Bỏ lọc vùng bản đồ')}>{t('Vùng đã chọn')} ×</button>
         {!settling && !result.loading && <small role="status">{scoped.length
@@ -525,9 +555,9 @@ export function ExplorePage() {
         intent.max!==undefined ? <p>{t('Chỉ xét cẩm nang có mức chi cả chuyến được khai báo bằng VND.')}</p> :
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
-      {settling || result.loading || guides.loading || posts.loading || (searching && places.loading)
+      {choices.query.error ? null : settling || choices.query.loading || result.loading || guides.loading || posts.loading || (searching && places.loading)
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
-        : <DiscoveryGrid places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
+        : <DiscoveryGrid reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={result.error} retry={result.refresh} />

@@ -333,6 +333,9 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
   if(!current)return null;
   const formatDistance=(m:number)=>distance(m,document.documentElement.lang);
   const formatTime=(s:number)=>travelTime(s,document.documentElement.lang);
+  const inScope=appliedArea?pins.filter(pin=>inMapArea(pin.coordinates,appliedArea)):pins;
+  const scopeIndex=inScope.indexOf(current);
+  const outside=!!appliedArea && scopeIndex<0;
   const custom=current.id.startsWith('custom:');
   const label=<span key={current.id} className="tm-pin-label"><strong>{current.name}</strong><small>{current.destination}{!custom && ' · '+t(current.category)}</small></span>;
   return <section className="tm-atlas" data-route={!!route} data-streets={!streetLayer?'off':!tiles?'loading':tiles.length?'ready':'error'} data-legs={complete.length} data-detail={detail} data-ready={!!data && towns.length>0} aria-label={t('Bản đồ')}>
@@ -366,13 +369,13 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
         <button type="button" onClick={()=>{setFailed(false);setAttempt(attempt+1);}}>{t("Tải lại bản đồ")}</button></> :
         <span role="status">{t("Đang tải bản đồ…")}</span>}
     </div>}
-    {!detail && !route && (choose && pins.length > 1 ?
+    {!detail && !route && !outside && (choose && inScope.length > 1 ?
       <div className="tm-pin-pager" role="group" aria-label={t('Duyệt địa điểm')}>
-        <button type="button" aria-label={t('Điểm trước')} onClick={()=>choose(pins[(index+pins.length-1)%pins.length].id)}><ChevronLeft size={18}/></button>
-        <span>{index+1} / {pins.length}</span>
-        <button type="button" aria-label={t('Điểm tiếp theo')} onClick={()=>choose(pins[(index+1)%pins.length].id)}><ChevronRight size={18}/></button>
+        <button type="button" aria-label={t('Điểm trước')} onClick={()=>choose(inScope[(scopeIndex+inScope.length-1)%inScope.length].id)}><ChevronLeft size={18}/></button>
+        <span>{scopeIndex+1} / {inScope.length}</span>
+        <button type="button" aria-label={t('Điểm tiếp theo')} onClick={()=>choose(inScope[(scopeIndex+1)%inScope.length].id)}><ChevronRight size={18}/></button>
       </div> :
-      (!local || data) && <small className="tm-map-note">{t('Bản đồ tổng quan')} · {index+1}/{pins.length}</small>)}
+      (!local || data) && <small className="tm-map-note">{t(appliedArea?'Vùng đã chọn':'Bản đồ tổng quan')} · {scopeIndex+1}/{inScope.length}</small>)}
     {route && <details className="tm-road-info">
       <summary><RouteIcon size={18}/><span><small>{t('Cả chuyến')} · {t('Từng chặng')}</small>{loading?t('Đang tải tuyến…'):missing?t('Thiếu chặng'):legs.length?
         formatDistance(meters)+' · '+formatTime(seconds):t('Chưa đủ điểm')}</span><ChevronDown size={15}/></summary>
@@ -475,12 +478,17 @@ export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLev
     {detail?<a className="tm-open-map" href={'https://www.openstreetmap.org/?mlat='+lat[index]+'&mlon='+lon[index]}>
       {t('Mở bản đồ')} <ArrowUpRight size={16}/>
     </a>:<div ref={callout} className="tm-place-callout">
+      {outside ? <div className="tm-outside-selection" role="status">
+        {inScope.length ? <button type="button" onClick={()=>choose?.(inScope[0].id)}>{t('Chọn điểm trong vùng')} · {inScope[0].name}</button>
+          : <span>{t('Chưa có ghim trong vùng đã chọn')}</span>}
+      </div> : <>
       {route && choose && pins.length>1 && <button type="button" aria-label={t('Điểm trước')} onClick={()=>choose?.(pins[(index+pins.length-1)%pins.length].id)}><ChevronLeft size={18}/></button>}
       {current.photo && <img key={current.id} alt="" src={current.photo} onError={event=>event.currentTarget.hidden=true}/>}
       {custom?<a href={'https://www.openstreetmap.org/?mlat='+lat[index]+'&mlon='+lon[index]} target="_blank" rel="noreferrer">{label}<ArrowUpRight size={16}/></a>:
       <Link to={'/places/'+current.id} state={onOffset?{fromExplore:true}:undefined} aria-live="polite" aria-atomic="true">{label}<ArrowUpRight size={16}/></Link>}
       {actions}
       {route && choose && pins.length>1 && <button type="button" aria-label={t('Điểm tiếp theo')} onClick={()=>choose?.(pins[(index+1)%pins.length].id)}><ChevronRight size={18}/></button>}
+      </>}
     </div>}
   </section>;
 }

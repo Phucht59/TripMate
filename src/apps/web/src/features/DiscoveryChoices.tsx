@@ -1,0 +1,105 @@
+import {useRef,useState} from 'react';
+import type {z} from 'zod';
+import {discoveryTopics,type discoveryPreferences} from '@tripmate/api-contract/social';
+import {Message} from '@/components/tripmate/Controls';
+import {api,operationKey,TripMateError,useMutation,useResource} from '@/lib/api';
+import {useTranslate} from '@/lib/language';
+
+type Preferences=z.infer<typeof discoveryPreferences>;
+type Topic=typeof discoveryTopics[number];
+type Signal='prefer'|'less'|'hidden'|'neutral';
+const signals:Record<Signal,string>={neutral:'Bình thường',prefer:'Ưu tiên',less:'Xem ít hơn',hidden:'Ẩn'};
+const words:Record<Topic,RegExp>={
+  'Ẩm thực':/ăn sáng|ẩm thực|bữa ăn|quán ăn|món ăn|bánh căn|cao lầu|bánh cuốn|ăn uống/iu,
+  'Cà phê':/cà phê|cafe|café/iu,
+  'Văn hóa':/văn hóa|lịch sử|kiến trúc|bảo tàng|phố cổ|chùa/iu,
+  'Thiên nhiên':/thiên nhiên|thác nước|săn mây|rừng|đồi chè|vườn quốc gia/iu,
+  'Đi bộ':/đi bộ|leo núi|trekking/iu,
+  'Biển đảo':/biển|hải đảo|vịnh|bãi tắm|kayak/iu,
+  'Lưu trú':/lưu trú|khách sạn|homestay/iu,
+  'Đi tự túc':/tự túc|tự lái/iu,
+};
+const endpoint='/v1/account/discovery';
+const reset={personalized:false,prefer:[],less:[],hidden:[],authors:[]};
+
+export function useDiscoveryChoices(enabled:boolean){
+  const query=useResource<Preferences>(enabled?endpoint:null,undefined,true);
+  const attempt=useRef<{key:string;operationId:string}|undefined>(undefined);
+  const save=useMutation(async (value:Preferences)=>{
+    const key=JSON.stringify(value);
+    if(attempt.current?.key!==key)attempt.current={key,operationId:operationKey()};
+    try{
+      await api(endpoint,{method:'PUT',body:{...value,operationId:attempt.current.operationId}});
+      query.refresh();
+      return true;
+    }catch(error){
+      if(error instanceof TripMateError && error.status===409)query.refresh();
+      throw error;
+    }
+  });
+  const value=query.data;
+  function evaluate(text:string,author?:string){
+    const topics=discoveryTopics.filter(topic=>words[topic].test(text));
+    const hidden=!!value && ((!!author && value.authors.includes(author)) || topics.some(topic=>value.hidden.includes(topic)));
+    const less=value?.personalized && topics.find(topic=>value.less.includes(topic));
+    const prefer=value?.personalized && topics.find(topic=>value.prefer.includes(topic));
+    return {hidden,score:less?-1:prefer?1:0,prefer:less?undefined:prefer||undefined};
+  }
+  return {enabled,value,evaluate,save,query,busy:save.pending || query.refreshing};
+}
+export type Choices=ReturnType<typeof useDiscoveryChoices>;
+
+export function DiscoveryChoices({choices,authors,expanded}:{choices:Choices;authors:string[];expanded:boolean}){
+  const t=useTranslate();
+  const {value,query}=choices;
+  return <details className="tm-discovery-choices" open={expanded || undefined}>
+    <summary>{t('Vì sao có những gợi ý này?')}</summary>
+    <p>{t('TripMate chọn bài đọc mở đầu theo chủ đề. Danh sách xen địa điểm với bài viết và cẩm nang bạn có quyền xem.')}</p>
+    {choices.enabled && <>
+      <Message error={query.error} loading={query.loading} retry={query.refresh}/>
+      {value && <ChoiceEditor key={value.version} choices={choices} value={value} authors={authors}/>}
+    </>}
+  </details>;
+}
+function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences;authors:string[]}){
+  const t=useTranslate();
+  const [draft,edit]=useState(value);
+  const changed=JSON.stringify(value)!==JSON.stringify(draft);
+  const set=(topic:Topic,mode:Signal)=>{
+    const update=(key:Exclude<Signal,'neutral'>)=>[...draft[key].filter(v=>v!==topic),...(mode===key?[topic]:[])];
+    edit({...draft,prefer:update('prefer'),hidden:update('hidden'),less:update('less')});
+  };
+  const conflict=choices.save.error instanceof TripMateError && choices.save.error.status===409;
+  const handles=[...new Set([...draft.authors,...value.authors,...authors])];
+  return <fieldset disabled={choices.busy}>
+    <legend>{t('Tùy chỉnh Khám phá')}</legend>
+    <label className="tm-preference-switch">
+      <input type="checkbox" name="personalized" checked={draft.personalized}
+        onChange={e=>edit({...draft,personalized:e.target.checked})}/>{t('Ưu tiên theo sở thích')}
+    </label>
+    <p>{t('Chỉ bạn thấy các lựa chọn này. Khi tắt, TripMate giữ thứ tự mặc định và vẫn ẩn các mục bạn đã chọn. Tìm kiếm không ưu tiên sở thích.')}</p>
+    {discoveryTopics.map(topic=>{
+      const mode=draft.prefer.includes(topic)?'prefer':draft.less.includes(topic)?'less':draft.hidden.includes(topic)?'hidden':'neutral';
+      return <label className="tm-topic-choice" key={topic}>{t(topic)}
+        <select value={mode} onChange={e=>set(topic,e.target.value as Signal)}>
+          {(['neutral','prefer','less','hidden'] as const).map(key=><option key={key} value={key}
+            disabled={!draft.personalized && (key==='prefer'||key==='less')}>{t(signals[key])}{!draft.personalized && key===mode && (key==='prefer'||key==='less')?' · '+t('Tạm tắt'):''}</option>)}
+        </select>
+      </label>;
+    })}
+    {!!handles.length && <details>
+      <summary>{t('Ẩn tác giả khỏi Khám phá')} · {draft.authors.length}</summary>
+      {handles.map(name=><label key={name} className="tm-preference-switch">
+        <input type="checkbox" checked={draft.authors.includes(name)} disabled={!draft.authors.includes(name) && draft.authors.length>=80}
+          onChange={e=>edit({...draft,authors:e.target.checked?[...draft.authors,name]:draft.authors.filter(h=>h!==name)})}/>
+        @{name}
+      </label>)}
+    </details>}
+    {conflict?<p role="alert">{t('Lựa chọn đã thay đổi trên thiết bị khác. Kiểm tra lại trước khi lưu.')}</p>:<Message error={choices.save.error}/>}
+    <div className="tm-actions">
+      <button type="button" className="tm-inline-action" onClick={()=>edit({...value,...reset})}>{t('Đặt lại sở thích')}</button>
+      <button type="button" className="tm-button" disabled={!changed} onClick={()=>void choices.save.run(draft)}>{t('Lưu lựa chọn')}</button>
+    </div>
+    {changed && <small role="status">{t('Chưa lưu thay đổi')}</small>}
+  </fieldset>;
+}

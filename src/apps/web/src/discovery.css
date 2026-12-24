@@ -769,3 +769,6 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-area-results {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-block-end:12px}
 .tm-area-results .tm-chip {min-height:44px;padding:8px 14px;border-radius:24px;background:var(--tm-accent-soft);color:var(--tm-accent-ink)}
 .tm-area-results small {flex:1 1 9rem;color:var(--tm-ink-secondary);line-height:1.45}
+
+.tm-outside-selection {width:100%;display:grid;align-items:center;text-align:center;min-height:48px;font-size:.9rem;overflow-wrap:anywhere}
+.tm-outside-selection button {font-weight:550;color:var(--tm-accent-ink)}
