@@ -125,6 +125,12 @@
 .tm-main .tm-community .tm-daily-question small {color:var(--tm-accent-ink);font-weight:650;font-size:var(--journey-small)}
 .tm-main .tm-community .tm-daily-question strong {display:block;margin-top:var(--tm-space-xs);font-size:1.08rem;line-height:1.34;letter-spacing:-.025em}
 .tm-main .tm-community .tm-daily-question svg {width:38px;height:38px;padding:9px;background:var(--tm-surface-base);border-radius:50%;flex:none}
+@media (max-width: 480px) {
+  .tm-main .tm-community .tm-feed .tm-daily-question {display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:var(--tm-space-xs)}
+  .tm-main .tm-community .tm-daily-question span {display:contents}
+  .tm-main .tm-community .tm-daily-question strong {grid-column:1/-1;overflow-wrap:anywhere;text-wrap:balance}
+  .tm-main .tm-community .tm-daily-question svg {grid-column:2;grid-row:1}
+}
 .tm-main .tm-community-rail h2 {font-size:1.22rem;letter-spacing:-.03em}
 .tm-main .tm-community-rail section>a img {border-radius:1rem}
 .tm-main .tm-community-rail section:first-child {background:var(--journey-soft);border-radius:var(--journey-round);padding:var(--journey-gap)}
