@@ -32,3 +32,9 @@ pwsh -NoProfile -File .\src\scripts\check-m12-journeys.ps1
 ```
 
 Đợi từng lệnh kết thúc. Để kiểm tra riêng, chạy trong PowerShell bằng `& .\src\scripts\check-m12-regression.ps1 -Only navigation,live`. Các phiên thử mới ghi chỉ mục riêng trong src/.local, không ghi lên Firebase thật. Không chạy hai script dùng cùng cổng một lúc.
+
+## Lượt xử lý bảy ca còn lại
+
+[Lượt hai](retry.json) có sáu kết quả thành công. [Cộng đồng](community.json) từ chối ảnh bị rút và bài riêng bằng 404. [Kiểm lại quyền](live.json) dừng truy vấn khi bị từ chối. [Đã lưu](shelf.json) giữ lựa chọn mới hơn sau hoàn tác. [Lỗi từng nguồn](faults.json) phục hồi sau khi chặn cả hai cỡ ảnh. [Tiền cọc](deposit.json) trả 409 trước khi người dùng xác nhận, phát lại biên nhận đúng và chỉ một phiên được dùng cọc. Navigation đã hết tràn, sau đó có thêm chỉnh sửa ngắt dòng ở 225b1525.
+
+Phases còn lỗi khi đọc ô giờ đang thu gọn sau tải lại. Ở d66fbbba mở lại đúng phần bằng giao diện. Ở f88299ac thêm giờ tải lịch và nút tải lại trên Hôm nay cùng kiểm tra giờ 07:40 tại Việt Nam. Các lượt đầu chỉ ghi HEAD và trạng thái thay đổi thư mục apps, services, packages, scripts khi bắt đầu mỗi ca. Từ e4c9a8e1 các lượt mới kiểm thêm firebase, package, lockfile và ghi lại cả khi kết thúc.

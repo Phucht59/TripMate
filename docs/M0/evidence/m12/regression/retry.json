@@ -1,0 +1,70 @@
+[
+  {
+    "case": "community",
+    "covers": [
+      "T01",
+      "T02",
+      "T03",
+      "T05"
+    ],
+    "ref": "63363cd9992b86b706cd91298df5619d096c376e",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "navigation",
+    "covers": [
+      "T03"
+    ],
+    "ref": "52293e85dd97e498f68b8d79c8a28733593e9bb9",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "live",
+    "covers": [
+      "T04"
+    ],
+    "ref": "52293e85dd97e498f68b8d79c8a28733593e9bb9",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "shelf",
+    "covers": [
+      "T07"
+    ],
+    "ref": "7c09c89ab93f906da6e9dd16d07ae18a8bb58dcd",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "faults",
+    "covers": [
+      "T07"
+    ],
+    "ref": "4f3a4d02c79ab44adfc6df40517178404ef7cf14",
+    "localChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "phases",
+    "covers": [
+      "T08",
+      "T19",
+      "T24"
+    ],
+    "ref": "4f3a4d02c79ab44adfc6df40517178404ef7cf14",
+    "localChanges": true,
+    "exit": 1
+  },
+  {
+    "case": "deposit",
+    "covers": [
+      "T15"
+    ],
+    "ref": "f15ddbfb6acd0963934cf914b710e1e9d9fb7f3c",
+    "localChanges": false,
+    "exit": 0
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "afterPin": [
+    [
+      "detail",
+      "/v1/saved/place/thien-mu"
+    ],
+    [
+      "library",
+      "/v1/saved"
+    ]
+  ],
+  "undoAndNewerChoice": true,
+  "writes": 7
+}

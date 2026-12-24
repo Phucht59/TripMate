@@ -1,0 +1,9 @@
+{
+  "failedImages": [
+    "da-lat-thumb.webp",
+    "da-lat.webp"
+  ],
+  "partial": "title present with image and guides unavailable",
+  "map": "failed, recovered",
+  "back": "place to post to query"
+}
