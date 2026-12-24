@@ -16837,6 +16837,24 @@
                     "type": "integer",
                     "exclusiveMinimum": 0
                   },
+                  "booking": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "version"
+                    ],
+                    "additionalProperties": false
+                  },
                   "offlineGrant": {
                     "type": "string",
                     "pattern": "^[a-f0-9]{64}$"
@@ -19205,6 +19223,10 @@
                                   "string",
                                   "null"
                                 ],
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "recordedExpense": {
+                                "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               }
                             },

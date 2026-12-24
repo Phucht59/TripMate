@@ -1,3 +1,4 @@
+import {ExpenseReport} from './ExpenseReport';
 import {PersonalBalance} from './PersonalBalance';
 import { useFinanceSignal } from '@/lib/chatSignal';
 import { useTripDenial } from './useTripDenial';
@@ -742,6 +743,10 @@ function Ledger({visit}: {visit:string}) {
         {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
             <small>{t('Mở khoản đặt cọc để ghi nhận phần được trả lại hoặc chuyển thành chi phí.')}</small></div>}
+        {categoryPlan && uid && entries.data && !entries.error && !!entries.items.length && <ExpenseReport
+          key={data.trip.id+':'+visibility+':'+uid} tripId={data.trip.id} zone={data.trip.timezone} names={memberNames} uid={uid}
+          scope={visibility} rows={entries.items} partial={!!entries.cursor} plan={categoryPlan}
+          busy={overview.refreshing || entries.more.pending || entries.refreshing} load={()=>void entries.more.run(undefined)} refresh={reload}/>}
         {categoryPlan && <CategoryLimits key={visibility} plan={categoryPlan} visibility={visibility} canEdit={open && (!shared || !!overview.data?.canManage)}
           record={record} refresh={overview.refresh} syncing={overview.refreshing}/>}
         {shared && group && overview.data && <button className="tm-balance-jump" type="button" aria-controls="trip-transfers"

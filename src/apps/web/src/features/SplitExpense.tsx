@@ -66,6 +66,11 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   const allocation=costAllocation.safeParse({paid,weights:split,method});
   const lines=allocation.success && allocateExpense(total,allocation.data);
   const paidAmount=paid.reduce((n,row)=>n+row.minorAmount,0);
+  const assigned=split.reduce((n,row)=>n+row.minorAmount,0);
+  const target=method==='percent'?10000:method==='exact'?total:0;
+  const showUnits=(units:number)=>method==='percent'?new Intl.NumberFormat(lang,{maximumFractionDigits:2}).format(units/100)+'%':money(units,currency,true);
+  const shareSummary=target && split.length && split.every(row=>row.minorAmount>0)?
+    t('Đã chia')+' '+showUnits(assigned)+' / '+showUnits(target)+(assigned===target?'':' · '+t(assigned<target?'Còn thiếu':'Vượt')+' '+showUnits(Math.abs(assigned-target))):'';
   const methods={equal:t('Chia đều'),parts:t('Theo phần'),percent:t('Theo tỷ lệ %'),exact:t('Số tiền cụ thể')};
   const stale=save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
   const current=item?.allocation;
@@ -75,6 +80,11 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   function preview(f:FormData){
     const note=String(f.get('note')??'').trim();
     if(!note || !total || currency!==code)return setInvalid(t('Kiểm tra tên khoản, mã tiền và số tiền.'));
+    if(!item && paid.some(row=>!row.minorAmount))return setInvalid(t('Kiểm tra tiền ứng từng người. Để trống nếu không ứng.'));
+    if(!item && paidAmount!==total)return setInvalid(t(paidAmount<total?'Tiền ứng còn thiếu':'Tiền ứng vượt tổng')+' '+money(Math.abs(paidAmount-total),currency,true));
+    if(!item && !selected.length)return setInvalid(t('Chọn ít nhất một người chịu khoản chi.'));
+    if(!item && split.some(row=>!row.minorAmount))return setInvalid(t('Nhập phần lớn hơn 0 hoặc bỏ chọn người không tham gia.'));
+    if(!item && shareSummary && assigned!==target)return setInvalid(shareSummary);
     if(!item && (!lines || paid.some(person=>!names.has(person.uid))))return setInvalid(t('Tổng tiền ứng và phần chia phải khớp. Kiểm tra từng người.'));
     if(item && (!remaining.data || total>remaining.data.amount))return setInvalid(held?t('Vượt số cọc còn lại.'):t('Số hoàn vượt phần còn lại.'));
     const draft=item?{kind:applying?'apply-deposit':'refund',sourceId:item.id,minorAmount:total,expected:remaining.data?.version,note}
@@ -154,6 +164,7 @@ export function SplitExpense({trip,overview,item,close,saved}:{
             {method!=='equal' && !excluded.includes(uid) && <input name={'share-'+uid} aria-label={methods[method]+' · '+name(uid)}
               inputMode="decimal" required value={weights[uid]??''} onChange={event=>setWeights({...weights,[uid]:event.target.value})}/>}
           </div>)}
+          {shareSummary && !invalid && <small role="status" className="tm-share-total">{shareSummary}</small>}
           <small>{t('Phần lẻ ưu tiên số dư lớn nhất. Nếu bằng nhau, chia theo thứ tự mã tài khoản.')}</small>
         </>}
         {invalid && <small role="alert">{invalid}</small>}

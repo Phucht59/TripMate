@@ -3,7 +3,7 @@ import {BookingFields,readReservation,states} from './BookingFields';
 import {useEffect,useRef,useState} from 'react';
 import type {z} from 'zod';
 import {tripSpan} from '@tripmate/api-contract';
-import {prepDate,type PrepBook,type PrepEntry,type prepPreview} from '@tripmate/api-contract/journey';
+import {expenseCategories,prepDate,type PrepBook,type PrepEntry,type prepPreview} from '@tripmate/api-contract/journey';
 import {ChevronRight,LockKeyhole,Printer} from 'lucide-react';
 import {Modal,Message} from '@/components/tripmate/Controls';
 import {usePageHidden} from '@/lib/pageVisibility';
@@ -83,7 +83,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const [expired,setExpired]=useState(false);
   const refresh=query.refresh;
   const open=trip.state==='OPEN';
-  const [mode,setMode]=useState<'list'|'edit'|'pack'|'print'|'remove'|'file'>('list');
+  const [mode,setMode]=useState<'list'|'edit'|'pack'|'print'|'remove'|'file'|'record'>('list');
   const [selected,select]=useState<PrepEntry>();
   const [kind,setKind]=useState<PrepEntry['kind']>('booking');
   const [style,setStyle]=useState('city');
@@ -105,7 +105,9 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     const key=JSON.stringify(data);
     const operationId=intents.current.get(key)??operationKey();
     intents.current.set(key,operationId);
-    const result=await api(endpoint,{generation,method:'POST',body:{...data,operationId}});
+    const record=mode==='record';
+    const result=await api(record?'/v1/trips/'+trip.id+'/expenses':endpoint,{generation,method:'POST',body:record?
+      {...change,baseRevision:initial,operationId}:{...data,operationId}});
     intents.current.delete(key);
     return result;
   },book);
@@ -139,7 +141,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const save=async(change:object)=>{
     if(disabled)return;
     if(await write.run(change)){
-      select(undefined);setMode('list');announce(t('Đã lưu riêng.'));refresh();
+      select(undefined);setMode('list');announce(t(mode==='record'?'Đã ghi vào chi phí riêng.':'Đã lưu riêng.'));refresh();
     }
   };
   const items=book?.items??[];
@@ -150,7 +152,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     ...(style==='beach'?[t('Đồ bơi'),t('Túi chống nước')]:style==='hike'?[t('Giày đi bộ'),t('Đèn pin')]:[t('Thẻ đi lại')]),
     ...(weather==='rain'?[t('Áo mưa')]:weather==='cold'?[t('Áo ấm')]:weather==='sun'?[t('Mũ che nắng')]:[])];
   const pending=suggestions.filter(title=>!items.some(item=>item.kind==='pack'&&item.title.toLowerCase()===title.toLowerCase()));
-  const title=mode==='file'?t('Ảnh xác nhận riêng'):mode==='pack'?t('Gợi ý hành lý'):mode==='edit'?t('Thông tin riêng'):mode==='remove'?t('Xóa mục này?'):mode==='print'?t('Chọn nội dung PDF'):t('Hành lý và đặt chỗ');
+  const title=mode==='record'?t('Ghi vào chi phí riêng'):mode==='file'?t('Ảnh xác nhận riêng'):mode==='pack'?t('Gợi ý hành lý'):mode==='edit'?t('Thông tin riêng'):mode==='remove'?t('Xóa mục này?'):mode==='print'?t('Chọn nội dung PDF'):t('Hành lý và đặt chỗ');
   const now=new Date();
   return <Modal title={title} close={close} busy={write.pending} className="tm-prep-dialog">
     <div className="tm-stack tm-prep">
@@ -158,6 +160,25 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
       {stale?<p role="alert">{t('Dữ liệu đã thay đổi. Đóng và mở lại để kiểm tra.')}</p>:
         limited?<p role="alert">{t('Tối đa 80 mục. Hãy chọn ít hơn.')}</p>:<Message error={write.error}/>}
       {!stale && book && <>
+      {mode==='record' && selected?.reservation?.amounts && <form className="tm-form" onSubmit={event=>{
+        event.preventDefault();
+        const f=new FormData(event.currentTarget);
+        const amounts=selected.reservation!.amounts!;
+        void save({visibility:'private',independentPrivate:true,originalAmount:amounts.total,currency:amounts.currency,
+          category:String(f.get('category')),note:'',splitWith:[],booking:{id:selected.id,version}});
+      }}>
+        <strong>{selected.title}</strong>
+        <h3>{new Intl.NumberFormat(document.documentElement.lang||'vi-VN',
+          {style:'currency',currency:selected.reservation.amounts.currency}).format(selected.reservation.amounts.total)}</h3>
+        <small>{t('Tổng đã gồm tiền cọc. Chỉ ghi nếu bạn đã trả đủ và chưa ghi cọc hoặc khoản này ở nơi khác.')}</small>
+        <label>{t('Danh mục chi phí')}<select name="category" disabled={disabled} defaultValue={
+          ({hotel:'Lưu trú',flight:'Di chuyển',transport:'Di chuyển',restaurant:'Ăn uống',admission:'Vé tham quan',other:'Khác'})[selected.reservation.kind]}>
+          {expenseCategories.map(cat=><option key={cat} value={cat}>{t(cat)}</option>)}
+        </select></label>
+        <small>{t('Chỉ lưu số tiền và danh mục vào sổ riêng. Sửa đặt chỗ sau này không tự sửa số đã ghi.')}</small>
+        <label className="tm-check-row"><input name="paidOnce" type="checkbox" required disabled={disabled}/>{t('Tôi đã trả đủ và chưa ghi khoản này.')}</label>
+        <button className="tm-button tm-primary" disabled={disabled}>{t('Xác nhận ghi riêng')}</button>
+      </form>}
       {mode==='file' && selected && <>
         {write.pending && <small role="status">{t('Đang cập nhật ảnh…')}</small>}
         {write.error && <small role="alert">{t('Chưa xác nhận được thay đổi ảnh. Thông tin đặt chỗ vẫn được giữ.')}</small>}
@@ -189,6 +210,10 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
                 {row.reservation && <small>{row.reservation.stopIds.length} {t('hoạt động đã liên kết')}
                   {row.reservation.amounts && ' · '+t('Dự kiến')+' '+new Intl.NumberFormat(document.documentElement.lang||'vi-VN',
                     {style:'currency',currency:row.reservation.amounts.currency}).format(row.reservation.amounts.total)}</small>}
+                {row.recordedExpense?<small>{t('Đã chuyển dự toán sang chi phí riêng.')}</small>:
+                  open && row.reservation?.amounts && ['booked','confirmed'].includes(row.reservation.state) &&
+                  <button type="button" disabled={write.pending} className="tm-text-button tm-record-booking"
+                    onClick={()=>{select(row);setVersion(book.version);setMode('record')}}>{t('Ghi vào chi phí riêng')}</button>}
                 {row.kind==='booking' && (row.confirmationId||open) && <button type="button" disabled={write.pending}
                   className="tm-text-button tm-confirmation-open" onClick={()=>{select(row);setVersion(book.version);setMode('file')}}>
                   {t(row.confirmationId?'Xem ảnh xác nhận':'Thêm ảnh xác nhận')}

@@ -43,6 +43,11 @@ export async function verifySplit({p,c,login,wait,shot,go,data}){
   await field('method').selectOption('percent');
   for(const [who,value] of [[A,'25'],[B,'25'],[C,'40']])await field('share-'+who.uid).fill(value);
   await click('Xem trước phần chia');await dialog.getByRole('alert').waitFor();
+  assert.match(await dialog.getByRole('alert').innerText(),/90%.*100%.*Còn thiếu 10%/);
+  await field('share-'+C.uid).fill('50,01');
+  await click('Xem trước phần chia');
+  assert.match(await dialog.getByRole('alert').innerText(),/Vượt 0,01%/);
+  await shot('percent-difference');
   await field('method').selectOption('equal');
   await click('Xem trước phần chia');
   await button(dialog,'Ghi vào sổ chung').waitFor();

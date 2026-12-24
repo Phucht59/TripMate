@@ -789,3 +789,14 @@
 .tm-day-focus .tm-origin input {width:100%;max-width:none;min-width:0}
 .tm-day-focus .tm-origin button {justify-self:start;min-height:44px}
 .tm-day-focus .tm-origin>div {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+.tm-main .tm-report-open {color:var(--tm-accent-ink);min-height:44px;justify-self:start}
+.tm-dialog .tm-cost-report dl {margin:0}
+.tm-cost-report dl>div {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;padding:14px 0;border-block-end:1px solid var(--tm-hairline)}
+.tm-cost-report dt {overflow-wrap:anywhere}
+.tm-cost-report dd {margin:0 0 0 auto;font-variant-numeric:tabular-nums;font-weight:620}
+.tm-dialog .tm-cost-report button {min-height:44px}
+.tm-dialog .tm-cost-report .tm-actions {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.tm-dialog .tm-cost-report .tm-chip {justify-content:center;white-space:normal;text-wrap:balance;padding:6px;overflow-wrap:anywhere}
+.tm-cost-report small {color:var(--tm-ink-secondary);line-height:1.5}
+.tm-prep-dialog .tm-record-booking {grid-column:1/-1;justify-self:start;color:var(--tm-accent-ink)}

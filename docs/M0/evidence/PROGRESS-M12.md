@@ -46,9 +46,9 @@ Remove-Item Env:TRIPMATE_NEXT
 | M9-H01 | Hôm nay · chọn chuyến và mốc giờ | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M9-H02 | Ngoại tuyến · hạn dùng, hàng chờ và đổi tài khoản | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M10-G01 | Vòng chốt và việc chung · hạn, hòa và người rời | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M10-G02 | finance/mine · X06 và F06 | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M10-G03 | Quỹ · tiền gốc, dự toán và báo cáo | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M10-G04 | Kiểm toán · bộ số và nhóm 3–20 | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M10-G02 | finance/mine · X06 và F06 | có một phần | [Kiểm toán và đặt chỗ](m10/README.md) |
+| M10-G03 | Quỹ · tiền gốc, dự toán và báo cáo | có một phần | [Kiểm toán và đặt chỗ](m10/README.md) |
+| M10-G04 | Kiểm toán · bộ số và nhóm 3–20 | có một phần | [Kiểm toán và đặt chỗ](m10/README.md) |
 | M11-R01 | Nhật ký · dấu chân và xuất hình | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M11-R02 | Đồng thuận · rút ảnh giữa hai bước | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M11-R11C | Cẩm nang · sao chép theo ấn bản | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |

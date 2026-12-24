@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
 import {call} from './m6-pilot.mjs';
 const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
-export async function check({p,shot,login,report}){
+export async function check({p,shot,login,report,stage}){
   const auth=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await p.goto('/trips');
   const owner={tab:p,headers:{authorization:(await auth).headers().authorization}},guest=await login(1);
@@ -60,6 +60,36 @@ export async function check({p,shot,login,report}){
   await invalid({start:'2026-03-08T02:30',zone:'America/New_York'});
   await invalid({url:'https://example.invalid/'});
   assert.deepEqual((await read()).version,book.version);
+  if(stage==='convert'){
+    const ledger=path+'/expenses';
+    const purchase={operationId:key(),baseRevision:3,booking:{id:item.id,version:book.version},
+      visibility:'private',independentPrivate:true,category:'Lưu trú',note:'',originalAmount:600000,currency:'VND',splitWith:[]};
+    await call(guest,ledger,purchase,'POST',409);
+    await call(owner,ledger,{...purchase,originalAmount:599999},'POST',409);
+    await call(owner,ledger,{...purchase,visibility:'shared'},'POST',422);
+    await call(owner,ledger,{...purchase,note:secret},'POST',422);
+    await button('Ghi vào chi phí riêng').click();
+    const confirm=button('Xác nhận ghi riêng');
+    await confirm.click();assert.deepEqual((await call(owner,ledger+'/overview')).actual,{});
+    await field('paidOnce').check();await shot('confirm');
+    const posting=p.waitForResponse(res=>res.url().endsWith(ledger) && res.request().method()==='POST');
+    await confirm.click();const result=await posting;assert.equal(result.status(),200);
+    const req=result.request().postDataJSON(),receipt=await result.json();
+    assert.deepEqual(await call(owner,ledger,req),receipt);
+    const changed=await read();
+    assert.equal(changed.items[0].recordedExpense,receipt.id);
+    await call(owner,ledger,{...purchase,booking:{id:item.id,version:changed.version}},'POST',409);
+    await dialog.getByText(/Đã chuyển dự toán/).waitFor();await shot('private');
+    const lines=await call(owner,ledger+'?visibility=private');
+    assert.equal(lines.items.length,1);assert(!JSON.stringify(lines).includes(secret));
+    assert.equal((await call(guest,ledger+'?visibility=private')).items.length,0);
+    assert.deepEqual((await call(guest,ledger+'/overview')).actual,{});
+    assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:600000});
+    await call(owner,url,{operationId:key(),action:'remove',baseRevision:3,id:item.id,version:changed.version});
+    assert.deepEqual((await call(owner,ledger+'/overview')).privateActual,{VND:600000});
+    report.conversion={submitted:600000,replay:true,duplicate:409,noSharedData:true,retainedAfterRemoval:true};
+    return;
+  }
   await p.keyboard.press('Escape');
   const timing=url+'?details=timing';
   const mine=await call(owner,timing);

@@ -1,13 +1,14 @@
+import {checkTripSize} from './trip-size.ts';
 import {registerOwnCases} from './personal-balance.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
-import { categoryPlan, limitInput, type CategoryPlan, debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { prepBook,categoryPlan, limitInput, type CategoryPlan, debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { offlineGrant, blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './trip-access.ts';
+import { preparationEnabled,offlineGrant, blockRefs, resolveTripAccess, tripPermissions, grantSnapshot } from './trip-access.ts';
 import { checkReceipt, receiptRef } from './trips.ts';
 import { prepareRevision } from './trip-write.ts';
 
@@ -421,6 +422,21 @@ export function registerExpenses(scope: ApiScope) {
       const totalRef = store.doc(isPrivate ? `beta2Trips/${tripId}/expensePrivate/${uid}` : `beta2Trips/${tripId}/financial/current`);
       const [expenseDoc, accounting] = await tx.getAll(ref, totalRef);
       const previous = expenseDoc.data();
+      const preparation=input.booking?store.doc('beta2Trips/'+tripId+'/preparations/'+uid):null;
+      const personal=preparation?prepBook.safeParse((await tx.get(preparation)).data()).data:undefined;
+      if(input.booking){
+        if(!preparationEnabled() || !isPrivate || !input.independentPrivate || process.env.TRIPMATE_PRIVATE_ENTRY_VERSION==='off')
+          throw new ApiError(403,'role-denied');
+        const entry=personal?.items.find(item=>item.id===input.booking!.id);
+        const plan=entry?.reservation;
+        if(input.baseRevision!==access.trip.revision || !personal || personal.version!==input.booking.version ||
+          previous || !entry || entry.recordedExpense || !plan || !['booked','confirmed'].includes(plan.state) ||
+          !plan.amounts || plan.amounts.currency!==input.currency || plan.amounts.total!==input.originalAmount)
+          throw new ApiError(409,'conflict');
+        // The personal booking points to its receipt. No booking data is copied into the ledger.
+        entry.recordedExpense=id;
+        personal.version=id;
+      }
       if (previous?.allocation) throw new ApiError(409,'adjustment-required');
       if (input.expenseId && (!previous || (!selfManaged(previous,uid) && !await canManageFinance(store,tx,tripId,uid,access)))) {
         throw new ApiError(404, 'unavailable');
@@ -447,6 +463,10 @@ export function registerExpenses(scope: ApiScope) {
         tx.create(ref.collection('adjustments').doc(writeKey(uid,input.operationId)),{
           before:expense.parse({...previous,id}),after:next,actor:uid,createdAt:Date.now(),
         });
+      }
+      if(preparation && personal){
+        checkTripSize(preparation.path,personal,'private');
+        tx.set(preparation,personal);
       }
       tx.set(ref, next);
       tx.set(exportEntry(store, next.ownerUid, 'expenses', ref), { kind: 'expenses', path: ref.path });

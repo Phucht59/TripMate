@@ -1,0 +1,22 @@
+# M10 · Việc nhóm và chi phí
+
+Kiểm trên dữ liệu giả trong Auth và Firestore Emulator. Dùng Edge 159 ở localhost với API dự án. Không có giao dịch ngân hàng. [Kết quả G04](audit.json) · [Báo cáo](category.png) · [Xem trước](preview.png) · [Từ chối khi tải](revoked.png).
+
+## Báo cáo và đối soát
+
+| Kiểm thử | Đã quan sát |
+|---|---|
+| 100.000 ₫ chia đều | Ba phần 33.333, 33.334 và 33.333. Sau gửi lại không ghi thêm. |
+| 600.000 ₫ do A và B ứng 400.000 và 200.000 | Chia theo 3, 2, 1. Số dư 100.000, 0 và −100.000. |
+| 1.000.000 ₫ theo 60% và 40% | A ứng toàn bộ và được nhận lại 400.000. Tổng 99,99% bị từ chối 422. Giao diện ghi mức thiếu hoặc vượt. |
+| Phòng 1.500.000 ₫ | Giữ cọc 500.000 chưa tính chi. Áp dụng cọc, trả tiếp 1.000.000 và hoàn 200.000 còn 1.300.000. |
+| Bốn hạn mức tổng 4 triệu | Chi ròng 3.880.000, còn 120.000, di chuyển vượt 150.000. Tách 10.000 đơn vị nhỏ nhất THB, tương đương 100 THB. B chi riêng 125.000 ₫, A không đọc được. |
+| 20 suất | Ba tài khoản tham gia cùng 17 thành viên giả lập. Chia 100.003 thành ba phần 5.001 và 17 phần 5.000. Hạ quyền một người thành Viewer rồi gửi lại lệnh mới bị từ chối, sổ giữ nguyên. |
+
+Ngày ghi sổ theo múi giờ chuyến. Nhóm theo người ứng và phần của tôi dùng các trang đã tải và báo khi thiếu. Tổng hạng mục lấy từ sổ theo phạm vi. CSV chỉ có phạm vi, danh mục, mã tiền và thực chi. Kiểm lại tổng và phiên bản trước khi tải. Ca mất quyền ở bước tải dùng phản hồi 403 giả lập trong trình duyệt. API phân quyền được thử độc lập.
+
+Đã chạy các kịch bản split, deposit, limits, fund, finance, mine, together và rounds bằng scripts/check-m1.ps1. Lần chạy limits đầu vướng trùng tên tệp trên Windows. Đã tách costBreakdown.ts và chạy lại đạt. [Bộ số](../../../../src/scripts/m10-audit.mjs) chạy với TRIPMATE_NEXT=audit qua scripts/preview-m5.ps1 -Smoke.
+
+## Chuyển dự toán cá nhân
+
+[Đặt chỗ](convert.json) · [Xác nhận](confirm.png). Với khoản 600.000 ₫ đã gồm cọc, phải xác nhận trả đủ và chưa ghi. Thử đổi số tiền, đính ghi chú, đổi sang khoản chung và gửi bằng tài khoản khác đều thất bại. Gửi lại cùng yêu cầu trả cùng biên nhận. Lệnh mới trên đặt chỗ đã chuyển bị từ chối 409. Xóa đặt chỗ vẫn giữ khoản đã trả. Chống lặp theo nguồn đặt chỗ và mã thao tác. Chưa phát hiện tự động giao dịch gõ tay độc lập trùng với khoản đặt chỗ.
