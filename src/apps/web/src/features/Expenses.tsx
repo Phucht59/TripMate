@@ -337,6 +337,13 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   const activityWarning=action.error instanceof TripMateError && action.error.code==='possible-activity-payment' && visibility==='shared';
   const duplicate=action.error!==resolved && (activityWarning ||
     action.error instanceof TripMateError && action.error.code==='possible-booking-payment' && visibility==='private');
+  const warning=useRef<HTMLDivElement>(null);
+  useLayoutEffect(()=>{
+    if(duplicate && warning.current){
+      warning.current.focus({preventScroll:true});
+      warning.current.scrollIntoView({block:'center',behavior:'instant'});
+    }
+  },[duplicate,action.error]);
   const locked = !!retry || action.pending;
   const payerName = payer && payer !== uid ? selected(payer)?.name ?? t('Thành viên') : null;
   return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
@@ -385,7 +392,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         {expenseCategories.map((item, index) => {
           const Icon = categoryIcons[index];
           return <button type="button" className="tm-chip" aria-pressed={category === item}
-            onClick={() => setCategory(item)} key={item}><Icon size={18} />{t(item)}</button>;
+            onClick={() => {if(duplicate && category!==item)setResolved(action.error);setCategory(item)}} key={item}><Icon size={18} />{t(item)}</button>;
         })}
       </div></fieldset>
       <details onToggle={event => { if (event.currentTarget.open) setOptionsMounted(true); }}>
@@ -427,7 +434,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         }}>{repairLabel}</button>
       </div>}
       <Message error={summary.error} retry={summary.refresh} />
-      {duplicate && <div role="alert">
+      {duplicate && <div role="alert" className="tm-payment-review" ref={warning} tabIndex={-1}>
         <p>{activityWarning?t('Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.'):t('Bạn đã ghi một đặt chỗ cùng số tiền và loại tiền. Kiểm tra sổ riêng trước khi ghi thêm.')}</p>
         <label className="tm-check"><input name={activityWarning?'distinctActivity':'separatePayment'} type="checkbox" required disabled={action.pending}/>
           {t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
@@ -1046,8 +1053,9 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
       splitWith:selection,note:form.get('note'),category:form.get('category'),paid:debit?.paid,
     })});
   },draft);
-  const similar=save.error instanceof TripMateError && save.error.code==='possible-activity-payment';
-  const stale=version!==finance.version || (!similar && save.error instanceof TripMateError && save.error.status===409);
+  const [dismissed,dismiss]=useState<Error>();
+  const similar=save.error!==dismissed && save.error instanceof TripMateError && save.error.code==='possible-activity-payment';
+  const stale=version!==finance.version || (!similar && save.error!==dismissed && save.error instanceof TripMateError && save.error.status===409);
   const start=(next:FundAction)=>{
     setNotice('');setVersion(finance.version);setAmount(next==='target'?String(fund.target):'');
     setPerson(next==='return'?eligible[0]?.uid:managers[0]);
@@ -1087,7 +1095,9 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
       {notice && <strong role="status">{notice}</strong>}
     </div>
     {action && <Modal title={labels[action]} close={close} busy={save.pending} className="tm-split-dialog tm-fund-dialog">
-      <form className="tm-form" onSubmit={async event=>{
+      <form className="tm-form" onChange={event=>{
+        if(similar && event.target.getAttribute('name')!=='distinctActivity')dismiss(save.error);
+      }} onSubmit={async event=>{
         event.preventDefault();
         if(stale || excess || syncing || duplicate || !open || save.pending)return;
         if(await save.run(new FormData(event.currentTarget))){
@@ -1125,7 +1135,7 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
           {similar?<div role="alert" key={JSON.stringify([amount,selection])}>
             <p>{t('Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.')}</p>
             <label className="tm-check"><input name="distinctActivity" type="checkbox" required disabled={save.pending}/>{t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
-          </div>:<Message error={save.error}/>}
+          </div>:save.error!==dismissed && <Message error={save.error}/>}
           <button type="submit" className="tm-button tm-primary" disabled={syncing||save.pending||duplicate||excess||
             (transfer&&!choices.includes(person))||(action==='spend'&&(!debit||!selection.length))}>
             {transfer?t('Đề nghị xác nhận'):action==='target'?t('Lưu mức đóng'):t('Ghi vào sổ chung')}

@@ -127,7 +127,17 @@ export async function verifySplit({p,c,login,wait,shot,go,data}){
   await sheet.locator('.tm-expense-private input').uncheck();
   await button(sheet,'Lưu khoản chi').click();
   const check=sheet.locator('[name=distinctActivity]');
-  await check.waitFor();await shot('activity-warning');
+  await check.waitFor();
+  assert(await check.evaluate(n=>{
+    const box=n.closest('[role=alert]'),rect=box.getBoundingClientRect();
+    const button=document.querySelector('.tm-dialog-expense .tm-dialog-footer');
+    return document.activeElement===box && rect.top>0 && rect.bottom<=button.getBoundingClientRect().top+1;
+  }));
+  await shot('activity-warning');
+  await check.check();await sheet.getByRole('button',{name:'Di chuyển',exact:true}).click();
+  await check.waitFor({state:'detached'});
+  await button(sheet,'Lưu khoản chi').click();await check.waitFor();
+  assert(!await check.isChecked());
   assert.equal((await current()).actual.VND,200000);
   await check.check();await button(sheet,'Lưu khoản chi').click();await sheet.waitFor({state:'hidden'});
   assert.equal((await current()).actual.VND,300000);
