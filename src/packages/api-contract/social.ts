@@ -43,6 +43,8 @@ export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiê
 const topicList=z.array(z.enum(discoveryTopics)).max(discoveryTopics.length);
 export const discoveryPreferences=z.object({
   version:z.number().int().nonnegative(),personalized:z.boolean(),
+  dismissed:z.array(z.string().regex(/^(place|guide):[A-Za-z0-9_-]{1,128}$/)).max(80)
+    .refine(keys=>new Set(keys).size===keys.length).optional(),
   prefer:topicList,less:topicList,hidden:topicList,authors:z.array(handle).max(80),
 }).strict().refine(input=>{
   const topics=[...input.prefer,...input.less,...input.hidden];

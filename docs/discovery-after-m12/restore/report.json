@@ -1,0 +1,138 @@
+{
+  "stage": "restore",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "inspection": {
+    "seed": [
+      {
+        "result": "skipped",
+        "attempted": 0,
+        "bytes": 0,
+        "queueMs": 19789
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 123004,
+        "reused": 0,
+        "attempted": 1,
+        "queueMs": 2850
+      }
+    ],
+    "work": [
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 1440
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 3,
+        "attempted": 0,
+        "queueMs": 1522
+      }
+    ],
+    "initial": [
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": true,
+        "queued": 1
+      }
+    ],
+    "steps": [
+      {
+        "done": false,
+        "queued": 1
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 1
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": false,
+        "queued": 0
+      },
+      {
+        "done": true,
+        "queued": 0
+      }
+    ]
+  },
+  "restore": {
+    "initial": 7,
+    "resumed": 8,
+    "work": [
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 1440
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 3,
+        "attempted": 0,
+        "queueMs": 1522
+      }
+    ],
+    "duplicateJobs": 0,
+    "additionalEncoderCalls": 0,
+    "bookmark": true,
+    "order": true,
+    "trip": true
+  }
+}

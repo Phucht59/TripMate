@@ -51,10 +51,15 @@ function CatalogCover({src,large,priority,failed}:{src:string;large?:boolean;pri
     onError={()=>responsive?recover(true):failed()}/>;
 }
 
-function EditorsSelection({places,focus,suggestions}:{suggestions?:Suggestion[];places:CatalogPlace[];focus:(id:string)=>void}){
+function EditorsSelection({places,focus,suggestions,explain}:{explain?:Props['explain'];suggestions?:Suggestion[];places:CatalogPlace[];focus:(id:string)=>void}){
   const t=useTranslate();
   const [main,...rest]=places;
   const display=(id:string)=>suggestions?.find(s=>s.kind==='place' && s.id===id)?.display;
+  const options=(place:CatalogPlace)=>{
+    const item=suggestions?.find(s=>s.kind==='place' && s.id===place.id);
+    return item && explain && <button className="tm-disc-options" type="button" aria-haspopup="dialog"
+      aria-label={t('Vì sao thấy gợi ý này?')+' · '+place.name} onClick={()=>explain(item)}><Ellipsis aria-hidden="true"/></button>;
+  };
   const [failed,setFailed]=useState('');
   if(!main.feature)return null;
   return <section className="tm-discovery-lead" aria-label={t('Gợi ý của TripMate')}>
@@ -68,17 +73,18 @@ function EditorsSelection({places,focus,suggestions}:{suggestions?:Suggestion[];
         </div>
       </Link>
       <div className="tm-moment-actions">
+        {options(main)}
         <SaveButton compact kind="place" id={main.id}/>
         {hasCoordinates(main.coordinates) && <button type="button" data-open-map aria-label={t('Xem trên bản đồ')+' · '+main.name} onClick={()=>focus(main.id)}><MapPin size={18}/></button>}
       </div>
     </div>
     <div className="tm-next-reads">
       <h2>{t('Đọc trước khi đi')}</h2>
-      {rest.map(place=>place.feature && <Link key={place.id} data-display={display(place.id)} to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
+      {rest.map(place=>place.feature && <div key={place.id} className="tm-disc-reading" data-display={display(place.id)}><Link to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
         <img src={place.feature.thumbnail??place.photo} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==place.photo)e.currentTarget.src=place.photo;else e.currentTarget.hidden=true}}/>
         <div><small>{t(place.feature.topic)}</small><strong>{place.feature.title.replace(place.destination,place.destination.replaceAll(' ','\u00a0'))}</strong></div>
-        <ArrowRight size={18}/>
-      </Link>)}
+        {!suggestions && <ArrowRight size={18}/>}
+      </Link>{options(place)}</div>)}
     </div>
   </section>;
 }
@@ -92,7 +98,7 @@ export function DiscoveryGrid(props:Props) {
     return ()=>query.removeEventListener('change',resize);
   },[]);
   const feature=props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo)
-    .sort((a,b)=>a.feature!.order-b.feature!.order).slice(0,compact?2:4);
+    .sort((a,b)=>props.suggestions?0:a.feature!.order-b.feature!.order).slice(0,compact?2:4);
   if(feature.length<2)feature.length=0;
   const cards:Item[] = props.suggestions ? props.suggestions.filter(s=>s.kind!=='place'||!feature.includes(s.value)):
     arrange({...props,places:props.places.filter(item=>!feature.includes(item))});
@@ -101,7 +107,7 @@ export function DiscoveryGrid(props:Props) {
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
   const suggestion=destination?.feature;
-  return <>{!!feature.length && <EditorsSelection suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}<div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+  return <>{!!feature.length && <EditorsSelection explain={props.explain} suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}<div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;

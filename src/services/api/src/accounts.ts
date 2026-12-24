@@ -10,8 +10,8 @@ import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
 const defaults=discoveryPreferences.parse({version:0,personalized:false,prefer:[],less:[],hidden:[],authors:[]});
 export function discoveryState(raw?:FirebaseFirestore.DocumentData){
   if(!raw)return defaults;
-  const {version,personalized,prefer,less,hidden,authors}=raw;
-  return discoveryPreferences.parse({version,personalized,prefer,less,hidden,authors});
+  const {version,personalized,prefer,less,hidden,authors,dismissed}=raw;
+  return discoveryPreferences.parse({version,personalized,prefer,less,hidden,authors,...(dismissed?.length?{dismissed}:{})});
 }
 export const acknowledgement = z.object({ ok: z.literal(true) });
 const exportStops = z.array(tripStop.extend({ sharedNote: z.string().optional() }));
@@ -225,7 +225,7 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       }
       if(current.version!==input.version)throw new ApiError(409,'conflict');
       const retain=current.personalized && input.personalized && prior?.discExpiry>Date.now();
-      const next={...input,version:current.version+1,digest:digest(input),
+      const next={...(current.dismissed?{dismissed:current.dismissed}:{}),...input,version:current.version+1,digest:digest(input),
         ...(retain?{learning:prior?.learning,discExpiry:prior?.discExpiry}:{})};
       tx.set(ref,next);
       return discoveryState(next);

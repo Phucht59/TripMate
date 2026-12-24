@@ -106,3 +106,15 @@ Tại thư mục gốc chạy `pwsh -NoProfile -File src/scripts/preview-disc.ps
 ### DISC-06, DISC-07 · K08, K19, K21
 
 [Đo tải và công thức](COST.md) · [Công cụ chấm mù](LABELS.md) · [Phản hồi thảo luận](thread/report.json). Đặt TRIPMATE_STAGE bằng thread để thử. Bình luận mới trước đây không cập nhật tổng hợp sau khi đăng. Gộp một việc cho mỗi bài trong 15 giây, kiểm tối đa 40 bình luận gần nhất và quyền tại lúc cập nhật. Khi tác giả đổi sang riêng tư thì xóa việc đang chờ. Ca thử có hai người bình luận khác chủ bài, một người quan tâm địa điểm. Gửi lặp không tạo thêm việc. Không thay phiên bản bài, ảnh hoặc điểm thủ công. Ngữ cảnh trả lời chỉ dùng khi có liên kết cha trong mẫu được phép, web hiện vẫn dùng thảo luận phẳng. Không suy ra độ đúng của cảnh báo từ một lời góp ý.
+
+### DISC-08 · K22
+
+[Tắt và khôi phục](restore/report.json). TRIPMATE_STAGE=restore. Chạy lại bằng `backfill(db,'post',2,epoch)` trong emulator. epoch là số nguyên tăng sau một giai đoạn tắt. Giữ nguyên số khi tiếp tục một lượt chưa xong. Mỗi lô tối đa 20 nguồn. Không ghi đè công việc cùng phiên bản hoặc lặp việc với kết quả hợp lệ. Không dùng kết quả cũ khi phiên bản nguồn đã thay đổi. Xử lý bài đăng mới hoặc sửa trong lúc tắt và dọn kết quả với nguồn hết quyền còn lưu trong kho.
+
+Đo riêng việc nạp các bài mẫu có trước khi bật. Lượt đầu 7 lô, lần tiếp theo 8 lô có ngắt giữa chừng. Khi tắt, endpoint đề xuất trả 404 và vẫn đọc được bài, dấu lưu. Khi bật lại có hai việc, dùng lại 3 ảnh, không tải thêm byte hay suy luận. So thứ tự ID ảnh và danh sách hoạt động chuyến với bản trước, gửi lại lệnh tạo chuyến không sinh chuyến mới. Lượt quét kiểm chứng không tạo thêm việc. Thử ở API và worker cục bộ. Khi quay lui giao diện dùng lại bản M12 đồng bộ web và API, dừng worker và để hai cờ DISC tắt.
+
+### DISC-04, DISC-08 · K11 và ma trận màn hình
+
+[17 ảnh và kết quả](matrix/report.json) · [320 px tăng chữ](matrix/home-320.png) · [360 px tối](matrix/home-360.png) · [768 px](matrix/home-768.png) · [laptop thấp](matrix/home-1528.png) · [lỗi ảnh](matrix/missing.png). TRIPMATE_STAGE=matrix. Đã thấy tràn ngang 47 px ở 320 khi tăng chữ lên 125%. Đã sửa và chạy lại 320, 360, 390, 768, 1280, 1440, 1528 × 647. Tràn ngang 0 px trên các ảnh thu được. Phím Enter mở lý do và Escape đóng bảng ở cả bảy kích thước. Thử giảm chuyển động, sáng/tối và chặn ảnh danh mục. Đây là Edge desktop, chưa kiểm thiết bị thật hay nghe trình đọc màn hình.
+
+Ưu tiên thứ tự trả về khi chọn nhóm mở đầu, có thao tác giải thích cả trên bìa và bài đọc. Gắn vị trí phản hồi theo nhóm mở đầu 2 hoặc 4 thẻ. Cho ẩn tối đa 80 địa điểm hoặc cẩm nang theo ID trong cài đặt hiện có. Đã thử ẩn nơi từ bìa khi tắt cá nhân hóa, vẫn thấy ở tài khoản khác và hoàn tác. Hộp thoại ẩn bài viết tiếp tục dùng quyền ẩn Cộng đồng có sẵn. Đợt chạy trước sửa bổ sung các mục ẩn gồm 174 test web, 150 API, 8 cấu hình, bộ quyền M5 và 9 Rules đều đạt. Cần chạy lại trên mã cuối.

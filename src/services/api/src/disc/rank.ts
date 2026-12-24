@@ -19,6 +19,7 @@ export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:str
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
 const targets:Record<string,number>={place:7,story:4,blog:3,guide:3,food:2,collection:1};
 export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:number){
+  if(profile.dismissed?.includes(item.kind+':'+item.id))return null;
   if((item.author && profile.authors.includes(item.author)) || item.topics.some(t=>profile.hidden.some(v=>v===t)))return null;
   const prefer=profile.personalized && profile.prefer.find(v=>item.topics.includes(v));
   const less=profile.personalized && profile.less.some(t=>item.topics.includes(t));

@@ -221,7 +221,7 @@ export function ExplorePage() {
   const restoreChoice=useMutation(async()=>undo?.run(),undo);
   useDiscoveryFeedback(dynamic && signedIn && !hidden && !!choices.value);
   const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
-    {session:discoveryVisit+'_'+entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
+    {leading:matchMedia('(max-width:767px)').matches?'2':'4',session:discoveryVisit+'_'+entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
   const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);
   const guides = usePaged<Guide>(dynamic || hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', {...criteria,discovery:1}), 'checked', depth?.guides);
   const legacyPosts = usePaged<Post>(!dynamic && !hidden && showPosts ? endpoint('/v1/community',{mode:'discovery',...criteria}) : null, 'checked', depth?.posts, readFeedPage<Post>);
@@ -397,7 +397,7 @@ export function ExplorePage() {
   function arrange<T extends {id:string}>(items:T[],kind:string,describe:(item:T)=>[string,string?]){
     const visible=items.flatMap(item=>{
       const score=choices.evaluate(...describe(item));
-      if(score.hidden)return [];
+      if(score.hidden || choices.value?.dismissed?.includes(kind+':'+item.id))return [];
       if(personalized && score.prefer)reasons.set(kind+'-'+item.id,score.prefer);
       return [{item,score:score.score}];
     });

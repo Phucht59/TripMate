@@ -193,28 +193,40 @@ export async function drain(db:Firestore,options:Options={}){
 }
 
 // Controlled, resumable backfill. Never overwrite an in-flight job or a fresher projection.
-export async function backfill(db:Firestore,kind:Source,limit=10){
+export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
   requireDemo(db);
+  if(!Number.isSafeInteger(epoch)||epoch<0)throw new RangeError('epoch');
   if(!Number.isInteger(limit)||limit<1||limit>20)throw new RangeError('backfill');
   if(!(await readControl(db)).config.limits.backfill)return {done:false,queued:0,paused:true};
   const cursor=db.doc('discCheckpoints/'+kind);
   return db.runTransaction(async tx=>{
-    const progress=(await tx.get(cursor)).data();
+    const prior=(await tx.get(cursor)).data();
+    const last=prior?.epoch??0;
+    if(epoch<last)return {done:true,queued:0};
+    // An explicit, monotone epoch starts reconciliation after a disabled interval.
+    // Never let a late caller skip an unfinished checkpoint.
+    if(epoch>last && prior && !prior.done)throw new Error('unfinished backfill');
+    const progress=epoch===last?prior:undefined;
     if(progress?.done)return {done:true,queued:0};
     let query=db.collection(kind==='post'?'beta2Posts':'beta2Guides').orderBy(FieldPath.documentId()).limit(limit);
     if(progress?.after)query=query.startAfter(progress.after);
     const rows=await tx.get(query);
-    const publicRows=rows.docs.filter(doc=>permitted(kind,doc.data()));
-    const refs=publicRows.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
+    const refs=rows.docs.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
     const existing=new Map((refs.length?await tx.getAll(...refs):[]).map(d=>[d.ref.path,d.data()]));
     let queued=0;
-    for(const doc of publicRows){
+    for(const doc of rows.docs){
       const info=existing.get(itemRef(db,kind,doc.id).path);
-      if(existing.get(jobRef(db,kind,doc.id).path) || info?.sourceKey===identity(doc.data()))continue;
+      const pending=existing.get(jobRef(db,kind,doc.id).path);
+      const source=doc.data();
+      if(!permitted(kind,source)){
+        if(info || pending)schedule(db,tx,kind,doc.id);
+        continue;
+      }
+      if(pending?.revision===revision(kind,source) || info?.sourceKey===identity(source))continue;
       schedule(db,tx,kind,doc.id,doc.data(),Date.now(),true);queued++;
     }
     const done=rows.size<limit;
-    tx.set(cursor,{after:rows.docs.at(-1)?.id??null,done});
+    tx.set(cursor,{epoch,after:rows.docs.at(-1)?.id??null,done});
     return {done,queued};
   });
 }

@@ -18,7 +18,7 @@ import {responseEvidence,blend} from './signals.ts';
 import {themes} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
-const query=z.object({cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
+const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
   surface:z.enum(['home','related','before']).optional(),placeId:entityId.optional(),
   topic:z.string().max(60).optional(),destination:z.string().max(80).optional(),query:z.string().max(100).optional()}).strict();
 type Input=z.infer<typeof query>;
@@ -156,7 +156,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
   const profile=profileWithHistory(discoveryState(raw),raw,now);
-  const scope=digest([uid??'',profile.version,input.session,input.surface,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const scope=digest([uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const pos=input.cursor?cursors.get(input.cursor):undefined;
   if(input.cursor && (!pos || pos.order!==scope))throw new ApiError(409,'refresh-discovery');
   let order=orders.get(scope);
@@ -224,6 +224,13 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     }
     return {items,index};
   },{readOnly:true});
+  // Attribute position to the actual opening group, not its old grid slot.
+  if(!start && input.leading && !input.query && !input.destination && !input.topic && !input.surface){
+    const places=items.filter(({card})=>card.kind==='place');
+    const lead=places.filter(({card})=>card.kind==='place' && card.value.feature && card.value.photo)
+      .slice(0,Number(input.leading));
+    if(places.length>=6 && lead.length>=2)items.splice(0,items.length,...lead,...items.filter(row=>!lead.includes(row)));
+  }
   for(const [token,d] of displays)if(now-d.at>900000)displays.delete(token);
   if(uid)items.forEach(({card,ptr},i)=>remember(displays,card.display,{uid,entry:ptr,at:now,rank:start+i,
     version:card.version,profileVersion:profile.version,session:input.session,surface:input.surface??'home'},4096));

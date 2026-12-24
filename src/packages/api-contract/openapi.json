@@ -1862,6 +1862,14 @@
                     "personalized": {
                       "type": "boolean"
                     },
+                    "dismissed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^(place|guide):[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "maxItems": 80
+                    },
                     "prefer": {
                       "type": "array",
                       "items": {
@@ -1994,6 +2002,14 @@
                   "personalized": {
                     "type": "boolean"
                   },
+                  "dismissed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "pattern": "^(place|guide):[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "maxItems": 80
+                  },
                   "prefer": {
                     "type": "array",
                     "items": {
@@ -2092,6 +2108,14 @@
                     },
                     "personalized": {
                       "type": "boolean"
+                    },
+                    "dismissed": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "pattern": "^(place|guide):[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "maxItems": 80
                     },
                     "prefer": {
                       "type": "array",
@@ -10206,6 +10230,18 @@
           {}
         ],
         "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "2",
+                "4"
+              ]
+            },
+            "required": false,
+            "name": "leading",
+            "in": "query"
+          },
           {
             "schema": {
               "type": "string",

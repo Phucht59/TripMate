@@ -19,6 +19,7 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
   const owner=post?.canDelete;
   const topic=discoveryTopics.find(t=>t===item.topic);
   const profile=choices.value;
+  const dismissed=profile?.dismissed??[];
   const hide=useMutation(()=>setFeedVisibility({id:item.id,operationId:intent}));
   const block=useMutation(()=>api('/v1/profiles/'+handle+'/block',{method:'PUT',body:{enabled:true}}));
   if(action==='report' && post)return <ReportPost id={post.id} handle={post.author.handle} close={close}/>;
@@ -40,6 +41,10 @@ export function DiscoveryActions({item,choices,close,changed}:{item:Suggestion;c
           if(await choices.save.run({...profile,prefer:profile.prefer.filter(v=>v!==topic),less:[...profile.less,topic]}))
             changed(()=>choices.save.run({...profile,version:profile.version+1}));
         }}>{t('Ít nội dung tương tự')} · {t(topic)}</button>}
+      {profile && !post && dismissed.length<80 && <button type="button" className="tm-button" disabled={choices.busy} onClick={async()=>{
+        if(await choices.save.run({...profile,dismissed:[...dismissed,item.kind+':'+item.id]}))
+          changed(()=>choices.save.run({...profile,dismissed,version:profile.version+1}));
+      }}>{t(item.kind==='place'?'Ẩn địa điểm này':'Ẩn cẩm nang này')}</button>}
       {profile && post && !owner && <button type="button" className="tm-button" disabled={hide.pending} onClick={async()=>{
         const result=await hide.run(undefined);
         if(result)changed(result==='refresh'?undefined:()=>setFeedVisibility({id:item.id,operationId:operationKey(),previous:result}));

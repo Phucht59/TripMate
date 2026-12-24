@@ -31,6 +31,7 @@ function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|und
   tx.update(ref,{learning:list,discExpiry:Math.min(now+30*day,...list.map(x=>Math.min(x.kept?x.kept+30*day:Infinity,x.recent?x.recent+21600000:Infinity)))});
 }
 async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state:Profile,now:number){
+  if(state.dismissed?.includes(ptr.kind+':'+ptr.id))return;
   if(ptr.kind==='place'){
     const topics=venueTopics(ptr.id);
     if(!topics || state.hidden.some(t=>topics.includes(t)))return;

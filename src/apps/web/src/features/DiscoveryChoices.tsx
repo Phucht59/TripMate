@@ -90,6 +90,9 @@ function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences
         </select>
       </label>;
     })}
+    {!!draft.dismissed?.length && <button type="button" className="tm-inline-action" onClick={()=>edit({...draft,dismissed:[]})}>
+      {t('Hiện lại địa điểm và cẩm nang đã ẩn')} · {draft.dismissed.length}
+    </button>}
     {!!handles.length && <details>
       <summary>{t('Ẩn tác giả khỏi Khám phá')} · {draft.authors.length}</summary>
       {handles.map(name=><label key={name} className="tm-preference-switch">
@@ -100,7 +103,7 @@ function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences
     </details>}
     {conflict?<p role="alert">{t('Lựa chọn đã thay đổi trên thiết bị khác. Kiểm tra lại trước khi lưu.')}</p>:<Message error={choices.save.error}/>}
     <div className="tm-actions">
-      <button type="button" className="tm-inline-action" onClick={()=>edit({...value,...reset})}>{t('Đặt lại sở thích')}</button>
+      <button type="button" className="tm-inline-action" onClick={()=>edit({...value,...reset,...(value.dismissed?{dismissed:[]}:{})})}>{t('Đặt lại sở thích')}</button>
       <button type="button" className="tm-button" disabled={!changed} onClick={()=>void choices.save.run(draft)}>{t('Lưu lựa chọn')}</button>
     </div>
     {changed && <small role="status">{t('Chưa lưu thay đổi')}</small>}

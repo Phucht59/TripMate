@@ -836,7 +836,9 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-disc-consent summary {cursor:pointer;display:flex;align-items:center;min-height:44px;font-weight:600}
 .tm-disc-consent .tm-check-row {min-height:44px;align-items:center}
 .tm-disc-actions .tm-button {justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;height:auto}
-.tm-disc-refresh {justify-content:space-between}
+.tm-main .tm-discovery-content:has(.tm-disc-refresh) {grid-template-columns:minmax(0,1fr)}
+.tm-main .tm-disc-refresh {justify-content:space-between;flex-wrap:wrap;column-gap:8px;row-gap:0;min-width:0}
+.tm-main .tm-disc-refresh>* {min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
 .tm-disc-refresh .tm-inline-action {min-height:44px}
 
 .tm-disc-review{max-width:960px;overflow-wrap:anywhere}
