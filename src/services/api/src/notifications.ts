@@ -52,6 +52,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         const row = doc.data();
         const root = { id: doc.id, version: noticeVersionOf(doc.updateTime), type: row.type, read: row.read, createdAt: row.createdAt };
         let href: string | null = null;
+        let taskId:string|undefined;
         let label = 'Nội dung này hiện không khả dụng.';
         try {
           if (row.type === 'schedule') {
@@ -66,6 +67,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
                   const handoff=task?.offered && task.backup===memberId;
                   if(stop && task && !task.done && (task.member===memberId || handoff)){
                     href='/trips/'+row.targetId+'/planner?tasks=1';
+                    taskId=row.taskId;
                     label=(handoff?'Đề nghị bàn giao · ':'Việc nhóm · ')+task.title+(stop.date?' · '+offsetDate(stop.date,-task.daysBefore):'');
                   }
                 } else if (row.roundId) {
@@ -124,7 +126,7 @@ export function registerNotifications({ app, db, member }: ApiScope) {
         } catch (error) {
           if (!(error instanceof ApiError && (error.status === 404 || error.status === 410))) throw error;
         }
-        return notification.parse({ ...root, label, href });
+        return notification.parse({ ...root, label, href, ...(taskId && {taskId}) });
       }));
     }, { readOnly: true }) : [];
     return c.json({ items: items.sort((a, b) => b.createdAt - a.createdAt), nextCursor: page.nextCursor }, 200);

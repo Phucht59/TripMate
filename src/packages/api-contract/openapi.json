@@ -27041,6 +27041,10 @@
                               "string",
                               "null"
                             ]
+                          },
+                          "taskId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
                           }
                         },
                         "required": [

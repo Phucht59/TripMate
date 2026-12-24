@@ -1,6 +1,6 @@
 import {useEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {useSearchParams} from 'react-router-dom';
+import {useLocation,useSearchParams} from 'react-router-dom';
 import {ListChecks} from 'lucide-react';
 import type {z} from 'zod';
 import {tripStop} from '@tripmate/api-contract';
@@ -22,7 +22,7 @@ import {useTrip} from './Trips';
 
 type Idea=z.infer<typeof suggestion>;
 type Task=z.infer<typeof teamTask>;
-type Detail=Pick<Idea,'id'|'title'>;
+type Detail=Pick<Idea,'id'|'title'> & {fromNotice?:boolean};
 type Input={path:string;body:Record<string,unknown>};
 
 function useSave(refresh:()=>void){
@@ -61,9 +61,14 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
   const base='/v1/trips/'+trip.id;
   const [hidden,setHidden]=useState(document.hidden);
   usePageVisibility(setHidden);
-  const [selected,select]=useState<Detail>();
+  const {state,search}=useLocation();
+  const [selected,select]=useState<Detail|undefined>(()=>{
+    const id=state?.taskId;
+    if(tab==='tasks' && state?.fromNotices && new URLSearchParams(search).has('tasks')
+      && typeof id==='string' && /^[A-Za-z0-9_-]{1,128}$/.test(id))return {id,title:t('Việc nhóm'),fromNotice:true};
+  });
   const ideas=usePaged<Idea>(!hidden&&tab==='ideas'?base+'/suggestions':null,'loaded-pages');
-  const tasks=usePaged<Task>(!hidden&&tab==='tasks'?base+'/team-tasks':null,'loaded-pages');
+  const tasks=usePaged<Task>(!hidden&&tab==='tasks'&&!selected?.fromNotice?base+'/team-tasks':null,'loaded-pages');
   const uid=useSession(state=>state.user?.uid);
   const [pulse,notify]=useState(0);
   const canEdit=role==='OWNER'||role==='EDITOR';
@@ -87,7 +92,7 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
   const active=tab==='ideas'?ideas:tasks;
   const refreshAll=()=>{active.refresh();refresh();};
   const save=useSave(refreshAll);
-  const taskTitle=selected?.title??'';
+  const taskTitle=hidden?t('Việc nhóm'):selected?.title??'';
   return <Modal title={selected?taskTitle:t('Ý tưởng và việc nhóm')} busy={save.pending} close={close} className="tm-team-dialog">
     {hidden?null:<div className="tm-stack tm-team">
       {selected?<button className="tm-text-button" onClick={()=>select(undefined)}>← {t('Quay lại')}</button>:
@@ -189,7 +194,8 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
   const choices=usePaged<Task>(editing?path:null);
   const save=useSave(()=>{setEditing(undefined);update();changed();});
   return <section className="tm-stack tm-team-assignment">
-    <h3>{t('Việc nhóm')}</h3>
+    <h3>{idea.fromNotice && task?.activity ? task.activity : t('Việc nhóm')}</h3>
+    {query.data && !task && idea.fromNotice && <p>{t('Nội dung này hiện không khả dụng.')}</p>}
     <Message error={query.error??save.error} loading={query.loading} retry={update}/>
     {task && <>
       <strong>{task.title}</strong>
@@ -207,7 +213,7 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
         onClick={()=>void save.run({path,body:{action:'done',suggestionId:idea.id,expected:task.version,done:!task.done}})}>
         {task.done?t('Mở lại việc'):t('Đánh dấu đã xong')}</button>}
     </>}
-    {open && canEdit && query.data && (editing?<form className="tm-form" onSubmit={event=>{
+    {open && canEdit && query.data && (!idea.fromNotice || task) && (editing?<form className="tm-form" onSubmit={event=>{
       event.preventDefault();
       const fields=new FormData(event.currentTarget);
       void save.run({path,body:{action:'assign',suggestionId:idea.id,expected:editing.version,baseRevision:editing.revision,

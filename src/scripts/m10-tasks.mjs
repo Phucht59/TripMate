@@ -57,7 +57,7 @@ export async function check({p,login,shot,report}){
   await post(V,act(offered,'take'),404);
   await p.setViewportSize({width:390,height:844});const link='/trips/'+id+'/planner?tasks=1';
   const reminders=async user=>(await call(user,'/v1/notifications?mode=unread')).items.filter(item=>item.href===link);
-  assert.equal((await reminders(A)).length,1);
+  assert.deepEqual((await reminders(A)).map(row=>row.taskId),[first]);
   assert.equal((await reminders(B)).length,2);
   assert.equal((await reminders(C)).length,0);
   assert.equal((await reminders(V)).length,0);
@@ -70,7 +70,9 @@ export async function check({p,login,shot,report}){
   await option.check();await handoff.waitFor();await shot('notice');
   await handoff.click();await p.waitForURL('**'+link);
   report.reminders={offer:1,lead:2,other:0,viewer:0,localMute:true};
-  await p.getByRole('button',{name:/^Mua vé xe /}).click();
+  await p.locator('.tm-team-assignment').getByText('Mua vé xe',{exact:true}).waitFor();
+  assert(!p.url().includes(first));
+  report.reminders.direct=true;
   const modal=p.locator('.tm-team-assignment');
   const take=modal.getByRole('button',{name:'Nhận bàn giao',exact:true});
   await take.waitFor();await shot('offer');

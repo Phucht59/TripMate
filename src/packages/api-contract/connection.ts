@@ -64,7 +64,7 @@ export const chatThread = z.discriminatedUnion('kind', [
 export const notification = z.object({
   version: noticeVersion.optional(),
   id: entityId, type: z.enum(['invite', 'guide', 'message', 'mention', 'schedule', 'comment']), read: z.boolean(), createdAt: z.number().int(),
-  label: z.string(), href: z.string().nullable(),
+  label: z.string(), href: z.string().nullable(), taskId:entityId.optional(),
 });
 export const storyInput = z.object({
   operationId, photoId: entityId, caption: z.string().trim().max(200),

@@ -28,6 +28,7 @@ const categories = { comment: 'Bình luận', schedule: 'Lịch trình', mention
 
 // Translate only server-generated templates. Names and titles are user content.
 function noticeLabel(item: Notice, english: boolean) {
+  if(item.taskId && item.href && !english)return item.label.replace(/ · (\d{4})-(\d{2})-(\d{2})$/,' · $3/$2/$1');
   if (item.type==='schedule' && item.label==='Hoạt động này không còn trong lịch trình.')
     return english ? 'This activity is no longer on the itinerary.' : item.label;
   if (item.type==='schedule' && item.href && english)
@@ -282,7 +283,7 @@ function NotificationRow({ item, changed, refresh, remember, retire, position }:
   }} className="tm-notice-row" data-unread={!item.read} data-kind={item.href ? item.type : undefined}>
         <span className="tm-notice-symbol" aria-hidden="true"><Icon size={19}/></span>
         <div>
-          {item.href ? <Link className="tm-inline-action" to={item.href} state={{ fromNotices: true }} onClick={event => {
+          {item.href ? <Link className="tm-inline-action" to={item.href} state={{ fromNotices: true,...(item.taskId && {taskId:item.taskId}) }} onClick={event => {
             if (!item.read) void mark.run(item);
             post?.onClick(event);
           }}><span>{noticeLabel(item, english)}
