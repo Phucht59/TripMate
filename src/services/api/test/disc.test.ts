@@ -92,6 +92,7 @@ it('K07 breaks close calls by explicit caption subject, never by file name or lo
 it('does not infer a hill from đổi or đôi when matching related places',async()=>{
   const {themes}=await import('../src/disc/evidence.ts');
   expect(themes('Đổi tiếng mái chèo lấy tiếng bát đũa của một đôi bạn')).not.toContain('Thiên nhiên');
+  expect(language('Đổi chỗ cho một đôi bạn').topics).not.toContain('Thiên nhiên');
   expect(themes('Lên đồi chè vào sáng sớm')).toContain('Thiên nhiên');
   expect(themes('san may tren doi che')).toContain('Thiên nhiên');
 });

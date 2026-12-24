@@ -22,9 +22,12 @@ const names=[
   ['Nhiếp ảnh',/\b(nhiep anh|chup anh|goc chup|binh minh|hoang hon)\b/],
   ['Đi nhóm',/\b(di nhom|di cung nhom|ca nhom)\b/],
 ] as const;
-export function themes(text:string){
+function topicText(text:string){
   // Fold accents only after ruling out common non-geographic meanings of "doi".
-  const words=travelText(text.normalize('NFC').replace(/(?<!\p{L})(?:đổi|đôi|đời|đợi|đội|đói|đối|dời|dội|dối)(?!\p{L})/giu,' '));
+  return travelText(text.normalize('NFC').replace(/(?<!\p{L})(?:đổi|đôi|đời|đợi|đội|đói|đối|dời|dội|dối)(?!\p{L})/giu,' '));
+}
+export function themes(text:string){
+  const words=topicText(text);
   return names.filter(([,check])=>check.test(words)).map(([name])=>name);
 }
 function normalized(value:string){
@@ -42,7 +45,7 @@ export function language(body:string){
   const times=Array.from(original.matchAll(/\b(?:[01]?\d|2[0-3])(?:h|gio|:)[0-5]?\d?\b/g)).slice(0,4).map(m=>m.index);
   const warning=/\b(dang sua|cam vao|tam dong|chuyen dia chi|sat lo|dong cua|ngap duong|duong tron|chan duong)\b/.test(text);
   const tip=warning || /\b(nen|luu y|kinh nghiem|rat dong|vang hon|dat ban|xep hang|ve vao cua|thue xe|gio mo|di som|lo trinh|duong len)\b/.test(text);
-  const topics=themes(text);
+  const topics=themes(body);
   const activity=/\b(du lich|chuyen di|hanh trinh|ben tau|di pha|cheo|len doi|xuong thuyen|boong tau|check in|lich trinh|binh minh|cau ca|cam trai|dong thuyen|hoang hon|ngam|den cuoi tuan|le hoi|ga tau)\b/.test(text);
   const personal=/\b(co em|cung em|cung anh|long anh|yeu em|dep doi|yeu anh|nho em|hai dua)\b/.test(text);
   const stuffing=tags.length>9 || (tags.length>4 && new Set(tags).size<=tags.length/2) ||
@@ -110,7 +113,7 @@ export function pictures(photos:Photo[],locked=false,caption=''){
   });
   const best=[...rows].sort((a,b)=>b.score-a.score);
   const top=best.slice(0,3);
-  const words=travelText(caption);
+  const words=topicText(caption);
   const selected=locked?rows[0]:best.find(row=>{
     const scene=row.p.semantic;
     return !!scene && scene.confidence>=.35 && scene.travel>=.65 && scene.commercial<.5 &&

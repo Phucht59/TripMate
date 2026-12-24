@@ -9,7 +9,7 @@ import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
 import {analyse,conversation,sampleIndices,language} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
-import {preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
+import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,type Source} from './outbox.ts';
 type Job={discussion?:boolean;backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
 type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
@@ -121,8 +121,8 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const restricted=language(body).spam>=.5;
     const assets=await media(db,id,owner,restricted?[]:selected);
     const cache:Stored[]=prior?.owner===owner?prior?.photos??[]:[];
-    const fresh=assets.filter(a=>!cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess &&
-      (!options.model || p.semantic?.model===options.model.version)));
+    const fresh=assets.filter((a,i)=>!assets.slice(0,i).some(p=>p.checksum===a.checksum) &&
+      !canReuse(a,assets.slice(0,i),cache,options.model?.version));
     const quota=await reserve(db,{bytes:fresh.reduce((total,a)=>total+a.bytes,0),images:options.model?fresh.length:0,backfill:job.backfill});
     if(!quota.admitted){
       return {result:await finish(async tx=>{

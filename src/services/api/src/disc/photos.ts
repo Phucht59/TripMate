@@ -26,6 +26,16 @@ export async function inspect(bytes:Buffer){
     shape:Math.min(1,Math.min(width,height)/Math.max(width,height)*1.65)};
 }
 
+type Asset={checksum:string};
+export function canReuse(entry:Asset,earlier:Asset[],prior:Stored[],version?:string){
+  const cached=prior.find(p=>p.checksum===entry.checksum && p.preprocess===preprocess);
+  if(!cached)return false;
+  if(!version || cached.semantic?.model===version)return true;
+  // A redundant frame has its own measurements but no inferred label.
+  // It becomes eligible again if the earlier representative disappears.
+  return prior.some(p=>p.preprocess===preprocess && p.semantic?.model===version &&
+    earlier.some(e=>e.checksum===p.checksum) && distance(p.hash,cached.hash)<=4);
+}
 export async function analysePhotos(
   entries:{id:string;checksum:string;load:()=>Promise<Buffer>}[],prior:Stored[],
   model?:{version:string;encode:Encoder}
@@ -34,8 +44,9 @@ export async function analysePhotos(
   const results:Stored[]=[];
   let bytes=0,reused=0;
   for(const entry of entries){
-    const cached=[...prior,...results].find(p=>p.checksum===entry.checksum && p.preprocess===preprocess);
-    if(cached && (!model || cached.semantic?.model===model.version)){
+    const repeated=results.find(p=>p.checksum===entry.checksum);
+    const cached=repeated??prior.find(p=>p.checksum===entry.checksum && p.preprocess===preprocess);
+    if(cached && (repeated || canReuse(entry,results,prior,model?.version))){
       const copy={...cached,id:entry.id};
       results.push(copy);reused++;
       continue;
@@ -44,7 +55,8 @@ export async function analysePhotos(
     bytes+=raw.length;
     const {thumbnail,...measure}=await inspect(raw);
     const row={id:entry.id,checksum:entry.checksum,preprocess,...measure};
-    if(model && !work.some(w=>distance(w.row.hash,row.hash)<=4))work.push({row,thumb:thumbnail});
+    if(model && !results.some(p=>p.semantic?.model===model.version && distance(p.hash,row.hash)<=4) &&
+        !work.some(w=>distance(w.row.hash,row.hash)<=4))work.push({row,thumb:thumbnail});
     results.push(row);
   }
   let partial=false;
