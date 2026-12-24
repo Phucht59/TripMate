@@ -1229,7 +1229,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
         </>}
       </>}
     </div>
-    {user && copyVersion !== undefined && !unavailable && <GuideCopyDialog
+    {user && copyVersion !== undefined && !unavailable && <GuideCopyDialog checkedByReader
       context={linkedDay!==undefined && taggedId && catalog.has(taggedId)?t('Ngày')+' '+(linkedDay+1)+' · '+catalog.get(taggedId)?.name:undefined}
       guide={{ id: guideId, version: copyVersion, days: guide.data?.itinerary.length, title: guide.data?.version === copyVersion ? guide.data.title : undefined }}
       onUnavailable={() => {

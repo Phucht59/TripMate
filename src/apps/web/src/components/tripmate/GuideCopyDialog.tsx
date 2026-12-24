@@ -12,19 +12,21 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Message, Modal } from './Controls';
 import { api, operationKey, TripMateError, useResource, useMutation } from '@/lib/api';
 
-export function GuideCopyDialog({ guide, close, context, onUnavailable }: { onUnavailable?: () => void; context?:string; guide: { id: string; title?: string; version: number; days?: number; itinerary?: unknown[] }; close: () => void }) {
+export function GuideCopyDialog({ guide, close, context, onUnavailable, checkedByReader }: { checkedByReader?:boolean; onUnavailable?: () => void; context?:string; guide: { id: string; title?: string; version: number; days?: number; itinerary?: unknown[] }; close: () => void }) {
   const generation = useSession(state => state.generation);
-  return <CopyForm key={JSON.stringify([generation, guide.id, guide.version])} guide={guide} close={close} context={context} onUnavailable={onUnavailable} />;
+  return <CopyForm key={JSON.stringify([generation, guide.id, guide.version])} guide={guide} close={close} context={context} checkedByReader={checkedByReader} onUnavailable={onUnavailable} />;
 }
 
-function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCopyDialog>[0]) {
+function CopyForm({guide,close,context,onUnavailable,checkedByReader}: Parameters<typeof GuideCopyDialog>[0]) {
   const t = useTranslate();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [date, setDate] = useState(() => pendingCopies.find(guide)?.startDate ?? '');
   const previewPath=guide.title && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'
     ? '/v1/guides/'+guide.id+'?version='+guide.version+'&preview=1' : null;
-  const source=useResource<z.infer<typeof copyPreview>>(previewPath,undefined,false,0,()=>previewPath!);
+  // The full reader already revalidates this exact edition and removes
+  // guide.title on loss of access. Cards and posts have no such heartbeat.
+  const source=useResource<z.infer<typeof copyPreview>>(previewPath,undefined,false,0,checkedByReader?undefined:()=>previewPath!);
   const [choice,setChoice]=useState<Choices>({});
   const {people,budget,mode,positions}=choice;
   const plan=useMemo(()=>source.data?.facts ? previewPlan(source.data,positions,date) : null,[source.data,positions,date]);

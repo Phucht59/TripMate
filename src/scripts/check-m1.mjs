@@ -303,7 +303,8 @@ try{
   await remove(guide,guideOwner);await tab.clock.fastForward(91000);await expired;
   await date.waitFor({state:'detached'});await tab.locator('.tm-guide-story [role=alert]').first().waitFor();
   assert.equal(await copy.count(),0);await snap('guide-removed');
-  c.guideRequests=checks.length;c.guidePinned=checks.every(path=>path.endsWith('?version='+original));assert(c.guidePinned);
+  c.guideRequests=checks.length;const versioned='/v1'+guide+'?version='+original;
+  c.guidePinned=checks.every(path=>path===versioned || path===versioned+'&preview=1');assert(c.guidePinned);
   const total=checks.length;await tab.clock.fastForward(180000);await tab.waitForTimeout(600);
   assert.equal(checks.length,total);c.stoppedAfterDenial=true;
   console.log(JSON.stringify(c));
