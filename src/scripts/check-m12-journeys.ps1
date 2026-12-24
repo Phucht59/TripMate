@@ -5,6 +5,7 @@ $ErrorActionPreference='Stop'
 $cases=[ordered]@{
   'chapters-review'='J02'
   'watch-compare'='M7-D04'
+  'area-tablet'='M7-D01'
   'visits-pin'='J06'
   'visits-pair'='M6.2-F04'
   'tasks-linked'='J08'

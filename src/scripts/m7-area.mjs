@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-export async function check({p,wait,shot,report}){
+export async function check({p,wait,shot,report,stage}){
   report.cases=[];
   const atlas=p.locator('.tm-atlas');
   const canvas=atlas.locator('canvas');
@@ -10,6 +10,23 @@ export async function check({p,wait,shot,report}){
   const search=button('Tìm trong vùng này');
   const selected=atlas.locator('.tm-place-callout a');
   const input=p.locator('.tm-explore-search input');
+  if(stage==='tablet'){
+    await p.setViewportSize({width:768,height:1024});
+    await p.goto('/explore');
+    await p.locator('#explore-filters').getByRole('button',{name:'Địa điểm',exact:true}).click();
+    await input.fill('Đà Lạt');
+    await p.locator('[data-result="place-cau-dat"]').waitFor();
+    await wait(700);
+    for(const [width,count] of [[768,2],[820,2],[1280,4],[390,2]]){
+      await p.setViewportSize({width,height:width===390?844:1024});
+      await wait(450);
+      const columns=await rows.evaluateAll(cards=>cards.map(c=>Math.round(c.getBoundingClientRect().x)));
+      assert.equal(columns.length,4);assert.equal(new Set(columns).size,count);
+      await shot('grid-'+width);report.cases.push({width,columns});
+    }
+    assert(report.screens.every(item=>item.overflow===0));
+    return;
+  }
   for(const width of [390,1440,320]){
     await p.setViewportSize({width,height:width===320?740:900});
     await p.emulateMedia({reducedMotion:width===1440?'reduce':'no-preference'});
