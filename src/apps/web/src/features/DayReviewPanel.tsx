@@ -5,28 +5,40 @@ import type {Stop} from './journey';
 import {budgetStatus,reviewDay} from './dayReview';
 import {money} from './Expenses';
 
-export function DayReview({rows,roads,zone,edit,budget,tripId}:{
-  rows:Stop[];roads:Map<string,number>;zone:string;edit:(s:Stop)=>void;
+export function DayReview({rows,missingPins,roads,zone,edit,budget,tripId}:{
+  rows:Stop[];missingPins:Stop[];roads:Map<string,number>;zone:string;edit:(s:Stop,location?:boolean)=>void;
   budget:ReturnType<typeof budgetStatus>;tripId:string;
 }){
   const t=useTranslate();
-  const {certain,estimates,active,drive,defaults,unknown,untimed,dense}=reviewDay(rows,zone,roads);
+  const {certain,estimates,active,drive,defaults,unknown,untimed,dense,tight,heavy,missingWindows,buffer,longestBreak,measuredGaps}=reviewDay(rows,zone,roads);
   const time=(n:number)=>n<60?n+' '+t('phút'):Math.floor(n/60)+' '+t('giờ')+(n%60?' '+n%60+' '+t('phút'):'');
-  const warning=certain.length>0 || estimates.length>0 || dense;
+  const warning=certain.length>0 || estimates.length>0 || dense || missingPins.length>0;
   return <details className="tm-day-review" data-warning={warning}>
     <summary><Clock3 size={17}/><span>{certain.length?certain.length+' '+t('hoạt động ngoài khung giờ'):
-      estimates.length?t('Có thể trễ hẹn'):dense?t('Ngày khá dày'):t('Xem lại ngày này')}
-      <small>{time(active)} {t('hoạt động')}{drive?' + '+time(drive)+' '+t('di chuyển dự kiến'):''}
+      estimates.length?t('Có thể trễ hẹn'):dense?t('Ngày khá dày'):missingPins.length?t('Còn điểm thiếu ghim'):t('Xem lại ngày này')}
+      <small>{rows.length} {t('điểm')} · {time(active)} {t('hoạt động')}{drive?' + '+time(drive)+' '+t('di chuyển dự kiến'):''}
         {unknown?' · '+unknown+' '+t('chặng chưa tính'):''}</small></span><ChevronDown size={17}/></summary>
     <div>
+      {tight && <p>{longestBreak<30?t('Từ 8 điểm, chưa thấy khoảng nghỉ 30 phút sau khi trừ các chặng đã biết.'):t('Từ 8 điểm, còn thiếu giờ hoặc thời gian di chuyển.')} {t('Chừa thêm thời gian hoặc chuyển bớt điểm sang ngày khác.')}</p>}
+      {heavy && <p>{t('Dự tính từ 10 giờ hoạt động và di chuyển. Cân nhắc chừa giờ ăn, nghỉ hoặc chuyển bớt sang ngày khác.')}</p>}
+      {missingPins.length>1 && <small>{missingPins.length} {t('điểm thiếu ghim')}</small>}
+      {missingPins.filter(item=>!certain.some(issue=>issue.item===item) && !estimates.some(issue=>issue.item===item)).map(item=>{
+        const i=rows.indexOf(item);
+        return <button key={item.id} type="button" aria-label={t('Bổ sung ghim')+' · '+item.title} onClick={()=>edit(item,true)}>
+          <b>{item.title} · {t('Bổ sung ghim')}</b>
+          <span>{[rows[i-1],item,rows[i+1]].filter(Boolean).map(s=>s.title).join(' → ')}</span>
+        </button>;
+      })}
       {certain.map(({item,label})=><button key={item.id} type="button" onClick={()=>edit(item)}>
-        <b>{item.time || '—'} · {item.title}</b><span>{t(label)} · {t('Sửa')}</span>
+        <b>{item.time || '—'} · {item.title}</b><span>{t(label)}{missingPins.includes(item)?' · '+t('Thiếu ghim'):''} · {t('Sửa')}</span>
       </button>)}
       {estimates.map(({item,short})=><button key={item.id} type="button" onClick={()=>edit(item)}>
         <b>{item.time} · {item.title}</b><span>{t('Có thể trễ khoảng')} {time(short)} · {t('Sửa')}</span>
       </button>)}
-      {dense && <p>{t('Dự tính từ 10 giờ hoạt động và di chuyển. Cân nhắc chừa giờ ăn, nghỉ hoặc chuyển bớt sang ngày khác.')}</p>}
-      <small>{t('Cộng thời lượng từng mục, kể cả khi trùng giờ. Chưa tính thời gian chờ.')}</small>
+      {measuredGaps>0 && <p>{t('Thời gian trống dự kiến')} · {time(buffer)} · {t('Dài nhất')} {time(longestBreak)}</p>}
+      {unknown>0 && <small>{t('Chặng chưa rõ thời gian được loại khỏi phép tính khoảng nghỉ.')}</small>}
+      {missingWindows>0 && <small>{missingWindows} {t('điểm chưa có khung giờ mở cửa.')}</small>}
+      <small>{t('Tổng thời lượng gồm cả các mục trùng giờ. Khoảng trống có thể dùng để chờ hoặc nghỉ.')}</small>
       {defaults>0 && <small>{defaults} {t('hoạt động tạm tính 60 phút mỗi mục.')}</small>}
       {untimed>0 && <small>{untimed} {t('hoạt động chưa hẹn giờ.')}</small>}
       <small>{t('Chưa có dự báo thời tiết đã xác minh. Chuẩn bị phương án khi mưa.')}</small>

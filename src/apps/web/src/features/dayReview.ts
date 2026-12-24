@@ -35,9 +35,11 @@ type Item={id:string;time:string|null;visit?:VisitPlan;placeId:string|null;date:
 export function reviewDay<T extends Item>(rows:readonly T[],zone:string,roads:ReadonlyMap<string,number>){
   const certain:{item:T;label:string}[]=[];
   const estimates:{item:T;short:number}[]=[];
+  let buffer=0,longestBreak=0,measuredGaps=0,missingWindows=0,occupiedUntil=-Infinity;
   let unknown=0,active=0,drive=0,untimed=0,defaults=0;
   for(const [i,item] of rows.entries()){
     if(!item.visit)defaults++;
+    if(!item.visit?.windows)missingWindows++;
     const length=item.visit?.minutes??60;
     active+=length;
     const at=item.time?minuteOfDay(item.time):undefined;
@@ -46,6 +48,9 @@ export function reviewDay<T extends Item>(rows:readonly T[],zone:string,roads:Re
     if(closed)certain.push({item,label:'Đóng cả ngày'});
     else if(at!==undefined && !fitsVisit(at,item.visit) && item.visit?.windows)
       certain.push({item,label:'Ngoài khung giờ đã nhập'});
+    const start=item.time?(item.date?localClockValue(zone,item.date,item.time):minuteOfDay(item.time)*60000):undefined;
+    const priorEnd=occupiedUntil;
+    if(typeof start==='number')occupiedUntil=Math.max(occupiedUntil,start+length*60000);
     const previous=rows[i-1];
     if(!previous)continue;
     const same=(item.placeId && item.placeId===previous.placeId) ||
@@ -54,14 +59,19 @@ export function reviewDay<T extends Item>(rows:readonly T[],zone:string,roads:Re
     if(seconds===undefined){unknown++;continue;}
     const leg=Math.ceil(seconds/60);
     drive+=leg;
-    if(!leg || !item.time || !previous.time)continue;
-    const value=(row:T)=>row.date?localClockValue(zone,row.date,row.time):minuteOfDay(row.time!)*60000;
-    const start=value(item),before=value(previous);
-    if(typeof start!=='number' || typeof before!=='number')continue;
-    const gap=(start-before)/60000-(previous.visit?.minutes??60);
-    if(gap>=0 && gap<leg)estimates.push({item,short:leg-gap});
+    if(typeof start!=='number' || !previous.time || !Number.isFinite(priorEnd))continue;
+    // Carry the end of a longer overlapping activity past shorter ones.
+    const gap=(start-priorEnd)/60000;
+    if(gap<0)continue;
+    measuredGaps++;
+    if(gap<leg)estimates.push({item,short:leg-gap});
+    const available=Math.max(0,gap-leg);
+    buffer+=available;
+    longestBreak=Math.max(longestBreak,available);
   }
-  return {certain,estimates,active,drive,defaults,unknown,untimed,dense:active+drive>=600};
+  const heavy=active+drive>=600;
+  const tight=rows.length>=8 && (longestBreak<30 || unknown>0 || untimed>0);
+  return {certain,estimates,active,drive,defaults,unknown,untimed,buffer,longestBreak,measuredGaps,missingWindows,heavy,tight,dense:heavy||tight};
 }
 
 export function budgetStatus(finance?:z.infer<typeof expensesOverview>){

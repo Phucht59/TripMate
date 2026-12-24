@@ -40,3 +40,25 @@ it('compares only shared totals in matching minor units and never merges foreign
   expect(budgetStatus({members:[],canManage:false,split:[],actual:{USD:11000},budget:{currency:'USD',amount:100},sharedActual:{USD:10010,VND:10000}}))
     .toEqual({remaining:-10,currency:'USD',other:true});
 });
+
+it('distinguishes eight tight stops from eight stops with a usable break',()=>{
+  const rows=Array.from({length:8},(_,i)=>({
+    time:String(8+Math.floor(i/2)).padStart(2,'0')+':'+(i%2?'30':'00'),
+    id:String(i),date:null,placeId:null,visit:{minutes:30},
+  }));
+  const zone='Asia/Ho_Chi_Minh';
+  const tight=reviewDay(rows,zone,new Map());
+  expect(tight).toMatchObject({active:240,unknown:7,dense:true,buffer:0,measuredGaps:0,missingWindows:8});
+  const roads=new Map(rows.slice(1).map(row=>[row.id,600]));
+  const spaced=rows.map((row,i)=>({...row,time:String(8+i).padStart(2,'0')+':00'}));
+  expect(reviewDay(spaced,zone,roads)).toMatchObject({drive:70,buffer:140,longestBreak:20,dense:true});
+  spaced[7].time='16:00';
+  expect(reviewDay(spaced,zone,roads)).toMatchObject({buffer:200,longestBreak:80,dense:false});
+});
+it('does not count missing travel legs or overlapping visits as spare time',()=>{
+  const rows=['08:00','08:20','10:00','11:00'].map((time,i)=>({
+    id:String(i),time,date:null,placeId:i>=2?'cafe':null,visit:{minutes:i===0?120:30},
+  }));
+  expect(reviewDay(rows,'Asia/Ho_Chi_Minh',new Map([['1',300]])))
+    .toMatchObject({unknown:1,drive:5,measuredGaps:1,buffer:30,longestBreak:30});
+});

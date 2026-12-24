@@ -1002,7 +1002,8 @@ export function PlannerPage() {
       </div>}
       {days.filter(([day]) => day === focused).map(([day, stops]) => <section className="tm-stack" key={day}>
         {reviewEnabled && canEdit && !inspectorOpen && !!stops.length && <DayReview
-          rows={ordered.filter(stop=>stops.includes(stop))} zone={trip.timezone} edit={stop=>edit(stop)}
+          missingPins={stops.filter(stop=>!hasCoordinates(pinFor(stop)?.coordinates))}
+          rows={ordered.filter(stop=>stops.includes(stop))} zone={trip.timezone} edit={(stop,location)=>edit(stop,undefined,location)}
           roads={new Map(Array.from(transfers,([id,leg])=>[id!,leg.road!.seconds]))}
           budget={budgetStatus(finance.data??undefined)} tripId={trip.id}/>}
         {stops.map(stop => {
