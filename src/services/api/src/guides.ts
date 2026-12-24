@@ -1,3 +1,4 @@
+import {afterPlan} from './disc/feedback.ts';
 import {schedule} from './disc/outbox.ts';
 import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -279,7 +280,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (initial.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
       return c.json({ id }, 200);
     }
-    await store.runTransaction(async tx => {
+    const createdCopy=await store.runTransaction(async tx => {
       const receipt = (await tx.get(intent)).data();
       if (receipt) {
         if (receipt.digest !== digest(input)) throw new ApiError(409, 'changed-intent');
@@ -326,7 +327,9 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
           type: 'guide', targetId: guide.data.id, guideVersion:guide.data.version, count: FieldValue.increment(1), read: false, createdAt: Date.now(),
         }, { merge: true });
       }
+      return true;
     });
+    if(createdCopy)await afterPlan(store,uid,{group:id,added:[{stop:'guide',kind:'guide',id:input.guideId,version:input.version,action:'copy'}]});
     return c.json({ id }, 200);
   });
 }

@@ -66,14 +66,14 @@ export function savedPlaces(ids:string[],generation:number){
   }
 }
 
-export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string, restoreOnly?:true) {
+export async function writeBookmark(path: string, generation: number, enabled: boolean, destination?: string, restoreOnly?:true, display?:string) {
   const notify = (status: SaveChange['status']) => {
     listeners.forEach(fn => fn({ path, generation, status, destination }));
     if (status === 'saved' || status === 'removed') notifySavedTabs(generation, path);
   };
   notify('pending');
   try {
-    const options = { generation, method: 'PUT' as const, body: { enabled, collectionId: destination, ...(restoreOnly && {restoreOnly}) } };
+    const options = { generation, method: 'PUT' as const, body: { enabled, collectionId: destination, ...(display && enabled && {display}), ...(restoreOnly && {restoreOnly}) } };
     const postId = enabled && /^\/v1\/saved\/post\/([^/]+)$/.exec(path)?.[1];
     if (postId) await writePost(postId, path, options);
     else await api(path, options);
@@ -121,10 +121,10 @@ export function useSavedAction(path: string, active: boolean) {
     recheck.current = null;
     if (stale || (value === undefined && !error)) void refresh();
   }, [active, value, pending, error, refresh, path]);
-  function toggle() {
+  function toggle(display?:string) {
     if (!active || value === undefined || pending || error) return;
     void run(async generation => {
-      await writeBookmark(path, generation, !value);
+      await writeBookmark(path, generation, !value,undefined,undefined,display);
       return !value;
     });
   }

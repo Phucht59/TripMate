@@ -39,7 +39,7 @@ export const reportInput = z.object({
   reason: z.string().trim().min(10).max(1000),
 }).strict().refine(input=>(input.type==='review')===!!input.placeId);
 export const deletionState = z.object({ status: z.enum(['none', 'requested', 'processing', 'completed']) });
-export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiên','Đi bộ','Biển đảo','Lưu trú','Đi tự túc'] as const;
+export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiên','Đi bộ','Biển đảo','Lưu trú','Đi tự túc','Nhiếp ảnh','Đi nhóm'] as const;
 const topicList=z.array(z.enum(discoveryTopics)).max(discoveryTopics.length);
 export const discoveryPreferences=z.object({
   version:z.number().int().nonnegative(),personalized:z.boolean(),
@@ -48,6 +48,9 @@ export const discoveryPreferences=z.object({
   const topics=[...input.prefer,...input.less,...input.hidden];
   return new Set(topics).size===topics.length && new Set(input.authors).size===input.authors.length;
 });
+export const discoveryFeedback=z.object({events:z.array(z.object({
+  display:z.string().regex(/^[a-f0-9]{36}$/),action:z.enum(['seen','open','bookmark','map']),
+}).strict()).min(1).max(16)}).strict();
 export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',

@@ -12,6 +12,8 @@ import {readGuide} from '../guides.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
 import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
+import {displays,profileWithHistory,totals,type Pointer} from './learning.ts';
+import {responseEvidence,blend} from './signals.ts';
 import {themes} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
@@ -28,19 +30,16 @@ const feedEntry=z.discriminatedUnion('kind',[
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
 type Entry=z.infer<typeof feedEntry>;
-type Pointer={kind:Candidate['kind'];id:string;generation?:string};
 type Order={scope:string;expires:number;ordered:Pointer[];fallback:boolean};
-type Display={uid:string;entry:Pointer;version:number;at:number;rank:number;surface:string;session:string};
 const orders=new Map<string,Order>();
 const cursors=new Map<string,{order:string;index:number}>();
-export const displays=new Map<string,Display>();
 function remember<T>(map:Map<string,T>,key:string,value:T,limit:number){
   map.set(key,value);
   while(map.size>limit)map.delete(map.keys().next().value!);
 }
 const random=()=>randomBytes(18).toString('hex');
 const pools=new WeakMap<Firestore,{until:number;key:string;lookups:Promise<DocumentData[]>}>();
-export function invalidate(db:Firestore){pools.delete(db)}
+export function invalidate(db:Firestore){pools.delete(db);placeStats.delete(db)}
 function pool(db:Firestore,config:Policy){
   const key=digest(config);
   const prior=pools.get(db);
@@ -48,7 +47,7 @@ function pool(db:Firestore,config:Policy){
   const ref=db.collection('discItems');
   const fresh=config.fresh?Math.floor(config.pool/3):0;
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
-    'summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart'];
+    'discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart'];
   const lookups=Promise.all([
     ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
     fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
@@ -60,19 +59,25 @@ function pool(db:Firestore,config:Policy){
 export function available(r:DocumentData,now:number,config=standard){
   if(!r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
   if(r.summary.state==='testing' && (!r.trialStart || r.trialStart+config.trialDays*86400000<=now ||
-    (r.stats?.views??0)>=config.trialViews))return false;
+    totals(r.buckets,now).views>=config.trialViews))return false;
   return ['eligible','testing','recommended','featured'].includes(r.summary.state) &&
     (r.kind==='post'?config.posts:config.guides);
 }
 function permittedTopic(p:Profile,topics:string[]){
   return !p.hidden.some(t=>topics.includes(t));
 }
-export function fromRow(r:DocumentData):Candidate{
+export function fromRow(r:DocumentData,now=Date.now()):Candidate{
   const discussion=r.discussion;
+  const useful=discussion?.distinct?(discussion.useful+3)/(discussion.distinct+10):undefined;
+  const response=responseEvidence(r.buckets,now);
+  const labels=r.summary.labels;
+  const combined=r.kind==='post' && r.summary.hash && labels?
+    blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,null,
+      useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
   return {id:r.id,kind:r.kind,topics:r.summary.topics,area:r.summary.areas[0],type:r.summary.type,
     quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
     fingerprint:r.fingerprint,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured',
-    useful:discussion?.distinct?(discussion.useful+3)/(discussion.distinct+10):undefined};
+    useful,combined,conversion:response.conversion};
 }
 function editorial(input:Input){
   const places=discoverPlaces(input.query,input.destination,true);
@@ -83,6 +88,19 @@ function venue(p:z.infer<typeof discoverySchema>):Candidate{
   return {kind:'place',id:p.id,type:p.match?'blog':p.category==='Ẩm thực'?'food':'place',area:p.destination,
     topics,quality:35+(p.photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
     createdAt:0,image:p.photo??undefined,place:p.id};
+}
+export function venueTopics(id:string){
+  const row=editorial({session:''}).get(id);
+  return row?venue(row).topics:undefined;
+}
+const placeStats=new WeakMap<Firestore,{until:number;data:Promise<Map<string,number>>}>();
+function catalogStats(db:Firestore,now:number){
+  const old=placeStats.get(db);
+  if(old && old.until>now)return old.data;
+  const data=db.collection('discPlaces').limit(32).get().then(result=>new Map(result.docs.map(d=>[d.id,responseEvidence(d.get('buckets'),now).conversion])));
+  placeStats.set(db,{until:now+standard.cacheMs,data});
+  void data.catch(()=>placeStats.delete(db));
+  return data;
 }
 function contextMatch(item:Candidate,input:Input){
   if(input.destination && item.area!==input.destination)return false;
@@ -134,7 +152,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const config=standard;
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
-  const profile=discoveryState(raw);
+  const profile=profileWithHistory(discoveryState(raw),raw,now);
   const scope=digest([uid??'',profile.version,input.session,input.surface,input.topic,input.destination,input.placeId,input.query,limit,config]);
   const pos=input.cursor?cursors.get(input.cursor):undefined;
   if(input.cursor && (!pos || pos.order!==scope))throw new ApiError(409,'refresh-discovery');
@@ -143,8 +161,9 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!order || order.expires<=now){
     if(pos)throw new ApiError(409,'refresh-discovery');
     let fallback=false;
-    const rows=await pool(db,config).catch(()=>{fallback=true;return []});
-    const candidates:Candidate[]=[...catalogRows.values()].map(venue);
+    const [rows,stats]=await Promise.all([pool(db,config).catch(()=>{fallback=true;return []}),
+      catalogStats(db,now).catch(()=>{fallback=true;return new Map<string,number>()})]);
+    const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
     const generations=new Map<string,string>();
     for(const row of rows){
       if(!available(row,now,config))continue;
@@ -196,8 +215,9 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     }
     return {items,index};
   },{readOnly:true});
+  for(const [token,d] of displays)if(now-d.at>900000)displays.delete(token);
   if(uid)items.forEach(({card,ptr},i)=>remember(displays,card.display,{uid,entry:ptr,at:now,rank:start+i,
-    version:card.version,session:input.session,surface:input.surface??'home'},4096));
+    version:card.version,profileVersion:profile.version,session:input.session,surface:input.surface??'home'},4096));
   const nextCursor=index<selected.ordered.length?random():null;
   if(nextCursor)remember(cursors,nextCursor,{order:scope,index},2048);
   return {items:items.map(i=>i.card),nextCursor,fallback:selected.fallback};

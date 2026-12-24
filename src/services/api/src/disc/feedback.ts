@@ -1,0 +1,254 @@
+import {isDeepStrictEqual} from 'node:util';
+import {createRoute,type z} from '@hono/zod-openapi';
+import type {Firestore,Transaction,DocumentData,DocumentReference} from 'firebase-admin/firestore';
+import {bearer} from '@tripmate/api-contract';
+import {discoveryFeedback} from '@tripmate/api-contract/social';
+import {acknowledgement,digest,discoveryState} from '../accounts.ts';
+import {saveRef} from '../community.ts';
+import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
+import {pageReader,type PageReader} from '../page-reader.ts';
+import {enabled,itemRef} from './outbox.ts';
+import {displays,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
+import {resolveSource,venueTopics,invalidate} from './feed.ts';
+import type {Profile} from './rank.ts';
+type Event=z.infer<typeof discoveryFeedback>['events'][number];
+const validMs=15*60000;
+const capacity=128;
+const rates=new Map<string,{until:number;n:number}>();
+const actorRef=(db:Firestore,uid:string)=>db.doc('discFeedback/'+digest(['feedback',uid]));
+const settings=(db:Firestore,uid:string)=>db.doc('beta2Accounts/'+uid+'/settings/discovery');
+const key=(p:Pointer)=>digest([p.kind,p.id]).slice(0,24);
+const matches=(a:Pointer,b:Pointer)=>a.kind===b.kind && a.id===b.id;
+const validRows=(raw:DocumentData|undefined,now:number):Receipt[]=>(raw?.rows??[]).filter((r:Receipt)=>r.seen>now-lifetime).map((r:Receipt)=>({...r}));
+function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,prior?:number){
+  if(!rows.length){tx.delete(ref);return}
+  const pending=rows.some(dirty);
+  tx.set(ref,{rows,expires:Math.min(...rows.map(r=>r.seen))+lifetime,...(pending?{due:prior??now}:{})});
+}
+function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|undefined,list:Interest[],now:number){
+  if(!raw?.personalized || isDeepStrictEqual(raw.learning??[],list))return;
+  tx.update(ref,{learning:list,discExpiry:Math.min(now+30*day,...list.map(x=>Math.min(x.kept?x.kept+30*day:Infinity,x.recent?x.recent+21600000:Infinity)))});
+}
+async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state:Profile,now:number){
+  if(ptr.kind==='place'){
+    const topics=venueTopics(ptr.id);
+    if(!topics || state.hidden.some(t=>topics.includes(t)))return;
+    return topics;
+  }
+  const source=await resolveSource(db,reader,ptr,uid,state,now);
+  return source && source.r.owner!==uid?source.r.summary.topics as string[]:undefined;
+}
+function admit(uid:string,events:Event[],now:number){
+  const prior=rates.get(uid);
+  const bucket=prior && prior.until>now?prior:{until:now+60000,n:0};
+  bucket.n+=events.length;
+  rates.set(uid,bucket);
+  if(rates.size>4096)rates.delete(rates.keys().next().value!);
+  if(bucket.n>120)throw new ApiError(429,'slow-down');
+  const grouped=new Map<string,{display:Display;actions:Set<string>}>();
+  for(const {display:token,action} of events){
+    const d=displays.get(token);
+    if(!d || d.uid!==uid || now-d.at<1000 || now-d.at>validMs)continue;
+    const entry=grouped.get(token)??{display:d,actions:new Set<string>()};
+    entry.actions.add(action);
+    grouped.set(token,entry);
+  }
+  return grouped;
+}
+async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
+  const now=Date.now(),grouped= admit(uid,events,now);
+  if(!grouped.size)return;
+  const ref=actorRef(db,uid),pref=settings(db,uid);
+  await db.runTransaction(async tx=>{
+    const reader=pageReader(tx);
+    const [prior,raw]=(await reader.getAll(ref,pref)).map(doc=>doc.data());
+    const rows=validRows(prior,now),state=discoveryState(raw);
+    let history:Interest[]=state.personalized?raw?.learning??[]:[];
+    const accepted=await Promise.all([...grouped].map(async ([token,{display:d,actions}])=>{
+      if(d.profileVersion!==state.version)return;
+      const topics=await check(db,reader,d.entry,uid,state,now);
+      if(!topics)return;
+      const saved=confirmed && actions.has('bookmark')?await reader.get(saveRef(db,uid,d.entry.kind,d.entry.id)):undefined;
+      return {token,d,actions,topics,saved};
+    }));
+    for(const event of accepted){
+      if(!event)continue;
+      const {token,d,actions,topics,saved}=event;
+      let row=rows.find(r=>matches(r,d.entry) && r.generation===(d.entry.generation??'catalog'));
+      if(!row){
+        if(!actions.has('seen') || rows.length>=capacity)continue;
+        row={kind:d.entry.kind,id:d.entry.id,generation:d.entry.generation??'catalog',version:d.version,
+          surface:d.surface,rank:d.rank,slot:d.rank<4?'top':'rest',experiment:'disc-1',delivery:digest(token).slice(0,20),
+          issued:d.at,seen:now,open:0,map:false,bookmark:0,saved:false};
+        rows.push(row);
+      }
+      if(row.version!==d.version)continue;
+      const newer=d.at>row.issued;
+      if(newer && (actions.has('open') || actions.has('bookmark')))row.issued=d.at;
+      const mapped=actions.has('map') && !row.map;
+      const opened=actions.has('open') && (!row.open || newer);
+      if(mapped)row.map=true;
+      if(opened)row.open=now;
+      if(actions.has('bookmark') && (!row.bookmark || newer))row.bookmark=now;
+      const credited=!row.saved && saved?.exists && (saved.createTime?.toMillis()??0)>=d.at+1000 &&
+        saved.data()?.kind===row.kind && saved.data()?.id===row.id;
+      if(credited)row.saved=true;
+      if(state.personalized && (opened || mapped || credited))history=learn(history,key(row),topics,now,
+        opened || mapped?now:undefined,credited?now:undefined);
+    }
+    if(!isDeepStrictEqual(prior?.rows??[],rows))persist(tx,ref,rows,now,prior?.due);
+    storeLearning(tx,pref,raw,history,now);
+  });
+}
+// Run only after the ordinary bookmark transaction commits. Read the actual
+// document, so out-of-order callbacks, retries and undo converge on its state.
+export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,display?:string){
+  if(!enabled())return;
+  const source=display?displays.get(display):undefined;
+  if(display && source && source.uid===uid && matches(source.entry,ptr)){
+    await record(db,uid,[{display,action:'seen'},{display,action:'bookmark'}],true);
+    return;
+  }
+  const now=Date.now(),ref=actorRef(db,uid),pref=settings(db,uid);
+  await db.runTransaction(async tx=>{
+    const reader=pageReader(tx);
+    const prior=(await reader.get(ref)).data();
+    const rows=validRows(prior,now),related=rows.filter(r=>matches(r,ptr));
+    if(!related.length)return;
+    const [saved,settingsDoc]=await reader.getAll(saveRef(db,uid,ptr.kind,ptr.id),pref);
+    const raw=settingsDoc.data(),state=discoveryState(raw);
+    let history:Interest[]=state.personalized?raw?.learning??[]:[];
+    if(!saved.exists){
+      for(const r of related)r.saved=false;
+      if(state.personalized)history=history.map(v=>v.key===key(ptr)?{...v,kept:0}:v).filter(v=>v.kept || v.recent);
+    }else{
+      if(related.some(r=>r.saved))return;
+      const created=saved.createTime?.toMillis()??0;
+      const row=related.sort((a,b)=>b.open-a.open)[0];
+      const direct=row.open;
+      if(!direct || created<direct || created>direct+day || saved.data()?.kind!==ptr.kind || saved.data()?.id!==ptr.id)return;
+      const topics=await check(db,reader,row,uid,state,now);
+      if(!topics)return;
+      row.saved=true;
+      if(state.personalized)history=learn(history,key(row),topics,now,undefined,created);
+    }
+    if(!isDeepStrictEqual(prior?.rows,rows))persist(tx,ref,rows,now,prior?.due);
+    storeLearning(tx,pref,raw,history,now);
+  });
+}
+
+export function registerFeedback({app,db,member}:ApiScope){
+  app.openapi(createRoute({method:'post',path:'/v1/discovery/feedback',middleware:[member] as const,security:bearer,
+    request:{body:jsonBody(discoveryFeedback)},responses:responses(acknowledgement,'Accept a bounded batch without revealing attribution')}),
+    async c=>{
+      if(!enabled())throw new ApiError(404,'unavailable');
+      await record(db(),c.get('actor').uid,c.req.valid('json').events);
+      return c.json({ok:true as const},200);
+    });
+}
+
+// Coalesce deltas from distinct viewers. A single transaction both acknowledges
+// the old counts and updates each target once. No writes to a popular card per view.
+export async function compact(db:Firestore,now=Date.now()){
+  if(!enabled())throw new Error('emulator only');
+  const result=await db.runTransaction(async tx=>{
+    const batch=await tx.get(db.collection('discFeedback').where('due','<=',now).orderBy('due').limit(12));
+    const groups=new Map<string,{ref:DocumentReference;rows:Receipt[]}>();
+    const changed=batch.docs.map(doc=>{
+      const rows=validRows(doc.data(),now);
+      for(const row of rows.filter(dirty)){
+        const ref=row.kind==='place'?db.doc('discPlaces/'+row.id):itemRef(db,row.kind,row.id);
+        if(!groups.has(ref.path) && groups.size>=48)continue;
+        const group=groups.get(ref.path)??{ref,rows:[]};
+        group.rows.push(row);
+        groups.set(ref.path,group);
+      }
+      return {ref:doc.ref,rows};
+    });
+    const docs=groups.size?await tx.getAll(...[...groups.values()].map(g=>g.ref)):[];
+    let flushed=0;
+    for(const doc of docs){
+      const current=doc.data();
+      let buckets=current?.buckets;
+      let updated=false;
+      for(const row of groups.get(doc.ref.path)!.rows){
+        if(row.kind==='place' || current?.generation===row.generation){
+          buckets=updateBuckets(buckets,row,now);updated=true;flushed++;
+        }
+        row.sent=counts(row);
+      }
+      if(updated)tx.set(doc.ref,{...current,buckets});
+    }
+    for(const state of changed)persist(tx,state.ref,state.rows,now);
+    return {viewers:batch.size,targets:groups.size,flushed};
+  });
+  if(result.flushed)invalidate(db);
+  return result;
+}
+export async function sweep(db:Firestore,now=Date.now()){
+  if(!enabled())throw new Error('emulator only');
+  return db.runTransaction(async tx=>{
+    const expired=await tx.get(db.collection('discFeedback').where('expires','<=',now).limit(20));
+    const profiles=await tx.get(db.collectionGroup('settings').where('discExpiry','<=',now).limit(20));
+    for(const doc of expired.docs)persist(tx,doc.ref,validRows(doc.data(),now),now,doc.get('due'));
+    for(const doc of profiles.docs){
+      if(doc.id!=='discovery' || !doc.ref.path.startsWith('beta2Accounts/'))continue;
+      const list:Interest[]=(doc.get('learning')??[]).map((x:Interest)=>({...x,
+        recent:x.recent>now-21600000?x.recent:0,kept:x.kept>now-30*day?x.kept:0})).filter((x:Interest)=>x.kept || x.recent);
+      if(list.length)storeLearning(tx,doc.ref,doc.data(),list,now);
+      else{
+        const raw=doc.data();delete raw.learning;delete raw.discExpiry;tx.set(doc.ref,raw);
+      }
+    }
+    for(const [token,d] of displays)if(d.at<now-validMs)displays.delete(token);
+    return {expired:expired.size,profiles:profiles.size};
+  });
+}
+
+type Action=Pointer & {stop:string;version?:number;action:'idea'|'schedule'|'copy'};
+type Changes={group:string;added?:Action[];removed?:string[];drop?:boolean};
+type Stop={id:string;placeId?:string|null;editorial?:{place:string};dayIndex?:number|null;date?:string|null};
+export function planChanges(group:string,before:Stop[],after:Stop[],postId?:string):Changes{
+  const prior=new Map(before.map(s=>[s.id,s]));
+  const wasPresent=new Set(before.map(s=>s.placeId??s.editorial?.place));
+  const removed=before.filter(s=>!after.some(next=>s.id===next.id)).map(s=>s.id);
+  const added:Action[]=[];
+  for(const stop of after){
+    const id=stop.placeId??stop.editorial?.place;
+    if(!id || prior.has(stop.id) || wasPresent.has(id))continue;
+    added.push({stop:stop.id,kind:postId?'post':'place',id:postId??id,
+      action:stop.dayIndex || stop.date?'schedule':'idea'});
+  }
+  return {group,added,removed};
+}
+// Only domain handlers that have committed a new operation call this function.
+// No trip, stop, account, operation or private note is copied into the counter.
+export async function afterPlan(db:Firestore,uid:string,changes:Changes){
+  if(!enabled() || !(changes.drop || changes.added?.length || changes.removed?.length))return;
+  const ref=actorRef(db,uid),pref=settings(db,uid),now=Date.now();
+  const prefix=digest(['group',uid,changes.group]).slice(0,24)+'.';
+  const identity=(stop:string)=>prefix+digest([uid,changes.group,stop]).slice(0,24);
+  const removed=new Set(changes.removed?.map(identity));
+  await db.runTransaction(async tx=>{
+    const reader=pageReader(tx);
+    const prior=(await reader.get(ref)).data();
+    if(!prior)return;
+    const rows=validRows(prior,now);
+    for(const row of rows)if(row.plans){
+      row.plans=row.plans.filter(plan=>!removed.has(plan.slice(0,49)) && !(changes.drop && plan.startsWith(prefix)));
+    }
+    const pending=(changes.added??[]).slice(0,20);
+    if(pending.length){
+      const state=discoveryState((await reader.get(pref)).data());
+      for(const action of pending){
+        const token=identity(action.stop)+'.'+action.action;
+        if(rows.some(row=>row.plans?.includes(token)))continue;
+        const entry=rows.filter(r=>matches(r,action) && r.open && r.open>now-lifetime &&
+          (action.version===undefined || action.version===r.version)).sort((a,b)=>b.open-a.open)[0];
+        if(!entry || (entry.plans?.length??0)>=20 || !await check(db,reader,entry,uid,state,now))continue;
+        entry.plans=[...(entry.plans??[]),token];
+      }
+    }
+    if(!isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior.due);
+  }).catch(()=>undefined);
+}

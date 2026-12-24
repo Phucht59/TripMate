@@ -51,13 +51,14 @@ function CatalogCover({src,large,priority,failed}:{src:string;large?:boolean;pri
     onError={()=>responsive?recover(true):failed()}/>;
 }
 
-function EditorsSelection({places,focus}:{places:CatalogPlace[];focus:(id:string)=>void}){
+function EditorsSelection({places,focus,suggestions}:{suggestions?:Suggestion[];places:CatalogPlace[];focus:(id:string)=>void}){
   const t=useTranslate();
   const [main,...rest]=places;
+  const display=(id:string)=>suggestions?.find(s=>s.kind==='place' && s.id===id)?.display;
   const [failed,setFailed]=useState('');
   if(!main.feature)return null;
   return <section className="tm-discovery-lead" aria-label={t('Gợi ý của TripMate')}>
-    <div className="tm-discovery-main">
+    <div className="tm-discovery-main" data-display={display(main.id)}>
       <Link to={'/places/'+main.id} state={{fromExplore:true}}>
         {main.photo && failed!==main.photo && <CatalogCover key={main.photo} src={main.photo} large priority failed={()=>setFailed(main.photo)}/>}
         <div>
@@ -68,12 +69,12 @@ function EditorsSelection({places,focus}:{places:CatalogPlace[];focus:(id:string
       </Link>
       <div className="tm-moment-actions">
         <SaveButton compact kind="place" id={main.id}/>
-        {hasCoordinates(main.coordinates) && <button type="button" aria-label={t('Xem trên bản đồ')+' · '+main.name} onClick={()=>focus(main.id)}><MapPin size={18}/></button>}
+        {hasCoordinates(main.coordinates) && <button type="button" data-open-map aria-label={t('Xem trên bản đồ')+' · '+main.name} onClick={()=>focus(main.id)}><MapPin size={18}/></button>}
       </div>
     </div>
     <div className="tm-next-reads">
       <h2>{t('Đọc trước khi đi')}</h2>
-      {rest.map(place=>place.feature && <Link key={place.id} to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
+      {rest.map(place=>place.feature && <Link key={place.id} data-display={display(place.id)} to={'/places/'+place.id+'?note='+place.feature.noteId} state={{fromExplore:true}}>
         <img src={place.feature.thumbnail??place.photo} alt="" onError={e=>{if(e.currentTarget.getAttribute('src')!==place.photo)e.currentTarget.src=place.photo;else e.currentTarget.hidden=true}}/>
         <div><small>{t(place.feature.topic)}</small><strong>{place.feature.title.replace(place.destination,place.destination.replaceAll(' ','\u00a0'))}</strong></div>
         <ArrowRight size={18}/>
@@ -100,7 +101,7 @@ export function DiscoveryGrid(props:Props) {
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
   const suggestion=destination?.feature;
-  return <>{!!feature.length && <EditorsSelection places={feature} focus={props.focusPin}/>}<div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
+  return <>{!!feature.length && <EditorsSelection suggestions={props.suggestions} places={feature} focus={props.focusPin}/>}<div className="tm-moments" data-single={single} data-suggestion={!!suggestion} data-count={Math.min(4,cards.length)}>
     {cards.map((card,index)=>{
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;

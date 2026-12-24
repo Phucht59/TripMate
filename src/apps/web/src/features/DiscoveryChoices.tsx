@@ -17,6 +17,8 @@ const words:Record<Topic,RegExp>={
   'Đi bộ':/đi bộ|leo núi|trekking/iu,
   'Biển đảo':/biển|hải đảo|vịnh|bãi tắm|kayak/iu,
   'Lưu trú':/lưu trú|khách sạn|homestay/iu,
+  'Nhiếp ảnh':/nhiếp ảnh|chụp ảnh|góc chụp|bình minh|hoàng hôn/iu,
+  'Đi nhóm':/đi nhóm|đi cùng nhóm|cả nhóm/iu,
   'Đi tự túc':/tự túc|tự lái/iu,
 };
 const endpoint='/v1/account/discovery';
@@ -78,6 +80,7 @@ function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences
         onChange={e=>edit({...draft,personalized:e.target.checked})}/>{t('Ưu tiên theo sở thích')}
     </label>
     <p>{t('Chỉ bạn thấy các lựa chọn này. Khi tắt, TripMate giữ thứ tự mặc định và vẫn ẩn các mục bạn đã chọn. Tìm kiếm không ưu tiên sở thích.')}</p>
+    {import.meta.env.VITE_TRIPMATE_DISC==='on' && <p>{t('Khi bật, các chủ đề bạn mở gần đây ảnh hưởng đến gợi ý trong 6 giờ, chủ đề đã lưu trong 30 ngày. Tắt để xóa các tín hiệu này.')}</p>}
     {discoveryTopics.map(topic=>{
       const mode=draft.prefer.includes(topic)?'prefer':draft.less.includes(topic)?'less':draft.hidden.includes(topic)?'hidden':'neutral';
       return <label className="tm-topic-choice" key={topic}>{t(topic)}

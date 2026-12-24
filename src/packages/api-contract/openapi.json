@@ -1874,10 +1874,12 @@
                           "Đi bộ",
                           "Biển đảo",
                           "Lưu trú",
-                          "Đi tự túc"
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
                         ]
                       },
-                      "maxItems": 8
+                      "maxItems": 10
                     },
                     "less": {
                       "type": "array",
@@ -1891,10 +1893,12 @@
                           "Đi bộ",
                           "Biển đảo",
                           "Lưu trú",
-                          "Đi tự túc"
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
                         ]
                       },
-                      "maxItems": 8
+                      "maxItems": 10
                     },
                     "hidden": {
                       "type": "array",
@@ -1908,10 +1912,12 @@
                           "Đi bộ",
                           "Biển đảo",
                           "Lưu trú",
-                          "Đi tự túc"
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
                         ]
                       },
-                      "maxItems": 8
+                      "maxItems": 10
                     },
                     "authors": {
                       "type": "array",
@@ -2000,10 +2006,12 @@
                         "Đi bộ",
                         "Biển đảo",
                         "Lưu trú",
-                        "Đi tự túc"
+                        "Đi tự túc",
+                        "Nhiếp ảnh",
+                        "Đi nhóm"
                       ]
                     },
-                    "maxItems": 8
+                    "maxItems": 10
                   },
                   "less": {
                     "type": "array",
@@ -2017,10 +2025,12 @@
                         "Đi bộ",
                         "Biển đảo",
                         "Lưu trú",
-                        "Đi tự túc"
+                        "Đi tự túc",
+                        "Nhiếp ảnh",
+                        "Đi nhóm"
                       ]
                     },
-                    "maxItems": 8
+                    "maxItems": 10
                   },
                   "hidden": {
                     "type": "array",
@@ -2034,10 +2044,12 @@
                         "Đi bộ",
                         "Biển đảo",
                         "Lưu trú",
-                        "Đi tự túc"
+                        "Đi tự túc",
+                        "Nhiếp ảnh",
+                        "Đi nhóm"
                       ]
                     },
-                    "maxItems": 8
+                    "maxItems": 10
                   },
                   "authors": {
                     "type": "array",
@@ -2093,10 +2105,12 @@
                           "Đi bộ",
                           "Biển đảo",
                           "Lưu trú",
-                          "Đi tự túc"
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
                         ]
                       },
-                      "maxItems": 8
+                      "maxItems": 10
                     },
                     "less": {
                       "type": "array",
@@ -2110,10 +2124,12 @@
                           "Đi bộ",
                           "Biển đảo",
                           "Lưu trú",
-                          "Đi tự túc"
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
                         ]
                       },
-                      "maxItems": 8
+                      "maxItems": 10
                     },
                     "hidden": {
                       "type": "array",
@@ -2127,10 +2143,12 @@
                           "Đi bộ",
                           "Biển đảo",
                           "Lưu trú",
-                          "Đi tự túc"
+                          "Đi tự túc",
+                          "Nhiếp ảnh",
+                          "Đi nhóm"
                         ]
                       },
-                      "maxItems": 8
+                      "maxItems": 10
                     },
                     "authors": {
                       "type": "array",
@@ -8041,6 +8059,10 @@
                   "enabled": {
                     "type": "boolean"
                   },
+                  "display": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{36}$"
+                  },
                   "collectionId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -8228,6 +8250,10 @@
                 "properties": {
                   "enabled": {
                     "type": "boolean"
+                  },
+                  "display": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{36}$"
                   },
                   "collectionId": {
                     "type": "string",
@@ -11194,6 +11220,113 @@
                     "items",
                     "nextCursor",
                     "fallback"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/feedback": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "events": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "display": {
+                          "type": "string",
+                          "pattern": "^[a-f0-9]{36}$"
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "seen",
+                            "open",
+                            "bookmark",
+                            "map"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "display",
+                        "action"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "minItems": 1,
+                    "maxItems": 16
+                  }
+                },
+                "required": [
+                  "events"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accept a bounded batch without revealing attribution",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
                   ]
                 }
               }

@@ -1,3 +1,4 @@
+import {useDiscoveryFeedback} from './discoveryFeedback';
 import {DataSuggestions} from './DataSuggestions';
 import {PlaceTopics,matchesTopic} from './PlaceTopics';
 import {DiscoveryChoices,useDiscoveryChoices} from './DiscoveryChoices';
@@ -215,7 +216,8 @@ export function ExplorePage() {
   const [why,explain]=useState<string>();
   const [undo,setUndo]=useState<{run:()=>Promise<unknown>}>();
   const restoreChoice=useMutation(async()=>undo?.run(),undo);
-  const stream=usePaged<Suggestion>(dynamic && !hidden?endpoint('/v1/discovery',
+  useDiscoveryFeedback(dynamic && signedIn && !hidden && !!choices.value);
+  const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
     {session:entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
   const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);
   const guides = usePaged<Guide>(dynamic || hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', criteria), 'checked', depth?.guides);
@@ -555,7 +557,7 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
-      {!mapOpen && !choicesBlocked && (filter==='Tất cả' || filter==='Địa điểm') && <DataSuggestions query={draft.query}/>}
+      {!mapOpen && !choicesBlocked && (filter==='Tất cả' || filter==='Địa điểm') && !dynamic && <DataSuggestions query={draft.query}/>}
       {preferencesFailed && <section className="tm-choice-outage">
         <p role="alert">{t(catalogOnly?'Đang xem địa điểm, kể cả chủ đề đã ẩn.':'Chưa tải được tùy chọn Khám phá. Danh sách tạm có thể hiện chủ đề bạn đã ẩn.')}</p>
         <div className="tm-actions">
@@ -588,6 +590,7 @@ export function ExplorePage() {
       </div>}
       {dynamic && !hidden && !choicesBlocked && <>
         <div className="tm-actions tm-disc-refresh">
+          <DataSuggestions query={draft.query}/>
           <button className="tm-inline-action" type="button" onClick={refreshStream}>{t('Làm mới gợi ý')}</button>
           {undo && <button className="tm-inline-action" disabled={restoreChoice.pending} type="button" onClick={async()=>{
             if(await restoreChoice.run(undefined)){setUndo(undefined);refreshStream()}

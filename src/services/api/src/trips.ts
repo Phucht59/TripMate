@@ -1,3 +1,4 @@
+import {afterPlan,planChanges} from './disc/feedback.ts';
 import {resolveEditorial} from './place-detail.ts';
 import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
@@ -185,8 +186,10 @@ export async function applyMutation(store: Firestore, uid: string, tripId: strin
   }
 }
 
-function commitMutation(store: Firestore, uid: string, tripId: string, input: Mutation, visitClock:()=>number) {
-  return store.runTransaction(async tx => {
+async function commitMutation(store: Firestore, uid: string, tripId: string, input: Mutation, visitClock:()=>number) {
+  let changes:ReturnType<typeof planChanges>|undefined;
+  const result=await store.runTransaction(async tx => {
+    changes=undefined;
     const access = await resolveTripAccess(store, tx, uid, tripId);
     if (!access) throw new ApiError(404, 'unavailable');
     if (access.role === 'VIEWER') throw new ApiError(403, 'role-denied');
@@ -693,8 +696,12 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     }
     const data = operationReceipt.parse({ ...(maxOverlapMinutes && {maxOverlapMinutes}), operationId: input.operationId, status: 'confirmed', revision: summary.revision });
     tx.create(receipt, { ...data, tripId, digest: digest({ tripId, ...input }) });
+    if(['save-stop','remove-stop','append-post','append-saved'].includes(input.action))
+      changes=planChanges(tripId,original,activities,input.action==='append-post'?input.postId:undefined);
     return data;
   });
+  if(changes)await afterPlan(store,uid,changes);
+  return result;
 }
 
 export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) {
@@ -806,6 +813,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       tx.create(receipt, { operationId: input.operationId, tripId: id, status: 'confirmed', revision: 1, digest: digest(input) });
       return tripReadResult.parse({...plan,...(teamIdeas() && {teamIdeas:true}),...(groupRounds() && {groupRounds:true})});
     });
+    if(initial)await afterPlan(store,uid,planChanges(id,[],initial.activities,input.postPlaces?.postId));
     return c.json({ id, initial }, 200);
   });
   app.openapi(createRoute({
@@ -837,6 +845,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       tx.create(receipt, { ...data, tripId, kind: 'remove-trip', digest: digest(fingerprint) });
       return data;
     });
+    await afterPlan(store,uid,{group:tripId,drop:true});
     return c.json(result, 200);
   });
   app.openapi(createRoute({

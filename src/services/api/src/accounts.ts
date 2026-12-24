@@ -224,7 +224,9 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         return current;
       }
       if(current.version!==input.version)throw new ApiError(409,'conflict');
-      const next={...input,version:current.version+1,digest:digest(input)};
+      const retain=current.personalized && input.personalized && prior?.discExpiry>Date.now();
+      const next={...input,version:current.version+1,digest:digest(input),
+        ...(retain?{learning:prior?.learning,discExpiry:prior?.discExpiry}:{})};
       tx.set(ref,next);
       return discoveryState(next);
     });

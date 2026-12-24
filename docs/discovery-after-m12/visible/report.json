@@ -1,0 +1,56 @@
+{
+  "stage": "visible",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "home",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        579,
+        366,
+        2284
+      ]
+    },
+    {
+      "name": "seen",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        -363,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        -10,
+        366,
+        2284
+      ]
+    }
+  ],
+  "errors": [],
+  "visibility": {
+    "fastIgnored": true,
+    "saved": true,
+    "undone": true,
+    "actions": [
+      "seen",
+      "bookmark",
+      "open"
+    ],
+    "batches": [
+      4,
+      5,
+      1
+    ]
+  }
+}

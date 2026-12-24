@@ -3,6 +3,7 @@ import {randomBytes} from 'node:crypto';
 import {getFirebaseAdmin} from '../../services/api/lib/firebase-admin.mjs';
 import {drain,processJob,backfill} from '../../services/api/src/disc/worker.ts';
 import {itemRef,jobRef} from '../../services/api/src/disc/outbox.ts';
+import {feedbackTest} from './feedback.mjs';
 import {encoder} from './encoder.mjs';
 import {pilot,makePhotoPost,call} from '../m6-pilot.mjs';
 
@@ -20,6 +21,43 @@ export async function check(context){
   const job=id=>jobRef(db,'post',id);
   const metrics=[];const model=encoder(metrics);
   const post='/v1/posts/'+story.id;
+  if(stage==='visible'){
+    const {p,shot}=context;
+    await wait(550);await drain(db,{batch:12});
+    await p.setViewportSize({width:390,height:844});
+    await p.bringToFront();
+    const packets=[];
+    p.on('request',r=>{
+      if(r.url().endsWith('/v1/discovery/feedback'))packets.push(r.postDataJSON().events);
+    });
+    await p.goto('/explore');
+    const card=p.locator('[data-feed-id="'+story.id+'"]');
+    await card.waitFor({state:'attached',timeout:10000});
+    await wait(500);await shot('home');
+    const token=await card.getAttribute('data-display');
+    const actions=()=>packets.flat().filter(e=>e.display===token).map(e=>e.action);
+    await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await wait(250);
+    await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));await wait(2850);
+    assert.deepEqual(actions(),[],'fast scroll');
+    await card.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await wait(1150);
+    await shot('seen');
+    const save=card.locator('[data-save-kind="post"]');
+    await save.click();
+    await p.waitForFunction(()=>document.querySelector('[data-feed-id] [data-save-kind="post"][aria-pressed="true"]'));
+    await wait(800);
+    assert.deepEqual(actions(),['seen','bookmark']);
+    const rows=async()=>(await db.collection('discFeedback').limit(3).get()).docs.flatMap(d=>d.data().rows).filter(x=>x.id===story.id);
+    assert.equal((await rows())[0]?.saved,true,'server save');
+    await save.click();await wait(800);
+    assert.equal((await rows())[0]?.saved,false,'server undo');
+    await card.locator('a').first().click();await p.locator('.tm-place-story').waitFor();await wait(500);
+    assert.deepEqual(actions(),['seen','bookmark','open']);
+    assert((await rows())[0].open);
+    report.visibility={fastIgnored:true,saved:true,undone:true,actions:actions(),batches:packets.map(b=>b.length)};
+    return;
+  }
   if(stage==='ui'){
     const {p,shot}=context;
     await wait(550);
@@ -69,6 +107,7 @@ export async function check(context){
   assert(includes(first,story.id));
   assert(!includes(first,secret));
   assert(!JSON.stringify(first).match(/checksum|fingerprint|discItems|generation|confidence|spamRisk/));
+  if(stage==='feedback')return feedbackTest({db,report,wait,reader,writer,story,load,ref,post});
   await call(reader,'/v1/saved/post/'+story.id,{enabled:true},'PUT');
   const hide=key();
   await call(reader,post+'/hidden',{operationId:hide,hidden:true},'PUT');

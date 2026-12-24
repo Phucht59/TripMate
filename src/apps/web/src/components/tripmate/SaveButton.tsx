@@ -30,7 +30,10 @@ export function SaveButton({ kind, id, context, compact = false, short = false, 
   return <>
     <button ref={tile} type="button" className={compact ? 'tm-icon-button tm-post-action-icon tm-save-action' : 'tm-button'} aria-pressed={waiting || saved.error ? undefined : Boolean(saved.value)}
       aria-busy={waiting || !!saved.pending} aria-disabled={unavailable}
-      data-save-kind={kind} aria-label={(saved.value?object:label)+(context?' · '+context:'')} title={compact ? (saved.value?object:label) : undefined} onClick={saved.toggle}><BrandIcon name="bookmark" />{!compact && (short ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
+      data-save-kind={kind} aria-label={(saved.value?object:label)+(context?' · '+context:'')} title={compact ? (saved.value?object:label) : undefined} onClick={event=>{
+        const card=event.currentTarget.closest<HTMLElement>('[data-display]');
+        saved.toggle(card?.dataset.qualified===card?.dataset.display?card?.dataset.display:undefined);
+      }}><BrandIcon name="bookmark" />{!compact && (short ? t(saved.value ? 'Bỏ lưu' : 'Lưu') : label)}</button>
     {onMap && saved.error && !(saved.error instanceof TripMateError && saved.error.status === 401)
       ? <div className="tm-pin-problem" role="alert">
           <span>{saved.error instanceof TripMateError && [403, 404, 410].includes(saved.error.status)

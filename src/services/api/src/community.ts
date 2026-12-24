@@ -1,4 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
+import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
 import {schedule} from './disc/outbox.ts';
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
@@ -271,9 +272,9 @@ export async function postVisible(store: Firestore, reader: BatchReader, row: Fi
 
 type SaveKind = z.infer<typeof savedKind>;
 const saveParams = z.object({ kind: savedKind, id: entityId });
-const saveChange = toggle.extend({ collectionId: entityId.optional(), restoreOnly:z.literal(true).optional() });
+const saveChange = toggle.extend({ display:z.string().regex(/^[a-f0-9]{36}$/).optional(), collectionId: entityId.optional(), restoreOnly:z.literal(true).optional() });
 
-function saveRef(store: Firestore, uid: string, kind: SaveKind, id: string) {
+export function saveRef(store: Firestore, uid: string, kind: SaveKind, id: string) {
   return store.doc(`beta2Accounts/${uid}/saved/${kind === 'place' ? id : writeKey(kind, id)}`);
 }
 
@@ -313,6 +314,7 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
     await store.runTransaction(async tx => {
       if ((await tx.get(ref)).data()?.kind === kind) tx.delete(ref);
     });
+    await reconcileBookmark(store,uid,{kind,id}).catch(()=>undefined);
     return;
   }
   const resolved = await resolveSave(store, uid, kind, id, input.collectionId ?? 'default');
@@ -326,6 +328,9 @@ async function writeSave(store: Firestore, uid: string, kind: SaveKind, id: stri
       throw new ApiError(404, 'collection-unavailable');
     }
     tx.set(ref, { kind, id, collectionId });
+    return !existing;
+  }).then(async added=>{
+    if(added && !input.restoreOnly)await reconcileBookmark(store,uid,{kind,id},input.display).catch(()=>undefined);
   });
 }
 
@@ -420,7 +425,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
     signal?.throwIfAborted();
   }
   const candidates = await Promise.all(page.rows.map(async doc => {
-    if(dismissed.has(doc.id))return null;
+    if(dismissed.has(doc.id) || (mode==='discovery' && doc.data().distribute===false))return null;
     const row = doc.data();
     if (albumTripId && row.uid!==uid) return null;
     if (row.groupId && groupId !== row.groupId && !profileHandle && !albumTripId) return null;
@@ -1072,7 +1077,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const account=store.doc('beta2Accounts/'+uid);
     const keys=input.sources.map(source=>writeKey(uid,digest(source)));
     if(new Set(keys).size!==keys.length)throw new ApiError(422,'invalid-input');
-    await store.runTransaction(async tx=>{
+    const added=await store.runTransaction(async tx=>{
       const receipt=account.collection('receipts').doc('idea-'+input.operationId);
       const prior=(await tx.get(receipt)).data();
       if(prior){
@@ -1089,7 +1094,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         tx.create(doc.ref,{personalNote:input.personalNote,version:input.operationId,source:input.sources[i]});
       });
       tx.create(receipt,{digest:digest(input)});
+      return docs.flatMap((doc,i)=>doc.exists?[]:[{kind:'place' as const,id:input.sources[i].place,action:'idea' as const,stop:doc.id}]);
     });
+    if(added?.length)await afterPlan(store,uid,{group:'personal',added});
     return c.json({ok:true as const},200);
   });
   app.openapi(createRoute({
@@ -1105,6 +1112,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       if(prior.version!==version)throw new ApiError(409,'conflict');
       tx.delete(ref);
     });
+    await afterPlan(store,c.get('actor').uid,{group:'personal',removed:[ref.id]});
     return c.json({ok:true as const},200);
   });
   app.openapi(createRoute({

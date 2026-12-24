@@ -1,0 +1,124 @@
+{
+  "stage": "feedback",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "A": [
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 15138
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 15079
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13805
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13759
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13866
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13947
+    },
+    {
+      "result": "ready",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2465
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2486
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2406
+    }
+  ],
+  "feedback": {
+    "tooEarlyIgnored": true,
+    "selfIgnored": true,
+    "forgeryRejected": true,
+    "noPreexistingCredit": true,
+    "first": {
+      "viewers": 1,
+      "targets": 1,
+      "flushed": 1
+    },
+    "folded": [
+      {
+        "viewers": 0,
+        "targets": 0,
+        "flushed": 0
+      },
+      {
+        "viewers": 1,
+        "targets": 1,
+        "flushed": 1
+      }
+    ],
+    "attributed": {
+      "views": 1,
+      "opens": 1,
+      "kept": 1,
+      "planned": 0,
+      "converted": 1
+    },
+    "planned": {
+      "views": 1,
+      "opens": 1,
+      "kept": 1,
+      "planned": 1,
+      "converted": 1
+    },
+    "removedStop": true,
+    "undone": {
+      "views": 1,
+      "opens": 1,
+      "kept": 0,
+      "planned": 0,
+      "converted": 0
+    },
+    "optOut": true,
+    "resetThenSeen": true,
+    "topicHidden": true,
+    "revoked": true,
+    "purged": {
+      "expired": 1,
+      "profiles": 0
+    }
+  }
+}

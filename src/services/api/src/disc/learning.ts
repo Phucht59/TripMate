@@ -1,0 +1,64 @@
+import type {DocumentData} from 'firebase-admin/firestore';
+import type {Profile} from './rank.ts';
+import type {Kind} from './evidence.ts';
+export const day=86400000;
+export const lifetime=7*day;
+export type Pointer={kind:Kind;id:string;generation?:string};
+export type Display={uid:string;entry:Pointer;version:number;profileVersion:number;at:number;rank:number;surface:string;session:string};
+export const displays=new Map<string,Display>();
+export type Counts={views:number;opens:number;kept:number;planned:number;converted:number};
+export type Receipt={kind:Kind;id:string;generation:string;version:number;surface:string;rank:number;slot:string;
+  experiment:string;issued:number;seen:number;delivery:string;open:number;bookmark:number;map:boolean;saved:boolean;
+  plans?:string[];sent?:Counts};
+export type Interest={key:string;topics:string[];recent:number;kept:number};
+export function profileWithHistory(state:Profile,raw:DocumentData|undefined,now:number):Profile{
+  if(!state.personalized || !Array.isArray(raw?.learning) || !(raw.discExpiry>now))return state;
+  const learned:Record<string,number>={},recent:Record<string,number>={};
+  for(const event of raw.learning as Interest[]){
+    for(const topic of event.topics){
+      if(event.recent && event.recent>now-6*3600000)
+        recent[topic]=Math.max(recent[topic]??0,2**(-Math.max(0,now-event.recent)/1800000));
+      if(event.kept && event.kept>now-30*day)
+        learned[topic]=Math.min(1,(learned[topic]??0)+.5*2**(-Math.max(0,now-event.kept)/(10*day)));
+    }
+  }
+  return {...state,...(Object.keys(recent).length?{recent}:{}),...(Object.keys(learned).length?{learned}:{})};
+}
+export function learn(list:Interest[],key:string,topics:string[],now:number,recent?:number,kept?:number){
+  const old=list.find(x=>x.key===key);
+  const result=list.filter(x=>x.key!==key && (x.recent>now-21600000 || x.kept>now-30*day));
+  const value={key,topics:topics.slice(0,4),recent:recent??old?.recent??0,kept:kept??old?.kept??0};
+  if((value.recent||value.kept) && value.topics.length)result.push(value);
+  return result.slice(-48);
+}
+export function counts(row:Receipt):Counts{
+  const planned=!!row.plans?.length;
+  return {views:1,opens:Number(!!row.open || row.map),kept:Number(row.saved),planned:Number(planned),
+    converted:Number(row.saved || planned)};
+}
+export const zero=():Counts=>({views:0,opens:0,kept:0,planned:0,converted:0});
+export function delta(row:Receipt){
+  const total=counts(row),prior=row.sent??zero();
+  const diff=zero();
+  for(const k of Object.keys(total) as (keyof Counts)[])diff[k]=total[k]-prior[k];
+  return diff;
+}
+export const dirty=(row:Receipt)=>Object.values(delta(row)).some(x=>x!==0);
+export type Buckets=Record<string,Counts>;
+export function updateBuckets(prior:Buckets|undefined,row:Receipt,now:number){
+  const buckets=Object.fromEntries(Object.entries(prior??{}).filter(([id])=>Number(id.split('_')[0])>=Math.floor((now-lifetime)/day)));
+  const id=Math.floor(row.seen/day)+'_'+row.slot;
+  const diff=delta(row);
+  const entry={...(buckets[id]??zero())};
+  for(const k of Object.keys(entry) as (keyof Counts)[])entry[k]+=diff[k];
+  buckets[id]=entry;
+  return buckets;
+}
+export function totals(buckets:Buckets|undefined,now:number,slot?:string){
+  const result=zero();
+  for(const [id,entry] of Object.entries(buckets??{})){
+    if(Number(id.split('_')[0])<Math.floor((now-lifetime)/day) || (slot && !id.endsWith('_'+slot)))continue;
+    for(const k of Object.keys(entry) as (keyof Counts)[])result[k]+=entry[k];
+  }
+  return result;
+}
