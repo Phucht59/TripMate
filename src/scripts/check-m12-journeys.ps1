@@ -34,7 +34,8 @@ try {
     $mode,$stage=$name -split '-',2
     $log=Join-Path $folder.FullName "$name.log"
     $sha=git rev-parse HEAD
-    $dirty=[bool](git status --porcelain -- apps services packages scripts firebase)
+    $paths=@('apps','services','packages','scripts','firebase','package.json','package-lock.json')
+    $dirty=[bool](git status --porcelain -- @paths)
     if($mode -eq 'explore'){
       $env:TRIPMATE_NEXT=$null
       $env:TRIPMATE_STAGE=$null
@@ -47,7 +48,7 @@ try {
       pwsh -NoProfile -File scripts/preview-m5.ps1 -Smoke *> $log
     }
     $code=$LASTEXITCODE
-    $results+=[ordered]@{case=$name;covers=@($cases[$name] -split ' ');ref=$sha;localChanges=$dirty;exit=$code}
+    $results+=[ordered]@{case=$name;covers=@($cases[$name] -split ' ');ref=$sha;localChanges=$dirty;endRef=(git rev-parse HEAD);endChanges=[bool](git status --porcelain -- @paths);exit=$code}
     Write-Output "$name $code"
     $json=ConvertTo-Json -Depth 5 -InputObject $results
     [IO.File]::WriteAllText((Join-Path $folder.FullName 'index.json'),$json.Replace("`r`n","`n")+"`n")

@@ -49,14 +49,15 @@ try {
     $ids=$cases.Keys|Where-Object {$name -in ($cases[$_] -split ' ')}
     $sha=git rev-parse HEAD
     $log=Join-Path $folder.FullName "$name.log"
-    $dirty=[bool](git status --porcelain -- apps services packages scripts)
+    $paths=@('apps','services','packages','scripts','firebase','package.json','package-lock.json')
+    $dirty=[bool](git status --porcelain -- @paths)
     if($name -eq 'restore'){
       pwsh -NoProfile -File ./scripts/check-m5-restore.ps1 *> $log
     }else{
       pwsh -NoProfile -File ./scripts/check-m1.ps1 -Case $name *> $log
     }
     $code=$LASTEXITCODE
-    $results+=[ordered]@{case=$name;covers=@($ids);ref=$sha;localChanges=$dirty;exit=$code}
+    $results+=[ordered]@{case=$name;covers=@($ids);ref=$sha;localChanges=$dirty;endRef=(git rev-parse HEAD);endChanges=[bool](git status --porcelain -- @paths);exit=$code}
     Write-Output "$name $code"
     $json=ConvertTo-Json -Depth 5 -InputObject $results
     [IO.File]::WriteAllText((Join-Path $folder.FullName 'index.json'),$json.Replace("`r`n","`n")+"`n")
