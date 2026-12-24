@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {call} from './m6-pilot.mjs';
 const key=()=>randomBytes(10).toString('hex');
-export async function check({p,login,wait,shot,report}){
+export async function check({p,login,wait,shot,report,stage}){
   report.checks=[];
   const mark=s=>{console.log(s);report.checks.push(s)};
   const auth=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
@@ -45,6 +45,28 @@ export async function check({p,login,wait,shot,report}){
   assert.deepEqual(stop.editorial,source);assert(!stop.placeId && !stop.coordinates && !stop.time);
   assert(!JSON.stringify(plan).includes(privateText));
   mark('past trips expandable, editorial reference preserved without private note or pin');
+  if(stage==='pin'){
+    const row=p.locator('.tm-plan-ideas .tm-plan-row').filter({hasText:'Cà phê Tùng'});
+    await row.click();
+    const sourceLink=p.getByRole('link',{name:/Xem gợi ý gốc.*Tùng/});
+    await sourceLink.waitFor();
+    const address=p.getByPlaceholder('Tên hoặc địa chỉ');
+    if(!await address.isVisible())await p.locator('.tm-stop-field summary').filter({hasText:'Địa điểm'}).click();
+    await address.fill('11.942, 108.449');
+    await p.locator('.tm-pin-confirmed').waitFor();await shot('pin');
+    const req=p.waitForResponse(r=>r.url().endsWith(apply)&&r.request().method()==='POST');
+    await p.locator('.tm-plan-save button[type=submit]').click();
+    assert.equal((await req).status(),200);await p.reload();
+    const pinned=(await call(me,route)).activities.find(a=>a.id===stop.id);
+    assert.deepEqual(pinned.coordinates,[11.942,108.449]);assert.deepEqual(pinned.editorial,source);
+    assert.equal(pinned.title,'Cà phê Tùng');assert.equal(pinned.placeId,null);
+    assert(!JSON.stringify(pinned).includes(privateText));
+    await row.click();await sourceLink.click();
+    await p.waitForURL('**/places/da-lat?note=ca-phe');
+    await p.locator('#note-ca-phe[data-match=true]').waitFor();await shot('back-to-note');
+    mark('manual test pin kept cafe name, original source and private note isolation');
+    return;
+  }
   const another={action:'save-stop',editorial:source,operationId:key(),stopId:key(),baseRevision:plan.trip.revision,
     fields:{title:stop.title,location:stop.title,placeId:null,date:null,dayIndex:null,time:null,sharedNote:''},privateNote:''};
   await call(me,apply,another,'POST',409);

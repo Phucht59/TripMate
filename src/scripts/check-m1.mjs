@@ -3219,7 +3219,11 @@ try{
   await l('.tm-create-submit').click();await p.waitForURL('**/planner');
   const id=new URL(p.url()).pathname.split('/')[2];
   await p.setViewportSize({width:1280,height:900});await go('/explore');
-  await l('.tm-moment[data-kind=post] a').first().click();await p.waitForURL('**/posts/*');
+  await l('#explore-filters button').filter({hasText:'Bài viết'}).click();
+  await l('.tm-moment[data-feed-id="'+f.photoPostId+'"] a').first().click();
+  await p.waitForURL(url=>url.pathname==='/places/hoi-an' && url.searchParams.get('post')===f.photoPostId);
+  await p.getByRole('link',{name:'Thảo luận',exact:true}).first().click();
+  await p.waitForURL(url=>url.pathname==='/posts/'+f.photoPostId);
   const add=l('.tm-reply button[title="Thêm vào chuyến đi"]').first();
   await add.waitFor();
   const sheet=l('.tm-schedule-sheet');
@@ -3429,7 +3433,8 @@ try{
   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth),0);await shot('restored');
   await p.setViewportSize({width:1440,height:900});
   const tip=l('.tm-moment[data-kind=post] a').filter({hasText:'Đà Lạt sáng sớm'}).first();
-  await tip.click();const chip=l('dialog[open] a[href="/places/da-lat"]').first();await chip.waitFor();await shot('tip');
+  await tip.click();await p.waitForURL('**/places/da-lat?post=*');
+  const chip=l('.tm-story-place a[href="/places/da-lat"]').first();await chip.waitFor();await shot('tip');
   await chip.click();await p.waitForURL('**/places/da-lat');await wait(700);
   await p.goBack();await chip.waitFor();await p.goBack();await query.waitFor();assert.equal(await query.inputValue(),'dalat');
   await tip.waitFor();c.back='place to post to query';
@@ -3661,7 +3666,9 @@ try{
     await row.scrollIntoViewIfNeeded();await wait(900);
     const measure=()=>row.evaluate(el=>[el.dataset.feedId,Math.round(el.getBoundingClientRect().y)]);
     const initial=await measure();await shot('before-'+width);
-    await row.locator('a').click();await p.waitForURL('**/posts/*');await wait(800);await p.goBack();
+    await row.locator('a').first().click();
+    await p.waitForURL(url=>url.searchParams.get('post')===initial[0]);
+    await l('.tm-place-story').waitFor();await wait(800);await p.goBack();
     await p.waitForURL('**/explore');await wait(1700);await shot('back-'+width);
     const after=await measure();c['back-'+width]={same:initial[0]===after[0],delta:after[1]-initial[1]};
     assert.equal(initial[0],after[0]);assert.ok(Math.abs(after[1]-initial[1])<8,'scroll delta '+(after[1]-initial[1]));
