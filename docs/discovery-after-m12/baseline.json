@@ -1,0 +1,886 @@
+{
+  "head": "74430604",
+  "version": "159.0.4402.78",
+  "runs": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 21,
+          "dom": 94,
+          "content": 100,
+          "motion": [
+            200,
+            190
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 17,
+              "end": 42
+            },
+            {
+              "kind": "posts",
+              "start": 18,
+              "end": 51
+            },
+            {
+              "kind": "saved",
+              "start": 94,
+              "end": 126
+            },
+            {
+              "kind": "saved",
+              "start": 108,
+              "end": 154
+            },
+            {
+              "kind": "community",
+              "start": 108,
+              "end": 171
+            },
+            {
+              "kind": "places",
+              "start": 108,
+              "end": 154
+            },
+            {
+              "kind": "guides",
+              "start": 108,
+              "end": 162
+            },
+            {
+              "kind": "places",
+              "start": 181,
+              "end": 191
+            }
+          ],
+          "lastResponse": 191,
+          "dataMs": 63,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 21,
+            "missing": 10,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 17,
+          "paint": 21,
+          "content": 21,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 17,
+              "end": 50
+            },
+            {
+              "kind": "posts",
+              "start": 17,
+              "end": 57
+            },
+            {
+              "kind": "profiles",
+              "start": 82,
+              "end": 118
+            }
+          ],
+          "lastResponse": 118,
+          "dataMs": 39,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 22,
+          "paint": 26,
+          "content": 26,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 9,
+          "paint": 11,
+          "content": 11,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 8,
+          "dom": 58,
+          "content": 64,
+          "motion": [],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 54
+            }
+          ],
+          "lastResponse": 54,
+          "dataMs": 53,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 2,
+            "missing": 0,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 62,
+        "api": 12,
+        "transfer": 1497555,
+        "images": 326324,
+        "shiftSum": 0,
+        "lcp": 852,
+        "visibleMs": 1041,
+        "sdk": {
+          "keys": 39,
+          "queries": 3,
+          "results": 12,
+          "found": 26,
+          "missing": 13,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 51,
+        "api": 8,
+        "transfer": 129061,
+        "images": 95590,
+        "shiftSum": 0.0030989023937817595,
+        "lcp": 352,
+        "visibleMs": 342,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 18,
+          "missing": 7,
+          "writes": 0
+        }
+      }
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 17,
+          "dom": 57,
+          "content": 62,
+          "motion": [
+            200,
+            190
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 14,
+              "end": 29
+            },
+            {
+              "kind": "posts",
+              "start": 14,
+              "end": 50
+            },
+            {
+              "kind": "saved",
+              "start": 57,
+              "end": 93
+            },
+            {
+              "kind": "saved",
+              "start": 61,
+              "end": 96
+            },
+            {
+              "kind": "community",
+              "start": 64,
+              "end": 120
+            },
+            {
+              "kind": "guides",
+              "start": 64,
+              "end": 112
+            },
+            {
+              "kind": "places",
+              "start": 65,
+              "end": 105
+            },
+            {
+              "kind": "places",
+              "start": 127,
+              "end": 135
+            }
+          ],
+          "lastResponse": 135,
+          "dataMs": 55,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 20,
+            "missing": 11,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 18,
+          "paint": 22,
+          "content": 22,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 18,
+              "end": 48
+            },
+            {
+              "kind": "posts",
+              "start": 18,
+              "end": 54
+            },
+            {
+              "kind": "profiles",
+              "start": 63,
+              "end": 92
+            }
+          ],
+          "lastResponse": 92,
+          "dataMs": 36,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 18,
+          "paint": 20,
+          "content": 20,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 9,
+          "paint": 11,
+          "content": 11,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 8,
+          "dom": 57,
+          "content": 58,
+          "motion": [
+            160
+          ],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 47
+            }
+          ],
+          "lastResponse": 47,
+          "dataMs": 46,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 1,
+            "missing": 1,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 66,
+        "api": 12,
+        "transfer": 41542,
+        "images": 0,
+        "shiftSum": 0,
+        "lcp": 368,
+        "visibleMs": 433,
+        "sdk": {
+          "keys": 39,
+          "queries": 3,
+          "results": 12,
+          "found": 25,
+          "missing": 14,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 51,
+        "api": 8,
+        "transfer": 33472,
+        "images": 0,
+        "shiftSum": 0.0028411904094956058,
+        "lcp": 296,
+        "visibleMs": 327,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 17,
+          "missing": 8,
+          "writes": 0
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 20,
+          "dom": 76,
+          "content": 80,
+          "motion": [
+            190,
+            200
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 16,
+              "end": 34
+            },
+            {
+              "kind": "posts",
+              "start": 16,
+              "end": 42
+            },
+            {
+              "kind": "saved",
+              "start": 77,
+              "end": 138
+            },
+            {
+              "kind": "saved",
+              "start": 87,
+              "end": 142
+            },
+            {
+              "kind": "community",
+              "start": 87,
+              "end": 160
+            },
+            {
+              "kind": "guides",
+              "start": 88,
+              "end": 151
+            },
+            {
+              "kind": "places",
+              "start": 88,
+              "end": 142
+            },
+            {
+              "kind": "places",
+              "start": 170,
+              "end": 189
+            }
+          ],
+          "lastResponse": 189,
+          "dataMs": 72,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 21,
+            "missing": 10,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 16,
+          "paint": 20,
+          "content": 20,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 16,
+              "end": 54
+            },
+            {
+              "kind": "posts",
+              "start": 16,
+              "end": 62
+            },
+            {
+              "kind": "profiles",
+              "start": 84,
+              "end": 116
+            }
+          ],
+          "lastResponse": 116,
+          "dataMs": 46,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 18,
+          "paint": 21,
+          "content": 21,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 8,
+          "paint": 10,
+          "content": 10,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 7,
+          "dom": 44,
+          "content": 49,
+          "motion": [],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 40
+            }
+          ],
+          "lastResponse": 40,
+          "dataMs": 40,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 2,
+            "missing": 0,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 71,
+        "api": 18,
+        "transfer": 2297808,
+        "images": 1123688,
+        "shiftSum": 0,
+        "lcp": 616,
+        "visibleMs": 552,
+        "sdk": {
+          "keys": 75,
+          "queries": 5,
+          "results": 16,
+          "found": 48,
+          "missing": 27,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 54,
+        "api": 9,
+        "transfer": 81224,
+        "images": 95590,
+        "shiftSum": 0.00244349882651749,
+        "lcp": 332,
+        "visibleMs": 358,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 27,
+          "missing": 11,
+          "writes": 0
+        }
+      }
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "steps": [
+        {
+          "target": "story",
+          "type": "click",
+          "paint": 20,
+          "dom": 65,
+          "content": 70,
+          "motion": [
+            190,
+            200
+          ],
+          "api": 8,
+          "waterfall": [
+            {
+              "kind": "places",
+              "start": 16,
+              "end": 33
+            },
+            {
+              "kind": "posts",
+              "start": 16,
+              "end": 53
+            },
+            {
+              "kind": "saved",
+              "start": 65,
+              "end": 108
+            },
+            {
+              "kind": "saved",
+              "start": 73,
+              "end": 124
+            },
+            {
+              "kind": "community",
+              "start": 73,
+              "end": 137
+            },
+            {
+              "kind": "guides",
+              "start": 74,
+              "end": 131
+            },
+            {
+              "kind": "places",
+              "start": 74,
+              "end": 124
+            },
+            {
+              "kind": "places",
+              "start": 144,
+              "end": 157
+            }
+          ],
+          "lastResponse": 157,
+          "dataMs": 63,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 31,
+            "queries": 4,
+            "results": 6,
+            "found": 20,
+            "missing": 11,
+            "writes": 0
+          }
+        },
+        {
+          "target": "discussion",
+          "type": "click",
+          "dom": 22,
+          "paint": 27,
+          "content": 27,
+          "motion": [
+            160,
+            140,
+            850
+          ],
+          "api": 3,
+          "waterfall": [
+            {
+              "kind": "posts",
+              "start": 21,
+              "end": 51
+            },
+            {
+              "kind": "posts",
+              "start": 22,
+              "end": 58
+            },
+            {
+              "kind": "profiles",
+              "start": 66,
+              "end": 103
+            }
+          ],
+          "lastResponse": 103,
+          "dataMs": 37,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 18,
+            "queries": 1,
+            "results": 0,
+            "found": 11,
+            "missing": 7,
+            "writes": 0
+          }
+        },
+        {
+          "target": "album",
+          "type": "click",
+          "dom": 14,
+          "paint": 16,
+          "content": 16,
+          "motion": [
+            166
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 166,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "index",
+          "type": "click",
+          "dom": 7,
+          "paint": 9,
+          "content": 9,
+          "motion": [
+            260
+          ],
+          "api": 0,
+          "waterfall": [],
+          "lastResponse": null,
+          "dataMs": null,
+          "animationMs": 260,
+          "sdk": {
+            "keys": 0,
+            "queries": 0,
+            "results": 0,
+            "found": 0,
+            "missing": 0,
+            "writes": 0
+          }
+        },
+        {
+          "target": "save-toggle",
+          "type": "click",
+          "paint": 8,
+          "dom": 46,
+          "content": 47,
+          "motion": [
+            160
+          ],
+          "api": 1,
+          "waterfall": [
+            {
+              "kind": "saved",
+              "start": 1,
+              "end": 38
+            }
+          ],
+          "lastResponse": 38,
+          "dataMs": 38,
+          "animationMs": 0,
+          "sdk": {
+            "keys": 2,
+            "queries": 0,
+            "results": 0,
+            "found": 1,
+            "missing": 1,
+            "writes": 1
+          }
+        }
+      ],
+      "explore": {
+        "requests": 71,
+        "api": 18,
+        "transfer": 43231,
+        "images": 1074788,
+        "shiftSum": 0,
+        "lcp": 412,
+        "visibleMs": 505,
+        "sdk": {
+          "keys": 62,
+          "queries": 4,
+          "results": 14,
+          "found": 38,
+          "missing": 24,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 54,
+        "api": 9,
+        "transfer": 34535,
+        "images": 0,
+        "shiftSum": 0.0017693288041730967,
+        "lcp": 340,
+        "visibleMs": 385,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 26,
+          "missing": 12,
+          "writes": 0
+        }
+      }
+    }
+  ]
+}
