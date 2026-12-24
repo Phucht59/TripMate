@@ -52,6 +52,37 @@ export async function check({p,login,wait,shot,report,stage}){
       assert((await call(me,'/v1/trips/'+result.id)).activities.every(a=>!a.editorial));
     }finally{delete process.env.TRIPMATE_VISITOR_NOTES}
     mark('two distinct cafe ideas, one trip, no invented pins, one receipt, stale and forged source rejected');
+    await p.clock.setFixedTime(new Date('2026-12-25T07:40:00+07:00'));
+    const date='2026-12-26';
+    const demo=await create('[QA] Lịch đi bộ','Đà Lạt',date,'2026-12-27');
+    const dayPath='/v1/trips/'+demo.id;
+    for(const [title,time] of [['Đi bộ','08:00'],['Ăn sáng','09:15']]){
+      const before=await call(me,dayPath);
+      await call(me,dayPath+'/apply',{action:'save-stop',baseRevision:before.trip.revision,operationId:key(),stopId:key(),privateNote:'',
+        fields:{title,location:title,placeId:null,date,dayIndex:null,time,visit:{minutes:60},sharedNote:''}});
+    }
+    await call(me,'/v1/saved/place/ga-da-lat',{enabled:true},'PUT');
+    await p.goto('/saved');
+    await p.locator('.tm-library-item').filter({has:p.locator('a[href="/places/ga-da-lat"]')}).locator('.tm-plan-saved').click();
+    const sheet=p.locator('dialog[open]').last();
+    await sheet.locator('select').first().selectOption(demo.id);
+    await sheet.locator('[type=date]').fill(date);
+    await sheet.locator('[type=time]').fill('08:00');
+    const block=sheet.locator('.tm-overlap');
+    await block.waitFor();
+    assert.match(await block.innerText(),/Trùng giờ · 60 phút/);
+    const options=await block.getByRole('button').allInnerTexts();
+    assert.deepEqual(options.map(s=>s.slice(0,5)),['10:15','10:30']);
+    await shot('clash');
+    await block.getByRole('button',{name:/10:30/}).click();
+    assert.equal(await sheet.locator('[type=time]').inputValue(),'10:30');
+    assert.equal(await block.count(),0);
+    const saved=p.waitForResponse(r=>r.url().endsWith(dayPath+'/apply')&&r.request().method()==='POST');
+    await sheet.getByRole('button',{name:'Thêm vào lịch',exact:true}).click();
+    assert.equal((await saved).status(),200);
+    await p.waitForURL('**/planner?stop=*');await p.reload();
+    assert.equal((await call(me,dayPath)).activities.find(a=>a.placeId==='ga-da-lat').time,'10:30');
+    mark('saved 08:00 overlaps by 60 min, skips short gap, offers 10:15 or 10:30, latter persisted');
     assert(report.screens.every(s=>!s.overflow));return;
   }
   await note.locator('input[value=tung]').check();await shot('options');
