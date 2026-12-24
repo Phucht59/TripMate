@@ -1,0 +1,51 @@
+{
+  "stage": "preview",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "reader",
+      "width": 1280,
+      "overflow": 0,
+      "lead": [
+        38,
+        250,
+        699,
+        352
+      ],
+      "grid": [
+        38,
+        620,
+        1203,
+        992
+      ]
+    },
+    {
+      "name": "operator",
+      "width": 1280,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "preview": {
+    "pages": [
+      "/explore",
+      "/community",
+      "/settings/discovery-review"
+    ],
+    "vision": false,
+    "images": 0,
+    "refreshed": true,
+    "initial": [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ]
+  }
+}

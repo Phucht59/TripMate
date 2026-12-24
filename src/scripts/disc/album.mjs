@@ -41,9 +41,36 @@ export async function albumTest({p,db,writer,reader,model,load,wait,report,shot}
   assert.equal((await read())?.cover,item.mediaIds[0]);
   await p.reload();await card.waitFor();
   assert.equal(new URL(await card.locator('a').first().getAttribute('href'),p.url()).searchParams.get('photo'),item.mediaIds[0]);
+  await card.locator('a').first().click();
+  const figure=p.locator('.tm-place-story figure');
+  await figure.locator('button').nth(2).click();
+  await figure.locator('img').waitFor();
+  assert.equal(new URL(p.url()).searchParams.get('photo'),item.mediaIds[2]);
+  await call(writer,'/v1/media/'+item.mediaIds[2],undefined,'DELETE',409);
   await patch(2,{distribute:false});
   assert(!await read());
   assert.deepEqual((await call(reader,path)).mediaIds,item.mediaIds);
+  // Opting out does not withdraw the public post. Delete as the author
+  // while the other browser is still looking at its third photo.
+  await figure.waitFor();
+  await call(writer,path,undefined,'DELETE');
+  const denied=await call(reader,path+'/media/'+item.mediaIds[2],undefined,'GET',404);
+  assert(!JSON.stringify(denied).includes(item.mediaIds[2]));
+  assert(!await read());
+  const retired=await db.getAll(...item.mediaIds.map(id=>db.doc('beta2Media/'+id)));
+  assert(retired.every(doc=>doc.get('removedAt')>0));
+  await p.evaluate(()=>{window.dispatchEvent(new Event('blur'));window.dispatchEvent(new Event('focus'));});
+  await p.locator('.tm-story-wait [role=status]').first().waitFor({timeout:12000});
+  assert.equal(await p.locator('.tm-place-story').count(),0);
+  assert(!(await p.locator('body').innerText()).includes('Biển sáng ở Bãi Sao'));
+  await p.setViewportSize({width:320,height:700});
+  const fallback=p.locator('.tm-story-wait');
+  const message=await fallback.locator('[role=alert]').boundingBox();
+  const retry=await fallback.locator('a').first().boundingBox();
+  assert(retry.y>=message.y+message.height,'Reading fallback must stack on a small screen');
+  assert(await fallback.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await shot('revoked');
+  report.withdrawal={whileViewing:3,retired:retired.length,mediaStatus:404,removedOnFocus:true,preventOrphan:409};
   report.album={first,locked,openedIndex:3,originalIndex:1,before,after,displacement:Math.abs(before-after),optedOut:true};
   assert(Math.abs(before-after)<=8,'Back displaced the selected story');
 }

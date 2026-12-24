@@ -138,3 +138,18 @@ Hai ảnh giống hệt không cần tải hai lần. Ảnh gần giống có th
 ### K12, K20 · Không tiết lộ ID khi phân trang
 
 Khi duyệt, mốc trang trước đây có thể chứa tên tài liệu cuối lô dù nguồn tương ứng không còn khả dụng cho người duyệt. Thay bằng mã ngẫu nhiên trong tiến trình, ràng buộc người duyệt và bộ lọc, hạn 5 phút và tối đa 256 mã. [Kiểm trên trang có nguồn không đọc được](admin/report.json) qua cả hai trang. Tài khoản thường bị từ chối. Đổi bộ lọc với mã cũ bị từ chối.
+
+### K07, K08, K12 · Khi tác giả thu hồi dữ liệu
+
+- Album mở đúng ảnh thứ ba, trở lại đúng chỗ, bìa khóa trở về ảnh đầu, cả năm ảnh được dùng lại. API từ chối xóa riêng ảnh còn gắn với bài đang công khai bằng 409. Tắt phân phối chỉ gỡ khỏi Khám phá. Khi tác giả xóa bài, tài khoản đọc nhận 404 ở đường dẫn ảnh. Lượt đầu phát hiện bộ chạy dùng kho không hỗ trợ DELETE nên 5 tệp còn chờ dọn. Đã bật cơ chế ký dùng khóa tạm thời của kho giả lập cho DISC trong [bộ chạy](../../src/scripts/check-m1.mjs), không sửa quyền hay cấu hình trực tuyến. Lượt kế kiểm cả dấu removedAt của 5 tệp sau khi kho báo xóa.
+- Ở tab đang mở, ảnh đã tải có thể còn hiện tới lần kiểm quyền tiếp theo. [useResource](../../src/apps/web/src/lib/api.ts) kiểm lại khi lấy lại tiêu điểm sau blur hoặc sau 90 giây ở tiền cảnh, chờ phản hồi tối đa 10 giây. Bài thử phát sự kiện blur và focus qua trình duyệt. Không có cơ chế thu lại bản sao người đọc đã lưu ngoài hệ thống.
+- Trong [luồng bình luận](thread/report.json), người thứ hai trả lời “Hẻm 14” cho câu hỏi “Xin info quán”. Gắn parentId trực tiếp trong emulator vì biểu mẫu hiện hành chỉ có một cấp. Có hai người đóng góp thông tin khi còn câu hỏi, còn một sau khi gỡ câu hỏi. Tổng người tham gia vẫn là hai. Không xử lý ảnh lần nữa.
+- Thử lại ba phiên với [chế độ tiết kiệm](preview/economy.json) và [mô hình cục bộ](preview/report.json). Cả hai đều cập nhật được bài chỉnh sửa. Số ảnh qua mô hình lần lượt là 0 và 4.
+
+### K14 · Đổi điểm đến
+
+[Tìm kiếm bằng hai hồ sơ](intent/report.json) dùng thuật ngữ Đi bộ và Thiên nhiên của M12 cho người thích trekking. Tìm Phú Quốc ra Bãi Sao và đổi sang Hạ Long ra Vịnh Hạ Long. Xóa truy vấn quay lại gợi ý. Tài khoản khác tắt cá nhân hóa tìm Phú Quốc vẫn thấy Bãi Sao. Phiên bản và nội dung hai hồ sơ không đổi. Không tạo tín hiệu học từ chữ người dùng gõ. Chưa đo lợi ích dài hạn của quyết định này.
+
+### Chốt kiểm tra cục bộ
+
+Mã ứng dụng e85481c7 đã dựng sạch. [Màn hình thu hồi 320 px](album/revoked.png) xếp dọc, không tràn. [Kiểm tra lại album](album/report.json) đạt, Back lệch 0 px. Lượt cuối chạy preview A, B, thread, vision, intent, album trên kho giả lập hỗ trợ xóa. Lệnh tái hiện trong [README](README.md). Tiếp tục từ [ma trận kiểm chứng](QA.md) và [khoảng trống dữ liệu](LABELS.md). Không tự gán nhãn thay người chấm, không dùng lượt mô phỏng để kết luận hiệu quả thực. M12 trên web và API vẫn cùng mã 74430604 lúc kiểm tra lại. Không phát hành DISC.

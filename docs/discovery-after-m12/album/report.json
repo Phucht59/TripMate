@@ -16,7 +16,7 @@
         12,
         268,
         366,
-        1948
+        2044
       ]
     },
     {
@@ -38,11 +38,23 @@
         12,
         268,
         366,
-        1948
+        2044
       ]
+    },
+    {
+      "name": "revoked",
+      "width": 320,
+      "overflow": 0
     }
   ],
   "errors": [],
+  "withdrawal": {
+    "whileViewing": 3,
+    "retired": 5,
+    "mediaStatus": 404,
+    "removedOnFocus": true,
+    "preventOrphan": 409
+  },
   "album": {
     "first": {
       "result": "ready",
@@ -51,7 +63,7 @@
       "bytes": 734176,
       "reused": 0,
       "attempted": 5,
-      "queueMs": 3630
+      "queueMs": 3413
     },
     "locked": {
       "result": "ready",
@@ -60,7 +72,7 @@
       "bytes": 0,
       "reused": 5,
       "attempted": 0,
-      "queueMs": 793
+      "queueMs": 794
     },
     "openedIndex": 3,
     "originalIndex": 1,

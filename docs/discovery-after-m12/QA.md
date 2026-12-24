@@ -25,14 +25,14 @@
 | K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. Chưa có tập guide sao chép đã xác minh. |
 | K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). |
 | K06 | Một phần | [Giá theo lời tác giả](../../src/services/api/test/disc.test.ts) và [ảnh cao lầu](compare.json). Chưa có mẫu món tại Huế đúng tình huống. |
-| K07 | Một phần | [Mở ảnh thứ ba và Back](album/report.json), kiểm khóa và tái dùng. Hai ảnh đầu là cảnh Hội An. Còn thiếu kiểm gỡ tệp khi màn đọc đang mở với album chân dung. |
-| K08 | Một phần | [Bình luận](thread/report.json) và [ngữ cảnh cha con](../../src/services/api/test/disc.test.ts). Hiện chỉ kiểm liên kết cha con bằng unit. |
+| K07 | Một phần | [Mở ảnh thứ ba và Back](album/report.json), kiểm khóa và tái dùng. Đã gỡ khi xem ảnh 3, kiểm cả 5 tệp và tải lại quyền. Hai ảnh đầu là cảnh Hội An, thiếu mẫu chân dung hợp lệ. |
+| K08 | Một phần | [Bình luận](thread/report.json) và [ngữ cảnh cha con](../../src/services/api/test/disc.test.ts). Đã kiểm worker bằng liên kết cha con dựng trong emulator, kể cả khi rút bình luận cha. Giao diện M12 vẫn nhập bình luận phẳng. |
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |
 | K10 | Một phần | [Đợt tăng tương tác và tác giả](../../src/services/api/test/disc-feedback.test.ts), [đăng lại](trial/report.json). Không dùng báo cáo đơn lẻ để kết tội. Còn thiếu mạng phối hợp nhiều ngày. |
 | K11 | Đạt cục bộ | [Tắt, bật và đặt lại](feedback.json), [ẩn trên hai phiên](matrix/report.json), [chặn](admin/report.json). |
-| K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Cần kiểm dọn hậu quả xóa tài khoản ngoài emulator. |
+| K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Đã thử [xóa bài và cả 5 ảnh lúc đang đọc](album/report.json). Cần kiểm dọn hậu quả xóa tài khoản ngoài emulator. |
 | K13 | Đạt cục bộ | [15 bài cafe và 3 nguồn còn lại](../../src/services/api/test/disc-feedback.test.ts), [không lặp giữa trang](scale/report.json). |
-| K14 | Một phần | [Suy giảm, tắt sở thích](../../src/services/api/test/disc-feedback.test.ts). Chưa có dữ liệu ý định tìm kiếm dài hạn. |
+| K14 | Đạt cục bộ | [Hai tài khoản](intent/report.json) tìm [Phú Quốc](intent/island.png) rồi chuyển sang [Hạ Long](intent/bay.png) ở phiên có sở thích. Từ khóa chỉ có hiệu lực trong tìm kiếm, không dùng để học lâu dài. [Suy giảm tín hiệu mở và lưu](../../src/services/api/test/disc-feedback.test.ts). |
 | K15 | Đạt cục bộ trong phạm vi kế thừa | [5 ca M12](legacy-journeys.json) chạy lại, gồm điều hướng, Back và mật độ. Không dùng phân phối thật. |
 | K16 | Đạt cục bộ qua UI và API | [Chọn Cà phê Tùng](tung/choice.png), [dấu lưu, ý tưởng, lịch, retry, hoàn tác](tung/report.json) và [copy guide](consent/report.json). Chọn trên web, phần ghi và xác minh qua API thử. Lưu địa điểm cha, giữ đúng mã lựa chọn Tùng và không gán tọa độ giả. |
 | K17 | Đạt cục bộ | [Ngưỡng, tranh suất cuối và lease](limits.json), [encoder lỗi](vision-race.json). |
@@ -45,3 +45,10 @@
 ## Điều kiện trước khi cân nhắc bật ngoài máy
 
 Cần số liệu đánh giá độc lập theo lớp và điểm đến, thử đồng thời và nhiều tiến trình, rà dọn sau xóa/thu hồi, kiểm chi phí thật theo gói và vùng được phép, kiểm quyền vận hành, giám sát, diễn tập quay lui trên môi trường được duyệt và quyết định phát hành riêng. Với số liệu hiện có chỉ kết luận được cơ chế hoạt động và lỗi đã quan sát. Không suy ra mức yêu thích, chi phí tiết kiệm thành tiền hoặc xu hướng từ mẫu giả lập.
+
+## Hồi quy trên máy ngày 24/12/2026
+
+- Mốc bbdd1639 chạy typecheck và lint thành công. Với Auth và Firestore Emulator, npm test qua 174 kiểm thử web, 8 kiểm thử Node của API, 157 kiểm thử Vitest API và đối chiếu gói hợp đồng. Sáu kiểm thử Node riêng cho chấm nhãn và chi phí cũng đạt. Dựng từ git archive trong thư mục tách biệt, npm ci ngoại tuyến, sinh lại OpenAPI cùng SHA-256 `213D3A5790A4BA519ED0778180DA849B7E7591ACC3C3A372B24FDB49BEF7DC3B`, build web và API thành công.
+- Hồi quy Rules tách riêng trong đợt DISC. [Bộ nền](../../src/firebase/tests/rules.test.mjs) đạt 9 ca và [ma trận M5](../../src/scripts/check-m5-rules.mjs) hoàn tất 32 cặp tình huống và tài nguyên. Các bộ này kiểm quyền kế thừa. Luồng mới dùng API và kiểm quyền ở máy chủ, không cấp quyền ghi Firestore trực tiếp.
+- Kiểm trên trình duyệt Edge thật với tài khoản và dữ liệu giả lập. Các cỡ màn hình do trình duyệt mô phỏng. Chưa thử trên điện thoại vật lý. Không dùng lượt mở tự động để đo tỷ lệ giữ chân.
+- Mốc ứng dụng e85481c7 đã được dựng sạch lần nữa từ git archive, cùng SHA-256 OpenAPI sau khi sinh lại, build web và API thành công. Thay đổi so với mốc kiểm toàn bộ là bố cục thông báo nguồn hết khả dụng và phần chạy thử. [Thử lại mô hình](vision-final/report.json) nhận cảnh biển cho ảnh Bãi Sao, tái sử dụng ba ảnh không đổi và bỏ kết quả đến trễ sau đổi quyền. [A](preview/economy.json) và [B](preview/report.json) cùng cập nhật được bài qua hàng chờ cục bộ.
