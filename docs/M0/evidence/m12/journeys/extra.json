@@ -1,0 +1,113 @@
+[
+  {
+    "case": "base-finance",
+    "covers": [
+      "J13",
+      "J14"
+    ],
+    "ref": "0effacc8ab72e2aa3a624988b43fe7a352812e44",
+    "localChanges": false,
+    "endRef": "4c6f7af58ddabe2be1ed0c356d32cf0e082dfb5c",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-mine",
+    "covers": [
+      "J14"
+    ],
+    "ref": "4c6f7af58ddabe2be1ed0c356d32cf0e082dfb5c",
+    "localChanges": false,
+    "endRef": "4c6f7af58ddabe2be1ed0c356d32cf0e082dfb5c",
+    "endChanges": true,
+    "exit": 0
+  },
+  {
+    "case": "tasks-linked",
+    "covers": [
+      "J08"
+    ],
+    "ref": "4c6f7af58ddabe2be1ed0c356d32cf0e082dfb5c",
+    "localChanges": false,
+    "endRef": "59dce37a885dcc9463526952cedc87af82108ccc",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-pilot",
+    "covers": [
+      "E08"
+    ],
+    "ref": "59dce37a885dcc9463526952cedc87af82108ccc",
+    "localChanges": false,
+    "endRef": "8b2f9225604c0202fa974a5f39c1337191a78af6",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-a11y",
+    "covers": [
+      "E13"
+    ],
+    "ref": "8b2f9225604c0202fa974a5f39c1337191a78af6",
+    "localChanges": false,
+    "endRef": "8b2f9225604c0202fa974a5f39c1337191a78af6",
+    "endChanges": false,
+    "exit": 1
+  },
+  {
+    "case": "base-remix",
+    "covers": [
+      "J16"
+    ],
+    "ref": "8b2f9225604c0202fa974a5f39c1337191a78af6",
+    "localChanges": false,
+    "endRef": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-questions",
+    "covers": [
+      "E09"
+    ],
+    "ref": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "localChanges": false,
+    "endRef": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-footprints",
+    "covers": [
+      "E07"
+    ],
+    "ref": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "localChanges": false,
+    "endRef": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-fund",
+    "covers": [
+      "J13"
+    ],
+    "ref": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "localChanges": false,
+    "endRef": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "base-deposit",
+    "covers": [
+      "J13"
+    ],
+    "ref": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "localChanges": false,
+    "endRef": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "endChanges": false,
+    "exit": 0
+  }
+]

@@ -1,0 +1,33 @@
+{
+  "export": {
+    "held": true,
+    "applied": true,
+    "refunds": 2,
+    "otherUser": false,
+    "noParticipantIds": true
+  },
+  "held": {
+    "total": 200000,
+    "returned": 50000,
+    "applied": 150000,
+    "actualBeforeApply": 0,
+    "actualAfterRefund": 0,
+    "unchangedSource": true,
+    "stale": 409,
+    "viewer": 403,
+    "over": 409
+  },
+  "repeat": {
+    "review": 409,
+    "confirmed": 200,
+    "receiptReplayed": true
+  },
+  "race": {
+    "statuses": [
+      409,
+      200
+    ],
+    "singleUse": true,
+    "replayed": true
+  }
+}

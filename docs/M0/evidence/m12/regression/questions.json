@@ -1,0 +1,17 @@
+{
+  "questions": {
+    "independent": [
+      2,
+      1
+    ],
+    "voteReplay": true,
+    "batchPreservesCollection": true,
+    "withdrawnBatch": 404,
+    "atomic": true,
+    "blockedExcluded": true,
+    "withdrawnCommentExcluded": true,
+    "idea": "son-tra",
+    "authorRemoval": true,
+    "privateSource": 404
+  }
+}

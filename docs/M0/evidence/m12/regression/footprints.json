@@ -1,0 +1,38 @@
+{
+  "footprints": {
+    "abroadOptIn": true,
+    "hiddenMilestoneRemoved": true,
+    "partialPageNoFirst": true,
+    "pages": [
+      20,
+      1
+    ],
+    "unknownOmitted": true,
+    "viewerOfflineRevocation": true,
+    "initial": [
+      3,
+      3,
+      1
+    ],
+    "sameProvince": [
+      2,
+      1,
+      1
+    ],
+    "countsAfterEditedRepeat": [
+      2,
+      2,
+      1
+    ],
+    "albumUnchanged": true,
+    "otherAccount": 404,
+    "guest": 401,
+    "blocked": 404,
+    "race": [
+      200,
+      409
+    ],
+    "replay": true,
+    "hiddenList": true
+  }
+}

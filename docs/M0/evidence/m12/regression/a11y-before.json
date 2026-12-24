@@ -1,0 +1,1140 @@
+{
+  "checks": {
+    "brand": [
+      16,
+      28,
+      32,
+      36
+    ],
+    "timestamp": 4,
+    "keyboard": [
+      {
+        "theme": "light",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 66,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "dark",
+        "width": 1440,
+        "focused": true,
+        "inMain": true,
+        "top": 90,
+        "height": 44,
+        "outline": "3px"
+      },
+      {
+        "theme": "light",
+        "width": 390,
+        "focused": true,
+        "inMain": true,
+        "top": 66,
+        "height": 44,
+        "outline": "3px"
+      }
+    ],
+    "filters": [
+      {
+        "width": 1440,
+        "theme": "light",
+        "excess": 299,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "theme": "dark",
+        "excess": 204,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      },
+      {
+        "width": 1440,
+        "theme": "dark",
+        "excess": 299,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      },
+      {
+        "width": 390,
+        "theme": "light",
+        "excess": 204,
+        "bar": "none",
+        "shown": true,
+        "focused": true,
+        "height": 44,
+        "overflow": 0
+      }
+    ],
+    "violations": 8
+  },
+  "metrics": [
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 5.507,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 5.507,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 9
+        }
+      ],
+      "contrast": {
+        "flagged": 3,
+        "measured": 3,
+        "unmeasured": 0,
+        "minimum": 5.627,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 3
+        }
+      ],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 13.693,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 6.628,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 1,
+        "measured": 1,
+        "unmeasured": 0,
+        "minimum": 8.988,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 5,
+        "measured": 5,
+        "unmeasured": 0,
+        "minimum": 6.52,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ]
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "violations": [],
+      "contrast": {
+        "flagged": 7,
+        "measured": 7,
+        "unmeasured": 0,
+        "minimum": 9.17,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 6.737,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "notifications",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 20,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 1,
+        "measured": 1,
+        "unmeasured": 0,
+        "minimum": 16.856,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 7.454,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 7.454,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 11
+        }
+      ],
+      "contrast": {
+        "flagged": 3,
+        "measured": 3,
+        "unmeasured": 0,
+        "minimum": 4.175,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 3
+        }
+      ],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 13.305,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 6.57,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 8,
+        "measured": 8,
+        "unmeasured": 0,
+        "minimum": 6.615,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ]
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "violations": [],
+      "contrast": {
+        "flagged": 7,
+        "measured": 7,
+        "unmeasured": 0,
+        "minimum": 7.002,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 9.163,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "notifications",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 3,
+        "measured": 3,
+        "unmeasured": 0,
+        "minimum": 10.494,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "community",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 7.454,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "create",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 27,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 7.454,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 9
+        }
+      ],
+      "contrast": {
+        "flagged": 3,
+        "measured": 3,
+        "unmeasured": 0,
+        "minimum": 5.627,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "place",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 3
+        }
+      ],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 13.693,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 6.628,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "planner",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 1,
+        "measured": 1,
+        "unmeasured": 0,
+        "minimum": 12.253,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "expenses",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 5,
+        "measured": 5,
+        "unmeasured": 0,
+        "minimum": 6.52,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          5
+        ]
+      ]
+    },
+    {
+      "name": "today",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "violations": [],
+      "contrast": {
+        "flagged": 7,
+        "measured": 7,
+        "unmeasured": 0,
+        "minimum": 9.17,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "members",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 9.137,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 24,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "notifications",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 20,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "settings",
+      "width": 1440,
+      "theme": "dark",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 1,
+        "measured": 1,
+        "unmeasured": 0,
+        "minimum": 14.146,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          1
+        ]
+      ]
+    },
+    {
+      "name": "community",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 5.507,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "create",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 5.507,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "explore",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 11
+        }
+      ],
+      "contrast": {
+        "flagged": 3,
+        "measured": 3,
+        "unmeasured": 0,
+        "minimum": 4.175,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "place",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 26,
+      "violations": [
+        {
+          "id": "label-content-name-mismatch",
+          "count": 3
+        }
+      ],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 13.305,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "trips",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 6,
+        "measured": 6,
+        "unmeasured": 0,
+        "minimum": 6.57,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          6
+        ]
+      ]
+    },
+    {
+      "name": "planner",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "expenses",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 8,
+        "measured": 8,
+        "unmeasured": 0,
+        "minimum": 6.615,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          8
+        ]
+      ]
+    },
+    {
+      "name": "today",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 28,
+      "violations": [],
+      "contrast": {
+        "flagged": 7,
+        "measured": 7,
+        "unmeasured": 0,
+        "minimum": 7.002,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          7
+        ]
+      ]
+    },
+    {
+      "name": "members",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 21,
+      "violations": [],
+      "contrast": {
+        "flagged": 2,
+        "measured": 2,
+        "unmeasured": 0,
+        "minimum": 6.741,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          2
+        ]
+      ]
+    },
+    {
+      "name": "inbox",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 23,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    },
+    {
+      "name": "notifications",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 22,
+      "violations": [],
+      "contrast": {
+        "flagged": 3,
+        "measured": 3,
+        "unmeasured": 0,
+        "minimum": 7.321,
+        "below": 0
+      },
+      "incomplete": [
+        [
+          "color-contrast",
+          3
+        ]
+      ]
+    },
+    {
+      "name": "settings",
+      "width": 390,
+      "theme": "light",
+      "axe": "4.14.1",
+      "overflow": 0,
+      "pass": 25,
+      "violations": [],
+      "contrast": {
+        "flagged": 0,
+        "measured": 0,
+        "unmeasured": 0,
+        "minimum": null,
+        "below": 0
+      },
+      "incomplete": []
+    }
+  ]
+}

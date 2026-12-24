@@ -1,0 +1,160 @@
+{
+  "entries": [
+    {
+      "id": "hai-cafe",
+      "destination": "Hội An",
+      "alias": "hai cafe courtyard",
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "coordinates": [
+        15.87662,
+        108.32796
+      ],
+      "inCity": 4,
+      "single": 1,
+      "selectedAfterBack": true,
+      "date": "2026-12-26",
+      "time": "10:30",
+      "off": {
+        "oldSearch": true,
+        "keptPlan": true,
+        "keptDetail": true
+      }
+    },
+    {
+      "id": "cau-dat",
+      "destination": "Đà Lạt",
+      "alias": "doi tra cau dat",
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "coordinates": [
+        11.88225,
+        108.55748
+      ],
+      "inCity": 4,
+      "single": 1,
+      "selectedAfterBack": true,
+      "date": "2026-12-26",
+      "time": "10:30",
+      "off": {
+        "oldSearch": true,
+        "keptPlan": true,
+        "keptDetail": true
+      }
+    },
+    {
+      "id": "dalat-palace",
+      "destination": "Đà Lạt",
+      "alias": "khach san da lat palace",
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "coordinates": [
+        11.937583,
+        108.440478
+      ],
+      "inCity": 4,
+      "single": 1,
+      "selectedAfterBack": true,
+      "date": "2026-12-26",
+      "time": "10:30",
+      "off": {
+        "oldSearch": true,
+        "keptPlan": true,
+        "keptDetail": true
+      }
+    },
+    {
+      "id": "hoi-an-cho",
+      "destination": "Hội An",
+      "alias": "an sang hoi an",
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "coordinates": [
+        15.8768,
+        108.33136
+      ],
+      "inCity": 4,
+      "single": 1,
+      "selectedAfterBack": true,
+      "date": "2026-12-26",
+      "time": "10:30",
+      "off": {
+        "oldSearch": true,
+        "keptPlan": true,
+        "keptDetail": true
+      }
+    },
+    {
+      "id": "ga-da-lat",
+      "destination": "Đà Lạt",
+      "alias": "ga xe lua da lat",
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "coordinates": [
+        11.942,
+        108.455
+      ],
+      "inCity": 4,
+      "single": 1,
+      "selectedAfterBack": true,
+      "date": "2026-12-26",
+      "time": "10:30",
+      "off": {
+        "oldSearch": true,
+        "keptPlan": true,
+        "keptDetail": true
+      }
+    },
+    {
+      "id": "hoi-an-chua-cau",
+      "destination": "Hội An",
+      "alias": "lai vien kieu",
+      "widths": [
+        1440,
+        1280,
+        768,
+        390,
+        350
+      ],
+      "coordinates": [
+        15.87707,
+        108.32601
+      ],
+      "inCity": 4,
+      "single": 1,
+      "selectedAfterBack": true,
+      "date": "2026-12-26",
+      "time": "10:30",
+      "off": {
+        "oldSearch": true,
+        "keptPlan": true,
+        "keptDetail": true
+      }
+    }
+  ]
+}
