@@ -336,3 +336,8 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 
 .tm-missing-chapter {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;line-height:1.5;padding:10px 14px;margin-block:10px;background:var(--tm-mist);border-radius:12px}
 .tm-missing-chapter .tm-inline-action {min-height:44px}
+
+.tm-place-topics {display:flex;flex-wrap:wrap;gap:6px;margin-block:8px;align-items:center}
+.tm-place-topics button.tm-chip {min-height:44px}
+.tm-place-topics small,.tm-place-review time {color:var(--tm-ink-secondary);font-size:var(--tm-caption)}
+.tm-place-topics small {flex-basis:100%;line-height:1.5}

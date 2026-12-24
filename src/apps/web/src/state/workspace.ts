@@ -93,6 +93,7 @@ const drafts = () => ({
   placeView: {key:''},
   readingReturns:new Map<string,{href:string;ordinal:number;top:number}>(),
   placeHistory: new Map<string,{key:string;scrollTop:number;guideDepth:number;postDepth:number;reviewDepth:number;
+    reviewTopic?:string;questionTopic?:string;expandedReviews?:boolean;expandedQuestions?:boolean;questionDepth?:number;
     allStories:boolean;allGuides:boolean;detailMap:boolean}>(),
   reviewDrafts: new Map<string, ReviewDraft>(),
   savedView: { key: '', query: '', kind: '' as '' | 'place' | 'guide' | 'post', depth: 0, scrollTop: 0 },

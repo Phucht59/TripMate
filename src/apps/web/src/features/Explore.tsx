@@ -1,3 +1,4 @@
+import {PlaceTopics,matchesTopic} from './PlaceTopics';
 import {DiscoveryChoices,useDiscoveryChoices} from './DiscoveryChoices';
 import {NoteActions} from './PersonalIdeas';
 import {useReadingReturn} from './useReadingReturn';
@@ -655,15 +656,23 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     const deadline=window.setTimeout(()=>showPreview(true),650);
     return ()=>window.clearTimeout(deadline);
   },[previewReady]);
-  const duration = reviews.items.find(item => item.visitLength);
+  const byDate=[...reviews.items].sort((a,b)=>b.updatedAt-a.updatedAt);
+  const duration = byDate.find(item => item.visitLength);
   const coords = place.data?.coordinates;
   const hasMap = hasCoordinates(coords);
   const [detailMap,showDetailMap]=useState(view?.detailMap??false);
   const allStories=params.get('chapter')==='stories';
   const photosOnly=allStories && params.get('photos')==='1';
+  // A busy place can have a page full of stories ahead of its first question.
+  // Only pay for the separate index when the first read is incomplete.
+  const inbox=usePaged<Post>(!visit.hidden && posts.cursor
+    ? endpoint('/v1/community',{placeId,mode:'discovery',questions:1}):null,'checked',view?.questionDepth,readFeedPage<Post>);
   const [reported,reportReview]=useState<string>();
-  const [expandedReviews,showAllReviews]=useState(false);
-  const [expandedQuestions,showQuestions]=useState(false);
+  const [reviewTopic,setReviewTopic]=useState(view?.reviewTopic??'');
+  const [questionTopic,setQuestionTopic]=useState(view?.questionTopic??'');
+  const visibleReviews=byDate.filter(row=>matchesTopic(row.text,reviewTopic));
+  const [expandedReviews,showAllReviews]=useState(view?.expandedReviews??false);
+  const [expandedQuestions,showQuestions]=useState(view?.expandedQuestions??false);
   const [allGuides,setAllGuides]=useState(view?.allGuides??false);
   useLayoutEffect(()=>{if(!view)window.scrollTo({top:0,behavior:'instant'})},[view]);
   const own = (reviews.data as { ownReview?: z.infer<typeof ownReview> | null } | undefined)?.ownReview;
@@ -718,6 +727,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   useLayoutEffect(() => {
     snapshot.current = {
       key, allGuides, allStories, detailMap, scrollTop: 0,
+      reviewTopic,questionTopic,expandedReviews,expandedQuestions,questionDepth:inbox.data?inbox.depth:view?.questionDepth,
       guideDepth: guides.data ? guides.depth : visit.guideDepth ?? 0,
       postDepth: posts.data ? posts.depth : visit.postDepth ?? 0,
       reviewDepth: reviews.data ? reviews.depth : visit.reviewDepth ?? 0,
@@ -756,11 +766,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   }
   const stories=posts.items.filter(item=>item.id!==storyId && item.purpose!=='question')
     .sort((a,b)=>Number(b.placeIds.length===1)-Number(a.placeIds.length===1));
-  // A busy place can have a page full of stories ahead of its first question.
-  // Only pay for the separate index when the first read is incomplete.
-  const inbox=usePaged<Post>(!visit.hidden && posts.cursor
-    ? endpoint('/v1/community',{placeId,mode:'discovery',questions:1}):null,'checked',0,readFeedPage<Post>);
   const questions=(inbox.data?inbox.items:posts.items).filter(item=>item.id!==storyId && item.purpose==='question');
+  const visibleQuestions=questions.filter(row=>matchesTopic(row.body,questionTopic));
   const editions=guides.items.filter(item=>item.itinerary.some(day=>day.placeIds.includes(placeId)));
   const names=useCatalog<CatalogPlace>(editions.some(guide=>guide.itinerary.some(day=>day.placeIds.includes(placeId) && !day.stops?.length)));
   const dayNames=new Map(names.data?.items.map(item=>[item.id,item.name]));
@@ -897,9 +904,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             </div>}
             {allStories && photosOnly && !stories.some(item=>item.mediaIds.length) &&
               <p role="status">{t(posts.cursor?'Chưa thấy ảnh trong các bài đã tải.':'Chưa có bài kèm ảnh.')}</p>}
-            {stories.filter(item=>!photosOnly || !!item.mediaIds.length).slice(0,allStories?undefined:3).map((item,index)=>
+            {stories.filter(item=>!photosOnly || !!item.mediaIds.length).slice(0,allStories?undefined:2).map((item,index)=>
               <StoryLink key={item.id} item={item} placeId={placeId} frames={allStories?5:index===0?1:0} denied={posts.refresh}/>)}
-            {!allStories && (stories.length>3 || posts.cursor) ?
+            {!allStories && (stories.length>2 || posts.cursor) ?
               <Link className="tm-inline-action" state={{viaOverview:true}} to={endpoint(pathname,{chapter:'stories'})}>{t('Xem tất cả bài viết')}</Link>:<MoreResults page={posts}/>}
           </section>}
           {(!!notes.length || related) && <section id="experiences" tabIndex={-1}>
@@ -959,10 +966,12 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             <h2>{t('Hỏi đáp')}</h2>
             {!questions.length && !inbox.loading && !inbox.cursor && !inbox.error && !posts.error && notes.some(n=>n.id==='tren-vinh') &&
               <p>{t('Gợi ý hỏi trước khi đặt tàu')} · {t('Tàu dừng ở đâu và có bao lâu để chèo kayak?')}</p>}
-            {questions.slice(0,expandedQuestions?undefined:2).map((item,index)=><StoryLink reply={index===0} key={item.id} item={item} placeId={placeId} denied={posts.refresh}/>)}
-            {!expandedQuestions && questions.length>2 && <button type="button" className="tm-inline-action" onClick={()=>showQuestions(true)}>{t('Xem thêm câu hỏi')}</button>}
+            <PlaceTopics title="Chủ đề câu hỏi" texts={questions.map(item=>item.body)} value={questionTopic}
+              onChange={topic=>{setQuestionTopic(topic);showQuestions(false)}}/>
+            {visibleQuestions.slice(0,expandedQuestions?undefined:2).map((item,index)=><StoryLink reply={index===0} key={item.id} item={item} placeId={placeId} denied={posts.refresh}/>)}
+            {!expandedQuestions && visibleQuestions.length>2 && <button type="button" className="tm-inline-action" onClick={()=>showQuestions(true)}>{t('Xem thêm câu hỏi')}</button>}
             <Message loading={inbox.loading} error={inbox.error} retry={inbox.refresh}/>
-            {(expandedQuestions || questions.length<=2) && <MoreResults page={inbox} label={t('Tìm thêm câu hỏi')}/>}
+            {(expandedQuestions || visibleQuestions.length<=2) && <MoreResults page={inbox} label={t('Tìm thêm câu hỏi')}/>}
             {user && <div className="tm-actions">
               <button type="button" className="tm-button" onClick={()=>compose(true)}>{t('Hỏi về')} {place.data.name}</button>
               <button type="button" className="tm-inline-action" onClick={()=>compose(false)}>{t('Viết về nơi này')}</button>
@@ -971,8 +980,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           </section>}
           {(reviews.items.length>0 || reviews.error || user) && <section id="reviews" className="tm-stack" tabIndex={-1} aria-label={t('Đánh giá')}>
           <h2>{t('Đánh giá')}</h2>
+          {reviews.cursor && <small>{t('Đã tải')} {reviews.items.length} {t('đánh giá')} · {t('Còn trang tiếp theo')}</small>}
           {!!reviews.items.length && !reviews.cursor && <p className="tm-rating-summary">
-            <Star size={18} fill="currentColor"/> {(reviews.items.reduce((sum,item)=>sum+item.stars,0)/reviews.items.length).toLocaleString('vi-VN',{maximumFractionDigits:1})}/5 · {reviews.items.length} {t('đánh giá')}
+            <Star size={18} fill="currentColor"/> {(reviews.items.reduce((sum,item)=>sum+item.stars,0)/reviews.items.length).toLocaleString('vi-VN',{maximumFractionDigits:1})}/5 · {reviews.items.length} {t('đánh giá bạn có thể xem')}
           </p>}
           <Message loading={reviews.loading} error={reviews.error} retry={reviews.refresh} />
           {reviews.items.length>=3 && !reviews.cursor && <div className="tm-ratings">
@@ -981,15 +991,18 @@ function PlaceDetail({ placeId }: {placeId: string}) {
               return <label key={stars}>{stars} ★ <meter min="0" max={reviews.items.length} value={count}/> {count}</label>;
             })}
           </div>}
-          {reviews.items.slice(0,expandedReviews?undefined:3).map(item => <article className="tm-place-review" key={item.id}>
+          <PlaceTopics title="Chủ đề đánh giá" texts={reviews.items.map(item=>item.text)} value={reviewTopic}
+            onChange={topic=>{setReviewTopic(topic);showAllReviews(false)}}/>
+          {visibleReviews.slice(0,expandedReviews?undefined:2).map(item => <article className="tm-place-review" key={item.id}>
             <Link to={`/u/${item.author.handle}`}>@{item.author.handle}</Link>
             <span aria-label={`${item.stars} ${t('trên 5 sao')}`}>{item.stars}{t("/5 sao")}</span>
-            {item.visitLength && <span>{t('Đã ở lại')} {lengths[item.visitLength]}</span>}
+            <time dateTime={new Date(item.updatedAt).toISOString()}>{new Date(item.updatedAt).toLocaleDateString(document.documentElement.lang||'vi-VN')}</time>
+            {item.visitLength && <span>{t('Tác giả cho biết đã ở lại')} {lengths[item.visitLength]}</span>}
             <p>{item.text}</p>
             {user && !item.mine && <button type="button" className="tm-inline-action" onClick={()=>reportReview(item.id)}>{t('Báo cáo đánh giá')}</button>}
             {user && !item.mine && reported===item.id && <ReportPost id={item.id} placeId={placeId} handle={item.author.handle} close={()=>reportReview(undefined)}/>}
           </article>)}
-          {!expandedReviews && reviews.items.length>3 ? <button type="button" className="tm-inline-action" onClick={()=>showAllReviews(true)}>{t('Xem tất cả đánh giá')}</button> : <MoreResults page={reviews} />}
+          {!expandedReviews && visibleReviews.length>2 ? <button type="button" className="tm-inline-action" onClick={()=>showAllReviews(true)}>{t('Xem tất cả đánh giá')}</button> : <MoreResults page={reviews} />}
           {saved && <p role="status">{t("Đã lưu đánh giá của bạn.")}</p>}
           {user && reviews.data && !writingReview && !draft && !discarded && !own && <button type="button" className="tm-inline-action tm-review-start"
             onClick={()=>{writeReview(true);requestAnimationFrame(()=>document.querySelector<HTMLInputElement>('#reviews input[type=radio]')?.focus())}}>
@@ -1048,8 +1061,8 @@ function PlaceDetail({ placeId }: {placeId: string}) {
             <dl>
               {place.data.hours && <div><dt><Clock3 size={17}/>{t('Giờ mở cửa')}</dt><dd>{place.data.hours}</dd></div>}
               {place.data.admission && <div><dt><Ticket size={17}/>{t('Giá tham quan')}</dt><dd>{place.data.admission}</dd></div>}
-              {duration?.visitLength && <div><dt>{t('Thời gian ghé')}</dt>
-                <dd><button className="tm-inline-action" type="button" onClick={()=>revealChapter('reviews')}>
+              {duration?.visitLength && <div><dt>{t('Thời gian ghé do tác giả chia sẻ')}</dt>
+                <dd><button className="tm-inline-action" type="button" onClick={()=>{setReviewTopic('');revealChapter('reviews')}}>
                   {lengths[duration.visitLength]} · @{duration.author.handle}</button></dd></div>}
             </dl>
             {(!place.data.hours || !place.data.admission) && <p>
