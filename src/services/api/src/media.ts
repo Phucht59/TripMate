@@ -6,7 +6,7 @@ import { bearer, entityId } from '@tripmate/api-contract';
 import { mediaIntent, mediaTicket } from '@tripmate/api-contract/social';
 import { acknowledgement, writeKey } from './accounts.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
-import { resolveTripAccess, tripPermissions } from './trip-access.ts';
+import { resolveTripAccess, tripPermissions, preparationEnabled } from './trip-access.ts';
 
 const maxBytes = 1024 * 1024;
 const ticketTtl = 7200;
@@ -304,7 +304,7 @@ export async function retireMedia(store: Firestore, mediaId: string, uid: string
       const story = (await tx.get(store.doc(`beta2Stories/${row.storyId}`))).data();
       if (!story || story.uid !== uid || story.photoId !== mediaId || (!story.withdrawn && !(story.expiresAt <= Date.now()))) throw new ApiError(409, 'media-slot-in-use');
     }
-    if (row.memoryId) throw new ApiError(409, 'media-slot-in-use');
+    if (row.memoryId || row.bookingId) throw new ApiError(409, 'media-slot-in-use');
     if (row.postId) {
       const post = (await tx.get(store.doc(`beta2Posts/${row.postId}`))).data();
       if (!post || post.uid !== uid || !post.withdrawn) throw new ApiError(409, 'media-slot-in-use');
@@ -345,14 +345,15 @@ export function registerMedia({ app, db, member }: ApiScope) {
       throw new ApiError(422, 'media-limit');
     }
     const { base, bucket, send } = provider();
-    const rootId = writeKey(input.scope === 'trip' ? input.targetId : uid, `${input.scope}:${input.targetId}:${input.index}`);
+    if (input.scope === 'booking' && !preparationEnabled()) throw new ApiError(404, 'unavailable');
+    const rootId = input.scope === 'booking' ? writeKey(uid, 'booking:'+input.targetId+':'+input.bookingIntent) : writeKey(input.scope === 'trip' ? input.targetId : uid, `${input.scope}:${input.targetId}:${input.index}`);
     const root = store.doc(`beta2Media/${rootId}`);
     const now = new Date();
     const quotaRef = store.doc(`beta2Accounts/${uid}/mediaQuota/${now.toISOString().slice(0, 10)}`);
     const { id, retry } = await store.runTransaction(async tx => {
-      if (input.scope === 'trip') {
+      if (input.scope === 'trip' || input.scope === 'booking') {
         const role = await resolveTripAccess(store, tx, uid, input.targetId);
-        if (!role || !tripPermissions.contribute(role.role)) throw new ApiError(404, 'unavailable');
+        if (!role || !tripPermissions.contribute(role.role) || (input.scope==='booking' && role.trip.state!=='OPEN')) throw new ApiError(404, 'unavailable');
       }
       // The first upload keeps its legacy ID. Its tombstone is also
       // the stable slot index, pointing directly to the latest object.
@@ -371,7 +372,7 @@ export function registerMedia({ app, db, member }: ApiScope) {
       }
       if (slot) {
         if (slot.scope !== input.scope || slot.targetId !== input.targetId || slot.index !== input.index ||
-            slot.postId || slot.storyId || slot.memoryId) throw new ApiError(409, 'media-slot-in-use');
+            slot.postId || slot.storyId || slot.memoryId || slot.bookingId) throw new ApiError(409, 'media-slot-in-use');
         if (input.scope === 'trip' && slot.retiring && slot.removedAt) {
           // Never replace a pending or failed removal. Competing writers
           // must both verify this root and current slot in the transaction.

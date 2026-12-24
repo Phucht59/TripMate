@@ -1,5 +1,7 @@
+import {checkTripSize} from './trip-size.ts';
 import {createRoute,z} from '@hono/zod-openapi';
-import {bearer} from '@tripmate/api-contract';
+import {matchesAsset,readObject,retireMedia} from './media.ts';
+import {bearer,entityId} from '@tripmate/api-contract';
 import {prepBook,prepInput,prepPreview,tripParams,type PrepBook} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
@@ -26,20 +28,37 @@ export function changePreparation(before:PrepBook,input:z.infer<typeof prepInput
     const index=items.findIndex(item=>item.id===input.id);
     if(input.id && index===-1)throw new ApiError(409,'conflict');
     if(input.action==='remove')items.splice(index,1);
-    else if(input.action==='check')items[index]={...items[index],done:input.done};
+    else if(input.action==='confirmation'){
+      const item=items[index];
+      if(item.kind!=='booking'||!!item.confirmationId===!!input.mediaId)throw new ApiError(409,'conflict');
+      items[index]={...item,confirmationId:input.mediaId};
+    }
+    else if(input.action==='check'){
+      if(items[index].reservation)throw new ApiError(409,'conflict');
+      items[index]={...items[index],done:input.done};
+    }
     else{
       const value=input.value;
-      if(value.kind!=='booking' && (value.code||value.contact||value.zone||value.cancellation)
+      if(value.kind!=='booking' && (value.reservation||value.code||value.contact||value.zone||value.cancellation)
         || !!value.cancellation!==!!value.zone)throw new ApiError(422,'invalid-input');
+      const state=value.reservation?.state;
+      const done=state?state!=='planned' && state!=='refundPending':undefined;
       if(input.id){
         if(items[index].kind!==value.kind)throw new ApiError(409,'conflict');
-        items[index]={...items[index],...value};
-      }else items.push({...value,id:version,done:false});
+        items[index]={...items[index],...value,...(done!==undefined && {done})};
+      }else items.push({...value,id:version,done:done??false});
     }
   }
   if(items.length>80)throw new ApiError(422,'preparation-limit');
   return {version,items};
 }
+function confirmationAsset(file:Record<string,unknown>|undefined,uid:string,tripId:string,bookingId?:string){
+  if(!file || file.uid!==uid || file.scope!=='booking' || file.targetId!==tripId ||
+    file.bookingId!==bookingId || file.retiring || file.removedAt || file.postId || file.storyId || file.memoryId ||
+    typeof file.bytes!=='number' || typeof file.sha256!=='string')throw new ApiError(404,'unavailable');
+  return {bytes:file.bytes,sha256:file.sha256};
+}
+
 export function registerPreparation({db,app,member}:ApiScope){
   app.openapi(createRoute({
     method:'get',path:'/v1/trips/{tripId}/preparation',middleware:[member] as const,security:bearer,
@@ -59,6 +78,28 @@ export function registerPreparation({db,app,member}:ApiScope){
     return c.json(c.req.valid('query').details?result:prepPreview.parse(result),200);
   });
   app.openapi(createRoute({
+    method:'get',path:'/v1/trips/{tripId}/preparation/{entryId}/confirmation',middleware:[member] as const,security:bearer,
+    request:{params:tripParams.extend({entryId:entityId})},
+    responses:{200:{description:'My confirmation image',content:{'image/webp':{schema:z.string().openapi({format:'binary'})}}}},
+  }),async c=>{
+    if(!preparationEnabled())throw new ApiError(404,'unavailable');
+    const {tripId,entryId}=c.req.valid('param');
+    const uid=c.get('actor').uid,store=db();
+    const authorize=()=>store.runTransaction(async tx=>{
+      const access=await resolveTripAccess(store,tx,uid,tripId);
+      if(!access || !tripPermissions.contribute(access.role))throw new ApiError(404,'unavailable');
+      const book=current((await tx.get(store.doc('beta2Trips/'+tripId+'/preparations/'+uid))).data());
+      const id=book.items.find(row=>row.kind==='booking' && row.id===entryId)?.confirmationId;
+      if(!id)throw new ApiError(404,'unavailable');
+      return {id,...confirmationAsset((await tx.get(store.doc('beta2Media/'+id))).data(),uid,tripId,entryId)};
+    },{readOnly:true});
+    const file=await authorize();
+    const bytes=await readObject(file.id);
+    const latest=await authorize();
+    if(file.id!==latest.id || !matchesAsset(bytes,latest))throw new ApiError(404,'unavailable');
+    return c.body(bytes,200,{'content-type':'image/webp','cache-control':'private, no-store','x-content-type-options':'nosniff'});
+  });
+  app.openapi(createRoute({
     method:'post',path:'/v1/trips/{tripId}/preparation',middleware:[member] as const,security:bearer,
     request:{params:tripParams,body:jsonBody(prepInput)},responses:responses(acknowledgement,'Update my private checklist'),
   }),async c=>{
@@ -68,20 +109,54 @@ export function registerPreparation({db,app,member}:ApiScope){
     const input=c.req.valid('json');
     const {operationId}=input;
     const store=db();
-    await store.runTransaction(async tx=>{
+    const mediaId=input.action==='confirmation'?input.mediaId:null;
+    const media=mediaId?store.doc('beta2Media/'+mediaId):null;
+    const receipt=receiptRef(store,uid,operationId);
+    const intent={type:'preparation',tripId,...input};
+    // Read the object outside the write transaction. Recheck membership, version,
+    // ownership and digest in the transaction before attaching it.
+    const checked=media && await store.runTransaction(async tx=>{
+      const access=await resolveTripAccess(store,tx,uid,tripId);
+      if(!access || !tripPermissions.contribute(access.role))throw new ApiError(403,'role-denied');
+      const [prior,file]=await tx.getAll(receipt,media);
+      if(checkReceipt(prior.data(),intent))return null;
+      return confirmationAsset(file.data(),uid,tripId);
+    },{readOnly:true});
+    const bytes=checked && media?await readObject(media.id):null;
+    const detached=await store.runTransaction(async tx=>{
       const access=await resolveTripAccess(store,tx,uid,tripId);
       if(!access||!tripPermissions.contribute(access.role))throw new ApiError(403,'role-denied');
       const ref=store.doc('beta2Trips/'+tripId+'/preparations/'+uid);
-      const receipt=receiptRef(store,uid,operationId);
       const [previous,snapshot]=await tx.getAll(receipt,ref);
-      const intent={type:'preparation',tripId,...input};
       if(checkReceipt(previous.data(),intent))return;
       if(access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
       if(access.trip.revision!==input.baseRevision)throw new ApiError(409,'conflict');
-      const next=changePreparation(current(snapshot.data()),input,writeKey(uid,operationId));
+      const before=current(snapshot.data());
+      if(input.action==='save' && input.value.reservation){
+        const links=input.value.reservation.stopIds;
+        if(links.length){
+          const plan=await tx.get(store.doc('beta2Trips/'+tripId+'/plans/current'));
+          const ids=new Set(plan.get('activities')?.map((row:{id:string})=>row.id));
+          if(plan.get('revision')!==input.baseRevision || links.some(id=>!ids.has(id)))throw new ApiError(409,'conflict');
+        }
+      }
+      const next=changePreparation(before,input,writeKey(uid,operationId));
+      checkTripSize(ref.path,next,'private');
+      const old=(input.action==='remove'||input.action==='confirmation')?before.items.find(row=>row.id===input.id):undefined;
+      if(media && input.action==='confirmation'){
+        const file=confirmationAsset((await tx.get(media)).data(),uid,tripId);
+        if(!bytes || !matchesAsset(bytes,file))throw new ApiError(422,'media-format');
+        tx.update(media,{bookingId:input.id});
+      }else if(old?.confirmationId){
+        const prior=store.doc('beta2Media/'+old.confirmationId);
+        confirmationAsset((await tx.get(prior)).data(),uid,tripId,old.id);
+        tx.update(prior,{bookingId:null,retiring:true,retiredAt:Date.now()});
+      }
       tx.set(ref,next);
       tx.create(receipt,{operationId,tripId,digest:digest(intent),status:'confirmed'});
+      return old?.confirmationId;
     });
+    if(detached)await retireMedia(store,detached,uid).catch(()=>{/* retired, no longer readable */});
     return c.json({ok:true as const},200);
   });
 }

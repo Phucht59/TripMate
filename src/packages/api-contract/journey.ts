@@ -1,3 +1,5 @@
+import {reservation} from './booking.ts';
+export {reservation,bookingAmounts,type Reservation} from './booking.ts';
 import {delayIntent} from './delay.ts';
 export {delayIntent,delayedDay} from './delay.ts';
 import { currencyCode, currencyDigits, fitsCurrency } from './currency.ts';
@@ -453,12 +455,13 @@ export const taskBoard=z.object({
 // Private preparation is deliberately independent of trip summaries, guides
 // and member projections. Only explicit detail requests may return secrets.
 const prepFields=z.object({
+  reservation:reservation.optional(),
   title:z.string().trim().min(1).max(120),kind:z.enum(['pack','task','booking']),
   daysBefore:z.number().int().min(0).max(365),
   cancellation:z.iso.date().nullable(),zone:timezone.nullable(),
   code:z.string().trim().max(100),contact:z.string().trim().max(120),note:z.string().trim().max(500),
 }).strict();
-const prepRow=prepFields.extend({id:entityId,done:z.boolean()});
+const prepRow=prepFields.extend({id:entityId,done:z.boolean(),confirmationId:entityId.nullable().optional()});
 export const prepBook=z.object({version:entityId,items:z.array(prepRow).max(80)});
 export const prepPreview=z.object({
   version:entityId,items:z.array(prepRow.pick({id:true,title:true,kind:true,daysBefore:true,cancellation:true,zone:true,done:true}).strip()).max(80),
@@ -470,6 +473,7 @@ export const prepInput=z.discriminatedUnion('action',[
   z.object({...prepChange,action:z.literal('save'),id:entityId.optional(),value:prepFields}).strict(),
   z.object({...prepChange,action:z.literal('pack'),titles:z.array(prepFields.shape.title).min(1).max(20)}).strict(),
   z.object({...prepChange,action:z.literal('check'),id:entityId,done:z.boolean()}).strict(),
+  z.object({...prepChange,action:z.literal('confirmation'),id:entityId,mediaId:z.string().regex(/^[a-f0-9]{32}$/).nullable()}).strict(),
   z.object({...prepChange,action:z.literal('remove'),id:entityId}).strict(),
 ]);
 export function prepDate(start:string|null,daysBefore:number){

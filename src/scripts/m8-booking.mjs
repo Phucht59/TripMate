@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
+import {call} from './m6-pilot.mjs';
+const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+export async function check({p,shot,login,report}){
+  const auth=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.goto('/trips');
+  const owner={tab:p,headers:{authorization:(await auth).headers().authorization}},guest=await login(1);
+  const dates=['2026-12-26','2026-12-27'];
+  const {id}=await call(owner,'/v1/trips',{operationId:key(),title:'[QA] Hai ngày ở Đà Lạt',destination:'Đà Lạt',
+    timezone:'Asia/Ho_Chi_Minh',startDate:dates[0],endDate:dates[1],savedPlaceIds:[]});
+  const root=getFirebaseAdmin().db.doc('beta2Trips/'+id);
+  await root.collection('grants').doc('beta2-demo-companion').set({state:'ACTIVE',role:'COMPANION',expiresAt:null});
+  const path='/v1/trips/'+id,url=path+'/preparation',details=url+'?details=yes',read=()=>call(owner,details);
+  const ids=dates.map(key);
+  for(const [i,title] of ['Nhận phòng','Trả phòng'].entries()){
+    await call(owner,path+'/apply',{action:'save-stop',operationId:key(),stopId:ids[i],baseRevision:i+1,fields:{
+      title,location:title,placeId:null,time:i?'10:00':'14:00',date:dates[i],dayIndex:null,sharedNote:'',visit:{minutes:30}},privateNote:''});
+  }
+  await p.setViewportSize({width:320,height:750});await p.goto('/trips/'+id+'/planner');
+  const dialog=p.locator('.tm-prep-dialog'),button=(name,loc=dialog)=>loc.getByRole('button',{name,exact:true}).first();
+  await button('Hành lý và đặt chỗ',p).click();await button('Thêm mục riêng').click();
+  const field=name=>dialog.locator('[name="'+name+'"]');
+  const fill=(name,value)=>field(name).fill(value);
+  const title='Một đêm ở Đà Lạt';
+  await fill('title',title);await dialog.locator('.tm-booking-enable').click();
+  await field('bookingState').selectOption('confirmed');
+  await fill('bookingStart',dates[0]+'T14:00');await fill('bookingEnd',dates[1]+'T10:00');
+  await dialog.locator('.tm-booking-stops summary').click();
+  for(const id of ids)await dialog.locator('input[value="'+id+'"]').check();
+  await shot('links');
+  await dialog.locator('.tm-booking-money summary').click();
+  await fill('total','600000');await fill('deposit','200000');
+  await button('Thêm đợt thanh toán').click();await fill('due-0',dates[0]);await fill('sum-0','400001');
+  await button('Lưu riêng').click();await dialog.getByRole('alert').waitFor();
+  assert.equal((await read()).items.length,0);await fill('sum-0','400000');await shot('payment');
+  const secret=key();await fill('code',secret);await fill('contact',secret);await fill('bookingManager',secret);
+  const submit=async(name='Lưu riêng')=>{
+    const response=p.waitForResponse(r=>r.url().endsWith(url)&&r.request().method()==='POST');
+    await button(name).click();const res=await response;assert.equal(res.status(),200);
+    await button('Thêm mục riêng').waitFor();return res.request().postDataJSON();
+  };
+  const req=await submit();await call(owner,url,req);
+  const book=await read();assert.equal(book.items.length,1);
+  const item=book.items[0],reservation=item.reservation;
+  assert.deepEqual(reservation.stopIds.sort(),[...ids].sort());
+  assert.equal(reservation.amounts.installments[0].amount,400000);
+  assert.equal(reservation.manager,secret);assert.equal(item.done,true);
+  assert.equal((await call(guest,details)).items.length,0);
+  for(const v of [await call(owner,url),await call(guest,path),await call(owner,path)]){
+    assert(!JSON.stringify(v).includes(secret));assert(!JSON.stringify(v).includes('installments'));
+  }
+  await button(title).waitFor();assert(!(await dialog.innerText()).includes(secret));await shot('saved');
+  const invalid=(changes,status=422)=>call(owner,url,{...req,id:item.id,version:book.version,operationId:key(),
+    value:{...req.value,reservation:{...reservation,...changes}}},'POST',status);
+  await invalid({stopIds:[key()]},409);await invalid({stopIds:[ids[0],ids[0]]});
+  await invalid({end:reservation.start});await invalid({state:'refunded'});
+  await invalid({amounts:{...reservation.amounts,refunded:200001},state:'partialRefund'});
+  await invalid({amounts:{...reservation.amounts,total:600000.01}});
+  await invalid({start:'2026-03-08T02:30',zone:'America/New_York'});
+  await invalid({url:'https://example.invalid/'});
+  assert.deepEqual((await read()).version,book.version);
+  await button(title).click();await field('bookingState').selectOption('partialRefund');
+  await dialog.locator('.tm-booking-money summary').click();await fill('refunded','100000');await submit();
+  await invalid({state:'cancelled'},409);
+  assert.equal((await read()).items[0].reservation.amounts.refunded,100000);
+  assert.deepEqual((await call(owner,path+'/expenses/overview')).actual,{});
+  const photo=url+'/'+item.id+'/confirmation';
+  const add=async()=>{
+    await dialog.locator('.tm-confirmation-open').click();
+    await dialog.locator('input[type=file]').setInputFiles('apps/web/public/assets/catalog/bai-sao.webp');
+  };
+  await p.route('**/v1/media/upload-intent',route=>route.fulfill({status:503,json:{code:'media-unavailable'}}));
+  await add();await button('Lưu ảnh riêng').click();
+  await dialog.getByText(/Thông tin đặt chỗ vẫn được giữ/).waitFor();
+  assert.equal((await read()).items[0].confirmationId,undefined);await shot('unavailable');
+  assert(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth && [...el.querySelectorAll('.tm-booking-photo>*')].every(child=>child.getBoundingClientRect().right<=el.getBoundingClientRect().right)));
+  await p.unroute('**/v1/media/upload-intent');
+  const attach=await submit('Lưu ảnh riêng');await call(owner,url,attach);
+  const mediaId=(await read()).items[0].confirmationId;
+  assert(mediaId && mediaId===attach.mediaId);
+  assert(!JSON.stringify(await call(owner,url)).includes(mediaId));
+  await call(guest,photo,undefined,'GET',404);
+  await call(owner,'/v1/media/'+mediaId,undefined,'DELETE',409);
+  const response=p.waitForResponse(r=>r.url().endsWith(photo));
+  await dialog.locator('.tm-confirmation-open').click();
+  assert.match((await response).headers()['cache-control'],/no-store/);
+  await dialog.locator('img').waitFor();await shot('photo');
+  assert(await dialog.locator('img').evaluate(img=>img.src.startsWith('blob:') && img.naturalWidth>0));
+  await button('Gỡ ảnh').click();await submit('Xác nhận gỡ ảnh');
+  await call(owner,photo,undefined,'GET',404);assert.equal((await read()).items[0].confirmationId,null);
+  report.photo={private:true,unavailableKeptDescription:true,detached:true};
+  assert(report.screens.every(row=>!row.overflow));report.reservation={days:2,links:2,partialRefund:true,ledgerUnchanged:true,private:true};
+}

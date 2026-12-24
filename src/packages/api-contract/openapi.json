@@ -10203,8 +10203,13 @@
                     "type": "string",
                     "enum": [
                       "post",
-                      "trip"
+                      "trip",
+                      "booking"
                     ]
+                  },
+                  "bookingIntent": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9]{20}$"
                   },
                   "targetId": {
                     "type": "string",
@@ -18919,6 +18924,124 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "reservation": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "hotel",
+                                      "flight",
+                                      "transport",
+                                      "restaurant",
+                                      "admission",
+                                      "other"
+                                    ]
+                                  },
+                                  "state": {
+                                    "type": "string",
+                                    "enum": [
+                                      "planned",
+                                      "booked",
+                                      "confirmed",
+                                      "cancelled",
+                                      "refundPending",
+                                      "partialRefund",
+                                      "refunded"
+                                    ]
+                                  },
+                                  "manager": {
+                                    "type": "string",
+                                    "maxLength": 80
+                                  },
+                                  "stopIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    },
+                                    "maxItems": 32
+                                  },
+                                  "zone": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 80
+                                  },
+                                  "start": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "format": "date-time"
+                                  },
+                                  "amounts": {
+                                    "type": "object",
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      },
+                                      "total": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000,
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "deposit": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      },
+                                      "refunded": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      },
+                                      "installments": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "due": {
+                                              "type": "string",
+                                              "format": "date"
+                                            },
+                                            "amount": {
+                                              "type": "number",
+                                              "minimum": 0,
+                                              "maximum": 1000000000,
+                                              "exclusiveMinimum": 0
+                                            }
+                                          },
+                                          "required": [
+                                            "due",
+                                            "amount"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "maxItems": 12
+                                      }
+                                    },
+                                    "required": [
+                                      "currency",
+                                      "total",
+                                      "deposit",
+                                      "refunded",
+                                      "installments"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "state",
+                                  "manager",
+                                  "stopIds",
+                                  "zone"
+                                ],
+                                "additionalProperties": false
+                              },
                               "title": {
                                 "type": "string",
                                 "minLength": 1,
@@ -18968,6 +19091,13 @@
                               },
                               "done": {
                                 "type": "boolean"
+                              },
+                              "confirmationId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               }
                             },
                             "required": [
@@ -19150,6 +19280,124 @@
                       "value": {
                         "type": "object",
                         "properties": {
+                          "reservation": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "hotel",
+                                  "flight",
+                                  "transport",
+                                  "restaurant",
+                                  "admission",
+                                  "other"
+                                ]
+                              },
+                              "state": {
+                                "type": "string",
+                                "enum": [
+                                  "planned",
+                                  "booked",
+                                  "confirmed",
+                                  "cancelled",
+                                  "refundPending",
+                                  "partialRefund",
+                                  "refunded"
+                                ]
+                              },
+                              "manager": {
+                                "type": "string",
+                                "maxLength": 80
+                              },
+                              "stopIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                },
+                                "maxItems": 32
+                              },
+                              "zone": {
+                                "type": "string",
+                                "minLength": 1,
+                                "maxLength": 80
+                              },
+                              "start": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "end": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "amounts": {
+                                "type": "object",
+                                "properties": {
+                                  "currency": {
+                                    "type": "string",
+                                    "pattern": "^[A-Z]{3}$"
+                                  },
+                                  "total": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000,
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "deposit": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                  },
+                                  "refunded": {
+                                    "type": "number",
+                                    "minimum": 0,
+                                    "maximum": 1000000000
+                                  },
+                                  "installments": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "due": {
+                                          "type": "string",
+                                          "format": "date"
+                                        },
+                                        "amount": {
+                                          "type": "number",
+                                          "minimum": 0,
+                                          "maximum": 1000000000,
+                                          "exclusiveMinimum": 0
+                                        }
+                                      },
+                                      "required": [
+                                        "due",
+                                        "amount"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "maxItems": 12
+                                  }
+                                },
+                                "required": [
+                                  "currency",
+                                  "total",
+                                  "deposit",
+                                  "refunded",
+                                  "installments"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "state",
+                              "manager",
+                              "stopIds",
+                              "zone"
+                            ],
+                            "additionalProperties": false
+                          },
                           "title": {
                             "type": "string",
                             "minLength": 1,
@@ -19314,6 +19562,49 @@
                       "action": {
                         "type": "string",
                         "enum": [
+                          "confirmation"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "mediaId": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "pattern": "^[a-f0-9]{32}$"
+                      }
+                    },
+                    "required": [
+                      "operationId",
+                      "version",
+                      "baseRevision",
+                      "action",
+                      "id",
+                      "mediaId"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "version": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "baseRevision": {
+                        "type": "integer",
+                        "exclusiveMinimum": 0
+                      },
+                      "action": {
+                        "type": "string",
+                        "enum": [
                           "remove"
                         ]
                       },
@@ -19385,6 +19676,48 @@
                     "code",
                     "requestId"
                   ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/trips/{tripId}/preparation/{entryId}/confirmation": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "tripId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "entryId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "My confirmation image",
+            "content": {
+              "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
                 }
               }
             }

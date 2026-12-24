@@ -83,8 +83,14 @@ export async function postSlotId(uid: string, operation: string, index: number) 
   return Array.from(new Uint8Array(hash, 0, 16), value => value.toString(16).padStart(2, '0')).join('');
 }
 
-async function reserve(blob: Blob, scope: 'post' | 'trip', targetId: string, index: number, generation: number,
-  signal?: AbortSignal, uncertain?: (id: string, lost: boolean) => Promise<void>, inspect?: (hash:string)=>void) {
+export async function uploadConfirmation(file:File,tripId:string,intent:string,generation:number){
+  const blob=await preparePhoto(file);
+  const ticket=await reserve(blob,'booking',tripId,0,generation,undefined,undefined,undefined,intent);
+  return send(blob,ticket,generation);
+}
+
+async function reserve(blob: Blob, scope: 'post' | 'trip' | 'booking', targetId: string, index: number, generation: number,
+  signal?: AbortSignal, uncertain?: (id: string, lost: boolean) => Promise<void>, inspect?: (hash:string)=>void, bookingIntent?:string) {
   const hash = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
   const sha256 = [...new Uint8Array(hash)].map(value => value.toString(16).padStart(2, '0')).join('');
   inspect?.(sha256);
@@ -95,7 +101,7 @@ async function reserve(blob: Blob, scope: 'post' | 'trip', targetId: string, ind
       // If already sent, keep the bounded response so we can retire its ID.
       const ticket = await api<Ticket>('/v1/media/upload-intent', {
         method: 'POST', generation, beforeSend: signal,
-        onDispatch: uncertain ? actor => { dispatchedBy = actor; } : undefined, body: { scope, targetId, index: slot, bytes: blob.size, mime: 'image/webp', sha256 },
+        onDispatch: uncertain ? actor => { dispatchedBy = actor; } : undefined, body: { scope, targetId, bookingIntent, index: slot, bytes: blob.size, mime: 'image/webp', sha256 },
       });
       return { ...ticket, slot };
     } catch (error) {

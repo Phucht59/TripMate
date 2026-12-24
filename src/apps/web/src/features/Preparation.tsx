@@ -1,3 +1,5 @@
+import {BookingPhoto,type ConfirmationChange} from './BookingPhoto';
+import {BookingFields,readReservation,states} from './BookingFields';
 import {useEffect,useRef,useState} from 'react';
 import type {z} from 'zod';
 import {tripSpan} from '@tripmate/api-contract';
@@ -68,17 +70,24 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const [expired,setExpired]=useState(false);
   const refresh=query.refresh;
   const open=trip.state==='OPEN';
-  const [mode,setMode]=useState<'list'|'edit'|'pack'|'print'|'remove'>('list');
+  const [mode,setMode]=useState<'list'|'edit'|'pack'|'print'|'remove'|'file'>('list');
   const [selected,select]=useState<PrepEntry>();
   const [kind,setKind]=useState<PrepEntry['kind']>('booking');
   const [style,setStyle]=useState('city');
   const [weather,setWeather]=useState('');
   const [notice,announce]=useState('');
+  const [advanced,showReservation]=useState(false);
+  const [formIssue,setIssue]=useState('');
   const [initial]=useState(trip.revision);
   const [version,setVersion]=useState('');
   const book=expired?undefined:query.data;
   const intents=useRef(new Map<string,string>());
   const write=useMutation(async(change:object)=>{
+    if('action' in change && change.action==='confirmation'){
+      const {id,source}=change as ConfirmationChange;
+      const mediaId=source?await (await import('@/lib/media')).uploadConfirmation(source.file,trip.id,source.intent,generation):null;
+      change={action:'confirmation',id,mediaId};
+    }
     const data={...change,version:mode==='list'?book?.version:version,baseRevision:initial};
     const key=JSON.stringify(data);
     const operationId=intents.current.get(key)??operationKey();
@@ -92,6 +101,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
   const limited=write.error instanceof TripMateError && write.error.code==='preparation-limit';
   const labels={booking:t('Đặt chỗ'),pack:t('Hành lý'),task:t('Việc riêng')};
   const edit=(item?:PrepEntry)=>{
+    setIssue('');showReservation(!!item?.reservation);
     setVersion(book!.version);select(item);setKind(item?.kind??'booking');setMode('edit');announce('');
   };
   useEffect(()=>{
@@ -127,7 +137,7 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
     ...(style==='beach'?[t('Đồ bơi'),t('Túi chống nước')]:style==='hike'?[t('Giày đi bộ'),t('Đèn pin')]:[t('Thẻ đi lại')]),
     ...(weather==='rain'?[t('Áo mưa')]:weather==='cold'?[t('Áo ấm')]:weather==='sun'?[t('Mũ che nắng')]:[])];
   const pending=suggestions.filter(title=>!items.some(item=>item.kind==='pack'&&item.title.toLowerCase()===title.toLowerCase()));
-  const title=mode==='pack'?t('Gợi ý hành lý'):mode==='edit'?t('Thông tin riêng'):mode==='remove'?t('Xóa mục này?'):mode==='print'?t('Chọn nội dung PDF'):t('Hành lý và đặt chỗ');
+  const title=mode==='file'?t('Ảnh xác nhận riêng'):mode==='pack'?t('Gợi ý hành lý'):mode==='edit'?t('Thông tin riêng'):mode==='remove'?t('Xóa mục này?'):mode==='print'?t('Chọn nội dung PDF'):t('Hành lý và đặt chỗ');
   const now=new Date();
   return <Modal title={title} close={close} busy={write.pending} className="tm-prep-dialog">
     <div className="tm-stack tm-prep">
@@ -135,6 +145,11 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
       {stale?<p role="alert">{t('Dữ liệu đã thay đổi. Đóng và mở lại để kiểm tra.')}</p>:
         limited?<p role="alert">{t('Tối đa 80 mục. Hãy chọn ít hơn.')}</p>:<Message error={write.error}/>}
       {!stale && book && <>
+      {mode==='file' && selected && <>
+        {write.pending && <small role="status">{t('Đang cập nhật ảnh…')}</small>}
+        {write.error && <small role="alert">{t('Chưa xác nhận được thay đổi ảnh. Thông tin đặt chỗ vẫn được giữ.')}</small>}
+        <BookingPhoto entry={selected} endpoint={endpoint} generation={generation} disabled={disabled} save={save}/>
+      </>}
       {mode==='list' && <>
         <small>{t('Chỉ bạn xem được. Nhắc trong Hôm nay theo ngày của chuyến.')}</small>
         <div className="tm-actions tm-prep-actions">
@@ -154,10 +169,17 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
               const day=prepDate(trip.startDate,row.daysBefore);
               const urgent=due(row,trip.startDate,trip.timezone,now);
               return <div key={row.id} data-urgent={urgent}>
-                <label><input type="checkbox" disabled={disabled} checked={row.done}
-                  onChange={e=>void save({action:'check',id:row.id,done:e.target.checked})}/><span>{row.title}</span></label>
+                {row.reservation?<button type="button" className="tm-text-button tm-booking-title" disabled={write.pending} onClick={()=>edit(row)}>{row.title}</button>:<label><input type="checkbox" disabled={disabled} checked={row.done}
+                  onChange={e=>void save({action:'check',id:row.id,done:e.target.checked})}/><span>{row.title}</span></label>}
                 <button type="button" className="tm-text-button tm-prep-detail" disabled={write.pending} aria-label={t('Chi tiết')+' · '+row.title} onClick={()=>edit(row)}><ChevronRight size={19}/></button>
-                <small>{urgent&&t('Cần xem')+' · '}{row.done?(group==='booking'?t('Đã đặt'):t('Đã xong')):day?t('Hạn')+' '+format(day):t('Trước ngày đi')+' · '+row.daysBefore}</small>
+                <small>{urgent&&t('Cần xem')+' · '}{row.reservation?t(states[row.reservation.state]):row.done?(group==='booking'?t('Đã đặt'):t('Đã xong')):day?t('Hạn')+' '+format(day):t('Trước ngày đi')+' · '+row.daysBefore}</small>
+                {row.reservation && <small>{row.reservation.stopIds.length} {t('hoạt động đã liên kết')}
+                  {row.reservation.amounts && ' · '+t('Dự kiến')+' '+new Intl.NumberFormat(document.documentElement.lang||'vi-VN',
+                    {style:'currency',currency:row.reservation.amounts.currency}).format(row.reservation.amounts.total)}</small>}
+                {row.kind==='booking' && (row.confirmationId||open) && <button type="button" disabled={write.pending}
+                  className="tm-text-button tm-confirmation-open" onClick={()=>{select(row);setVersion(book.version);setMode('file')}}>
+                  {t(row.confirmationId?'Xem ảnh xác nhận':'Thêm ảnh xác nhận')}
+                </button>}
                 {row.cancellation && <small>{t('Hạn hủy')} · {format(row.cancellation)} · {row.zone}</small>}
               </div>;
             })}
@@ -185,13 +207,21 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
         event.preventDefault();
         const f=new FormData(event.currentTarget);
         const read=(key:string)=>String(f.get(key)??'').trim();
+        const details=advanced && kind==='booking'?readReservation(f):undefined;
+        if(details && !details.success){
+          const field=details.error.issues[0].path[0];
+          setIssue(t(field==='amounts'?'Kiểm tra loại tiền, số lẻ, số cọc và tổng các đợt thanh toán theo thứ tự ngày.':
+            'Kiểm tra lại ngày giờ, hoạt động và số tiền đã hoàn theo trạng thái đặt chỗ.'));
+          return;
+        }
+        setIssue('');
         void save({action:'save',...(selected && {id:selected.id}),value:{
-          kind,title:read('title'),daysBefore:Number(f.get('days')),code:read('code'),contact:read('contact'),
+          ...(details && {reservation:details.data}),kind,title:read('title'),daysBefore:Number(f.get('days')),code:read('code'),contact:read('contact'),
           note:read('note'),cancellation:read('cancel')||null,zone:read('cancel')?read('zone'):null,
         }});
       }}>
         <small>{t('Chỉ bạn xem được. Không nhập mật khẩu hoặc thông tin thanh toán.')}</small>
-        {!selected && <label>{t('Loại mục')}<select disabled={disabled} name="kind" value={kind} onChange={e=>setKind(e.target.value as PrepEntry['kind'])}>
+        {!selected && <label>{t('Loại mục')}<select disabled={disabled} name="kind" value={kind} onChange={e=>{setIssue('');showReservation(false);setKind(e.target.value as PrepEntry['kind']);}}>
           {Object.entries(labels).map(([key,value])=><option key={key} value={key}>{value}</option>)}
         </select></label>}
         <label>{t('Tên mục')}<input disabled={disabled} name="title" maxLength={120} defaultValue={selected?.title} required pattern=".*\S.*"/></label>
@@ -200,17 +230,21 @@ function PreparationPanel({plan,close}:{plan:TripResult;close:()=>void}){
           <label>{t('Mã đặt chỗ hoặc vé')}<input disabled={disabled} name="code" maxLength={100} defaultValue={selected?.code}/></label>
           <label>{t('Liên hệ')}<input disabled={disabled} name="contact" maxLength={120} defaultValue={selected?.contact}/></label>
           <label>{t('Hạn hủy')}<input disabled={disabled} type="date" name="cancel" defaultValue={selected?.cancellation??''}/></label>
-          <label>{t('Múi giờ của nơi đặt')}<select disabled={disabled} name="zone" defaultValue={selected?.zone??trip.timezone}>
-            {[...new Set([trip.timezone,selected?.zone??trip.timezone,...Intl.supportedValuesOf('timeZone')])].map(zone=><option key={zone}>{zone}</option>)}
+          <label>{t('Múi giờ của nơi đặt')}<select disabled={disabled} name="zone" defaultValue={selected?.reservation?.zone??selected?.zone??trip.timezone}>
+            {[...new Set([trip.timezone,selected?.reservation?.zone??selected?.zone??trip.timezone,...Intl.supportedValuesOf('timeZone')])].map(zone=><option key={zone}>{zone}</option>)}
           </select></label>
           <small>{t('Hạn hủy giữ nguyên khi đổi lịch. Kiểm tra giờ hủy với nơi đặt.')}</small>
+          {!advanced && open && <button type="button" className="tm-inline-action tm-booking-enable" onClick={()=>showReservation(true)}>{t('Thêm trạng thái, hoạt động và dự toán')}</button>}
+          {advanced && <BookingFields plan={plan} value={selected?.reservation} disabled={disabled}/>}
         </>}
         <label>{t('Ghi chú riêng')}<textarea disabled={disabled} name="note" maxLength={500} defaultValue={selected?.note}/></label>
+        {formIssue && <p role="alert">{formIssue}</p>}
         {open && <button className="tm-button tm-primary" disabled={disabled}>{t('Lưu riêng')}</button>}
         {open && selected && <button type="button" className="tm-text-button tm-danger-action" disabled={disabled} onClick={()=>setMode('remove')}>{t('Xóa mục')}</button>}
       </form>}
       {mode==='remove' && selected && <>
         <strong>{selected.title}</strong>
+        {selected.confirmationId && <small>{t('Ảnh xác nhận riêng cũng sẽ bị gỡ.')}</small>}
         <button className="tm-button" type="button" onClick={()=>void save({action:'remove',id:selected.id})} disabled={disabled}>{t('Xác nhận xóa')}</button>
       </>}
       {mode==='print' && <PreparationPrint plan={plan} book={book} path={endpoint}/>}

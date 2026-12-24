@@ -329,13 +329,14 @@ const copyIdentity = z.object({
 export const guideCopy = copyIdentity.extend({remix:remixInput.optional()});
 export const guideCopyStatus = copyIdentity.extend({remix:z.literal(true).optional()});
 export const mediaIntent = z.object({
-  scope: z.enum(['post', 'trip']),
+  scope: z.enum(['post', 'trip', 'booking']),
+  bookingIntent:operationId.optional(),
   targetId: entityId,
   index: z.number().int().min(0).max(19),
   mime: z.literal('image/webp'),
   bytes: z.number().int().min(12).max(1024 * 1024),
   sha256: z.string().regex(/^[a-f0-9]{64}$/),
-}).strict();
+}).strict().refine(v=>v.scope==='booking'?!!v.bookingIntent && v.index===0:!v.bookingIntent);
 export const mediaTicket = z.object({ id: entityId, uploadUrl: z.url().nullable(), expiresInSeconds: z.number().int() });
 
 export const postRepresentation = 'application/vnd.tripmate.post+json';

@@ -34,7 +34,7 @@ await seed.commit();
 
 async function classify(tx,doc){
   const {uid,createdAt,lastIntentAt,...intent}=doc.data();
-  if(['storyId','memoryId','postId','retiring','retiredAt','removedAt','currentTripMedia'].some(key=>key in intent))return 'linkedOrRetiring';
+  if(['storyId','memoryId','bookingId','postId','retiring','retiredAt','removedAt','currentTripMedia'].some(key=>key in intent))return 'linkedOrRetiring';
   if(!uid || !mediaIntent.safeParse(intent).success || !Number.isSafeInteger(createdAt) || createdAt<=0 ||
     (lastIntentAt!==undefined && (!Number.isSafeInteger(lastIntentAt) || lastIntentAt<createdAt)))return 'unknown';
   // Seven days is a QA test threshold, not authorization for a retention policy.
