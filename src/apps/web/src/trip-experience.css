@@ -771,3 +771,8 @@
 .tm-booking-day>summary {cursor:pointer;color:var(--tm-accent-ink);min-height:44px;padding-block:12px}
 .tm-booking-day>div {margin-block-end:10px}
 .tm-booking-day time {display:inline-block}
+
+.tm-delay-day .tm-delay-options {min-width:0}
+.tm-delay-day .tm-delay-options summary {cursor:pointer;min-height:44px;color:var(--tm-accent-ink);padding-block:10px}
+.tm-delay-day .tm-delay-options[open] {display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.tm-delay-day .tm-delay-options select {min-width:0;width:100%;min-height:44px;font-size:1rem}

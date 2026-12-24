@@ -2,7 +2,7 @@ export {alternativeIssue} from './alternative.ts';
 import {reservation} from './booking.ts';
 export {reservation,bookingAmounts,type Reservation} from './booking.ts';
 import {delayIntent} from './delay.ts';
-export {delayIntent,delayedDay} from './delay.ts';
+export {delayIntent,delayedDay,adjustDelay,delayAdjustment} from './delay.ts';
 import { currencyCode, currencyDigits, fitsCurrency } from './currency.ts';
 export { currencyCode, currencyDigits, fitsCurrency };
 import { z } from 'zod';

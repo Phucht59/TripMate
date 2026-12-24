@@ -1091,7 +1091,7 @@ export function PlannerPage() {
         if(done)refresh();
         return !!done;
       }}/> }
-    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay
+    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay endDate={trip.automaticEnd?null:trip.endDate}
       zone={trip.timezone} revision={trip.revision} rows={ordered.filter(row=>currentStops.includes(row))}
       busy={send.pending} refreshing={refreshing} error={send.error}
       close={()=>{

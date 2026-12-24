@@ -44,3 +44,9 @@ Thử đi bộ ven hồ lúc 08:00 và ăn sáng 09:15. Xưởng gốm cần 90 
 ## M8-L02 và L04 · Dự toán theo ngày
 
 Lượt booking mobile 320 px trên bản bổ sung sau 7b9cdaee. [Nhận phòng](booking/day-0.png) tính 600.000 đồng. [Trả phòng](booking/day-1.png) cho biết đã tính ở ngày đầu. Khi người dùng mở phần dự toán riêng mới đọc thông tin thời gian và tổng tiền theo liên kết. Không chuyển mã, liên hệ, ghi chú, người phụ trách, đường dẫn hoặc ID ảnh qua truy vấn này. Khi đổi lịch, [ô kết thúc từng bị cắt](booking/dates-before.png). [Hai ngày hiển thị trọn sau sửa](booking/dates.png), giờ phòng và đợt thanh toán giữ nguyên. Số dự kiến chưa bù trừ với khoản đã ghi thực tế.
+
+## M8-L03 · Điều chỉnh thêm khi trễ
+
+Lượt delay với TRIPMATE_STAGE=adjust trên màn hình 320 px sau 653e36bc. [Kết quả](adjust/report.json). So với chỉ dịch chuyển toàn bộ lịch 45 phút và bị chặn ở vé 11:00, thử [rút đi bộ còn 30 phút](adjust/shorten.png), [chuyển bữa sáng sang 27/12](adjust/later.png), [đưa về Ý tưởng](adjust/skip.png) và [đổi thứ tự](adjust/swap.png). Ba phương án đầu dự trù 15 phút mỗi chặng. Khi đổi thứ tự, người thử nhập 0 phút. Không phải số liệu giao thông.
+
+Mỗi lần chọn một điều chỉnh. Điểm đã qua, vé và khóa giờ được giữ. Gỡ giờ mở cửa cũ khi chuyển ngày hoặc đưa về Ý tưởng và nêu rõ trước khi xác nhận. Bốn lần hoàn tác trả đúng ngày, giờ và thời lượng. Từ chối chỉnh điểm ưu tiên, khóa và vé có cửa sổ đúng bằng thời lượng. Năm kiểm thử delay, lượt hồi quy delay ban đầu và lượt adjust chạy tách biệt. Chưa đo lại tuyến thật hay tự chuyển đặt chỗ cá nhân. M8 còn các ca lịch qua đêm, tác động đến việc nhóm và kiểm tra xuyên nhiều thiết bị.

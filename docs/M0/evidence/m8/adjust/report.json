@@ -1,0 +1,33 @@
+{
+  "stage": "adjust",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "shorten",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "later",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "skip",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "swap",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "adjustments": {
+    "revision": 14,
+    "undo": 4,
+    "locked": true,
+    "keptPrevious": true
+  }
+}

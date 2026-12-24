@@ -19,7 +19,7 @@ export function offsetDate(date: string | null, days: number) {
 // Only the last route edit can be undone. Keep no notes or private data in this snapshot.
 export type PriorOrder = {
   actor:string; first:string;
-  slots:(Pick<PlanStop,'id'|'time'|'arrival'> & {calendar?:{date:string|null;dayIndex:number|null;alternativeId?:string}})[];
+  slots:(Pick<PlanStop,'id'|'time'|'arrival'> & {duration?:PlanStop['visit']|null;calendar?:{date:string|null;dayIndex:number|null;alternativeId?:string}})[];
 };
 export function writePlan(ref: FirebaseFirestore.DocumentReference, tx: Transaction, summary: TripSummary, activities: PlanStop[], priorOrder?:PriorOrder) {
   // Never leave a dangling link when another editor schedules or removes the idea.

@@ -24,6 +24,42 @@ export async function check({p,shot,login,report}){
   const first=form.locator('[name=delayFrom]'),travel=form.locator('[name=delayTravel]'),minutes=form.locator('[name=lateMinutes]');
   const submit=form.locator('.tm-primary');
   assert.equal(await first.inputValue(),ids[1]);assert(await submit.isDisabled());
+  if(process.env.TRIPMATE_STAGE==='adjust'){
+    let revision=6;
+    await p.setViewportSize({width:320,height:780});
+    for(const kind of ['shorten','later','skip','swap']){
+      if(revision!==6){await p.reload();await open.click()}
+      await travel.fill(kind==='swap'?'0':'15');
+      await form.locator('.tm-delay-options summary').click();
+      await form.locator('[name=delayKind]').selectOption(kind);
+      const target=form.locator('[name=delayTarget]');
+      await target.selectOption(ids[3]);await form.getByText(/Không thay đổi điểm ưu tiên/).waitFor();
+      assert(await submit.isDisabled());
+      await target.selectOption(ids[kind==='later'||kind==='skip'?2:1]);
+      await form.locator('.tm-delay-preview').waitFor();
+      await submit.scrollIntoViewIfNeeded();await shot(kind);
+      const sending=p.waitForResponse(r=>r.url().endsWith(url)&&r.request().method()==='POST');
+      await submit.click();const result=await sending;assert.equal(result.status(),200);
+      const input=result.request().postDataJSON();await call(owner,url,input);
+      const state=await read();assert.equal(state.trip.revision,++revision);
+      const item=i=>state.activities.find(row=>row.id===ids[i]);
+      assert.equal(item(0).time,'06:00');assert.equal(item(3).time,'11:00');
+      if(kind==='shorten'){assert.equal(item(1).visit.minutes,30);assert.equal(item(2).time,'09:30')}
+      if(kind==='later'||kind==='skip'){assert.equal(item(2).time,null);assert.equal(item(2).date,kind==='later'?'2026-12-27':null)}
+      if(kind==='swap'){assert.equal(item(2).time,'08:45');assert.equal(item(1).time,'09:45')}
+      const undo=p.locator('.tm-undo-order');await undo.waitFor();
+      const undoing=p.waitForResponse(r=>r.url().endsWith(url)&&r.request().method()==='POST');
+      await undo.click();assert.equal((await undoing).status(),200);
+      const restored=await read();assert.equal(restored.trip.revision,++revision);
+      for(const [i,time] of times.entries()){
+        const row=restored.activities.find(stop=>stop.id===ids[i]);
+        assert.equal(row.time,time);assert.equal(row.date,date);assert.equal(row.visit.minutes,60);
+      }
+    }
+    report.adjustments={revision,undo:4,locked:true,keptPrevious:true};
+    assert(report.screens.every(s=>s.overflow===0));
+    return;
+  }
   await travel.fill('15');
   assert.match(await form.innerText(),/giờ cố định/);await shot('locked');
   await travel.fill('0');

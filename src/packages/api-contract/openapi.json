@@ -12747,6 +12747,58 @@
                       "intent": {
                         "type": "object",
                         "properties": {
+                          "adjustment": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "shorten"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "minutes": {
+                                    "type": "integer",
+                                    "minimum": 1,
+                                    "maximum": 1439
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id",
+                                  "minutes"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "later",
+                                      "skip",
+                                      "swap"
+                                    ]
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "id"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          },
                           "first": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"

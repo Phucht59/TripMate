@@ -3,7 +3,7 @@ import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
-import {alternativeIssue,delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
+import {alternativeIssue,adjustDelay,delayedDay,relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
@@ -96,6 +96,10 @@ function restoreOrder(stops:PlanStop[],prior:PriorOrder,revision:number,source:'
     const restored={...item,time:slot.time};
     if(slot.arrival)restored.arrival=slot.arrival;
     else delete restored.arrival;
+    if(slot.duration!==undefined){
+      if(slot.duration)restored.visit=slot.duration;
+      else delete restored.visit;
+    }
     if(slot.calendar){
       restored.date=slot.calendar.date;
       restored.dayIndex=slot.calendar.dayIndex;
@@ -284,7 +288,7 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
     // Read the roster before any writes. A fixed date range only needs
     // fan-out on a calendar edit, never on a private expense or a check-in.
     const reindex=input.action==='dates' || (!trip.endDate && !!trip.startDate &&
-      ['save-stop','remove-stop','copy-day','append-saved','append-post','accept-suggestion','undo-order','arrange-day'].includes(input.action));
+      ['save-stop','remove-stop','copy-day','append-saved','append-post','accept-suggestion','undo-order','arrange-day','delay-day'].includes(input.action));
     const directory=reindex ? await directoryReaders(store,tx,tripId,access.ownerUid) : [];
     let priorOrder:PriorOrder|undefined;
     const privateRef = ref.collection('private').doc(uid);
@@ -388,17 +392,37 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       const anchor=ordered.find(stop=>stop.id===input.intent.first);
       if(!anchor)throw new ApiError(422,'invalid-route');
       const day=ordered.filter(stop=>dayKey(stop)===dayKey(anchor));
-      const preview=delayedDay(day,summary.timezone,input.intent,visitClock());
+      const now=visitClock(),choice=input.intent.adjustment;
+      const adjusted=adjustDelay(day,input.intent.first,choice,summary.timezone,now,summary.endDate);
+      if(!adjusted.rows)throw new ApiError(422,'invalid-route');
+      const remaining=adjusted.rows;
+      const preview=delayedDay(remaining,summary.timezone,{...input.intent,first:adjusted.first},now);
       if('issue' in preview)throw new ApiError(preview.issue==='locked'?409:422,preview.issue==='locked'?'stop-time-locked':'invalid-route');
-      if(input.expected.length!==day.length || day.some((stop,i)=>input.expected[i].id!==stop.id || input.expected[i].time!==preview.times[i]))
+      if(input.expected.length!==remaining.length || remaining.some((stop,i)=>input.expected[i].id!==stop.id || input.expected[i].time!==preview.times[i]))
         throw new ApiError(409,'conflict',{currentRevision:trip.revision});
-      const replacements=new Map(preview.changed.map(i=>[day[i].id,preview.times[i]]));
-      if(!replacements.size)throw new ApiError(422,'invalid-route');
-      activities=activities.map(stop=>replacements.has(stop.id)?{...stop,time:replacements.get(stop.id)!,
-        previousSlot:{date:stop.date,dayIndex:stop.dayIndex??null,time:stop.time,revision:summary.revision+1,source:role}}:stop);
+      if(!preview.changed.length)throw new ApiError(422,'invalid-route');
+      const replacements=new Map<string,PlanStop>(remaining.map((stop,i)=>[stop.id,{...stop,time:preview.times[i]}]));
+      if(adjusted.removed)replacements.set(adjusted.removed.id,adjusted.removed);
+      activities=activities.map(stop=>{
+        const next=replacements.get(stop.id);
+        if(!next)return stop;
+        if(next.time!==stop.time || next.date!==stop.date || next.dayIndex!==stop.dayIndex)
+          next.previousSlot={date:stop.date,dayIndex:stop.dayIndex??null,time:stop.time,revision:summary.revision+1,source:role};
+        return next;
+      });
+      if(choice && choice.kind!=='shorten'){
+        const order=scheduled(activities);
+        const from=new Map(order.map((stop,i)=>[stop.id,order[i-1]?.id]));
+        activities=activities.map(stop=>{
+          if(!stop.arrival || stop.arrival.from===from.get(stop.id))return stop;
+          const next={...stop};delete next.arrival;return next;
+        });
+      }
       if(process.env.TRIPMATE_ORDER_UNDO!=='off')priorOrder={
         actor:writeKey(uid,tripId),first:anchor.id,
-        slots:original.map(({id,time,arrival})=>({id,time,...(arrival && {arrival})})),
+        slots:original.map(({id,time,arrival,visit,date,dayIndex,alternativeId})=>({id,time,...(arrival && {arrival}),
+          ...(choice?.id===id && {duration:visit??null,calendar:{date,dayIndex:dayIndex??null,...(alternativeId && {alternativeId})}}),
+        })),
       };
       await notifySchedule(store,tx,tripId,access.ownerUid,uid,anchor.id);
     }
