@@ -41,7 +41,16 @@ if(notices){
   assert.deepEqual(indexes,[{collectionGroup:group,queryScope:'COLLECTION',fields:[
     {fieldPath:'read',order:'ASCENDING'},{fieldPath:'createdAt',order:'DESCENDING'},
   ]}]);
-}else assert.equal(indexes.length,3);
+}else {
+  // M6 adds a separate place-question lookup for members and guests.
+  // Only create the explicitly reviewed signatures, even if the config grows.
+  const expected=[['visibility'],['uid'],['uid','visibility'],['purpose'],['purpose','visibility']];
+  assert.deepEqual(indexes,expected.map(names=>({
+    collectionGroup:group,queryScope:'COLLECTION',
+    fields:[...names.map(fieldPath=>({fieldPath,order:'ASCENDING'})),
+      {fieldPath:'placeIds',arrayConfig:'CONTAINS'}],
+  })));
+}
 if(mode==='--check-config'){
   console.log('PASS local index configuration',group,indexes.length);
 }else{
