@@ -132,12 +132,12 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
     const blocked=p.waitForResponse(r=>r.url().endsWith(path+'/expenses') && r.request().method()==='POST');
     await send.click();const result=await blocked;assert.equal(result.status(),409);
     const resolve=btn(p,separate?'Đây là khoản khác, tôi muốn ghi thêm.':'Đã ghi rồi, bỏ khoản chờ này');
-    await resolve.waitFor();await resolve.scrollIntoViewIfNeeded();
+    await resolve.waitFor();await status('Cần xử lý');await resolve.scrollIntoViewIfNeeded();
     assert.equal(await count(),1);
     assert(!(await p.locator('body').innerText()).includes(code));
     if(!separate)await p.screenshot({path:out+'booking-review.png'});
     await resolve.click();await p.getByText('Chờ gửi · 0').waitFor();
-    assert.equal(await count(),separate?2:1);
+    await status('Đã đồng bộ');assert.equal(await count(),separate?2:1);
     if(separate){
       await post(headers,path+'/expenses',result.request().postDataJSON(),200);
       assert.equal(await count(),2);

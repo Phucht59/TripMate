@@ -57,7 +57,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   const [busy,lock]=useState(false);
   const [message,inform]=useState('');
   const [confirm,ask]=useState(false);
-  const [duplicate,reviewPayment]=useState('');
+  const [reviews,reviewPayment]=useState<Record<string,number>>({});
   const [amount,change]=useState('');
   const [category,choose]=useState<string>('Ăn uống');
   const refresh=()=>{show(undefined);retry(x=>x+1)};
@@ -104,6 +104,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   async function write(next:Pack|undefined,success:string){
     if(!local)return;
     const stamp=await setPack(uid,local.stamp,next);
+    reviewPayment(current=>Object.fromEntries(Object.entries(current).filter(([id])=>next?.costs.some(cost=>cost.operationId===id))));
     if(next)show({...view,local:{pack:next,stamp}});
     else{ask(false);refresh()}
     inform(success);
@@ -136,17 +137,17 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
   const path='/v1/trips/'+pack.trip;
   const expiredNow=!valid(pack);
   const changed=view.revision!==undefined && view.revision!==pack.revision;
-  const needsReview=changed || pack.costs.some(row=>view.revision!==undefined && row.revision!==view.revision);
+  const needsReview=changed || pack.costs.some(row=>reviews[row.operationId]!==undefined || (view.revision!==undefined && row.revision!==view.revision));
   const state=expiredNow?'Hết hạn':needsReview?'Cần xử lý':pack.costs.length?'Đang chờ':offline?'Bản trên máy':'Đã đồng bộ';
   async function sync(row:PendingCost,current:Pack,revision:number,separate=false){
-    reviewPayment('');
+    if(separate && reviews[row.operationId]!==revision)return;
     const result=await api<{operationId:string}>(path+'/expenses',{method:'POST',generation,body:{
       operationId:row.operationId,baseRevision:revision,offlineGrant:current.grant,
       originalAmount:row.amount,currency:'VND',category:row.category,note:'',splitWith:[],
       independentPrivate:true,visibility:'private',...(separate && {separatePayment:true}),
     }}).catch(error=>{
       if(error instanceof TripMateError && error.code==='possible-booking-payment'){
-        reviewPayment(row.operationId);return;
+        reviewPayment(previous=>({...previous,[row.operationId]:revision}));return;
       }
       throw error;
     });
@@ -183,7 +184,7 @@ function Reader({uid,login,offline,generation,onDown}:{onDown:(value:boolean)=>v
         <h3>{t('Chờ gửi')} · {pack.costs.length}</h3>
         {pack.costs.map(row=><article key={row.operationId}>
           <strong>{money(row.amount,'VND')}</strong> · {t(row.category)}
-          {!offline && view.revision && (duplicate===row.operationId?<div role="alert">
+          {!offline && view.revision && (reviews[row.operationId]===view.revision?<div role="alert">
             <p>{t('Bạn đã ghi một đặt chỗ cùng số tiền và loại tiền. Kiểm tra sổ riêng trước khi ghi thêm.')}</p>
             <button disabled={busy} onClick={()=>void run(()=>sync(row,pack,view.revision!,true))}>
               {t('Đây là khoản khác, tôi muốn ghi thêm.')}</button>
