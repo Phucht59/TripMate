@@ -41,7 +41,7 @@ export function NoteActions({note,place,destination}:{note:PlaceNote;place:strin
     </fieldset>}
     <div className="tm-actions">
       {selection.length===1 && <button type="button" className="tm-inline-action tm-add-suggestion"
-        aria-label={t('Thêm ý tưởng')+' · '+selection[0].name}
+        aria-label={t('Thêm vào Ý tưởng')+' · '+selection[0].name}
         onClick={()=>add({name:selection[0].name,destination,idea:true,editorial:sources[0]})}>
         <Plus size={16}/>{t('Thêm vào Ý tưởng')}
       </button>}

@@ -57,7 +57,7 @@ function EditorsSelection({places,focus}:{places:CatalogPlace[];focus:(id:string
   if(!main.feature)return null;
   return <section className="tm-discovery-lead" aria-label={t('Gợi ý của TripMate')}>
     <div className="tm-discovery-main">
-      <Link to={'/places/'+main.id} state={{fromExplore:true}} aria-label={main.name+' · '+main.feature.title}>
+      <Link to={'/places/'+main.id} state={{fromExplore:true}}>
         {main.photo && failed!==main.photo && <CatalogCover key={main.photo} src={main.photo} large priority failed={()=>setFailed(main.photo)}/>}
         <div>
           <small>{t(main.feature.topic)}</small>
@@ -194,7 +194,7 @@ function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
         {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
       </div>
       {place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}
-        aria-label={t('Xem trên bản đồ')+' · '+label} aria-pressed={active}>
+        aria-label={t('Xem trên bản đồ')+' · '+label+(label===place.destination?'':' · '+place.destination)} aria-pressed={active}>
         <MapPin size={15}/>{place.destination}
       </button>}
     </div>

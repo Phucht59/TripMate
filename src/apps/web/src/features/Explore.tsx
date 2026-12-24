@@ -797,6 +797,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
     ...(place.data.gallery??[]),
   ]:[];
   const onSite=photos.filter(p=>p.scope==='here');
+  const albumAction=photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh');
   const current=onSite.find(p=>p.id===coverId)??onSite[0];
   const leadSource=!place.data?.lead && !requestedNote?place.data?.notes?.[0]:undefined;
   const lead=place.data?.lead ?? leadSource?.text;
@@ -873,9 +874,9 @@ function PlaceDetail({ placeId }: {placeId: string}) {
           {storyId ? <StoryReader source={story} album={photos.length?openAlbum:undefined} key={storyId} postId={storyId} photoId={params.get('photo')??undefined} place={place.data}/> :
           <div className="tm-place-intro">
             {current && <figure className="tm-place-hero">
-              <button className="tm-photo-launch" aria-label={t('Xem toàn ảnh')+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
+              <button className="tm-photo-launch" aria-label={albumAction+' · '+place.data.name} type="button" onClick={()=>{choose(current.id);openAlbum()}}>
                 <img src={current.src} alt={current.caption} fetchPriority="high" onLoad={event=>enterCover(event.currentTarget)} onError={()=>current.id==='main'?setFailedPhoto(current.src):setCoverId('main')}/>
-                <span><Expand size={18}/>{photos.length>1?t('Xem')+' '+photos.length+' '+t('ảnh'):t('Xem ảnh')}</span>
+                <span><Expand size={18}/>{albumAction}</span>
               </button>
               {onSite.length>1 && <figcaption className="tm-angle-switch">
                 {onSite.slice(0,3).map(image=><button key={image.id} type="button" onClick={()=>{choose(image.id);setCoverId(image.id)}}
