@@ -256,6 +256,12 @@ export function ExplorePage() {
   const wide=useSideMap();
   const signedIn = useSession(session=>session.verified && !!session.user);
   const choices=useDiscoveryChoices(signedIn && !hidden);
+  const [temporaryCatalog,allowCatalog]=useState<Error>();
+  // Only this failed read, and only the public place tab. Do not persist
+  // the exception across a retry, account change or a new visit.
+  const preferencesFailed=choices.query.error;
+  const catalogOnly=!!preferencesFailed && preferencesFailed===temporaryCatalog && filter==='Địa điểm';
+  const choicesBlocked=!!preferencesFailed && !catalogOnly;
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
   // A detail page can unmount the atlas. The grid position is distinct
@@ -384,7 +390,7 @@ export function ExplorePage() {
   const readableGuides=arrange(matchingGuides,'guide',guide=>[[guide.title,guide.summary].join(' '),guide.author.handle]);
   const authors=[...matchingPosts,...matchingGuides].map(item=>item.author.handle);
   const suppressed=matches.length+matchingPosts.length+matchingGuides.length-ordered.length-readablePosts.length-readableGuides.length;
-  const ranked=choices.query.loading || choices.query.error?[]:ordered.filter(place=>!place.match);
+  const ranked=hidden || choices.query.loading || choicesBlocked?[]:ordered.filter(place=>!place.match);
   // Keep the complete set of pins for a stable camera. Re-evaluate only the
   // permitted items we have loaded as more pages arrive or access changes.
   const scoped=area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
@@ -534,7 +540,15 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
-      {choices.query.error && <Message error={choices.query.error} retry={choices.query.refresh}/>}
+      {preferencesFailed && <section className="tm-choice-outage">
+        <p role="alert">{t(catalogOnly?'Đang xem địa điểm, kể cả chủ đề đã ẩn.':'Chưa tải được tùy chọn Khám phá. Danh sách tạm có thể hiện chủ đề bạn đã ẩn.')}</p>
+        <div className="tm-actions">
+          <button type="button" className="tm-button" onClick={()=>{allowCatalog(undefined);choices.query.refresh()}}>{t('Tải lại tùy chọn')}</button>
+          {!catalogOnly && <button type="button" className="tm-inline-action" onClick={()=>{
+            allowCatalog(preferencesFailed);changeFilter({filter:'Địa điểm'});
+          }}>{t('Chỉ xem địa điểm')}</button>}
+        </div>
+      </section>}
       {suppressed>0 && !settling && <button className="tm-inline-action tm-muted-notice" type="button" onClick={()=>{setShowChoices(true);setExpanded(true)}}>
         {t('Đã ẩn theo lựa chọn của bạn')} · {suppressed} · {t('Điều chỉnh')}
       </button>}
@@ -556,7 +570,7 @@ export function ExplorePage() {
         intent.max!==undefined ? <p>{t('Chỉ xét cẩm nang có mức chi cả chuyến được khai báo bằng VND.')}</p> :
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
-      {choices.query.error ? null : settling || choices.query.loading || result.loading || guides.loading || posts.loading || (searching && places.loading)
+      {hidden || choicesBlocked ? null : settling || choices.query.loading || result.loading || guides.loading || posts.loading || (searching && places.loading)
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
         : <DiscoveryGrid reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}

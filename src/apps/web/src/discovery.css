@@ -823,3 +823,8 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-sequence-row a {display:flex;flex:1;min-width:0;min-height:44px;align-items:center;color:var(--tm-accent-ink);font-weight:var(--tm-weight-semibold)}
 .tm-sequence-row button {flex:none;min-height:44px;min-width:44px}
 .tm-sequence-entry button:disabled {opacity:.35}
+
+.tm-choice-outage {padding:14px;border:1px solid var(--tm-hairline);border-radius:16px;background:var(--tm-mist)}
+.tm-choice-outage p {margin:0 0 8px;line-height:1.55}
+.tm-choice-outage .tm-actions {gap:10px;flex-wrap:wrap}
+.tm-choice-outage button {min-height:44px}

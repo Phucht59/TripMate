@@ -6,7 +6,7 @@ export async function run(context) {
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
   const mode=process.env.TRIPMATE_NEXT,stage=process.env.TRIPMATE_STAGE??'after';
   assert(/^[a-z0-9-]+$/.test(stage));
-  const test={sequence:()=>import('./m7-sequence.mjs'),advice:()=>import('./m7-advice.mjs'),topics:()=>import('./m7-topics.mjs'),watch:()=>import('./m7-watch.mjs'),costs:()=>import('./m7-costs.mjs'),reading:()=>import('./m7-reading.mjs'),choices:()=>import('./m7-choices.mjs'),area:()=>import('./m7-area.mjs'),decisions:()=>import('./m62-decisions.mjs'),visits:()=>import('./m62-visits.mjs'),intent:()=>import('./m62-intent.mjs'),gestures:()=>import('./m61-gestures.mjs'),reader:()=>import('./m61-reader.mjs')}[mode];
+  const test={outage:()=>import('./m7-choice-outage.mjs'),sequence:()=>import('./m7-sequence.mjs'),advice:()=>import('./m7-advice.mjs'),topics:()=>import('./m7-topics.mjs'),watch:()=>import('./m7-watch.mjs'),costs:()=>import('./m7-costs.mjs'),reading:()=>import('./m7-reading.mjs'),choices:()=>import('./m7-choices.mjs'),area:()=>import('./m7-area.mjs'),decisions:()=>import('./m62-decisions.mjs'),visits:()=>import('./m62-visits.mjs'),intent:()=>import('./m62-intent.mjs'),gestures:()=>import('./m61-gestures.mjs'),reader:()=>import('./m61-reader.mjs')}[mode];
   assert(test);
   const dir='.local/next/'+mode+'/'+stage+'/';
   await mkdir(dir,{recursive:true});
