@@ -841,3 +841,8 @@
 .tm-payment-review p {margin-block:0 var(--tm-space-sm)}
 .tm-payment-review:focus {outline:none}
 .tm-payment-review .tm-check {min-height:44px}
+
+.tm-last-plan {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 var(--tm-space-sm)}
+.tm-last-plan small {font-size:var(--tm-caption);color:var(--tm-ink-secondary);font-variant-numeric:tabular-nums}
+.tm-last-plan time {white-space:nowrap}
+.tm-last-plan .tm-inline-action {min-height:44px}

@@ -276,7 +276,7 @@ function readResource<T>(path: string, signal: AbortSignal) {
   return read.result as Promise<T>;
 }
 
-type Resource<T> = { key: string; revision: number; data?: T; error?: Error };
+type Resource<T> = { key: string; revision: number; data?: T; receivedAt?:number; error?: Error };
 export type Page<T> = { items: T[]; nextCursor: string | null };
 
 export async function fetchCatalog<T>(path: string, signal: AbortSignal) {
@@ -311,7 +311,7 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
     const onHide = (event: PageTransitionEvent) => { if (!event.persisted) controller.abort(); };
     window.addEventListener('pagehide', onHide);
     (load ? load(path, controller.signal) : readResource<T>(path, controller.signal)).then(
-      data => { if (!controller.signal.aborted) setResource({ key, revision, data }); },
+      data => { if (!controller.signal.aborted) setResource({ key, revision, data, receivedAt:Date.now() }); },
       error => { if (!controller.signal.aborted) setResource({ key, revision, error }); },
     ).finally(() => window.removeEventListener('pagehide', onHide));
     return () => controller.abort();
@@ -385,7 +385,7 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
       },10_000);
       void (recheckLoad ? recheckLoad(verify,controller.signal) : api<T>(verify,{generation,signal:controller.signal})).then(data=>{
         if (controller.signal.aborted) return;
-        setResource(previous => previous === current ? {key,revision,data} : previous);
+        setResource(previous => previous === current ? {key,revision,data,receivedAt:Date.now()} : previous);
       },error=>{
         if (!controller.signal.aborted) expire(error);
       }).finally(()=>window.clearTimeout(deadline));
@@ -403,7 +403,7 @@ export function useResource<T>(path: string | null, load?: (path: string, signal
       window.clearTimeout(deadline);
     };
   },[current,verify,generation,key,revision,recheckLoad]);
-  return { data: current?.data, error: current?.error, loading: Boolean(path && !current), refreshing, refresh, discard };
+  return { data: current?.data, receivedAt:current?.receivedAt, error: current?.error, loading: Boolean(path && !current), refreshing, refresh, discard };
 }
 
 export function useMutation<Input, Output>(action: (input: Input) => Promise<Output>, errorScope?: object) {

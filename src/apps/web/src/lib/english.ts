@@ -2433,5 +2433,7 @@ export const english: Readonly<Record<string, string>> = {
   "Giờ và giá có thể thay đổi. Kiểm tra lại trước khi đi.": "Hours and prices can change. Check before going.",
   "Người đọc có thể so sánh giờ mở cửa và giá vé khi có dữ liệu.": "Readers can compare opening hours and admission when available.",
   "Gắn hai địa điểm để người đọc so sánh.": "Tag two places so readers can compare them.",
+  "Lần tải lịch": "Schedule loaded",
+  "Tải lại lịch": "Reload schedule",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };

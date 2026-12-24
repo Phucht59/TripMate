@@ -1217,6 +1217,13 @@ export function TodayPage() {
               </label>}
           </div>}
           </div>
+          {current.receivedAt && <div className="tm-last-plan">
+            <small>{t('Lần tải lịch')} · <time dateTime={new Date(current.receivedAt).toISOString()}>
+              {new Intl.DateTimeFormat('en-GB',{timeZone:plan.trip.timezone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(current.receivedAt)}
+            </time></small>
+            <button type="button" className="tm-inline-action" disabled={current.refreshing || visitBusy}
+              onClick={reloadPlan}><RotateCw size={15}/>{t(current.refreshing?'Đang tải…':'Tải lại lịch')}</button>
+          </div>}
           <TodayFocus key={plan.trip.id+focus} plan={plan} clock={clock} stage={focus}
             destination={destination||searchName||undefined} stop={active?next:preview[0]} missing={plan.activities.filter(row=>row.date && !hasCoordinates(row.coordinates) && !row.placeId)} budget={finances.data?.budget}/>
           {checked && <>

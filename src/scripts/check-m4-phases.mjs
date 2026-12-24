@@ -63,6 +63,11 @@ export async function verifyPhases({c,out,login,wait,data}){
 
 async function activeChecks(tab,path,out,c,headers){
   const focus=tab.locator('.tm-day-focus');
+  const loaded=tab.locator('.tm-last-plan time');
+  assert.match(await loaded.innerText(),/26\/12.*07:40/);
+  const updated=tab.waitForResponse(res=>res.url().endsWith(path)&&res.request().method()==='GET');
+  await tab.getByRole('button',{name:'Tải lại lịch',exact:true}).click();
+  assert.equal((await updated).status(),200);
   await focus.getByText('Mấy giờ nên đi?').click();
   await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).fill('15');
   await focus.getByText('Nên đi lúc 07:45').waitFor();
