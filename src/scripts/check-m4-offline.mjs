@@ -26,6 +26,7 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
     await sizes(p,'first');return;
   }
   assert(plan.offlineGrant);
+  assert(plan.preparation,'Offline receipt checks require personal booking support in the demo');
   const btn=(tab,name)=>tab.getByRole('button',{name,exact:true}).first();
   const download=async tab=>{
     await btn(tab,'Mang theo khi mất mạng').click();
