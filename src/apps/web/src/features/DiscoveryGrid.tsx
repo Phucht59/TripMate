@@ -28,9 +28,10 @@ function arrange({places,guides,posts,searching}:Props) {
   const articles = posts;
   let p=0,g=0,a=0;
   while (p<places.length || g<guides.length || a<articles.length) {
-    if (p<places.length) cards.push({kind:'place',value:places[p++]});
+    const count=searching?1:4;
+    for(let n=0;n<count && p<places.length;n++)cards.push({kind:'place',value:places[p++]});
     if (a<articles.length) cards.push({kind:'post',value:articles[a++]});
-    if (!searching && p<places.length) cards.push({kind:'place',value:places[p++]});
+    if (!searching && g<guides.length && p<places.length) cards.push({kind:'place',value:places[p++]});
     if (g<guides.length) cards.push({kind:'guide',value:guides[g++]});
   }
   return cards;

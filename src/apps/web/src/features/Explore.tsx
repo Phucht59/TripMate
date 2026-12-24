@@ -10,7 +10,7 @@ import {ReportPost} from './FeedSafety';
 import {OfferPlace} from './PlaceOffers';
 import { useFeedVisibilitySignal } from '@/lib/feedVisibility';
 import { announceGuideWithdrawal, useGuideRecheck } from '@/lib/guideAccess';
-import { TravelMap, useSideMap } from './TravelMap';
+import { TravelMap, useSideMap, inMapArea, type MapArea } from './TravelMap';
 import type { ReviewDraft } from '@/state/reviewRecovery';
 import { useDisconnected, usePageVisibility } from '@/lib/pageVisibility';
 import { ShareDiscovery } from './ShareDiscovery';
@@ -183,7 +183,11 @@ export function ExplorePage() {
   const filter = draft.filter || filters[0];
   const interest = interests[draft.interest];
   const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
-  const filterCount = [draft.destination, interest, budget].filter(Boolean).length;
+  const entry = useLocation().key;
+  const position = useWorkspace.getState().explorePin;
+  const [bounds,setBounds]=useState<MapArea|undefined>(position?.entry===entry?position.area:undefined);
+  const area=filter==='Tất cả'||filter==='Địa điểm'?bounds:undefined;
+  const filterCount = [draft.destination, interest, budget,area].filter(Boolean).length;
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(draft.query.trim()), 240);
     return () => window.clearTimeout(timer);
@@ -248,17 +252,15 @@ export function ExplorePage() {
   };
   const wide=useSideMap();
   const signedIn = useSession(session=>session.verified && !!session.user);
-  const entry = useLocation().key;
-  const position = useWorkspace.getState().explorePin;
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
   // A detail page can unmount the atlas. The grid position is distinct
   // from the current map scroll and belongs to this history entry.
   const [listTop,setListTop] = useState(position?.entry===entry && position.open ? position.listTop : 0);
-  const [offset,setOffset]=useState(position?.entry===entry && position.open?position.offset:undefined);
+  const [offset,setOffset]=useState(position?.entry===entry?position.offset:undefined);
   const [compactMap,shrinkMap]=useState(position?.entry===entry && !!position.compactMap);
   const dragStart=useRef<number|undefined>(undefined);
-  const [zoom,setZoom] = useState(position?.entry===entry && position.open ? position.zoom : 0);
+  const [zoom,setZoom] = useState(position?.entry===entry ? position.zoom : 0);
   const navigate=useNavigate();
   const generation=useSession(state=>state.generation);
   const [importing,previewPin]=useState<{generation:number;pin:MapPinDraft|null}>();
@@ -360,11 +362,24 @@ export function ExplorePage() {
 
   const ordered=term ? [...matches].sort((a,b)=>Number(searchText(b.name)===term)-Number(searchText(a.name)===term)) : matches;
   const ranked=ordered.filter(place=>!place.match);
+  // Keep the complete set of pins for a stable camera. Re-evaluate only the
+  // permitted items we have loaded as more pages arrive or access changes.
+  const scoped=area?ranked.filter(place=>inMapArea(place.coordinates,area)):ordered;
+  const included=new Set(scoped.map(place=>place.id));
+  const localPosts=area?matchingPosts.filter(post=>post.placeIds.some(id=>included.has(id))):matchingPosts;
+  const localGuides=area?matchingGuides.filter(guide=>guide.itinerary.some(day=>day.placeIds.some(id=>included.has(id)))):matchingGuides;
+  const applyBounds=(value?:MapArea)=>{
+    setBounds(value);
+    setListTop(0);
+    restore.current=0;
+    anchor.current=undefined;
+    window.scrollTo({top:0,behavior:'instant'});
+  };
   const selectedPin=ranked.find(place=>place.id===pin && hasCoordinates(place.coordinates))?.id ?? ranked.find(place=>hasCoordinates(place.coordinates))?.id;
   // Match the history entry, so Back from a save, detail or planner restores the same pin.
   useEffect(() => {
-    if (!hidden && selectedPin && !settling) set('explorePin', {entry, id:selectedPin, open:mapOpen, listTop, zoom,offset,compactMap});
-  }, [hidden, entry, selectedPin, mapOpen, settling, listTop, zoom,offset,compactMap, set]);
+    if (!hidden && !settling && (selectedPin || pin || bounds || position?.entry===entry)) set('explorePin', {entry, id:selectedPin??pin??'', open:mapOpen, listTop, zoom,offset,compactMap,area:bounds});
+  }, [hidden, entry, selectedPin, mapOpen, settling, listTop, zoom,offset,compactMap, bounds,pin,position?.entry,set]);
   const mapped=filter!=='Cẩm nang' && filter!=='Bài viết' && !!selectedPin;
   const closingAtlas = useRef(false);
   useLayoutEffect(()=>{
@@ -388,7 +403,6 @@ export function ExplorePage() {
   function toggleMap(open:boolean) {
     if(open && !mapOpen) setListTop(window.scrollY);
     closingAtlas.current=!open;
-    if(!open){setZoom(0);setOffset(undefined);shrinkMap(false)}
     setMapOpen(open);
     if(open)requestAnimationFrame(()=>window.scrollTo(0,0));
   }
@@ -417,7 +431,7 @@ export function ExplorePage() {
           aria-label={t("Bỏ lọc")+' · '+draft.destination}>{t(draft.destination)} ×</button>}
       </div>
     </header>
-    {mapped && mapOpen && <TravelMap places={ranked} selected={selectedPin} choose={id=>{setPin(id);setOffset(undefined)}} offsetView={offset} onOffset={setOffset} zoomLevel={zoom} onZoom={setZoom}
+    {mapped && mapOpen && <TravelMap searchArea={applyBounds} appliedArea={area} places={ranked} selected={selectedPin} choose={id=>{setPin(id);setOffset(undefined)}} offsetView={offset} onOffset={setOffset} zoomLevel={zoom} onZoom={setZoom}
       actions={signedIn && !hidden && selectedPin && <div className="tm-pin-actions">
         <SaveButton key={selectedPin} compact onMap kind="place" id={selectedPin}/>
         <button type="button" className="tm-icon-button tm-add-pin" aria-haspopup="dialog" aria-label={t("Thêm vào chuyến đi")} title={t("Thêm vào chuyến đi")}
@@ -489,10 +503,17 @@ export function ExplorePage() {
           {!!budget && <small>{t('Chỉ hiện cẩm nang có khoảng chi nằm trong ngân sách.')}</small>}
         </label>}
         {filterCount>0 && <button className="tm-inline-action tm-reset-discovery" type="button"
-          onClick={()=>{changeFilter({filter:'Tất cả',destination:'',interest:'',guideBudget:0});setExpanded(false)}}>
+          onClick={()=>{setBounds(undefined);changeFilter({filter:'Tất cả',destination:'',interest:'',guideBudget:0});setExpanded(false)}}>
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
+      {area && <div className="tm-area-results">
+        <button type="button" className="tm-chip" onClick={()=>applyBounds()} aria-label={t('Bỏ lọc vùng bản đồ')}>{t('Vùng đã chọn')} ×</button>
+        {!settling && !result.loading && <small role="status">{scoped.length
+          ?scoped.length+' '+t('địa điểm trong vùng')
+          :t('Chưa có điểm đã tải trong vùng này. Di chuyển bản đồ hoặc bỏ lọc vùng.')}
+          {result.cursor && ' '+t('Chỉ tính các điểm đã tải.')}</small>}
+      </div>}
       {!settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
         {intent.parts.map(({kind,label,remove},i)=><button type="button" className="tm-chip" key={i}
           aria-label={t('Bỏ điều kiện')+' · '+label}
@@ -506,11 +527,11 @@ export function ExplorePage() {
       </div>}
       {settling || result.loading || guides.loading || posts.loading || (searching && places.loading)
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
-        : <DiscoveryGrid places={ordered} guides={matchingGuides} posts={matchingPosts} pin={mapOpen ? selectedPin : undefined}
-            focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
+        : <DiscoveryGrid places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
+            focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={result.error} retry={result.refresh} />
-        {result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
+        {!area && result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
           <div className="tm-manual-destination">
             {intentSearch && (filter==='Địa điểm' || noStories) && <>
               <p>{t(filter==='Địa điểm'?'Chưa có địa điểm xác minh phù hợp.':'Chưa tìm thấy kết quả đáp ứng đủ điều kiện.')}</p>

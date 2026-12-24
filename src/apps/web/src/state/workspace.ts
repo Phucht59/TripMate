@@ -103,7 +103,7 @@ const drafts = () => ({
   forwards: new Map() as Forwards,
   deliveries: new Map() as Deliveries,
   exploreDepth: { key: '', places: 0, guides: 0, posts: 0 },
-  explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number;offset?:{viewKey:string;x:number;y:number};compactMap?:boolean} | null,
+  explorePin: null as {entry:string;id:string;open:boolean;listTop:number;zoom:number;offset?:{viewKey:string;x:number;y:number};compactMap?:boolean;area?:{west:number;east:number;south:number;north:number}} | null,
   explore: { query: '', destination: '', filter: '', interest:'', guideBudget:0, filtersLeft: 0, placesLeft: 0, scrollTop: 0 },
   weekends: new Map<string, import('@/features/weekendPlan').WeekendDraft>(),
   weekendQuery: null as {key:string;query:import('@/features/weekendPlan').WeekendInput}|null,

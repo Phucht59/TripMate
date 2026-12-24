@@ -59,7 +59,16 @@ function useCamera(latitude:number,longitude:number,scale:number) {
   return frame;
 }
 
-export function TravelMap({places,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
+// Bounds use the same unwrapped longitude and projected latitude as the canvas.
+export type MapArea={west:number;east:number;south:number;north:number};
+export function inMapArea(point:CatalogPlace['coordinates'],area:MapArea) {
+  if(!hasCoordinates(point))return false;
+  const [lat,lon]=point;
+  return lon>=area.west && lon<=area.east && mercator(lat)>=area.south && mercator(lat)<=area.north;
+}
+
+export function TravelMap({places,searchArea,appliedArea,selected,choose,zoomLevel,onZoom,offsetView,onOffset,route,driving,activeDay,detail=false,street=false,localOnly=false,actions,placePin,repairPin,changeMode,saving,transportError}:{
+  searchArea?:(area:MapArea)=>void;appliedArea?:MapArea;
   places:CatalogPlace[];selected?:string;choose?:(id:string)=>void;route?:Visit[];driving?:ReturnType<typeof useDriving>;activeDay?:string;detail?:boolean;street?:boolean;
   localOnly?:boolean; actions?:ReactNode; zoomLevel?:number; onZoom?:(level:number)=>void;
   offsetView?:{viewKey:string;x:number;y:number};onOffset?:(value:{viewKey:string;x:number;y:number})=>void;
@@ -149,6 +158,13 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,offsetView,on
   const midY=mercator(camera.latitude)+pan.y;
 
   const midLon=camera.longitude-pan.x;
+  // The place card covers the lower part of the map. Include clustered pins,
+  // independent of which marker represents them. Pan never commits a query.
+  const bounds:MapArea={
+    west:midLon-w/2/pixels,east:midLon+w/2/pixels,
+    north:midY+centerY/pixels,south:midY-(usableHeight-100-centerY)/pixels,
+  };
+  const changed=!appliedArea || (Object.keys(bounds) as (keyof MapArea)[]).some(k=>Math.abs(bounds[k]-appliedArea[k])*pixels>1);
   const streetLayer=onlineMaps && !localOnly && (!!zoom || (!!route && (!local || span<.24)));
   const {tiles,preview,retry:retryTiles}=useStreetTiles(streetLayer && !!current && scale>0 && !loading,midLon-w/2/pixels,midY+centerY/pixels,pixels,w,h);
   const positions=pins.map(p=>p.coordinates.join(',')).join(';');
@@ -401,6 +417,10 @@ export function TravelMap({places,selected,choose,zoomLevel,onZoom,offsetView,on
       <span className="tm-map-scale" style={{width:scaleKm/kmPerPixel}}>
         {scaleKm>=1 ? scaleKm+' km' : scaleKm*1000+' m'}
       </span>}
+    {searchArea && changed && (zoom>0 || !!pan.x || !!pan.y || appliedArea) && scale>0 && usableHeight>100 &&
+      <button type="button" className="tm-search-area"
+        disabled={camera.scale!==fitScale || camera.latitude!==targetLat || camera.longitude!==targetLon}
+        onClick={()=>searchArea(bounds)}>{t('Tìm trong vùng này')}</button>}
     <div className="tm-zoom">
       <button type="button" aria-label={t('Phóng to')} disabled={zoom>=maxZoom} onClick={()=>setZoom(zoom+1)}><Plus size={18}/></button>
       <button type="button" aria-label={t('Thu nhỏ')} disabled={!zoom} onClick={()=>setZoom(zoom-1)}><Minus size={18}/></button>
