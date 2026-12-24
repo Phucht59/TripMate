@@ -10349,6 +10349,9 @@
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
+                              "until": {
+                                "type": "integer"
+                              },
                               "cover": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
@@ -10606,6 +10609,9 @@
                               "display": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "until": {
+                                "type": "integer"
                               },
                               "cover": {
                                 "type": "string",
@@ -11033,6 +11039,9 @@
                               "display": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "until": {
+                                "type": "integer"
                               },
                               "cover": {
                                 "type": "string",

@@ -1,0 +1,13 @@
+{
+  "stage": "trial",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "trial": {
+    "trialViews": 1,
+    "repeatIgnored": true,
+    "editRetained": true,
+    "repostRetained": true,
+    "community": true
+  }
+}

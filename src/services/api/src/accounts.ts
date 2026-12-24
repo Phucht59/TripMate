@@ -1,3 +1,4 @@
+import {activeInterests,cleanupAt} from './disc/learning.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
 import { bearer, entityId, pageQuery, tripSummary, tripStop } from '@tripmate/api-contract';
@@ -224,9 +225,10 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
         return current;
       }
       if(current.version!==input.version)throw new ApiError(409,'conflict');
-      const retain=current.personalized && input.personalized && prior?.discExpiry>Date.now();
+      const now=Date.now();
+      const learning=current.personalized && input.personalized?activeInterests(prior?.learning,now):[];
       const next={...(current.dismissed?{dismissed:current.dismissed}:{}),...input,version:current.version+1,digest:digest(input),
-        ...(retain?{learning:prior?.learning,discExpiry:prior?.discExpiry}:{})};
+        ...(learning.length?{learning,discExpiry:cleanupAt(learning,now)}:{})};
       tx.set(ref,next);
       return discoveryState(next);
     });

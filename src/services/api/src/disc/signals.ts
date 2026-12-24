@@ -22,7 +22,7 @@ export function blend(values:(number|null)[],stats:Stats,normalized?:number){
   return have?w.reduce((s,v,i)=>s+v*(input[i]??0),0)/have:0;
 }
 
-import {totals,type Buckets} from './learning.ts';
+import {day,independentOpens,totals,type Buckets} from './learning.ts';
 // Compare the same slot across items. Equal slot weights avoid rewarding
 // preferential placement. Missing slots contribute only their prior.
 export function responseEvidence(buckets:Buckets|undefined,now:number){
@@ -31,6 +31,41 @@ export function responseEvidence(buckets:Buckets|undefined,now:number){
     const n=totals(buckets,now,slot);
     return conversion({views:n.views,kept:n.converted-n.planned,planned:n.planned});
   });
-  return {n:all.views,conversion:(rates[0]+rates[1])/2,
-    engagement:all.views?rate(all.opens,all.views,.2):null};
+  const direct=(rates[0]+rates[1])/2;
+  return {n:all.views,conversion:direct-Math.max(0,direct-.42)*(1-burstFactor(buckets,now)),
+    engagement:all.views?rate(independentOpens(buckets,now),all.views,.2):null};
+}
+
+// Only reduce a positive lift. No public accusation, no exclusion, no changes to counts.
+export function burstFactor(buckets:Buckets|undefined,now:number){
+  const minutes=new Map<string,number>();
+  for(const bucket of Object.values(buckets??{})){
+    for(const [key,n] of Object.entries(bucket.minutes??{})){
+      if(Number(key)*60000>now-day)minutes.set(key,(minutes.get(key)??0)+n);
+    }
+  }
+  const peak=Math.max(0,...minutes.values());
+  const total=totals(buckets,now).converted;
+  return peak>=12 && peak>=.6*total?.4:1;
+}
+
+// Bounded, leave-one-out history in the already selected public sample.
+// New contributors start neutral. Ignore other authors and future activity.
+type Sample={id?:string;owner?:string;kind?:string;createdAt?:number;fingerprint?:string;buckets?:Buckets};
+export function contributorPrior(item:Sample,rows:Sample[],now:number){
+  const seen=new Set<string>();
+  let n=0,repeats=0,signal=0;
+  for(const r of rows){
+    if(!r.id || !r.createdAt || !item.createdAt || !item.owner || r.owner!==item.owner || r.kind!==item.kind || r.id===item.id ||
+       r.createdAt>=item.createdAt || r.createdAt<now-30*day)continue;
+    const fingerprint=r.fingerprint??r.id;
+    if(seen.has(fingerprint) || item.fingerprint===fingerprint){repeats++;continue}
+    seen.add(fingerprint);
+    const stats=totals(r.buckets,now);
+    if(stats.views<5)continue;
+    const value=rate(stats.converted,stats.views,.05,40);
+    signal+=Math.max(-.25,Math.min(.25,(value-.05)*3))*burstFactor(r.buckets,now);
+    n++;
+  }
+  return Math.max(.25,Math.min(.75,.5+signal/(n+3)-Math.min(.12,Math.max(0,repeats-1)*.04)));
 }

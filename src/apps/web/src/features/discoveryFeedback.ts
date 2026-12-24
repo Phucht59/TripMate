@@ -10,11 +10,11 @@ export function visibleFraction(rect:DOMRectReadOnly,visible:DOMRectReadOnly,wid
   const possible=Math.min(rect.height,height)*Math.min(rect.width,width);
   return possible>0?Math.min(1,(visible.height*visible.width)/possible):0;
 }
-export function useDiscoveryFeedback(active:boolean){
+export function useDiscoveryFeedback(active:boolean,selector='.tm-discover-page'){
   const generation=useSession(s=>s.generation);
   useEffect(()=>{
     if(!active || typeof IntersectionObserver==='undefined')return;
-    const root=document.querySelector<HTMLElement>('.tm-discover-page');
+    const root=document.querySelector<HTMLElement>(selector);
     if(!root)return;
     const pending:Interaction[]=[];
     const qualified=new Set<string>();
@@ -108,5 +108,5 @@ export function useDiscoveryFeedback(active:boolean){
       document.removeEventListener('visibilitychange',refresh);
       suspend();
     };
-  },[active,generation]);
+  },[active,generation,selector]);
 }

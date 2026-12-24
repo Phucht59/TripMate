@@ -21,6 +21,8 @@ export async function check(context){
   const job=id=>jobRef(db,'post',id);
   const metrics=[];const model=encoder(metrics);
   const post='/v1/posts/'+story.id;
+  if(stage==='trial')return (await import('./trial.mjs')).trialTest({...context,db,reader,writer,load});
+  if(stage==='related')return (await import('./related.mjs')).relatedTest({...context,db,reader,writer,story,load});
   if(stage==='matrix')return (await import('./matrix.mjs')).matrixTest({...context,db,reader,writer,load});
   if(stage==='restore')return (await import('./restore.mjs')).restoreTest({...context,db,reader,writer,story,model,metrics,load});
   if(stage==='thread')return (await import('./thread.mjs')).threadTest({...context,db,reader,writer,story});

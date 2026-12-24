@@ -23,7 +23,8 @@ const names=[
   ['Đi nhóm',/\b(di nhom|di cung nhom|ca nhom)\b/],
 ] as const;
 export function themes(text:string){
-  const words=travelText(text);
+  // Fold accents only after ruling out common non-geographic meanings of "doi".
+  const words=travelText(text.normalize('NFC').replace(/(?<!\p{L})(?:đổi|đôi|đời|đợi|đội|đói|đối|dời|dội|dối)(?!\p{L})/giu,' '));
   return names.filter(([,check])=>check.test(words)).map(([name])=>name);
 }
 function normalized(value:string){

@@ -9,10 +9,18 @@ export const displays=new Map<string,Display>();
 export type Counts={views:number;opens:number;kept:number;planned:number;converted:number};
 export type Receipt={kind:Kind;id:string;generation:string;version:number;surface:string;rank:number;slot:string;
   experiment:string;issued:number;seen:number;delivery:string;open:number;bookmark:number;map:boolean;saved:boolean;
-  plans?:string[];sent?:Counts};
+  plans?:string[];convertedMinute?:number;sent?:Counts};
 export type Interest={key:string;topics:string[];recent:number;kept:number};
+export function activeInterests(input:Interest[]|undefined,now:number):Interest[]{
+  if(!Array.isArray(input))return [];
+  return input.map(x=>({...x,recent:x.recent>now-21600000?x.recent:0,kept:x.kept>now-30*day?x.kept:0}))
+    .filter(x=>x.recent || x.kept).slice(-48);
+}
+export function cleanupAt(list:Interest[],now:number){
+  return Math.min(now+30*day,...list.map(x=>Math.min(x.kept?x.kept+30*day:Infinity,x.recent?x.recent+21600000:Infinity)));
+}
 export function profileWithHistory(state:Profile,raw:DocumentData|undefined,now:number):Profile{
-  if(!state.personalized || !Array.isArray(raw?.learning) || !(raw.discExpiry>now))return state;
+  if(!state.personalized || !Array.isArray(raw?.learning))return state;
   const learned:Record<string,number>={},recent:Record<string,number>={};
   for(const event of raw.learning as Interest[]){
     for(const topic of event.topics){
@@ -44,13 +52,23 @@ export function delta(row:Receipt){
   return diff;
 }
 export const dirty=(row:Receipt)=>Object.values(delta(row)).some(x=>x!==0);
-export type Buckets=Record<string,Counts>;
+export type Buckets=Record<string,Counts & {overlap?:number;minutes?:Record<string,number>}>;
 export function updateBuckets(prior:Buckets|undefined,row:Receipt,now:number){
   const buckets=Object.fromEntries(Object.entries(prior??{}).filter(([id])=>Number(id.split('_')[0])>=Math.floor((now-lifetime)/day)));
   const id=Math.floor(row.seen/day)+'_'+row.slot;
   const diff=delta(row);
   const entry={...(buckets[id]??zero())};
-  for(const k of Object.keys(entry) as (keyof Counts)[])entry[k]+=diff[k];
+  const overlap=(x:Counts)=>Number(x.opens>0 && x.converted>0);
+  entry.overlap=Math.max(0,(entry.overlap??0)+overlap(counts(row))-overlap(row.sent??zero()));
+  for(const k of Object.keys(diff) as (keyof Counts)[])entry[k]+=diff[k];
+  if(diff.converted && row.convertedMinute!==undefined){
+    const minute=String(row.convertedMinute);
+    const minutes={...entry.minutes};
+    minutes[minute]=Math.max(0,(minutes[minute]??0)+diff.converted);
+    entry.minutes=Object.fromEntries(Object.entries(minutes)
+      .filter(([key,n])=>n>0 && Number(key)*60000>now-day)
+      .sort(([a],[b])=>Number(b)-Number(a)).slice(0,12));
+  }
   buckets[id]=entry;
   return buckets;
 }
@@ -58,7 +76,16 @@ export function totals(buckets:Buckets|undefined,now:number,slot?:string){
   const result=zero();
   for(const [id,entry] of Object.entries(buckets??{})){
     if(Number(id.split('_')[0])<Math.floor((now-lifetime)/day) || (slot && !id.endsWith('_'+slot)))continue;
-    for(const k of Object.keys(entry) as (keyof Counts)[])result[k]+=entry[k];
+    for(const k of Object.keys(result) as (keyof Counts)[])result[k]+=entry[k];
+  }
+  return result;
+}
+
+export function independentOpens(buckets:Buckets|undefined,now:number){
+  let result=0;
+  for(const [id,bucket] of Object.entries(buckets??{})){
+    if(Number(id.split('_')[0])<Math.floor((now-lifetime)/day))continue;
+    result+=Math.max(0,bucket.opens-(bucket.overlap??bucket.converted));
   }
   return result;
 }

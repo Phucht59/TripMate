@@ -1,4 +1,5 @@
-import {DistributionStatus} from './Distribution';
+import {PlaceDiscovery} from './PlaceDiscovery';
+import {discoveryEnabled,DistributionStatus} from './Distribution';
 import {useDiscoveryFeedback} from './discoveryFeedback';
 import {DataSuggestions} from './DataSuggestions';
 import {PlaceTopics,matchesTopic} from './PlaceTopics';
@@ -946,6 +947,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         {album && !!photos.length && <PlacePhoto name={place.data.name} photos={photos} selected={slide} choose={choose} loaded={setCoverId} close={closeAlbum}/>}
         {detailMap && hasMap && <TravelMap key={placeId} places={[place.data]} detail/>}
         <DataSuggestions place={place.data}/>
+        {discoveryEnabled && !storyId && !suspended && <PlaceDiscovery key={placeId} placeId={placeId} signedIn={!!user}/>}
         <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={photos.length?openAlbum:undefined}
           ready={previewReady} checking={suspended || guides.loading || posts.loading || reviews.loading || inbox.loading} sparse={!questions.length && !reviews.items.length && !inbox.cursor}>
           {(allStories || stories.length>0 || posts.error || posts.cursor) && <section id="stories" tabIndex={-1}>

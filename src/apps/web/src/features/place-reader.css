@@ -347,3 +347,14 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
 .tm-disc-reading .tm-disc-options{display:grid;place-items:center;padding:0;min-width:44px;min-height:44px;border-radius:50%}
 .tm-disc-reading .tm-disc-options:hover{background:var(--tm-surface-secondary)}
 .tm-main .tm-discovery-main .tm-moment-actions>button.tm-disc-options{top:10px;right:56px}
+
+.tm-place-links>.tm-actions{flex-wrap:wrap;gap:6px}
+.tm-place-links article,.tm-place-links article>a{display:flex;align-items:center;gap:8px;min-width:0}
+.tm-place-links article{margin-block:12px}
+.tm-place-links article>a{flex:1}
+.tm-place-links article>a>span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+.tm-place-links article>a strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tm-place-links article>a>img,.tm-place-links article>a>div{height:68px;width:68px;object-fit:cover;border-radius:10px;flex:none;overflow:hidden}
+.tm-place-links article>a img{object-fit:cover}
+.tm-place-links article>button{display:grid;place-items:center;min-width:44px;min-height:44px}
+.tm-place-links article small{color:var(--tm-ink-secondary)}

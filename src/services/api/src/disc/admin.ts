@@ -177,7 +177,8 @@ export function registerDiscoveryAdmin({app,db,member}:ApiScope){
     const run=(config:Control)=>{
       const {ranking}=config;
       const sample=rows.slice(0,ranking.pool);
-      const candidates=[...catalog,...sample.filter(({r})=>available(r,now,ranking)).map(({r})=>fromRow(r,now))]
+      const history=sample.map(({r})=>r).filter(r=>available(r,now,ranking));
+      const candidates=[...catalog,...history.map(r=>fromRow(r,now,history))]
         .filter(item=>scenario!=='cafe' || item.area==='Đà Lạt');
       const result=diversify(candidates.map(item=>({...item,seasonal:!!config.season && config.season.until>now &&
         item.topics.includes(config.season.topic)})),profile,'preview',now,ranking).slice(0,ranking.pageSize);

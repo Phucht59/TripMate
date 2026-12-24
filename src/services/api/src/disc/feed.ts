@@ -14,7 +14,7 @@ import {discoverySchema,discoverPlaces} from '../place-detail.ts';
 import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl} from './limits.ts';
 import {displays,profileWithHistory,totals,type Pointer} from './learning.ts';
-import {responseEvidence,blend} from './signals.ts';
+import {responseEvidence,blend,contributorPrior} from './signals.ts';
 import {themes} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
@@ -23,7 +23,7 @@ const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optio
   topic:z.string().max(60).optional(),destination:z.string().max(80).optional(),query:z.string().max(100).optional()}).strict();
 type Input=z.infer<typeof query>;
 const attributes=z.object({id:entityId,reason:z.string(),topic:z.string().optional(),display:entityId,
-  cover:entityId.optional(),version:z.number().int(),save:z.boolean()});
+  until:z.number().int().optional(),cover:entityId.optional(),version:z.number().int(),save:z.boolean()});
 const feedEntry=z.discriminatedUnion('kind',[
   attributes.extend({kind:z.literal('place'),value:discoverySchema}),
   attributes.extend({kind:z.literal('post'),value:post}),
@@ -48,7 +48,7 @@ function pool(db:Firestore,config:Policy){
   const ref=db.collection('discItems');
   const fresh=config.fresh?Math.floor(config.pool/3):0;
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
-    'review','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart'];
+    'review','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart','trialViews'];
   const lookups=Promise.all([
     ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
     fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
@@ -60,7 +60,7 @@ function pool(db:Firestore,config:Policy){
 export function available(r:DocumentData,now:number,config=standard){
   if(r.review?.action==='restrict' || !r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
   if(r.summary.state==='testing' && (!r.trialStart || r.trialStart+config.trialDays*86400000<=now ||
-    totals(r.buckets,now).views>=config.trialViews))return false;
+    Math.max(r.trialViews??0,totals(r.buckets,now).views)>=config.trialViews))return false;
   const notice=r.summary.type==='notice' && r.review?.action==='verify' && r.expires>now && r.review.until>now;
   return (notice || ['eligible','testing','recommended','featured'].includes(r.summary.state)) &&
     (r.kind==='post'?config.posts:config.guides);
@@ -68,13 +68,13 @@ export function available(r:DocumentData,now:number,config=standard){
 function permittedTopic(p:Profile,topics:string[]){
   return !p.hidden.some(t=>topics.includes(t));
 }
-export function fromRow(r:DocumentData,now=Date.now()):Candidate{
+export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[]):Candidate{
   const discussion=r.discussion;
   const useful=discussion?.distinct?(discussion.useful+3)/(discussion.distinct+10):undefined;
   const response=responseEvidence(r.buckets,now);
   const labels=r.summary.labels;
   const combined=r.kind==='post' && r.summary.hash && labels?
-    blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,null,
+    blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,contributorPrior(r,history,now),
       useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
   return {id:r.id,kind:r.kind,topics:r.summary.topics,area:r.summary.areas[0],type:r.summary.type,
     quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
@@ -107,15 +107,23 @@ function catalogStats(db:Firestore,now:number){
 function contextMatch(item:Candidate,input:Input){
   if(input.destination && item.area!==input.destination)return false;
   if(input.topic && !item.topics.includes(input.topic))return false;
-  if(input.surface==='before')return item.place===input.placeId && item.type==='notice';
+  if(input.surface==='before')return !!input.placeId && item.place===input.placeId && item.type==='notice';
   if(item.type==='notice')return false;
   if(input.surface==='related'){
     const p=catalog.get(input.placeId??'');
     if(!p || (item.kind==='place' && item.id===p.id))return false;
     const tags=themes(p.name+' '+p.category);
-    return item.area===p.destination || tags.some(t=>item.topics.includes(t));
+    return item.place===input.placeId || item.area===p.destination || tags.some(t=>item.topics.includes(t));
   }
   return true;
+}
+function contextReason(item:Candidate,input:Input,fallback:string){
+  if(input.surface==='before')return 'Thông tin có thời hạn đã được kiểm tra';
+  if(input.surface!=='related')return fallback;
+  const p=catalog.get(input.placeId??'');
+  if(item.place===p?.id)return 'Cùng địa điểm';
+  if(p && p.destination===item.area)return 'Cùng điểm đến · '+p.destination;
+  return 'Cùng chủ đề · '+(p && themes(p.name+' '+p.category).find(t=>item.topics.includes(t)) || item.topics[0]);
 }
 export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false){
   const {kind,id}=ptr;
@@ -168,10 +176,14 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       catalogStats(db,now).catch(()=>{fallback=true;return new Map<string,number>()})]);
     const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
     const generations=new Map<string,string>();
-    for(const row of rows){
-      if(!available(row,now,config))continue;
-      candidates.push(fromRow(row));
+    const history=rows.filter(row=>available(row,now,config));
+    for(const row of history){
+      candidates.push(fromRow(row,now,history));
       generations.set(row.kind+'_'+row.id,row.generation);
+    }
+    if(input.surface==='related' && input.placeId){
+      const area=catalog.get(input.placeId)?.destination;
+      for(const c of candidates)c.context=c.place===input.placeId?1:area && c.area===area?.65:.15;
     }
     const season=runtime.season;
     if(season && season.until>now && !input.query && !input.destination && !input.topic){
@@ -207,7 +219,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
           if(!permittedTopic(profile,item.topics))return;
           const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
           if(!reason)return;
-          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason,version:0,topic:item.topics[0]})};
+          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:0,topic:item.topics[0]})};
         }
         const found=await resolveSource(db,reader,ptr,uid,profile,now,config);
         if(!found)return;
@@ -216,7 +228,8 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         const item=fromRow(r);
         const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
         if(!reason || !contextMatch(item,input))return;
-        return {ptr,card:feedEntry.parse({...attributes,kind,value,reason,version:r.revision,
+        return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:r.revision,
+          until:item.type==='notice'?Math.min(r.expires,r.review?.until??r.expires):undefined,
           topic:item.topics[0],cover:r.summary.cover??undefined})};
       }));
       for(const result of loaded)if(result)items.push(result);

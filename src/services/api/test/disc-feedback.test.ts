@@ -60,3 +60,48 @@ it('K14 short context decays faster than explicit preferences and saved topics',
   expect(profileWithHistory(viewer,raw,now+31*day).learned).toBeUndefined();
   expect(scoreCard(item,near,standard,now)!.score).toBeGreaterThan(scoreCard(item,later,standard,now)!.score);
 });
+
+it('removes overlapping opens only from ranking and restores them on undo',()=>{
+  const row:Receipt={kind:'post',id:'x',generation:'1',version:1,surface:'home',rank:0,slot:'top',experiment:'A',
+    issued:now-2000,seen:now,open:now,delivery:'x',map:false,saved:false,bookmark:0};
+  let buckets=updateBuckets(undefined,row,now);
+  const original=responseEvidence(buckets,now).engagement;
+  row.sent=counts(row);row.saved=true;
+  buckets=updateBuckets(buckets,row,now);
+  expect(responseEvidence(buckets,now).engagement).toBeLessThan(original!);
+  expect(totals(buckets,now).opens).toBe(1);
+  row.sent=counts(row);row.saved=false;
+  buckets=updateBuckets(buckets,row,now);
+  expect(responseEvidence(buckets,now).engagement).toBe(original);
+});
+it('keeps a valid long-term save when the short-term cleanup deadline passes',()=>{
+  const raw={learning:learn([], 'one',['Biển đảo'],now,now,now),discExpiry:now+6*3600000};
+  const after=profileWithHistory(viewer,raw,now+7*3600000);
+  expect(after.recent).toBeUndefined();
+  expect(after.learned?.['Biển đảo']).toBeGreaterThan(.4);
+});
+
+it('K10 has a neutral contributor prior and discounts repeated sources without propagating to other authors',async()=>{
+  const {contributorPrior}=await import('../src/disc/signals.ts');
+  const row={owner:'author',id:'a',createdAt:now,kind:'post',fingerprint:'a'};
+  const prior={...row,id:'b',fingerprint:'b',createdAt:now-day,buckets:{'49_top':{views:200,converted:30,planned:4,opens:70,kept:28}}};
+  expect(contributorPrior(row,[row],now)).toBe(.5);
+  const active=contributorPrior(row,[prior],now);
+  expect(active).toBeGreaterThan(.5);
+  expect(active).toBeLessThanOrEqual(.75);
+  expect(contributorPrior(row,[{...prior,owner:'someone'}],now)).toBe(.5);
+  expect(contributorPrior(row,[{...prior,createdAt:now+1000}],now)).toBe(.5);
+  expect(contributorPrior(row,[prior,{...prior,id:'c'},{...prior,id:'d'}],now)).toBeLessThan(active);
+  expect(contributorPrior(row,[prior],now+40*day)).toBe(.5);
+});
+it('K10 dampens a synchronized conversion burst, preserving a positive signal and all funnel totals',async()=>{
+  const {burstFactor}=await import('../src/disc/signals.ts');
+  const at=now+1000;
+  const counter={views:50,opens:30,converted:25,planned:0,kept:25};
+  const single={'50_top':{...counter,minutes:{[Math.floor(at/60000)]:25}}};
+  expect(burstFactor(single,at)).toBeLessThan(1);
+  expect(responseEvidence(single,at).conversion).toBeGreaterThan(.42);
+  expect(responseEvidence(single,at).conversion).toBeLessThan(responseEvidence({'50_top':counter},at).conversion);
+  expect(totals(single,at)).toEqual(counter);
+  expect(burstFactor(single,at+day*2)).toBe(1);
+});

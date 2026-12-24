@@ -1,3 +1,4 @@
+import {FieldValue} from 'firebase-admin/firestore';
 import {isDeepStrictEqual} from 'node:util';
 import {createRoute,type z} from '@hono/zod-openapi';
 import type {Firestore,Transaction,DocumentData,DocumentReference} from 'firebase-admin/firestore';
@@ -9,7 +10,7 @@ import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
 import {algorithm} from './evidence.ts';
 import {enabled,itemRef} from './outbox.ts';
-import {displays,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
+import {activeInterests,cleanupAt,displays,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
 import type {Profile} from './rank.ts';
 type Event=z.infer<typeof discoveryFeedback>['events'][number];
@@ -23,12 +24,16 @@ const matches=(a:Pointer,b:Pointer)=>a.kind===b.kind && a.id===b.id;
 const validRows=(raw:DocumentData|undefined,now:number):Receipt[]=>(raw?.rows??[]).filter((r:Receipt)=>r.seen>now-lifetime).map((r:Receipt)=>({...r}));
 function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,prior?:number){
   if(!rows.length){tx.delete(ref);return}
+  for(const row of rows){
+    if(counts(row).converted)row.convertedMinute??=Math.floor(now/60000);
+    else if(!row.sent?.converted)delete row.convertedMinute;
+  }
   const pending=rows.some(dirty);
   tx.set(ref,{rows,expires:Math.min(...rows.map(r=>r.seen))+lifetime,...(pending?{due:prior??now}:{})});
 }
 function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|undefined,list:Interest[],now:number){
   if(!raw?.personalized || isDeepStrictEqual(raw.learning??[],list))return;
-  tx.update(ref,{learning:list,discExpiry:Math.min(now+30*day,...list.map(x=>Math.min(x.kept?x.kept+30*day:Infinity,x.recent?x.recent+21600000:Infinity)))});
+  tx.update(ref,{learning:list,discExpiry:cleanupAt(list,now)});
 }
 async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state:Profile,now:number){
   if(state.dismissed?.includes(ptr.kind+':'+ptr.id))return;
@@ -172,12 +177,20 @@ export async function compact(db:Firestore,now=Date.now()){
     for(const doc of docs){
       const current=doc.data();
       let buckets=current?.buckets;
-      let updated=false;
+      let updated=false,trialViews=0;
       for(const row of groups.get(doc.ref.path)!.rows){
         if(row.kind==='place' || current?.generation===row.generation){
+          if(current?.trialStart && !row.sent)trialViews++;
           buckets=updateBuckets(buckets,row,now);updated=true;flushed++;
         }
         row.sent=counts(row);
+      }
+      if(trialViews && current){
+        const source=digest(['source',current.owner,current.kind,current.id]);
+        for(const key of [source,current.fingerprint]){
+          tx.set(db.doc('discTrials/'+key),{views:FieldValue.increment(trialViews)},{merge:true});
+        }
+        current.trialViews=(current.trialViews??0)+trialViews;
       }
       if(updated)tx.set(doc.ref,{...current,buckets});
     }
@@ -195,8 +208,7 @@ export async function sweep(db:Firestore,now=Date.now()){
     for(const doc of expired.docs)persist(tx,doc.ref,validRows(doc.data(),now),now,doc.get('due'));
     for(const doc of profiles.docs){
       if(doc.id!=='discovery' || !doc.ref.path.startsWith('beta2Accounts/'))continue;
-      const list:Interest[]=(doc.get('learning')??[]).map((x:Interest)=>({...x,
-        recent:x.recent>now-21600000?x.recent:0,kept:x.kept>now-30*day?x.kept:0})).filter((x:Interest)=>x.kept || x.recent);
+      const list=activeInterests(doc.get('learning'),now);
       if(list.length)storeLearning(tx,doc.ref,doc.data(),list,now);
       else{
         const raw=doc.data();delete raw.learning;delete raw.discExpiry;tx.set(doc.ref,raw);

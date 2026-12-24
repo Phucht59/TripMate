@@ -15,7 +15,7 @@ export const standard=policy.parse({weights:[.30,.25,.15,.10,.10,.05,.05],pageSi
 export type Profile=z.infer<typeof discoveryPreferences> & {recent?:Record<string,number>;learned?:Record<string,number>};
 export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;author?:string;quality:number;
   createdAt:number;hash?:string|null;image?:string;place?:string;newcomer?:boolean;
-  seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string};
+  context?:number;seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string};
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
 const targets:Record<string,number>={place:7,story:4,blog:3,guide:3,food:2,collection:1};
 export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:number){
@@ -27,10 +27,10 @@ export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:numbe
   const recent=profile.personalized?affinity(profile.recent):0;
   const learned=profile.personalized?affinity(profile.learned):0;
   const age=Math.max(0,now-item.createdAt);
-  const values=[item.quality/100,prefer?1:.32+.55*learned,recent,item.conversion??.2,item.useful??.3,
+  const values=[item.quality/100,prefer?1:.32+.55*learned,item.context??recent,item.conversion??.2,item.useful??.3,
     item.kind==='place'?.6:Math.exp(-age/(60*86400000)),item.newcomer?1:prefer?.1:.6];
   const personal=profile.personalized && (!!profile.prefer.length || !!profile.learned || !!profile.recent);
-  const weights=config.weights.map((v,i)=>(i===1||i===2) && !personal?0:v);
+  const weights=config.weights.map((v,i)=>(i===1 || (i===2 && item.context===undefined)) && !personal?0:v);
   if(item.combined!==undefined){
     values[0]=item.combined;
     weights[0]+=weights[3]+weights[4];

@@ -151,12 +151,21 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       const createdAt=row.createdAt??row.publishedAt;
       const fingerprint=digest([owner,assets.length?assets.map(a=>a.checksum).sort():travelText(body).slice(0,120)]);
       const restriction=(await tx.get(db.doc('discRestrictions/'+item.id))).data();
-      const trial=db.doc('discTrials/'+fingerprint);
-      const trialStart=summary.state==='testing'?((await tx.get(trial)).data()?.start??Date.now()):null;
-      if(trialStart!==null)tx.set(trial,{start:trialStart});
+      let trialStart:number|null=null,trialViews=0;
+      if(summary.state==='testing'){
+        // A source cannot renew its window by editing its caption. Reposting
+        // identical assets under the same author also inherits the older limit.
+        const refs=[db.doc('discTrials/'+fingerprint),db.doc('discTrials/'+digest(['source',owner,kind,id]))];
+        const history=(await tx.getAll(...refs)).map(d=>d.data());
+        trialStart=Math.min(Date.now(),...history.map(x=>x?.start??Infinity));
+        trialViews=Math.max(0,...history.map(x=>x?.views??0));
+        refs.forEach((ref,i)=>{
+          if(history[i]?.start!==trialStart || history[i]?.views!==trialViews)tx.set(ref,{start:trialStart,views:trialViews});
+        });
+      }
       const retry=photos.partial && job.attempts<maxAttempts;
       const searchable=['testing','recommended','featured','eligible'].includes(summary.state);
-      tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,fingerprint,
+      tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,trialViews,fingerprint,
         ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
         rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
         place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,
