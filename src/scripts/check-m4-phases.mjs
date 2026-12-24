@@ -64,7 +64,7 @@ export async function verifyPhases({c,out,login,wait,data}){
 async function activeChecks(tab,path,out,c,headers){
   const focus=tab.locator('.tm-day-focus');
   await focus.getByText('Mấy giờ nên đi?').click();
-  await focus.locator('input').fill('15');
+  await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).fill('15');
   await focus.getByText('Nên đi lúc 07:45').waitFor();
   await focus.getByText('Nếu trời mưa').click();
   await focus.getByText('Chưa có dự báo thời tiết cho điểm này.').waitFor();
@@ -97,10 +97,10 @@ async function activeChecks(tab,path,out,c,headers){
   assert.equal(await focus.getByText(/63%/).count(),0);
   assert.deepEqual(seen,[true,true,true,true]);
   assert.equal(await read(),baseline);
-  assert.equal(await focus.locator('input').inputValue(),'15');
+  assert.equal(await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).inputValue(),'15');
   c.outlook={localFixture:true,unavailable:503,rejected:['expired','different place','different day','invalid percentage'],manualMinutes:15,noIdentity:true,disconnectedClears:true,revisionUnchanged:true};
-  await focus.locator('input').fill('721');await focus.getByText('Nhập từ 0 đến 720 phút',{exact:false}).waitFor();
+  await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).fill('721');await focus.getByText('Nhập từ 0 đến 720 phút',{exact:false}).waitFor();
   await tab.reload();await tab.getByText('0/1 điểm đã ghé').waitFor();
-  assert.equal(await tab.locator('.tm-day-focus input').inputValue(),'');
+  assert.equal(await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).inputValue(),'');
   assert.equal(await tab.locator('#today-stop').textContent(),'Đạp xe quanh hồ Xuân Hương');
 }
