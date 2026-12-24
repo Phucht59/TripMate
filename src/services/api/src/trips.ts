@@ -2,7 +2,7 @@ import { usesFirebaseEmulators } from '../lib/firebase-admin.mjs';
 import { checkTripSize } from './trip-size.ts';
 import {todayIndex, todayCandidates, directoryReaders, refreshPointers, tripPointer} from './today-index.ts';
 import {leftVoluntarily} from './personal-balance.ts';
-import {relatedIdeas} from '@tripmate/api-contract/journey';
+import {relatedIdeas,visitsFor} from '@tripmate/api-contract/journey';
 import { entryKey } from './idea-discussion.ts';
 import { randomUUID } from 'node:crypto';
 import { calendarChange } from '@tripmate/api-contract/journey';
@@ -385,6 +385,10 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       if (date ? !summary.startDate || date < summary.startDate || (summary.endDate && date > summary.endDate)
         : summary.startDate && dayIndex != null) throw new ApiError(422, 'activity-outside-trip');
       const previous = activities.find(item=>item.id===input.stopId);
+      if(!previous || previous.placeId!==input.fields.placeId){
+        const first=visitsFor(activities,input.fields.placeId,input.stopId)[0];
+        if(first?.id!==input.repeatOf)throw new ApiError(409,'conflict',{currentRevision:trip.revision});
+      }
       if (date && date !== previous?.date && tripSpan(summary.startDate, date) >
           Math.max(maxTripDays, tripSpan(summary.startDate, summary.endDate))) throw new ApiError(422, 'activity-outside-trip');
       // Legacy clients omit priority when editing unrelated fields. Keep it
@@ -436,7 +440,8 @@ function commitMutation(store: Firestore, uid: string, tripId: string, input: Mu
       }
       await checkRoute(store, tx, uid, placeIds, input.action === 'append-post' ? input.postId : undefined);
       const additions = placeIds.map((placeId, index) => {
-        if (activities.some(stop => stop.placeId === placeId)) throw new ApiError(409, 'conflict', { currentRevision: trip.revision });
+        const prior=visitsFor(activities,placeId)[0];
+        if(prior && !input.repeatOf?.includes(prior.id))throw new ApiError(409,'conflict',{currentRevision:trip.revision});
         const stop = placeStop(writeKey(placeId, input.operationId), placeId);
         const day = days?.[index];
         if (!day) return stop;

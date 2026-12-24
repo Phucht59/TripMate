@@ -8,7 +8,7 @@ import {Preparation} from './Preparation';
 import {PersonalBalance} from './PersonalBalance';
 import { useGuideRecheck } from '@/lib/guideAccess';
 import { entityId, maxTripDays } from '@tripmate/api-contract';
-import { useTripChoices } from './useTripChoices';
+import { useTripChoices, tripGroups } from './useTripChoices';
 import { DateClash, useTripDates } from '@/components/tripmate/DateClash';
 import { DepartureDates } from './DepartureDates';
 import { ProposalPhoto } from './ProposalPhoto';
@@ -331,11 +331,12 @@ function TripForm({ source }: { source?: RouteSource }) {
   const tooLong = !target && !undated && length > maxTripDays;
   const dates = useTripDates(!target && !undated && !tooLong ? start : '', end, mode !== 'blank' && !fromToday);
   const { existing } = dates;
-  const {labels} = useTripChoices(existing.items.filter(entry => entry.available &&
-    entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')));
   const update = useWorkspace(state => state.update);
   const available = places.data?.items.filter(place => source ? source.placeIds.includes(place.id) : saved.data?.items.some(entry => entry.available && entry.id === place.id)) ?? [];
   const chosen = selection.flatMap(id => available.find(place => place.id === id) ?? []);
+  const {labels} = useTripChoices(existing.items.filter(entry => entry.available &&
+    entry.trip.state === 'OPEN' && (entry.role === 'OWNER' || entry.role === 'EDITOR')),chosen[0]?.destination);
+  const [showPast,setShowPast]=useState(false);
   const [planning, setPlanning] = useState(draft?.planning ?? Boolean(source));
   const [duration, setDuration] = useState(draft?.duration);
   const [moves, setMoves] = useState<Record<string, number>>(draft?.moves ?? {});
@@ -522,10 +523,17 @@ function TripForm({ source }: { source?: RouteSource }) {
               <option value="">{t("Chuyến đi mới")}</option>
               {target && !existing.items.some(entry=>entry.available && entry.id===target && entry.trip.state==='OPEN' && ['OWNER','EDITOR'].includes(entry.role)) &&
                 <option value={target} disabled>{existing.loading ? t("Đang tải chuyến đi…") : t("Chọn lại chuyến đi")}</option>}
-              {labels.map(({item,label}) => <option key={item.id} value={item.id}>{label}</option>)}
+              {tripGroups.map((group,i)=>{
+                const rows=labels.filter(row=>row.group===i && (i!==4 || showPast || row.item.id===target));
+                return !!rows.length && <optgroup label={t(group)} key={group}>
+                  {rows.map(({item,label})=><option key={item.id} value={item.id}>{label} · {t('Chỉnh lịch')}</option>)}
+                </optgroup>
+              })}
             </select>
             <ChevronDown size={16} aria-hidden="true"/>
           </label>
+          {labels.some(row=>row.group===4) && <button type="button" className="tm-inline-action" aria-expanded={showPast}
+            onClick={()=>setShowPast(!showPast)}>{t(showPast?'Thu gọn chuyến đã kết thúc':'Xem chuyến đã kết thúc')}</button>}
           <Message error={existing.error ?? existing.more.error} loading={existing.loading} retry={existing.refresh}/>
           <More cursor={existing.cursor} pending={existing.more.pending} onMore={() => void existing.more.run(undefined)} /></>}
         {(mode === 'blank' || !target) && <>

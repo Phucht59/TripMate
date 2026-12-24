@@ -1,3 +1,4 @@
+import { visitsFor } from '@tripmate/api-contract/journey';
 import { maxTripDays } from '@tripmate/api-contract';
 import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -24,18 +25,12 @@ export function RouteMerge({ target, selection, refreshSaved, places, postId, co
   const trip = plan.data?.trip;
   const [changed, setChanged] = useState(false);
   const intent = useRef<{body:string; key:string} | null>(null);
-  const activities = [...(plan.data?.activities ?? [])].sort((a,b) =>
-    (a.date ?? '9999').localeCompare(b.date ?? '9999') ||
-    (a.dayIndex ?? Infinity) - (b.dayIndex ?? Infinity) ||
-    (a.time ?? '99').localeCompare(b.time ?? '99'));
-  const present = new Map<string,typeof activities>();
-  for (const stop of activities) {
-    if (!stop.placeId) continue;
-    const visits = present.get(stop.placeId) ?? [];
-    visits.push(stop);
-    present.set(stop.placeId,visits);
-  }
-  const additions = places.filter(place => !present.has(place.id));
+  const activities = plan.data?.activities ?? [];
+  const present = new Map(places.map(place=>[place.id,visitsFor(activities,place.id)] as const).filter(([,rows])=>rows.length));
+  const [confirmed,confirm]=useState<Record<string,string>>({});
+  const token=(id:string)=>JSON.stringify([target,trip?.revision,id,present.get(id)?.[0]?.id]);
+  const additions = places.filter(place => !present.has(place.id) || confirmed[place.id]===token(place.id));
+  const repeats=additions.flatMap(place=>present.get(place.id)?.[0]?.id??[]);
   const first = trip?.startDate;
   const count = first ? Math.min(maxTripDays, 1 + (Date.parse(trip?.endDate ?? first) - Date.parse(first))/86400000)
     : Math.min(maxTripDays, Math.max(1, ...activities.map(stop => stop.dayIndex ?? 0)) + 1);
@@ -49,7 +44,7 @@ export function RouteMerge({ target, selection, refreshSaved, places, postId, co
   const valid = writable && complete && additions.length > 0 && additions.every(place => (days[place.id] ?? 0) <= count);
   const save = useMutation(async () => {
     if (!valid || !trip) return;
-    const fields = { baseRevision: trip.revision, placeIds: additions.map(place => place.id),
+    const fields = { baseRevision: trip.revision,...(repeats.length && {repeatOf:repeats}), placeIds: additions.map(place => place.id),
       days: additions.map(place => days[place.id] || null) };
     const body = JSON.stringify([postId, fields]);
     const retry = intent.current?.body === body;
@@ -87,7 +82,12 @@ export function RouteMerge({ target, selection, refreshSaved, places, postId, co
           <span>{place.name}</span><div>{visits.map(stop => <small key={stop.id}>
             {stop.date ? calendar.format(new Date(stop.date)) : dayLabel(stop.dayIndex ?? 0)}
             {stop.time ? ' · '+stop.time : ''}
-          </small>)}</div></div>;
+          </small>)}
+            <Link to={planner+'?stop='+visits[0].id} className="tm-inline-action">{t('Xem trong lịch')}</Link>
+            <label className="tm-check-row"><input type="checkbox" checked={confirmed[place.id]===token(place.id)} disabled={save.pending}
+              onChange={event=>confirm({...confirmed,[place.id]:event.target.checked?token(place.id):''})}/>
+              {t('Thêm lần ghé khác')}</label>
+          </div></div>;
       })}
     </div>}
     {additions.length > 0 && <div>

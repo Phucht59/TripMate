@@ -1,8 +1,14 @@
 import { useMemo } from 'react';
 import { useLanguage, useTranslate } from '@/lib/language';
-import type { TripEntry } from './journey';
+import { phase, type TripEntry } from './journey';
+import { searchText } from '@tripmate/api-contract/search';
 
-export function useTripChoices(eligible: TripEntry[]) {
+export const tripGroups=['Đang đi','Sắp đi cùng điểm đến','Sắp đi','Chưa chốt ngày','Đã kết thúc'] as const;
+export function sameDestination(destination:string,context?:string){
+  return !!context && !!destination && searchText(destination)===searchText(context);
+}
+
+export function useTripChoices(eligible: TripEntry[],context?:string) {
   const t = useTranslate();
   const language = useLanguage(state => state.language);
   const dates = useMemo(() => new Intl.DateTimeFormat(language === 'en' ? 'en-GB' : 'vi-VN', {
@@ -20,13 +26,18 @@ export function useTripChoices(eligible: TripEntry[]) {
     if (!item.available) return [];
     const key = item.trip.title.trim().normalize().toLowerCase();
     titles.set(key, (titles.get(key) ?? 0) + 1);
-    return [{ item, key }];
+    const state=phase(item.trip);
+    const group=state==='active'?0:state==='upcoming'?(sameDestination(item.trip.destination,context)?1:2):state==='undated'?3:4;
+    return [{ item, key, group }];
   });
-  const labels = choices.map(({item, key}, index) => {
+  choices.sort((a,b)=>a.group-b.group ||
+    (a.group===4?-1:1)*(a.item.trip.startDate??'').localeCompare(b.item.trip.startDate??'') ||
+    a.item.id.localeCompare(b.item.id));
+  const labels = choices.map(({item, key,group}, index) => {
     const { title, destination, startDate, endDate } = item.trip;
-    if (titles.get(key) === 1) return { item, label: title };
     const detail = [destination, period(startDate,endDate)].filter(Boolean).join(' · ');
-    return { item, label: `${index + 1}. ${detail} · ${title}`, detail };
+    const label=titles.get(key)===1?title+' · '+detail:(index+1)+'. '+detail+' · '+title;
+    return {item,label,group,detail:titles.get(key)===1?undefined:detail};
   });
   return { labels, dates, period };
 }

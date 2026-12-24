@@ -30,6 +30,7 @@ import { useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from '
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Flag, Car, Footprints, Motorbike, ChevronDown, StickyNote, MapPinPlus, Route, Lightbulb, MapPin, NotebookPen, Trash2, TriangleAlert, CalendarDays, Ellipsis, LockKeyhole, LockKeyholeOpen, Undo2, Map as MapIcon, Plus, Wallet, X } from 'lucide-react';
 import type { z } from 'zod';
+import { visitsFor } from '@tripmate/api-contract/journey';
 import type { expensesOverview, suggestion } from '@tripmate/api-contract/journey';
 import { SaveButton } from '@/components/tripmate/SaveButton';
 import { ActionMenu } from '@/components/tripmate/ActionMenu';
@@ -211,11 +212,14 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
     (!draft.date && Number(draft.dayIndex)!==newer.dayIndex) || (draft.visit?.minutes??60)!==(newer.visit?.minutes??60));
   const check=inspectSlot(data.activities,{...draft,id:draft.activityId,dayIndex:Number(draft.dayIndex)||null},data.trip.timezone);
   const gap=check.clockIssue==='gap' && (newer?.time!==draft.time || newer?.date!==draft.date);
-  const invalidFields = changedLock || gap || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
+  const repeated=newer?.placeId===draft.placeId?undefined:visitsFor(data.activities,draft.placeId,draft.activityId)[0];
+  const [acceptedVisit,acceptVisit]=useState('');
+  const visitToken=JSON.stringify([data.trip.revision,draft.activityId,repeated?.id]);
+  const invalidFields = (!!repeated && acceptedVisit!==visitToken) || changedLock || gap || (!draft.placeId && address.excess > 0) || !visitPlan.optional().safeParse(draft.visit).success;
   const apply = useMutation(async (action: 'save-stop' | 'remove-stop') => {
     const base = { stopId: draft.activityId, operationId: action === 'remove-stop' ? deleteId : draft.operationId, baseRevision: draft.baseRevision };
     const input: TripMutation = action === 'remove-stop' ? { action, ...base } : {
-      action, ...base, privateNote: draft.privateNote,
+      action, ...base, repeatOf:repeated?.id, privateNote: draft.privateNote,
       fields: {
         ...(!!draft.priority!==!!draft.base?.priority && {priority:draft.priority}),
         ...(draft.visit && {visit:draft.visit}), title: draft.title, time: draft.time || null, date: draft.date || null, placeId: draft.placeId || null, ...(!draft.placeId && address.label && {location:address.label,...(draft.coordinates && {coordinates:draft.coordinates})}),
@@ -344,6 +348,10 @@ function Inspector({ anchor, draft, data, own, places, finished }: {
         <small>{t("Ngày cũ")} · {previousDay}. {t("Chọn lại ngày theo lịch mới hoặc bỏ ngày giờ để lưu vào ý tưởng.")}</small>
         <button type="button" className="tm-inline-action" onClick={() => change({ date: '', dayIndex: '', time: '' })}>{t("Bỏ ngày và giờ")}</button>
       </div> : outsideTrip ? <small role="alert">{t("Chọn ngày trong chuyến đi.")}</small> : needsDay && <small role="status">{t("Chọn ngày cho giờ này hoặc bỏ giờ để lưu vào ý tưởng.")}</small>}
+      {repeated && <label className="tm-check-row">
+        <input type="checkbox" checked={acceptedVisit===visitToken} onChange={event=>acceptVisit(event.target.checked?visitToken:'')}/>
+        <span>{t('Đã có trong chuyến')} · {repeated.title} · {t('Thêm lần ghé khác')}</span>
+      </label>}
       {!needsDay && <SlotNotice check={check} change={time=>change({time})} disabled={locked || apply.pending}/>}
       <details className="tm-stop-field" open={locationOpen} onToggle={event=>setLocationOpen(event.currentTarget.open)}>
         <summary><MapPin size={18}/>{t("Địa điểm",1)}

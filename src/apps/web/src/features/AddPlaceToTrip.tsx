@@ -1,7 +1,7 @@
-import { relatedIdeas } from '@tripmate/api-contract/journey';
+import { relatedIdeas, visitsFor } from '@tripmate/api-contract/journey';
 import { SlotNotice } from './SlotNotice';
 import { inspectSlot, maxTripDays, lastTripDate } from '@tripmate/api-contract';
-import { useTripChoices } from './useTripChoices';
+import { useTripChoices, tripGroups,sameDestination } from './useTripChoices';
 import { useTranslate } from '@/lib/language';
 import { useLayoutEffect, useState } from 'react';
 import { signalKey } from '@/lib/signalKey';
@@ -74,7 +74,8 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
     if (starts.size > 24) starts.delete(starts.keys().next().value!);
   };
   const eligible = trips.items.filter(item => item.available && item.trip.state === 'OPEN' && (item.role === 'OWNER' || item.role === 'EDITOR' || item.role === 'COMPANION'));
-  const { labels, dates, period } = useTripChoices(eligible);
+  const {labels,dates,period}=useTripChoices(eligible,place.destination);
+  const [past,showPast]=useState(false);
   const suggested = eligible.find(item => item.id === groupTrip);
   const [review, setReview] = useState<{error?:TripMateError; schedule?:Schedule} | undefined>(() =>
     draft?.schedule && {schedule:draft.schedule});
@@ -84,7 +85,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   const restored = schedule && labels.find(({item}) => item.id === schedule.id &&
     item.role === schedule.role &&
     item.trip.revision >= schedule.revision)?.item;
-  const tripId = restored?.id ?? choice ?? (groupTrip !== undefined ? suggested?.id ?? '' : !trips.cursor && eligible.length === 1 ? eligible[0].id : '');
+  const tripId = restored?.id ?? choice ?? (groupTrip !== undefined ? suggested?.id ?? '' : !trips.cursor && labels.length===1 && labels[0].group!==4 && (!place.destination || sameDestination(labels[0].item.trip.destination,place.destination)) ? labels[0].item.id : '');
   const chosen = labels.find(({item}) => item.id === tripId);
   const [day,setDay] = useState(draft?.day ?? '');
   const [time,setTime] = useState(draft?.time ?? '');
@@ -132,14 +133,15 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
   }
   const needsDay = !proposing && !previous && (!!previousDay || !!outside || (!day && !!time));
   const timed = !!trip && !hidden && !proposing && !previous && !needsDay && !!day && !!time;
-  const matchPin=place.fromMap && !!trip && !hidden && !previous && !proposing;
+  const matchPin=!!trip && !hidden && !previous && !proposing && !!(place.id || place.fromMap || place.idea);
   const plan = useResource<TripResult>(timed || matchPin ? '/v1/trips/'+tripId : null);
   const verified = plan.data && plan.data.role === selected?.role && plan.data.trip.revision === trip?.revision;
   const check = timed && verified && plan.data ? inspectSlot(plan.data.activities,{
     time, date:trip.startDate ? day : null, dayIndex:trip.startDate ? null : Number(day), placeId:place.id,
   },trip.timezone) : undefined;
-  const similar=matchPin && verified && plan.data?.activities.find(stop=>relatedIdeas(stop,{title:place.name,coordinates:point}));
-  const approval=similar ? JSON.stringify([tripId,trip?.revision,similar.id]) : '';
+  const visits=matchPin && verified && plan.data?visitsFor(plan.data.activities,place.id):[];
+  const similar=!visits.length && matchPin && verified && plan.data?.activities.find(stop=>relatedIdeas(stop,{title:place.name,coordinates:point}));
+  const approval=visits.length || similar ? JSON.stringify([tripId,trip?.revision,visits[0]?.id || (similar && similar.id)]) : '';
   const checking = (timed && !check) || (matchPin && !verified);
   const undecided=!!approval && acknowledged!==approval;
   function changeDay(value: string) {
@@ -160,7 +162,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
     if (existing?.body.operationId !== previous?.operationId) return;
     const body: StopAttempt['body'] = existing?.body ?? (proposing
       ? { action: 'suggest', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, ...(place.id ? { placeId: place.id } : { location: place.name, coordinates:point }) }
-      : { action: 'save-stop', placeOrigin, operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
+      : { action: 'save-stop', repeatOf:visits[0]?.id, placeOrigin, operationId: operationKey(), baseRevision: trip.revision, stopId: crypto.randomUUID(),
           fields: { title: place.name, placeId: place.id ?? null, location: place.id ? undefined : place.name, coordinates:point,
             time: day && time || null, date: trip.startDate && day || null, dayIndex: !trip.startDate && day ? Number(day) : null, sharedNote: '' }, privateNote: '' });
     if (!existing) useWorkspace.setState(state => ({
@@ -240,7 +242,7 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
     }}>
       <div className="tm-place-match">
         {place.photo ? <img src={place.photo} alt=""/> : place.id ? <MapPin size={20} /> : null}
-        <strong>{place.name}{place.id && place.destination && ' · ' + place.destination}</strong>
+        <strong>{place.name}{(place.id || place.idea) && place.destination && ' · ' + place.destination}</strong>
       </div>
       {place.idea && <p>{t('Chỉ thêm tên ý tưởng. Chưa có địa chỉ hoặc ghim. Bạn có thể chọn nơi cụ thể sau.')}</p>}
       {!place.id && !place.idea && <div className="tm-actions">
@@ -252,8 +254,20 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
         <small className="tm-muted">{suggested ? t("Bạn đang thêm vào chuyến của nhóm.") : t("Chuyến của nhóm chưa có trong danh sách có thể chỉnh sửa.")}</small>}
       {!!eligible.length && <label>{t("Chuyến đi", 1)}<select value={tripId} onChange={event => {setReview(undefined);select(event.target.value);setDay('');setTime('');}} disabled={add.pending} required>
         <option value="">{t("Chọn chuyến đi")}</option>
-        {labels.map(({item, label}) => <option key={item.id} value={item.id}>{label}{item.id !== tripId && attempts[stopKey(item.id, {...place,coordinates:point})] ? ' '+t('· Chưa xác nhận') : ''}{item.role === 'COMPANION' ? ' '+t('· Đề xuất') : ''}</option>)}
+        {tripGroups.map((group,index)=>{
+          const rows=labels.filter(row=>row.group===index && (index!==4 || past || row.item.id===tripId));
+          return rows.length>0 && <optgroup key={group} label={t(group)}>
+            {rows.map(({item,label})=><option key={item.id} value={item.id}>{label}
+              {item.id!==tripId && attempts[stopKey(item.id,{...place,coordinates:point})]?' '+t('· Chưa xác nhận'):''}
+              {item.role==='COMPANION'?' '+t('· Đề xuất'):' · '+t('Chỉnh lịch')}</option>)}
+          </optgroup>
+        })}
       </select></label>}
+      {labels.some(row=>row.group===4) && <button type="button" className="tm-inline-action" aria-expanded={past}
+        onClick={()=>showPast(!past)}>{t(past?'Thu gọn chuyến đã kết thúc':'Xem chuyến đã kết thúc')}</button>}
+      {chosen && <small>{t(tripGroups[chosen.group])} · {t(roles[chosen.item.role])}</small>}
+      {trip && !place.fromMap && place.destination && trip.destination && !sameDestination(trip.destination,place.destination) &&
+        <p role="status">{t('Khác khu vực chuyến đi')} · {trip.destination}. {t('Bạn vẫn có thể thêm nếu đi nhiều nơi.')}</p>}
       {chosen?.detail && <CheckGroup key={tripId} id={tripId} role={chosen.item.role} onDenied={error => {
         setAnchor(undefined);
         setReview({error});
@@ -267,6 +281,15 @@ export function AddPlaceToTrip({ place, close, groupTrip, fromComment, placeOrig
       {restored && !needsDay && !proposing && (schedule?.conflict || restored.trip.revision !== schedule?.revision) && !previous && <small role="status">{t("Lịch trình đã thay đổi. Kiểm tra ngày giờ trước khi thêm lại.")}</small>}
       {trip && place.fromMap && <small>{point?t('Nhóm sẽ nhận tên và tọa độ đã chọn, không nhận liên kết gốc.'):t('Nhóm chỉ nhận tên đã nhập.')}
         {place.destination && place.destination!==trip.destination && ' '+t('Địa điểm có thể khác khu vực chuyến đi')+' · '+trip.destination}</small>}
+      {!!visits.length && <div className="tm-existing-visits">
+        <strong>{t('Đã có trong chuyến')}</strong>
+        {visits.map(stop=><Link key={stop.id} to={'/trips/'+tripId+'/planner?stop='+stop.id} className="tm-inline-action">
+          {stop.title} · {stop.date?dates.format(new Date(stop.date)):stop.dayIndex?t('Ngày')+' '+stop.dayIndex:t('Đã trong Ý tưởng')}
+          {stop.time && ' · '+stop.time}
+        </Link>)}
+        <label className="tm-check-row"><input type="checkbox" name="repeatVisit" checked={!undecided}
+          onChange={e=>acknowledge(e.target.checked?approval:'')}/><span>{t('Thêm lần ghé khác')}</span></label>
+      </div>}
       {similar && <label className="tm-check-row"><input type="checkbox" name="keepSeparate" checked={!undecided}
         onChange={e=>acknowledge(e.target.checked?approval:'')}/><span>{t('Có thể trùng với')} “{similar.title}”. {t('Vẫn thêm thành điểm riêng')}</span></label>}
       {trip && !place.id && !place.fromMap && !place.idea && <small className="tm-muted">{t(fromComment ? 'Chỉ thêm địa chỉ vào chuyến đã chọn. Nội dung bình luận và tên tác giả sẽ không được gửi.' : 'Chỉ thêm địa điểm, không chia sẻ bài viết.')}</small>}

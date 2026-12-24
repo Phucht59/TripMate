@@ -79,6 +79,18 @@ export const proposalPhoto = z.object({
 export const tripParams = z.object({ tripId: entityId });
 
 // Details are retrieved on demand, separately from public guide projections.
+// A place is canonical only when the catalog supplied its ID. Match a stable
+// earlier visit for an explicit repeat, independently of time overlaps.
+export function visitsFor<T extends {id:string;placeId?:string|null;date?:string|null;dayIndex?:number|null;time?:string|null}>(
+  activities:readonly T[],placeId?:string|null,except?:string,
+){
+  if(!placeId)return [];
+  return activities.filter(row=>row.placeId===placeId && row.id!==except).sort((a,b)=>
+    (a.date??'9999').localeCompare(b.date??'9999') ||
+    (a.dayIndex??Infinity)-(b.dayIndex??Infinity) ||
+    (a.time??'99').localeCompare(b.time??'99') || a.id.localeCompare(b.id));
+}
+
 type IdeaPoint={title:string;coordinates?:readonly [number,number]};
 // A hint only. An overlapping name or nearby pin never implies consent to merge.
 export function relatedIdeas(a:IdeaPoint,b:IdeaPoint){
@@ -140,11 +152,11 @@ export const mutation = z.discriminatedUnion('action', [
     stopIds:z.array(entityId).min(2).max(250), times:z.array(tripStop.shape.time.unwrap()).min(2).max(250).optional() }).strict(),
   z.object({ action: z.literal('set-transport'), operationId, baseRevision: revision,
     stopId:entityId, arrival:tripStop.shape.arrival.unwrap().strict() }).strict(),
-  z.object({ action: z.literal('save-stop'), placeOrigin:placeOrigin.optional(), operationId, baseRevision: revision, stopId: entityId,
+  z.object({ action: z.literal('save-stop'), repeatOf:entityId.optional(), placeOrigin:placeOrigin.optional(), operationId, baseRevision: revision, stopId: entityId,
     fields: editFields, privateNote: z.string().max(2000) }).strict(),
   z.object({ action: z.literal('remove-stop'), operationId, baseRevision: revision, stopId: entityId }).strict(),
-  z.object({ action: z.literal('append-saved'), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays }).strict(),
-  z.object({ action: z.literal('append-post'), operationId, baseRevision: revision, postId: entityId,
+  z.object({ action: z.literal('append-saved'), repeatOf:z.array(entityId).max(20).optional(), operationId, baseRevision: revision, placeIds: z.array(entityId).min(1).max(20), days: routeDays }).strict(),
+  z.object({ action: z.literal('append-post'), repeatOf:z.array(entityId).max(8).optional(), operationId, baseRevision: revision, postId: entityId,
     placeIds: z.array(entityId).min(1).max(8), days: routeDays }).strict(),
   z.object({ action: z.literal('state'), operationId, baseRevision: revision, state: z.enum(['OPEN', 'CLOSED']) }).strict(),
   z.object({ action: z.literal('dates'), operationId, baseRevision: revision, ...dates,

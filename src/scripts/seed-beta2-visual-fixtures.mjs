@@ -1,3 +1,4 @@
+import {visitsFor} from '@tripmate/api-contract/journey';
 import { createHash } from 'node:crypto';
 
 import { readFile } from 'node:fs/promises';
@@ -103,7 +104,7 @@ export async function seedVisualFixtures({ db, marker, owner, companion, viewer,
       const view = await owner.call(tripPath);
       if (view.activities.some(stop => stop.id === stopId || stop.date === day && stop.time === time)) continue;
       await owner.call(tripPath + '/apply', { action: 'save-stop', operationId: operation(stopId),
-        baseRevision: view.trip.revision, stopId, fields: { title, placeId: landmark.placeId, date: day, time, dayIndex: null, sharedNote: '' },
+        baseRevision: view.trip.revision, stopId, repeatOf:visitsFor(view.activities,landmark.placeId)[0].id, fields: { title, placeId: landmark.placeId, date: day, time, dayIndex: null, sharedNote: '' },
         privateNote: '' });
     }
     const view = await owner.call(tripPath);

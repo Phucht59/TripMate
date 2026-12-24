@@ -10782,6 +10782,10 @@
                           "save-stop"
                         ]
                       },
+                      "repeatOf": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
                       "placeOrigin": {
                         "type": "object",
                         "properties": {
@@ -10975,6 +10979,14 @@
                           "append-saved"
                         ]
                       },
+                      "repeatOf": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "maxItems": 20
+                      },
                       "operationId": {
                         "type": "string",
                         "pattern": "^[A-Za-z0-9]{20}$"
@@ -11022,6 +11034,14 @@
                         "enum": [
                           "append-post"
                         ]
+                      },
+                      "repeatOf": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                        },
+                        "maxItems": 8
                       },
                       "operationId": {
                         "type": "string",
