@@ -773,7 +773,7 @@
 }
 
 .tm-booking-day>summary {cursor:pointer;color:var(--tm-accent-ink);min-height:44px;padding-block:12px}
-.tm-booking-day>div {margin-block-end:10px}
+.tm-booking-day>div {display:grid;gap:4px;overflow-wrap:anywhere;line-height:1.5;margin-block-end:10px}
 .tm-booking-day time {display:inline-block}
 
 .tm-delay-day .tm-delay-options {min-width:0}

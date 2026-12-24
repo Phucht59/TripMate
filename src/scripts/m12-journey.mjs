@@ -174,7 +174,10 @@ export async function check({p,login,shot,report,f,baseURL,stage}){
     const create=tab.getByRole('button',{name:'Tạo chuyến riêng',exact:true}).first();await create.waitFor();await shot('guide',tab);
     await create.click();const dialog=tab.locator('dialog[open]');
     await dialog.locator('input[name=startDate]').fill('2027-02-27');
-    await dialog.locator('.tm-primary').waitFor();await shot('copy',tab);
+    await dialog.locator('.tm-primary').waitFor();
+    const heading=await dialog.locator('.tm-copy-day .tm-copy-line strong').first().innerText();
+    assert.doesNotMatch(heading,/Ngày 1 · Ngày 1/);assert.match(heading,/27\/02\/2027/);
+    await shot('copy',tab);
     const sending=tab.waitForResponse(r=>r.url().endsWith('/v1/trips/copy')&&r.request().method()==='POST');
     await dialog.locator('.tm-primary').click();
     const response=await sending;assert.equal(response.status(),200);

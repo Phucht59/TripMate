@@ -78,6 +78,9 @@ export async function check({p,login,shot,report}){
   await linked.locator('summary').click();
   await linked.getByText(/12\/01\/2026 08:00/).first().waitFor();
   assert(!(await modal.innerText()).includes(secret));
+  const blocks=await linked.locator(':scope>div').last().evaluate(el=>[...el.querySelectorAll('b,small')].map(n=>n.getBoundingClientRect()));
+  assert.equal(blocks.length,3);
+  assert(blocks[1].top>=blocks[0].bottom && blocks[2].top>=blocks[1].bottom);
   await shot('personal');
   await linked.locator('summary').click();
   const posting=p.waitForResponse(r=>r.url().endsWith(tasks) && r.request().method()==='POST');

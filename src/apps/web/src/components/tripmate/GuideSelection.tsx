@@ -27,8 +27,9 @@ export function GuideSelection({plan,choice,set,busy}:{plan:ReturnType<typeof pr
       <button className="tm-text-button" type="button" disabled={busy || !choice.positions} onClick={()=>set({...choice,positions:undefined})}>{t('Cả chuyến')}</button>
     </div>
     {plan.groups.filter(group=>group.stops.length).map(group=><section key={group.day} className="tm-copy-day">
-      <div className="tm-copy-line"><strong>{t('Ngày')} {group.day+1} · {group.label}
-        {group.index && <small> → {group.date ? group.date.split('-').reverse().join('/') : t('Ngày')+' '+group.index}</small>}</strong>
+      <div className="tm-copy-line"><strong>{t('Ngày')} {group.day+1}
+        {group.label && !['Ngày '+(group.day+1),'Day '+(group.day+1)].includes(group.label.trim()) && ' · '+group.label}
+        {group.index && (group.date || group.index!==group.day+1) && <small> → {group.date ? group.date.split('-').reverse().join('/') : t('Ngày')+' '+group.index}</small>}</strong>
         <button type="button" className="tm-text-button" disabled={busy} onClick={()=>set({...choice,positions:group.stops.map(s=>s.position)})}>
           {t('Chỉ ngày này')}</button></div>
       {group.stops.map(({position,index,time,title,placeId,place,outside,clash,unavailable})=><div className="tm-copy-stop" key={position}>
