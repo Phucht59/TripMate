@@ -4,7 +4,7 @@ import { bookmarkRepresentation, heartState, shelfRepresentation } from '@tripma
 import { messageHeadRepresentation, shortcutRepresentation, storyPortraitRepresentation } from '@tripmate/api-contract/connection';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { collectCatalog, createPlaceCache, publicPlacePath } from './catalog';
-import { feedPhotoRepresentation, openingRepresentation, photoCheckRepresentation, postRepresentation } from '@tripmate/api-contract/social';
+import { tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoCheckRepresentation, postRepresentation } from '@tripmate/api-contract/social';
 import { errorEnvelope, pageSize } from '@tripmate/api-contract';
 import { useSession } from './session';
 
@@ -92,7 +92,7 @@ const feedPhotos = new WeakSet<Blob>();
 export const isFeedPhoto = (file: Blob) => feedPhotos.has(file);
 export type PhotoResponse = Blob | { data: unknown };
 
-type ApiOptions = { beforeSend?: AbortSignal; onDispatch?: (actor?: string) => void; bookmarkOnly?: boolean; storyPortrait?: boolean; feedPhoto?: boolean; messageHead?: boolean; guidePreview?: boolean; inboxPreview?: boolean; priority?: RequestPriority; checkPhoto?: boolean; openingPhoto?: boolean; photoId?: string; method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
+type ApiOptions = { beforeSend?: AbortSignal; onDispatch?: (actor?: string) => void; bookmarkOnly?: boolean; storyPortrait?: boolean; feedPhoto?: boolean|'tile'; messageHead?: boolean; guidePreview?: boolean; inboxPreview?: boolean; priority?: RequestPriority; checkPhoto?: boolean; openingPhoto?: boolean; photoId?: string; method?: string; body?: unknown; signal?: AbortSignal; auth?: 'always' | 'never'; binary?: boolean; generation?: number };
 
 const readPlace = createPlaceCache();
 
@@ -171,7 +171,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     else if (options.binary && options.openingPhoto) headers.set('Accept', openingRepresentation);
     else if (options.binary && options.checkPhoto) headers.set('Accept', photoCheckRepresentation);
     else if (options.binary && options.storyPortrait) headers.set('Accept', storyPortraitRepresentation);
-    else if (options.binary && options.feedPhoto) headers.set('Accept', feedPhotoRepresentation);
+    else if (options.binary && options.feedPhoto) headers.set('Accept', options.feedPhoto==='tile'?tilePhotoRepresentation:feedPhotoRepresentation);
     if (options.body !== undefined) headers.set('Content-Type', 'application/json');
     if (actor) headers.set('Authorization', `Bearer ${await actor.getIdToken(refresh)}`);
     if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');
@@ -230,7 +230,7 @@ async function request<T>(path: string, options: ApiOptions): Promise<T> {
     : grant && response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() === grant
       ? { data: await response.json() }
       : await response.blob();
-  if (options.binary && response.headers.get('content-type')?.replaceAll(' ', '') === feedPhotoRepresentation) {
+  if (options.binary && [tilePhotoRepresentation,feedPhotoRepresentation].includes(response.headers.get('content-type')?.replaceAll(' ', '')??'')) {
     feedPhotos.add(result);
   }
   if (useSession.getState().generation !== generation) throw new DOMException('Account changed', 'AbortError');

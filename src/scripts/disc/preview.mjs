@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import {makePhotoPost,call} from '../m6-pilot.mjs';
+import {itemRef} from '../../services/api/src/disc/outbox.ts';
+import {drain} from '../../services/api/src/disc/worker.ts';
+import {compact,sweep} from '../../services/api/src/disc/feedback.ts';
+
+// A single bounded listener wakes each worker. No polling idle collections.
+function monitor(db,name,delay,run,errors){
+  let timer,busy=false,closed=false,due;
+  function schedule(){
+    clearTimeout(timer);
+    if(closed || busy || due===undefined)return;
+    timer=setTimeout(async()=>{
+      busy=true;
+      try{await run()}catch(e){errors.push(e.name);console.warn(name,e.name);due=Date.now()+30000}
+      finally{busy=false;schedule()}
+    },Math.min(3600000,Math.max(delay,due-Date.now()+50)));
+  }
+  const cancel=db.collection(name).where('due','>=',0).orderBy('due').limit(1).onSnapshot(snapshot=>{
+    due=snapshot.docs[0]?.get('due');
+    schedule();
+  },e=>{errors.push(e.name);console.warn(name,e.name)});
+  return ()=>{closed=true;clearTimeout(timer);cancel()};
+}
+
+export async function openPreview({db,p,writer,story,model,report,login,shot,wait,metrics}){
+  const smoke=process.argv.includes('--preview-smoke');
+  const vision=process.env.TRIPMATE_DISC_VISION==='on';
+  const work=()=>drain(db,{batch:12,model:vision?model:undefined});
+  const operator=await login(3);
+  const lake=await makePhotoPost(writer,{body:'🌄',files:[['m6-morning','Ảnh hồ Xuân Hương · Diane Selwyn']],placeIds:['da-lat']});
+  await wait(600);
+  const ready=await work();
+  assert(ready.some(r=>r.result==='ready'));
+  const pages=[p,writer.tab,operator.tab];
+  if(smoke)for(const tab of pages)await tab.setViewportSize({width:1280,height:800});
+  for(const tab of pages.slice(1))tab.on('pageerror',e=>report.errors.push(e.name));
+  const stop=[monitor(db,'discJobs',300,work,report.errors),
+    monitor(db,'discFeedback',30000,()=>compact(db),report.errors)];
+  const cleanup=setInterval(()=>sweep(db).catch(e=>report.errors.push(e.name)),3600000);
+  try{
+    await Promise.all(pages.map((tab,i)=>tab.goto(['/explore','/community','/settings/discovery-review'][i])));
+    await operator.tab.locator('.tm-disc-review article').first().waitFor();
+    await p.bringToFront();
+    await p.locator('[data-feed-id="'+story.id+'"]').waitFor({state:'attached',timeout:15000});
+    if(smoke){
+      await wait(750);await shot('reader');await shot('operator',operator.tab);
+      const ref=itemRef(db,'post',lake.id);
+      await call(writer,'/v1/posts/'+lake.id,{operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),visibility:'public',baseRevision:0,
+        body:'🌄 Sáng sớm trên hồ Xuân Hương, Đà Lạt.'},'PATCH');
+      for(let n=0;n<40 && (await ref.get()).get('revision')!==1;n++)await wait(250);
+      assert.equal((await ref.get()).get('revision'),1);
+      assert(report.screens.every(s=>s.overflow===0));
+      report.preview={pages:pages.map(tab=>new URL(tab.url()).pathname),vision,images:metrics.reduce((n,x)=>n+x.images,0),
+        refreshed:true,initial:ready.map(x=>x.result)};
+      assert.deepEqual(report.preview.pages,['/explore','/community','/settings/discovery-review']);
+    }else{
+      console.log('Đã mở Khám phá, Cộng đồng và duyệt bài. Đóng cả ba cửa sổ để dừng.');
+      await Promise.all(pages.map(tab=>tab.isClosed()?null:tab.waitForEvent('close',{timeout:0})));
+    }
+  }finally{stop.forEach(off=>off());clearInterval(cleanup)}
+}

@@ -18,10 +18,20 @@ export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:
   if(!enabled())return;
   const job=jobRef(db,kind,id), item=itemRef(db,kind,id);
   if(!permitted(kind,row)){
+    if(kind==='post')tx.delete(db.doc('discJobs/thread_'+id));
     tx.delete(item);
     tx.delete(job);
     return;
   }
   tx.set(job,{kind,id,backfill,revision:revision(kind,row),generation:randomUUID(),status:'pending',
     attempts:0,queuedAt:now,due:now+500});
+}
+
+// Keep a single wakeup per post during a burst. The caller has already read the source.
+export async function scheduleThread(db:Firestore,tx:Transaction,id:string,row:DocumentData,now=Date.now()){
+  if(!enabled() || !permitted('post',row))return;
+  const ref=db.doc('discJobs/thread_'+id);
+  const prior=(await tx.get(ref)).data();
+  if(prior && prior.status!=='failed')return;
+  tx.set(ref,{kind:'post',id,discussion:true,attempts:0,status:'pending',generation:randomUUID(),queuedAt:now,due:now+15000});
 }

@@ -167,7 +167,7 @@ function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,
     <div ref={content}>
       <Link ref={tile} {...link}>
         <div className="tm-moment-photo" data-text={!media && !showPhoto}>
-          {media && post ? visible && <PrivatePhoto key={media} path={'/v1/posts/'+id+'/media/'+media}
+          {media && post ? visible && <PrivatePhoto tile={!!suggestion} key={media} path={'/v1/posts/'+id+'/media/'+media}
             onDenied={denied} publicPost={post.visibility==='public' && !post.groupId} alt={post.photoDescriptions?.[slide] ?? ''}/> :
             showPhoto ? <CatalogCover key={photo} src={photo} large={!!add} priority={index<5} failed={()=>setFailed(photo)}/> :
               <><Icon size={22}/><strong>{label}</strong></>}

@@ -156,7 +156,7 @@ type Variant = Transfer<Buffer<ArrayBuffer> | undefined>;
 type PublicFile = Transfer<{
   bytes: Buffer<ArrayBuffer>; size?: { width: number; height: number }; variant?: Variant;
 }> & {
-  postId: string; digest: string; size: number; expires: number; preview?: Variant;
+  postId: string; digest: string; size: number; expires: number; preview?: Variant; tile?: Variant;
 };
 const publicFiles = new WeakMap<Firestore, Map<string, PublicFile>>();
 
@@ -238,9 +238,9 @@ function trackPreview(work: Variant['file']): Variant {
 }
 
 export async function readAttachedMedia(db: Firestore, mediaId: string, postId: string,
-  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact = false) {
+  reader?: import('./page-reader.ts').PageReader, allowReuse = false, compact: boolean|'tile' = false) {
   const row = await attachedMediaMetadata(db, mediaId, postId, reader);
-  const read = () => readValidatedObject(mediaId, row, allowReuse && compact);
+  const read = () => readValidatedObject(mediaId, row, allowReuse && compact===true);
   const fileStart = performance.now();
   if (!allowReuse) return { bytes: (await read()).bytes, waited: true, fileStart, preview: undefined };
   const entry = reusePublicFile(db, mediaId, postId, row, read);
@@ -248,6 +248,17 @@ export async function readAttachedMedia(db: Firestore, mediaId: string, postId: 
   // recheck its own access, even if another reader started the transfer.
   const waited = !entry.ready;
   const { bytes, variant: prepared, size } = await entry.file;
+  if (compact==='tile') {
+    // Same digest, TTL, authorization and encoder semaphore as the larger feed preview.
+    if (!entry.tile && bytes.length>=32*1024 && encoding<2) {
+      encoding++;
+      entry.tile=trackPreview(encodeFeed(imageDecoder(bytes).resize({width:480,height:640,fit:'inside',
+        withoutEnlargement:true}),bytes.length));
+    }
+    const variant=entry.tile;
+    const recheck=waited || Boolean(variant && !variant.ready);
+    return {bytes,waited:recheck,fileStart,preview:variant && await variant.file};
+  }
   if (!compact || bytes.length < 128 * 1024 || (size && !needsResize(size))) {
     return { bytes, waited, fileStart, preview: undefined };
   }

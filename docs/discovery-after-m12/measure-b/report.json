@@ -1,0 +1,264 @@
+{
+  "stage": "measure-b",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "home-390",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        579,
+        366,
+        2260
+      ]
+    },
+    {
+      "name": "home-1440",
+      "width": 1440,
+      "overflow": 0,
+      "lead": [
+        43,
+        250,
+        786,
+        396
+      ],
+      "grid": [
+        43,
+        664,
+        1354,
+        976
+      ]
+    }
+  ],
+  "errors": [],
+  "ingest": {
+    "sdk": {
+      "keys": 138,
+      "queries": 8,
+      "results": 11,
+      "found": 93,
+      "missing": 45,
+      "writes": 42
+    },
+    "jobs": [
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 17168
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 17138
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 15887
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 15920
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 16055
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 16198
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 918440,
+        "reused": 0,
+        "attempted": 3,
+        "queueMs": 5006
+      },
+      {
+        "result": "skipped",
+        "attempted": 0,
+        "bytes": 0,
+        "queueMs": 19565
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 5249
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 5155
+      }
+    ],
+    "metrics": [
+      {
+        "startupMs": 1203,
+        "inferenceMs": 795,
+        "cpuMs": 2500,
+        "peakBytes": 205664256,
+        "images": 3
+      }
+    ]
+  },
+  "runs": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "explore": {
+        "requests": 60,
+        "api": 10,
+        "transfer": 1554965,
+        "images": 381730,
+        "shiftSum": 0,
+        "lcp": 696,
+        "visibleMs": 698,
+        "sdk": {
+          "keys": 51,
+          "queries": 3,
+          "results": 12,
+          "found": 34,
+          "missing": 17,
+          "writes": 0
+        }
+      },
+      "storyPresent": true
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "explore": {
+        "requests": 61,
+        "api": 10,
+        "transfer": 173936,
+        "images": 135742,
+        "shiftSum": 0,
+        "lcp": 520,
+        "visibleMs": 604,
+        "sdk": {
+          "keys": 57,
+          "queries": 0,
+          "results": 0,
+          "found": 37,
+          "missing": 20,
+          "writes": 1
+        }
+      },
+      "storyPresent": true
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "explore": {
+        "requests": 73,
+        "api": 19,
+        "transfer": 2358393,
+        "images": 1181048,
+        "shiftSum": 0,
+        "lcp": 756,
+        "visibleMs": 825,
+        "sdk": {
+          "keys": 97,
+          "queries": 5,
+          "results": 16,
+          "found": 62,
+          "missing": 35,
+          "writes": 1
+        }
+      },
+      "storyPresent": true
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "explore": {
+        "requests": 72,
+        "api": 18,
+        "transfer": 99053,
+        "images": 57360,
+        "shiftSum": 0,
+        "lcp": 604,
+        "visibleMs": 713,
+        "sdk": {
+          "keys": 80,
+          "queries": 1,
+          "results": 2,
+          "found": 50,
+          "missing": 30,
+          "writes": 1
+        }
+      },
+      "storyPresent": true
+    }
+  ],
+  "variants": [
+    {
+      "accept": "image/webp",
+      "width": 1024,
+      "height": 768,
+      "size": 234086,
+      "returned": "image/webp"
+    },
+    {
+      "accept": "image/webp;variant=feed",
+      "width": 960,
+      "height": 720,
+      "size": 174176,
+      "returned": "image/webp;variant=feed"
+    },
+    {
+      "accept": "image/webp;variant=tile",
+      "width": 480,
+      "height": 360,
+      "size": 57360,
+      "returned": "image/webp;variant=tile"
+    }
+  ],
+  "tileRevoked": true,
+  "inferencesOnRead": 0
+}

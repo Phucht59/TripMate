@@ -1,6 +1,6 @@
 import {isDeepStrictEqual} from 'node:util';
 import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
-import {schedule} from './disc/outbox.ts';
+import {schedule,scheduleThread} from './disc/outbox.ts';
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
@@ -8,7 +8,7 @@ import { pageReader, type PageReader, type BatchReader } from './page-reader.ts'
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { watchChange,watchState,watchedQuestion, ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { watchChange,watchState,watchedQuestion, ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
@@ -978,6 +978,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       }
       const id = orderedId(uid, input.operationId, now);
       const ref = base.collection('comments').doc(id);
+      await scheduleThread(store,tx,postId,row,now);
       tx.create(ref, { uid, body: input.body, placeIds: input.placeIds, createdAt: now,
         ...(input.placeNames?.length && { placeNames: input.placeNames }) });
       tx.set(exportEntry(store, uid, 'comments', ref), { kind: 'comments', path: ref.path });
@@ -996,8 +997,8 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
   app.openapi(createRoute({
     method: 'get', path: '/v1/posts/{postId}/media/{mediaId}', middleware: [browsePost] as const, security: browseSecurity,
     request: { params: postParams.extend({ mediaId: entityId }) },
-    responses: { 200: { description: 'WebP by default. Accept image/webp;variant=feed can return a smaller public feed image, identified by that Content-Type. Exact Accept also selects the authorized parent post or a public album fingerprint. Restricted album checks return WebP. A photo opening checks the parent and the live attachment together.',
-      content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) }, [feedPhotoRepresentation]: { schema: z.string().openapi({ format: 'binary' }) }, [postRepresentation]: { schema: post }, [openingRepresentation]: { schema: photoOpening }, [photoCheckRepresentation]: { schema: photoCheck } } } },
+    responses: { 200: { description: 'WebP by default. Accept image/webp;variant=feed can return a smaller public feed image, identified by that Content-Type. The tile variant requests a smaller authorized grid image. Exact Accept also selects the authorized parent post or a public album fingerprint. Restricted album checks return WebP. A photo opening checks the parent and the live attachment together.',
+      content: { 'image/webp': { schema: z.string().openapi({ format: 'binary' }) }, [tilePhotoRepresentation]: { schema: z.string().openapi({ format: 'binary' }) }, [feedPhotoRepresentation]: { schema: z.string().openapi({ format: 'binary' }) }, [postRepresentation]: { schema: post }, [openingRepresentation]: { schema: photoOpening }, [photoCheckRepresentation]: { schema: photoCheck } } } },
   }), async c => {
     const store = db();
     const { postId, mediaId } = c.req.valid('param');
@@ -1028,8 +1029,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     }
     c.header('X-TripMate-Post', postRepresentation);
     const started = performance.now();
+    const tile=c.req.header('accept')===tilePhotoRepresentation;
     const { bytes, waited, fileStart, preview } = await readAttachedMedia(store, mediaId, postId, reader,
-      result.visibility === 'public' && !result.groupId, c.req.header('accept') === feedPhotoRepresentation);
+      result.visibility === 'public' && !result.groupId, tile?'tile':c.req.header('accept') === feedPhotoRepresentation);
     const received = performance.now();
     if (waited) {
       const fresh = pageReader(store);
@@ -1053,7 +1055,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         'file;dur=' + Math.round(received - fileStart), 'recheck;dur=' + Math.round(end - received));
     }
     if (stages.length) c.set('readTiming', stages.join(', '));
-    return c.body(preview ?? bytes, 200, { 'content-type': preview ? feedPhotoRepresentation : 'image/webp' });
+    return c.body(preview ?? bytes, 200, { 'content-type': preview ? (tile?tilePhotoRepresentation:feedPhotoRepresentation) : 'image/webp' });
   });
 
   app.openapi(createRoute({

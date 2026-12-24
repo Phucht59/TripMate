@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TripMate · Chấm độc lập</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:860px;padding:22px;background:#f6f6f3;color:#222d29;font:16px/1.5 system-ui}
+section,form{background:white;padding:20px;border-radius:14px;margin-block:16px}
+h1{font-size:25px}h2{font-size:21px}p{white-space:pre-wrap;overflow-wrap:anywhere}
+label{display:block;margin-block:8px}input,select,button{font:inherit;max-width:100%;border:1px solid #a6b7ae;padding:8px;border-radius:6px}
+button{background:#175043;color:white;cursor:pointer}button:disabled{opacity:.5}
+#pictures,#ratings{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+img{width:100%;height:200px;object-fit:contain;background:#f0f3f1}
+#ratings select{display:block;width:100%}nav{display:flex;flex-wrap:wrap;gap:8px}
+:focus-visible{outline:3px solid #cb480c}
+</style>
+<h1>TripMate · Chấm Khám phá</h1>
+<section>
+<label>Mã người chấm <input id="reviewer" autocomplete="off" pattern="[A-Za-z0-9_-]{1,96}" required></label>
+<label>Danh sách đã ẩn danh <input id="manifest" type="file" accept=".json"></label>
+<label>Ảnh đã được cấp quyền <input id="images" type="file" multiple accept="image/jpeg,image/webp,image/png"></label>
+<label>Phiếu của bạn đã lưu trước đó <input id="resume" type="file" accept=".json"></label>
+<button id="start">Bắt đầu</button>
+<p role="status" id="status">Chỉ xử lý trên máy. Xuất phiếu trước khi đóng cửa sổ.</p>
+</section>
+<form hidden>
+<h2 id="heading" tabindex="-1"></h2><p id="body"></p>
+<div id="pictures"></div>
+<label><input type="checkbox" id="unsure"> Chưa chắc về bìa</label>
+<p>Đánh dấu mọi ảnh có thể dùng làm bìa. Không chọn ảnh nào nếu không có bìa phù hợp.</p>
+<div id="ratings"></div>
+<label>Chủ đề, cách nhau bằng dấu phẩy <input id="topics" maxlength="150"></label>
+<fieldset><legend>Phạm vi phù hợp</legend>
+<label><input type="checkbox" value="home"> Trang Khám phá</label>
+<label><input type="checkbox" value="related"> Gợi ý liên quan</label>
+<label><input type="checkbox" value="before"> Đọc trước khi đi</label>
+<label><input type="checkbox" value="search"> Tìm kiếm</label>
+<label><input type="checkbox" value="community"> Cộng đồng</label>
+<label><input type="checkbox" value="?"> Chưa chắc</label>
+</fieldset>
+<label>Chỉ điền khi làm trọng tài <input id="reason" placeholder="Lý do phân xử" minlength="8" maxlength="500"></label>
+<nav><button id="prev" type="button">Trước</button><button>Lưu phiếu và tiếp tục</button><button id="download" type="button">Xuất phiếu đã lưu</button></nav>
+</form>
+<script>
+const el=id=>document.getElementById(id),form=document.querySelector('form'),statusLine=el('status');
+const fields={suitable:'Hợp Khám phá?',spam:'Quảng cáo hoặc spam?',travel:'Giá trị du lịch',inspiration:'Gợi cảm hứng',usefulness:'Có thể áp dụng',confidence:'Độ chắc chắn'};
+for(const [key,name] of Object.entries(fields)){
+  const label=document.createElement('label'),input=document.createElement('select');
+  label.textContent=name;input.id=key;input.required=true;
+  input.add(new Option('Chọn',''));
+  const choices=['suitable','spam'].includes(key)?[['yes','Có'],['no','Không']]:[0,1,2,3,4].map(n=>[n,n===0?'0 · Thấp nhất':n===4?'4 · Cao nhất':n]);
+  for(const [v,text] of [...choices,['?','Chưa chắc']])input.add(new Option(text,v));
+  label.append(input);el('ratings').append(label);
+}
+let reviewer,rows,files,index=0,urls=[],saved=new Map();
+const scopes=[...document.querySelectorAll('fieldset input')];
+function render(){
+  urls.forEach(url=>URL.revokeObjectURL(url));urls=[];form.reset();
+  const r=rows[index],v=saved.get(r.id);
+  el('heading').textContent=(index+1)+' / '+rows.length+' · '+r.place;
+  el('body').textContent=r.body;el('pictures').replaceChildren();
+  r.photos.forEach((file,i)=>{
+    const label=document.createElement('label'),img=new Image(),check=document.createElement('input');
+    const url=URL.createObjectURL(files.get(file));urls.push(url);
+    img.alt='Ảnh '+(i+1);img.src=url;
+    check.type='checkbox';check.value=i+1;check.checked=Array.isArray(v?.covers)&&v.covers.includes(i+1);
+    label.append(img,check,' Bìa '+(i+1));el('pictures').append(label);
+  });
+  for(const key of Object.keys(fields))el(key).value=v?.[key]??'';
+  el('unsure').checked=v?.covers==='?';el('reason').value=v?.resolution??'';
+  el('topics').value=v?.topics.join(', ')??'';
+  scopes.forEach(c=>c.checked=v?.surfaces.includes(c.value)??false);
+  el('prev').disabled=!index;el('download').textContent='Xuất '+saved.size+' phiếu';
+  el('heading').focus();
+}
+el('start').onclick=async()=>{
+  if(!el('reviewer').reportValidity()||!el('manifest').files.length)return;
+  try{
+    const who=el('reviewer').value;
+    const batch=JSON.parse(await el('manifest').files[0].text());
+    const local=new Map([...el('images').files].map(f=>[f.name,f]));
+    const prior=el('resume').files.length?JSON.parse(await el('resume').files[0].text()):[];
+    const ids=new Set(batch.map(x=>x.id));
+    if(!batch.length||batch.some(x=>Object.keys(x).sort().join()!=='body,id,photos,place'||x.photos.some(f=>!local.has(f)))||
+      prior.some(x=>x.reviewer!==who||!ids.has(x.id)))throw Error();
+    reviewer=who;files=local;rows=batch;saved=new Map(prior.map(v=>[v.id,v]));
+    index=Math.max(0,rows.findIndex(x=>!saved.has(x.id)));
+    form.hidden=false;document.querySelectorAll('section input,#start').forEach(x=>x.disabled=true);render();
+  }catch{statusLine.textContent='Kiểm tra danh sách ẩn danh, tệp ảnh và mã người chấm.'}
+};
+el('prev').onclick=()=>{if(index>0){index--;render()}};
+form.onsubmit=e=>{
+  e.preventDefault();
+  const v={id:rows[index].id,reviewer};
+  for(const key of Object.keys(fields)){const s=el(key).value;v[key]=/^\d$/.test(s)?Number(s):s}
+  v.topics=el('topics').value.split(',').map(t=>t.trim()).filter(Boolean);
+  v.covers=el('unsure').checked?'?':[...document.querySelectorAll('#pictures input:checked')].map(c=>+c.value);
+  v.surfaces=scopes.filter(c=>c.checked).map(c=>c.value);
+  if(el('reason').value.trim())v.resolution=el('reason').value.trim();
+  saved.set(v.id,v);if(index+1<rows.length)index++;render();
+  if(saved.size===rows.length)el('download').focus();
+};
+el('download').onclick=()=>{
+  const link=document.createElement('a');
+  link.href=URL.createObjectURL(new Blob([JSON.stringify([...saved.values()])],{type:'application/json'}));
+  link.download='votes-'+reviewer+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),10000);
+};
+</script></html>

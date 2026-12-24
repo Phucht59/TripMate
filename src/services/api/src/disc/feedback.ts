@@ -7,6 +7,7 @@ import {acknowledgement,digest,discoveryState} from '../accounts.ts';
 import {saveRef} from '../community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
+import {algorithm} from './evidence.ts';
 import {enabled,itemRef} from './outbox.ts';
 import {displays,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
@@ -78,7 +79,7 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
       if(!row){
         if(!actions.has('seen') || rows.length>=capacity)continue;
         row={kind:d.entry.kind,id:d.entry.id,generation:d.entry.generation??'catalog',version:d.version,
-          surface:d.surface,rank:d.rank,slot:d.rank<4?'top':'rest',experiment:'disc-1',delivery:digest(token).slice(0,20),
+          surface:d.surface,rank:d.rank,slot:d.rank<4?'top':'rest',experiment:algorithm,delivery:digest(token).slice(0,20),
           issued:d.at,seen:now,open:0,map:false,bookmark:0,saved:false};
         rows.push(row);
       }

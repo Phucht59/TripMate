@@ -348,6 +348,7 @@ export const mediaTicket = z.object({ id: entityId, uploadUrl: z.url().nullable(
 
 export const postRepresentation = 'application/vnd.tripmate.post+json';
 
+export const tilePhotoRepresentation = 'image/webp;variant=tile';
 export const feedPhotoRepresentation = 'image/webp;variant=feed';
 export const photoCheckRepresentation = 'application/vnd.tripmate.photo-check+json';
 export const photoCheck = z.object({

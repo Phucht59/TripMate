@@ -1,0 +1,226 @@
+{
+  "stage": "measure-a",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "home-390",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        579,
+        366,
+        2312
+      ]
+    },
+    {
+      "name": "home-1440",
+      "width": 1440,
+      "overflow": 0,
+      "lead": [
+        43,
+        250,
+        786,
+        396
+      ],
+      "grid": [
+        43,
+        664,
+        1354,
+        1168
+      ]
+    }
+  ],
+  "errors": [],
+  "ingest": {
+    "sdk": {
+      "keys": 131,
+      "queries": 8,
+      "results": 10,
+      "found": 88,
+      "missing": 43,
+      "writes": 39
+    },
+    "jobs": [
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 15398
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 15356
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 14147
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 14161
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 14330
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 14454
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 918440,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 2672
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 2822
+      },
+      {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 0,
+        "reused": 0,
+        "attempted": 0,
+        "queueMs": 2837
+      }
+    ],
+    "metrics": []
+  },
+  "runs": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "explore": {
+        "requests": 61,
+        "api": 10,
+        "transfer": 1810334,
+        "images": 636838,
+        "shiftSum": 0,
+        "lcp": 652,
+        "visibleMs": 647,
+        "sdk": {
+          "keys": 44,
+          "queries": 3,
+          "results": 12,
+          "found": 29,
+          "missing": 15,
+          "writes": 0
+        }
+      },
+      "storyPresent": true
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "explore": {
+        "requests": 61,
+        "api": 10,
+        "transfer": 272285,
+        "images": 234086,
+        "shiftSum": 0,
+        "lcp": 512,
+        "visibleMs": 575,
+        "sdk": {
+          "keys": 47,
+          "queries": 0,
+          "results": 0,
+          "found": 30,
+          "missing": 17,
+          "writes": 1
+        }
+      },
+      "storyPresent": true
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "explore": {
+        "requests": 71,
+        "api": 17,
+        "transfer": 2534464,
+        "images": 1357774,
+        "shiftSum": 0,
+        "lcp": 808,
+        "visibleMs": 761,
+        "sdk": {
+          "keys": 85,
+          "queries": 5,
+          "results": 16,
+          "found": 54,
+          "missing": 31,
+          "writes": 0
+        }
+      },
+      "storyPresent": true
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "explore": {
+        "requests": 72,
+        "api": 18,
+        "transfer": 275784,
+        "images": 234086,
+        "shiftSum": 0,
+        "lcp": 504,
+        "visibleMs": 588,
+        "sdk": {
+          "keys": 84,
+          "queries": 1,
+          "results": 2,
+          "found": 53,
+          "missing": 31,
+          "writes": 1
+        }
+      },
+      "storyPresent": true
+    }
+  ],
+  "inferencesOnRead": 0
+}

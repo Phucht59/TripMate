@@ -72,8 +72,8 @@ export function conversation(replies:Reply[],owner:string){
   let correction=false;
   for(const r of replies.slice(0,40)){
     const signal=commentIntent(r.body,r.parent);
-    if(signal==='correction')correction=true;
     if(r.actor===owner || signal==='promotion')continue;
+    if(signal==='correction')correction=true;
     users.add(r.actor);
     if(!['social','unclear'].includes(signal))useful.add(r.actor);
   }

@@ -1,0 +1,59 @@
+# DISC-06 · Chi phí và tải
+
+Từ thư mục src chạy `node scripts/disc/costs.mjs > .local/disc-prices.json` hoặc truyền đường dẫn tệp cấu hình JSON thay cho [mẫu](../../src/scripts/disc/costs.json). Chạy `node --test scripts/disc/costs.test.mjs` để kiểm đơn vị và hạn mức. Chương trình chạy ngoại tuyến. Không gửi yêu cầu hoặc thay đổi cấu hình vận hành.
+
+## Bằng chứng thực nghiệm
+
+[Đường chuẩn](baseline.json) · [A trước](measure-a/before-tile.json) · [B trước](measure-b/before-tile.json) · [A sau](measure-a/report.json) · [B sau](measure-b/report.json). Đặt TRIPMATE_STAGE bằng measure-a hoặc measure-b. Edge cùng dữ liệu pilot tại máy, mỗi tổ hợp một lượt. Tải lại sau lượt đầu, đo đến khi lưới xuất hiện cộng 850 ms để gom tài nguyên. Tải nguội xóa bộ nhớ đệm HTTP và tập ứng viên. Đây là ảnh chụp trong cửa sổ đo, có thể bỏ sót tài nguyên về muộn. Không kết luận phương án nào nhanh hơn từ một lượt. Thứ tự thẻ, ảnh trong khung và thời điểm gửi lô phản hồi khác nhau.
+
+| Mốc | Khung | Cache | Lưới ms | Byte truyền | Khóa SDK | Truy vấn | Tài liệu truy vấn | Ghi |
+|---|---:|---|---:|---:|---:|---:|---:|---:|
+| M12 | 390 | lạnh | 1041 | 1497555 | 39 | 3 | 12 | 0 |
+| A | 390 | lạnh | 1089 | 1569066 | 51 | 3 | 12 | 0 |
+| B | 390 | lạnh | 698 | 1554965 | 51 | 3 | 12 | 0 |
+| M12 | 390 | nóng | 433 | 41542 | 39 | 3 | 12 | 0 |
+| A | 390 | nóng | 535 | 110855 | 47 | 0 | 0 | 1 |
+| B | 390 | nóng | 604 | 173936 | 57 | 0 | 0 | 1 |
+| M12 | 1440 | lạnh | 552 | 2297808 | 75 | 5 | 16 | 0 |
+| A | 1440 | lạnh | 604 | 1525275 | 86 | 4 | 14 | 1 |
+| B | 1440 | lạnh | 825 | 2358393 | 97 | 5 | 16 | 1 |
+| M12 | 1440 | nóng | 505 | 43231 | 62 | 4 | 14 | 0 |
+| A | 1440 | nóng | 509 | 99058 | 80 | 1 | 2 | 1 |
+| B | 1440 | nóng | 713 | 99053 | 80 | 1 | 2 | 1 |
+
+Cùng ảnh thuyền Hạ Long qua tuyến có kiểm quyền, 1024 × 768 cần 234086 byte, 960 × 720 cần 174176, 480 × 360 cần 57360. Giảm 75,5% so với gốc trên ảnh này. Dùng biến thể 480 cho lưới đề xuất, giữ tỉ lệ. Dùng chung giới hạn hai lượt mã hóa, 12 bản gốc, TTL 60 giây, kiểm lại quyền sau khi đợi và khi đọc lại. Gỡ quyền khiến yêu cầu biến thể trả 404. Không lưu URL riêng dùng chung. Tạo lúc đọc giúp tránh ghi và dọn tệp phụ với bài không bao giờ được mở, đổi lại tốn CPU khi cache lạnh. Chưa đo chi phí lưu sẵn ở cùng mức sử dụng. Lượt mở lại vẫn tốn byte và khóa nhiều hơn M12. Không bỏ kiểm quyền để đạt số thấp.
+
+B chạy ba ảnh khi nhập bài, tốn 1203 ms khởi động, 795 ms suy luận, 2500 ms CPU và đỉnh 205664256 byte ở lượt này. A không chạy encoder. C chỉ giả định thêm 10% ảnh từ B vào nhánh sâu hơn, không gọi nhà cung cấp, chưa có kết quả chất lượng. Dùng A khi không có máy xử lý riêng, ưu tiên B cho bài ít chữ trong thử nghiệm cục bộ. Chưa có căn cứ bật C.
+
+### K19 và K21
+
+[Đo 1024 lần](scale/report.json) bằng TRIPMATE_STAGE=scale. Bổ sung 64 rồi 640 bài văn bản tổng hợp cùng tác giả ngoài tập pilot. Dùng bộ phân loại thật để tạo bản chiếu, bỏ qua quy trình đăng cho phần sinh tải. API Hono kiểm 2 trang 20 thẻ riêng biệt, thứ tự ổn định, ẩn và thu hồi trước khi đọc lại trang hai. Đo trực tiếp hàm phục vụ trong cùng tiến trình, phiên mới mỗi lượt, tối đa 48 kết quả truy vấn bài và cẩm nang. Không tính Auth, trình duyệt, tải ảnh và phản hồi trong phần này.
+
+| Bài sinh | Cache | Số lượt | p50 ms | p95 ms | Khóa p95 | Lượt không truy vấn |
+|---|---|---:|---:|---:|---:|---:|
+| 64 | xóa trước từng lượt | 12 | 110,2 | 137,5 | 31 | 0 |
+| 64 | giữ | 500 | 95,5 | 110,7 | 34 | 496 |
+| 640 | xóa trước từng lượt | 12 | 120,9 | 138,1 | 31 | 0 |
+| 640 | giữ | 500 | 94,4 | 110,3 | 31 | 496 |
+
+Cả 1024 trang đều chứa bài ảnh, 0 lượt suy luận thêm và 0 ghi trong hàm phục vụ. Kho tăng gấp mười không làm tăng tuyến tính số khóa đọc ở ca này. Tác giả chung làm giảm khóa kiểm quyền. Chưa đại diện tải đa tác giả, đồng thời hoặc chỉ mục thật.
+
+## Ngoại suy 30 ngày
+
+Giả định 100% trang thành công, thấy 6 thẻ, tải 10 ảnh 60 kB mỗi trang. Giới hạn mẫu 5 ảnh mỗi bài, chưa tính dùng lại hay retry, 150 kB mỗi ảnh từ kho đến worker. Nhánh B tối đa 240 ảnh/ngày theo cấu hình mẫu, trước khi giảm theo áp lực. C giả định 10% lượng đó, thực gọi 0. Mỗi hàng là một kịch bản độc lập.
+
+| Mức | Trang | Thẻ thấy | Bài | GB ảnh tới trình duyệt | Ảnh xét | Trần B | C mô phỏng |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Beta | 9000 | 54000 | 300 | 5,4 | 1200 | 1200 | 120 |
+| Tăng trưởng | 120000 | 720000 | 3000 | 72 | 15000 | 7200 | 720 |
+| Tải cao | 1500000 | 9000000 | 30000 | 900 | 150000 | 7200 | 720 |
+
+Một nghìn trang tương ứng 0,6 GB, một nghìn thẻ thấy 0,1 GB theo giả định. Giảm ảnh từ 60 xuống 40 kB ở mức tăng trưởng còn 48 GB. GB = 10⁹ byte, GiB = 2³⁰ byte. Không đồng nhất lượng này với lượng bị tính phí. Ba chế độ × ba mức × bảy tình huống độc lập, gồm cơ sở, gấp đôi ảnh, không cache, bình luận gấp mười, thu hồi một lần bằng 10 ngày bài, backfill thêm 30 ngày bài và một ngày lưu lượng gấp mười. Lượng xử lý là nhu cầu, tách trần B và lượng bị hoãn. Không suy ra số người thật.
+
+### Điền cấu hình
+
+- Nhập gói, vùng, ngày đối chiếu, số ngày trong kỳ, tiền tệ, phí cố định dùng chung và phí một lần. Mục chưa rõ giữ null hoặc UNKNOWN. Không gán đơn giá mặc định. Trong rates, mỗi dòng có cycle bằng day hoặc month, remaining là phần miễn phí còn lại, used là lượng nền đã chịu phí, unit là đơn vị của giá, round bật tính tròn theo gói. tiers là các bậc tăng dần theo lượng tích lũy với to là cận trên, price là giá mỗi đơn vị, bậc cuối to bằng null. Ví dụ giả lập nằm trong kiểm thử. Chương trình tính chênh lệch giữa hóa đơn có và không có tải mới trên cùng nền. Không trừ lại hạn mức tháng theo ngày.
+- overrides cho lượng bổ sung theo perPage, perPost, perImage, perComment, perRevocation, perBackfill và perDay. Tách chi phí cố định chung khỏi recurring và oneTime. Khai báo mỗi chi phí đúng một lần. Lượng dùng chung giữa nhiều dịch vụ cần gộp trước khi áp bậc. Chọn một dòng tổng hợp, đặt dòng đã gộp về 0 nếu chắc chắn. Với GB-tháng dùng dung lượng bình quân trong kỳ, chia số ngày trước khi nhập perDay. Tỷ lệ lưu hoặc thêm chuyến hợp lệ trên trang là kept, mặc định chưa có. Không suy diễn từ demo.
+- keys, queries, results chỉ là ước lượng SDK từ lượt 390 px, lấy tỷ lệ nóng giả định 90%. index là số mục quét, transfer là lượng tới trình duyệt. Các dòng chẩn đoán không cộng thẳng vào hóa đơn. Đưa lượng được tính phí sau đối chiếu vào reads và các dòng băng thông theo dịch vụ. Mặc định chưa biết phần ảnh đi từ CDN, từ kho, từ Hosting hay qua API. Các dòng CPU, RAM, log, giám sát, ghi, xóa, listener, lưu trữ và phút kiểm duyệt thiếu số đo giữ UNKNOWN. Không kết luận giá tổng khi còn thiếu.
+
+[Firestore](https://firebase.google.com/docs/firestore/pricing) phân biệt lượt đọc tài liệu, truy vấn rỗng, chỉ mục và listener. Dùng Query Explain trên môi trường được duyệt để xác nhận chỉ mục. [Supabase Egress](https://supabase.com/docs/guides/platform/manage-your-usage/egress) tách hạn mức cache hit và miss. [Biến đổi ảnh](https://supabase.com/docs/guides/platform/manage-your-usage/storage-image-transformations) tính theo ảnh gốc riêng biệt trong kỳ, phiên bản này dùng Sharp cục bộ nên không gọi dịch vụ biến đổi. [Vercel](https://vercel.com/docs/functions/usage-and-pricing) phân biệt lần gọi, CPU và bộ nhớ. Không coi bộ đếm emulator là chứng từ thanh toán.

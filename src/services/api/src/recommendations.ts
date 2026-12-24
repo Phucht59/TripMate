@@ -1,3 +1,4 @@
+import {scheduleThread} from './disc/outbox.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore} from 'firebase-admin/firestore';
 import {bearer,entityId,pageQuery} from '@tripmate/api-contract';
@@ -73,6 +74,7 @@ export function registerRecommendations({app,member,db}:ApiScope){
       if(input.action==='withdraw'){
         const ref=base.collection('comments').doc(input.commentId);
         if((await reader.get(ref)).data()?.uid!==uid)throw denied();
+        await scheduleThread(store,tx,postId,(await reader.get(base)).data()!);
         tx.delete(ref);
         tx.delete(exportEntry(store,uid,'comments',ref));
       }else{

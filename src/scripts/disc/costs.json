@@ -1,0 +1,27 @@
+{
+  "plan": "UNKNOWN",
+  "region": "UNKNOWN",
+  "currency": "UNKNOWN",
+  "asOf": "2026-12-24",
+  "days": 30,
+  "sharedFixed": null,
+  "oneTime": null,
+  "rates": {},
+  "overrides": {},
+  "assumptions": {
+    "seen": 6,
+    "downloaded": 10,
+    "bytesEach": 60000,
+    "workerBytes": 150000,
+    "poolHit": 0.9,
+    "eligible": 1,
+    "reuse": 0,
+    "selected": 1,
+    "retry": 0,
+    "uncertain": 0.1,
+    "success": 1,
+    "cacheHit": null,
+    "dailyCap": 240,
+    "kept": null
+  }
+}

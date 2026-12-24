@@ -121,11 +121,11 @@ function fitsFeedPreview() {
 
 // Scoped to the currently open public album. Keep compressed files only.
 // The server checks the reader, post and attachment again on every revisit.
-async function readAlbumPhoto(path: string, generation: number, signal: AbortSignal, candidate?: AlbumFile, feedPriority?: RequestPriority) {
+async function readAlbumPhoto(path: string, generation: number, signal: AbortSignal, candidate?: AlbumFile, feedPriority?: RequestPriority, tile=false) {
   signal.throwIfAborted();
   const options = { binary: true, generation, signal, priority: feedPriority };
   if (!candidate || !crypto.subtle) {
-    const feedPhoto = feedPriority !== undefined && fitsFeedPreview();
+    const feedPhoto = tile?'tile':feedPriority !== undefined && fitsFeedPreview();
     return api<Blob>(path, { ...options, feedPhoto });
   }
   const verify = () => api<PhotoResponse>(path, { ...options, checkPhoto: true });
@@ -162,7 +162,7 @@ async function readAlbumPhoto(path: string, generation: number, signal: AbortSig
   return api<Blob>(path, options);
 }
 
-function acquirePhoto(path: string, generation: number, shared: boolean, signal: AbortSignal, chatCheck?: number, prior?: AlbumFile, feedPriority?: RequestPriority) {
+function acquirePhoto(path: string, generation: number, shared: boolean, signal: AbortSignal, chatCheck?: number, prior?: AlbumFile, feedPriority?: RequestPriority, tile=false) {
   const local = justPublished(path, generation);
   if (local) return Promise.resolve(local);
   if (!shared) return api<Blob>(path, { binary: true, generation, signal, priority: feedPriority });
@@ -182,7 +182,7 @@ function acquirePhoto(path: string, generation: number, shared: boolean, signal:
     // StrictMode immediately disposes the probe. Check its signal in
     // readAlbumPhoto before issuing a guest fetch without a token await.
     const result = Promise.resolve().then(() =>
-      readAlbumPhoto(path, generation, controller.signal, prior, feedPriority)
+      readAlbumPhoto(path, generation, controller.signal, prior, feedPriority, tile)
     ).finally(() => {
       if (downloads.get(key)?.controller === controller) downloads.delete(key);
     });
@@ -236,7 +236,7 @@ function communitySource() {
   return params.has('groupId') ? 'group:' + params.get('groupId') : params.get('feed') || 'for-you';
 }
 
-export function PrivatePhoto({ ambient, storyPortrait, feedPriority, onFreshRead, openingFile, path, alt, onOpen, publicPost: shareable = false, onReady, onUnavailable, onDenied, retryable, chatCheck, album }: { ambient?: boolean; storyPortrait?: boolean; feedPriority?: RequestPriority; onFreshRead?: () => void; openingFile?: (path: string, generation: number) => Blob | undefined; album?: Album; chatCheck?: number; onOpen?: () => void; onDenied?: () => void; retryable?: boolean; onReady?: () => void; onUnavailable?: () => void; path: string; alt: string; publicPost?: boolean }) {
+export function PrivatePhoto({ tile, ambient, storyPortrait, feedPriority, onFreshRead, openingFile, path, alt, onOpen, publicPost: shareable = false, onReady, onUnavailable, onDenied, retryable, chatCheck, album }: { tile?: boolean; ambient?: boolean; storyPortrait?: boolean; feedPriority?: RequestPriority; onFreshRead?: () => void; openingFile?: (path: string, generation: number) => Blob | undefined; album?: Album; chatCheck?: number; onOpen?: () => void; onDenied?: () => void; retryable?: boolean; onReady?: () => void; onUnavailable?: () => void; path: string; alt: string; publicPost?: boolean }) {
   const t = useTranslate();
   const generation = useSession(state => state.generation);
   // An offscreen saved item has only a file address, not current authorization.
@@ -346,7 +346,7 @@ export function PrivatePhoto({ ambient, storyPortrait, feedPriority, onFreshRead
     }
     const acquire = () => freshRead || storyPortrait
       ? api<Blob>(path, { binary: true, generation, signal: controller.signal, storyPortrait, priority: initialPriority })
-      : acquirePhoto(path, generation, publicPost, controller.signal, initialCheck, album?.get(key), attempt ? undefined : initialPriority);
+      : acquirePhoto(path, generation, publicPost, controller.signal, initialCheck, album?.get(key), attempt ? undefined : initialPriority, tile && !attempt);
     // Do not start a duplicate fallback download during the StrictMode probe.
     const image = !freshRead && opening && !attempt ? Promise.resolve().then(() => {
       controller.signal.throwIfAborted();
@@ -423,7 +423,7 @@ export function PrivatePhoto({ ambient, storyPortrait, feedPriority, onFreshRead
       unavailable();
     }
     return dispose;
-  }, [path, generation, publicPost, freshRead, storyPortrait, attempt, originSection, originFeed, initialCheck, initialPriority, album, opening, retryable]);
+  }, [path, generation, publicPost, freshRead, storyPortrait, attempt, originSection, originFeed, initialCheck, initialPriority, album, opening, retryable, tile]);
   // A fresh detail read may show its public feed image immediately. Use
   // the original only if the fitted image needs more physical pixels.
   const [upgrade, setUpgrade] = useState<{ from: string; source: string }>();

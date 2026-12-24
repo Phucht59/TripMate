@@ -6316,9 +6316,15 @@
         ],
         "responses": {
           "200": {
-            "description": "WebP by default. Accept image/webp;variant=feed can return a smaller public feed image, identified by that Content-Type. Exact Accept also selects the authorized parent post or a public album fingerprint. Restricted album checks return WebP. A photo opening checks the parent and the live attachment together.",
+            "description": "WebP by default. Accept image/webp;variant=feed can return a smaller public feed image, identified by that Content-Type. The tile variant requests a smaller authorized grid image. Exact Accept also selects the authorized parent post or a public album fingerprint. Restricted album checks return WebP. A photo opening checks the parent and the live attachment together.",
             "content": {
               "image/webp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/webp;variant=tile": {
                 "schema": {
                   "type": "string",
                   "format": "binary"

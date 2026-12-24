@@ -11,7 +11,7 @@ import {analyse,conversation,sampleIndices,language} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,type Source} from './outbox.ts';
-type Job={backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
+type Job={discussion?:boolean;backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
 type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
 const ttl=120000;
 
@@ -24,7 +24,7 @@ async function claim(db:Firestore,key:string,maxAttempts:number){
   const ref=db.collection('discJobs').doc(key);
   return db.runTransaction(async tx=>{
     const now=Date.now(),data=(await tx.get(ref)).data();
-    if(!data || !(data.due<=now) || data.status==='failed')return null;
+    if(!data || typeof data.due!=='number' || !(data.due<=now) || data.status==='failed')return null;
     if(data.attempts>=maxAttempts){
       tx.update(ref,{status:'failed',due:null,lease:null});
       return null;
@@ -63,11 +63,16 @@ async function media(db:Firestore,id:string,owner:string,ids:string[],tx?:Transa
     }};
   });
 }
-async function replies(db:Firestore,id:string,owner:string){
-  const sample=await db.collection('beta2Posts/'+id+'/comments').orderBy(FieldPath.documentId()).limit(40).get();
-  const rows=sample.docs.filter(d=>!d.data().withdrawn).map(d=>d.data());
-  const authors=await enabledAuthors(db,rows.map(r=>r.uid),owner);
-  return conversation(rows.flatMap((r,i)=>authors[i]?[{actor:r.uid,body:r.body}]:[]),owner);
+async function replies(db:Firestore,id:string,owner:string,tx?:Transaction){
+  const query=db.collection('beta2Posts/'+id+'/comments').orderBy(FieldPath.documentId()).limit(40);
+  const sample=await (tx?tx.get(query):query.get());
+  const rows=sample.docs.filter(d=>!d.data().withdrawn);
+  const actors=[...new Set<string>(rows.map(d=>d.get('uid')))];
+  const authors=await enabledAuthors(db,actors,owner,tx??db);
+  const allowed=new Set(actors.filter((_,i)=>authors[i]));
+  const valid=rows.filter(d=>allowed.has(d.get('uid')));
+  const bodies=new Map(valid.map(d=>[d.id,d.get('body')]));
+  return conversation(valid.map(d=>({actor:d.get('uid'),body:d.get('body'),parent:bodies.get(d.get('parentId'))})),owner);
 }
 export async function processJob(db:Firestore,key:string,options:Options={}):Promise<Result>{
   requireDemo(db);
@@ -76,13 +81,35 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
   const job=await claim(db,key,maxAttempts);
   if(!job)return {result:'skipped'};
   const {kind,id}=job;
-  const ref=jobRef(db,kind,id),item=itemRef(db,kind,id);
+  const ref=db.collection('discJobs').doc(key),item=itemRef(db,kind,id);
   const finish=async(write:(tx:Transaction)=>Promise<string>)=>db.runTransaction(async tx=>{
     const current=(await tx.get(ref)).data();
     if(current?.generation!==job.generation || current.lease!==job.lease || current.due<=Date.now())return 'superseded';
     return write(tx);
   });
   try{
+    if(job.discussion){
+      const quota=await reserve(db,{bytes:0,images:0});
+      const result=await finish(async tx=>{
+        if(!quota.admitted){
+          tx.update(ref,{lease:null,attempts:job.attempts-1,status:'pending',due:Date.now()+60000,reason:'quota'});
+          return 'deferred';
+        }
+        const row=(await tx.get(sourceRef(db,'post',id))).data();
+        const projection=(await tx.get(item)).data();
+        if(!permitted('post',row) || !projection || projection.revision!==revision('post',row) ||
+          projection.owner!==row.uid || !await enabledAuthor(db,row.uid,undefined,tx)){
+          tx.delete(ref);
+          return 'skipped';
+        }
+        const discussion=await replies(db,id,row.uid,tx);
+        tx.update(item,{discussion});
+        tx.delete(ref);
+        return 'discussion';
+      }).finally(async()=>{if(quota.token)await release(db,quota.token).catch(()=>undefined)});
+      invalidate(db);
+      return {result,attempted:0,bytes:0,queueMs:Date.now()-job.queuedAt};
+    }
     const current=await verified(db,job);
     if(!current)return {result:await finish(async tx=>{tx.delete(item);tx.delete(ref);return 'revoked'})};
     const {row,owner}=current;
