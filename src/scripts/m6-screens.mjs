@@ -64,6 +64,15 @@ export async function runScreens({mode,dir,p,login,baseURL,f}){
       };
       const {instrument}=await import('./m6-meter.mjs');
       await instrument(tab);
+      const repeat=process.env.TRIPMATE_PIXEL_SAMPLE==='on';
+      if(repeat){
+        await tab.addInitScript(()=>{
+          window.tripmateLongTasks=[];
+          if(PerformanceObserver.supportedEntryTypes.includes('longtask')){
+            new PerformanceObserver(batch=>{for(const e of batch.getEntries())window.tripmateLongTasks.push([e.startTime,e.duration])}).observe({type:'longtask'});
+          }
+        });
+      }
       await enter(tab);
       const legacy=process.env.TRIPMATE_M6_BASELINE==='1';
       log.device.steps=[];
@@ -74,11 +83,19 @@ export async function runScreens({mode,dir,p,login,baseURL,f}){
         await tab.locator(selector).first().waitFor();
         await tab.waitForFunction(()=>window.timings.at(-1)?.content>0);
         await tab.waitForTimeout(650);
-        const result=await tab.evaluate(()=>window.finishMeasure());
+        const result=await tab.evaluate(()=>{
+          const at=window.timings.at(-1).at;
+          const result=window.finishMeasure();
+          if(window.tripmateLongTasks){
+            result.longTasks=window.tripmateLongTasks.filter(([time])=>time>=at).map(([,duration])=>Math.round(duration));
+            result.heapBytes=performance.memory?.usedJSHeapSize;
+          }
+          return result;
+        });
         console.log(pass,target,result.paint,result.content,result.dataMs);
         log.device.steps.push({pass,...result});await save();
       };
-      for(const pass of ['cold','warm']){
+      for(let sample=1;sample<=(repeat?5:1);sample++)for(const pass of ['cold','warm']){
         if(pass==='cold'){
           await cdp.send('Network.enable');await cdp.send('Network.clearBrowserCache');
         }
@@ -86,6 +103,7 @@ export async function runScreens({mode,dir,p,login,baseURL,f}){
         const tip=tab.locator('.tm-moment[data-kind=post] a').filter({hasText:'Hạ Long buổi sáng'}).first();
         await step('story',tip,legacy?'dialog[open]':'.tm-place-story .tm-story-copy',pass);
         if(!legacy)await step('discussion',tab.getByRole('link',{name:'Thảo luận',exact:true}).first(),'dialog[open]',pass);
+        if(sample>1)continue;
         await tab.goto(baseURL+'/community');
         await step('composer',tab.locator('.tm-composer-trigger>button').first(),'.tm-composer-form textarea',pass);
         if(legacy)continue;
