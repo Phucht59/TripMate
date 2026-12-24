@@ -97,10 +97,13 @@ async function activeChecks(tab,path,out,c,headers){
   assert.equal(await focus.getByText(/63%/).count(),0);
   assert.deepEqual(seen,[true,true,true,true]);
   assert.equal(await read(),baseline);
-  assert.equal(await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).inputValue(),'15');
+  const travel=focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'});
+  if(!await travel.isVisible())await focus.getByText('Mấy giờ nên đi?').click();
+  assert.equal(await travel.inputValue(),'15');
   c.outlook={localFixture:true,unavailable:503,rejected:['expired','different place','different day','invalid percentage'],manualMinutes:15,noIdentity:true,disconnectedClears:true,revisionUnchanged:true};
   await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).fill('721');await focus.getByText('Nhập từ 0 đến 720 phút',{exact:false}).waitFor();
   await tab.reload();await tab.getByText('0/1 điểm đã ghé').waitFor();
-  assert.equal(await focus.getByRole('textbox',{name:'Di chuyển và dự phòng (phút)'}).inputValue(),'');
+  await focus.getByText('Mấy giờ nên đi?').click();
+  assert.equal(await travel.inputValue(),'');
   assert.equal(await tab.locator('#today-stop').textContent(),'Đạp xe quanh hồ Xuân Hương');
 }
