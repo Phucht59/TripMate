@@ -1,3 +1,4 @@
+import {DataSuggestions} from './DataSuggestions';
 import {PlaceTopics,matchesTopic} from './PlaceTopics';
 import {DiscoveryChoices,useDiscoveryChoices} from './DiscoveryChoices';
 import {NoteActions} from './PersonalIdeas';
@@ -540,6 +541,7 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
+      {!mapOpen && !choicesBlocked && (filter==='Tất cả' || filter==='Địa điểm') && <DataSuggestions query={draft.query}/>}
       {preferencesFailed && <section className="tm-choice-outage">
         <p role="alert">{t(catalogOnly?'Đang xem địa điểm, kể cả chủ đề đã ẩn.':'Chưa tải được tùy chọn Khám phá. Danh sách tạm có thể hiện chủ đề bạn đã ẩn.')}</p>
         <div className="tm-actions">
@@ -902,6 +904,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
         </div>
         {album && !!photos.length && <PlacePhoto name={place.data.name} photos={photos} selected={slide} choose={choose} close={closeAlbum}/>}
         {detailMap && hasMap && <TravelMap key={placeId} places={[place.data]} detail/>}
+        <DataSuggestions place={place.data}/>
         <PlaceChapters name={place.data.name} experienceTitle={experienceTitle} album={photos.length?openAlbum:undefined}
           ready={previewReady} sparse={!questions.length && !reviews.items.length && !inbox.cursor}>
           {(allStories || stories.length>0 || posts.error || posts.cursor) && <section id="stories" tabIndex={-1}>

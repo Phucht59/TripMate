@@ -1,3 +1,4 @@
+import {DataSuggestions} from './DataSuggestions';
 import {ExpenseReport} from './ExpenseReport';
 import {PersonalBalance} from './PersonalBalance';
 import { useFinanceSignal } from '@/lib/chatSignal';
@@ -740,6 +741,7 @@ function Ledger({visit}: {visit:string}) {
           </button>}
           {!shared && <small className="tm-muted">{t("Không tính vào ngân sách và cân đối nhóm.")}</small>}
         </section>}
+        {shared && categoryPlan && <DataSuggestions tripId={data.trip.id} query="Vì sao vượt ngân sách, có thể tiết kiệm ở đâu?"/>}
         {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
             <small>{t('Mở khoản đặt cọc để ghi nhận phần được trả lại hoặc chuyển thành chi phí.')}</small></div>}

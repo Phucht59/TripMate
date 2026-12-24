@@ -1,3 +1,4 @@
+import {DataSuggestions} from './DataSuggestions';
 import {DepartureOrigin} from './DepartureOrigin';
 import {useState} from 'react';
 import {Link} from 'react-router-dom';
@@ -72,6 +73,7 @@ export function TodayFocus({plan,stage,clock,stop,budget,missing,destination}:{d
     </div>
   </section>;
   if(stage==='active')return <section className="tm-day-focus tm-day-tools">
+    <DataSuggestions tripId={trip.id} clock={clock} revision={trip.revision}/>
     {stop && <Departure destination={destination} key={stop.id+stop.time} zone={trip.timezone} stop={stop} clock={clock}/>}
     <details>
       <summary><CloudRain size={17}/>{t('Nếu trời mưa')}</summary>

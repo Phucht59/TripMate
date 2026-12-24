@@ -819,3 +819,16 @@
 .tm-dialog :is(.tm-recap-print,.tm-recap-to-post) .tm-check-row {display:flex;align-items:flex-start;gap:10px;line-height:1.5;min-height:44px;padding:6px 0}
 .tm-dialog :is(.tm-recap-print,.tm-recap-to-post) input[type=checkbox] {flex:none;inline-size:20px;block-size:20px;margin-top:2px;accent-color:var(--tm-accent)}
 .tm-dialog :is(.tm-recap-print,.tm-recap-to-post) select {display:block;width:100%;min-height:44px}
+
+.tm-main button.tm-data-suggest {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;justify-self:start;color:var(--tm-accent-ink)}
+.tm-dialog.tm-suggestion-dialog {max-width:min(100%,540px)}
+.tm-suggestion :is(p,h3,ol) {margin:0;overflow-wrap:anywhere}
+.tm-dialog .tm-suggestion .tm-chip {text-align:start;white-space:normal;min-height:48px;border-radius:16px;line-height:1.4;padding:12px 16px;justify-self:stretch}
+.tm-suggestion .tm-form textarea {resize:vertical;min-height:90px;line-height:1.5}
+.tm-suggestion small {color:var(--tm-ink-secondary);line-height:1.5}
+.tm-suggestion-result {border-block-start:1px solid var(--tm-hairline);padding-block-start:16px}
+.tm-suggestion-result aside {background:var(--tm-hover-fill);padding:16px;border-radius:16px;overflow-wrap:anywhere}
+.tm-suggestion-result a {color:var(--tm-accent-ink);font-weight:620;display:inline-flex;align-items:center;min-height:44px;overflow-wrap:anywhere}
+.tm-suggestion-result ol {padding:0;list-style:none}
+.tm-suggestion-result li {display:grid;grid-template-columns:minmax(72px,auto) minmax(0,1fr);gap:10px;align-items:center;border-block-end:1px solid var(--tm-hairline);min-height:48px}
+.tm-suggestion-result input {min-width:0;max-width:100%}

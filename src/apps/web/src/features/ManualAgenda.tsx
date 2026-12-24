@@ -36,11 +36,11 @@ export function ManualAgenda({draft,plan,change,problem,language}:{
   const cost=(n:number)=>money(n,'VND');
   return <section className="tm-manual-agenda">
     <strong>{t('Lịch nháp cho nhóm')}</strong>
-    <small>{t('Điểm đầu từ danh mục. Các hoạt động còn lại do bạn nhập. Chưa kiểm tra thời tiết, giờ mở cửa hay đường đi.')}</small>
+    <small>{t('Kiểm tra các điểm từ danh mục và hoạt động tự nhập. Chưa kiểm tra thời tiết, giờ mở cửa hay đường đi.')}</small>
     <label>{t('Không bắt đầu trước')}<input type="time" value={plan.earliest} onChange={e=>change({...plan,earliest:e.target.value})}/></label>
     {slots.map((slot,i)=><fieldset key={i}>
-      <legend>{i+1} · {i?t('Tự nhập'):draft.place.name}</legend>
-      {i>0 && <label>{t('Tên hoạt động')}<input required maxLength={120} value={slot.title??''} onChange={e=>update(i,{title:e.target.value})}/></label>}
+      <legend>{i+1} · {i?t(slot.placeId?'Từ danh mục':'Tự nhập'):draft.place.name}</legend>
+      {i>0 && <label>{t('Tên hoạt động')}<input required maxLength={120} value={slot.title??''} onChange={e=>update(i,{title:e.target.value,placeId:undefined})}/></label>}
       <div>
         <label>{t('Ngày')}<input type="number" min={1} max={draft.days} required disabled={!i} value={slot.day || ''} onChange={e=>update(i,{day:Number(e.target.value)})}/></label>
         <label>{t('Bắt đầu')}<input type="time" required value={slot.time} onChange={e=>update(i,{time:e.target.value})}/></label>

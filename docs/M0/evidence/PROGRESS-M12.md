@@ -6,7 +6,7 @@ Lịch sử giữ nguyên từ 6be48eae qua a6bc21b4, bản phát hành ea26c6cc
 
 ## Tiếp tục
 
-[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm area, choices, reading, costs, watch, topics, advice và sequence trên emulator. [M8](m8/README.md) đã thử ngày dày, hai cách dời giờ, phương án dự phòng, hoàn tác, đặt chỗ hai ngày và ảnh xác nhận riêng. [M9](m9/README.md) đã thử Hôm nay qua nửa đêm, thay đổi múi giờ, định vị, mạng yếu, chờ xác nhận và thu hồi. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
+[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm area, choices, reading, costs, watch, topics, advice và sequence trên emulator. [M8](m8/README.md) đã thử ngày dày, hai cách dời giờ, phương án dự phòng, hoàn tác, đặt chỗ hai ngày và ảnh xác nhận riêng. [M9](m9/README.md) đã thử Hôm nay qua nửa đêm, thay đổi múi giờ, định vị, mạng yếu, chờ xác nhận và thu hồi. [M10](m10/README.md) đã có kiểm toán, báo cáo, vòng chốt, chuyển dự toán và nhận thay. [M11](m11/README.md) đã thử xuất hình và rút quyền. [M12](m12/README.md) đã chạy năm tình huống trên Edge. Tiếp tục kiểm tra Android Emulator, các hành trình J01–J18, hồi quy và các phần còn mở trong từng hồ sơ. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
 
 Chỉ chạy một bộ emulator tại một thời điểm. Đổi reader thành gestures, intent hoặc visits để thử lại từng phần.
 
@@ -52,9 +52,9 @@ Remove-Item Env:TRIPMATE_NEXT
 | M11-R01 | Nhật ký · dấu chân và xuất hình | có một phần | [Nhật ký và ấn bản](m11/README.md) |
 | M11-R02 | Đồng thuận · rút ảnh giữa hai bước | có một phần | [Nhật ký và ấn bản](m11/README.md) |
 | M11-R11C | Cẩm nang · sao chép theo ấn bản | có một phần | [Nhật ký và ấn bản](m11/README.md) |
-| M12-A01 | Gợi ý theo dữ liệu · điều kiện và nguồn | cần xây | §10 |
-| M12-A02 | Năm tác vụ với dữ liệu đủ và thiếu | cần xây | §10 |
-| M12-A03 | Bộ tích hợp · giới hạn, dự phòng và quyền | cần xây | §10 |
+| M12-A01 | Gợi ý theo dữ liệu · điều kiện và nguồn | có một phần | [Bộ thử và kết quả](m12/README.md) |
+| M12-A02 | Năm tác vụ với dữ liệu đủ và thiếu | có một phần | [Bộ thử và kết quả](m12/README.md) |
+| M12-A03 | Bộ tích hợp · giới hạn, dự phòng và quyền | có một phần | [Bộ thử và kết quả](m12/README.md) |
 | M12-J01 | Bãi Sao | chưa thử | §12.2 |
 | M12-J02 | Mục lục | chưa thử | §12.2 |
 | M12-J03 | Bài và ảnh thứ ba | chưa thử | §12.2 |
@@ -67,11 +67,11 @@ Remove-Item Env:TRIPMATE_NEXT
 | M12-J10 | Trễ và khóa | chưa thử | §12.2 |
 | M12-J11 | Ba giai đoạn | chưa thử | §12.2 |
 | M12-J12 | Nối lại | chưa thử | §12.2 |
-| M12-J13 | Kiểm toán | chưa thử | §12.2 |
-| M12-J14 | Đối soát | chưa thử | §12.2 |
+| M12-J13 | Kiểm toán | có một phần | [Kiểm toán](m10/README.md) |
+| M12-J14 | Đối soát | có một phần | [Kiểm toán](m10/README.md) |
 | M12-J15 | Album và thu hồi | chưa thử | §12.2 |
 | M12-J16 | Sao chép | chưa thử | §12.2 |
-| M12-J17 | Trợ lý | chưa thử | §12.2 |
+| M12-J17 | Trợ lý | có một phần | [A01–A03](m12/README.md) |
 | M12-J18 | Chuyến Đà Lạt xuyên hai thiết bị | chưa thử | §12.2 |
 
 ## Ranh giới dữ liệu

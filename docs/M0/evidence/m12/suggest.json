@@ -1,0 +1,193 @@
+{
+  "stage": "matrix",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "breakfast",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        579,
+        366,
+        3128
+      ]
+    },
+    {
+      "name": "draft",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        579,
+        366,
+        3128
+      ]
+    },
+    {
+      "name": "plan-320",
+      "width": 320,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        296,
+        200
+      ],
+      "grid": [
+        12,
+        532,
+        296,
+        7180
+      ]
+    },
+    {
+      "name": "plan-350",
+      "width": 350,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        326,
+        220
+      ],
+      "grid": [
+        12,
+        552,
+        326,
+        3040
+      ]
+    },
+    {
+      "name": "plan-360",
+      "width": 360,
+      "overflow": 0,
+      "lead": [
+        12,
+        226,
+        336,
+        227
+      ],
+      "grid": [
+        12,
+        559,
+        336,
+        3052
+      ]
+    },
+    {
+      "name": "plan-768",
+      "width": 768,
+      "overflow": 0,
+      "lead": [
+        23,
+        226,
+        722,
+        376
+      ],
+      "grid": [
+        23,
+        834,
+        722,
+        2112
+      ]
+    },
+    {
+      "name": "plan-1280",
+      "width": 1280,
+      "overflow": 0,
+      "lead": [
+        38,
+        250,
+        699,
+        324
+      ],
+      "grid": [
+        38,
+        592,
+        1203,
+        1336
+      ]
+    },
+    {
+      "name": "plan-1440",
+      "width": 1440,
+      "overflow": 0,
+      "lead": [
+        43,
+        250,
+        786,
+        396
+      ],
+      "grid": [
+        43,
+        664,
+        1354,
+        1364
+      ]
+    },
+    {
+      "name": "plan-1528",
+      "width": 1528,
+      "overflow": 0,
+      "lead": [
+        46,
+        250,
+        834,
+        300
+      ],
+      "grid": [
+        46,
+        568,
+        1436,
+        1364
+      ]
+    },
+    {
+      "name": "review",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "rain",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "locked",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "catalog": {
+    "askingLake": true,
+    "sourced": true,
+    "manualConfirmation": true,
+    "days": 3,
+    "changedPlace": 409
+  },
+  "trip": {
+    "rain": true,
+    "late": 45,
+    "locks": true,
+    "staleBlocked": true
+  },
+  "account": {
+    "sessionCleared": true,
+    "placeContext": true,
+    "unlockedTicketHeld": true
+  }
+}

@@ -1,3 +1,4 @@
+import {DataSuggestions} from './DataSuggestions';
 import {Alternative} from './Alternative';
 import {DelayDay} from './DelayDay';
 import {copyModes} from '@/lib/guidePlan';
@@ -513,6 +514,10 @@ export function PlannerPage() {
   const { state: routeState, key: visit } = useLocation();
   const [params,setParams] = useSearchParams();
   const [backup,showBackup]=useState(()=>params.has('alternative'));
+  const [hint,advise]=useState<{id?:string;minutes?:number}>(()=>{
+    const n=Number(params.get('delay'));
+    return Number.isInteger(n) && n>1 && n<=720?{minutes:n}:{};
+  });
   const [late,setLate]=useState(()=>params.has('delay'));
   const [showDates, setShowDates] = useState(() => params.has('dates') && trip.state === 'OPEN' && (role === 'OWNER' || role === 'EDITOR'));
   const [removeTrip, setRemoveTrip] = useState(false);
@@ -919,6 +924,8 @@ export function PlannerPage() {
         data.copyPreferences.mode && t(copyModes[data.copyPreferences.mode])].filter(Boolean).join(' · ')}</p>}
     <div className="tm-actions tm-plan-toolbar">
       {data.groupRounds && <TripRounds/>}
+      {reviewEnabled && canEdit && !!currentStops.length && !inspectorOpen && <DataSuggestions tripId={trip.id} day={focused}
+        revision={trip.revision} refreshPlan={refresh} onReview={(kind,id,minutes)=>{advise({id,minutes});if(kind==='rain')showBackup(true);else setLate(true)}}/>}
       {data.teamIdeas && <TeamIdeas/>}
       {data.preparation && <Preparation key={trip.id} plan={data}/>}
       {!trip.startDate && canEdit && <button type="button" className="tm-text-button" onClick={() => setShowDates(true)}><CalendarDays size={17}/> {t("Chọn ngày đi")}</button>}
@@ -1085,8 +1092,8 @@ export function PlannerPage() {
       }}/>}
     {backup && reviewEnabled && canEdit && !inspectorOpen && <Alternative
       zone={trip.timezone} revision={trip.revision} day={ordered.filter(row=>currentStops.includes(row))} rows={activities}
-      busy={send.pending} refreshing={refreshing} error={send.error} requested={params.get('alternative')} close={()=>{
-        showBackup(false);
+      busy={send.pending} refreshing={refreshing} error={send.error} requested={hint.id??params.get('alternative')} close={()=>{
+        advise({});showBackup(false);
         if(params.has('alternative')){
           const next=new URLSearchParams(params);next.delete('alternative');
           setParams(next,{replace:true,state:routeState});
@@ -1097,11 +1104,11 @@ export function PlannerPage() {
         if(done)refresh();
         return !!done;
       }}/> }
-    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay endDate={trip.automaticEnd?null:trip.endDate}
+    {late && reviewEnabled && canEdit && !inspectorOpen && <DelayDay initial={hint.id} minutesHint={hint.minutes} endDate={trip.automaticEnd?null:trip.endDate}
       zone={trip.timezone} revision={trip.revision} rows={ordered.filter(row=>currentStops.includes(row))}
       busy={send.pending} refreshing={refreshing} error={send.error}
       close={()=>{
-        setLate(false);
+        advise({});setLate(false);
         if(params.has('delay')){
           const next=new URLSearchParams(params);next.delete('delay');
           setParams(next,{replace:true,state:routeState});

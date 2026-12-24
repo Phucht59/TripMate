@@ -120,6 +120,21 @@ export async function runScreens({mode,dir,p,login,baseURL,f}){
       if(log.device.keyboard)await shell('input keyevent KEYCODE_BACK');
       await tap(tab.locator('a[href*="hoi-an?note="]').first());
       await tab.locator('article[data-match=true]').waitFor();await record(tab,'pixel-noodles',device);
+      if(process.env.TRIPMATE_ASSISTANT_CHECK==='1'){
+        await tab.goto(baseURL+'/places/da-lat');
+        await tap(tab.locator('.tm-data-suggest'));
+        const panel=tab.locator('.tm-suggestion');
+        await tap(panel.getByRole('button',{name:'Sáng gần hồ ăn gì?',exact:true}));
+        await panel.getByText(/Bánh căn ở khu Hòa Bình/).first().waitFor();
+        await record(tab,'pixel-breakfast',device);
+        await tap(panel.getByRole('button',{name:'Xóa câu hỏi',exact:true}));
+        await tap(panel.getByRole('button',{name:/Đà Lạt 3 ngày/}));
+        await panel.locator('li').nth(2).waitFor();
+        await panel.locator('[name=budget]').scrollIntoViewIfNeeded();
+        assert.equal(await panel.locator('[name=budget]').inputValue(),'1999999');
+        await record(tab,'pixel-schedule',device);
+        log.device.suggestions=true;
+      }
     }finally{await save();await ctx?.close();await device.close()}
   }
   if(mode==='matrix'){
@@ -144,6 +159,14 @@ export async function runScreens({mode,dir,p,login,baseURL,f}){
           }
           await tab.locator('.tm-discovery-main>a').click();
           await tab.locator('.tm-photo-launch img').waitFor();await record(tab,title+'-place');
+          if(width===390&&process.env.TRIPMATE_ASSISTANT_CHECK==='1'){
+            await tab.locator('.tm-data-suggest').click();
+            const panel=tab.locator('.tm-suggestion');
+            await panel.getByRole('button',{name:/Đà Lạt 3 ngày/}).click();
+            await panel.locator('li').nth(2).waitFor();
+            await record(tab,title+'-schedule');
+            await tab.keyboard.press('Escape');await panel.waitFor({state:'hidden'});
+          }
           await tab.locator('.tm-place-index>button').first().focus();await tab.keyboard.press('Enter');
           await tab.locator('.tm-chapter-links').waitFor();await tab.keyboard.press('Escape');
           await tab.locator('dialog').waitFor({state:'hidden'});

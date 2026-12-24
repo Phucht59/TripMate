@@ -8,7 +8,7 @@ export type WeekendInput={
   from:string;start:string;end:string;people:string;budget:string;perPerson:boolean;
   taste:string;mode:string;radius:string;fare:string;room:string;meals:string;
 };
-export type WeekendDraft={place:CatalogPlace;query:WeekendInput;days:number;limit:number;min:number;max:number;missing:string[]};
+export type WeekendDraft={suggested?:import('./ManualAgenda').Agenda;place:CatalogPlace;query:WeekendInput;days:number;limit:number;min:number;max:number;missing:string[]};
 export type WeekendResult=WeekendDraft & {place:Destination;distance:number;saved:boolean;visited:boolean};
 
 function kilometers(a:[number,number],b:[number,number]){

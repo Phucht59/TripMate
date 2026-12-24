@@ -1,0 +1,85 @@
+{
+  "stage": "suggest",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "overview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "reasons",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "category",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "mine",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "preview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "revoked",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "sharing": {
+    "even": [
+      33333,
+      33334,
+      33333
+    ],
+    "weighted": [
+      100000,
+      0,
+      -100000
+    ],
+    "percent": [
+      400000,
+      -400000,
+      0
+    ],
+    "badSum": 422
+  },
+  "room": {
+    "VND": 1300000
+  },
+  "budget": {
+    "original": 4000000,
+    "actual": {
+      "VND": 3880000,
+      "THB": 10000
+    },
+    "private": {
+      "VND": 125000
+    },
+    "over": 150000,
+    "remaining": 120000
+  },
+  "roster": {
+    "size": 20,
+    "rejectedAfterDowngrade": true
+  },
+  "suggestions": {
+    "privateRedacted": true,
+    "viewer": 404,
+    "revocation": 404,
+    "travel": 150000,
+    "remaining": 120000
+  },
+  "csv": {
+    "privateRedacted": true,
+    "denialBlocked": true
+  }
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
 import {call} from './m6-pilot.mjs';
 const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
-export async function check({p,login,shot,report}){
+export async function check({p,login,shot,report,stage}){
   const {db}=getFirebaseAdmin();
   const watch=p.waitForRequest(r=>r.url().includes('/v1/trips')&&!!r.headers().authorization);await p.reload();
   const A={tab:p,headers:{authorization:(await watch).headers().authorization},uid:'beta2-demo-owner'};
@@ -109,6 +109,26 @@ export async function check({p,login,shot,report}){
   assert.deepEqual((await twenty.state()).balances.VND,balances);report.roster={size:20,rejectedAfterDowngrade:true};
   await p.setViewportSize({width:390,height:844});await p.goto('/trips/'+budget.id+'/expenses');
   await p.getByText(/3[.,]880[.,]000/).first().waitFor();await shot('overview');
+  if(stage==='suggest'){
+    const url=budget.ledger+'/shared-summary';
+    const summary=await call(B,url);
+    assert.deepEqual(Object.keys(summary).sort(),['budget','plan','revision','sharedActual']);
+    assert.deepEqual(summary.sharedActual,{VND:3880000,THB:10000});
+    assert(!JSON.stringify(summary).includes('125000') && !JSON.stringify(summary).includes(secret));
+    assert(!JSON.stringify(summary).includes(B.uid));
+    await call(V,url,undefined,'GET',404);
+    await p.locator('.tm-data-suggest').click();
+    const panel=p.locator('.tm-suggestion');
+    await panel.getByRole('button',{name:'Xem gợi ý',exact:true}).click();
+    const answer=panel.locator('.tm-suggestion-result');
+    await answer.getByText(/Di chuyển · vượt/).waitFor();
+    const data=await answer.innerText();
+    assert.match(data,/150[.,]000/);assert.match(data,/120[.,]000/);assert.match(data,/THB/);assert(!data.includes('125.000'));
+    await shot('reasons');await p.keyboard.press('Escape');
+    await budget.root.collection('grants').doc(B.uid).update({role:'VIEWER'});
+    await call(B,url,undefined,'GET',404);
+    report.suggestions={privateRedacted:true,viewer:404,revocation:404,travel:150000,remaining:120000};
+  }
   const modal=p.locator('.tm-cost-report');
   const click=name=>modal.getByRole('button',{name,exact:true}).click();
   await p.locator('.tm-report-open').click();await modal.waitFor();

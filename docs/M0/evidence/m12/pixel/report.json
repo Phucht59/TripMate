@@ -1,0 +1,443 @@
+{
+  "mode": "pixel",
+  "errors": [],
+  "screens": [
+    {
+      "name": "pixel-explore",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": 226,
+      "requests": 56,
+      "bytes": 39879,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-place",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": 71.51786041259766,
+      "requests": 71,
+      "bytes": 297973,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-album",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": 71.51786041259766,
+      "requests": 72,
+      "bytes": 298273,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-index",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": 71.51786041259766,
+      "requests": 72,
+      "bytes": 298273,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-food",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": -1160.482177734375,
+      "requests": 74,
+      "bytes": 298873,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-keyboard",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "requests": 88,
+      "bytes": 480324,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-noodles",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": -1199.33935546875,
+      "requests": 95,
+      "bytes": 563524,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-breakfast",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": 71.51786041259766,
+      "requests": 51,
+      "bytes": 78594,
+      "dark": false,
+      "reduced": false
+    },
+    {
+      "name": "pixel-schedule",
+      "width": 412,
+      "height": 786,
+      "overflow": 0,
+      "start": 71.51786041259766,
+      "requests": 52,
+      "bytes": 78894,
+      "dark": false,
+      "reduced": false
+    }
+  ],
+  "responses": [],
+  "device": {
+    "release": "15",
+    "size": "Physical size: 1080x2400",
+    "ime": "com.google.android.inputmethod.latin/com.android.inputmethod.latin.LatinIME",
+    "browser": "Chrome/124.0.6367.219",
+    "steps": [
+      {
+        "pass": "cold",
+        "target": "story",
+        "type": "click",
+        "paint": 123,
+        "dom": 350,
+        "content": 451,
+        "motion": [
+          200
+        ],
+        "api": 8,
+        "waterfall": [
+          {
+            "kind": "places",
+            "start": 105,
+            "end": 134
+          },
+          {
+            "kind": "posts",
+            "start": 108,
+            "end": 155
+          },
+          {
+            "kind": "saved",
+            "start": 355,
+            "end": 481
+          },
+          {
+            "kind": "saved",
+            "start": 474,
+            "end": 565
+          },
+          {
+            "kind": "community",
+            "start": 477,
+            "end": 629
+          },
+          {
+            "kind": "guides",
+            "start": 479,
+            "end": 614
+          },
+          {
+            "kind": "places",
+            "start": 480,
+            "end": 619
+          },
+          {
+            "kind": "places",
+            "start": 727,
+            "end": 770
+          }
+        ],
+        "lastResponse": 770,
+        "dataMs": 153,
+        "animationMs": 0
+      },
+      {
+        "pass": "cold",
+        "target": "discussion",
+        "type": "click",
+        "dom": 79,
+        "paint": 95,
+        "content": 95,
+        "motion": [
+          160,
+          140,
+          850
+        ],
+        "api": 3,
+        "waterfall": [
+          {
+            "kind": "posts",
+            "start": 76,
+            "end": 137
+          },
+          {
+            "kind": "posts",
+            "start": 78,
+            "end": 156
+          },
+          {
+            "kind": "profiles",
+            "start": 259,
+            "end": 343
+          }
+        ],
+        "lastResponse": 343,
+        "dataMs": 84,
+        "animationMs": 280
+      },
+      {
+        "pass": "cold",
+        "target": "composer",
+        "type": "click",
+        "dom": 193,
+        "paint": 208,
+        "content": 208,
+        "motion": [
+          280
+        ],
+        "api": 0,
+        "waterfall": [],
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 280
+      },
+      {
+        "pass": "cold",
+        "target": "album",
+        "type": "click",
+        "dom": 81,
+        "paint": 96,
+        "content": 97,
+        "motion": [
+          166
+        ],
+        "api": 0,
+        "waterfall": [],
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 166
+      },
+      {
+        "pass": "cold",
+        "target": "index",
+        "type": "click",
+        "dom": 38,
+        "paint": 45,
+        "content": 45,
+        "motion": [
+          260
+        ],
+        "api": 0,
+        "waterfall": [],
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 260
+      },
+      {
+        "pass": "cold",
+        "target": "save-toggle",
+        "type": "click",
+        "paint": 26,
+        "dom": 104,
+        "content": 127,
+        "motion": [
+          100
+        ],
+        "api": 1,
+        "waterfall": [
+          {
+            "kind": "saved",
+            "start": 2,
+            "end": 79
+          }
+        ],
+        "lastResponse": 79,
+        "dataMs": 77,
+        "animationMs": 0
+      },
+      {
+        "pass": "warm",
+        "target": "story",
+        "type": "click",
+        "paint": 135,
+        "dom": 381,
+        "content": 466,
+        "motion": [
+          200
+        ],
+        "api": 9,
+        "waterfall": [
+          {
+            "kind": "places",
+            "start": 112,
+            "end": 168
+          },
+          {
+            "kind": "posts",
+            "start": 116,
+            "end": 187
+          },
+          {
+            "kind": "saved",
+            "start": 383,
+            "end": 499
+          },
+          {
+            "kind": "saved",
+            "start": 492,
+            "end": 641
+          },
+          {
+            "kind": "community",
+            "start": 497,
+            "end": 654
+          },
+          {
+            "kind": "guides",
+            "start": 498,
+            "end": 658
+          },
+          {
+            "kind": "places",
+            "start": 507,
+            "end": 661
+          },
+          {
+            "kind": "places",
+            "start": 831,
+            "end": 862
+          },
+          {
+            "kind": "posts",
+            "start": 843,
+            "end": 930
+          }
+        ],
+        "lastResponse": 930,
+        "dataMs": 160,
+        "animationMs": 0
+      },
+      {
+        "pass": "warm",
+        "target": "discussion",
+        "type": "click",
+        "dom": 71,
+        "paint": 90,
+        "content": 90,
+        "motion": [
+          160,
+          140,
+          850
+        ],
+        "api": 3,
+        "waterfall": [
+          {
+            "kind": "posts",
+            "start": 67,
+            "end": 108
+          },
+          {
+            "kind": "posts",
+            "start": 70,
+            "end": 168
+          },
+          {
+            "kind": "profiles",
+            "start": 281,
+            "end": 364
+          }
+        ],
+        "lastResponse": 364,
+        "dataMs": 98,
+        "animationMs": 0
+      },
+      {
+        "pass": "warm",
+        "target": "composer",
+        "type": "click",
+        "dom": 232,
+        "paint": 245,
+        "content": 245,
+        "motion": [
+          280
+        ],
+        "api": 0,
+        "waterfall": [],
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 280
+      },
+      {
+        "pass": "warm",
+        "target": "album",
+        "type": "click",
+        "dom": 77,
+        "paint": 89,
+        "content": 89,
+        "motion": [
+          166
+        ],
+        "api": 0,
+        "waterfall": [],
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 166
+      },
+      {
+        "pass": "warm",
+        "target": "index",
+        "type": "click",
+        "dom": 39,
+        "paint": 51,
+        "content": 51,
+        "motion": [
+          260
+        ],
+        "api": 0,
+        "waterfall": [],
+        "lastResponse": null,
+        "dataMs": null,
+        "animationMs": 260
+      },
+      {
+        "pass": "warm",
+        "target": "save-toggle",
+        "type": "click",
+        "paint": 16,
+        "dom": 133,
+        "content": 197,
+        "motion": [
+          100,
+          160
+        ],
+        "api": 1,
+        "waterfall": [
+          {
+            "kind": "saved",
+            "start": 3,
+            "end": 67
+          }
+        ],
+        "lastResponse": 67,
+        "dataMs": 65,
+        "animationMs": 0
+      }
+    ],
+    "keyboard": true,
+    "suggestions": true
+  }
+}

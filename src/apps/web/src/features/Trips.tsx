@@ -307,7 +307,6 @@ function TripForm({ source }: { source?: RouteSource }) {
   const mode = source ? 'post' : params.get('from') === 'saved' ? 'saved' : 'blank';
   const drafts = useWorkspace(state => state.tripDrafts);
   const [draft] = useState(() => drafts.get(key));
-  const [agenda,setAgenda]=useState<Agenda|undefined>(draft?.agenda);
   const language=useLanguage(s=>s.language);
   const [selection, setSelection] = useState<string[]>(draft?.selection ?? source?.placeIds ?? state?.selected ?? []);
   const fromToday = mode === 'saved' ? params.get('trip') : null;
@@ -322,6 +321,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [undated, setUndated] = useState(draft?.undated ?? Boolean(source));
   const manual = useWorkspace(store => store.manualStarts.get(state?.manualStart));
   const weekend=useWorkspace(store=>weekendDemo && mode==='blank'?store.weekends.get(state?.weekend):undefined);
+  const [agenda,setAgenda]=useState<Agenda|undefined>(draft?draft.agenda:weekend?.suggested);
   const firstStop: StopSource | undefined = weekend?.place ?? (state?.place?.id ? state.place : manual);
   const initialDestination = firstStop?.destination ?? params.get('destination')?.trim().slice(0, 120) ?? '';
   const [title, setTitle] = useState(draft?.title);

@@ -14,7 +14,7 @@ import { inProgress, routeIssue, inspectSlot, maxTripDays, tripSpan, fitsVisit, 
 import { memory, mutation, privateTrip, suggestion, tripCreate, tripListEntry, tripParams } from '@tripmate/api-contract/journey';
 import { created, pageOf } from '@tripmate/api-contract/social';
 import { digest, writeKey } from './accounts.ts';
-import { catalog, verifyPlaces } from './catalog.ts';
+import { catalog, discoverable, verifyPlaces } from './catalog.ts';
 import { enabledAuthor, postVisible, readPage } from './community.ts';
 import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { pageReader } from './page-reader.ts';
@@ -747,6 +747,17 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       await checkRoute(store, tx, uid, places, input.postPlaces?.postId);
       if (input.placeOrigin) await checkPlaceOrigin(store,pageReader(tx),uid,input.placeOrigin,input.firstPlaceId,input.firstLocation);
       if(input.agenda && process.env.TRIPMATE_MANUAL_AGENDA!=='on')throw new ApiError(422,'invalid-input');
+      if(input.agenda){
+        const ids=new Set([input.firstPlaceId]);
+        for(const slot of input.agenda){
+          if(!slot.placeId)continue;
+          verifyPlaces([slot.placeId]);
+          const place=catalog.get(slot.placeId);
+          if(!place || !discoverable(place) || place.name!==slot.title || place.destination!==input.destination || ids.has(slot.placeId))
+            throw new ApiError(409,'conflict');
+          ids.add(slot.placeId);
+        }
+      }
       if(input.firstCoordinates && !teamIdeas())throw new ApiError(422,'invalid-input');
       if (input.firstPlaceId) verifyPlaces([input.firstPlaceId]);
       if(input.firstEditorial && resolveEditorial(input.firstEditorial)?.title!==input.firstLocation)throw new ApiError(422,'invalid-input');
@@ -755,7 +766,7 @@ export function registerTrips({app,db,member}:ApiScope, visitClock?:()=>number) 
       const plan = initializeTrip(store, tx, uid, {
         id, title: input.title, destination: input.destination, timezone: input.timezone,
         startDate: input.startDate, endDate: input.endDate, activities: input.agenda?input.agenda.map((slot,i)=>({
-          ...(i?{title:slot.title!,placeId:null}:first!),date:offsetDate(input.startDate!,slot.day-1),
+          ...(i?{title:slot.title!,placeId:slot.placeId??null}:first!),date:offsetDate(input.startDate!,slot.day-1),
           time:slot.time,dayIndex:null,visit:{minutes:slot.minutes}
         })):[
           ...(first ? [{ ...first, date: input.firstIdea?null:input.startDate, dayIndex: input.startDate || input.firstIdea ? null : 1 }] : []),

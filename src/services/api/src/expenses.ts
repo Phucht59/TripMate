@@ -3,7 +3,7 @@ import {registerOwnCases} from './personal-balance.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, operationId, operationReceipt, pageQuery } from '@tripmate/api-contract';
-import { prepBook,categoryPlan, limitInput, type CategoryPlan, debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
+import { sharedSpending,prepBook,categoryPlan, limitInput, type CategoryPlan, debitFund, fundInput, allocateExpense, refundAllocation, plannedExpense, refundable, type Outstanding, equalExpenseShares, budget, currencyDigits, fitsCurrency, expense, expenseInput, expensesOverview, settlement, tripParams } from '@tripmate/api-contract/journey';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -318,6 +318,21 @@ export function registerExpenses(scope: ApiScope) {
     return c.json({id,operationId:input.operationId},200);
   });
 
+  app.openapi(createRoute({
+    method:'get',path:'/v1/trips/{tripId}/expenses/shared-summary',middleware:[member] as const,security:bearer,
+    request:{params:tripParams},responses:responses(sharedSpending,'Current shared totals and limits only, without people or private ledger'),
+  }),async c=>{
+    const {tripId}=c.req.valid('param'),uid=c.get('actor').uid,store=db();
+    const summary=await store.runTransaction(async tx=>{
+      const access=await resolveTripAccess(store,tx,uid,tripId);
+      if(!access || !tripPermissions.contribute(access.role) || !twoParty())throw new ApiError(404,'unavailable');
+      const row=(await tx.get(store.doc('beta2Trips/'+tripId+'/financial/current'))).data();
+      return sharedSpending.parse({revision:access.trip.revision,budget:row?.budget??null,
+        sharedActual:actualTotals.parse(row?.actual),plan:categoryState(row)});
+    },{readOnly:true});
+    c.header('Cache-Control','private, no-store');
+    return c.json(summary,200);
+  });
   app.openapi(createRoute({
     method: 'get', path: '/v1/trips/{tripId}/expenses/overview', middleware: [member] as const, security: bearer,
     request: { params: tripParams },

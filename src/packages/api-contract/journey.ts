@@ -37,6 +37,7 @@ export const placeOrigin = z.object({postId:entityId,commentId:entityId.optional
 // An optional, ordered list for a catalog-based draft. No preferences or
 // personal estimates cross the API. The first activity is the selected place.
 export const draftSlot=z.object({
+  placeId:entityId.optional(),
   day:z.number().int().min(1).max(maxTripDays),time:z.iso.time({precision:-1}),
   minutes:z.number().int().min(1).max(1440),title:z.string().trim().min(1).max(120).optional()
 }).strict();
@@ -45,7 +46,7 @@ export function draftIssue(slots:DraftSlot[],start:string,end:string,zone:string
   const span=tripSpan(start,end);
   if(!slots.length || slots.length>12 || !span)return 'days';
   for(const [i,row] of slots.entries()){
-    if(!draftSlot.safeParse(row).success || (i?!row.title:row.title!==undefined))return 'fields';
+    if(!draftSlot.safeParse(row).success || (!i && row.placeId) || (i?!row.title:row.title!==undefined))return 'fields';
     if((!i && row.day!==1) || row.day>span || (i && row.day<slots[i-1].day))return 'days';
     if(!fitsVisit(minuteOfDay(row.time),{minutes:row.minutes}))return 'clock';
   }
@@ -430,6 +431,10 @@ export type CategoryPlan=z.infer<typeof categoryPlan>;
 export function usageLevel(amount:number,limit:{minorAmount:number;warnAt:number}){
   return amount>limit.minorAmount?'over':BigInt(amount)*100n>=BigInt(limit.minorAmount)*BigInt(limit.warnAt)?'warn':'ok';
 }
+export const sharedSpending=z.object({
+  revision,budget:budget.nullable(),sharedActual:z.record(currencyCode,z.number().int().nonnegative()),
+  plan:categoryPlan,
+}).strict();
 export const expensesOverview = z.object({
   budget: budget.nullable(), actual: z.record(currencyCode, z.number().int().nonnegative()),
   sharedActual: z.record(currencyCode, z.number().int().nonnegative()).optional(),

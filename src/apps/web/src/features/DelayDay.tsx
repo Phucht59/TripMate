@@ -27,9 +27,9 @@ const problems={
 };
 const options={shorten:'Rút ngắn',swap:'Đổi chỗ với điểm sau',skip:'Đưa về Ý tưởng',later:'Chuyển sang ngày sau'};
 type DelayWrite=Extract<TripMutation,{action:'delay-day'}>;
-type Props={rows:Stop[];endDate:string|null;zone:string;revision:number;initial?:string;close:()=>void;
+type Props={rows:Stop[];endDate:string|null;zone:string;revision:number;initial?:string;minutesHint?:number;close:()=>void;
   save:(value:DelayWrite)=>Promise<boolean>;busy:boolean;error?:Error;refreshing:boolean};
-export function DelayDay({rows,endDate,revision,zone,initial,close,save,busy,error,refreshing}:Props){
+export function DelayDay({rows,endDate,revision,zone,initial,minutesHint,close,save,busy,error,refreshing}:Props){
   const t=useTranslate();
   const [base,review]=useState(()=>({rows,revision,zone,endDate,now:Date.now()}));
   const stale=revision!==base.revision;
@@ -37,7 +37,7 @@ export function DelayDay({rows,endDate,revision,zone,initial,close,save,busy,err
     const at=localClockValue(zone,row.date,row.time);
     return row.time && (typeof at!=='number'||at+(row.visit?.minutes??60)*60000>base.now);
   })?.id??rows[0]?.id);
-  const [minutes,setMinutes]=useState('45');
+  const [minutes,setMinutes]=useState(String(minutesHint??45));
   const [travel,setTravel]=useState('');
   const [strategy,pick]=useState<'absorb'|'shift'>('absorb');
   const attempt=useRef<{key:string;id:string}|null>(null);
