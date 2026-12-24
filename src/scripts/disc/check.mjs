@@ -21,6 +21,7 @@ export async function check(context){
   const job=id=>jobRef(db,'post',id);
   const metrics=[];const model=encoder(metrics);
   const post='/v1/posts/'+story.id;
+  if(stage==='limits')return (await import('./limits.mjs')).limitTest({...context,db,reader,story,load});
   if(stage==='consent')return (await import('./consent.mjs')).consent({...context,db,reader,writer,story,load,post});
   if(stage==='visible'){
     const {p,shot}=context;

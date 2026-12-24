@@ -1,0 +1,72 @@
+import {randomUUID} from 'node:crypto';
+import {z} from '@hono/zod-openapi';
+import type {Firestore} from 'firebase-admin/firestore';
+import {enabled} from './outbox.ts';
+import {policy,standard} from './rank.ts';
+import {algorithm} from './evidence.ts';
+
+const cap=(max:number)=>z.number().int().min(0).max(max);
+export const limits=z.object({
+  images:cap(6),perMinute:cap(100),batch:cap(20).min(1),parallel:cap(2),
+  bytesPerMinute:cap(100*1024*1024),inferencesPerDay:cap(2000),attempts:cap(4).min(1),
+  paidDaily:z.literal(0),paidMonthly:z.literal(0),backfill:z.boolean(),
+}).strict();
+export const control=z.object({algorithm:z.literal(algorithm),ranking:policy,limits,
+  season:z.object({topic:z.enum(['Ẩm thực','Biển đảo','Thiên nhiên','Cà phê','Văn hóa','Đi bộ']),
+    until:z.number().int().positive()}).strict().nullable()}).strict();
+export type Control=z.infer<typeof control>;
+export const baseline=control.parse({algorithm,ranking:standard,season:null,limits:{
+  images:5,perMinute:40,batch:12,parallel:1,bytesPerMinute:32*1024*1024,inferencesPerDay:240,
+  attempts:3,paidDaily:0,paidMonthly:0,backfill:true}});
+export const current=(db:Firestore)=>db.doc('discControl/current');
+export const active=(raw?:FirebaseFirestore.DocumentData):Control=>
+  process.env.TRIPMATE_DISC_POLICY==='off'?baseline:control.safeParse(raw?.value).data??baseline;
+export async function readControl(db:Firestore){
+  if(!enabled())throw new Error('emulator only');
+  const row=(await current(db).get()).data();
+  return {config:active(row),revision:row?.revision??0};
+}
+export function stage(used:number,ceiling:number){
+  if(ceiling<=0 || used>=ceiling)return 'stop';
+  if(used>=.9*ceiling)return 'reduce';
+  return used>=.7*ceiling?'warn':'normal';
+}
+type Lease={token:string;until:number};
+type Usage={minute:number;day:number;bytes:number;jobs:number;images:number;leases:Lease[]};
+const meter=(db:Firestore)=>db.doc('discControl/load');
+// Reserve before any transfer or CPU inference. Unknown outcomes consume the
+// reservation through the window. Monetary calls are not implemented.
+export async function reserve(db:Firestore,request:{bytes:number;images:number;backfill?:boolean},now=Date.now()){
+  if(!enabled())throw new Error('emulator only');
+  if(!Number.isSafeInteger(request.bytes) || !Number.isSafeInteger(request.images) ||
+    request.bytes<0 || request.images<0 || request.images>6)throw new Error('invalid reservation');
+  return db.runTransaction(async tx=>{
+    const [policyDoc,usage]=await tx.getAll(current(db),meter(db));
+    const config=active(policyDoc.data()).limits;
+    const minute=Math.floor(now/60000),day=Math.floor(now/86400000);
+    const prior=usage.data() as Usage|undefined;
+    const bytes=prior?.minute===minute?prior.bytes:0;
+    const jobs=prior?.minute===minute?prior.jobs:0;
+    const images=prior?.day===day?prior.images:0;
+    const leases=(prior?.leases??[]).filter(l=>l.until>now);
+    const pressure=stage(images,config.inferencesPerDay);
+    if(jobs>=config.perMinute || (request.backfill && (!config.backfill || pressure==='stop' || pressure==='reduce')))
+      return {admitted:false as const,pressure};
+    const download=bytes+request.bytes<=config.bytesPerMinute;
+    const cost=request.images;
+    const infer=download && cost>0 && cost<=config.images && leases.length<config.parallel &&
+      pressure!=='stop' && images+cost<=config.inferencesPerDay && (pressure!=='reduce' || cost===1);
+    const token=infer?randomUUID():null;
+    if(token)leases.push({token,until:now+120000});
+    const next:Usage={day,minute,bytes:bytes+(download?request.bytes:0),jobs:jobs+1,leases,images:images+(infer?cost:0)};
+    tx.set(meter(db),next);
+    return {admitted:true as const,download,infer,token,pressure:stage(next.images,config.inferencesPerDay)};
+  });
+}
+export async function release(db:Firestore,token:string){
+  if(!enabled())return;
+  await db.runTransaction(async tx=>{
+    const data=(await tx.get(meter(db))).data() as Usage|undefined;
+    if(data?.leases.some(l=>l.token===token))tx.update(meter(db),{leases:data.leases.filter(l=>l.token!==token)});
+  });
+}

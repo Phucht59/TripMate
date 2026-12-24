@@ -1,0 +1,51 @@
+{
+  "stage": "limits",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "limits": {
+    "thresholds": [
+      "normal",
+      "normal",
+      "warn",
+      "reduce",
+      "stop"
+    ],
+    "result": {
+      "result": "ready",
+      "degraded": true,
+      "pressure": "stop",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 1292
+    },
+    "competing": [
+      {
+        "infer": true,
+        "download": true,
+        "pressure": "stop"
+      },
+      {
+        "infer": true,
+        "download": true,
+        "pressure": "reduce"
+      },
+      {
+        "infer": false,
+        "download": false,
+        "pressure": "stop"
+      }
+    ],
+    "totalImages": 10,
+    "totalBytes": 5120,
+    "deferred": {
+      "result": "deferred",
+      "pressure": "normal"
+    },
+    "stuckLeaseQuarantined": true,
+    "backfillPaused": true,
+    "inferences": 0,
+    "places": 15
+  }
+}

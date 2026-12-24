@@ -12,6 +12,7 @@ import {readGuide} from '../guides.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
 import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
+import {active,current,readControl} from './limits.ts';
 import {displays,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend} from './signals.ts';
 import {themes} from './evidence.ts';
@@ -149,11 +150,12 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
 export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!enabled())throw new ApiError(404,'unavailable');
   const now=Date.now();
-  const config=standard;
+  const {config:runtime,revision:controlVersion}=await readControl(db);
+  const config=runtime.ranking;
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
   const profile=profileWithHistory(discoveryState(raw),raw,now);
-  const scope=digest([uid??'',profile.version,input.session,input.surface,input.topic,input.destination,input.placeId,input.query,limit,config]);
+  const scope=digest([uid??'',profile.version,input.session,input.surface,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const pos=input.cursor?cursors.get(input.cursor):undefined;
   if(input.cursor && (!pos || pos.order!==scope))throw new ApiError(409,'refresh-discovery');
   let order=orders.get(scope);
@@ -170,6 +172,10 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       candidates.push(fromRow(row));
       generations.set(row.kind+'_'+row.id,row.generation);
     }
+    const season=runtime.season;
+    if(season && season.until>now && !input.query && !input.destination && !input.topic){
+      for(const c of candidates)if(c.topics.includes(season.topic))c.seasonal=true;
+    }
     const ordered=diversify(candidates.filter(c=>contextMatch(c,input)),profile,input.session,now,config,!!input.destination)
       .map(({item:{kind,id}})=>({kind,id,generation:generations.get(kind+'_'+id)}));
     order={scope,ordered,expires:now+300000,fallback};
@@ -179,6 +185,8 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const start=pos?.index??0;
   const {items,index}=await db.runTransaction(async tx=>{
     const reader=pageReader(tx);
+    const controlDoc=(await reader.get(current(db))).data();
+    if((controlDoc?.revision??0)!==controlVersion || active(controlDoc).algorithm!==runtime.algorithm)throw new ApiError(409,'refresh-discovery');
     if(uid){
       const current=discoveryState((await reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery'))).data());
       if(current.version!==profile.version)throw new ApiError(409,'refresh-discovery');

@@ -8,18 +8,19 @@ import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
 import {analyse,conversation,sampleIndices,language} from './evidence.ts';
-import {analysePhotos,type Encoder} from './photos.ts';
+import {readControl,reserve,release} from './limits.ts';
+import {preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,type Source} from './outbox.ts';
-type Job={kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
+type Job={backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
 type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
 const ttl=120000;
-const maxAttempts=3;
-export type Result={result:string;reused?:number;bytes?:number;attempted?:number;queueMs?:number};
+
+export type Result={result:string;degraded?:boolean;pressure?:string;reused?:number;bytes?:number;attempted?:number;queueMs?:number};
 
 function requireDemo(db:Firestore){
   if(!enabled() || getFirebaseAdmin().projectId!=='demo-tripmate-foundation' || db!==getFirebaseAdmin().db)throw new Error('DISC requires the isolated emulator');
 }
-async function claim(db:Firestore,key:string){
+async function claim(db:Firestore,key:string,maxAttempts:number){
   const ref=db.collection('discJobs').doc(key);
   return db.runTransaction(async tx=>{
     const now=Date.now(),data=(await tx.get(ref)).data();
@@ -54,7 +55,7 @@ async function media(db:Firestore,id:string,owner:string,ids:string[],tx?:Transa
     const asset=map.get(key);
     if(!asset || asset.scope!=='post' || asset.postId!==id || asset.uid!==owner || asset.retiring ||
       asset.removedAt || asset.memoryId || asset.bookingId || !asset.sha256)throw new Error('detached');
-    return {id:key,checksum:String(asset.sha256),load:async()=>{
+    return {id:key,bytes:asset.bytes as number,checksum:String(asset.sha256),load:async()=>{
       if(!/^https:\/\/127\.0\.0\.1:\d+$/.test(process.env.TRIPMATE_MEDIA_SUPABASE_URL??''))throw new Error('storage');
       const raw=await readObject(key);
       if(!matchesAsset(raw,{bytes:asset.bytes,sha256:asset.sha256}))throw new Error('changed');
@@ -70,7 +71,9 @@ async function replies(db:Firestore,id:string,owner:string){
 }
 export async function processJob(db:Firestore,key:string,options:Options={}):Promise<Result>{
   requireDemo(db);
-  const job=await claim(db,key);
+  const {config:{limits}}=await readControl(db);
+  const maxAttempts=limits.attempts;
+  const job=await claim(db,key,maxAttempts);
   if(!job)return {result:'skipped'};
   const {kind,id}=job;
   const ref=jobRef(db,kind,id),item=itemRef(db,kind,id);
@@ -87,10 +90,23 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       [row.title,row.summary,row.tips,...(row.itinerary??[]).map((d:DocumentData)=>d.label)].join(' ');
     const prior=(await item.get()).data();
     const ids:string[]=row.mediaIds??[];
-    const selected=sampleIndices(ids.length,options.maxImages??5).map(i=>ids[i]);
+    const selected=sampleIndices(ids.length,Math.min(limits.images,options.maxImages??limits.images)).map(i=>ids[i]);
     const restricted=language(body).spam>=.5;
     const assets=await media(db,id,owner,restricted?[]:selected);
-    const photos=await analysePhotos(assets,prior && prior.owner===owner?prior.photos:[],options.model);
+    const cache:Stored[]=prior?.owner===owner?prior?.photos??[]:[];
+    const fresh=assets.filter(a=>!cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess &&
+      (!options.model || p.semantic?.model===options.model.version)));
+    const quota=await reserve(db,{bytes:fresh.reduce((total,a)=>total+a.bytes,0),images:options.model?fresh.length:0,backfill:job.backfill});
+    if(!quota.admitted){
+      return {result:await finish(async tx=>{
+        tx.update(ref,{lease:null,attempts:job.attempts-1,status:'pending',due:Date.now()+60000,reason:'quota'});
+        return 'deferred';
+      }),pressure:quota.pressure};
+    }
+    const degraded=(!quota.download || (!!options.model && !!fresh.length && !quota.infer)) || (ids.length>0 && limits.images===0);
+    const selectedAssets=quota.download?assets:assets.filter(a=>cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess));
+    const photos=await analysePhotos(selectedAssets,cache,quota.infer?options.model:undefined)
+      .finally(async()=>{if(quota.token)await release(db,quota.token).catch(()=>undefined)});
     const discussion=kind==='post'?await replies(db,id,owner):null;
     const expires=row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):null;
     const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,locked:row.lockCover!==false,
@@ -113,7 +129,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       const retry=photos.partial && job.attempts<maxAttempts;
       const searchable=['testing','recommended','featured','eligible'].includes(summary.state);
       tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,fingerprint,
-        rank:searchable?summary.q:-1,mode:photos.partial?'partial':'ready',photos:photos.results,
+        rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
         place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,
         image:photos.results.find(p=>p.id===summary.cover)?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});
       if(photos.partial)tx.update(ref,{status:retry?'pending':'failed',reason:'encoder',lease:null,
@@ -122,7 +138,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       return photos.partial?'partial':'ready';
     });
     invalidate(db);
-    return {result:outcome,bytes:photos.bytes,reused:photos.reused,attempted:photos.attempted,queueMs:Date.now()-job.queuedAt};
+    return {result:outcome,degraded,pressure:quota.pressure,bytes:photos.bytes,reused:photos.reused,attempted:photos.attempted,queueMs:Date.now()-job.queuedAt};
   }catch(error){
     const gone=error instanceof Error && ['detached','changed','media-missing'].includes(error.message);
     return {result:await finish(async tx=>{
@@ -137,7 +153,8 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
 const backoff=(n:number)=>Math.round(1000*2**n*(1+Math.random()));
 export async function drain(db:Firestore,options:Options={}){
   requireDemo(db);
-  const batch=options.batch??6;
+  const {config:{limits}}=await readControl(db);
+  const batch=Math.min(options.batch??6,limits.batch);
   if(!Number.isInteger(batch)||batch<1||batch>20||!Number.isInteger(options.maxImages??5)||
      (options.maxImages??5)<1||(options.maxImages??5)>6)throw new RangeError('batch');
   const jobs=await db.collection('discJobs').where('due','>=',0).where('due','<=',Date.now()).orderBy('due').limit(batch).get();
@@ -150,6 +167,7 @@ export async function drain(db:Firestore,options:Options={}){
 export async function backfill(db:Firestore,kind:Source,limit=10){
   requireDemo(db);
   if(!Number.isInteger(limit)||limit<1||limit>20)throw new RangeError('backfill');
+  if(!(await readControl(db)).config.limits.backfill)return {done:false,queued:0,paused:true};
   const cursor=db.doc('discCheckpoints/'+kind);
   return db.runTransaction(async tx=>{
     const progress=(await tx.get(cursor)).data();
@@ -164,7 +182,7 @@ export async function backfill(db:Firestore,kind:Source,limit=10){
     for(const doc of publicRows){
       const info=existing.get(itemRef(db,kind,doc.id).path);
       if(existing.get(jobRef(db,kind,doc.id).path) || info?.sourceKey===identity(doc.data()))continue;
-      schedule(db,tx,kind,doc.id,doc.data());queued++;
+      schedule(db,tx,kind,doc.id,doc.data(),Date.now(),true);queued++;
     }
     const done=rows.size<limit;
     tx.set(cursor,{after:rows.docs.at(-1)?.id??null,done});

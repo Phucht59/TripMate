@@ -14,7 +14,7 @@ export function permitted(kind:Source,row?:DocumentData):row is DocumentData{
       !row.albumKey && !row.groupId && !row.guideId && !!row.uid);
 }
 // Keep an old projection for thumbnail reuse only. Every reader matches the live version.
-export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:DocumentData,now=Date.now()){
+export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:DocumentData,now=Date.now(),backfill=false){
   if(!enabled())return;
   const job=jobRef(db,kind,id), item=itemRef(db,kind,id);
   if(!permitted(kind,row)){
@@ -22,6 +22,6 @@ export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:
     tx.delete(job);
     return;
   }
-  tx.set(job,{kind,id,revision:revision(kind,row),generation:randomUUID(),status:'pending',
+  tx.set(job,{kind,id,backfill,revision:revision(kind,row),generation:randomUUID(),status:'pending',
     attempts:0,queuedAt:now,due:now+500});
 }

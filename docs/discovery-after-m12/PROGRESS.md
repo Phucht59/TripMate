@@ -84,3 +84,9 @@ Phạm vi DISC tiếp tục chạy cục bộ. Yêu cầu phát hành heytripmat
 ### Đồng ý phân phối · K11, K12, K16
 
 [Kiểm hai phiên](consent/report.json) · [Bài viết](consent/post.png) · [Cẩm nang](consent/guide.png). Đặt TRIPMATE_STAGE bằng consent. Trước khi sửa, bản nháp văn bản thiếu hai cờ phân phối khi khôi phục từ localStorage. Đã thêm lưu và đọc cả hai, giữ mặc định khóa ảnh. Kiểm trên Edge 390 px khi mở lại bản nháp. Với cẩm nang, tắt đề xuất không gỡ quyền đọc trực tiếp, người khác không thấy cờ nội bộ, gửi phiên bản không có cờ vẫn giữ lựa chọn. Bật lại có thể vào đề xuất nếu hợp lệ. Sao chép cùng biên nhận hai lần chỉ có một chuyển đổi, xóa chuyến vừa tạo đưa số chuyển đổi về 0. Tắt phân phối lần nữa gỡ cả kết quả xử lý và hàng đợi.
+
+### K17 · Trần tài nguyên cục bộ
+
+[Giới hạn](limits.json) · Đặt TRIPMATE_STAGE bằng limits. Trần tiền ngày và tháng chỉ chấp nhận 0. Không có kết nối trả phí. Mỗi tác vụ giữ chỗ bằng giao dịch trên emulator trước tải và suy luận. Bộ đếm giới hạn dung lượng đầu vào theo phút, số ảnh đưa vào mô hình theo ngày, số tác vụ mỗi phút và số lô chạy đồng thời. Khi không rõ kết quả vẫn tính suất đó tới hết cửa sổ. 70% cảnh báo, 90% bỏ lô nhiều ảnh và tạm dừng xử lý cũ, 100% bỏ suy luận. Trần cục bộ không bảo đảm tổng hóa đơn nhà cung cấp.
+
+Ba yêu cầu tranh hai suất cuối. Hai được phép, một bị từ chối, tổng dự toán dừng ở 10 ảnh và 5.120 byte. Đây là phép thử giữ chỗ, không gọi encoder. Khi đặt dung lượng và số lần suy luận bằng 0, xử lý tiết kiệm tải 0 byte ảnh và trang thử còn 15 địa điểm. Thử tác vụ quá số lần cho phép và hết lease, hoãn việc khi hết số lượt, tắt backfill. Xem thêm thử lỗi encoder thật và giả lập ở chặng trước.

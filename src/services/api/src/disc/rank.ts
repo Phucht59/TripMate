@@ -15,7 +15,7 @@ export const standard=policy.parse({weights:[.30,.25,.15,.10,.10,.05,.05],pageSi
 export type Profile=z.infer<typeof discoveryPreferences> & {recent?:Record<string,number>;learned?:Record<string,number>};
 export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;author?:string;quality:number;
   createdAt:number;hash?:string|null;image?:string;place?:string;newcomer?:boolean;
-  combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string};
+  seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string};
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
 const targets:Record<string,number>={place:7,story:4,blog:3,guide:3,food:2,collection:1};
 export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:number){
@@ -36,7 +36,7 @@ export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:numbe
     weights[3]=weights[4]=0;
   }
   const base=values.reduce((sum,x,i)=>sum+cap(x)*weights[i],0)/(weights.reduce((s,n)=>s+n,0)||1);
-  const score=base-(less?.28:0)+(item.featured?.15:0);
+  const score=base-(less?.28:0)+(item.featured?.15:0)+(item.seasonal?.04:0);
   const reason=less?'Cùng chủ đề bạn muốn xem ít hơn':prefer?'Bạn ưu tiên '+prefer:recent>.25?'Liên quan đến nội dung vừa xem':
     learned>.25?'Gần với chủ đề bạn đã lưu':item.kind==='place'?'Địa điểm trong danh mục TripMate':
     item.kind==='guide'?'Cẩm nang có lịch trình để tham khảo':item.newcomer?'Trải nghiệm mới được chia sẻ':'Có thông tin về trải nghiệm';
