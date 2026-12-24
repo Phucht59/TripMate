@@ -1,0 +1,43 @@
+{
+  "stage": "linked",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "notice",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "offer",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "personal",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "reminders": {
+    "offer": 1,
+    "lead": 2,
+    "other": 0,
+    "viewer": 0,
+    "localMute": true
+  },
+  "privateBooking": {
+    "onTask": true,
+    "otherBefore": 0,
+    "otherAfter": 0,
+    "secretVisible": false
+  },
+  "results": {
+    "cycle": 409,
+    "earlyFinish": 409,
+    "reopenParent": 409,
+    "takeover": true,
+    "stale": 409,
+    "viewer": 404
+  }
+}

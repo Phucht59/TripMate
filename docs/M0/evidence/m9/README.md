@@ -39,3 +39,7 @@ Còn ghép hành trình xuyên thiết bị, phân biệt đã đến với đã
 - Đã đến lưu một trạng thái riêng theo chuyến, ngày địa phương, hoạt động và mã thao tác. Không lưu tọa độ hay tạo kỷ niệm. Có thể hủy. Hôm nay ưu tiên điểm này cho đến khi kết thúc, hủy hoặc hết phạm vi ngày. Chỉ có một điểm đang đến mỗi lần. Vẫn có cách đánh dấu Đã ghé trực tiếp.
 - Đã xong dùng check-in có kiểm tra phiên bản đến. Giữ nguyên phiên bản lịch nhóm. Qua thử tải lại, hủy, đánh dấu lại, hoàn tất, gửi lặp và hai lệnh cũ bị chặn 409. Bỏ qua điểm đã đến cần hủy trạng thái đến trước. Tài khoản ngoài nhóm không đọc được. Một lần ghé sau cả hai lượt gửi.
 - Chạy TRIPMATE_NEXT=overnight, TRIPMATE_STAGE=arrival qua preview-m5.ps1 -Smoke. Không chạy ngoại tuyến. Trường riêng tùy chọn. Khi lùi bản, lùi giao diện trước, không sửa kỷ niệm đã ghi. Chưa thử máy khách cũ sửa cùng trạng thái đến với API cũ.
+
+## Giờ cập nhật trên Hôm nay
+
+f88299ac dùng thời điểm trình duyệt nhận lịch, hiển thị theo múi giờ chuyến và cho chủ động tải lại. Không tạo vòng thăm dò riêng. [Lượt phases](../m12/regression/phases.json) và [màn 350 px](../m12/regression/active.png). Không suy ra đây là thời điểm nhóm sửa lịch gần nhất. [Đi một mình](../m12/journeys/solo-review.json) xác minh đến nơi, ghi chi phí riêng, tải lại, hoàn tất và tạo nháp. [Lượt mạng yếu](../m12/regression/README.md) kiểm cả trường hợp mất phản hồi sau khi máy chủ đã ghi.

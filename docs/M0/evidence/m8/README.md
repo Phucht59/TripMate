@@ -50,3 +50,9 @@ Lượt booking mobile 320 px trên bản bổ sung sau 7b9cdaee. [Nhận phòng
 Lượt delay với TRIPMATE_STAGE=adjust trên màn hình 320 px sau 653e36bc. [Kết quả](adjust/report.json). So với chỉ dịch chuyển toàn bộ lịch 45 phút và bị chặn ở vé 11:00, thử [rút đi bộ còn 30 phút](adjust/shorten.png), [chuyển bữa sáng sang 27/12](adjust/later.png), [đưa về Ý tưởng](adjust/skip.png) và [đổi thứ tự](adjust/swap.png). Ba phương án đầu dự trù 15 phút mỗi chặng. Khi đổi thứ tự, người thử nhập 0 phút. Không phải số liệu giao thông.
 
 Mỗi lần chọn một điều chỉnh. Điểm đã qua, vé và khóa giờ được giữ. Gỡ giờ mở cửa cũ khi chuyển ngày hoặc đưa về Ý tưởng và nêu rõ trước khi xác nhận. Bốn lần hoàn tác trả đúng ngày, giờ và thời lượng. Từ chối chỉnh điểm ưu tiên, khóa và vé có cửa sổ đúng bằng thời lượng. Năm kiểm thử delay, lượt hồi quy delay ban đầu và lượt adjust chạy tách biệt. Chưa đo lại tuyến thật hay tự chuyển đặt chỗ cá nhân. M8 còn các ca lịch qua đêm, tác động đến việc nhóm và kiểm tra xuyên nhiều thiết bị.
+
+## L01 và các ca liên mốc
+
+- Tạo từ gợi ý chưa chốt ngày, từ đề xuất nhóm hoặc một phần cẩm nang. [Hai ý tưởng không gắn tọa độ](../m12/journeys/restored.png) và [đổi lịch, chọn một điểm](../m12/regression/remix.json).
+- Tại Đà Lạt, [08:15](../m12/regression/slot.json) trùng 45 phút. Lịch sử trên Hôm nay ghi thay đổi sang 09:15. [08:00 từ Đã lưu](../m12/journeys/clash.png) trùng 60 phút. Không đặt hoạt động 60 phút vào 15 phút trống. Chọn 10:30 rồi kiểm lại sau tải trang. Kịch bản flow và visits-pair. [Chặng](../m12/regression/routecheck.json), [khóa và giờ cửa](../m12/regression/constraints.json), [qua ngày](../m9/overnight/report.json).
+- [Chuyến bốn tài khoản](../m12/journeys/journey-review.json) dùng lệnh đóng chuyến tại API và phản hồi thật của máy chủ thử. Thông tin đặt chỗ và mã vé chỉ đọc theo tài khoản. [Thời gian cá nhân khi nhận việc](../m10/booking-task.png).

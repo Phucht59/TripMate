@@ -15,3 +15,7 @@ Chạy từng ca bằng scripts/check-m1.ps1 -Case trong thư mục src. Bản w
 Từ e7ec8ad1, đã tái hiện rủi ro mất lựa chọn do trình soạn bị đóng khi chuyển màn. Lưu các lựa chọn trong bộ nhớ phiên theo tài khoản, chuyến và phiên bản thành viên. Giữ ID cùng phiên bản ảnh, đọc lại quyền rồi mới hiện tên và ảnh. Nếu chưa tìm lại được ảnh, người dùng tải thêm hoặc chủ động bỏ liên kết. Nháp lưu trên máy chủ vẫn là bản phục hồi sau tải lại.
 
 [Kiểm tra](tabs.json) bằng check-m1.ps1 -Case recap đã giữ tiêu đề, ảnh, nơi yêu thích qua Album nhóm và Bản đồ dấu chân. Tự xác nhận ghé không được suy từ lịch. [Danh sách riêng](unconfirmed.png) chỉ lấy các lần hẹn chưa đánh dấu hoặc đã bỏ qua trong lịch, có lối lưu lại địa điểm. Ảnh kiểm tra trước khi bổ sung ngày và giờ hẹn để phân biệt những lần ghé cùng nơi. Chưa đổi hợp đồng lưu nháp. Nếu cần lùi, trả lại trình soạn cũ và kiểu recapNotes cùng lúc.
+
+## Tái sử dụng theo ấn bản
+
+Từ cffaa03a, có thể chọn nhanh một điểm, một ngày hoặc cả lịch trong cùng bản xem trước. So với tự bỏ chọn từng điểm còn lại, chỉ cần một thao tác để thu lịch về đúng một điểm, giữ nguyên luồng xác nhận. [Chọn một điểm](../m12/regression/one.png) · [remix](../m12/regression/remix.json) · [gỡ nguồn](../m12/regression/access.json). Bản xem trước nêu múi giờ, những dữ kiện cần kiểm và phần không sao chép. Không ghi lại thành viên hay tiền. [Ca bốn tài khoản](../m12/journeys/journey-review.json) kết thúc chuyến bằng API. Người đọc WebKit nhận hai điểm đã lọc. Ảnh bị rút, đặt chỗ và sổ cũ không đi theo.

@@ -21,3 +21,8 @@ Bộ hồi quy trên cây làm việc trước khi bổ sung xuất ghi chú cho
 - F01/F04 · [Thẻ không có ảnh](checks/breakfast.png) không còn giữ tỷ lệ ảnh 3:2. [11 cụm từ](checks/compact.json) vẫn đạt vị trí đầu. [ID quán](checks/origin.json) nay tách theo địa điểm cha, đoạn và lựa chọn. Chọn cùng quán lần nữa cần xác nhận, không tự biến quán thành hồ.
 
 Chạy lại với TRIPMATE_NEXT là decisions, intent, visits. Dùng check-m1.ps1 -Case saved và -Case ideas cho hai bộ hồi quy. Chưa phát hành các thay đổi tại mục này.
+
+## Kiểm bổ sung M12
+
+- [Chọn một](../m12/journeys/visits-pin.json), [chọn cả hai](../m12/journeys/visits-pair.json). 6f4282aa bổ sung secondEditorial tùy chọn trong yêu cầu tạo chuyến. Đối chiếu nguồn trước khi ghi. Hai tên độc lập cùng một lần xác nhận, một biên nhận, không cần nhập lại tên hay địa bàn. Không tự giả định giờ hoặc tọa độ. [Sau khi sửa vị trí ô chọn](../m12/journeys/pair-after.png).
+- [Mở từ Đã lưu](../m12/journeys/saved-slot.json) và [chọn giờ sau bữa sáng](../m12/journeys/clash.png). [Hai phiên sửa cùng chuyến](checks/origin.json). Các ca visits-pin và visits-pair chạy trong check-m12-journeys.ps1. Nếu cần lùi, ẩn lối tạo hai quán trước khi trả API về bản cũ. Giữ nguyên hai hoạt động đã tạo.

@@ -44,3 +44,9 @@ Không thay quyền hay chuyển đổi dữ liệu ở M6.1. Đọc tệp densi
 Từ 55edeb90, màn 320 × 700, chữ 200%. Chặn ảnh thuyền thứ ba của Hạ Long. Khi ảnh bìa dùng chung trạng thái chọn với album, lỗi tải làm album [nhảy về đầu](album/before.png). Đã tách lựa chọn, chỉ thay bìa khi ảnh tại địa điểm đã tải thành công. Sau thay đổi, giữ nguyên [3 / 4, có Thử lại](album/retry.png), [phục hồi](album/restored.png) rồi đóng về đúng bìa. Không thay dữ liệu. Có thể lùi riêng thay đổi ở PlaceChapters và Explore.
 
 [Đo trên Edge](album/report.json) dùng CDP mô phỏng cảm ứng. [Một ảnh](album/count-1.png), [hai ảnh](album/count-2.png), [ảnh dọc](album/portrait.png), [kéo khi phóng](album/pan.png). Vuốt ngang đi một ảnh, vuốt dọc và hủy không đổi. Chạm lệch tâm phóng đúng phía và kéo từ 452 về 0 px. Phím mũi tên không đổi ảnh khi phóng. Escape trả focus. Tái hiện bằng TRIPMATE_NEXT=album, TRIPMATE_STAGE=fixed và preview-m5.ps1 -Smoke. Tách khỏi ca 105 ảnh bài đăng trong density.
+
+## Bổ sung ở lượt liên mốc
+
+- [U02](../m12/journeys/chapters-review.json) với sáu chương, thu hồi cả ba cẩm nang, quay lại từ liên kết sâu và đổi kích thước. Mục lục và phần đọc cùng dựa trên danh sách hiện hành. Giữ chương người dùng đang xem khi có thể, chuyển focus tới chương còn đọc được khi chương cũ bị gỡ.
+- [U09 trước](../m12/journeys/single-before.png) và [sau](../m12/journeys/single-after.png). Hỏa Lò chỉ có một ảnh. Bỏ chú thích trùng tên, giữ tác giả, giấy phép và văn bản thay thế. [Kiểm vuốt khi phóng](album/report.json), [khôi phục sau lỗi](../m12/journeys/explore.json).
+- Chạy lại bằng [check-m12-journeys.ps1](../../../../src/scripts/check-m12-journeys.ps1) với các ca chapters-review, solo-review, explore-density, explore-matrix. Đây là các kiểm tra nội bộ. [Mốc phát hành trước đó](../m6.2/production.md) có phạm vi riêng.

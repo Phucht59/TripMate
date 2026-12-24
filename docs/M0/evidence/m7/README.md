@@ -73,3 +73,7 @@ Bản c03feeca. Trước khi bổ sung phiên bản, một lệnh bỏ theo dõi
 ## M7-D01 · Khi tùy chọn gặp lỗi
 
 Bản b528199e, ca outage. Chặn riêng GET /v1/account/discovery và mô phỏng lỗi 503 trong trình duyệt. Các danh sách lấy từ máy chủ giả lập. [Trước](outage/before.png) trang trống với cảnh báo chung. [Sau](outage/failure-state.png) cho phép thử lại hoặc chủ động xem [riêng địa điểm](outage/catalog.png) với cảnh báo chủ đề đã ẩn có thể xuất hiện. Không phát bài cá nhân hay cẩm nang trong lựa chọn tạm, không ghi tùy chọn, tải lại trang cần chọn lại. [Sau khi khôi phục](outage/recovered.png) và [báo cáo](outage/report.json).
+
+## Kiểm bổ sung M12
+
+Chọn bảng so sánh ngay trong câu hỏi thay cho mở lần lượt từng địa điểm và quay lại bài. Khi có hai nơi đã gắn, một lần mở tải tối đa hai hồ sơ. Đổi một bên chỉ tải lại bên đó. Tên dẫn về trang nơi, không sao chép thông tin sang bài. Khi trang bị ẩn thì bỏ phần đã tải. [Trước](../m12/journeys/compare-before.png) và [sau](../m12/journeys/compare-after.png) ở 320 px. [Ca watch-compare](../m12/journeys/compare-after.json) kiểm nguồn và ngày, giá thiếu, quyền đọc khi gỡ bài, đổi một trong ba địa điểm. Đã kiểm lại điều kiện phân phối cẩm nang, hai lần ghé, báo cáo, rút bài và hai dấu lưu qua [các ca E](../m12/journeys/README.md).
