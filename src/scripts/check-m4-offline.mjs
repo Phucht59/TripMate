@@ -114,6 +114,35 @@ export async function verifyOffline({p,f,c,out,login,wait,go,data}){
   assert.equal((await read(path,V.headers)).offlineGrant,undefined);
   assert(!(await read(path+'/expenses?visibility=private',B.headers)).items.some(i=>i.originalAmount===125000));
   await post(B.headers,path+'/expenses',{...sent[0],operationId:key()},403);
+  const prep=path+'/preparation',timing=prep+'?details=yes';
+  const zone='Asia/Ho_Chi_Minh',baseRevision=plan.trip.revision;
+  const code=key();
+  await post(headers,prep,{operationId:key(),version:(await read(timing)).version,baseRevision,action:'save',
+    value:{title:'Vé tham quan riêng',kind:'booking',daysBefore:0,cancellation:null,zone:null,code,contact:'',note:'',
+      reservation:{kind:'admission',state:'confirmed',manager:'',stopIds:[],zone,
+        amounts:{total:81000,currency:'VND',deposit:0,refunded:0,installments:[]}}}},200);
+  const book=await read(timing),id=book.items.find(item=>item.code===code).id;
+  await post(headers,path+'/expenses',{operationId:key(),independentPrivate:true,baseRevision,visibility:'private',
+    currency:'VND',originalAmount:81000,category:'Khác',note:'',splitWith:[],booking:{id,version:book.version}},200);
+  const count=async()=>(await list()).items.filter(item=>item.originalAmount===81000).length;
+  for(const separate of [false,true]){
+    await context.setOffline(true);await add(p,'81000');
+    await context.setOffline(false);await send.waitFor();
+    const blocked=p.waitForResponse(r=>r.url().endsWith(path+'/expenses') && r.request().method()==='POST');
+    await send.click();const result=await blocked;assert.equal(result.status(),409);
+    const resolve=btn(p,separate?'Đây là khoản khác, tôi muốn ghi thêm.':'Đã ghi rồi, bỏ khoản chờ này');
+    await resolve.waitFor();await resolve.scrollIntoViewIfNeeded();
+    assert.equal(await count(),1);
+    assert(!(await p.locator('body').innerText()).includes(code));
+    if(!separate)await p.screenshot({path:out+'booking-review.png'});
+    await resolve.click();await p.getByText('Chờ gửi · 0').waitFor();
+    assert.equal(await count(),separate?2:1);
+    if(separate){
+      await post(headers,path+'/expenses',result.request().postDataJSON(),200);
+      assert.equal(await count(),2);
+    }
+  }
+  c.booking={first:409,ignoredRows:1,confirmedRows:2,replay:200,codeVisible:false};
   await context.setOffline(true);await add(p,'53000');
   await context.setOffline(false);await send.waitFor();
   await post(A2.headers,path+'/apply',{operationId:key(),action:'save-stop',stopId:'offline-stop',baseRevision:plan.trip.revision,fields:{
