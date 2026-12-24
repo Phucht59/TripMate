@@ -104,7 +104,13 @@ export async function verifyDeposit({p,c,login,wait,shot,go,data}){
   assert(!JSON.stringify(finalExport).includes(B.uid));
   c.export={held:true,applied:true,refunds:2,otherUser:false,noParticipantIds:true};
   c.held={total:200000,returned:50000,applied:150000,actualBeforeApply:0,actualAfterRefund:0,unchangedSource:true,stale:409,viewer:403,over:409};
-  const more=await call(A,api,{...initial.input,operationId:key()});
+  const nextDeposit={...initial.input,operationId:key()};
+  assert.equal((await call(A,api,nextDeposit,409)).code,'possible-activity-payment');
+  await totals(0,0);
+  const more=await call(A,api,{...nextDeposit,distinctActivity:true});
+  assert.deepEqual(await call(A2,api,nextDeposit),more);
+  await totals(200000,0);
+  c.repeat={review:409,confirmed:200,receiptReplayed:true};
   const available=await call(A,api+'/'+more.id);
   const bodies=['apply-deposit','refund'].map(kind=>({...change(available,200000,kind),sourceId:more.id}));
   const race=await Promise.all([run(A,api,bodies[0]),run(A2,api,bodies[1])]);
