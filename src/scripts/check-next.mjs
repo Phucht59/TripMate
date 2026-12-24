@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import {mkdir,writeFile} from 'node:fs/promises';
+
+export async function run(context) {
+  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
+  const mode=process.env.TRIPMATE_NEXT,stage=process.env.TRIPMATE_STAGE??'after';
+  assert(/^[a-z0-9-]+$/.test(stage));
+  const test={gestures:()=>import('./m61-gestures.mjs'),reader:()=>import('./m61-reader.mjs')}[mode];
+  assert(test);
+  const dir='.local/next/'+mode+'/'+stage+'/';
+  await mkdir(dir,{recursive:true});
+  const {p,wait}=context;
+  const report={stage,browser:p.context().browser().version(),screens:[],errors:[]};
+  p.setDefaultTimeout(7000);
+  p.on('pageerror',e=>report.errors.push(e.name));
+  const shot=async(name,tab=p)=>{
+    await tab.evaluate(()=>document.fonts.ready.then(()=>true));await wait(180);
+    report.screens.push({name,...await tab.evaluate(()=>{
+      const rect=sel=>{
+        const r=document.querySelector(sel)?.getBoundingClientRect();
+        return r&&[r.x,r.y,r.width,r.height].map(Math.round);
+      };
+      return {width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,
+        lead:rect('.tm-discovery-main'),grid:rect('.tm-moments'),hero:rect('.tm-place-hero img'),bar:rect('.tm-place-index')};
+    })});
+    await tab.screenshot({path:dir+name+'.png'});
+  };
+  try{
+    await (await test()).check({...context,report,shot,dir,stage});
+    assert.deepEqual(report.errors,[]);
+  }catch(error){console.error(error.stack?.slice(0,900));await shot('failure');throw error}
+  finally{await writeFile(dir+'report.json',JSON.stringify(report,null,2)+'\n')}
+}

@@ -1,0 +1,81 @@
+# TripMate từ M6.1 đến M12
+
+[Master Goal](MASTER-M6.1-M12.md) · Nhánh Tripmate_beta2 · Gốc 55691f2f · 24/12/2026
+
+Lịch sử giữ nguyên từ 6be48eae qua a6bc21b4, bản phát hành ea26c6cc và hồ sơ 55691f2f. Chỉ thử trên máy. Không phát hành, không đẩy lên remote. Trạng thái dưới đây là lúc bắt đầu từng phần. Hồ sơ mỗi mốc ghi kết quả chạy mới, tách các lượt và SHA.
+
+## Tiếp tục
+
+M6.1 đang sửa trên cây làm việc. Đọc git status và git diff, thử lại từ gốc bằng PowerShell. Kết quả ở src/.local/next/reader/after. Chỉ chạy một bộ emulator tại một thời điểm. Đối chứng là bản gốc với công cụ đo cài thêm, chưa sửa mã sản phẩm. Sau U01 và U02 kiểm bố cục, ảnh và tương tác U03–U11, sau đó M6.2.
+
+```powershell
+$env:TRIPMATE_NEXT='reader'
+pwsh -NoProfile -File .\src\scripts\preview-m5.ps1 -Smoke
+Remove-Item Env:TRIPMATE_NEXT
+```
+
+## Đối chiếu
+
+| Mã | Nơi thử và việc cần kiểm | Xuất phát | Tham chiếu |
+|---|---|---|---|
+| M6.1-U01 | Bãi Sao · vùng dưới Lưu mở bản đồ dù ghim trong suốt | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U02 | Hạ Long · Đánh giá và Trước khi đi cùng chọn Hỏi đáp | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U03 | Bìa · thuyền bị tối trên laptop thấp | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U04 | Lưới · thiếu lời dẫn khi có nguồn | có một phần | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U05 | 320 px · hàng lọc xuống dòng, 768 px bìa cao 451 px | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U06 | Tìm kayak · một kết quả, phân biệt hết nội dung và lỗi | có một phần | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U07 | Trang nơi · tên trùng chú thích | có một phần | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U08 | Ăn & chơi · bánh cuốn bị cắt dọc | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U09 | Album · khoảng đen và phóng giữa ảnh | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U10 | Hỏi đáp, Đánh giá · form mở sẵn | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.1-U11 | Hội An · hai khung quanh đoạn cao lầu | lỗi tái hiện | [Edge gốc](m6.1/before/report.json) |
+| M6.2-F01 | /explore · ghép địa bàn với gợi ý | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M6.2-F02 | Đã lưu · một và nhiều, giao dịch đồng thời | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M6.2-F03 | Chọn chuyến · trạng thái, địa bàn và quyền | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M6.2-F04 | Gợi ý · giữ đối tượng và nguồn qua tạo chuyến | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M7-D01 | Khám phá · sở thích, bản đồ và danh sách | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M7-D02 | /places · ảnh thứ ba, đường dẫn và quay lại | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M7-D03 | Trang nơi · chương theo mật độ và quyền | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M7-D04 | Cộng đồng · mẫu nội dung, nháp và phân phối | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M8-L01 | Lịch · va chạm, giờ, khóa và múi giờ | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M8-L02 | Bản đồ ngày · gánh nặng và chặng thiếu | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M8-L03 | Trễ giờ · dự phòng và hoàn tác | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M8-L04 | Đặt chỗ · nhiều ngày, dự toán và quyền tệp | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M9-H01 | Hôm nay · chọn chuyến và mốc giờ | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M9-H02 | Ngoại tuyến · hạn dùng, hàng chờ và đổi tài khoản | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M10-G01 | Vòng chốt và việc chung · hạn, hòa và người rời | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M10-G02 | finance/mine · X06 và F06 | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M10-G03 | Quỹ · tiền gốc, dự toán và báo cáo | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M10-G04 | Kiểm toán · bộ số và nhóm 3–20 | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M11-R01 | Nhật ký · dấu chân và xuất hình | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M11-R02 | Đồng thuận · rút ảnh giữa hai bước | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M11-R11C | Cẩm nang · sao chép theo ấn bản | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M12-A01 | Gợi ý theo dữ liệu · điều kiện và nguồn | cần xây | §10 |
+| M12-A02 | Năm tác vụ với dữ liệu đủ và thiếu | cần xây | §10 |
+| M12-A03 | Bộ tích hợp · giới hạn, dự phòng và quyền | cần xây | §10 |
+| M12-J01 | Bãi Sao | chưa thử | §12.2 |
+| M12-J02 | Mục lục | chưa thử | §12.2 |
+| M12-J03 | Bài và ảnh thứ ba | chưa thử | §12.2 |
+| M12-J04 | Tìm kiếm | chưa thử | §12.2 |
+| M12-J05 | Chống trùng | chưa thử | §12.2 |
+| M12-J06 | Tùng và Là Việt | chưa thử | §12.2 |
+| M12-J07 | Vòng năm người | chưa thử | §12.2 |
+| M12-J08 | Quyền và việc | chưa thử | §12.2 |
+| M12-J09 | Khe giờ | chưa thử | §12.2 |
+| M12-J10 | Trễ và khóa | chưa thử | §12.2 |
+| M12-J11 | Ba giai đoạn | chưa thử | §12.2 |
+| M12-J12 | Nối lại | chưa thử | §12.2 |
+| M12-J13 | Kiểm toán | chưa thử | §12.2 |
+| M12-J14 | Đối soát | chưa thử | §12.2 |
+| M12-J15 | Album và thu hồi | chưa thử | §12.2 |
+| M12-J16 | Sao chép | chưa thử | §12.2 |
+| M12-J17 | Trợ lý | chưa thử | §12.2 |
+| M12-J18 | Chuyến Đà Lạt xuyên hai thiết bị | chưa thử | §12.2 |
+
+## Ranh giới dữ liệu
+
+[Quan hệ gốc và lệnh ghi](m5/ban-giao.md#bản-đồ-dữ-liệu-và-các-lệnh-quan-trọng) · [X06](m2/README.md) · [Đồng thuận](m3/README.md) · [Khóa và cache](m4/README.md) · [Hợp đồng](../../../src/packages/api-contract/openapi.json).
+
+- Khu vực liên kết địa điểm qua destination và region. Gợi ý có ID trong phạm vi nơi. Ảnh biên tập có giấy phép, khác ảnh do người dùng cấp quyền. Bài có nhiều điểm, ảnh có ID riêng. Dấu lưu thuộc người đọc. Chỉ nguồn còn quyền mới được hiển thị lại.
+- Tài khoản tham gia chuyến theo từng lần cấp quyền. Vòng chốt, đề xuất, nhiệm vụ và đặt chỗ có phạm vi riêng. Lịch gồm ngày, hoạt động và chặng theo phiên bản. Dấu ghé cá nhân độc lập với lịch nhóm.
+- Sổ theo đơn vị tiền gốc và người được xem. Khoản riêng, quỹ và đối soát dùng quyền khác nhau. Cẩm nang theo ấn bản, bản sao hợp lệ độc lập với liên kết nguồn. Đồng thuận ảnh có thể bị rút.
