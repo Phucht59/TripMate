@@ -1,12 +1,37 @@
 import assert from 'node:assert/strict';
 import {call} from './m6-pilot.mjs';
 const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
-export async function check({p,shot,login,report}){
+export async function check({p,shot,login,report,stage}){
   const auth=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
   await p.goto('/trips');
   const me={tab:p,headers:{authorization:(await auth).headers().authorization}},writer=await login(1),local=await login(2);
   const ask=async(body,purpose='question',visibility='public')=>(await call(writer,'/v1/community',{operationId:key(),
     kind:'status',body,purpose,visibility,placeIds:['hoi-an'],mediaIds:[],guideId:null})).id;
+  if(stage==='compare'){
+    const {id}=await call(writer,'/v1/community',{operationId:key(),kind:'status',purpose:'question',visibility:'public',
+      body:'Nên dành buổi sáng để tham quan hay đi bộ?',placeIds:['hoa-lo','da-lat','hoi-an'],mediaIds:[],guideId:null});
+    await p.setViewportSize({width:320,height:700});
+    await p.goto('/posts/'+id);
+    const sheet=p.locator('.tm-question-compare');
+    await sheet.locator('summary').click();
+    await sheet.getByText('50.000 ₫',{exact:true}).waitFor();
+    await sheet.getByText('Chưa rõ giá',{exact:true}).waitFor();
+    assert.match(await sheet.innerText(),/22\/12\/2026/);
+    assert.equal(await sheet.locator('section').count(),2);
+    await shot('small');
+    const second=sheet.locator('select').last();
+    assert(await second.locator('option[value=hoa-lo]').isDisabled());
+    await second.selectOption('hoi-an');
+    await sheet.getByRole('link',{name:/Phố cổ Hội An/}).waitFor();
+    assert.equal(await sheet.getByRole('link',{name:/Hồ Xuân Hương/}).count(),0);
+    await p.setViewportSize({width:1440,height:900});await shot('wide');
+    const response=await writer.tab.request.delete('/v1/posts/'+id,{headers:writer.headers});
+    assert.equal(response.status(),200);
+    await p.reload();await p.getByRole('alert').first().waitFor();
+    assert.equal(await sheet.count(),0);
+    report.compare={switch:true,withdrawn:true,source:true,missing:true};
+    assert(report.screens.every(s=>!s.overflow));return;
+  }
   const question='Nên đi bộ ven sông hay thuê xe đạp lúc sáng sớm ở Hội An?';
   const id=await ask(question),url='/v1/posts/'+id;
   const watch=(id,enabled=true,expected=200,previous)=>call(me,'/v1/posts/'+id+'/watch',{enabled,operationId:key(),previous},'PUT',expected);

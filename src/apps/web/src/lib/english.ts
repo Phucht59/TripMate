@@ -2428,5 +2428,10 @@ export const english: Readonly<Record<string, string>> = {
   "Đã bỏ cả hai quán": "Both cafés removed",
   "Bỏ cả hai": "Remove both",
   "Gợi ý biên tập · Chưa xác minh vị trí.": "Editorial suggestion · Location not verified.",
+  "So sánh địa điểm": "Compare places",
+  "Giá vé": "Admission",
+  "Giờ và giá có thể thay đổi. Kiểm tra lại trước khi đi.": "Hours and prices can change. Check before going.",
+  "Người đọc có thể so sánh giờ mở cửa và giá vé khi có dữ liệu.": "Readers can compare opening hours and admission when available.",
+  "Gắn hai địa điểm để người đọc so sánh.": "Tag two places so readers can compare them.",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };

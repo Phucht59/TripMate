@@ -588,6 +588,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
                 <option value="review">{t("Đánh giá địa điểm")}</option>
               </select>
             </label>
+            {purpose==='question' && <small>{t(draft.placeIds.length>=2?'Người đọc có thể so sánh giờ mở cửa và giá vé khi có dữ liệu.':'Gắn hai địa điểm để người đọc so sánh.')}</small>}
             {purpose && <small role="status">{t(purpose==='question' ? 'Người xem có thể gợi ý địa điểm trong bình luận.' :
               missingPlace ? 'Chọn đúng một địa điểm trong danh mục để đánh giá.' : 'Bài viết này không làm thay đổi điểm sao của địa điểm.')}</small>}
           </div>}

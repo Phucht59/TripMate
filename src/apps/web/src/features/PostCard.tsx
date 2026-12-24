@@ -1,5 +1,6 @@
 import {SequenceSummary} from './PostSequence';
 import {ExperienceNote} from './PostExperience';
+import {QuestionComparison} from './QuestionComparison';
 import {QuestionWatch} from './QuestionWatch';
 import {PostEstimate} from './PostEstimate';
 import { postTime } from '@/lib/postTime';
@@ -475,6 +476,8 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
     {adding && createPortal(<AddPlaceToTrip placeOrigin={{postId:item.id}} place={adding} close={() => setAdding(undefined)} />, document.body)}
     {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
       full={detail && !item.mediaIds.length}/>}
+    {detail && item.purpose==='question' && tagged.length>=2 &&
+      <QuestionComparison key={JSON.stringify([item.id,item.revision,tagged.map(place=>place.id)])} postId={item.id} places={tagged}/>}
     {caption.credit && <details className="tm-photo-credit"><summary>{t("Thông tin ảnh")}</summary><span>{caption.credit}</span></details>}
     {distinctLocation && (user ? <button type="button" className="tm-inline-action tm-location" aria-haspopup="dialog"
       onClick={() => setAdding({ name: locationName, destination: locationName })}><CalendarPlus size={16}/>{item.location}{!detail && leadAlbum!==undefined && <span> · {t("Thêm vào chuyến đi")}</span>}</button>
