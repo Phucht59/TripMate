@@ -1,0 +1,144 @@
+{
+  "stage": "vision",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "A": [
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13683
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13595
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12408
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12388
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12450
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12545
+    },
+    {
+      "result": "ready",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2331
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2416
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2361
+    }
+  ],
+  "control": {
+    "publishedFirst": true,
+    "saved": true,
+    "hidden": true,
+    "undo": true,
+    "other": true,
+    "privateNoJob": true
+  },
+  "concurrent": [
+    {
+      "result": "skipped"
+    },
+    {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 3,
+      "attempted": 0,
+      "queueMs": 3495
+    }
+  ],
+  "sea": {
+    "result": "ready",
+    "bytes": 90072,
+    "reused": 0,
+    "attempted": 1,
+    "queueMs": 2351,
+    "state": "recommended",
+    "scene": "sea"
+  },
+  "vision": {
+    "metrics": [
+      {
+        "startupMs": 1099,
+        "inferenceMs": 323,
+        "cpuMs": 1469,
+        "peakBytes": 191569920,
+        "images": 1
+      },
+      {
+        "startupMs": 1016,
+        "inferenceMs": 787,
+        "cpuMs": 2406,
+        "peakBytes": 223772672,
+        "images": 3
+      }
+    ],
+    "upgraded": {
+      "result": "ready",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 3,
+      "queueMs": 2911
+    },
+    "same": {
+      "result": "ready",
+      "bytes": 0,
+      "reused": 3,
+      "attempted": 0,
+      "queueMs": 745
+    }
+  },
+  "revoked": true,
+  "backfill": [
+    {
+      "done": false,
+      "queued": 0
+    },
+    {
+      "done": false,
+      "queued": 0
+    }
+  ],
+  "legacyRead": true
+}

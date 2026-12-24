@@ -832,3 +832,9 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-choice-outage p {margin:0 0 8px;line-height:1.55}
 .tm-choice-outage .tm-actions {gap:10px;flex-wrap:wrap}
 .tm-choice-outage button {min-height:44px}
+
+.tm-disc-consent summary {cursor:pointer;display:flex;align-items:center;min-height:44px;font-weight:600}
+.tm-disc-consent .tm-check-row {min-height:44px;align-items:center}
+.tm-disc-actions .tm-button {justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;height:auto}
+.tm-disc-refresh {justify-content:space-between}
+.tm-disc-refresh .tm-inline-action {min-height:44px}

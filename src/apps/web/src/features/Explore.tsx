@@ -58,7 +58,8 @@ type Place = CatalogPlace & {
   photoCredit: { title: string; url: string; license: string; author: string };
   hours: string | null; admission: string | null; checkedAt: string | null; visitorSource?: string; coordinates: [number, number] | null; coordinatesSource?: string;
 };
-import { DiscoveryGrid } from './DiscoveryGrid';
+import {DiscoveryActions} from './DiscoveryActions';
+import { DiscoveryGrid,type Suggestion } from './DiscoveryGrid';
 import { matchesSearch, searchText, tripIntent } from '@tripmate/api-contract/search';
 function revealFilter(row: HTMLElement, item: Element | null) {
   if (!item || row.scrollWidth <= row.clientWidth) return;
@@ -205,9 +206,25 @@ export function ExplorePage() {
   if (depth && depth.key !== depthKey) setDepth(null);
   const criteria = { query, destination: draft.destination };
   const showPosts = filter === 'Bài viết' || filter === 'Tất cả';
-  const result = usePaged<CatalogPlace>(filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);
-  const guides = usePaged<Guide>(hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', criteria), 'checked', depth?.guides);
-  const posts = usePaged<Post>(!hidden && showPosts ? endpoint('/v1/community',{mode:'discovery',...criteria}) : null, 'checked', depth?.posts, readFeedPage<Post>);
+  const signedIn = useSession(session=>session.verified && !!session.user);
+  const choices=useDiscoveryChoices(signedIn && !hidden);
+  const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
+  const dynamic=import.meta.env.VITE_TRIPMATE_DISC==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'
+    && !query && !draft.destination && !interest && !mapOpen && !area && filter==='Tất cả';
+  const [epoch,refreshOrder]=useState(0);
+  const [why,explain]=useState<string>();
+  const [undo,setUndo]=useState<{run:()=>Promise<unknown>}>();
+  const restoreChoice=useMutation(async()=>undo?.run(),undo);
+  const stream=usePaged<Suggestion>(dynamic && !hidden?endpoint('/v1/discovery',
+    {session:entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
+  const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);
+  const guides = usePaged<Guide>(dynamic || hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', criteria), 'checked', depth?.guides);
+  const legacyPosts = usePaged<Post>(!dynamic && !hidden && showPosts ? endpoint('/v1/community',{mode:'discovery',...criteria}) : null, 'checked', depth?.posts, readFeedPage<Post>);
+  const posts=dynamic?{...legacyPosts,depth:stream.depth,loading:stream.loading,error:stream.error,refresh:stream.refresh,
+    discard:stream.discard,items:stream.items.flatMap(c=>c.kind==='post'?[c.value]:[])}:legacyPosts;
+  const result=dynamic?{...placesPage,items:stream.items.flatMap(c=>c.kind==='place'?[c.value]:[])}:placesPage;
+  const current=dynamic && !hidden?stream.items.find(item=>item.display===why):undefined;
+  const refreshStream=()=>{explain(undefined);stream.discard();refreshOrder(value=>value+1)};
   useFeedVisibilitySignal(!hidden && showPosts,()=>{posts.discard();posts.refresh();});
   usePageVisibility(background => {
     setHidden(background);
@@ -228,7 +245,7 @@ export function ExplorePage() {
   }, [hidden, depthKey, result.depth, guides.depth, posts.depth, result.loading, guides.loading, posts.loading, result.error, guides.error, posts.error, set]);
   const searching = Boolean(query || draft.destination || interest || budget);
   const settling = draft.query.trim() !== query;
-  const matchingGuides = guides.items.filter(guide => {
+  const matchingGuides = (dynamic?stream.items.flatMap(c=>c.kind==='guide'?[c.value]:[]):guides.items).filter(guide => {
     const upper = guide.costRange?.max ?? Infinity;
     return (!budget || upper<=budget) && (!interest ||
       interest.test([guide.title, guide.summary, guide.tips].join(' ')) ||
@@ -255,15 +272,12 @@ export function ExplorePage() {
     set('explore', { ...useWorkspace.getState().explore, placesLeft: 0, scrollTop: 0, ...value });
   };
   const wide=useSideMap();
-  const signedIn = useSession(session=>session.verified && !!session.user);
-  const choices=useDiscoveryChoices(signedIn && !hidden);
   const [temporaryCatalog,allowCatalog]=useState<Error>();
   // Only this failed read, and only the public place tab. Do not persist
   // the exception across a retry, account change or a new visit.
   const preferencesFailed=choices.query.error;
   const catalogOnly=!!preferencesFailed && preferencesFailed===temporaryCatalog && filter==='Địa điểm';
   const choicesBlocked=!!preferencesFailed && !catalogOnly;
-  const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
   const [pin, setPin]=useState(position?.entry===entry ? position.id : undefined);
   // A detail page can unmount the atlas. The grid position is distinct
   // from the current map scroll and belongs to this history entry.
@@ -373,7 +387,7 @@ export function ExplorePage() {
 
   // Preferences can only demote or remove items that passed normal access
   // checks. Do not rank by tastes during an explicit search.
-  const personalized=!!choices.value?.personalized && !searching;
+  const personalized=!!choices.value?.personalized && !searching && !dynamic;
   const reasons=new Map<string,string>();
   function arrange<T extends {id:string}>(items:T[],kind:string,describe:(item:T)=>[string,string?]){
     const visible=items.flatMap(item=>{
@@ -572,9 +586,21 @@ export function ExplorePage() {
         intent.max!==undefined ? <p>{t('Chỉ xét cẩm nang có mức chi cả chuyến được khai báo bằng VND.')}</p> :
         intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
       </div>}
+      {dynamic && !hidden && !choicesBlocked && <>
+        <div className="tm-actions tm-disc-refresh">
+          <button className="tm-inline-action" type="button" onClick={refreshStream}>{t('Làm mới gợi ý')}</button>
+          {undo && <button className="tm-inline-action" disabled={restoreChoice.pending} type="button" onClick={async()=>{
+            if(await restoreChoice.run(undefined)){setUndo(undefined);refreshStream()}
+          }}>{t('Hoàn tác')}</button>}
+        </div>
+        <Message error={restoreChoice.error??choices.save.error}/>
+        {current && <DiscoveryActions key={current.display} choices={choices} item={current} close={()=>explain(undefined)}
+          changed={run=>{setUndo(run?{run}:undefined);refreshStream()}}/>}
+      </>}
       {hidden || choicesBlocked ? null : settling || choices.query.loading || result.loading || guides.loading || posts.loading || (searching && places.loading)
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
-        : <DiscoveryGrid reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
+        : <DiscoveryGrid suggestions={dynamic?stream.items.filter(c=>c.kind==='post'?localPosts.includes(c.value):
+            c.kind==='guide'?localGuides.includes(c.value):scoped.includes(c.value)):undefined} explain={c=>explain(c.display)} reasons={reasons} places={scoped} guides={localGuides} posts={localPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={!!area || searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={result.error} retry={result.refresh} />
@@ -601,6 +627,11 @@ export function ExplorePage() {
         </Empty>}
         <MoreResults page={guides} label={t("Tìm thêm cẩm nang")} />
       </section>}
+      {dynamic && !hidden && !choicesBlocked && <>
+        <MoreResults page={stream} label={t('Xem thêm gợi ý')}/>
+        {stream.data && !stream.cursor && !stream.loading && !stream.error &&
+          <p className="tm-muted" role="status">{t('Bạn đã xem hết gợi ý. Thử tìm một điểm đến khác.')}</p>}
+      </>}
       {showPosts && <section className="tm-stack">
         <Message error={posts.error ?? places.error}
           retry={places.error ? places.refresh : posts.refresh} />

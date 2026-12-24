@@ -1,0 +1,211 @@
+import {randomBytes} from 'node:crypto';
+import {createRoute,z} from '@hono/zod-openapi';
+import type {DocumentData,Firestore} from 'firebase-admin/firestore';
+import {bearer,entityId} from '@tripmate/api-contract';
+import {post,guideDetail,placeHint} from '@tripmate/api-contract/social';
+import {matchesSearch} from '@tripmate/api-contract/search';
+import {ApiError,responses,type ApiScope} from '../http.ts';
+import {discoveryState,digest} from '../accounts.ts';
+import {pageReader,type PageReader} from '../page-reader.ts';
+import {readPost} from '../community.ts';
+import {readGuide} from '../guides.ts';
+import {catalog} from '../catalog.ts';
+import {discoverySchema,discoverPlaces} from '../place-detail.ts';
+import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
+import {themes} from './evidence.ts';
+import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
+
+const query=z.object({cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
+  surface:z.enum(['home','related','before']).optional(),placeId:entityId.optional(),
+  topic:z.string().max(60).optional(),destination:z.string().max(80).optional(),query:z.string().max(100).optional()}).strict();
+type Input=z.infer<typeof query>;
+const attributes=z.object({id:entityId,reason:z.string(),topic:z.string().optional(),display:entityId,
+  cover:entityId.optional(),version:z.number().int(),save:z.boolean()});
+const feedEntry=z.discriminatedUnion('kind',[
+  attributes.extend({kind:z.literal('place'),value:discoverySchema}),
+  attributes.extend({kind:z.literal('post'),value:post}),
+  attributes.extend({kind:z.literal('guide'),value:guideDetail}),
+]);
+const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
+type Entry=z.infer<typeof feedEntry>;
+type Pointer={kind:Candidate['kind'];id:string;generation?:string};
+type Order={scope:string;expires:number;ordered:Pointer[];fallback:boolean};
+type Display={uid:string;entry:Pointer;version:number;at:number;rank:number;surface:string;session:string};
+const orders=new Map<string,Order>();
+const cursors=new Map<string,{order:string;index:number}>();
+export const displays=new Map<string,Display>();
+function remember<T>(map:Map<string,T>,key:string,value:T,limit:number){
+  map.set(key,value);
+  while(map.size>limit)map.delete(map.keys().next().value!);
+}
+const random=()=>randomBytes(18).toString('hex');
+const pools=new WeakMap<Firestore,{until:number;key:string;lookups:Promise<DocumentData[]>}>();
+export function invalidate(db:Firestore){pools.delete(db)}
+function pool(db:Firestore,config:Policy){
+  const key=digest(config);
+  const prior=pools.get(db);
+  if(prior && prior.key===key && prior.until>Date.now())return prior.lookups;
+  const ref=db.collection('discItems');
+  const fresh=config.fresh?Math.floor(config.pool/3):0;
+  const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
+    'summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart'];
+  const lookups=Promise.all([
+    ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
+    fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
+  ]).then(batches=>[...new Map(batches.flatMap(b=>b?.docs.map(d=>[d.id,d.data()] as const)??[])).values()]);
+  pools.set(db,{key,lookups,until:Date.now()+config.cacheMs});
+  void lookups.catch(()=>invalidate(db));
+  return lookups;
+}
+export function available(r:DocumentData,now:number,config=standard){
+  if(!r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
+  if(r.summary.state==='testing' && (!r.trialStart || r.trialStart+config.trialDays*86400000<=now ||
+    (r.stats?.views??0)>=config.trialViews))return false;
+  return ['eligible','testing','recommended','featured'].includes(r.summary.state) &&
+    (r.kind==='post'?config.posts:config.guides);
+}
+function permittedTopic(p:Profile,topics:string[]){
+  return !p.hidden.some(t=>topics.includes(t));
+}
+export function fromRow(r:DocumentData):Candidate{
+  const discussion=r.discussion;
+  return {id:r.id,kind:r.kind,topics:r.summary.topics,area:r.summary.areas[0],type:r.summary.type,
+    quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
+    fingerprint:r.fingerprint,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured',
+    useful:discussion?.distinct?(discussion.useful+3)/(discussion.distinct+10):undefined};
+}
+function editorial(input:Input){
+  const places=discoverPlaces(input.query,input.destination,true);
+  return new Map(places.map(p=>[p.id,p]));
+}
+function venue(p:z.infer<typeof discoverySchema>):Candidate{
+  const topics=themes([p.name,p.category,p.feature?.topic,p.feature?.subject,p.lead].join(' '));
+  return {kind:'place',id:p.id,type:p.match?'blog':p.category==='Ẩm thực'?'food':'place',area:p.destination,
+    topics,quality:35+(p.photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
+    createdAt:0,image:p.photo??undefined,place:p.id};
+}
+function contextMatch(item:Candidate,input:Input){
+  if(input.destination && item.area!==input.destination)return false;
+  if(input.topic && !item.topics.includes(input.topic))return false;
+  if(input.surface==='before')return item.place===input.placeId && item.type==='notice';
+  if(item.type==='notice')return false;
+  if(input.surface==='related'){
+    const p=catalog.get(input.placeId??'');
+    if(!p || (item.kind==='place' && item.id===p.id))return false;
+    const tags=themes(p.name+' '+p.category);
+    return item.area===p.destination || tags.some(t=>item.topics.includes(t));
+  }
+  return true;
+}
+export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard){
+  const {kind,id}=ptr;
+  if(kind==='place')return null;
+  const [info,source,hidden]=await Promise.all([
+    reader.get(itemRef(db,kind,id)),reader.get(sourceRef(db,kind,id)),
+    uid && kind==='post'?reader.get(db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id)):undefined,
+  ]);
+  const r=info.data(),row=source.data();
+  if(hidden?.exists || !r || r.generation!==ptr.generation || !available(r,now,config) ||
+      !permitted(kind,row) || revision(kind,row)!==r.revision ||
+      r.owner!==(kind==='guide'?row.ownerUid:row.uid) || !permittedTopic(profile,r.summary.topics))return null;
+  if(kind==='guide'){
+    const guide=await readGuide(db,id,uid,r.revision,reader);
+    if(!guide || guide.data.tier!=='explore' || profile.authors.includes(guide.data.author.handle))return null;
+    return {kind,id,r,value:{...guide.data,summary:guide.data.summary.slice(0,180),tips:'',
+      itinerary:guide.data.itinerary.map(day=>({label:day.label,placeIds:day.placeIds.slice(0,8)}))}} as const;
+  }
+  const item=await readPost(db,id,row,uid,reader,'reference');
+  if(!item || profile.authors.includes(item.author.handle))return null;
+  const cover=r.summary.cover;
+  if(cover && (!item.mediaIds.includes(cover) || (row.lockCover!==false && item.mediaIds[0]!==cover)))return null;
+  const assets=await Promise.all(item.mediaIds.map(media=>reader.get(db.doc('beta2Media/'+media))));
+  if(assets.some(doc=>{
+    const a=doc.data();
+    return !a || a.postId!==id || a.uid!==r.owner || a.retiring || a.removedAt || a.scope!=='post' ||
+      (doc.id===cover && r.image!==a.sha256);
+  }))return null;
+  item.placeHints=item.placeIds.flatMap(key=>catalog.has(key)?[placeHint.parse(catalog.get(key))]:[]);
+  return {kind,id,r,value:{...item,body:item.body.slice(0,260),heartCount:0,hearted:false,
+    photoDescriptions:item.photoDescriptions?.map(t=>t.slice(0,160))}} as const;
+}
+export async function serve(db:Firestore,uid:string|undefined,input:Input){
+  if(!enabled())throw new ApiError(404,'unavailable');
+  const now=Date.now();
+  const config=standard;
+  const limit=Math.min(input.limit??config.pageSize,config.pageSize);
+  const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
+  const profile=discoveryState(raw);
+  const scope=digest([uid??'',profile.version,input.session,input.surface,input.topic,input.destination,input.placeId,input.query,limit,config]);
+  const pos=input.cursor?cursors.get(input.cursor):undefined;
+  if(input.cursor && (!pos || pos.order!==scope))throw new ApiError(409,'refresh-discovery');
+  let order=orders.get(scope);
+  const catalogRows=editorial(input);
+  if(!order || order.expires<=now){
+    if(pos)throw new ApiError(409,'refresh-discovery');
+    let fallback=false;
+    const rows=await pool(db,config).catch(()=>{fallback=true;return []});
+    const candidates:Candidate[]=[...catalogRows.values()].map(venue);
+    const generations=new Map<string,string>();
+    for(const row of rows){
+      if(!available(row,now,config))continue;
+      candidates.push(fromRow(row));
+      generations.set(row.kind+'_'+row.id,row.generation);
+    }
+    const ordered=diversify(candidates.filter(c=>contextMatch(c,input)),profile,input.session,now,config,!!input.destination)
+      .map(({item:{kind,id}})=>({kind,id,generation:generations.get(kind+'_'+id)}));
+    order={scope,ordered,expires:now+300000,fallback};
+    remember(orders,scope,order,256);
+  }
+  const selected=order;
+  const start=pos?.index??0;
+  const {items,index}=await db.runTransaction(async tx=>{
+    const reader=pageReader(tx);
+    if(uid){
+      const current=discoveryState((await reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery'))).data());
+      if(current.version!==profile.version)throw new ApiError(409,'refresh-discovery');
+    }
+    const items:{card:Entry;ptr:Pointer}[]=[];
+    let index=start;
+    for(let attempt=0;attempt<2 && items.length<limit;attempt++){
+      const batch=selected.ordered.slice(index,index+limit-items.length);
+      index+=batch.length;
+      const loaded=await Promise.all(batch.map(async ptr=>{
+        const {id,kind}=ptr;
+        const attributes={id,display:random(),save:!!uid};
+        if(kind==='place'){
+          const value=catalogRows.get(id);
+          if(!value)return;
+          const item=venue(value);
+          if(!permittedTopic(profile,item.topics))return;
+          const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
+          if(!reason)return;
+          return {ptr,card:feedEntry.parse({...attributes,kind,value,reason,version:0,topic:item.topics[0]})};
+        }
+        const found=await resolveSource(db,reader,ptr,uid,profile,now,config);
+        if(!found)return;
+        const {r,value}=found;
+        if(input.query && !matchesSearch(input.query,...('body' in value?[value.body,value.location]:[value.title,value.summary])))return;
+        const item=fromRow(r);
+        const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
+        if(!reason || !contextMatch(item,input))return;
+        return {ptr,card:feedEntry.parse({...attributes,kind,value,reason,version:r.revision,
+          topic:item.topics[0],cover:r.summary.cover??undefined})};
+      }));
+      for(const result of loaded)if(result)items.push(result);
+      if(!batch.length)break;
+    }
+    return {items,index};
+  },{readOnly:true});
+  if(uid)items.forEach(({card,ptr},i)=>remember(displays,card.display,{uid,entry:ptr,at:now,rank:start+i,
+    version:card.version,session:input.session,surface:input.surface??'home'},4096));
+  const nextCursor=index<selected.ordered.length?random():null;
+  if(nextCursor)remember(cursors,nextCursor,{order:scope,index},2048);
+  return {items:items.map(i=>i.card),nextCursor,fallback:selected.fallback};
+}
+export function registerDiscovery({app,db,browse}:ApiScope){
+  app.openapi(createRoute({method:'get',path:'/v1/discovery',middleware:[browse] as const,security:[...bearer,{}],
+    request:{query},responses:responses(response,'Current permitted travel suggestions')}),async c=>{
+      c.header('Cache-Control','private, no-store');
+      return c.json(await serve(db(),c.get('actor')?.uid,c.req.valid('query')),200);
+    });
+}

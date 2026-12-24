@@ -1,4 +1,5 @@
 import {isDeepStrictEqual} from 'node:util';
+import {schedule} from './disc/outbox.ts';
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
@@ -171,7 +172,7 @@ export async function enabledAuthor(store: Firestore, uid: string, visitor?: str
 
 // References and discussion pages still require the same post, author,
 // membership and block checks. They never render guide or reaction details.
-async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string,
+export async function readPost(store: Firestore, id: string, row: FirebaseFirestore.DocumentData | undefined, visitor?: string,
   reader: PageReader = pageReader(store), view: 'full' | 'reference' | { openingMedia: string } = 'full',
   referenceMedia?: string) {
   // Drop obsolete paths once this worker observes a scope change. A denial
@@ -230,7 +231,7 @@ function projectPost(store: Firestore, id: string, row: FirebaseFirestore.Docume
   trip: Awaited<ReturnType<typeof readGuideCard>>, visitor?: string) {
   const {author, hearted} = snapshot;
   const heartCount = row.heartCount ?? 0;
-  const result = post.parse({ ...row, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
+  const result = post.parse({ ...row, distribute:visitor===row.uid?row.distribute:undefined,lockCover:visitor===row.uid?row.lockCover:undefined, sharedVisit:process.env.TRIPMATE_SHARED_VISIT!=='off' && !row.groupId && row.placeIds?.length===1 && row.placeIds[0]===row.sharedVisit ? row.sharedVisit:undefined, feedHint:undefined, recommendations:visitor && row.purpose==='question' && questionPlaces()?true:undefined, placeHints: undefined, id, author, trip, heartCount, hearted, canDelete: Boolean(visitor && visitor === row.uid), visibility: row.visibility === 'members' ? 'followers' : row.visibility });
   if (row.visibility === 'public' && row.groupId === undefined) {
     rememberPublicPaths(store, id, row.uid, Boolean(heartCount), result.mediaIds);
   } else if (visitor) {
@@ -624,7 +625,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         if (!thread?.tripId || !Array.isArray(thread.people) || !thread.people.includes(uid)) throw new ApiError(404, 'unavailable');
         if (!thread.hasPosts) tx.update(group, { hasPosts: true });
       }
-      tx.create(store.doc(`beta2Posts/${id}`), {
+      const published={
+        ...(input.distribute!==undefined && {distribute:input.distribute}),
+        ...(input.lockCover!==undefined && {lockCover:input.lockCover}),
         ...(input.groupId && { groupId: input.groupId }),
         ...(input.albumTripId && {albumKey:writeKey(uid,'album:'+input.albumTripId)}),
         ...(input.sequence && {sequence:input.sequence}),
@@ -638,7 +641,9 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         // from the validated WebP without another read on feed requests.
         ...(assets.length === 1 && { photoSize: assets[0].size }),
         mediaIds: input.mediaIds, guideId: card?.id ?? null, guideVersion: card?.version ?? null, withdrawn: false,
-      });
+      };
+      tx.create(store.doc(`beta2Posts/${id}`),published);
+      if(!input.groupId && !input.albumTripId && !card && input.visibility==='public')schedule(store,tx,'post',id,published);
       for (const recipient of tagged) {
         tx.create(store.doc('beta2Accounts/' + recipient + '/notifications/' + writeKey(id,'mention')), {
           type: 'mention', targetId: id, read: false, createdAt: now,
@@ -880,8 +885,12 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       if(input.estimate && (widening || row.kind==='trip'))throw new ApiError(422,'invalid-estimate');
       const estimate=widening?null:input.estimate;
       const changed=estimate!==undefined && !isDeepStrictEqual(estimate,row.estimate??null);
-      if(body!==row.body || audience!==input.visibility || changed || changedExperience || changedSequence){
-        tx.update(ref,{body,visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now(),
+      const distribute=input.distribute??row.distribute??true;
+      const lockCover=input.lockCover??row.lockCover??true;
+      const changedDistribution=distribute!==(row.distribute??true) || lockCover!==(row.lockCover??true);
+      if(body!==row.body || audience!==input.visibility || changed || changedExperience || changedSequence || changedDistribution){
+        schedule(store,tx,'post',ref.id,{...row,distribute,visibility:input.visibility,revision:input.baseRevision+1});
+        tx.update(ref,{body,...(changedDistribution && {distribute,lockCover}),visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now(),
           ...(changedSequence && {sequence:sequence??FieldValue.delete()}),
           ...(changedExperience && {experience:experience??FieldValue.delete()}),
           ...(changed && {estimate:estimate??FieldValue.delete()}),
@@ -906,6 +915,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       if (!row || row.uid !== uid) throw new ApiError(404, 'unavailable');
       // Repeating after a lost receipt must not change the original withdrawal time.
       if (!row.withdrawn) tx.update(ref, { withdrawn: true, withdrawnAt: Date.now() });
+      schedule(store,tx,'post',ref.id);
       return Array.isArray(row.mediaIds) ? row.mediaIds as string[] : [];
     });
     forgetPostPaths(store, ref.id);

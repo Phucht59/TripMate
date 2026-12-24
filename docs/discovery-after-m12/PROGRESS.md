@@ -31,3 +31,38 @@ M12 dùng discoverPosts trên cửa sổ đã tải từ Cộng đồng. Một t
 ### Nguồn đối chiếu
 
 [Firestore](https://firebase.google.com/docs/firestore/pricing) tách tài liệu, lượt quét chỉ mục và ngoại lệ. [Supabase egress](https://supabase.com/docs/guides/platform/manage-your-usage/egress) và [biến đổi ảnh](https://supabase.com/docs/guides/platform/manage-your-usage/storage-image-transformations) cần nhập theo gói thực tế. [SigLIP 2 base](https://huggingface.co/google/siglip2-base-patch16-224), [bản ONNX](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/tree/dedd1e35000301332db9d8d769b3c0f9d5af72ad) Apache 2.0 và [xử lý đầu vào](https://huggingface.co/docs/transformers/model_doc/siglip2). Đã tải bằng python src/scripts/disc/fetch_model.py vào src/.local, kiểm checksum và mở cả hai graph INT8 bằng ONNX Runtime trên CPU. Không commit trọng số. Chưa tính bước mở model là đánh giá ngữ nghĩa.
+
+## Chặng 2 · Từ M12 đến Khám phá động
+
+Gốc d24cf9ab. Bật TRIPMATE_DISC=on chỉ có tác dụng với dự án demo và hai emulator. Đường đọc mới /v1/discovery và hàng đợi discJobs, kết quả discItems. Các bài công khai mới không thuộc nhóm, album riêng hay bản chia sẻ ấn bản được xếp hàng trong giao dịch đăng. Cẩm nang phải có tier explore và công khai. Khi thu hồi xóa ngay công việc và kết quả. Khi sửa, chỉ nhận đúng revision, generation và lease. Đường đọc đối chiếu lại nguồn thật, quyền tác giả, chặn, tệp gắn với bài, lựa chọn ẩn và phiên bản. Giữ nguyên thứ tự ảnh cộng đồng. Bìa khác ảnh đầu cần tác giả cho phép. Trả lại cờ cũ để đọc theo M12, không phục hồi bài đã thu hồi.
+
+[Hành trình hai phiên](vision.json). Tạo bằng API trong phiên Edge, Auth và Firestore emulator. Xác minh bài có trong Cộng đồng trước phân tích. Phiên Khám phá cũ ổn định, phiên mới có bài sau xử lý. Lưu, ẩn, hoàn tác, đối chiếu với phiên tác giả. Hai lệnh sửa nhanh, hai worker cạnh tranh, một kết quả sẵn sàng cho bản thứ hai. Đổi quyền sang riêng tư gỡ thẻ và kết quả. Tắt cờ, chủ bài vẫn đọc đủ ba ảnh. Lần đầu ca ẩn dùng sai độ dài operationId nên trả 422. Sửa mã thử thành 20 ký tự theo hợp đồng, giữ nguyên schema.
+
+## Chặng 3 · lượt đầu trên CPU
+
+[22 ảnh danh mục](encoder-first.json) từ [nguồn và giấy phép](../../src/apps/web/public/assets/catalog/CREDITS.txt). Đầu vào chỉ là pixel. RGB 224 × 224, chia 127,5 rồi trừ 1. Hai mô tả Việt và Anh cho mỗi lớp, chữ thường, đệm 64 token, chuẩn hóa vector, trung bình theo lớp. Kết quả theo biên cosine, không phải xác suất. Chạy bốn lô. Lô đầu có thời gian tạo ma trận mô tả, nạp và kiểm model 5.548 ms, đỉnh toàn tiến trình 729.485.312 byte. Các lô sau dùng lại ma trận. Nhãn đúng chủ đề biển Bãi Sao, món cao lầu và bánh cuốn. Dinh Độc Lập bị nhầm khách sạn và Hai Café được nhận ra theo kiến trúc. Không thay thế địa danh, tọa độ, giá hay thông tin đã xác minh.
+
+Trong [lượt worker](vision.json) ảnh biển với caption 🌊 có kết quả đề xuất. Một ảnh mất 323 ms suy luận, ba ảnh mất 787 ms, chưa tính khởi động. Sửa chữ giữ nguyên ba ảnh tái dùng ba kết quả, không đọc dữ liệu tệp hay chạy encoder. 10 ca trong disc.test.ts gồm đối chứng với M12 và tín hiệu ảnh cung cấp trực tiếp. Những ca tín hiệu thử chỉ chứng minh quy tắc. Tập trên chưa có nhãn người dùng độc lập.
+
+Từ src, trên máy có Node 24, Python 3.12, Edge, Java 21 và phụ thuộc repo. Lệnh cài dưới đây chỉ dùng cho môi trường mới. Trọng số và môi trường Python nằm trong .local.
+
+```powershell
+python -m venv .local/disc-env
+& .local/disc-env/Scripts/python.exe -m pip install --only-binary=:all: -r scripts/disc/requirements.txt
+python scripts/disc/fetch_model.py
+& .local/disc-env/Scripts/python.exe scripts/disc/encode.py --catalog
+npm.cmd test --workspace services/api -- disc.test.ts
+$env:TRIPMATE_DISC='on'
+$env:VITE_TRIPMATE_DISC='on'
+$env:TRIPMATE_NEXT='disc'
+$env:TRIPMATE_STAGE='vision'
+pwsh -NoProfile -File scripts/preview-m5.ps1 -Smoke
+```
+
+Còn phải kiểm giao diện, hạn mức và tín hiệu theo hành vi, quản trị, K01–K22, tải, chi phí và hồi quy. Không dùng kết quả từ lượt đầu này để kết luận nghiệm thu.
+
+### Phiên thử giao diện đầu tiên
+
+[Edge 390 × 844](ui-first/report.json) · [Trang đầu](ui-first/home.png) · [Thẻ](ui-first/story.png) · [Lựa chọn](ui-first/options.png) · [Quay lại](ui-first/back.png). Dùng lệnh trên với TRIPMATE_STAGE đặt thành ui. Hai phiên thử có thể ẩn, hoàn tác, mở bài, quay lại và kiểm tra khi bài chuyển riêng tư. Không có tràn ngang. Lưới lệch 22 px giữa hai ảnh chụp trước và sau khi quay lại. Nút làm mới đang chiếm một hàng riêng. Sẽ kiểm tra thêm lúc đổi quyền giữa quá trình phân tích và khi thay đổi kích cỡ.
+
+Phạm vi DISC tiếp tục chạy cục bộ. Yêu cầu phát hành heytripmate.me được xử lý riêng từ bản 74430604 trước DISC.

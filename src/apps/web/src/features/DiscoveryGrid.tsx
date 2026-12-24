@@ -1,6 +1,6 @@
 import catalogImages from './catalog-images.json';
 import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
+import { Ellipsis, ArrowRight, BookOpen, Camera, MapPin, CircleHelp } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import type { z } from 'zod';
 import type { guideDetail } from '@tripmate/api-contract/social';
@@ -19,7 +19,8 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
-type Props = {reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
+export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;save:boolean};
+type Props = {suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
   add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
 function arrange({places,guides,posts,searching}:Props) {
@@ -92,7 +93,8 @@ export function DiscoveryGrid(props:Props) {
   const feature=props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo)
     .sort((a,b)=>a.feature!.order-b.feature!.order).slice(0,compact?2:4);
   if(feature.length<2)feature.length=0;
-  const cards = arrange({...props,places:props.places.filter(item=>!feature.includes(item))});
+  const cards:Item[] = props.suggestions ? props.suggestions.filter(s=>s.kind!=='place'||!feature.includes(s.value)):
+    arrange({...props,places:props.places.filter(item=>!feature.includes(item))});
   const covers = new Set(props.places.map(place=>place.photo));
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
@@ -103,7 +105,7 @@ export function DiscoveryGrid(props:Props) {
       const cover = card.kind==='guide' ? card.value.cover : null;
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
-      return <Moment reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
+      return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
     {suggestion && destination && <aside className="tm-only-tip">
@@ -118,8 +120,8 @@ export function DiscoveryGrid(props:Props) {
   </div></>;
 }
 
-function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
-  reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
+function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,cover,add}:{
+  suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
   const t = useTranslate();
   const post=card.kind==='post'?card.value:null;
@@ -128,7 +130,7 @@ function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
   const id=card.value.id;
   const selected=useWorkspace(state=>post?state.postPhotos[post.id]:undefined);
   const hit=query && post?.photoDescriptions?.findIndex(text=>matchesSearch(query,text));
-  const matchedPhoto=post?.mediaIds[typeof hit==='number' && hit>=0?hit:0];
+  const matchedPhoto=suggestion?.cover??post?.mediaIds[typeof hit==='number' && hit>=0?hit:0];
   const media=selected && post?.mediaIds.includes(selected)?selected:matchedPhoto;
   const slide=media && post?post.mediaIds.indexOf(media):0;
   const stopDay=query && guide?.itinerary.find(day=>matchesSearch(query,day.label) || day.stops?.some(stop=>matchesSearch(query,stop.title)));
@@ -146,7 +148,7 @@ function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
   const scope=post && (post.groupId || post.visibility!=='public')
     ? ' · '+t(post.groupId ? 'Nhóm kín' : audiences[post.visibility]) : '';
   const Icon=place ? MapPin : guide ? BookOpen : post?.purpose==='question'?CircleHelp:Camera;
-  const link={to:post?storyUrl(post,undefined,slide>0?media:undefined):place?'/places/'+id+(place.match?'?note='+encodeURIComponent(place.match.id):''):'/guides/'+id+(stopDay && guide?'?version='+guide.version+'&day='+(guide.itinerary.indexOf(stopDay)+1):''),state:{fromExplore:true}};
+  const link={to:post?storyUrl(post,undefined,slide>0||suggestion?.cover?media:undefined):place?'/places/'+id+(place.match?'?note='+encodeURIComponent(place.match.id):''):'/guides/'+id+(stopDay && guide?'?version='+guide.version+'&day='+(guide.itinerary.indexOf(stopDay)+1):suggestion && guide?'?version='+guide.version:''),state:{fromExplore:true}};
   const content=useRef<HTMLDivElement>(null);
   // The grid follows DOM and keyboard order. Measure the inner box only:
   // changing the outer row span must not retrigger its own observation.
@@ -159,7 +161,7 @@ function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
     observer.observe(node);
     return ()=>observer.disconnect();
   },[]);
-  return <article className="tm-moment" data-result={card.kind+'-'+id} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
+  return <article className="tm-moment" data-display={suggestion?.display} data-result={card.kind+'-'+id} data-feed-id={post?.id} data-kind={card.kind} data-note={!!place?.match} data-selected={active}
     style={{'--crop':w && h?w/h:[0.83,1.16,0.92,0.78,1.04,1.26,0.85][index%7]} as CSSProperties}>
     <div ref={content}>
       <Link ref={tile} {...link}>
@@ -191,6 +193,8 @@ function Moment({reason,card,query,index,active,focus,denied,cover,add}:{
       </Link>}
       {place && !place.match && add && <button type="button" className="tm-button tm-primary" onClick={()=>add(place)}>{t('Thêm vào chuyến đi')}</button>}
       <div className="tm-moment-actions">
+        {suggestion && explain && <button type="button" className="tm-disc-options" aria-haspopup="dialog"
+          aria-label={t('Vì sao thấy gợi ý này?')+' · '+label} onClick={()=>explain(suggestion)}><Ellipsis aria-hidden="true"/></button>}
         {!place?.match && <SaveButton compact kind={card.kind} id={id}/>}
       </div>
       {place && !place.match && hasCoordinates(place.coordinates) && <button className="tm-location-link" type="button" onClick={()=>focus(id)}

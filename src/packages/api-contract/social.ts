@@ -91,6 +91,7 @@ export const postEstimate=z.object({
 }).strict().refine(value=>value.min<=value.max && currencyCode.safeParse(value.currency).success &&
   fitsCurrency(value.min,value.currency) && fitsCurrency(value.max,value.currency));
 export const postEdit = z.object({
+  distribute:z.boolean().optional(),lockCover:z.boolean().optional(),
   sequence:postSequence.nullable().optional(),
   experience:postExperience.nullable().optional(),
   estimate:postEstimate.nullable().optional(),
@@ -101,6 +102,7 @@ export function widensAudience(previous:z.infer<typeof postVisibility>,next:z.in
   return previous!==next && (previous==='private'||next==='public');
 }
 export const postBody = z.object({
+  distribute:z.boolean().optional(),lockCover:z.boolean().optional(),
   // Author's own statement on this post. Never a lookup into a private check-in.
   sequence:postSequence.optional(),
   experience:postExperience.optional(),
@@ -145,6 +147,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  distribute:z.boolean().optional(),lockCover:z.boolean().optional(),
   sequence:postSequence.optional(),
   experience:postExperience.optional(),
   estimate:postEstimate.optional(),

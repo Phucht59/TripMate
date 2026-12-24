@@ -1,0 +1,86 @@
+import {z} from 'zod';
+import type {discoveryPreferences} from '@tripmate/api-contract/social';
+import {distance,type Kind} from './evidence.ts';
+
+export const policy=z.object({
+  weights:z.array(z.number().min(0).max(1)).length(7).refine(items=>Math.abs(items.reduce((s,v)=>s+v,0)-1)<1e-7),
+  pageSize:z.number().int().min(1).max(20),pool:z.number().int().min(20).max(80),
+  posts:z.boolean(),guides:z.boolean(),fresh:z.boolean(),
+  trialDays:z.number().int().min(1).max(14),trialViews:z.number().int().min(1).max(100),
+  cacheMs:z.number().int().min(0).max(60000),diversity:z.number().min(0).max(.5),
+}).strict();
+export type Policy=z.infer<typeof policy>;
+export const standard=policy.parse({weights:[.30,.25,.15,.10,.10,.05,.05],pageSize:20,pool:48,
+  posts:true,guides:true,fresh:true,trialDays:7,trialViews:40,cacheMs:10000,diversity:.18});
+export type Profile=z.infer<typeof discoveryPreferences> & {recent?:Record<string,number>;learned?:Record<string,number>};
+export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;author?:string;quality:number;
+  createdAt:number;hash?:string|null;image?:string;place?:string;newcomer?:boolean;
+  useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string};
+const cap=(x:number)=>Math.max(0,Math.min(1,x));
+const targets:Record<string,number>={place:7,story:4,blog:3,guide:3,food:2,collection:1};
+export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:number){
+  if((item.author && profile.authors.includes(item.author)) || item.topics.some(t=>profile.hidden.some(v=>v===t)))return null;
+  const prefer=profile.personalized && profile.prefer.find(v=>item.topics.includes(v));
+  const less=profile.personalized && profile.less.some(t=>item.topics.includes(t));
+  const affinity=(signals?:Record<string,number>)=>Math.max(0,...item.topics.map(t=>signals?.[t]??0));
+  const recent=profile.personalized?affinity(profile.recent):0;
+  const learned=profile.personalized?affinity(profile.learned):0;
+  const age=Math.max(0,now-item.createdAt);
+  const values=[item.quality/100,prefer?1:.32+.55*learned,recent,item.conversion??.2,item.useful??.3,
+    item.kind==='place'?.6:Math.exp(-age/(60*86400000)),item.newcomer?1:prefer?.1:.6];
+  const personal=profile.personalized && (!!profile.prefer.length || !!profile.learned || !!profile.recent);
+  const weights=config.weights.map((v,i)=>(i===1||i===2) && !personal?0:v);
+  const base=values.reduce((sum,x,i)=>sum+cap(x)*weights[i],0)/(weights.reduce((s,n)=>s+n,0)||1);
+  const score=base-(less?.28:0)+(item.featured?.15:0);
+  const reason=less?'Cùng chủ đề bạn muốn xem ít hơn':prefer?'Bạn ưu tiên '+prefer:recent>.25?'Liên quan đến nội dung vừa xem':
+    learned>.25?'Gần với chủ đề bạn đã lưu':item.kind==='place'?'Địa điểm trong danh mục TripMate':
+    item.kind==='guide'?'Cẩm nang có lịch trình để tham khảo':item.newcomer?'Trải nghiệm mới được chia sẻ':'Có thông tin về trải nghiệm';
+  return {item,reason,score,values,affinity:!!prefer || recent>.25 || learned>.25};
+}
+function tie(seed:string,id:string){
+  let n=0;
+  for(const char of seed+'|'+id)n=(Math.imul(n,31)+char.charCodeAt(0))>>>0;
+  return n;
+}
+export function diversify(items:Candidate[],profile:Profile,seed:string,now:number,config=standard,areaIntent=false){
+  const remaining=items.flatMap(c=>scoreCard(c,profile,config,now)??[]);
+  const output:(typeof remaining[number]&{adjusted:number})[]=[];
+  const seen=new Set<string>(),counts=new Map<string,number>();
+  while(remaining.length){
+    const tail=output.slice(-5).map(r=>r.item);
+    const last=tail.at(-1),prior=tail.at(-2);
+    let best=-Infinity,index=-1;
+    for(const [i,row] of remaining.entries()){
+      const a=row.item;
+      if(seen.has(a.kind+'_'+a.id) || a.image && seen.has('i'+a.image) ||
+        a.fingerprint && seen.has('f'+a.fingerprint))continue;
+      const penalty=Math.max(0,...tail.map((b,j)=>{
+        const factor=(j+1)/tail.length;
+        const sameTopic=a.topics.some(t=>b.topics.includes(t));
+        return factor*((a.place && a.place===b.place ? .6:0)+
+          (a.author && a.author===b.author ? .5:0)+(a.scene && a.scene===b.scene ? .35:0)+
+          (sameTopic?.25:0)+(a.hash && b.hash && distance(a.hash,b.hash)<9?1:0));
+      }));
+      const role=a.type in targets?a.type:'story';
+      const overflow=(counts.get(role)??0)>=(targets[role]??4);
+      const adjacent=a.author && a.author===last?.author;
+      const crowded=!areaIntent && a.area && a.area===last?.area && a.area===prior?.area;
+      const n=output.length%20;
+      const bonus=(n===5||n===15)?a.newcomer:(n%5===3)?!row.affinity:row.affinity;
+      const adjusted=row.score-config.diversity*penalty-(overflow?.14:0)-(adjacent?.55:0)-(crowded?.5:0)+
+        (bonus?.08:0)+(tie(seed,a.kind+a.id)%1024)*1e-8;
+      if(adjusted>best){best=adjusted;index=i}
+    }
+    if(index<0)break;
+    const [row]=remaining.splice(index,1);
+    output.push({...row,adjusted:best});
+    const {kind,id,type,image,fingerprint}=row.item;
+    seen.add(kind+'_'+id);
+    if(image)seen.add('i'+image);
+    if(fingerprint)seen.add('f'+fingerprint);
+    const role=type in targets?type:'story';
+    counts.set(role,(counts.get(role)??0)+1);
+    if(output.length%20===0)counts.clear();
+  }
+  return output;
+}

@@ -20,7 +20,7 @@ export type PostKind = 'status' | 'photo' | 'trip';
 export type Theme = 'dark' | 'light' | 'system';
 
 export type PostDraft = ReturnType<typeof blankPost>;
-export const blankPost = () => ({ ...({} as {sharedVisit?:string;reconfirmExtras?:boolean;costDraft?:CostDraft;sequence?:z.infer<typeof sequenceDraft>;experience?:z.infer<typeof experienceDraft>}), purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
+export const blankPost = () => ({ ...({} as {distribute?:boolean;lockCover?:boolean;sharedVisit?:string;reconfirmExtras?:boolean;costDraft?:CostDraft;sequence?:z.infer<typeof sequenceDraft>;experience?:z.infer<typeof experienceDraft>}), purpose: undefined as 'question'|'review'|undefined, baseKey:'', photoKey:'', albumTripId: undefined as string | undefined, groupId: '', kind: 'status' as PostKind, body: '', location: '', placeIds: [] as string[], tripId: '', files: [] as File[], photoDescriptions: [] as string[],
     visibility: 'followers' as z.infer<typeof postVisibility>, operationId: '' });
 export type PhotoJob = {
   queuedAt?: number;

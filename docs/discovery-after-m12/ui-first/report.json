@@ -1,0 +1,81 @@
+{
+  "stage": "ui",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "home",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        270,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        623,
+        366,
+        2252
+      ]
+    },
+    {
+      "name": "story",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        -1030,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        -677,
+        366,
+        2252
+      ]
+    },
+    {
+      "name": "options",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        -1030,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        -677,
+        366,
+        2252
+      ]
+    },
+    {
+      "name": "back",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        -1008,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        -655,
+        366,
+        2252
+      ]
+    }
+  ],
+  "errors": [],
+  "ui": {
+    "hide": true,
+    "undo": true,
+    "back": true,
+    "revoked": true
+  }
+}

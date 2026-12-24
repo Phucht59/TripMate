@@ -1,3 +1,4 @@
+import {Distribution} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
 import {postSequence} from '@tripmate/api-contract/social';
 import {ExperienceFields,ExperienceNote} from './PostExperience';
@@ -429,7 +430,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     const submitted = {...draft,operationId,albumTripId:albumId};
     saveDraft(submitted);
     const result = await api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
-      operationId, kind: draft.kind, purpose, sharedVisit, estimate, experience, sequence, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
+      operationId, kind: draft.kind, distribute:draft.distribute, purpose, sharedVisit, estimate, experience, sequence, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
     return {...result,submitted};
@@ -633,6 +634,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
             t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? t("Bạn cần gợi ý gì cho chuyến đi?") : purpose==='review' ?
             t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
+        {!groupId && !albumId && draft.kind!=='trip' && draft.visibility==='public' &&
+          <Distribution draft={draft} edit={edit} count={draft.files.length}/>}
         {groupId && !group && thread.error && (thread.error instanceof TripMateError && [403,404,410].includes(thread.error.status)
           ? <div role="alert" className="tm-message">
             <p>{t("Nhóm này không còn khả dụng. Chọn lại người xem hoặc lưu nháp.")}</p>

@@ -1,3 +1,4 @@
+import {schedule} from './disc/outbox.ts';
 import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
@@ -220,6 +221,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         cover: catalog.get(placeIds[0])?.photo ?? null, placeIds, withdrawn: false,
       };
       tx.set(ref, next);
+      schedule(store,tx,'guide',ref.id,next);
       tx.create(ref.collection('versions').doc(String(version)), next);
       tx.create(intent, { id, digest: digest(input) });
     });
@@ -236,6 +238,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     await store.runTransaction(async tx => {
       const guide = (await tx.get(ref)).data();
       if (!guide || guide.ownerUid !== uid) throw new ApiError(404, 'unavailable');
+      schedule(store,tx,'guide',ref.id);
       if (!guide.withdrawn) tx.update(ref, { withdrawn: true, withdrawnThrough: guide.version, withdrawnAt: Date.now() });
     });
     return c.json({ ok: true as const }, 200);

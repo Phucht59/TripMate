@@ -8,7 +8,7 @@ import { ApiError, jsonBody, responses, type ApiScope } from './http.ts';
 import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
 
 const defaults=discoveryPreferences.parse({version:0,personalized:false,prefer:[],less:[],hidden:[],authors:[]});
-function discoveryState(raw?:FirebaseFirestore.DocumentData){
+export function discoveryState(raw?:FirebaseFirestore.DocumentData){
   if(!raw)return defaults;
   const {version,personalized,prefer,less,hidden,authors}=raw;
   return discoveryPreferences.parse({version,personalized,prefer,less,hidden,authors});

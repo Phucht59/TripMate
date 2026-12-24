@@ -1,3 +1,4 @@
+import {Distribution} from './Distribution';
 import {SequenceFields,SequenceSummary} from './PostSequence';
 import {postSequence} from '@tripmate/api-contract/social';
 import {ExperienceFields,ExperienceNote} from './PostExperience';
@@ -25,7 +26,7 @@ export function EditPost({names,item,labels,close}:Props){
   });
   const [base,setBase]=useState(item);
   const [draft,set]=useState(()=>({
-    operationId:operationKey(),sequence:item.sequence,experience:item.experience,costDraft:costDraftFor(item.estimate),body:restored?.body??postCaption(item).text,visibility:item.visibility,confirmed:false,
+    operationId:operationKey(),distribute:item.distribute,lockCover:item.lockCover,sequence:item.sequence,experience:item.experience,costDraft:costDraftFor(item.estimate),body:restored?.body??postCaption(item).text,visibility:item.visibility,confirmed:false,
   }));
   const dismiss=()=>{
     if(useWorkspace.getState().captionDraft?.id===item.id)useWorkspace.setState({captionDraft:null});
@@ -43,11 +44,13 @@ export function EditPost({names,item,labels,close}:Props){
   const changedEstimate=!wider && JSON.stringify(estimate)!==JSON.stringify(base.estimate);
   const changedExperience=!wider && JSON.stringify(draft.experience)!==JSON.stringify(base.experience);
   const changedSequence=!wider && JSON.stringify(draft.sequence)!==JSON.stringify(base.sequence);
-  const unchanged=!changedSequence && !changedExperience && !changedEstimate && draft.body.trim()===text && draft.visibility===base.visibility;
+  const changedDistribution=draft.distribute!==base.distribute || draft.lockCover!==base.lockCover;
+  const unchanged=!changedDistribution && !changedSequence && !changedExperience && !changedEstimate && draft.body.trim()===text && draft.visibility===base.visibility;
   const required=(!wider && !!draft.experience) || base.kind==='status'||!!base.purpose||!!credit;
   const allowed=(wider || !draft.sequence || postSequence.safeParse(draft.sequence).success) && (wider || !draft.experience || postExperience.safeParse(draft.experience).success) && (wider || !draft.costDraft || !!estimate) && !unchanged && (!required||!!draft.body.trim()) && (!wider||draft.confirmed) && draft.body.length<=limit;
   const save=useMutation(async()=>writePost<{ok:true}>(base.id,url,{method:'PATCH',generation,body:{
     operationId:draft.operationId,body:draft.body,baseRevision:base.revision??0,visibility:draft.visibility,
+    ...(changedDistribution && {distribute:draft.distribute,lockCover:draft.lockCover}),
     ...(changedSequence && {sequence:draft.sequence??null}),
     ...(changedExperience && {experience:draft.experience??null}),
     ...(changedEstimate && {estimate:estimate??null}),
@@ -79,6 +82,7 @@ export function EditPost({names,item,labels,close}:Props){
             {(['private','followers','public'] as const).map(key=><option value={key} key={key}>{t(labels[key])}</option>)}
           </select>
         </label>
+        {draft.visibility==='public' && base.kind!=='trip' && <Distribution draft={draft} edit={update} count={base.mediaIds.length}/>}
         {(base.mediaIds.length>0 || base.placeIds.length>0 || base.trip) && <small>{t('Ảnh, địa điểm và liên kết đã gắn sẽ được giữ nguyên.')}</small>}
         {wider && base.sharedVisit && <p>{t('Khi mở rộng người xem, bài sẽ bỏ nhãn “Tôi đã ghé”.')}</p>}
         {wider && <label className="tm-check-row"><input type="checkbox" checked={draft.confirmed} disabled={save.pending}
@@ -106,7 +110,7 @@ export function EditPost({names,item,labels,close}:Props){
         <PostEstimate value={current.estimate}/>
         <small>{t('Giữ người xem của bản mới nhất, kiểm tra lại nội dung trước khi lưu.')}</small>
         <button type="button" className="tm-button" onClick={()=>{
-          setBase(current);update({sequence:current.sequence,experience:current.experience,costDraft:costDraftFor(current.estimate),body:draft.body,visibility:current.visibility,confirmed:false},current.revision??0);show(false);
+          setBase(current);update({distribute:current.distribute,lockCover:current.lockCover,sequence:current.sequence,experience:current.experience,costDraft:costDraftFor(current.estimate),body:draft.body,visibility:current.visibility,confirmed:false},current.revision??0);show(false);
         }}>{t('Tiếp tục với bản nháp của tôi')}</button>
       </section>}
       <button className="tm-button tm-primary" disabled={!allowed||save.pending||stale||scopeDenied||compare}>{t('Lưu chỉnh sửa')}</button>

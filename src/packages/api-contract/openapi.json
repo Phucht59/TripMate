@@ -743,6 +743,12 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "distribute": {
+                                "type": "boolean"
+                              },
+                              "lockCover": {
+                                "type": "boolean"
+                              },
                               "sequence": {
                                 "type": "object",
                                 "properties": {
@@ -3719,6 +3725,12 @@
                             "type": "integer",
                             "minimum": 0
                           },
+                          "distribute": {
+                            "type": "boolean"
+                          },
+                          "lockCover": {
+                            "type": "boolean"
+                          },
                           "sequence": {
                             "type": "object",
                             "properties": {
@@ -4154,6 +4166,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "distribute": {
+                    "type": "boolean"
+                  },
+                  "lockCover": {
+                    "type": "boolean"
+                  },
                   "sequence": {
                     "type": "object",
                     "properties": {
@@ -5221,6 +5239,12 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "distribute": {
+                      "type": "boolean"
+                    },
+                    "lockCover": {
+                      "type": "boolean"
+                    },
                     "sequence": {
                       "type": "object",
                       "properties": {
@@ -5648,6 +5672,12 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "distribute": {
+                    "type": "boolean"
+                  },
+                  "lockCover": {
+                    "type": "boolean"
+                  },
                   "sequence": {
                     "type": [
                       "object",
@@ -6293,6 +6323,12 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "distribute": {
+                      "type": "boolean"
+                    },
+                    "lockCover": {
+                      "type": "boolean"
+                    },
                     "sequence": {
                       "type": "object",
                       "properties": {
@@ -6674,6 +6710,12 @@
                         "heartCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "distribute": {
+                          "type": "boolean"
+                        },
+                        "lockCover": {
+                          "type": "boolean"
                         },
                         "sequence": {
                           "type": "object",
@@ -10072,6 +10114,1086 @@
                   },
                   "required": [
                     "id"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          },
+          {}
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "session",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "home",
+                "related",
+                "before"
+              ]
+            },
+            "required": false,
+            "name": "surface",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "placeId",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "topic",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "required": false,
+            "name": "destination",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            },
+            "required": false,
+            "name": "query",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current permitted travel suggestions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "display": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "cover": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "save": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place"
+                                ]
+                              },
+                              "value": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "aliases": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "destination": {
+                                    "type": "string"
+                                  },
+                                  "region": {
+                                    "type": "string",
+                                    "enum": [
+                                      "Miền Bắc",
+                                      "Miền Trung",
+                                      "Miền Nam",
+                                      "Quốc tế"
+                                    ]
+                                  },
+                                  "category": {
+                                    "type": "string"
+                                  },
+                                  "photo": {
+                                    "type": "string"
+                                  },
+                                  "photoCredit": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": {
+                                        "type": "string"
+                                      },
+                                      "url": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "license": {
+                                        "type": "string"
+                                      },
+                                      "author": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "title",
+                                      "url",
+                                      "license",
+                                      "author"
+                                    ]
+                                  },
+                                  "coordinates": {
+                                    "type": [
+                                      "array",
+                                      "null"
+                                    ],
+                                    "prefixItems": [
+                                      {
+                                        "type": "number"
+                                      },
+                                      {
+                                        "type": "number"
+                                      }
+                                    ]
+                                  },
+                                  "coordinatesSource": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "hours": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "admission": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "admissionRangeVnd": {
+                                    "type": "array",
+                                    "prefixItems": [
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      }
+                                    ]
+                                  },
+                                  "checkedAt": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "visitorSource": {
+                                    "type": "string",
+                                    "format": "uri"
+                                  },
+                                  "lead": {
+                                    "type": "string"
+                                  },
+                                  "match": {
+                                    "type": "object",
+                                    "properties": {
+                                      "options": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "id": {
+                                              "type": "string"
+                                            },
+                                            "name": {
+                                              "type": "string"
+                                            }
+                                          },
+                                          "required": [
+                                            "id",
+                                            "name"
+                                          ]
+                                        }
+                                      },
+                                      "idea": {
+                                        "type": "string",
+                                        "maxLength": 100
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "text": {
+                                        "type": "string"
+                                      },
+                                      "source": {
+                                        "type": "string",
+                                        "format": "uri"
+                                      },
+                                      "checkedAt": {
+                                        "type": "string",
+                                        "format": "date"
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "subject",
+                                      "text",
+                                      "source",
+                                      "checkedAt",
+                                      "id"
+                                    ]
+                                  },
+                                  "feature": {
+                                    "type": "object",
+                                    "properties": {
+                                      "title": {
+                                        "type": "string"
+                                      },
+                                      "topic": {
+                                        "type": "string"
+                                      },
+                                      "subject": {
+                                        "type": "string"
+                                      },
+                                      "excerpt": {
+                                        "type": "string"
+                                      },
+                                      "thumbnail": {
+                                        "type": "string"
+                                      },
+                                      "noteId": {
+                                        "type": "string"
+                                      },
+                                      "order": {
+                                        "type": "integer"
+                                      }
+                                    },
+                                    "required": [
+                                      "title",
+                                      "topic",
+                                      "subject",
+                                      "excerpt",
+                                      "noteId",
+                                      "order"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name",
+                                  "destination",
+                                  "region",
+                                  "category",
+                                  "photo",
+                                  "photoCredit",
+                                  "coordinates",
+                                  "hours",
+                                  "admission",
+                                  "checkedAt"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "display",
+                              "version",
+                              "save",
+                              "kind",
+                              "value"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "display": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "cover": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "save": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "post"
+                                ]
+                              },
+                              "value": {
+                                "type": "object",
+                                "properties": {
+                                  "hearted": {
+                                    "type": "boolean"
+                                  },
+                                  "heartCount": {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  "distribute": {
+                                    "type": "boolean"
+                                  },
+                                  "lockCover": {
+                                    "type": "boolean"
+                                  },
+                                  "sequence": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "list",
+                                          "diary",
+                                          "itinerary"
+                                        ]
+                                      },
+                                      "stops": {
+                                        "type": "array",
+                                        "items": {
+                                          "type": "object",
+                                          "properties": {
+                                            "placeId": {
+                                              "type": "string",
+                                              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                            },
+                                            "note": {
+                                              "type": "string",
+                                              "maxLength": 240
+                                            },
+                                            "day": {
+                                              "type": "integer",
+                                              "minimum": 1,
+                                              "maximum": 366
+                                            }
+                                          },
+                                          "required": [
+                                            "placeId",
+                                            "note"
+                                          ],
+                                          "additionalProperties": false
+                                        },
+                                        "maxItems": 8
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "stops"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "experience": {
+                                    "type": "object",
+                                    "properties": {
+                                      "kind": {
+                                        "type": "string",
+                                        "enum": [
+                                          "tip",
+                                          "caution",
+                                          "review"
+                                        ]
+                                      },
+                                      "month": {
+                                        "type": "string",
+                                        "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                                      },
+                                      "recheckOn": {
+                                        "type": "string",
+                                        "format": "date"
+                                      }
+                                    },
+                                    "required": [
+                                      "kind",
+                                      "month"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "estimate": {
+                                    "type": "object",
+                                    "properties": {
+                                      "min": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000
+                                      },
+                                      "max": {
+                                        "type": "number",
+                                        "minimum": 0,
+                                        "maximum": 1000000000,
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "currency": {
+                                        "type": "string",
+                                        "pattern": "^[A-Z]{3}$"
+                                      },
+                                      "scope": {
+                                        "type": "string",
+                                        "enum": [
+                                          "trip",
+                                          "person"
+                                        ]
+                                      },
+                                      "people": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 10000
+                                      },
+                                      "days": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 366
+                                      }
+                                    },
+                                    "required": [
+                                      "min",
+                                      "max",
+                                      "currency",
+                                      "scope",
+                                      "people",
+                                      "days"
+                                    ],
+                                    "additionalProperties": false
+                                  },
+                                  "sharedVisit": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "feedHint": {
+                                    "type": "string",
+                                    "enum": [
+                                      "saved",
+                                      "variety",
+                                      "experience",
+                                      "recent"
+                                    ]
+                                  },
+                                  "recommendations": {
+                                    "type": "boolean",
+                                    "enum": [
+                                      true
+                                    ]
+                                  },
+                                  "revision": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "editedAt": {
+                                    "type": "integer"
+                                  },
+                                  "purpose": {
+                                    "type": "string",
+                                    "enum": [
+                                      "question",
+                                      "review"
+                                    ]
+                                  },
+                                  "placeHints": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "id": {
+                                          "type": "string",
+                                          "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                        },
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "destination": {
+                                          "type": "string"
+                                        },
+                                        "region": {
+                                          "type": "string"
+                                        },
+                                        "aliases": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string"
+                                          }
+                                        }
+                                      },
+                                      "required": [
+                                        "id",
+                                        "name",
+                                        "destination",
+                                        "region"
+                                      ]
+                                    }
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "groupId": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "author": {
+                                    "type": "object",
+                                    "properties": {
+                                      "handle": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                                      },
+                                      "displayName": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      }
+                                    },
+                                    "required": [
+                                      "handle",
+                                      "displayName"
+                                    ]
+                                  },
+                                  "canDelete": {
+                                    "type": "boolean"
+                                  },
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "status",
+                                      "photo",
+                                      "trip"
+                                    ]
+                                  },
+                                  "location": {
+                                    "type": "string"
+                                  },
+                                  "body": {
+                                    "type": "string"
+                                  },
+                                  "createdAt": {
+                                    "type": "integer"
+                                  },
+                                  "visibility": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "followers",
+                                      "private"
+                                    ]
+                                  },
+                                  "placeIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    }
+                                  },
+                                  "mediaIds": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                    }
+                                  },
+                                  "photoDescriptions": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "string",
+                                      "maxLength": 500
+                                    },
+                                    "maxItems": 5
+                                  },
+                                  "photoSize": {
+                                    "type": "object",
+                                    "properties": {
+                                      "width": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1600
+                                      },
+                                      "height": {
+                                        "type": "integer",
+                                        "minimum": 1,
+                                        "maximum": 1600
+                                      }
+                                    },
+                                    "required": [
+                                      "width",
+                                      "height"
+                                    ]
+                                  },
+                                  "trip": {
+                                    "type": [
+                                      "object",
+                                      "null"
+                                    ],
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                      },
+                                      "title": {
+                                        "type": "string"
+                                      },
+                                      "destination": {
+                                        "type": "string"
+                                      },
+                                      "version": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0
+                                      },
+                                      "days": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "placeCount": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "cover": {
+                                        "type": [
+                                          "string",
+                                          "null"
+                                        ]
+                                      },
+                                      "travelMonth": {
+                                        "type": "string",
+                                        "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                                      },
+                                      "costRange": {
+                                        "type": "object",
+                                        "properties": {
+                                          "currency": {
+                                            "type": "string",
+                                            "enum": [
+                                              "VND"
+                                            ]
+                                          },
+                                          "min": {
+                                            "type": "integer",
+                                            "minimum": 0
+                                          },
+                                          "max": {
+                                            "type": "integer",
+                                            "exclusiveMinimum": 0
+                                          }
+                                        },
+                                        "required": [
+                                          "currency",
+                                          "min",
+                                          "max"
+                                        ]
+                                      }
+                                    },
+                                    "required": [
+                                      "id",
+                                      "title",
+                                      "destination",
+                                      "version",
+                                      "days",
+                                      "placeCount",
+                                      "cover"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "hearted",
+                                  "heartCount",
+                                  "id",
+                                  "author",
+                                  "canDelete",
+                                  "kind",
+                                  "body",
+                                  "createdAt",
+                                  "visibility",
+                                  "placeIds",
+                                  "mediaIds",
+                                  "trip"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "display",
+                              "version",
+                              "save",
+                              "kind",
+                              "value"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "topic": {
+                                "type": "string"
+                              },
+                              "display": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "cover": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "version": {
+                                "type": "integer"
+                              },
+                              "save": {
+                                "type": "boolean"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "guide"
+                                ]
+                              },
+                              "value": {
+                                "type": "object",
+                                "properties": {
+                                  "title": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 120
+                                  },
+                                  "destination": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 100
+                                  },
+                                  "summary": {
+                                    "type": "string",
+                                    "maxLength": 1200
+                                  },
+                                  "tips": {
+                                    "type": "string",
+                                    "maxLength": 1200
+                                  },
+                                  "itinerary": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "label": {
+                                          "type": "string",
+                                          "minLength": 1,
+                                          "maxLength": 80
+                                        },
+                                        "placeIds": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "string",
+                                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                          },
+                                          "maxItems": 250
+                                        },
+                                        "stops": {
+                                          "type": "array",
+                                          "items": {
+                                            "type": "object",
+                                            "properties": {
+                                              "title": {
+                                                "type": "string",
+                                                "minLength": 1,
+                                                "maxLength": 120
+                                              },
+                                              "placeId": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                              },
+                                              "time": {
+                                                "type": [
+                                                  "string",
+                                                  "null"
+                                                ],
+                                                "format": "time"
+                                              }
+                                            },
+                                            "required": [
+                                              "title",
+                                              "placeId",
+                                              "time"
+                                            ],
+                                            "additionalProperties": false
+                                          },
+                                          "maxItems": 250
+                                        }
+                                      },
+                                      "required": [
+                                        "label",
+                                        "placeIds"
+                                      ],
+                                      "additionalProperties": false
+                                    },
+                                    "minItems": 1,
+                                    "maxItems": 366
+                                  },
+                                  "visibility": {
+                                    "type": "string",
+                                    "enum": [
+                                      "public",
+                                      "members"
+                                    ]
+                                  },
+                                  "travelMonth": {
+                                    "type": "string",
+                                    "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                                  },
+                                  "publishedAt": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "id": {
+                                    "type": "string",
+                                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                                  },
+                                  "version": {
+                                    "type": "integer",
+                                    "exclusiveMinimum": 0
+                                  },
+                                  "author": {
+                                    "type": "object",
+                                    "properties": {
+                                      "handle": {
+                                        "type": "string",
+                                        "pattern": "^[a-z0-9](?:[a-z0-9_-]{1,28})[a-z0-9]$"
+                                      },
+                                      "displayName": {
+                                        "type": "string",
+                                        "minLength": 1,
+                                        "maxLength": 80
+                                      }
+                                    },
+                                    "required": [
+                                      "handle",
+                                      "displayName"
+                                    ]
+                                  },
+                                  "cover": {
+                                    "type": [
+                                      "string",
+                                      "null"
+                                    ]
+                                  },
+                                  "criteria": {
+                                    "type": "array",
+                                    "items": {
+                                      "type": "object",
+                                      "properties": {
+                                        "name": {
+                                          "type": "string"
+                                        },
+                                        "met": {
+                                          "type": "boolean"
+                                        }
+                                      },
+                                      "required": [
+                                        "name",
+                                        "met"
+                                      ]
+                                    }
+                                  },
+                                  "tier": {
+                                    "type": "string",
+                                    "enum": [
+                                      "personal",
+                                      "explore"
+                                    ]
+                                  },
+                                  "costRange": {
+                                    "type": "object",
+                                    "properties": {
+                                      "currency": {
+                                        "type": "string",
+                                        "enum": [
+                                          "VND"
+                                        ]
+                                      },
+                                      "min": {
+                                        "type": "integer",
+                                        "minimum": 0
+                                      },
+                                      "max": {
+                                        "type": "integer",
+                                        "exclusiveMinimum": 0
+                                      }
+                                    },
+                                    "required": [
+                                      "currency",
+                                      "min",
+                                      "max"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "title",
+                                  "destination",
+                                  "summary",
+                                  "tips",
+                                  "itinerary",
+                                  "visibility",
+                                  "id",
+                                  "version",
+                                  "author",
+                                  "cover",
+                                  "criteria",
+                                  "tier"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "reason",
+                              "display",
+                              "version",
+                              "save",
+                              "kind",
+                              "value"
+                            ]
+                          }
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "fallback": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor",
+                    "fallback"
                   ]
                 }
               }

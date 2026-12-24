@@ -1,0 +1,173 @@
+import {invalidate} from './feed.ts';
+import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
+import {randomUUID} from 'node:crypto';
+import {FieldPath,type Firestore,type DocumentData,type Transaction} from 'firebase-admin/firestore';
+import {postCaption} from '@tripmate/api-contract/social';
+import {travelText} from '@tripmate/api-contract/search';
+import {enabledAuthor,enabledAuthors} from '../community.ts';
+import {readObject,matchesAsset} from '../media.ts';
+import {digest} from '../accounts.ts';
+import {analyse,conversation,sampleIndices,language} from './evidence.ts';
+import {analysePhotos,type Encoder} from './photos.ts';
+import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,type Source} from './outbox.ts';
+type Job={kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
+type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
+const ttl=120000;
+const maxAttempts=3;
+export type Result={result:string;reused?:number;bytes?:number;attempted?:number;queueMs?:number};
+
+function requireDemo(db:Firestore){
+  if(!enabled() || getFirebaseAdmin().projectId!=='demo-tripmate-foundation' || db!==getFirebaseAdmin().db)throw new Error('DISC requires the isolated emulator');
+}
+async function claim(db:Firestore,key:string){
+  const ref=db.collection('discJobs').doc(key);
+  return db.runTransaction(async tx=>{
+    const now=Date.now(),data=(await tx.get(ref)).data();
+    if(!data || !(data.due<=now) || data.status==='failed')return null;
+    if(data.attempts>=maxAttempts){
+      tx.update(ref,{status:'failed',due:null,lease:null});
+      return null;
+    }
+    const job={...data,lease:randomUUID(),due:now+ttl,status:'processing',attempts:data.attempts+1};
+    tx.set(ref,job);
+    return job as unknown as Job;
+  });
+}
+function identity(row:DocumentData){
+  return digest([row.uid??row.ownerUid,row.revision??row.version??0,row.mediaIds??[],row.lockCover??true,row.body??row.summary]);
+}
+async function verified(db:Firestore,job:Job,tx?:Transaction){
+  const {kind,id}=job;
+  const ref=sourceRef(db,kind,id);
+  const row=(await (tx?tx.get(ref):ref.get())).data();
+  if(!permitted(kind,row) || revision(kind,row)!==job.revision)return null;
+  const owner=kind==='post'?row.uid:row.ownerUid;
+  if(!await enabledAuthor(db,owner,undefined,tx??db))return null;
+  return {row,owner};
+}
+async function media(db:Firestore,id:string,owner:string,ids:string[],tx?:Transaction){
+  if(!ids.length)return [];
+  const refs=ids.map(i=>db.doc('beta2Media/'+i));
+  const docs=await (tx?tx.getAll(...refs):db.getAll(...refs));
+  const map=new Map(docs.map(s=>[s.id,s.data()]));
+  return ids.map(key=>{
+    const asset=map.get(key);
+    if(!asset || asset.scope!=='post' || asset.postId!==id || asset.uid!==owner || asset.retiring ||
+      asset.removedAt || asset.memoryId || asset.bookingId || !asset.sha256)throw new Error('detached');
+    return {id:key,checksum:String(asset.sha256),load:async()=>{
+      if(!/^https:\/\/127\.0\.0\.1:\d+$/.test(process.env.TRIPMATE_MEDIA_SUPABASE_URL??''))throw new Error('storage');
+      const raw=await readObject(key);
+      if(!matchesAsset(raw,{bytes:asset.bytes,sha256:asset.sha256}))throw new Error('changed');
+      return raw;
+    }};
+  });
+}
+async function replies(db:Firestore,id:string,owner:string){
+  const sample=await db.collection('beta2Posts/'+id+'/comments').orderBy(FieldPath.documentId()).limit(40).get();
+  const rows=sample.docs.filter(d=>!d.data().withdrawn).map(d=>d.data());
+  const authors=await enabledAuthors(db,rows.map(r=>r.uid),owner);
+  return conversation(rows.flatMap((r,i)=>authors[i]?[{actor:r.uid,body:r.body}]:[]),owner);
+}
+export async function processJob(db:Firestore,key:string,options:Options={}):Promise<Result>{
+  requireDemo(db);
+  const job=await claim(db,key);
+  if(!job)return {result:'skipped'};
+  const {kind,id}=job;
+  const ref=jobRef(db,kind,id),item=itemRef(db,kind,id);
+  const finish=async(write:(tx:Transaction)=>Promise<string>)=>db.runTransaction(async tx=>{
+    const current=(await tx.get(ref)).data();
+    if(current?.generation!==job.generation || current.lease!==job.lease || current.due<=Date.now())return 'superseded';
+    return write(tx);
+  });
+  try{
+    const current=await verified(db,job);
+    if(!current)return {result:await finish(async tx=>{tx.delete(item);tx.delete(ref);return 'revoked'})};
+    const {row,owner}=current;
+    const body=kind==='post'?postCaption({body:row.body,mediaIds:row.mediaIds??[]}).text:
+      [row.title,row.summary,row.tips,...(row.itinerary??[]).map((d:DocumentData)=>d.label)].join(' ');
+    const prior=(await item.get()).data();
+    const ids:string[]=row.mediaIds??[];
+    const selected=sampleIndices(ids.length,options.maxImages??5).map(i=>ids[i]);
+    const restricted=language(body).spam>=.5;
+    const assets=await media(db,id,owner,restricted?[]:selected);
+    const photos=await analysePhotos(assets,prior && prior.owner===owner?prior.photos:[],options.model);
+    const discussion=kind==='post'?await replies(db,id,owner):null;
+    const expires=row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):null;
+    const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,locked:row.lockCover!==false,
+      photos:photos.results,guideReady:kind==='guide' && row.tier==='explore',review:row.purpose==='review',
+      caution:row.experience?.kind==='caution',sequence:!!row.sequence,dated:!!row.experience,
+      expires:expires??undefined});
+    const outcome=await finish(async tx=>{
+      const fresh=await verified(db,job,tx);
+      if(!fresh || identity(fresh.row)!==identity(row)){
+        tx.delete(item);tx.delete(ref);
+        return 'revoked';
+      }
+      const checked=await media(db,id,owner,assets.map(a=>a.id),tx);
+      if(checked.some((a,i)=>assets[i].checksum!==a.checksum))throw new Error('changed');
+      const createdAt=row.createdAt??row.publishedAt;
+      const fingerprint=digest([owner,assets.length?assets.map(a=>a.checksum).sort():travelText(body).slice(0,120)]);
+      const trial=db.doc('discTrials/'+fingerprint);
+      const trialStart=summary.state==='testing'?((await tx.get(trial)).data()?.start??Date.now()):null;
+      if(trialStart!==null)tx.set(trial,{start:trialStart});
+      const retry=photos.partial && job.attempts<maxAttempts;
+      const searchable=['testing','recommended','featured','eligible'].includes(summary.state);
+      tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,fingerprint,
+        rank:searchable?summary.q:-1,mode:photos.partial?'partial':'ready',photos:photos.results,
+        place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,
+        image:photos.results.find(p=>p.id===summary.cover)?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});
+      if(photos.partial)tx.update(ref,{status:retry?'pending':'failed',reason:'encoder',lease:null,
+        due:retry?Date.now()+backoff(job.attempts):null});
+      else tx.delete(ref);
+      return photos.partial?'partial':'ready';
+    });
+    invalidate(db);
+    return {result:outcome,bytes:photos.bytes,reused:photos.reused,attempted:photos.attempted,queueMs:Date.now()-job.queuedAt};
+  }catch(error){
+    const gone=error instanceof Error && ['detached','changed','media-missing'].includes(error.message);
+    return {result:await finish(async tx=>{
+      if(gone){tx.delete(item);tx.delete(ref);return 'revoked'}
+      const failed=job.attempts>=maxAttempts;
+      tx.update(ref,{status:failed?'failed':'pending',reason:'analysis',lease:null,
+        due:failed?null:Date.now()+backoff(job.attempts)});
+      return failed?'failed':'retry';
+    })};
+  }
+}
+const backoff=(n:number)=>Math.round(1000*2**n*(1+Math.random()));
+export async function drain(db:Firestore,options:Options={}){
+  requireDemo(db);
+  const batch=options.batch??6;
+  if(!Number.isInteger(batch)||batch<1||batch>20||!Number.isInteger(options.maxImages??5)||
+     (options.maxImages??5)<1||(options.maxImages??5)>6)throw new RangeError('batch');
+  const jobs=await db.collection('discJobs').where('due','>=',0).where('due','<=',Date.now()).orderBy('due').limit(batch).get();
+  const results:Result[]=[];
+  for(const job of jobs.docs)results.push(await processJob(db,job.id,options));
+  return results;
+}
+
+// Controlled, resumable backfill. Never overwrite an in-flight job or a fresher projection.
+export async function backfill(db:Firestore,kind:Source,limit=10){
+  requireDemo(db);
+  if(!Number.isInteger(limit)||limit<1||limit>20)throw new RangeError('backfill');
+  const cursor=db.doc('discCheckpoints/'+kind);
+  return db.runTransaction(async tx=>{
+    const progress=(await tx.get(cursor)).data();
+    if(progress?.done)return {done:true,queued:0};
+    let query=db.collection(kind==='post'?'beta2Posts':'beta2Guides').orderBy(FieldPath.documentId()).limit(limit);
+    if(progress?.after)query=query.startAfter(progress.after);
+    const rows=await tx.get(query);
+    const publicRows=rows.docs.filter(doc=>permitted(kind,doc.data()));
+    const refs=publicRows.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
+    const existing=new Map((refs.length?await tx.getAll(...refs):[]).map(d=>[d.ref.path,d.data()]));
+    let queued=0;
+    for(const doc of publicRows){
+      const info=existing.get(itemRef(db,kind,doc.id).path);
+      if(existing.get(jobRef(db,kind,doc.id).path) || info?.sourceKey===identity(doc.data()))continue;
+      schedule(db,tx,kind,doc.id,doc.data());queued++;
+    }
+    const done=rows.size<limit;
+    tx.set(cursor,{after:rows.docs.at(-1)?.id??null,done});
+    return {done,queued};
+  });
+}
