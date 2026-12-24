@@ -55,7 +55,7 @@ type Place = CatalogPlace & {
   hours: string | null; admission: string | null; checkedAt: string | null; visitorSource?: string; coordinates: [number, number] | null; coordinatesSource?: string;
 };
 import { DiscoveryGrid } from './DiscoveryGrid';
-import { matchesSearch, searchText } from '@tripmate/api-contract/search';
+import { matchesSearch, searchText, tripIntent } from '@tripmate/api-contract/search';
 function revealFilter(row: HTMLElement, item: Element | null) {
   if (!item || row.scrollWidth <= row.clientWidth) return;
   const bounds = row.getBoundingClientRect();
@@ -66,7 +66,7 @@ function revealFilter(row: HTMLElement, item: Element | null) {
 
 const filters = ['Tất cả', 'Cẩm nang', 'Địa điểm', 'Bài viết', 'Ẩm thực', 'Thiên nhiên', 'Cà phê & Chill', 'Đi tự túc', 'Tiết kiệm', 'Văn hóa', 'Lưu trú', 'Săn mây'];
 const interests: Record<string, RegExp> = {
-  'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,
+  'Ẩm thực': /ẩm thực|quán ăn|món ăn|ăn uống|ăn sáng|bánh căn|cao lầu|bánh cuốn/iu, 'Cà phê & Chill': /cà phê|cafe|café/iu,
   'Đi tự túc': /tự túc|đi bộ/iu, 'Tiết kiệm': /tiết kiệm|miễn phí/iu, 'Lưu trú': /lưu trú|khách sạn|homestay/iu, 'Săn mây': /săn mây/iu,
   'Thiên nhiên': /thiên nhiên|săn mây/iu, 'Văn hóa': /văn hóa/iu,
 };
@@ -176,13 +176,13 @@ export function ExplorePage() {
   const savedLeft = useRef(draft.placesLeft);
   const [expanded, setExpanded] = useState(false);
   const filtersRow = useRef<HTMLDivElement>(null);
-  const areas = useResource<{items: Pick<CatalogPlace, 'destination'|'region'>[]}>(expanded ? '/v1/place-areas' : null);
+  const [query, setQuery] = useState(draft.query.trim());
+  const areas = useResource<{items: Pick<CatalogPlace, 'destination'|'region'>[]}>(expanded || query ? '/v1/place-areas' : null);
   const { state } = useLocation();
   const filter = draft.filter || filters[0];
   const interest = interests[draft.interest];
   const budget = filter==='Cẩm nang' ? draft.guideBudget : 0;
   const filterCount = [draft.destination, interest, budget].filter(Boolean).length;
-  const [query, setQuery] = useState(draft.query.trim());
   useEffect(() => {
     const timer = window.setTimeout(() => setQuery(draft.query.trim()), 240);
     return () => window.clearTimeout(timer);
@@ -231,6 +231,10 @@ export function ExplorePage() {
   const legacy = Boolean((query || draft.destination) && posts.items.some(item => item.placeIds.length && !item.placeHints));
   const places = useCatalog<CatalogPlace>(legacy || (expanded && !!areas.error));
   const destinations = areas.data?.items ?? places.data?.items ?? [];
+  const intent=tripIntent(query,destinations.map(p=>p.destination));
+  const needsEvidence=intent.days!==undefined || intent.max!==undefined || intent.rain || intent.near;
+  const intentSearch=needsEvidence || intent.parts.length>1 ||
+    /(?:^| )(?:an sang|an toi|cafe|kayak|san may|di dau|du lich|duoi|gan)(?: |$)/.test(intent.subject);
   const destinationPresent = regions.includes(draft.destination) ||
     destinations.some(place => place.destination === draft.destination);
   const changeFilter = (value: Partial<typeof draft>) => {
@@ -267,7 +271,7 @@ export function ExplorePage() {
     return true;
   }
   const [planningPin,planPin] = useState<CatalogPlace>();
-  const matches = result.items.filter(place => !interest || interest.test(place.name + ' ' + place.category) ||
+  const matches = result.items.filter(place => !interest || interest.test(place.match?[place.match.subject,place.match.text].join(' '):place.name + ' ' + place.category) ||
     (draft.interest==='Ẩm thực' && place.category==='Ăn sáng'));
   useInterestPage(result, Boolean(interest && !settling && !matches.length));
   useInterestPage(guides, Boolean((interest || budget) && !settling && !matchingGuides.length));
@@ -309,7 +313,7 @@ export function ExplorePage() {
   // A guide or post title isn't a new destination. Keep a way to remove
   // an interest on empty place results without turning the title into a stop.
   const noStories = !matchingGuides.length && !matchingPosts.length && !guides.loading && !posts.loading && !scanning && !guides.cursor && !posts.cursor && !guides.error && !posts.error;
-  const offerManual = filter === 'Địa điểm' || noStories;
+  const offerManual = !intentSearch && (filter === 'Địa điểm' || noStories);
   const refine = <span className="tm-actions">
     {query && <button type="button" className="tm-inline-action" onClick={()=>{changeFilter({query:''});document.querySelector<HTMLInputElement>('.tm-explore-search input')?.focus()}}>{t('Đổi từ khóa')}</button>}
     {!!filterCount && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({destination:'',interest:'',guideBudget:0})}>{t('Bỏ điều kiện phụ')}</button>}
@@ -488,15 +492,31 @@ export function ExplorePage() {
           {t('Xóa mọi bộ lọc')}
         </button>}
       </div>
+      {!settling && query && !!intent.parts.length && <div className="tm-understood" role="group" aria-label={t('Điều kiện tìm kiếm')}>
+        {intent.parts.map(({kind,label,remove},i)=><button type="button" className="tm-chip" key={i}
+          aria-label={t('Bỏ điều kiện')+' · '+label}
+          onClick={()=>changeFilter({query:remove})}>{kind==='area' && <MapPin size={15}/>}{label} ×</button>)}
+        {intent.locations.length>1 ? <p>{t('Chọn một khu vực để tìm đúng trải nghiệm.')}</p> :
+        intent.near ? <p>{t('Chưa có khoảng cách đường đi từ điểm này. Bỏ điều kiện gần để xem thêm gợi ý.')}</p> :
+        intent.rain ? <p>{t('Chưa có thông tin xác nhận nơi phù hợp khi mưa. Bạn có thể bỏ điều kiện thời tiết.')}</p> :
+        intent.perPerson ? <p>{t('Cẩm nang ghi chi phí cả chuyến. Chưa đủ dữ liệu để tính cho mỗi người.')}</p> :
+        intent.max!==undefined ? <p>{t('Chỉ xét cẩm nang có mức chi cả chuyến được khai báo bằng VND.')}</p> :
+        intent.days!==undefined && <p>{t('Đối chiếu số ngày trong lịch mẫu. Số đêm và chỗ ở cần kiểm tra riêng.')}</p>}
+      </div>}
       {settling || result.loading || guides.loading || posts.loading || (searching && places.loading)
         ? <div className="tm-discovery-wait" aria-label={t("Đang tải…")} role="status">{Array.from({length:10},(_,i)=><span key={i}/>)}</div>
         : <DiscoveryGrid places={ordered} guides={matchingGuides} posts={matchingPosts} pin={mapOpen ? selectedPin : undefined}
             focusPin={focusPlace} add={signedIn ? planPin : undefined} searching={searching || mapOpen || filter!=='Tất cả'} query={query} reloadPosts={posts.refresh}/>}
       {filter !== 'Cẩm nang' && filter !== 'Bài viết' && <section className="tm-stack">
         <Message error={result.error} retry={result.refresh} />
-        {result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest ? '' : query} area={draft.destination} fallback={
+        {result.data && !settling && !matches.length && !result.cursor && <DestinationMatches query={interest || intentSearch ? '' : query} area={draft.destination} fallback={
           <div className="tm-manual-destination">
-            {(interest || offerManual) && <p>{t("Chưa tìm thấy địa điểm phù hợp.")}</p>}
+            {intentSearch && (filter==='Địa điểm' || noStories) && <>
+              <p>{t(filter==='Địa điểm'?'Chưa có địa điểm xác minh phù hợp.':'Chưa tìm thấy kết quả đáp ứng đủ điều kiện.')}</p>
+              {filter==='Địa điểm' && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({filter:'Tất cả'})}>{t('Tìm cả gợi ý và bài viết')}</button>}
+              {refine}
+            </>}
+            {(!intentSearch && (interest || offerManual)) && <p>{t("Chưa tìm thấy địa điểm phù hợp.")}</p>}
             {interest && <button type="button" className="tm-inline-action" onClick={()=>changeFilter({interest:''})}>{t('Bỏ lọc')} · {t(draft.interest)}</button>}
             {query && offerManual && <><Link className="tm-inline-action" state={{ fromExplore: true }} to={endpoint('/trips/new', { destination: query, manual: '1' })}>
               <Plus size={17} aria-hidden="true" /> <span>{t("Thêm điểm tự nhập")} “{query}”</span>
@@ -843,7 +863,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
                 {entry.idea && user && <button type="button" className="tm-inline-action tm-add-suggestion"
                   aria-label={t('Thêm ý tưởng')+' · '+entry.idea} onClick={()=>setAdding(entry.idea!)}><Plus size={16}/>{t('Thêm vào Ý tưởng')}</button>}
                 <a target="_blank" rel="noopener noreferrer" href={entry.source}>
-                  <span>{new URL(entry.source).hostname} · <time dateTime={entry.checkedAt}>{entry.checkedAt.split('-').reverse().join('/')} ↗</time></span>
+                  <span>{new URL(entry.source).hostname} · <time dateTime={entry.checkedAt}>{entry.checkedAt.split('-').reverse().join('/')}&nbsp;↗</time></span>
                 </a>
                 </div>
               </article>)}

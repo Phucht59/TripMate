@@ -2,7 +2,7 @@ import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
 import { bearer, entityId, pageSize, pageQuery } from '@tripmate/api-contract';
-import { matchesSearch } from '@tripmate/api-contract/search';
+import { matchesSearch,tripIntent,guideMeetsIntent } from '@tripmate/api-contract/search';
 import { assessGuide, created, guideCard, guideCopy, guideCopyStatus, copyPreview, guideStops, selectGuideStops, publishedGuide, guideDetail, guideShelf, shelfRepresentation, guideInput, handle, pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
@@ -117,6 +117,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     else query = query.where('placeIds', 'array-contains', input.placeId);
     c.header('Vary', 'Origin, Accept');
     const preview = c.req.header('accept') === shelfRepresentation;
+    const intent=input.query?tripIntent(input.query,[...catalog.values()].map(place=>place.destination)):undefined;
     // A single snapshot covers the page, attribution and both block directions.
     // Only detail and versioned cards need a separate guide lookup.
     const result = await store.runTransaction(async tx => {
@@ -130,6 +131,9 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         const tagged = ids.map(id => catalog.get(id));
         if (destination && data.destination !== destination &&
             !tagged.some(place => place?.region === destination || place?.destination === destination)) return false;
+        if(intent && (intent.days!==undefined || intent.max!==undefined || intent.near || intent.rain || intent.locations.length>1)){
+          return guideMeetsIntent(intent,{destination:data.destination,itinerary:data.itinerary??[],title:data.title,summary:data.summary,tips:data.tips,costRange:data.costRange});
+        }
         return !term || matchesSearch(term, data.title, data.destination, data.title + ' ' + data.destination,data.summary,data.tips) ||
           data.itinerary?.some((day:{label:string;stops?:{title:string}[]})=>
             matchesSearch(term,day.label) || day.stops?.some(stop=>matchesSearch(term,stop.title))) ||

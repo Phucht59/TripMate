@@ -172,9 +172,10 @@ function Moment({card,query,index,active,focus,denied,cover,add}:{
         {(media || showPhoto) && <strong>{label}</strong>}
         {place?.lead && !place.match && <span className={query?'tm-match-quote':'tm-place-hook'}>{place.lead.split(/(?<=\.) /)[0]}</span>}
         {place?.match && <span className="tm-match-quote">{place.match.text}</span>}
+        {place?.match && <small>{t('Gợi ý theo nội dung')} · {new URL(place.match.source).hostname}</small>}
         {guide?.costRange && <GuideFacts costRange={guide.costRange} compact />}
         {excerpt && !label.includes(excerpt) && <span className="tm-match-quote">{excerpt}</span>}
-        {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? t('Được nhắc trong gợi ý')+' '+place.destination : place.destination}</small>}
+        {place && (place.match || !hasCoordinates(place.coordinates)) && <small><Icon size={14}/>{place.match ? place.destination+' · '+t('Chưa có ghim riêng') : place.destination}</small>}
         {post?.purpose==='question' && <small><CircleHelp size={16}/>{t('Hỏi đáp')}</small>}
       </Link>
       {post && post.mediaIds.length>1 && <button type="button" className="tm-next-frame"

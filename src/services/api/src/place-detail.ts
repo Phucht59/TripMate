@@ -1,5 +1,5 @@
 import {galleryImage,placeGallery} from './place-gallery.ts';
-import { matchesSearch, searchText } from '@tripmate/api-contract/search';
+import { matchesSearch, searchText, matchesTravelSubject, tripIntent, travelText } from '@tripmate/api-contract/search';
 import { z } from '@hono/zod-openapi';
 import { catalog, discoverable, pilotAvailable, hoiAnSource, placeSchema, type Place } from './catalog.ts';
 
@@ -56,7 +56,7 @@ export const visitorNotes = new Map<string, z.infer<typeof note>[]>([
   ...pilotAvailable ? pilotNotes : [],
   ['da-lat', [
     { id:'ben-ho', subject: 'Bên hồ', idea:'Đi bộ ven hồ Xuân Hương', text: 'Đường ven hồ hợp để đi bộ, chạy nhẹ hoặc dừng uống trà.', source: dalat, checkedAt },
-    { id:'an-sang', subject: 'Ăn sáng', text: 'Ở khu Hòa Bình, bạn có thể tìm bánh căn trứng cút ăn buổi sáng.',
+    { id:'an-sang', subject: 'Ăn sáng', idea:'Bánh căn ở khu Hòa Bình', text: 'Ở khu Hòa Bình, bạn có thể tìm bánh căn trứng cút ăn buổi sáng.',
       source: 'https://vietnam.travel/node/829', checkedAt },
     { id:'ca-phe', subject: 'Cà phê Tùng và Là Việt', idea:'Uống cà phê ở Đà Lạt', text: 'Thử Cà phê Tùng nếu thích không gian xưa, hoặc tìm hiểu cách rang hạt ở Là Việt.', source: dalat, checkedAt },
     { id:'san-may', subject: 'Săn mây', text: 'Nếu muốn ngắm mây trên đồi, hãy dành một buổi riêng trước bình minh. Kiểm tra thời tiết và đường đi trước khi chốt.',
@@ -145,18 +145,26 @@ function notesFor(id:string) {
 export function discoverPlaces(query?:string,destination?:string,includeNotes=false) {
   const hits:{priority:number;value:z.infer<typeof discoverySchema>}[]=[];
   const key=searchText(query??'').replaceAll(' ','');
+  const input=query??'';
+  const intent=includeNotes && key?tripIntent(input,[...catalog.values()].filter(discoverable).map(p=>p.destination)):undefined;
+  if(intent && (intent.locations.length>1 || intent.days!==undefined || intent.max!==undefined || intent.near || intent.rain))return [];
   for(const place of catalog.values()){
+    if(intent?.locations.length && !intent.locations.includes(place.destination))continue;
     if(!discoverable(place) || (destination && place.destination!==destination && place.region!==destination))continue;
     const names=[place.name,place.destination,...place.aliases??[]];
-    const direct=!key || matchesSearch(query!,...names,place.name+' '+place.destination,place.category+' '+place.destination,
+    const direct=!key || (intent && !intent.subject && intent.locations.length===1) ||
+      (intent && !!intent.subject && [place.name,...place.aliases??[]].some(name=>travelText(name)===intent.subject)) ||
+      matchesSearch(query!,...names,place.name+' '+place.destination,place.category+' '+place.destination,
       place.destination+' '+place.category,...includeNotes?[place.category,place.region]:[]);
-    const match=!direct && includeNotes?notesFor(place.id).find(n=>matchesSearch(query!,n.subject,n.text)):undefined;
+    const match=!direct && intent?notesFor(place.id).filter(n=>
+      matchesSearch(input,n.subject,n.text) || matchesTravelSubject(intent.subject,n.subject,n.text,n.idea??''))
+      .sort((a,b)=>Number(travelText(b.subject)===intent.subject)-Number(travelText(a.subject)===intent.subject) || a.id.localeCompare(b.id))[0]:undefined;
     if(!direct && !match)continue;
     const equals=(value:string)=>!!includeNotes && !!key && searchText(value).replaceAll(' ','')===key;
     const exact=[place.name,...place.aliases??[]].some(equals);
     // On a city query prefer the editorial introduction, never a venue sorted first by ID.
     const overview=equals(place.destination) && leads.has(place.id);
-    hits.push({priority:match?3:exact?0:overview?1:2,value:includeNotes?{...place,lead:process.env.TRIPMATE_VISITOR_NOTES!=='off'?leads.get(place.id)??notesFor(place.id)[0]?.text:undefined,feature:selection(place.id),match}:place});
+    hits.push({priority:match?(travelText(match.subject)===intent?.subject?1:3):exact?0:overview?1:2,value:includeNotes?{...place,lead:process.env.TRIPMATE_VISITOR_NOTES!=='off'?leads.get(place.id)??notesFor(place.id)[0]?.text:undefined,feature:selection(place.id),match}:place});
   }
   return hits.sort((a,b)=>a.priority-b.priority || a.value.id.localeCompare(b.value.id)).map(hit=>hit.value);
 }

@@ -304,3 +304,7 @@ dialog.tm-dialog.tm-place-lightbox{width:min(100vw,1240px);max-width:none}
   .tm-discover-page .tm-save-action:active svg{transform:scale(.82)}
   .tm-discover-page .tm-moment a:active .tm-moment-photo{opacity:.86}
 }
+
+.tm-understood{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:16px}
+.tm-understood .tm-chip{display:inline-flex;align-items:center;gap:6px;min-height:44px;border-radius:22px;padding:6px 14px;background:var(--tm-mist);overflow-wrap:anywhere;text-align:start}
+.tm-understood p{flex-basis:100%;max-width:64ch;line-height:1.5;color:var(--tm-ink-secondary)}
