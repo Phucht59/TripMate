@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {getFirebaseAdmin} from '../services/api/lib/firebase-admin.mjs';
 
-export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
+export async function verifyRounds({p,f,c,out,login,wait,shot,go,data}){
   const {db}=getFirebaseAdmin();
   const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
   const button=(tab,name)=>tab.getByRole('button',{name,exact:true}).first();
@@ -254,4 +254,61 @@ export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
   assert.equal(await read(C),null);
   assert.equal(JSON.stringify(await call(C,api+'/history')).includes(hidden),false);
   c.handoff={disabledDuringTransfer:true,draftPrivate:!leaked,transferReplayed:true,oneCancellation:true,oldVoteRejected:409,priorResults:3};
+
+  const voters=[A,B,C,D,E];
+  const nextTrip=await call(A,'/v1/trips',{operationId:key(),title:'Năm người đi đâu?',destination:'Chưa chốt điểm đến',
+    startDate:null,endDate:null,timezone:'Asia/Ho_Chi_Minh',savedPlaceIds:[]});
+  const nextPath='/v1/trips/'+nextTrip.id,voting=nextPath+'/rounds';
+  for(const member of voters.slice(1)){
+    await db.doc('beta2Trips/'+nextTrip.id+'/grants/'+member.uid).set({role:'COMPANION',state:'ACTIVE',expiresAt:null});
+    await db.doc('beta2Accounts/'+member.uid+'/trips/'+nextTrip.id).set({id:nextTrip.id});
+  }
+  const sources=[['post',f.photoPostId,/Hội An/],['guide',f.guideId,/Hạ Long/],['place','hoa-lo',/Hỏa Lò/]];
+  for(const [kind,id] of sources){
+    const saved=await p.request.put('/v1/saved/'+kind+'/'+id,{headers:A.headers,data:{enabled:true}});
+    assert.equal(saved.status(),200);
+  }
+  await go('/trips/'+nextTrip.id+'/planner?round=1');
+  await click('Tạo vòng mới');
+  const picker=dialog.locator('.tm-round-places');
+  await picker.locator('summary').click();
+  for(const [kind,id,name] of sources){
+    await picker.locator('select').first().selectOption(kind);
+    await picker.locator('select').nth(1).selectOption(id);
+    const option=picker.getByRole('button',{name});await option.click();
+    assert(await option.isDisabled());
+  }
+  await shot('places');
+  const options=(await field('options').inputValue()).split('\n');
+  assert.equal(options.length,3);
+  for(const [i,[,,name]] of sources.entries())assert.match(options[i],name);
+  assert.doesNotMatch(options.join(' '),/sông Hoài|demo-|@|[0-9]/i);
+  await p.keyboard.press('Escape');
+  const change=async(action,extra={})=>call(A,voting,{action,expected:(await call(A,voting)).version,operationId:key(),...extra});
+  const deadline=Date.now()+6500;
+  await change('draft',{setup:{...initial.setup,deadline,options,multiple:false}});
+  await change('open');
+  for(const [i,user] of voters.entries()){
+    const {round}=await call(user,voting);
+    assert.equal(round.total,5);
+    assert.deepEqual(round.setup.options,options);
+    await call(user,voting,cast(round,answer([i%3],weekend)));
+  }
+  await wait(Math.max(50,deadline-Date.now()+100));
+  const result=await call(A,voting);
+  assert.equal(result.round.state,'closed');
+  assert.deepEqual(result.round.counts,[2,2,1]);
+  assert.equal(result.round.missing.length,0);
+  assert(!result.round.fit);
+  await call(B,voting,cast((await call(B,voting)).round,answer([2],weekend)),409);
+  const choose={action:'finalize',expected:result.version,choice:0,start:sat,baseRevision:1,operationId:key(),reason:''};
+  await call(A,voting,choose,422);
+  choose.reason='Cả nhóm chọn một trong hai nơi đồng hạng sau khi trao đổi.';
+  const raceFive=await Promise.all([run(A,voting,choose),run(A2,voting,{...choose,operationId:key(),choice:1})]);
+  const codes=raceFive.map(r=>r.status());assert.deepEqual([...codes].sort(),[200,409]);
+  const finalTrip=(await call(B,nextPath)).trip;
+  assert.equal(finalTrip.destination,options[codes.indexOf(200)]);
+  assert.equal(finalTrip.revision,2);
+  assert.equal((await call(B,voting+'/history')).items.length,1);
+  c.five={voters:5,options:options.length,counts:result.round.counts,expired:true,late:409,reasonRequired:422,race:codes,history:1};
 }

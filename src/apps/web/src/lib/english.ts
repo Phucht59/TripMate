@@ -2413,5 +2413,13 @@ export const english: Readonly<Record<string, string>> = {
   "Đối chiếu ngày": "Checked on",
   "Chưa rõ ngày kiểm tra": "Check date unknown",
   "Chỉ điểm này": "Only this stop",
+  "Lấy địa điểm từ Đã lưu": "Use places from Saved",
+  "Nhóm chỉ nhận tên địa điểm bạn thêm vào phiếu. Bài viết, tác giả và danh sách đã lưu vẫn riêng tư.": "Only the place names you add are shared with the group. The source, author and saved list stay private.",
+  "Nguồn đã lưu": "Saved source",
+  "Nội dung đã lưu": "Saved item",
+  "Chọn một mục": "Choose an item",
+  "Chưa có mục nào có thể dùng trên trang này.": "No available items on this page.",
+  "Không tìm thấy địa điểm có trong danh mục.": "No listed places found.",
+  "Chọn mục khác": "Choose another item",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };

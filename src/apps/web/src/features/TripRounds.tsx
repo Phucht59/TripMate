@@ -11,6 +11,7 @@ import { watchDecisions } from '@/lib/chatSignal';
 import { useTranslate, useLanguage } from '@/lib/language';
 import { useSession } from '@/lib/session';
 import { PreparationChanges } from './Preparation';
+import { RoundPlaces } from './RoundPlaces';
 import { TaskChanges } from './IdeaDiscussion';
 import { useTrip } from './Trips';
 import type { TripResult } from './journey';
@@ -221,6 +222,8 @@ function RoundEditor({mode,snapshot,data,send}:{
         <option value="destination">{t('Điểm đến')}</option><option value="activity">{t('Hoạt động')}</option>
       </select></label>
       <label>{t('Mỗi dòng một phương án, từ 2 đến 12')}<textarea name="options" rows={3} value={options} onChange={e=>changeOptions(e.target.value)} required/></label>
+      <RoundPlaces options={options.split('\n').map(line=>line.trim()).filter(Boolean)}
+        add={name=>changeOptions([options.trim(),name].filter(Boolean).join('\n'))}/>
       {!!available.length && <details>
         <summary>{t('Chọn từ ý tưởng và lịch chung')}</summary>
         <small>{t('Chỉ lấy tên. Kiểm tra lại thông tin riêng trước khi mở vòng.')}</small>

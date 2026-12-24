@@ -485,6 +485,10 @@
 .tm-money-person button,.tm-money-history,.tm-money-state button {min-height:44px}
 
 .tm-round-fields,.tm-round-option,.tm-round-date,.tm-round-pair,.tm-round-range {display:grid;gap:.8rem;min-width:0;border:none;padding:0;margin:0}
+.tm-round-places[open] {display:grid;grid-template-columns:minmax(0,1fr);gap:var(--tm-space-sm);min-width:0}
+.tm-round-places select {min-width:0;width:100%;text-overflow:ellipsis}
+.tm-round-places summary {cursor:pointer;padding-block:var(--tm-space-sm)}
+.tm-round-places button {min-height:44px;white-space:normal}
 .tm-round-dialog {max-width:min(100%,34rem)}
 .tm-round,.tm-round * {min-width:0;overflow-wrap:anywhere}
 .tm-round-caption strong,.tm-round-option b,.tm-round-date b {color:var(--tm-accent-ink)}
