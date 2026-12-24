@@ -121,6 +121,16 @@ export async function verifyMine({p,f,out,c,login,wait,shot,go,data}){
   await B.tab.screenshot({path:out+'disputed.png'});
   await twice(B.tab,'Cân đối','Hủy đề nghị');
   await twice(B.tab,'Cân đối','Đề nghị xác nhận');
+  const beforeChange=await verify(A,'balance');
+  const rev=async()=>(await call(A,trip)).trip.revision;
+  const extra=await call(C,ledger,{...expense,operationId:key(),baseRevision:await rev(),splitWith:[C.uid,A.uid],originalAmount:60000});
+  await call(C,ledger+'/'+extra.id,{operationId:key(),baseRevision:await rev(),visibility:'shared',expectedVersion:1},200,'DELETE');
+  assert.equal((await current()).balances.VND[B.uid],-100000);
+  assert.equal((await verify(B,'balance')).state,'stale');
+  await call(A,mine,action(beforeChange,'confirm'),409);
+  await call(B,mine,action(await verify(B,'balance'),'cancel'));
+  await call(B,mine,action(await verify(B,'balance'),'propose'));
+  c.restoredAmount={stale:true,oldConfirmation:409,reproposed:true};
   const pending=await verify(A,'balance');
   const attempts=[action(pending,'confirm'),action(pending,'confirm')];
   const res=await Promise.all([run(A,mine,attempts[0]),run(A2,mine,attempts[1])]);

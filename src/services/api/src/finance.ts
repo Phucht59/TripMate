@@ -109,8 +109,15 @@ export function capacityFor(root: FirebaseFirestore.DocumentReference, uid: stri
   return checkReturn ? query.select('fund','to') : query.select();
 }
 
+// Missing revisions are the pre-upgrade ledger. Fund contributions and
+// returns use their own permission checks and are not expense splits.
+export function chargeVersion(payment:Settlement & {fund?:string},versions?:Record<string,string>){
+  if(payment.fund)return 'initial';
+  const pair=[payment.from,payment.to].map(uid=>versions?.[writeKey(uid,payment.currency)]??'initial');
+  return pair.every(value=>value==='initial')?'initial':digest(pair);
+}
 export async function financeOverview(store: Firestore, tx: Transaction, reader: PageReader, tripId: string, uid: string, access: Access,
-  grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[], raw?:unknown) {
+  grants: Map<string,string>, split: (Settlement & {proposalVersion?: string})[], raw?:unknown,versions?:Record<string,string>) {
   const root = store.doc('beta2Trips/'+tripId);
   const version = access.trip.financeVersion ?? 'initial';
   const people = [...grants.keys()];
@@ -140,7 +147,7 @@ export async function financeOverview(store: Firestore, tx: Transaction, reader:
     const expected=manager===access.ownerUid?membership(access,manager):roles.find(person=>person.manage && person.uid===manager)?.expected;
     const ready=payment.fund ? !!expected && row.managerVersion===expected &&
       (payment.fund==='contribute'||fundLines(book).some(line=>line.uid===payment.to && line.left>=payment.minorAmount))
-      : split.some(item=>matches(payment,item));
+      : (row.chargeVersion??'initial')===chargeVersion(payment,versions) && split.some(item=>matches(payment,item));
     return { ...payment, id:doc.id, version:row.version, status:row.status,
       canDispute:valid && row.status==='pending', confirmable:valid && row.status === 'pending' && ready };
   });
@@ -248,6 +255,8 @@ export function registerFinance({ app, db, member }: ApiScope) {
         } else {
           const ledger=root.collection('financial').doc('current');
           const data=(await tx.get(ledger)).data();
+          const basis=chargeVersion(payment,data?.chargeRevisions);
+          if(current && (current.chargeVersion??'initial')!==basis)throw new ApiError(409,'balance-changed');
           const balances:Balances=data?.balances ?? {};
           const revision=access.trip.financeVersion ?? 'initial';
           let updated:FundBook|undefined;
@@ -275,7 +284,7 @@ export function registerFinance({ app, db, member }: ApiScope) {
                 throw new ApiError(409,'conflict');
               if(active.size>=maxPending) throw new ApiError(409,'pending-limit');
             }
-            tx.create(ref,{...payment,status:'pending',parties,payer,recipient,version,createdAt,...(managerVersion&&{managerVersion})});
+            tx.create(ref,{...payment,chargeVersion:basis,status:'pending',parties,payer,recipient,version,createdAt,...(managerVersion&&{managerVersion})});
           } else if(updated){
             tx.set(ledger,{fund:updated},{mergeFields:['fund']});
             tx.create(root.collection('fundEvents').doc(version),{...payment,uid,createdAt,proposal:current!.version});

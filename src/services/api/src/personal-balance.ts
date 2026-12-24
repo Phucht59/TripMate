@@ -3,7 +3,7 @@ import type {Firestore,Transaction} from 'firebase-admin/firestore';
 import {bearer,pageQuery} from '@tripmate/api-contract';
 import {fundLines,myBalance,myDecision,transferCase,tripParams} from '@tripmate/api-contract/journey';
 import {acknowledgement,digest,writeKey} from './accounts.ts';
-import {activeFor,adjust,capacityFor,changeFund,fundState,maxPending,scopedFinanceReads,suggestTransfers,twoParty} from './finance.ts';
+import {activeFor,adjust,capacityFor,chargeVersion,changeFund,fundState,maxPending,scopedFinanceReads,suggestTransfers,twoParty} from './finance.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from './http.ts';
 import {pageReader,type PageReader} from './page-reader.ts';
 import {blocked,grantSnapshot,resolveTripAccess,tripPermissions} from './trip-access.ts';
@@ -85,10 +85,11 @@ async function ownCases(store:Firestore,tx:Transaction,tripId:string,uid:string,
     if(!other || (!me.former&&!other.former&&!row?.personal))return null;
     const pair=digest([owner,me.trip.ownerEpoch??0,sending?me.key:other.key,sending?other.key:me.key]);
     const applicable=amounts.get(id)===payment.minorAmount;
-    const stale=row && (!row.personal || row.pair!==pair || !applicable);
+    const basis=chargeVersion(payment,data?.chargeRevisions);
+    const stale=row && ((row.chargeVersion??'initial')!==basis || !row.personal || row.pair!==pair || !applicable);
     const state=!row?'ready':row.status==='disputed'?'disputed':stale?'stale':'pending';
     const token=digest([uid,tripId,id,pair,row?.version??me.trip.financeVersion??'initial',state,payment.minorAmount]);
-    return {payment,id,pair,row,output:{...describe(tripId,uid,payment),state,token}};
+    return {payment,id,pair,row,basis,output:{...describe(tripId,uid,payment),state,token}};
   };
   // Keep pending transfers first and bind continuation to this account,
   // membership and ledger version. A changed ledger requires a fresh page.
@@ -153,7 +154,7 @@ export function registerOwnCases({app,db,member}:ApiScope){
       const {root,ledger,book,balances,cases,active:mine}=await ownCases(store,tx,tripId,uid,input.cursor,true);
       const item=cases.find(entry=>entry.output.token===input.token);
       if(!item)throw new ApiError(409,'conflict');
-      const {payment,id,row,output,pair}=item;
+      const {payment,id,row,output,pair,basis}=item;
       const {from,to,minorAmount,currency}=payment;
       if(from===to || uid!==(action==='propose'||action==='cancel'?from:to))throw new ApiError(403,'role-denied');
       const parties=[from,to];
@@ -168,7 +169,7 @@ export function registerOwnCases({app,db,member}:ApiScope){
           if(checkReturn && active.docs.some(doc=>doc.get('fund')==='return'&&doc.get('to')===to))
             throw new ApiError(409,'conflict');
         }
-        tx.create(ref,{...payment,version,createdAt,parties,personal:true,pair,status:'pending'});
+        tx.create(ref,{...payment,version,createdAt,parties,personal:true,pair,chargeVersion:basis,status:'pending'});
       }else{
         if(!row)throw new ApiError(409,'conflict');
         if(action==='cancel')tx.delete(ref);

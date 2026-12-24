@@ -125,6 +125,17 @@ export function updateCategories(data:LedgerData,version:string,before?:Expense,
   return plan;
 }
 
+// A correction or refund can restore the original amount. Never revive an
+// earlier approval just because the calculated transfer is equal again.
+function chargeRevisions(data:LedgerData,version:string,...entries:Expense[]){
+  const revisions:Record<string,string>={...data?.chargeRevisions};
+  for(const row of entries){
+    const payers=row.allocation?.paid.map(item=>item.uid)??[row.payerUid??row.ownerUid];
+    for(const uid of new Set([...payers,...row.splitWith]))revisions[writeKey(uid,row.currency)]=version;
+  }
+  return revisions;
+}
+
 export function registerExpenses(scope: ApiScope) {
   const {app, db, member} = scope;
   registerFinance(scope);
@@ -215,7 +226,7 @@ export function registerExpenses(scope: ApiScope) {
         tx.create(ref,row);
         tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
         tx.create(root.collection('unrefunded').doc(id),{amount,version:id,paid:debit.paid,shares:equalExpenseShares(amount,splitWith)});
-        tx.set(ledger,{actual,balances,fund:debit.book,categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','fund','categories']});
+        tx.set(ledger,{actual,balances,fund:debit.book,chargeRevisions:chargeRevisions(data,id,row),categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','fund','categories','chargeRevisions']});
       }
       tx.create(root.collection('fundEvents').doc(id),{...input,actor:uid,createdAt});
       tx.update(root,{financeVersion:id});
@@ -325,7 +336,7 @@ export function registerExpenses(scope: ApiScope) {
       }
       if(!row.deposit || row.deposit==='applied'){
         applyExpense(balances,actual,row,1);
-        tx.set(ledger,{actual,balances,categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','categories']});
+        tx.set(ledger,{actual,balances,chargeRevisions:chargeRevisions(data,id,row),categories:updateCategories(data,id,undefined,row)},{mergeFields:['actual','balances','categories','chargeRevisions']});
       }
       tx.create(ref,row);
       tx.set(exportEntry(store,uid,'expenses',ref),{kind:'expenses',path:ref.path});
@@ -378,7 +389,7 @@ export function registerExpenses(scope: ApiScope) {
       const canManage = await canManageFinance(store,reader,tripId,uid,access);
       const split = suggestTransfers(row?.balances ?? {}).filter(({ from, to }) =>
         (active.has(from) && active.has(to)) || canManage || uid === from || uid === to);
-      const finance = twoParty() ? await financeOverview(store,tx,reader,tripId,uid,access,versions,split,row?.fund) : undefined;
+      const finance = twoParty() ? await financeOverview(store,tx,reader,tripId,uid,access,versions,split,row?.fund,row?.chargeRevisions) : undefined;
       const former = [...new Set([...split,...(finance?.pending ?? [])].flatMap(item => [item.from, item.to]))]
         .filter(id => !active.has(id)).map(id => ({ uid: id, code: writeKey(tripId, id).slice(0, 6) }));
       return {
@@ -518,6 +529,7 @@ export function registerExpenses(scope: ApiScope) {
       advance?.();
       if (twoParty() && input.visibility === 'shared') tx.update(store.doc('beta2Trips/'+tripId),{financeVersion:writeKey(uid,input.operationId)});
       const fields:FirebaseFirestore.DocumentData={actual:totals,...(!isPrivate && {balances})};
+      if(!isPrivate)fields.chargeRevisions=chargeRevisions(accounting.data(),writeKey(uid,input.operationId),next,...(previous?[expense.parse({...previous,id})]:[]));
       if(twoParty() || (financeDemo() && accounting.data()?.categories)){
         fields.categories=updateCategories(accounting.data(),writeKey(uid,input.operationId),previous?expense.parse({...previous,id}):undefined,next);
       }
@@ -572,6 +584,7 @@ export function registerExpenses(scope: ApiScope) {
       tx.delete(ref);
       tx.delete(exportEntry(store, row.ownerUid, 'expenses', ref));
       const fields:FirebaseFirestore.DocumentData={actual:totals,...(!privateEntry && {balances})};
+      if(!privateEntry)fields.chargeRevisions=chargeRevisions(ledger.data(),writeKey(uid,input.operationId),expense.parse({...row,id:expenseId}));
       if(twoParty() || (financeDemo() && ledger.data()?.categories)){
         fields.categories=updateCategories(ledger.data(),writeKey(uid,input.operationId),expense.parse({...row,id:expenseId}));
       }

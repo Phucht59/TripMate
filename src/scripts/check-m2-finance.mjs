@@ -212,17 +212,21 @@ export async function verifyFinance({p,f,c,out,login,wait,shot,go,data}){
   await call(A,ledger,{...meal(160000,7),expenseId:extra.id,expectedVersion:1});
   await call(opposite,reconcile,decide(pending,'confirm'),409);
   assert.equal((await active(D)).confirmable,false);
+  await call(A,ledger,{...meal(200000,8),expenseId:extra.id,expectedVersion:2});
+  assert((await read(D)).split.some(item=>item.to===pending.to && item.from===D.uid && item.minorAmount===pending.minorAmount));
+  await call(opposite,reconcile,decide(pending,'confirm'),409);
+  assert.equal((await active(D)).confirmable,false);
   await call(D,reconcile,decide(pending,'cancel'));
-  await call(A,ledger+'/'+extra.id,{operationId:key(),baseRevision:8,visibility:'shared',expectedVersion:2},200,'DELETE');
+  await call(A,ledger+'/'+extra.id,{operationId:key(),baseRevision:9,visibility:'shared',expectedVersion:3},200,'DELETE');
   const audit=await root.collection('expenses').doc(extra.id).collection('adjustments').get();
-  assert.equal(audit.size,2);
+  assert.equal(audit.size,3);
   assert.deepEqual(await totals(),c.final);
-  c.adjustments={events:2,stale:409};
+  c.adjustments={events:3,stale:409,amountRestored:409};
   await call(A,permissions,await permission(C,true),200,'PUT');
-  const delegated=await call(C,ledger,{...meal(20000,9),payerUid:B.uid});
+  const delegated=await call(C,ledger,{...meal(20000,10),payerUid:B.uid});
   await call(A,permissions,await permission(C,false),200,'PUT');
-  await call(C,ledger+'/'+delegated.id,{operationId:key(),baseRevision:10,visibility:'shared'},404,'DELETE');
-  await call(C,ledger,{...meal(20000,10),expenseId:delegated.id,payerUid:C.uid},404);
+  await call(C,ledger+'/'+delegated.id,{operationId:key(),baseRevision:11,visibility:'shared'},404,'DELETE');
+  await call(C,ledger,{...meal(20000,11),expenseId:delegated.id,payerUid:C.uid},404);
   c.revokedDelegation=true;
 
   // Change eligibility without advancing the planner (e.g. membership expiry).
