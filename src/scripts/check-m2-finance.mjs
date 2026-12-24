@@ -118,6 +118,13 @@ export async function verifyFinance({p,f,c,out,login,wait,shot,go,data}){
     const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
     data.metrics.push({width,height,overflow});assert.equal(overflow,0);
   }
+  const notice=p.locator('.tm-pending-notices');
+  await notice.locator('summary').click();
+  const look=notice.getByRole('button',{name:/Chờ bạn xác nhận/});
+  await look.waitFor();assert.equal(await C.tab.locator('.tm-pending-notices').count(),0);
+  await shot('pending-notice');
+  await look.click();
+  assert(await p.locator('#pending-transfer-0').evaluate(n=>document.activeElement===n));
   await button(D.tab,'Hủy đề nghị').waitFor();
   await clickTwice(p,'Báo tranh chấp');
   const signalStart=Date.now();
@@ -125,6 +132,8 @@ export async function verifyFinance({p,f,c,out,login,wait,shot,go,data}){
   c.observedAfterDialogMs=Date.now()-signalStart;
   await D.tab.locator('.tm-money-state').evaluate(el=>el.scrollIntoView({block:'center'}));await wait(260);
   await D.tab.screenshot({path:out+'dispute.png'});
+  await D.tab.locator('.tm-pending-notices summary').click();
+  await D.tab.locator('.tm-pending-notices button').filter({hasText:'Đang tranh chấp'}).click();
   const disputed=await active(D);
   assert.equal(disputed.status,'disputed');
   await call(A,reconcile,decide(disputed,'confirm'),409);
@@ -132,6 +141,8 @@ export async function verifyFinance({p,f,c,out,login,wait,shot,go,data}){
   await clickTwice(D.tab,'Hủy đề nghị');
   await p.locator('.tm-money-state').waitFor({state:'hidden'});
   assert.deepEqual(await totals(),c.initial);
+  assert.equal(await notice.count(),0);
+  c.notice={recipient:true,disputed:true,unrelated:false,afterCancel:false};
   c.disputed={receiver:true,confirm:409,unchanged:true,cancelledByPayer:true};
   const attempts=[];
   await D.tab.route('**'+reconcile,async route=>{

@@ -642,6 +642,8 @@ export const english: Readonly<Record<string, string>> = {
   "Ý tưởng và việc nhóm":"Ideas and team tasks",
   "Nội dung nhóm":"Group activity",
   "Hiện nhắc việc nhóm trên thiết bị này":"Show team task reminders on this device",
+  "Đối soát cần theo dõi":"Pending transfers",
+  "Chờ bạn xác nhận":"Awaiting your confirmation",
   "Việc nhóm":"Team tasks",
   "Đang bàn":"In discussion",
   "Đã xếp lịch":"Scheduled",

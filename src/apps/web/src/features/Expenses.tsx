@@ -534,7 +534,8 @@ export function ExpensesPage() {
   return <Ledger key={visit} visit={visit} />;
 }
 
-function TransferCard({ transfer, names, uid, children }: {
+function TransferCard({ transfer, names, uid, children, target }: {
+  target?:string;
   transfer: Overview['split'][number]; names: Map<string, string>; uid?: string; children?: ReactNode;
 }) {
   const t = useTranslate();
@@ -543,7 +544,7 @@ function TransferCard({ transfer, names, uid, children }: {
   const receiving = uid === transfer.to;
   const sending = uid === transfer.from;
   const Icon = receiving ? ArrowDownLeft : sending ? ArrowUpRight : ArrowRight;
-  return <div className="tm-balance" data-flow={receiving ? 'in' : sending ? 'out' : 'group'}>
+  return <div className="tm-balance" id={target} tabIndex={target?-1:undefined} data-flow={receiving ? 'in' : sending ? 'out' : 'group'}>
     <div className="tm-transfer-total">
       <span className="tm-transfer-icon" aria-hidden="true"><Icon size={22}/></span>
       <div>
@@ -761,6 +762,23 @@ function Ledger({visit}: {visit:string}) {
           </button>}
           {!shared && <small className="tm-muted">{t("Không tính vào ngân sách và cân đối nhóm.")}</small>}
         </section>}
+        {shared && uid && finance && !!finance.pending.length &&
+          <details className="tm-pending-notices">
+            <summary aria-live="polite">{t('Đối soát cần theo dõi')} · {finance.pending.length}</summary>
+            {finance.pending.map((row,index)=>{
+              const target='pending-transfer-'+index;
+              const label=row.status==='disputed'?'Đang tranh chấp':!row.confirmable?'Cần kiểm tra lại':
+                row.to===uid?'Chờ bạn xác nhận':'Đang chờ người nhận';
+              return <button key={row.version} type="button" aria-controls={target} onClick={()=>{
+                const node=balancePanel.current?.querySelector<HTMLElement>('#'+target);
+                node?.focus({preventScroll:true});node?.scrollIntoView({block:'center'});
+              }}>
+                <span>{t(label)} · <bdi>{memberNames.get(row.from===uid?row.to:row.from)??t('Thành viên cũ')}</bdi>
+                  {row.fund && ' · '+t(row.fund==='contribute'?'Đóng quỹ':'Trả tiền dư')}</span>
+                <strong>{money(row.minorAmount,row.currency,true)}</strong>
+              </button>;
+            })}
+          </details>}
         {shared && categoryPlan && <DataSuggestions tripId={data.trip.id} query="Vì sao vượt ngân sách, có thể tiết kiệm ở đâu?"/>}
         {shared && finance?.deposits && Object.keys(finance.deposits).length>0 &&
           <div className="tm-deposits"><strong>{t('Cọc chờ xử lý')} · {Object.entries(finance.deposits).map(([code,n])=>money(n,code,true)).join(' · ')}</strong>
@@ -946,10 +964,10 @@ function FinancePanel({finance,transfers,uid,names,tripId,open,record,refresh,sy
   const close=()=>{setIntent(undefined);if(conflict)refresh();};
   return <>
     <PersonalBalance tripId={tripId} changed={refresh}/>
-    {finance.pending.map(row=>{
+    {finance.pending.map((row,index)=>{
       const disputed=row.status==='disputed';
       const choose=(action:'confirm'|'cancel'|'dispute')=>setIntent({action,transfer:row,id:row.id,version:row.version});
-      return <TransferCard key={row.id} transfer={row} uid={uid} names={names}>
+      return <TransferCard target={'pending-transfer-'+index} key={row.id} transfer={row} uid={uid} names={names}>
         <div className="tm-money-state" role="status">
           <strong>{purpose(row.fund)}{disputed ? t('Đang tranh chấp') : !row.confirmable ? t('Cần kiểm tra lại') :
             row.to===uid ? t('Bạn đã nhận đủ chưa?') : t('Đang chờ người nhận')}</strong>
