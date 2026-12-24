@@ -78,3 +78,13 @@ it('K18 samples both ends without repeating similar images',()=>{
   expect(sampleIndices(105)).toEqual([0,26,52,78,104]);
   expect(pictures([album[2],{...album[2],hash:'2222222222222223'}]).count).toBe(1);
 });
+
+it('K07 breaks close calls by explicit caption subject, never by file name or locked order',()=>{
+  const coastal={...album[2],semantic:{...album[2].semantic!,scene:'sea',travel:.92}};
+  const street={...album[3],semantic:{...album[3].semantic!,scene:'architecture',travel:.99}};
+  expect(pictures([street,coastal],false,'Biển đầu mùa').selected.p.id).toBe('third');
+  expect(pictures([street,coastal],false,'Kiến trúc phố cổ').selected.p.id).toBe('fourth');
+  expect(pictures([street,coastal],false,'Chuyến đi').selected.p.id).toBe('fourth');
+  expect(pictures([street,coastal],true,'Biển đầu mùa').selected.p.id).toBe('fourth');
+  expect(pictures([street,{...coastal,semantic:{...coastal.semantic,travel:.6}}],false,'Biển đầu mùa').selected.p.id).toBe('fourth');
+});

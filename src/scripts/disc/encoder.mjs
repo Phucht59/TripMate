@@ -2,7 +2,7 @@
 import {execFile} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {z} from 'zod';
-const version='siglip2-dedd1e3500-int8-d9760b114d';
+const version='siglip2-dedd1e3500-int8-single-d9760b114d';
 const python=fileURLToPath(new URL('../../.local/disc-env/'+(process.platform==='win32'?'Scripts/python.exe':'bin/python'),import.meta.url));
 const run=fileURLToPath(new URL('encode.py',import.meta.url));
 const score=z.number().min(0).max(1);

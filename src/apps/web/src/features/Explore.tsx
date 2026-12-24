@@ -1,3 +1,4 @@
+import {DistributionStatus} from './Distribution';
 import {useDiscoveryFeedback} from './discoveryFeedback';
 import {DataSuggestions} from './DataSuggestions';
 import {PlaceTopics,matchesTopic} from './PlaceTopics';
@@ -171,6 +172,8 @@ function returnToResults(top: number, anchor?: ReturnType<typeof postAnchor>) {
   else window.scrollTo(0, top);
 }
 
+// History entries survive a hard reload. Only reuse their feed order within this document.
+const discoveryVisit=crypto.randomUUID();
 export function ExplorePage() {
   const rememberLink=useReadingReturn();
   const t = useTranslate();
@@ -218,7 +221,7 @@ export function ExplorePage() {
   const restoreChoice=useMutation(async()=>undo?.run(),undo);
   useDiscoveryFeedback(dynamic && signedIn && !hidden && !!choices.value);
   const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
-    {session:entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
+    {session:discoveryVisit+'_'+entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
   const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);
   const guides = usePaged<Guide>(dynamic || hidden || filter === 'Địa điểm' || filter === 'Bài viết' ? null : endpoint('/v1/guides', {...criteria,discovery:1}), 'checked', depth?.guides);
   const legacyPosts = usePaged<Post>(!dynamic && !hidden && showPosts ? endpoint('/v1/community',{mode:'discovery',...criteria}) : null, 'checked', depth?.posts, readFeedPage<Post>);
@@ -1259,6 +1262,7 @@ function GuideVisit({ guideId }: { guideId: string }) {
           <p className="tm-guide-published">{t('Đã xuất bản')} · {t(guide.data.tier==='explore' ? 'Đủ điều kiện vào Khám phá' : 'Chưa đủ điều kiện vào Khám phá')}</p>
           <div className="tm-actions">
           <Link className="tm-button" to={endpoint('/community', { create: 'post', guide: guide.data.id })}>{t("Chia sẻ lên Cộng đồng")}</Link>
+          {guide.data.visibility==='public' && guide.data.distribute!==false && <DistributionStatus kind="guide" id={guide.data.id}/>}
           <button className="tm-button" type="button" onClick={() => setWithdraw(true)}>{t("Thu hồi cẩm nang")}</button>
           </div>
         </>}

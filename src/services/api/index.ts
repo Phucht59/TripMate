@@ -14,6 +14,7 @@ import {readTrip} from './src/trip-read.ts';
 import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
+import {registerDiscoveryAdmin} from './src/disc/admin.ts';
 import {registerFeedback} from './src/disc/feedback.ts';
 import {registerDiscovery} from './src/disc/feed.ts';
 import {postBatch, registerCommunity} from './src/community.ts';
@@ -313,6 +314,7 @@ export function createAuthority({
   registerGuides(scope);
   registerDiscovery(scope);
   registerFeedback(scope);
+  registerDiscoveryAdmin(scope);
   registerMedia(scope);
   registerTrips(scope,visitClock);
   registerExpenses(scope);

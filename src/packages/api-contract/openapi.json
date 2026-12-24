@@ -11381,6 +11381,1524 @@
         }
       }
     },
+    "/v1/discovery/admin": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "post",
+                "guide"
+              ]
+            },
+            "required": false,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 30
+            },
+            "required": false,
+            "name": "state",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "high",
+                "low"
+              ]
+            },
+            "required": false,
+            "name": "risk",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "required": false,
+            "name": "reason",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "active",
+                "expired"
+              ]
+            },
+            "required": false,
+            "name": "expiry",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Local review queue after ordinary access checks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "config": {
+                      "type": "object",
+                      "properties": {
+                        "algorithm": {
+                          "type": "string",
+                          "enum": [
+                            "disc-2"
+                          ]
+                        },
+                        "ranking": {
+                          "type": "object",
+                          "properties": {
+                            "weights": {
+                              "type": "array",
+                              "items": {
+                                "type": "number",
+                                "minimum": 0,
+                                "maximum": 1
+                              }
+                            },
+                            "pageSize": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20
+                            },
+                            "pool": {
+                              "type": "integer",
+                              "minimum": 20,
+                              "maximum": 80
+                            },
+                            "posts": {
+                              "type": "boolean"
+                            },
+                            "guides": {
+                              "type": "boolean"
+                            },
+                            "fresh": {
+                              "type": "boolean"
+                            },
+                            "trialDays": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 14
+                            },
+                            "trialViews": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 100
+                            },
+                            "cacheMs": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 60000
+                            },
+                            "diversity": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 0.5
+                            }
+                          },
+                          "required": [
+                            "weights",
+                            "pageSize",
+                            "pool",
+                            "posts",
+                            "guides",
+                            "fresh",
+                            "trialDays",
+                            "trialViews",
+                            "cacheMs",
+                            "diversity"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "limits": {
+                          "type": "object",
+                          "properties": {
+                            "images": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 6
+                            },
+                            "perMinute": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 100
+                            },
+                            "batch": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 20
+                            },
+                            "parallel": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2
+                            },
+                            "bytesPerMinute": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 104857600
+                            },
+                            "inferencesPerDay": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 2000
+                            },
+                            "attempts": {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 4
+                            },
+                            "paidDaily": {
+                              "type": "number",
+                              "enum": [
+                                0
+                              ]
+                            },
+                            "paidMonthly": {
+                              "type": "number",
+                              "enum": [
+                                0
+                              ]
+                            },
+                            "backfill": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "images",
+                            "perMinute",
+                            "batch",
+                            "parallel",
+                            "bytesPerMinute",
+                            "inferencesPerDay",
+                            "attempts",
+                            "paidDaily",
+                            "paidMonthly",
+                            "backfill"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "season": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "topic": {
+                              "type": "string",
+                              "enum": [
+                                "Ẩm thực",
+                                "Biển đảo",
+                                "Thiên nhiên",
+                                "Cà phê",
+                                "Văn hóa",
+                                "Đi bộ"
+                              ]
+                            },
+                            "until": {
+                              "type": "integer",
+                              "exclusiveMinimum": 0
+                            }
+                          },
+                          "required": [
+                            "topic",
+                            "until"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "algorithm",
+                        "ranking",
+                        "limits",
+                        "season"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "history": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "revision": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "at": {
+                            "type": "number"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "revision",
+                          "at",
+                          "action",
+                          "category"
+                        ]
+                      }
+                    },
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "post",
+                              "guide"
+                            ]
+                          },
+                          "id": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "generation": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "revision": {
+                            "type": "integer",
+                            "minimum": 0
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "type": {
+                            "type": "string"
+                          },
+                          "score": {
+                            "type": "number"
+                          },
+                          "topics": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "reasons": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "risk": {
+                            "type": "number"
+                          },
+                          "expires": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "parts": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "number"
+                            }
+                          },
+                          "model": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string"
+                          },
+                          "cover": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "original": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "featureUntil": {
+                            "type": [
+                              "number",
+                              "null"
+                            ]
+                          },
+                          "appeal": {
+                            "type": "boolean"
+                          },
+                          "decision": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "canFeature": {
+                            "type": "boolean"
+                          },
+                          "canVerify": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "id",
+                          "generation",
+                          "revision",
+                          "state",
+                          "type",
+                          "score",
+                          "topics",
+                          "reasons",
+                          "risk",
+                          "expires",
+                          "title",
+                          "parts",
+                          "model",
+                          "mode",
+                          "cover",
+                          "original",
+                          "featureUntil",
+                          "appeal",
+                          "decision",
+                          "category",
+                          "canFeature",
+                          "canVerify"
+                        ]
+                      }
+                    },
+                    "nextCursor": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    },
+                    "usage": {
+                      "type": "object",
+                      "properties": {
+                        "images": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "jobs": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "bytes": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "images",
+                        "jobs",
+                        "bytes"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "revision",
+                    "config",
+                    "history",
+                    "items",
+                    "nextCursor",
+                    "usage"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/admin/policy": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 180
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "algorithm": {
+                        "type": "string",
+                        "enum": [
+                          "disc-2"
+                        ]
+                      },
+                      "ranking": {
+                        "type": "object",
+                        "properties": {
+                          "weights": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "pageSize": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "pool": {
+                            "type": "integer",
+                            "minimum": 20,
+                            "maximum": 80
+                          },
+                          "posts": {
+                            "type": "boolean"
+                          },
+                          "guides": {
+                            "type": "boolean"
+                          },
+                          "fresh": {
+                            "type": "boolean"
+                          },
+                          "trialDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 14
+                          },
+                          "trialViews": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "cacheMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 60000
+                          },
+                          "diversity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 0.5
+                          }
+                        },
+                        "required": [
+                          "weights",
+                          "pageSize",
+                          "pool",
+                          "posts",
+                          "guides",
+                          "fresh",
+                          "trialDays",
+                          "trialViews",
+                          "cacheMs",
+                          "diversity"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "limits": {
+                        "type": "object",
+                        "properties": {
+                          "images": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 6
+                          },
+                          "perMinute": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "batch": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "parallel": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "bytesPerMinute": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 104857600
+                          },
+                          "inferencesPerDay": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2000
+                          },
+                          "attempts": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                          },
+                          "paidDaily": {
+                            "type": "number",
+                            "enum": [
+                              0
+                            ]
+                          },
+                          "paidMonthly": {
+                            "type": "number",
+                            "enum": [
+                              0
+                            ]
+                          },
+                          "backfill": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "images",
+                          "perMinute",
+                          "batch",
+                          "parallel",
+                          "bytesPerMinute",
+                          "inferencesPerDay",
+                          "attempts",
+                          "paidDaily",
+                          "paidMonthly",
+                          "backfill"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "season": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "Ẩm thực",
+                              "Biển đảo",
+                              "Thiên nhiên",
+                              "Cà phê",
+                              "Văn hóa",
+                              "Đi bộ"
+                            ]
+                          },
+                          "until": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "topic",
+                          "until"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "algorithm",
+                      "ranking",
+                      "limits",
+                      "season"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "rollback": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "revision",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Activate a local version or restore a prior version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/admin/review": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "post",
+                      "guide"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "approve",
+                      "feature",
+                      "restrict",
+                      "restore",
+                      "verify",
+                      "rollback"
+                    ]
+                  },
+                  "category": {
+                    "type": "string",
+                    "enum": [
+                      "quality",
+                      "rights",
+                      "misleading",
+                      "promotion",
+                      "timing",
+                      "duplicate",
+                      "recheck"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 6,
+                    "maxLength": 180
+                  },
+                  "until": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "generation",
+                  "revision",
+                  "action",
+                  "category",
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Time-limited local editorial action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/admin/preview": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scenario": {
+                    "type": "string",
+                    "enum": [
+                      "new",
+                      "sea",
+                      "mountain",
+                      "cafe",
+                      "indoor",
+                      "off"
+                    ]
+                  },
+                  "value": {
+                    "type": "object",
+                    "properties": {
+                      "algorithm": {
+                        "type": "string",
+                        "enum": [
+                          "disc-2"
+                        ]
+                      },
+                      "ranking": {
+                        "type": "object",
+                        "properties": {
+                          "weights": {
+                            "type": "array",
+                            "items": {
+                              "type": "number",
+                              "minimum": 0,
+                              "maximum": 1
+                            }
+                          },
+                          "pageSize": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "pool": {
+                            "type": "integer",
+                            "minimum": 20,
+                            "maximum": 80
+                          },
+                          "posts": {
+                            "type": "boolean"
+                          },
+                          "guides": {
+                            "type": "boolean"
+                          },
+                          "fresh": {
+                            "type": "boolean"
+                          },
+                          "trialDays": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 14
+                          },
+                          "trialViews": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                          },
+                          "cacheMs": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 60000
+                          },
+                          "diversity": {
+                            "type": "number",
+                            "minimum": 0,
+                            "maximum": 0.5
+                          }
+                        },
+                        "required": [
+                          "weights",
+                          "pageSize",
+                          "pool",
+                          "posts",
+                          "guides",
+                          "fresh",
+                          "trialDays",
+                          "trialViews",
+                          "cacheMs",
+                          "diversity"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "limits": {
+                        "type": "object",
+                        "properties": {
+                          "images": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 6
+                          },
+                          "perMinute": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 100
+                          },
+                          "batch": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 20
+                          },
+                          "parallel": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2
+                          },
+                          "bytesPerMinute": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 104857600
+                          },
+                          "inferencesPerDay": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 2000
+                          },
+                          "attempts": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 4
+                          },
+                          "paidDaily": {
+                            "type": "number",
+                            "enum": [
+                              0
+                            ]
+                          },
+                          "paidMonthly": {
+                            "type": "number",
+                            "enum": [
+                              0
+                            ]
+                          },
+                          "backfill": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "images",
+                          "perMinute",
+                          "batch",
+                          "parallel",
+                          "bytesPerMinute",
+                          "inferencesPerDay",
+                          "attempts",
+                          "paidDaily",
+                          "paidMonthly",
+                          "backfill"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "season": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "topic": {
+                            "type": "string",
+                            "enum": [
+                              "Ẩm thực",
+                              "Biển đảo",
+                              "Thiên nhiên",
+                              "Cà phê",
+                              "Văn hóa",
+                              "Đi bộ"
+                            ]
+                          },
+                          "until": {
+                            "type": "integer",
+                            "exclusiveMinimum": 0
+                          }
+                        },
+                        "required": [
+                          "topic",
+                          "until"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "required": [
+                      "algorithm",
+                      "ranking",
+                      "limits",
+                      "season"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "scenario",
+                  "value"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Compare synthetic preferences using the same permitted sample",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "actual": {
+                      "type": "object",
+                      "properties": {
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "type": "number"
+                              },
+                              "after": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "reason",
+                              "before",
+                              "after"
+                            ]
+                          }
+                        },
+                        "excluded": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "why": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "why"
+                            ]
+                          }
+                        },
+                        "candidates": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "modelCalls": {
+                          "type": "number",
+                          "enum": [
+                            0
+                          ]
+                        },
+                        "readLimit": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "cards",
+                        "excluded",
+                        "candidates",
+                        "modelCalls",
+                        "readLimit"
+                      ]
+                    },
+                    "proposed": {
+                      "type": "object",
+                      "properties": {
+                        "cards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "reason": {
+                                "type": "string"
+                              },
+                              "before": {
+                                "type": "number"
+                              },
+                              "after": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "kind",
+                              "reason",
+                              "before",
+                              "after"
+                            ]
+                          }
+                        },
+                        "excluded": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "why": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "why"
+                            ]
+                          }
+                        },
+                        "candidates": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "modelCalls": {
+                          "type": "number",
+                          "enum": [
+                            0
+                          ]
+                        },
+                        "readLimit": {
+                          "type": "integer",
+                          "minimum": 0
+                        }
+                      },
+                      "required": [
+                        "cards",
+                        "excluded",
+                        "candidates",
+                        "modelCalls",
+                        "readLimit"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "actual",
+                    "proposed"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/mine": {
+      "get": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "post",
+                "guide"
+              ]
+            },
+            "required": true,
+            "name": "kind",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,128}$"
+            },
+            "required": true,
+            "name": "id",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Distribution status for the author",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string"
+                    },
+                    "category": {
+                      "type": "string"
+                    },
+                    "appeal": {
+                      "type": "boolean"
+                    },
+                    "generation": {
+                      "type": "string",
+                      "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                    }
+                  },
+                  "required": [
+                    "state",
+                    "category",
+                    "appeal",
+                    "generation"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/discovery/appeal": {
+      "post": {
+        "security": [
+          {
+            "firebaseBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "post",
+                      "guide"
+                    ]
+                  },
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
+                  "generation": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "id",
+                  "generation"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Request review of the current edition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean",
+                      "enum": [
+                        true
+                      ]
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ]
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Request failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "requestId": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "retryAfterSeconds": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    },
+                    "currentRevision": {
+                      "type": "integer",
+                      "exclusiveMinimum": 0
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "requestId"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/media/{mediaId}": {
       "delete": {
         "security": [

@@ -838,3 +838,13 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-disc-actions .tm-button {justify-content:flex-start;white-space:normal;overflow-wrap:anywhere;text-align:left;min-height:44px;height:auto}
 .tm-disc-refresh {justify-content:space-between}
 .tm-disc-refresh .tm-inline-action {min-height:44px}
+
+.tm-disc-review{max-width:960px;overflow-wrap:anywhere}
+.tm-disc-review .tm-actions{flex-wrap:wrap;align-items:end}
+.tm-disc-review label{flex:1 1 140px;min-width:0}
+.tm-disc-review :is(input,select,textarea){display:block;width:100%;max-width:100%;min-height:44px}
+.tm-disc-review article{padding-block:20px;border-top:1px solid var(--line)}
+.tm-review-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+.tm-review-compare figure{margin:0}
+.tm-review-compare img{width:100%;max-height:240px;object-fit:contain}
+.tm-review-compare ol{padding-inline-start:22px}

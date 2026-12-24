@@ -48,7 +48,7 @@ function pool(db:Firestore,config:Policy){
   const ref=db.collection('discItems');
   const fresh=config.fresh?Math.floor(config.pool/3):0;
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
-    'discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart'];
+    'review','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart'];
   const lookups=Promise.all([
     ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
     fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
@@ -58,10 +58,11 @@ function pool(db:Firestore,config:Policy){
   return lookups;
 }
 export function available(r:DocumentData,now:number,config=standard){
-  if(!r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
+  if(r.review?.action==='restrict' || !r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
   if(r.summary.state==='testing' && (!r.trialStart || r.trialStart+config.trialDays*86400000<=now ||
     totals(r.buckets,now).views>=config.trialViews))return false;
-  return ['eligible','testing','recommended','featured'].includes(r.summary.state) &&
+  const notice=r.summary.type==='notice' && r.review?.action==='verify' && r.expires>now && r.review.until>now;
+  return (notice || ['eligible','testing','recommended','featured'].includes(r.summary.state)) &&
     (r.kind==='post'?config.posts:config.guides);
 }
 function permittedTopic(p:Profile,topics:string[]){
@@ -77,14 +78,14 @@ export function fromRow(r:DocumentData,now=Date.now()):Candidate{
       useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
   return {id:r.id,kind:r.kind,topics:r.summary.topics,area:r.summary.areas[0],type:r.summary.type,
     quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
-    fingerprint:r.fingerprint,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured',
+    fingerprint:r.fingerprint,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured' || (r.review?.action==='feature' && r.review.until>now),
     useful,combined,conversion:response.conversion};
 }
-function editorial(input:Input){
+export function editorial(input:Input){
   const places=discoverPlaces(input.query,input.destination,true);
   return new Map(places.map(p=>[p.id,p]));
 }
-function venue(p:z.infer<typeof discoverySchema>):Candidate{
+export function venue(p:z.infer<typeof discoverySchema>):Candidate{
   const topics=themes([p.name,p.category,p.feature?.topic,p.feature?.subject,p.lead].join(' '));
   return {kind:'place',id:p.id,type:p.match?'blog':p.category==='Ẩm thực'?'food':'place',area:p.destination,
     topics,quality:35+(p.photo?20:0)+(p.lead?15:0)+(p.feature?15:0)+(p.checkedAt?10:0)+(p.coordinates?5:0),
@@ -116,7 +117,7 @@ function contextMatch(item:Candidate,input:Input){
   }
   return true;
 }
-export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard){
+export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false){
   const {kind,id}=ptr;
   if(kind==='place')return null;
   const [info,source,hidden]=await Promise.all([
@@ -124,7 +125,7 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
     uid && kind==='post'?reader.get(db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id)):undefined,
   ]);
   const r=info.data(),row=source.data();
-  if(hidden?.exists || !r || r.generation!==ptr.generation || !available(r,now,config) ||
+  if(hidden?.exists || !r || r.generation!==ptr.generation || (!inspect && !available(r,now,config)) ||
       !permitted(kind,row) || revision(kind,row)!==r.revision ||
       r.owner!==(kind==='guide'?row.ownerUid:row.uid) || !permittedTopic(profile,r.summary.topics))return null;
   if(kind==='guide'){

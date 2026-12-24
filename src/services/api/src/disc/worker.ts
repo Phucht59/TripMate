@@ -123,12 +123,14 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       if(checked.some((a,i)=>assets[i].checksum!==a.checksum))throw new Error('changed');
       const createdAt=row.createdAt??row.publishedAt;
       const fingerprint=digest([owner,assets.length?assets.map(a=>a.checksum).sort():travelText(body).slice(0,120)]);
+      const restriction=(await tx.get(db.doc('discRestrictions/'+item.id))).data();
       const trial=db.doc('discTrials/'+fingerprint);
       const trialStart=summary.state==='testing'?((await tx.get(trial)).data()?.start??Date.now()):null;
       if(trialStart!==null)tx.set(trial,{start:trialStart});
       const retry=photos.partial && job.attempts<maxAttempts;
       const searchable=['testing','recommended','featured','eligible'].includes(summary.state);
       tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,fingerprint,
+        ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
         rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
         place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,
         image:photos.results.find(p=>p.id===summary.cover)?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});

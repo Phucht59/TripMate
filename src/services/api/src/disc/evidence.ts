@@ -1,7 +1,7 @@
 import {travelText,searchText} from '@tripmate/api-contract/search';
 import {catalog} from '../catalog.ts';
 
-export const algorithm='disc-1';
+export const algorithm='disc-2';
 export type Photo={id:string;hash:string;clarity:number;light:number;shape:number;
   semantic?:{scene:string;travel:number;personal:number;commercial:number;confidence:number;model:string}};
 export type Kind='post'|'guide'|'place';
@@ -89,7 +89,17 @@ export function distance(a:string,b:string){
   for(let i=0;i<a.length;i++)diff+=[0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4][parseInt(a[i],16)^parseInt(b[i],16)];
   return diff;
 }
-export function pictures(photos:Photo[],locked=false){
+// Only resolve close calls using a subject the author actually mentioned.
+// Avoid inferring a location from a scene or promoting weak evidence.
+const subjectWords:Record<string,RegExp>={
+  sea:/\b(bien|bai tam|bai cat|song bien|hoang hon tren vinh)\b/,
+  nature:/\b(doi|nui|ho nuoc|rung|san may|thac)\b/,
+  architecture:/\b(kien truc|pho co|nha co|cong trinh)\b/,
+  landmark:/\b(di tich|thanh co|chua|den tho)\b/,
+  food:/\b(mon an|dac san|bua trua|cao lau|banh can|am thuc)\b/,
+  cafe:/\b(cafe|ca phe)\b/,transport:/\b(tau|thuyen|xe lua|ga tau)\b/,
+};
+export function pictures(photos:Photo[],locked=false,caption=''){
   const unique:Photo[]=[];
   for(const photo of photos)if(!unique.some(p=>distance(p.hash,photo.hash)<=4))unique.push(photo);
   const rows=unique.map(p=>{
@@ -99,7 +109,12 @@ export function pictures(photos:Photo[],locked=false){
   });
   const best=[...rows].sort((a,b)=>b.score-a.score);
   const top=best.slice(0,3);
-  const selected=locked?rows[0]:best[0];
+  const words=travelText(caption);
+  const selected=locked?rows[0]:best.find(row=>{
+    const scene=row.p.semantic;
+    return !!scene && scene.confidence>=.35 && scene.travel>=.65 && scene.commercial<.5 &&
+      row.score>=best[0].score-.08 && subjectWords[scene.scene]?.test(words);
+  })??best[0];
   const known=rows.filter(r=>r.p.semantic);
   const scenes=new Set(known.filter(r=>r.score>=.45).map(r=>r.p.semantic!.scene));
   const score=top.length?(.4*top[0].score+.25*top.reduce((s,r)=>s+r.score,0)/top.length+
@@ -110,7 +125,7 @@ export function pictures(photos:Photo[],locked=false){
 const label=(value:number|null,source:string,certainty=.7)=>({value,source,certainty:value==null?0:certainty,version:algorithm});
 export function analyse(input:Input){
   const text=language(input.body);
-  const album=pictures(input.photos,input.locked);
+  const album=pictures(input.photos,input.locked,input.body);
   const focus=album.selected;
   const scene=focus?.p.semantic;
   const resolved=input.places.flatMap(id=>catalog.get(id)??[]);

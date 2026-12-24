@@ -31,7 +31,7 @@ LABELS={
     "other":("đồ vật cá nhân trong nhà","an unrelated household object indoors"),
 }
 PROMPTS=[s.lower() for v in LABELS.values() for s in v]
-VERSION="siglip2-"+REVISION[:10]+"-int8-"+hashlib.sha256(json.dumps(LABELS).encode()).hexdigest()[:10]
+VERSION="siglip2-"+REVISION[:10]+"-int8-single-"+hashlib.sha256(json.dumps(LABELS).encode()).hexdigest()[:10]
 def unit(a):
     return a/np.maximum(1e-8,np.linalg.norm(a,axis=-1,keepdims=True))
 
@@ -94,7 +94,11 @@ def run(raw):
     model=session("vision")
     ready=time.perf_counter()
     matrix=np.stack([read(b) for b in raw])
-    result=unit(model.run(["pooler_output"],{"pixel_values":matrix})[0])
+    # Dynamic int8 activation ranges depend on the other images in a tensor.
+    # Keep one session per job, use singleton tensors so cache hits never
+    # change a neighbouring photo's interpretation.
+    result=np.concatenate([unit(model.run(["pooler_output"],{"pixel_values":matrix[i:i+1]})[0])
+                           for i in range(len(matrix))])
     rows=[describe(v,centers) for v in result]
     done=time.perf_counter()
     mem=psutil.Process().memory_info()

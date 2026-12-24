@@ -49,6 +49,7 @@ function routeGroup<K extends string>(load: () => Promise<Record<K, ComponentTyp
 const communityRoute = routeGroup<'CommunityPage' | 'PostDetailPage'>(() => import('@/features/Community'));
 const CommunityPage = communityRoute('CommunityPage');
 const PostDetailPage = communityRoute('PostDetailPage');
+const ReviewRoute=routeGroup<'DiscoveryReview'>(()=>import('@/features/DiscoveryReview'))('DiscoveryReview');
 const exploreRoute = routeGroup<'ExplorePage' | 'StandaloneStory' | 'GuideEditorPage' | 'GuidePage' | 'PlacePage'>(() => import('@/features/Explore'));
 const ExplorePage = exploreRoute('ExplorePage');
 const GuideEditorPage = exploreRoute('GuideEditorPage');
@@ -282,6 +283,8 @@ export function WorkspaceRoutes() {
             <Route path="memories" element={<MemoriesPage />} />
             <Route path="members" element={<MembersPage />} />
           </Route>
+          {import.meta.env.VITE_TRIPMATE_DISC==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' &&
+            <Route path="/settings/discovery-review" element={<ReviewRoute/>}/>}
           <Route path="/guides/new" element={<GuideEditorPage />} />
           <Route path="/create" element={<Screen title={t("Tạo nội dung")}>
             <nav className="tm-create-options" aria-label={t("Tạo nội dung")}><CreateLinks /></nav>

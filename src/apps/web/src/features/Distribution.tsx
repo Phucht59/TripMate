@@ -1,3 +1,5 @@
+import {api,useMutation,useResource} from '@/lib/api';
+import {Message} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
 
 export const discoveryEnabled=import.meta.env.VITE_TRIPMATE_DISC==='on' &&
@@ -19,4 +21,25 @@ export function Distribution({draft,count,edit}:{draft:State;count:number;edit:(
     </label>}
     <small>{t('Thứ tự ảnh và người xem bài trong Cộng đồng được giữ nguyên.')}</small>
   </details>;
+}
+
+type Status={state:string;category:string;generation:string;appeal:boolean};
+const topics:Record<string,string>={quality:'Bài chưa đủ thông tin về trải nghiệm.',promotion:'Nội dung có dấu hiệu quảng bá.',
+  duplicate:'Nội dung có thể trùng lặp.',rights:'Cần kiểm tra quyền sử dụng.',misleading:'Thông tin cần được đối chiếu.',
+  timing:'Thông tin có thể đã thay đổi.',recheck:'Cần kiểm tra thêm.','place-conflict':'Hãy kiểm tra lại địa điểm gắn trong bài.',
+  'commercial-review':'Nội dung có thể liên quan đến quảng bá.'};
+export function DistributionStatus({kind,id}:{kind:'post'|'guide';id:string}){
+  const t=useTranslate();
+  const state=useResource<Status>(discoveryEnabled?'/v1/discovery/mine?kind='+kind+'&id='+id:null);
+  const request=useMutation(async()=>{
+    await api('/v1/discovery/appeal',{method:'POST',body:{kind,id,generation:state.data?.generation}});
+    state.refresh();
+  });
+  if(!state.data || !['limited','restricted','community_only','excluded'].includes(state.data.state))return null;
+  return <div className="tm-stack">
+    <p>{t('Chưa đề xuất trong Khám phá.')} {t(topics[state.data.category]??'Cần kiểm tra thêm.')}</p>
+    {state.data.appeal?<small role="status">{t('Đã gửi yêu cầu xét lại.')}</small>:
+      <button type="button" className="tm-inline-action" disabled={request.pending} onClick={()=>void request.run(undefined)}>{t('Đề nghị xét lại')}</button>}
+    <Message error={request.error}/>
+  </div>;
 }

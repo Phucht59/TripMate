@@ -1,4 +1,4 @@
-import {Distribution} from './Distribution';
+import {Distribution,DistributionStatus} from './Distribution';
 import {SequenceFields,SequenceSummary} from './PostSequence';
 import {postSequence} from '@tripmate/api-contract/social';
 import {ExperienceFields,ExperienceNote} from './PostExperience';
@@ -82,6 +82,7 @@ export function EditPost({names,item,labels,close}:Props){
             {(['private','followers','public'] as const).map(key=><option value={key} key={key}>{t(labels[key])}</option>)}
           </select>
         </label>
+        {base.visibility==='public' && base.distribute!==false && base.kind!=='trip' && <DistributionStatus kind="post" id={base.id}/>}
         {draft.visibility==='public' && base.kind!=='trip' && <Distribution draft={draft} edit={update} count={base.mediaIds.length}/>}
         {(base.mediaIds.length>0 || base.placeIds.length>0 || base.trip) && <small>{t('Ảnh, địa điểm và liên kết đã gắn sẽ được giữ nguyên.')}</small>}
         {wider && base.sharedVisit && <p>{t('Khi mở rộng người xem, bài sẽ bỏ nhãn “Tôi đã ghé”.')}</p>}

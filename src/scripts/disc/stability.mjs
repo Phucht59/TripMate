@@ -1,0 +1,13 @@
+import {encoder} from './encoder.mjs';
+import {inspect} from '../../services/api/src/disc/photos.ts';
+import {readFile} from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const names=['hoi-an-evening','hoi-an-cho','bai-sao','hai-cafe','m6-cao-lau','m6-morning','m6-boat','dai-noi','son-tra','cau-dat','hoi-an','ha-long'];
+const metrics=[],runner=encoder(metrics);
+const tensors=await Promise.all(names.map(async name=>(await inspect(await readFile('apps/web/public/assets/catalog/'+name+'.webp'))).thumbnail));
+const rows=[...await runner.encode(tensors.slice(0,6)),...await runner.encode(tensors.slice(6))];
+const alone=await runner.encode([tensors[2]]);
+const mixed=await runner.encode([tensors[5],tensors[6],tensors[2]]);
+assert.deepEqual(alone[0],rows[2]);assert.deepEqual(alone[0],mixed[2]);
+assert.deepEqual(mixed[0],rows[5]);assert.deepEqual(mixed[1],rows[6]);
+console.log(JSON.stringify({metrics,stable:true,rows:rows.map((row,i)=>({name:names[i],...row}))},null,2));
