@@ -1,0 +1,108 @@
+{
+  "stage": "compact",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "breakfast",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        164
+      ]
+    },
+    {
+      "name": "cafe",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        242,
+        366,
+        164
+      ]
+    },
+    {
+      "name": "map",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        16,
+        776,
+        358,
+        1356
+      ]
+    },
+    {
+      "name": "near",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "type",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "queries": [
+    {
+      "query": "da lat",
+      "target": "da-lat",
+      "rank": 1
+    },
+    {
+      "query": "Đà Lạt",
+      "target": "da-lat",
+      "rank": 1
+    },
+    {
+      "query": "ăn sáng",
+      "target": "da-lat?note=an-sang",
+      "rank": 1
+    },
+    {
+      "query": "ăn sáng Đà Lạt",
+      "target": "da-lat?note=an-sang",
+      "rank": 1
+    },
+    {
+      "query": "Đà Lạt ăn sáng",
+      "target": "da-lat?note=an-sang",
+      "rank": 1
+    },
+    {
+      "query": "cao lầu",
+      "target": "hoi-an?note=buoi-sang",
+      "rank": 1
+    },
+    {
+      "query": "cao lầu Hội An",
+      "target": "hoi-an?note=buoi-sang",
+      "rank": 1
+    },
+    {
+      "query": "kayak",
+      "target": "ha-long?note=tren-vinh",
+      "rank": 1
+    },
+    {
+      "query": "kayak Hạ Long",
+      "target": "ha-long?note=tren-vinh",
+      "rank": 1
+    },
+    {
+      "query": "cà phê Tùng",
+      "target": "da-lat?note=ca-phe",
+      "rank": 1
+    },
+    {
+      "query": "cafe tung Đà Lạt",
+      "target": "da-lat?note=ca-phe",
+      "rank": 1
+    }
+  ],
+  "staleRejected": true
+}

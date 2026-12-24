@@ -1,0 +1,27 @@
+{
+  "stage": "batch",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "pending",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "editor",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "withoutConfirmation": 409,
+  "afterAttempt": 1,
+  "revoked": 403,
+  "confirmed": 2,
+  "multi": {
+    "postGuard": true,
+    "savedGuard": true,
+    "explicitRepeat": true,
+    "confirmed": 4
+  }
+}

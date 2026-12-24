@@ -1,0 +1,54 @@
+{
+  "stage": "origin",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "options",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1785,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "destination",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "repeat",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -463,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        58,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "checks": [
+    "one private idea survives reload and is scoped to its owner",
+    "past trips expandable, editorial reference preserved without private note or pin",
+    "same editorial choice requires confirmation separately from the parent place",
+    "receipt replay once, missing or wrong repeat denied, second visit by explicit consent",
+    "one application for a simultaneous pair at one revision",
+    "two independent ideas, replay, changed payload, removed source, retained own note"
+  ]
+}
