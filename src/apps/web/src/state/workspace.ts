@@ -155,7 +155,8 @@ function restore(uid: string | null) {
     if (!(saved.until > Date.now())) { localStorage.removeItem(draftKey(uid)); observedDraft = null; return empty; }
     if (!['status','photo','trip'].includes(saved.kind) || !['public','followers','private'].includes(saved.visibility)
       || typeof saved.body !== 'string' || !Array.isArray(saved.placeIds) || typeof saved.tripId !== 'string') return empty;
-    return { ...empty, sequence:sequenceDraft.safeParse(saved.sequence).data, reconfirmExtras:saved.reconfirmExtras===true?true:undefined, experience:experienceDraft.safeParse(saved.experience).data, costDraft:restoreCost(saved.costDraft), sharedVisit:typeof saved.sharedVisit==='string'?saved.sharedVisit:undefined, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
+    return { ...empty, distribute:typeof saved.distribute==='boolean'?saved.distribute:undefined,
+      lockCover:typeof saved.lockCover==='boolean'?saved.lockCover:undefined, sequence:sequenceDraft.safeParse(saved.sequence).data, reconfirmExtras:saved.reconfirmExtras===true?true:undefined, experience:experienceDraft.safeParse(saved.experience).data, costDraft:restoreCost(saved.costDraft), sharedVisit:typeof saved.sharedVisit==='string'?saved.sharedVisit:undefined, purpose:saved.purpose==='question'||saved.purpose==='review'?saved.purpose:undefined, albumTripId:typeof saved.albumTripId==='string'?saved.albumTripId:undefined,
       baseKey:typeof saved.baseKey==='string'?saved.baseKey:typeof saved.photoKey==='string'?saved.photoKey:'',
       photoKey:typeof saved.photoKey==='string'?saved.photoKey:'', groupId: typeof saved.groupId==='string'?saved.groupId:'', kind: saved.kind, visibility: saved.visibility, body: saved.body, location: typeof saved.location === 'string' ? saved.location : '', placeIds: saved.placeIds,
       tripId: saved.tripId, operationId: saved.kind === 'photo' && !saved.photoKey ? '' : saved.operationId ?? '' } as Drafts['composer'];
@@ -250,14 +251,14 @@ useWorkspace.subscribe((state, previous) => {
   }
   if (!state.actor || previous.composer === state.composer || previous.restoringPosts) return;
   if (composerChanged(state.actor)) return;
-  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, reconfirmExtras, sequence, experience, costDraft, operationId } = state.composer;
+  const { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, reconfirmExtras, sequence, experience, costDraft, operationId, distribute, lockCover } = state.composer;
   try {
     const key = draftKey(state.actor);
     if (!experience && !costDraft && !photoKey && !body && !location && !tripId && !placeIds.length) {
       localStorage.removeItem(key);
       observedDraft = null;
     } else {
-      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, reconfirmExtras, sequence, experience, costDraft, operationId };
+      const fields = { baseKey, photoKey, albumTripId, groupId, body, location, tripId, placeIds, visibility, kind, purpose, sharedVisit, reconfirmExtras, sequence, experience, costDraft, operationId, distribute, lockCover };
       // Opening a draft without editing it should not invalidate other tabs.
       const until = observedDraft && JSON.parse(observedDraft).until;
       if (until && observedDraft === JSON.stringify({...fields,until})) return;

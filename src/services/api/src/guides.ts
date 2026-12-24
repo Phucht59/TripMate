@@ -44,7 +44,7 @@ export async function readGuide(store: Firestore, id: string, visitor?: string, 
   const history = version !== undefined && version !== main.version ? ref.collection('versions').doc(String(version)) : null;
   const info = history ? (await (reader ? reader.get(history) : history.get())).data() : main;
   if (!info || info.withdrawn || info.version !== requested || info.ownerUid !== main.ownerUid || (!visitor && info.visibility !== 'public')) return null;
-  return { republished: main.withdrawnThrough !== undefined, ownerUid: main.ownerUid as string, data: guideDetail.parse({ ...info, id, author }) };
+  return { republished: main.withdrawnThrough !== undefined, ownerUid: main.ownerUid as string, data: guideDetail.parse({ ...info, distribute:visitor===main.ownerUid?info.distribute:undefined, id, author }) };
 }
 
 export async function readGuideCard(store: Firestore, id: string, visitor?: string, owner?: string, version?: number, reader?: PageReader) {
@@ -125,7 +125,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     const result = await store.runTransaction(async tx => {
       const eligible = (row: FirebaseFirestore.QueryDocumentSnapshot) => {
         const data = row.data();
-        if (data.withdrawn || (input.discovery && data.tier!=='explore') || (!uid && data.visibility !== 'public')) return false;
+        if (data.withdrawn || (input.discovery && (data.tier!=='explore' || data.distribute===false)) || (!uid && data.visibility !== 'public')) return false;
         const { destination, query: term } = input;
         if(input.placeId && !data.itinerary?.some((day:{placeIds:string[]})=>day.placeIds.includes(input.placeId!)))return false;
         if (!destination && !term) return true;
@@ -156,7 +156,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
         ids.forEach((id, index) => seen.set(id, authors[index]));
         for (const doc of candidates) {
           const author = seen.get(doc.data().ownerUid);
-          if (author) items.push(guideDetail.parse({ ...doc.data(), id: doc.id, author }));
+          if (author) items.push(guideDetail.parse({ ...doc.data(), distribute:uid===doc.get("ownerUid")?doc.get("distribute"):undefined, id: doc.id, author }));
           if (preview && items.length === 4) break;
         }
         nextCursor = page.nextCursor;
@@ -217,7 +217,8 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       if (input.guideId && (!current || current.ownerUid !== uid)) throw new ApiError(404, 'unavailable');
       const version = (current?.version ?? 0) + 1;
       const next = {
-        ...value, ...guideHistory(current), ownerUid: uid, version, criteria, publishedAt: Date.now(),
+        ...value, ...(input.distribute===undefined && current?.distribute===false && {distribute:false}),
+        ...guideHistory(current), ownerUid: uid, version, criteria, publishedAt: Date.now(),
         tier: criteria.every(criterion => criterion.met) ? 'explore' : 'personal',
         cover: catalog.get(placeIds[0])?.photo ?? null, placeIds, withdrawn: false,
       };

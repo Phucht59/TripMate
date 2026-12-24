@@ -8747,6 +8747,9 @@
                         "null"
                       ],
                       "properties": {
+                        "distribute": {
+                          "type": "boolean"
+                        },
                         "title": {
                           "type": "string",
                           "minLength": 1,
@@ -9060,6 +9063,9 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "distribute": {
+                            "type": "boolean"
+                          },
                           "title": {
                             "type": "string",
                             "minLength": 1,
@@ -9364,6 +9370,9 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "distribute": {
+                    "type": "boolean"
+                  },
                   "title": {
                     "type": "string",
                     "minLength": 1,
@@ -9580,6 +9589,9 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "distribute": {
+                      "type": "boolean"
+                    },
                     "title": {
                       "type": "string",
                       "minLength": 1,
@@ -10999,6 +11011,9 @@
                               "value": {
                                 "type": "object",
                                 "properties": {
+                                  "distribute": {
+                                    "type": "boolean"
+                                  },
                                   "title": {
                                     "type": "string",
                                     "minLength": 1,

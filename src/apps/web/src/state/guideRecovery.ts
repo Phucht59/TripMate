@@ -10,6 +10,7 @@ const stop = z.object({
 const record = z.object({
   owner:z.string(), expires:z.number(), uncertain:z.boolean(),
   draft:z.object({
+    distribute:z.boolean().optional(),
     title:z.string().max(120), destination:z.string().max(100), summary:z.string().max(1200), tips:z.string().max(1200),
     travelMonth:z.string().regex(/^(?:[0-9]{4}-(?:0[1-9]|1[0-2]))?$/), visibility:z.enum(['members','public']),
     days:z.array(z.object({key:z.uuid(), stops:z.array(stop).min(1).max(12)})).min(1).max(14),

@@ -5,7 +5,7 @@ export type DraftStop = { key: string; title: string; placeId: string | null; ti
 export const blankStop = (): DraftStop => ({ key: crypto.randomUUID(), title: '', time: '', placeId: null });
 export const blankDay = (): { key: string; stops: DraftStop[] } => ({ key: crypto.randomUUID(), stops: [blankStop()] });
 export const blankGuide = () => ({
-  title: '', destination: '', summary: '', tips: '', travelMonth: '', visibility: 'members',
+  ...({} as {distribute?:boolean}), title: '', destination: '', summary: '', tips: '', travelMonth: '', visibility: 'members',
   days: [blankDay()], operationId: crypto.randomUUID().replaceAll('-', '').slice(0,20),
 });
 export type GuideDraft = ReturnType<typeof blankGuide>;

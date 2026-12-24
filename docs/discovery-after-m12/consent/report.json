@@ -1,0 +1,29 @@
+{
+  "stage": "consent",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "post",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "guide",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "drafts": {
+    "post": true,
+    "guide": true
+  },
+  "distribution": {
+    "postDirect": true,
+    "guideDirect": true,
+    "keepOptOut": true,
+    "rejoin": true,
+    "withdraw": true,
+    "copyUndo": true
+  }
+}

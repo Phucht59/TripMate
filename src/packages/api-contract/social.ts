@@ -244,6 +244,7 @@ export const publishedDay = guideDay.extend({
   stops: z.array(z.object({ title: z.string().min(1).max(120), placeId: entityId.nullable(), time: z.iso.time({ precision: -1 }).nullable() }).strict()).max(250).optional(),
 });
 export const guideDescription = z.object({
+  distribute:z.boolean().optional(),
   title: z.string().trim().min(1).max(120),
   destination: z.string().trim().min(1).max(100),
   summary: z.string().trim().max(1200),

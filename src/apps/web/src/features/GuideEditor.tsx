@@ -1,3 +1,4 @@
+import {discoveryEnabled} from './Distribution';
 import { assessGuide } from '@tripmate/api-contract/social';
 import { useTranslate } from '@/lib/language';
 import { GuideArticle } from './GuideArticle';
@@ -174,6 +175,11 @@ export function GuideEditorPage() {
           </div>
         </details>
         <label>{t("Ai có thể xem")}<select name="visibility" value={draft.visibility} onChange={e=>patch({visibility:e.target.value})}><option value="members">{t("Thành viên TripMate")}</option><option value="public">{t("Công khai")}</option></select></label>
+        {discoveryEnabled && draft.visibility==='public' && <label className="tm-check-row">
+          <input name="distribute" type="checkbox" checked={draft.distribute!==false}
+            onChange={e=>patch({distribute:e.target.checked})}/>
+          <span>{t('Cho phép đề xuất cẩm nang trong Khám phá')}</span>
+        </label>}
         <small className="tm-muted">{draft.visibility === 'members'
           ? t("Mọi thành viên TripMate đều có thể xem cẩm nang này.")
           : t("Ai cũng có thể xem khi tính năng duyệt công khai được bật.")}</small>
