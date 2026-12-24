@@ -1,0 +1,36 @@
+{
+  "stage": "race",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "watch",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "reply",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "revoked",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "concurrent": {
+    "stale": 409,
+    "changedIntent": 409,
+    "lateReplay": "preserved"
+  },
+  "watch": {
+    "repeated": 1,
+    "newer": 9,
+    "first": 8,
+    "last": 2,
+    "hiddenReply": true,
+    "hiddenQuestion": true,
+    "stopAfterRevocation": true
+  }
+}

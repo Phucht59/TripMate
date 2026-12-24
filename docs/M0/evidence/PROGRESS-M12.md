@@ -6,7 +6,7 @@ Lịch sử giữ nguyên từ 6be48eae qua a6bc21b4, bản phát hành ea26c6cc
 
 ## Tiếp tục
 
-[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm ba ca area, choices, reading. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
+[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm area, choices, reading, costs, watch, topics, advice và sequence trên emulator. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
 
 Chỉ chạy một bộ emulator tại một thời điểm. Đổi reader thành gestures, intent hoặc visits để thử lại từng phần.
 
@@ -35,10 +35,10 @@ Remove-Item Env:TRIPMATE_NEXT
 | M6.2-F02 | Đã lưu · một và nhiều, giao dịch đồng thời | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M6.2-F03 | Chọn chuyến · trạng thái, địa bàn và quyền | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M6.2-F04 | Gợi ý · giữ đối tượng và nguồn qua tạo chuyến | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M7-D01 | Khám phá · sở thích, bản đồ và danh sách | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M7-D02 | /places · ảnh thứ ba, đường dẫn và quay lại | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M7-D03 | Trang nơi · chương theo mật độ và quyền | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
-| M7-D04 | Cộng đồng · mẫu nội dung, nháp và phân phối | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
+| M7-D01 | Khám phá · sở thích, bản đồ và danh sách | có một phần | [Ca kiểm thử M7](m7/README.md) |
+| M7-D02 | /places · ảnh thứ ba, đường dẫn và quay lại | có một phần | [Ca kiểm thử M7](m7/README.md) |
+| M7-D03 | Trang nơi · chương theo mật độ và quyền | có một phần | [Ca kiểm thử M7](m7/README.md) |
+| M7-D04 | Cộng đồng · mẫu nội dung, nháp và phân phối | có một phần | [Ca kiểm thử M7](m7/README.md) |
 | M8-L01 | Lịch · va chạm, giờ, khóa và múi giờ | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M8-L02 | Bản đồ ngày · gánh nặng và chặng thiếu | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |
 | M8-L03 | Trễ giờ · dự phòng và hoàn tác | có một phần | [Hồ sơ M5](m5/ban-giao.md) · [M6](m6/TRACE.md) |

@@ -5,7 +5,7 @@
 Các thay đổi sau bản phát hành 5f4f1082 chỉ có trên máy. Mã nguồn chính ở 59227c89, f9decadf và ed2964da. Bằng chứng dùng Edge, tài khoản giả lập cùng Auth, Firestore và kho ảnh thử riêng. Chạy từng ca từ gốc bằng PowerShell.
 
 ```powershell
-foreach ($case in 'area','choices','reading','costs','watch') {
+foreach ($case in 'area','choices','reading','costs','watch','topics','advice','sequence') {
   $env:TRIPMATE_NEXT=$case
   pwsh -NoProfile -File .\src\scripts\preview-m5.ps1 -Smoke
   if ($LASTEXITCODE) { throw $case }
@@ -26,7 +26,7 @@ Remove-Item Env:TRIPMATE_NEXT
 
 ## Chưa chốt M7
 
-Cần kiểm tra thêm phạm vi lọc khi phân trang, nội dung thưa và dày, thao tác theo từng chủ đề, liên kết cẩm nang nhắc lại cùng nơi, luồng thêm trải nghiệm kết hợp lưu và thu hồi. D03 và D04 còn thiếu phần kiểm tra và triển khai mới, gồm các mẫu viết theo mục đích, danh sách và nhật ký. Chưa kiểm đủ cổng nghiệm thu M7.
+Cần kiểm lại phạm vi tìm trong vùng khi có nhiều trang, liên kết cẩm nang ghé lại cùng nơi, điều kiện phân phối, báo cáo và thu hồi ở từng bề mặt. Chưa chạy hết ma trận kết hợp thêm trải nghiệm, lưu bài và bỏ lưu nơi, mạng chậm, trở về từ nhiều lớp. D03 và D04 có các ca riêng bên dưới. Chưa chốt toàn bộ M7.
 
 ## Hồi quy trước khi thêm mẫu chi phí
 
@@ -43,3 +43,29 @@ Bản fe7833f0. Tùy chọn cho bài chữ, bài ảnh, cả khi sửa. [Xem tr�
 Bản 9c07fa9d. [Nút theo dõi](watch/watch.png) đặt trong bài hỏi đáp. [Danh sách cá nhân](watch/reply.png) ở Đang theo dõi, chỉ đọc khi mở. Không gửi thêm thông báo. Mỗi lần tải, bộ đọc kiểm tra bài gốc, quyền nhóm, chặn hai chiều và tác giả. Mỗi trang tối đa tám liên kết của người đọc. Mẫu phản hồi lấy một nội dung còn đọc được trong ba mục gần nhất. Mở thảo luận để đọc thêm. Nếu cả ba đã ẩn thì không suy ra bài không có trả lời. Theo dõi riêng với lưu bài. Bản xuất chỉ có ID người dùng từng theo dõi và thời điểm.
 
 [Ca watch](watch/report.json) chạy ba tài khoản. Từ chối bài đánh giá và bài riêng. Theo dõi lặp giữ một dòng. Gửi lại câu trả lời, chặn người trả lời, nạp lại để kiểm tra không còn đoạn trích. Mở được câu cũ ở trang hai sau chín câu mới. Xóa bài, chặn tác giả, kiểm tra không còn nội dung và vẫn bỏ theo dõi được. [Trước](watch/before.png) tám dòng trống đẩy phần còn lại ra ngoài màn hình. [Sau](watch/revoked.png) gộp thành một dòng ghi số lượng và cho bỏ theo dõi những câu không hiện trong các trang đã mở. Không có thao tác tự động xóa theo dõi. Cần đo riêng số đọc khi danh sách có nhiều nhóm kín.
+
+## M7-D03 · Chủ đề và phạm vi điểm
+
+Bản ae6030c3, ca topics. Trước đó giao diện trộn thứ tự đánh giá theo mã công khai, mặc định hiển thị ba bài và chưa cho xem theo chủ đề. Giữ quy tắc tính trung bình khi hết trang. Chỉ xếp lại các bản đánh giá đã đọc được theo thời điểm cập nhật. Tổng quan giới hạn hai mẫu mỗi mục, mục hỏi đáp và đánh giá lọc độc lập theo từ khóa. Khi quay về chỉ dùng tên chủ đề và độ sâu để tải lại. Không ghi nội dung riêng vào lịch sử điều hướng.
+
+[Trang đầu](topics/sample.png) thử với 21 tác giả giả lập ở Hai Café. Có 20 đánh giá đã đọc, chưa hiện điểm. Tải thêm đúng một kết quả rồi mới hiện 4/5 cho 21 đánh giá, gồm 7 đánh giá mỗi mức 3–5 sao. [Lỗi lần đầu](topics/before.png) bỏ dấu tiếng Việt làm lẫn “đông” với “đồng”. Với từ đơn giữ dấu khi đối chiếu, cụm nhiều từ chấp nhận bỏ dấu. [Sau sửa](topics/filtered.png) khớp đúng 7/21. [Hỏi đáp](topics/question.png) có 1/3 câu về đi lại. Mở câu hỏi rồi [quay về](topics/return.png) giữ đúng hai bộ lọc. [Kết quả](topics/report.json) ở 390 và 320 px. Giới hạn bộ lọc từ khóa là có thể sót cách diễn đạt khác và các trang chưa tải.
+
+## M7-D04 · Mẹo và lưu ý cá nhân
+
+Bản fbc3e70c, ca advice. Với một mẹo hoặc lưu ý, tác giả chọn tháng trải nghiệm và có thể chọn ngày kiểm tra lại. Đánh giá có thể thêm mốc này, giữ số sao độc lập. Chỉ lưu tháng trải nghiệm, không suy từ lịch, GPS hoặc dấu ghé riêng. [Bản xem trước](advice/preview.png) và [bài](advice/posted.png) có nhãn cá nhân, cảnh báo khi qua ngày nên kiểm tra lại. Ngày này có tính nhắc nhở theo lịch của người đọc, không tự xác nhận hoặc gỡ bài. Gỡ dữ liệu trải nghiệm khi mở rộng đối tượng của bài đã đăng.
+
+[Ca hai người](advice/report.json) xác nhận giữ tháng và ngày qua thay đổi đối tượng của nháp, lưu, tải lại. Người dùng [xác nhận riêng](advice/audience.png) trước khi gửi tiếp. Kiểm tra giao diện và API với mốc không hợp lệ, ngày quá sớm, tháng tương lai, trường tự gắn nhãn xác minh, sai loại, sửa mốc và đổi từ riêng tư ra công khai. Sau ảnh này đã rút gọn nhãn xác nhận cho trường hợp chỉ mình tôi.
+
+## Kết quả tự động
+
+Lượt chạy cho phần chủ đề qua 143 ca web, 8 ca Node, 126 ca API và 9 ca Rules. Không dùng lượt đó thay cho hồi quy phần trải nghiệm và lịch trình bổ sung sau đó.
+
+## M7-D04 · Danh sách, nhật ký và lịch trình
+
+Bản 9361b395, ca sequence. Từ hai đến tám địa điểm danh mục đã gắn, dùng lại bài chữ hoặc ảnh hiện có, thêm thứ tự, ghi chú theo từng mã nơi và ngày với mẫu lịch trình. Tác giả có thể điều chỉnh trước đăng, xem trước, lưu nháp, sửa ghi chú hoặc bỏ trình bày riêng sau đăng. Khi mở rộng người xem, gỡ ngày và ghi chú riêng. Chưa cho đổi tập địa điểm trên bài đã đăng. Ảnh và mô tả thuộc bài, không tự gán từng ảnh cho một điểm.
+
+[Soạn](sequence/compose.png) nhật ký, chuyển Chùa Cầu xuống dưới Hai Café và kiểm ghi chú đi theo, đổi sang lịch hai ngày. Bắt lỗi ngày lùi. [Xem trước](sequence/preview.png) sau mở lại bản nháp. [Lần đầu](sequence/before.png) tên địa điểm và tiêu đề lặp hai lần, [sau sửa](sequence/posted.png) cùng dòng 320 px có hành động lưu độc lập và thêm vào lịch, không tràn ngang. Kiểm tra bấm lưu riêng một địa điểm. [Bản sao](sequence/plan.png) giữ thứ tự 1,2,2 với ba điểm, không kèm ghi chú. Kiểm tra hai tài khoản, thứ tự mã sai 422, bài riêng 404 và sau rút bài 404, bản sao trước đó giữ đủ ba điểm. [Số liệu](sequence/report.json).
+
+## M7-D04 · Hai tab theo dõi cùng một câu
+
+Bản c03feeca. Trước khi bổ sung phiên bản, một lệnh bỏ theo dõi cũ có thể xóa lượt theo dõi mới. Giữ mã thao tác theo từng tài khoản và kiểm mã phiên bản trước khi gỡ. [Ca watch sau sửa](watch/race.json) dùng hai phiên đăng nhập cùng tài khoản. Phiên B bỏ theo dõi rồi theo dõi lại. Phát lại lệnh gỡ cũ không thay đổi lựa chọn, cùng mã với nội dung khác nhận 409. Phiên A nhấn bỏ theo dõi trên màn hình cũ nhận 409. Nạp lại vẫn theo dõi. Chạy tiếp qua chặn và thu hồi. Đã lưu dấu vết lệnh để chống phát lại, chưa đo chi phí lưu trữ trên dịch vụ thật.

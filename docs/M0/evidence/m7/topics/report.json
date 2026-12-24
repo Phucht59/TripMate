@@ -1,0 +1,82 @@
+{
+  "stage": "tone",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "sample",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -974,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "filtered",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -780,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "question",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -373,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        146,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "return",
+      "width": 320,
+      "overflow": 0,
+      "hero": [
+        16,
+        -444,
+        288,
+        192
+      ],
+      "bar": [
+        16,
+        107,
+        288,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "scope": {
+    "first": 20,
+    "full": 21,
+    "mean": 4,
+    "filtered": 7,
+    "question": 1
+  }
+}

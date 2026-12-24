@@ -1,0 +1,34 @@
+{
+  "stage": "change",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "fields",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "audience",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "preview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "posted",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "advice": {
+    "draft": true,
+    "invalid": 5,
+    "stale": true,
+    "edited": true,
+    "removedOnWiden": true
+  }
+}

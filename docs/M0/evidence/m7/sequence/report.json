@@ -1,0 +1,43 @@
+{
+  "stage": "compact",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "compose",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "preview",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "posted",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "plan",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "sequence": {
+    "places": [
+      "hai-cafe",
+      "hoi-an-chua-cau",
+      "hoi-an-cho"
+    ],
+    "days": [
+      1,
+      2,
+      2
+    ],
+    "privateDenied": 404,
+    "invalid": 422,
+    "afterWithdrawal": 404,
+    "copyStillPresent": true
+  }
+}
