@@ -105,6 +105,28 @@ export async function check(context){
     assert.equal(same.attempted,0);assert.equal(same.bytes,0);
     assert.equal(same.reused,3);
     report.vision={metrics,upgraded,same};
+    const retryPost=await makePhotoPost(writer,{body:'Đi thuyền trên vịnh lúc 6h sáng.',files:[['bai-sao','Ảnh danh mục thử nghiệm']],placeIds:['bai-sao']});
+    const task=job(retryPost.id), projection=ref(retryPost.id);
+    await wait(550);
+    const failure=await processJob(db,task.id,{model:{version:model.version,encode:async()=>{throw new Error('controlled offline')}}});
+    assert.equal(failure.result,'partial');
+    assert.equal((await task.get()).get('status'),'pending');
+    assert.equal((await projection.get()).get('mode'),'partial');
+    const path='/v1/posts/'+retryPost.id;
+    await task.update({due:Date.now()-1});
+    let changed=false;
+    const late=await processJob(db,task.id,{model:{version:model.version,encode:async thumbs=>{
+      await call(writer,path,{baseRevision:0,body:'Đi thuyền',operationId:key(),visibility:'private'},'PATCH');
+      changed=true;
+      await call(reader,path,undefined,'GET',404);
+      return model.encode(thumbs);
+    }}});
+    assert(changed);
+    assert.equal(late.result,'superseded');
+    assert.equal((await projection.get()).exists,false);
+    assert.equal((await task.get()).exists,false);
+    assert(!includes(await load(),retryPost.id));
+    report.race={failure,late,revoked:true};
   }
   const rev=stage==='vision'?4:2;
   const before=await load();

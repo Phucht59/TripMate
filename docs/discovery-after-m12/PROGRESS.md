@@ -66,3 +66,7 @@ Còn phải kiểm giao diện, hạn mức và tín hiệu theo hành vi, quả
 [Edge 390 × 844](ui-first/report.json) · [Trang đầu](ui-first/home.png) · [Thẻ](ui-first/story.png) · [Lựa chọn](ui-first/options.png) · [Quay lại](ui-first/back.png). Dùng lệnh trên với TRIPMATE_STAGE đặt thành ui. Hai phiên thử có thể ẩn, hoàn tác, mở bài, quay lại và kiểm tra khi bài chuyển riêng tư. Không có tràn ngang. Lưới lệch 22 px giữa hai ảnh chụp trước và sau khi quay lại. Nút làm mới đang chiếm một hàng riêng. Sẽ kiểm tra thêm lúc đổi quyền giữa quá trình phân tích và khi thay đổi kích cỡ.
 
 Phạm vi DISC tiếp tục chạy cục bộ. Yêu cầu phát hành heytripmate.me được xử lý riêng từ bản 74430604 trước DISC.
+
+### K12 · Thu hồi trong khi xử lý
+
+[Chạy lại vision trên emulator](vision-race.json). Lần đầu buộc bộ mã hóa thất bại. Worker giữ kết quả một phần, công việc chờ thử lại. Lần sau, trong khi chờ trả kết quả mã hóa ảnh, tác giả đổi sang riêng tư. Độc giả nhận 404. Kết quả tính muộn bị loại với trạng thái superseded. Kiểm tra cả hàng chờ, bản dẫn xuất và truy vấn mới đều không còn mục này. Tình huống này chưa bao phủ mọi thao tác thu hồi hoặc giao diện đang mở.
