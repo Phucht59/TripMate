@@ -1,0 +1,62 @@
+{
+  "stage": "today",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "locked",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "shift",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "conflict",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "changed",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "today",
+      "width": 320,
+      "overflow": 0
+    },
+    {
+      "name": "from-today",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "delay": {
+    "today": true,
+    "times": [
+      "06:00",
+      "08:00",
+      "09:15",
+      "11:00"
+    ],
+    "preview": [
+      "06:00",
+      "08:45",
+      "09:45",
+      "11:00"
+    ],
+    "reverted": [
+      "06:00",
+      "08:00",
+      "09:15",
+      "11:00"
+    ],
+    "lateUndo": 409,
+    "concurrent": 409,
+    "past": 422,
+    "expectedMismatch": 409
+  }
+}

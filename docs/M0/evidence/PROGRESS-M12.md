@@ -6,7 +6,7 @@ Lịch sử giữ nguyên từ 6be48eae qua a6bc21b4, bản phát hành ea26c6cc
 
 ## Tiếp tục
 
-[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm area, choices, reading, costs, watch, topics, advice và sequence trên emulator. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
+[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm area, choices, reading, costs, watch, topics, advice và sequence trên emulator. [M8](m8/README.md) đã thử ngày dày, hai phương án trễ giờ, xung đột phiên và hoàn tác. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
 
 Chỉ chạy một bộ emulator tại một thời điểm. Đổi reader thành gestures, intent hoặc visits để thử lại từng phần.
 

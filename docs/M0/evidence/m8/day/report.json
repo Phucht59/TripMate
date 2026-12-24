@@ -1,0 +1,23 @@
+{
+  "stage": "final",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "day",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "missing",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "edit",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "warning": "true"
+}
