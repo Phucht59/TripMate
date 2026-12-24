@@ -517,6 +517,7 @@
 .tm-copy-day .tm-copy-line small {white-space:nowrap;color:var(--tm-accent-ink)}
 .tm-copy-stop {padding-bottom:5px}
 .tm-dialog .tm-form .tm-copy-stop label.tm-check-row {display:grid;grid-template-columns:24px 4.6rem minmax(0,1fr);gap:8px;cursor:pointer}
+.tm-copy-stop .tm-copy-only {margin-inline-start:32px;min-height:36px}
 .tm-copy-stop b {font-size:.95rem;color:var(--tm-ink-primary);font-weight:580}
 .tm-copy-stop label:has(input:not(:checked)) b {color:var(--tm-ink-secondary);font-weight:var(--tm-weight-regular)}
 .tm-copy-stop small {display:block;padding-inline-start:32px}

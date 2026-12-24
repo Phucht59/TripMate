@@ -24,10 +24,11 @@ export function previewPlan(source:z.infer<typeof copyPreview>,positions:number[
       const outside=!!(range && stop.time && (stop.time<range[1] || minuteOfDay(stop.time)+60>minuteOfDay(range[2])));
       const clash=slot ? Math.max(0,...inspectSlot(slots,slot).overlaps.map(hit=>hit.minutes)) : 0;
       const index=slot?.dayIndex;
-      return {...stop,place,outside,clash,index};
+      return {...stop,place,outside,clash,index,unavailable:!!stop.placeId && !place};
     });
     const index=stops.find(stop=>stop.index)?.index;
     return {label,day,stops,index,date:index ? dayAfter(date,index-1) : ''};
   });
-  return {groups,all,days:plan?.days ?? 0,count:slots.length,missing:slots.filter(s=>!s.placeId || !facts.get(s.placeId)?.located).length};
+  const unavailable=slots.filter(s=>s.placeId && !facts.has(s.placeId)).length;
+  return {groups,all,unavailable,days:plan?.days ?? 0,count:slots.length,missing:slots.filter(s=>!s.placeId || !facts.get(s.placeId)?.located).length};
 }

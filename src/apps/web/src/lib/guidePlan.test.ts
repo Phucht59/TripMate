@@ -25,10 +25,14 @@ it('uses selected stops only for conflicts and flags a partial visit beyond clos
   const plan=previewPlan(source,undefined,'2026-12-31');
   expect(plan.groups[0].stops.map(s=>[s.clash,s.outside])).toEqual([[45,false],[45,true]]);
   expect(plan.missing).toBe(2);
+  expect(plan.unavailable).toBe(1);
+  expect(plan.groups[1].stops[0].unavailable).toBe(true);
+  expect(plan.groups[2].stops[0].unavailable).toBe(false);
   const reduced=previewPlan(source,[1,3],'2026-12-31');
   expect(reduced.groups[0].stops[1].clash).toBe(0);
   expect(reduced.groups[2].date).toBe('2027-01-02');
   expect(reduced.missing).toBe(1);
+  expect(reduced.unavailable).toBe(0);
 });
 it('rejects injected contents, invalid positions and unsafe estimates',()=>{
   for(const remix of [{positions:[]},{positions:[1,0]},{positions:[0,0]},{positions:[250]},{positions:[-1]},

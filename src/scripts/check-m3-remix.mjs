@@ -56,6 +56,12 @@ export async function verifyRemix({p,c,out,data,login,wait,shot,go}){
   assert.match(await dialog.innerText(),/Ngoài giờ tham quan/);
   assert.match(await dialog.innerText(),/50.000 ₫/);
   await shots('after');
+  assert.match(await dialog.innerText(),/UTC\+7/);
+  assert.match(await dialog.innerText(),/Đối chiếu ngày/);
+  await dialog.getByRole('button',{name:/^Chỉ điểm này · Cà phê/}).click();
+  assert.deepEqual(await box.evaluateAll(ns=>ns.map(n=>n.checked)),[false,true,false,false]);
+  assert.doesNotMatch(await dialog.innerText(),/45 phút/);
+  await shot('one');
   const justDay=dialog.getByRole('button',{name:'Chỉ ngày này'});
   await justDay.nth(2).click();
   assert.deepEqual(await box.evaluateAll(ns=>ns.map(n=>n.checked)),[false,false,false,true]);

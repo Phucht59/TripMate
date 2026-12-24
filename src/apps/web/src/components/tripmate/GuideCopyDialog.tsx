@@ -39,7 +39,7 @@ function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCo
   const scope=useMemo(()=>({date,choice}),[date,choice]);
   const blocked=source.error instanceof TripMateError && [401,403,404,410].includes(source.error.status);
   useEffect(()=>{if(blocked) (onUnavailable ?? close)();},[blocked,onUnavailable,close]);
-  const invalid=!!(source.loading || source.error || (plan && !plan.count) || (date && !end));
+  const invalid=!!(source.loading || source.error || (plan && (!plan.count || plan.unavailable)) || (date && !end));
   const [prior,setPrior]=useState<string>();
   const copy = useMutation(async ({ startDate, operationId }: { startDate: string | null; operationId: string }) => {
     const generation = useSession.getState().generation;
@@ -82,7 +82,7 @@ function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCo
       <div className="tm-copy-scroll">
       <strong>{source.data && '@'+source.data.author.handle+' · '}{guide.title} {t("· Bản")} {guide.version}</strong>
       {context && <strong className="tm-linked-place">{context}</strong>}
-      {plan ? <small className="tm-muted">{t('Lịch mới độc lập. Không sao chép ghi chú riêng hay chi tiêu.')}</small> : <p>{t("Bạn sẽ có lịch trình riêng, có thể đổi từng điểm dừng mà không ảnh hưởng đến cẩm nang gốc. Ghi chú riêng và chi tiêu của tác giả không được sao chép.")}</p>}
+      {plan ? <small className="tm-muted">{t('Giữ giờ trên lịch theo múi giờ Việt Nam (UTC+7). Không sao chép thành viên, quyền, đặt chỗ, ghi chú riêng hay chi tiêu.')}</small> : <p>{t("Bạn sẽ có lịch trình riêng, có thể đổi từng điểm dừng mà không ảnh hưởng đến cẩm nang gốc. Ghi chú riêng và chi tiêu của tác giả không được sao chép.")}</p>}
       <label>{t("Ngày bắt đầu")}<span className="tm-date-slot">
         {!date && <span aria-hidden="true"><CalendarDays size={16}/> {t("Chọn ngày")}</span>}
         <input name="startDate" type="date" value={date} onChange={event => setDate(event.target.value)} disabled={copy.pending} />
@@ -96,6 +96,7 @@ function CopyForm({guide,close,context,onUnavailable}: Parameters<typeof GuideCo
       {(!retry || (copy.error instanceof TripMateError && copy.error.status < 500)) && <Message error={copy.error} />}
       </div>
       <div className="tm-copy-confirm">
+      {!!plan?.unavailable && <small role="alert">{t("Bỏ chọn điểm không còn trong danh mục để tiếp tục.")}</small>}
       {prior ? <p role="status">{t('Chuyến đã tạo theo lựa chọn trước. Thay đổi sau đó chưa được lưu.')} <Link to={'/trips/'+prior+'/planner'} onClick={()=>{if(retry)pendingCopies.finish(retry.operationId);close();}}>{t("Mở lịch trình của tôi")}</Link></p> : <>
       {retry && !copy.pending && <p role={copy.error ? "alert" : "status"}>{t("Chưa nhận được xác nhận. Thử lại với cùng ngày để tránh tạo chuyến trùng.")}</p>}
       <div className="tm-copy-line">

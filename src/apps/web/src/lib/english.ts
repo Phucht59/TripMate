@@ -2406,5 +2406,12 @@ export const english: Readonly<Record<string, string>> = {
   "Ảnh {n} trên {total}": "Photo {n} of {total}",
   "của": "by",
   "Ảnh của": "Photo by",
+  "Giữ giờ trên lịch theo múi giờ Việt Nam (UTC+7). Không sao chép thành viên, quyền, đặt chỗ, ghi chú riêng hay chi tiêu.": "Times keep their clock values in Vietnam time (UTC+7). Members, permissions, bookings, private notes and expenses stay behind.",
+  "Bỏ chọn điểm không còn trong danh mục để tiếp tục.": "Deselect unavailable places to continue.",
+  "Điểm không còn trong danh mục": "Place no longer listed",
+  "Không còn dữ liệu địa điểm. Chưa rõ tình trạng hoạt động.": "Place no longer listed. Operating status unknown.",
+  "Đối chiếu ngày": "Checked on",
+  "Chưa rõ ngày kiểm tra": "Check date unknown",
+  "Chỉ điểm này": "Only this stop",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };

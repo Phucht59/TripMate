@@ -294,6 +294,9 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       const endDate=offsetDate(input.startDate,plan.days-1);
       if(endDate && !z.iso.date().safeParse(endDate).success)throw new ApiError(422,'invalid-date');
       const separate=guideRemix();
+      if(separate && plan.stops.some(stop=>stop.placeId && !catalog.has(stop.placeId))){
+        throw new ApiError(422,'invalid-selection');
+      }
       initializeTrip(store, tx, uid, {
         id, title: guide.data.title, destination: guide.data.destination, timezone: 'Asia/Ho_Chi_Minh',
         startDate: input.startDate, endDate,
