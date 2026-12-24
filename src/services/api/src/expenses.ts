@@ -72,6 +72,19 @@ function expenseCollection(store: Firestore, tripId: string, uid: string, privat
   return store.collection(privateEntry ? `beta2Trips/${tripId}/expensePrivate/${uid}/items` : `beta2Trips/${tripId}/expenses`);
 }
 
+// All three routes read the same ledger in this transaction. The query
+// is deliberately limited to the shared collection. Never inspect a
+// personal booking to decide if a payment in the group might be repeated.
+async function checkActivityPayment(tx:Transaction,rows:FirebaseFirestore.CollectionReference,
+  amount:number,currency:string,linked:string|undefined,confirmed?:true) {
+  if(confirmed || !twoParty())return;
+  const match=rows.where('originalAmount','==',amount).where('currency','==',currency);
+  // For a linked purchase also consider a prior manually entered payment.
+  // For unlinked purchases keep intentional repeated quick entries independent.
+  const candidates=linked?match:match.where('activityId','!=',null);
+  if(!(await tx.get(candidates.select().limit(1))).empty)throw new ApiError(409,'possible-activity-payment');
+}
+
 function selfManaged(row:FirebaseFirestore.DocumentData, uid:string) {
   return row.ownerUid === uid && (!twoParty() || !row.payerUid || row.payerUid === uid);
 }
@@ -167,6 +180,7 @@ export function registerExpenses(scope: ApiScope) {
       if(!access || !await canManageFinance(store,tx,tripId,uid,access))throw new ApiError(403,'role-denied');
       const receipt=receiptRef(store,uid,input.operationId);
       const intent={type:'fund',tripId,...input};
+      if(intent.action==='spend')delete intent.distinctActivity;
       if(checkReceipt((await tx.get(receipt)).data(),intent))return;
       if(access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
       if(input.version!==(access.trip.financeVersion??'initial'))throw new ApiError(409,'fund-conflict');
@@ -186,6 +200,7 @@ export function registerExpenses(scope: ApiScope) {
           if(!plan || plan.revision!==access.trip.revision || !plan.activities.some((stop:{id:string})=>stop.id===activityId))
             throw new ApiError(409,'conflict');
         }
+        await checkActivityPayment(tx,root.collection('expenses'),amount,'VND',activityId,input.distinctActivity);
         const active=book.accounts.filter(line=>roster.includes(line.uid));
         const debit=debitFund({...book,accounts:active},amount);
         if(!debit || digest(input.paid)!==digest(debit.paid))throw new ApiError(409,'fund-conflict');
@@ -245,6 +260,7 @@ export function registerExpenses(scope: ApiScope) {
       if(!access || !await canManageFinance(store,tx,tripId,uid,access))throw new ApiError(403,'role-denied');
       const receipt=receiptRef(store,uid,input.operationId);
       const intent={type:'finance-entry',tripId,...input};
+      if(intent.kind==='purchase')delete intent.distinctActivity;
       if(checkReceipt((await tx.get(receipt)).data(),intent))return;
       if(access.trip.state!=='OPEN')throw new ApiError(403,'trip-closed');
       const ledger=root.collection('financial').doc('current');
@@ -296,6 +312,7 @@ export function registerExpenses(scope: ApiScope) {
           if(!plan || plan.revision!==access.trip.revision || !plan.activities.some((stop:{id:string})=>stop.id===activityId))
             throw new ApiError(409,'conflict');
         }
+        await checkActivityPayment(tx,ref.parent,originalAmount,currency,activityId,input.distinctActivity);
         row=expense.parse({...base,...(input.deposit&&{deposit:'held'}),category,originalAmount,currency,allocation,splitWith:lines.shares.map(line=>line.uid),
           ...(activityId&&{activityId})});
         tx.create(remaining,{amount,version:id,...lines});
@@ -425,6 +442,7 @@ export function registerExpenses(scope: ApiScope) {
     // Acknowledgement changes admission, never the payment or its replay key.
     // Offline retries must still find a receipt after an interrupted response.
     delete fingerprint.separatePayment;
+    delete fingerprint.distinctActivity;
     await store.runTransaction(async tx => {
       const access = await resolveTripAccess(store, tx, uid, tripId);
       if (!access || access.role === 'VIEWER') throw new ApiError(403, 'role-denied');
@@ -475,6 +493,7 @@ export function registerExpenses(scope: ApiScope) {
       const people = isPrivate ? [uid] : input.splitWith.length ? input.splitWith : team;
       if ((payer !== uid && !await canManageFinance(store,tx,tripId,uid,access)) ||
         ![payer, ...people].every(memberUid => team.includes(memberUid))) throw new ApiError(422, 'invalid-expense-members');
+      if(!isPrivate && !input.expenseId)await checkActivityPayment(tx,ref.parent,input.originalAmount,input.currency,undefined,input.distinctActivity);
       const next = expense.parse({ ...input, id, version:(previous?.version ?? (previous ? 1 : 0)) + 1, ownerUid: previous?.ownerUid ?? uid,
         payerUid: payer, splitWith: people, createdAt: previous?.createdAt ?? Date.now() });
       // A private row and its per-user total have no itinerary dependency.

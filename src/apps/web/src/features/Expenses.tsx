@@ -266,7 +266,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       // Bind the default to the people displayed when the user pressed Save.
       splitWith: visibility === 'private' ? [] : splitWith.length ? splitWith : roster!.members.map(member => member.uid),
     };
-    const body=form.has('separatePayment')?{...command,separatePayment:true as const}:command;
+    const body=form.has('separatePayment')?{...command,separatePayment:true as const}:
+      form.has('distinctActivity')?{...command,distinctActivity:true as const}:command;
     const clear = () => {
       const state = useWorkspace.getState();
       if (state.pendingExpenses[key]?.body.operationId !== body.operationId) return;
@@ -333,8 +334,9 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
   useTripDenial(recheck, summary.error, summary.loading);
   const conflict = action.error instanceof TripMateError && action.error.status===409 &&
     action.error.currentRevision && action.error!==resolved && base;
-  const duplicate=action.error instanceof TripMateError && action.error.code==='possible-booking-payment' &&
-    action.error!==resolved && visibility==='private';
+  const activityWarning=action.error instanceof TripMateError && action.error.code==='possible-activity-payment' && visibility==='shared';
+  const duplicate=action.error!==resolved && (activityWarning ||
+    action.error instanceof TripMateError && action.error.code==='possible-booking-payment' && visibility==='private');
   const locked = !!retry || action.pending;
   const payerName = payer && payer !== uid ? selected(payer)?.name ?? t('Thành viên') : null;
   return <Modal title={existing ? t("Sửa khoản chi") : t("Ghi nhanh chi phí")} sheet className="tm-dialog-expense" close={() => { if (!action.pending) close(); }}
@@ -349,7 +351,7 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
         setRevision(nextRevision); setOperationId(operationKey()); setResolved(action.error); summary.refresh();
       }}/> : <form id={formId} className="tm-form tm-expense-sheet" onChange={event=>{
         setProblem('');
-        if(duplicate && event.target.getAttribute('name')!=='separatePayment')setResolved(action.error);
+        if(duplicate && !['separatePayment','distinctActivity'].includes(event.target.getAttribute('name')??''))setResolved(action.error);
       }} onSubmit={async event => {
       event.preventDefault();
       if (cannotSave) return;
@@ -426,8 +428,8 @@ function ExpenseSheet({ data, close, afterSave, existing, overview, defaults, sh
       </div>}
       <Message error={summary.error} retry={summary.refresh} />
       {duplicate && <div role="alert">
-        <p>{t('Bạn đã ghi một đặt chỗ cùng số tiền và loại tiền. Kiểm tra sổ riêng trước khi ghi thêm.')}</p>
-        <label className="tm-check"><input name="separatePayment" type="checkbox" required disabled={action.pending}/>
+        <p>{activityWarning?t('Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.'):t('Bạn đã ghi một đặt chỗ cùng số tiền và loại tiền. Kiểm tra sổ riêng trước khi ghi thêm.')}</p>
+        <label className="tm-check"><input name={activityWarning?'distinctActivity':'separatePayment'} type="checkbox" required disabled={action.pending}/>
           {t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
       </div>}
       {!duplicate && action.error!==resolved && (!retry || checking || !(action.error instanceof TripMateError) || action.error.status !== 503) && <Message error={action.error} />}
@@ -1040,10 +1042,12 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
   const save=useMutation((form:FormData)=>{
     if(transfer)return record('finance/reconcile',{action:'propose',fund:action,from:uid,to:person,minorAmount:num,currency:'VND',version});
     return record('finance/fund',{action,version,amount:num,...(action==='spend'&&{
+      ...(form.has('distinctActivity') && {distinctActivity:true}),
       splitWith:selection,note:form.get('note'),category:form.get('category'),paid:debit?.paid,
     })});
   },draft);
-  const stale=version!==finance.version || (save.error instanceof TripMateError && save.error.status===409);
+  const similar=save.error instanceof TripMateError && save.error.code==='possible-activity-payment';
+  const stale=version!==finance.version || (!similar && save.error instanceof TripMateError && save.error.status===409);
   const start=(next:FundAction)=>{
     setNotice('');setVersion(finance.version);setAmount(next==='target'?String(fund.target):'');
     setPerson(next==='return'?eligible[0]?.uid:managers[0]);
@@ -1118,7 +1122,10 @@ function FundPanel({finance,uid,members,open,record,refresh,syncing}:{
         {debit?<strong>{t('Quỹ còn sau khi chi')} · {moneyOf(available-num)}</strong>:(action==='spend'||action==='return') && <strong>{t('Tối đa')} · {moneyOf(limit)}</strong>}
         {excess && <p role="alert">{t('Vượt số tiền còn trong quỹ.')}</p>}
         {stale || !open?<p role="alert">{t('Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.')}</p>:<>
-          <Message error={save.error}/>
+          {similar?<div role="alert" key={JSON.stringify([amount,selection])}>
+            <p>{t('Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.')}</p>
+            <label className="tm-check"><input name="distinctActivity" type="checkbox" required disabled={save.pending}/>{t('Đây là khoản khác, tôi muốn ghi thêm.')}</label>
+          </div>:<Message error={save.error}/>}
           <button type="submit" className="tm-button tm-primary" disabled={syncing||save.pending||duplicate||excess||
             (transfer&&!choices.includes(person))||(action==='spend'&&(!debit||!selection.length))}>
             {transfer?t('Đề nghị xác nhận'):action==='target'?t('Lưu mức đóng'):t('Ghi vào sổ chung')}

@@ -293,7 +293,7 @@ export const fundInput=z.discriminatedUnion('action',[
   z.object({action:z.literal('target'),amount:fundMoney.max(1_000_000_000),operationId,version:entityId}).strict(),
   z.object({action:z.literal('spend'),paid:z.array(z.object({uid:entityId,minorAmount:fundMoney.positive()})).min(1).max(20),amount:fundMoney.positive().max(1_000_000_000),operationId,version:entityId,
     category:z.enum(expenseCategories),note:z.string().trim().min(1).max(200),splitWith:z.array(entityId).min(1).max(20),
-    activityId:entityId.optional()}).strict(),
+    activityId:entityId.optional(),distinctActivity:z.literal(true).optional()}).strict(),
 ]);
 export type FundBook=z.infer<typeof fundBook>;
 export function fundLines(book:FundBook){
@@ -353,7 +353,7 @@ export function refundAllocation(before:Outstanding,amount:number){
 }
 
 export const plannedExpense=z.discriminatedUnion('kind',[
-  z.object({kind:z.literal('purchase'),deposit:z.literal(true).optional(),operationId,allocation:costAllocation,activityId:entityId.optional(),
+  z.object({kind:z.literal('purchase'),deposit:z.literal(true).optional(),operationId,allocation:costAllocation,activityId:entityId.optional(),distinctActivity:z.literal(true).optional(),
     originalAmount:z.number().positive().max(1_000_000_000),currency:currencyCode,category:z.enum(expenseCategories),
     note:z.string().trim().min(1).max(200)}).strict(),
   z.object({kind:z.enum(['refund','apply-deposit']),operationId,sourceId:entityId,expected:entityId,minorAmount:moneyPart.shape.minorAmount,
@@ -376,11 +376,12 @@ export const tripListEntry = z.discriminatedUnion('available', [
 ]);
 export const expenseInput = expenseFields.extend({ operationId, baseRevision: revision, expenseId: entityId.optional(), expectedVersion: revision.optional(),
   booking:z.object({id:entityId,version:entityId}).strict().optional(),
-  separatePayment:z.literal(true).optional(),
+  separatePayment:z.literal(true).optional(),distinctActivity:z.literal(true).optional(),
   offlineGrant:z.string().regex(/^[a-f0-9]{64}$/).optional(),
   // Only private rows can be guarded by their own version instead of the itinerary.
   independentPrivate: z.literal(true).optional(),
-}).strict().refine(row=>!row.separatePayment || (row.visibility==='private' && !row.expenseId))
+}).strict().refine(row=>!row.distinctActivity || (row.visibility==='shared' && !row.expenseId))
+  .refine(row=>!row.separatePayment || (row.visibility==='private' && !row.expenseId))
   .refine(row=>!row.booking || (row.independentPrivate && row.visibility==='private' && !row.offlineGrant &&
   !row.expenseId && !row.expectedVersion && !row.payerUid && !row.note && !row.splitWith.length))
   .refine(row=>!row.offlineGrant || (row.independentPrivate && !row.expenseId && !row.payerUid && !row.splitWith.length && row.currency==='VND' && Number.isSafeInteger(row.originalAmount)))

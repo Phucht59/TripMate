@@ -72,7 +72,8 @@ export function SplitExpense({trip,overview,item,close,saved}:{
   const shareSummary=target && split.length && split.every(row=>row.minorAmount>0)?
     t('Đã chia')+' '+showUnits(assigned)+' / '+showUnits(target)+(assigned===target?'':' · '+t(assigned<target?'Còn thiếu':'Vượt')+' '+showUnits(Math.abs(assigned-target))):'';
   const methods={equal:t('Chia đều'),parts:t('Theo phần'),percent:t('Theo tỷ lệ %'),exact:t('Số tiền cụ thể')};
-  const stale=save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
+  const similar=save.error instanceof TripMateError && save.error.code==='possible-activity-payment' && review?.kind==='purchase';
+  const stale=!similar && save.error instanceof TripMateError && [403,404,409].includes(save.error.status);
   const current=item?.allocation;
   const refund=review && review.kind!=='purchase' && remaining.data && review.expected===remaining.data.version && total<=remaining.data.amount
     ? refundAllocation(remaining.data,total) : null;
@@ -110,9 +111,9 @@ export function SplitExpense({trip,overview,item,close,saved}:{
         held?(applying?t('Chỉ phần này được tính vào chi phí. Nếu còn phải trả thêm, ghi riêng phần trả thêm.'):
           t('Khoản nhận lại giảm số cọc đang giữ. Tổng chi và cân đối nhóm giữ nguyên.')):review.kind==='refund'?t('Hoàn theo tỷ lệ còn lại của người ứng và người chịu. Khoản gốc vẫn ở trong sổ.'):
         t('Cả nhóm thấy khoản này. Khi cần sửa, hãy ghi khoản hoàn và tạo lại.')}</small>
-      {stale?<p role="alert">{t('Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.')}</p>:<Message error={save.error}/>}
-      {!stale && <button type="button" className="tm-button tm-primary" disabled={save.pending} onClick={()=>void save.run(review)}>
-        {deposit?t('Ghi khoản cọc'):held?(applying?t('Xác nhận chi từ cọc'):t('Xác nhận đã nhận lại cọc')):
+      {similar?<p role="alert">{t('Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.')}</p>:stale?<p role="alert">{t('Dữ liệu đã thay đổi. Hãy kiểm tra lại trước khi tiếp tục.')}</p>:<Message error={save.error}/>}
+      {!stale && <button type="button" className="tm-button tm-primary" disabled={save.pending} onClick={()=>void save.run(similar && review.kind==='purchase'?{...review,distinctActivity:true}:review)}>
+        {similar?t('Đây là khoản khác, tôi muốn ghi thêm.'):deposit?t('Ghi khoản cọc'):held?(applying?t('Xác nhận chi từ cọc'):t('Xác nhận đã nhận lại cọc')):
           review.kind==='purchase'?t('Ghi vào sổ chung'):t('Xác nhận ghi hoàn')}</button>}
       <button type="button" className="tm-text-button" disabled={save.pending} onClick={()=>{setReview(undefined);if(stale)remaining.refresh();}}>{t('Quay lại')}</button>
     </div>}

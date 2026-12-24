@@ -2421,5 +2421,6 @@ export const english: Readonly<Record<string, string>> = {
   "Chưa có mục nào có thể dùng trên trang này.": "No available items on this page.",
   "Không tìm thấy địa điểm có trong danh mục.": "No listed places found.",
   "Chọn mục khác": "Choose another item",
+  "Sổ chung có khoản cùng số tiền và loại tiền. Kiểm tra khoản gắn với hoạt động trước khi ghi thêm.": "A shared entry has the same amount and currency. Check the activity payment before adding another.",
   "Chưa tải được ảnh.": "Couldn’t load photo."
 };
