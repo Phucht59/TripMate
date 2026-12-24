@@ -77,3 +77,7 @@ Bản b528199e, ca outage. Chặn riêng GET /v1/account/discovery và mô phỏ
 ## Kiểm bổ sung M12
 
 Chọn bảng so sánh ngay trong câu hỏi thay cho mở lần lượt từng địa điểm và quay lại bài. Khi có hai nơi đã gắn, một lần mở tải tối đa hai hồ sơ. Đổi một bên chỉ tải lại bên đó. Tên dẫn về trang nơi, không sao chép thông tin sang bài. Khi trang bị ẩn thì bỏ phần đã tải. [Trước](../m12/journeys/compare-before.png) và [sau](../m12/journeys/compare-after.png) ở 320 px. [Ca watch-compare](../m12/journeys/compare-after.json) kiểm nguồn và ngày, giá thiếu, quyền đọc khi gỡ bài, đổi một trong ba địa điểm. Đã kiểm lại điều kiện phân phối cẩm nang, hai lần ghé, báo cáo, rút bài và hai dấu lưu qua [các ca E](../m12/journeys/README.md).
+
+### Bốn kết quả trên tablet
+
+Với từ khóa Đà Lạt, bộ lọc Địa điểm ở 768 px, [lưới cũ](area/tablet-before.png) có một thẻ ở hàng cuối. [Lưới mới](area/tablet-after.png) giữ thứ tự đọc với hai cột. [Kiểm lại](area/tablet.json) tại 768, 820, 1280 và 390 px lần lượt có 2, 2, 4 và 2 cột. Không có tràn ngang. Tái hiện bằng ca area-tablet.

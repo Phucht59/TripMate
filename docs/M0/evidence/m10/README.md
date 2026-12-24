@@ -50,3 +50,7 @@ Lượt sau effa1db7. Giữ khóa theo nguồn đặt chỗ và mã thao tác. T
 ### Nhắc việc
 
 [Thử bàn giao](reminders.json) · [Nhắc theo thiết bị](task-before.png) · [Chi tiết giờ đặt sau sửa](booking-task.png). Dùng cùng thông báo theo chuyến và mã việc. Một lời nhắc cho người nhận thay, hai việc cho người phụ trách, Editor ngoài việc và Viewer đều không nhận. Không thêm quyền xem đặt chỗ. Tùy chọn ẩn nhắc trong Thông báo → Lịch trình được lưu theo tài khoản trên thiết bị, không đánh dấu đã đọc. Phiên cũ vẫn có thể mở danh sách việc. Từ 062b622e thông báo còn quyền có thêm taskId tùy chọn để chuyển thẳng tới đúng việc. Máy chủ đọc lại tư cách thành viên trước khi trả liên kết và khi mở chi tiết.
+
+### Mở việc từ thông báo
+
+[Trước](task-before.png) · [sau](task-after.png) · [chi tiết](direct.png) · [kết quả](direct.json). Ca tasks-linked trên Edge 390 px mở lời đề nghị bàn giao tới đúng việc, bỏ bước tìm lại trong danh sách. Dùng trường taskId tùy chọn, kiểm quyền ở đầu nhận. Một đề nghị, hai nhắc hạn, người ngoài và Viewer không nhận. Người đang xem chỉ thấy đặt chỗ của chính mình. Không chuyển mã vé khi nhận thay.

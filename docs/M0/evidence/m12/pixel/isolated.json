@@ -1,0 +1,406 @@
+{
+  "browser": "Chrome/124.0.6367.219",
+  "errors": [],
+  "screens": [
+    {
+      "name": "pixel-explore",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-place",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-album",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-index",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-food",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-keyboard",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-noodles",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-breakfast",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "pixel-schedule",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "talkback-album",
+      "width": 412,
+      "overflow": 0
+    },
+    {
+      "name": "talkback-return",
+      "width": 412,
+      "overflow": 0
+    }
+  ],
+  "measurements": [
+    {
+      "target": "story",
+      "pass": "cold",
+      "paint": 96,
+      "content": 300,
+      "dom": 217,
+      "api": 8,
+      "dataMs": 161,
+      "heapBytes": 18967213,
+      "longTasks": []
+    },
+    {
+      "target": "discussion",
+      "pass": "cold",
+      "paint": 124,
+      "content": 124,
+      "dom": 110,
+      "api": 3,
+      "dataMs": 65,
+      "heapBytes": 14832899,
+      "longTasks": []
+    },
+    {
+      "target": "composer",
+      "pass": "cold",
+      "paint": 188,
+      "content": 188,
+      "dom": 174,
+      "api": 0,
+      "dataMs": null,
+      "heapBytes": 23202762,
+      "longTasks": []
+    },
+    {
+      "target": "album",
+      "pass": "cold",
+      "paint": 97,
+      "content": 97,
+      "dom": 88,
+      "api": 0,
+      "dataMs": null,
+      "heapBytes": 31414695,
+      "longTasks": []
+    },
+    {
+      "target": "index",
+      "pass": "cold",
+      "paint": 42,
+      "content": 42,
+      "dom": 33,
+      "api": 0,
+      "dataMs": null,
+      "heapBytes": 29011833,
+      "longTasks": []
+    },
+    {
+      "target": "save-toggle",
+      "pass": "cold",
+      "paint": 23,
+      "content": 169,
+      "dom": 83,
+      "api": 1,
+      "dataMs": 52,
+      "heapBytes": 29487837,
+      "longTasks": []
+    },
+    {
+      "target": "story",
+      "pass": "warm",
+      "paint": 91,
+      "content": 257,
+      "dom": 232,
+      "api": 9,
+      "dataMs": 133,
+      "heapBytes": 38272722,
+      "longTasks": [
+        81
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "warm",
+      "paint": 82,
+      "content": 82,
+      "dom": 71,
+      "api": 3,
+      "dataMs": 90,
+      "heapBytes": 40492405,
+      "longTasks": []
+    },
+    {
+      "target": "composer",
+      "pass": "warm",
+      "paint": 163,
+      "content": 163,
+      "dom": 151,
+      "api": 0,
+      "dataMs": null,
+      "heapBytes": 37016289,
+      "longTasks": []
+    },
+    {
+      "target": "album",
+      "pass": "warm",
+      "paint": 99,
+      "content": 99,
+      "dom": 63,
+      "api": 0,
+      "dataMs": null,
+      "heapBytes": 41861175,
+      "longTasks": []
+    },
+    {
+      "target": "index",
+      "pass": "warm",
+      "paint": 42,
+      "content": 42,
+      "dom": 34,
+      "api": 0,
+      "dataMs": null,
+      "heapBytes": 43129645,
+      "longTasks": []
+    },
+    {
+      "target": "save-toggle",
+      "pass": "warm",
+      "paint": 26,
+      "content": 164,
+      "dom": 148,
+      "api": 1,
+      "dataMs": 60,
+      "heapBytes": 43639892,
+      "longTasks": [
+        81
+      ]
+    },
+    {
+      "target": "story",
+      "pass": "cold",
+      "paint": 71,
+      "content": 260,
+      "dom": 239,
+      "api": 9,
+      "dataMs": 155,
+      "heapBytes": 52349240,
+      "longTasks": [
+        77,
+        68
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "cold",
+      "paint": 73,
+      "content": 73,
+      "dom": 65,
+      "api": 3,
+      "dataMs": 59,
+      "heapBytes": 41644278,
+      "longTasks": []
+    },
+    {
+      "target": "story",
+      "pass": "warm",
+      "paint": 99,
+      "content": 315,
+      "dom": 253,
+      "api": 9,
+      "dataMs": 185,
+      "heapBytes": 50804472,
+      "longTasks": [
+        54,
+        72,
+        80
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "warm",
+      "paint": 68,
+      "content": 68,
+      "dom": 55,
+      "api": 3,
+      "dataMs": 109,
+      "heapBytes": 53059749,
+      "longTasks": [
+        65,
+        51
+      ]
+    },
+    {
+      "target": "story",
+      "pass": "cold",
+      "paint": 173,
+      "content": 413,
+      "dom": 325,
+      "api": 9,
+      "dataMs": 161,
+      "heapBytes": 55209411,
+      "longTasks": [
+        52
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "cold",
+      "paint": 97,
+      "content": 97,
+      "dom": 82,
+      "api": 3,
+      "dataMs": 90,
+      "heapBytes": 57487327,
+      "longTasks": []
+    },
+    {
+      "target": "story",
+      "pass": "warm",
+      "paint": 80,
+      "content": 294,
+      "dom": 239,
+      "api": 9,
+      "dataMs": 133,
+      "heapBytes": 32541119,
+      "longTasks": [
+        59
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "warm",
+      "paint": 75,
+      "content": 75,
+      "dom": 66,
+      "api": 3,
+      "dataMs": 87,
+      "heapBytes": 28668175,
+      "longTasks": []
+    },
+    {
+      "target": "story",
+      "pass": "cold",
+      "paint": 67,
+      "content": 193,
+      "dom": 143,
+      "api": 9,
+      "dataMs": 134,
+      "heapBytes": 39190972,
+      "longTasks": [
+        50,
+        84,
+        76
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "cold",
+      "paint": 82,
+      "content": 83,
+      "dom": 71,
+      "api": 3,
+      "dataMs": 92,
+      "heapBytes": 23176995,
+      "longTasks": []
+    },
+    {
+      "target": "story",
+      "pass": "warm",
+      "paint": 78,
+      "content": 211,
+      "dom": 168,
+      "api": 9,
+      "dataMs": 127,
+      "heapBytes": 32390655,
+      "longTasks": [
+        59,
+        63,
+        59
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "warm",
+      "paint": 95,
+      "content": 95,
+      "dom": 82,
+      "api": 3,
+      "dataMs": 82,
+      "heapBytes": 34613969,
+      "longTasks": [
+        54,
+        54
+      ]
+    },
+    {
+      "target": "story",
+      "pass": "cold",
+      "paint": 70,
+      "content": 208,
+      "dom": 184,
+      "api": 9,
+      "dataMs": 197,
+      "heapBytes": 43235941,
+      "longTasks": [
+        75
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "cold",
+      "paint": 62,
+      "content": 63,
+      "dom": 52,
+      "api": 3,
+      "dataMs": 74,
+      "heapBytes": 27134282,
+      "longTasks": []
+    },
+    {
+      "target": "story",
+      "pass": "warm",
+      "paint": 79,
+      "content": 211,
+      "dom": 186,
+      "api": 9,
+      "dataMs": 122,
+      "heapBytes": 37142328,
+      "longTasks": [
+        79
+      ]
+    },
+    {
+      "target": "discussion",
+      "pass": "warm",
+      "paint": 86,
+      "content": 86,
+      "dom": 71,
+      "api": 3,
+      "dataMs": 83,
+      "heapBytes": 24383353,
+      "longTasks": [
+        56
+      ]
+    }
+  ]
+}

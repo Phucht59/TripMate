@@ -4,17 +4,13 @@
 
 Lịch sử giữ nguyên từ 6be48eae qua a6bc21b4, bản phát hành ea26c6cc và hồ sơ 55691f2f. Thử trên máy, lưu commit cục bộ. Phát hành riêng cho heytripmate.me theo yêu cầu sau đó của chủ sản phẩm, không đẩy lên Git remote. Trạng thái dưới đây là lúc bắt đầu từng phần. Hồ sơ mỗi mốc ghi kết quả chạy mới, tách các lượt và SHA.
 
-## Tiếp tục
+## Bản cho chủ sản phẩm xem thử
 
-[M6.1](m6.1/README.md) đã sửa hit target, mục lục, đọc và album. [M6.2](m6.2/README.md) đã thử tìm theo nhu cầu, chọn chuyến, thêm lần ghé và lưu ý tưởng riêng. Bảng dưới giữ kết quả khảo sát ban đầu. [M7](m7/README.md) đang làm D01–D04. Đã kiểm area, choices, reading, costs, watch, topics, advice và sequence trên emulator. [M8](m8/README.md) đã thử ngày dày, hai cách dời giờ, phương án dự phòng, hoàn tác, đặt chỗ hai ngày và ảnh xác nhận riêng. [M9](m9/README.md) đã thử Hôm nay qua nửa đêm, thay đổi múi giờ, định vị, mạng yếu, chờ xác nhận và thu hồi. [M10](m10/README.md) đã có kiểm toán, báo cáo, vòng chốt, chuyển dự toán và nhận thay. [M11](m11/README.md) đã thử xuất hình và rút quyền. [M12](m12/README.md) đã chạy năm tình huống trên Edge. Đã thử Pixel API 35, 32 khung trên ba trình duyệt và một chuyến xuyên bốn tài khoản. Tiếp tục kiểm hồi quy T01–T26, E01–E14 và các phần còn mở trong từng hồ sơ. Chưa chốt nghiệm thu toàn bộ M6.1–M12. Các mốc tiếp tục trên máy, không tự phát hành thêm.
+[Bàn giao kỹ thuật](m12/HANDOFF.md) · [Thử trong 5 phút](m12/TRY.md) · [Đối chiếu 35 mã](m12/TRACE.md) · [J01–J18](m12/JOURNEYS.md) · [Kiểm thử](m12/validation.json)
 
-Chỉ chạy một bộ emulator tại một thời điểm. Đổi reader thành gestures, intent hoặc visits để thử lại từng phần.
+Mã nguồn d3c95008 trên Tripmate_beta2. Đã kiểm [M6.1](m6.1/README.md), [M6.2](m6.2/README.md), [M7](m7/README.md), [M8](m8/README.md), [M9](m9/README.md), [M10](m10/README.md), [M11](m11/README.md) và [M12](m12/README.md) trên môi trường phát triển. [T01–T26](m12/regression/README.md) và [E01–E14](m12/journeys/README.md) có nhiều lượt chạy. Không chạy đồng thời các bộ emulator. Bảng khảo sát ban đầu bên dưới được giữ để đối chiếu.
 
-```powershell
-$env:TRIPMATE_NEXT='reader'
-pwsh -NoProfile -File .\src\scripts\preview-m5.ps1 -Smoke
-Remove-Item Env:TRIPMATE_NEXT
-```
+Lần mở tiếp theo kiểm tra git status, git log -1 và git diff d3c95008 -- src trước khi dùng lại số đo. Xem giới hạn phần tích hợp thật, xu hướng, nền bản đồ và hiệu năng trong hồ sơ bàn giao. Chủ sản phẩm xem và duyệt thẩm mỹ riêng. [Bản chính thức](m6.2/production.md) chỉ đến 5f4f1082. Không tự động phát hành tiếp.
 
 ## Đối chiếu
 

@@ -1,0 +1,225 @@
+{
+  "date": "2026-12-24",
+  "source": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+  "node": "v24.19.0",
+  "staticChecks": [
+    "> @tripmate/api@1.0.0 openapi",
+    "> node stage-vercel-workers.mjs && node --experimental-strip-types export-openapi.ts",
+    "> tripmate@2.0.0-beta.2 typecheck",
+    "> npm run typecheck --workspaces --if-present",
+    "> typecheck",
+    "> tsc --noEmit",
+    "> @tripmate/api@1.0.0 typecheck",
+    "> node stage-vercel-workers.mjs && tsc --noEmit",
+    "> tripmate@2.0.0-beta.2 lint",
+    "> eslint apps/web/src services/api packages/api-contract"
+  ],
+  "staticExit": 0,
+  "archive": [
+    "added 499 packages in 39s",
+    "> @tripmate/api@1.0.0 openapi",
+    "> node stage-vercel-workers.mjs && node --experimental-strip-types export-openapi.ts",
+    "B9ACBA00693656304DDBBCA34B0CA09538B6F30D72B1B9EA4763828960E2CB77",
+    "> tripmate@2.0.0-beta.2 build",
+    "> npm run build --workspaces --if-present",
+    "> build",
+    "> tsc --noEmit && vite build",
+    "dist/assets/index-YBGEYGW8.css                               700.92 kB │ gzip: 122.63 kB",
+    "dist/assets/SuggestionPanel-DVG5vddY.js                       16.97 kB │ gzip:   7.15 kB",
+    "dist/assets/index-D5kmPfDb.js                                293.02 kB │ gzip:  92.86 kB",
+    "✓ built in 1.78s",
+    "> @tripmate/api@1.0.0 build",
+    "> node stage-vercel-workers.mjs && tsc"
+  ],
+  "archiveExit": 0,
+  "full": [
+    "Test Files  42 passed (42)",
+    "Tests  174 passed (174)",
+    "Duration  3.96s (import 60%, tests 21%, transform 16%, worker 3%)",
+    "ℹ pass 8",
+    "ℹ fail 0",
+    "ℹ skipped 0",
+    "Test Files  25 passed (25)",
+    "Tests  134 passed (134)",
+    "Duration  98.46s (tests 67%, import 31%, transform 2%)",
+    "> node sync.mjs --check",
+    "+  Script exited successfully (code 0)"
+  ],
+  "rules": [
+    "✔ FND-R01 owner member and owned trip readable; anonymous, outsider, disabled and other member denied (4608.4623ms)",
+    "✔ FND-R02 broad list, private sibling and role elevation denied (237.8442ms)",
+    "✔ FND-R03 atomic rename plus receipt succeeds with matching revision and exact title (189.2655ms)",
+    "✔ FND-R04 direct update without receipt and forged receipt alone fail with no half state (220.3212ms)",
+    "✔ FND-R05 extra private field, owner change and mismatched receipt rejected atomically (379.6412ms)",
+    "✔ FND-R06 other member cannot edit or impersonate actor (188.8792ms)",
+    "✔ FND-R07 stale revision, replay with changed intent, and receipt overwrite rejected (173.2966ms)",
+    "✔ FND-R08 closed target denies edit and receipt read (closure seeded by test operator only) (142.4755ms)",
+    "✔ FND-R09 two transactions expecting same revision: one commit and one explicit conflict (236.2074ms)",
+    "ℹ pass 9",
+    "ℹ fail 0",
+    "ℹ skipped 0",
+    "+  Script exited successfully (code 0)"
+  ],
+  "access": [
+    {
+      "scenario": "owner",
+      "resource": "header",
+      "status": 200
+    },
+    {
+      "scenario": "owner",
+      "resource": "plans",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "header",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "plans",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "companion",
+      "resource": "grants",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "private",
+      "status": 200
+    },
+    {
+      "scenario": "companion",
+      "resource": "financial",
+      "status": 403
+    },
+    {
+      "scenario": "companion",
+      "resource": "personalReceipts",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "header",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "projections",
+      "status": 200
+    },
+    {
+      "scenario": "viewer",
+      "resource": "grants",
+      "status": 200
+    },
+    {
+      "scenario": "viewer",
+      "resource": "private",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "financial",
+      "status": 403
+    },
+    {
+      "scenario": "viewer",
+      "resource": "personalReceipts",
+      "status": 403
+    },
+    {
+      "scenario": "viewer-stale",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "editor-stale",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "editor",
+      "resource": "plans",
+      "status": 200
+    },
+    {
+      "scenario": "owner-blocked-peer",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "owner-blocked-peer",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "peer-blocked-owner",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "peer-blocked-owner",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "expired",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "header",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "plans",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "projections",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "grants",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "private",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "financial",
+      "status": 403
+    },
+    {
+      "scenario": "left",
+      "resource": "personalReceipts",
+      "status": 403
+    },
+    {
+      "scenario": "disabling",
+      "resource": "plans",
+      "status": 403
+    }
+  ]
+}

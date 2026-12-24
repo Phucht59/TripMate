@@ -1,0 +1,13 @@
+[
+  {
+    "case": "offline",
+    "covers": [
+      "T20"
+    ],
+    "ref": "d3c95008d52e0e1a7666a6a15b34459d5f717d92",
+    "localChanges": false,
+    "endRef": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "endChanges": false,
+    "exit": 0
+  }
+]

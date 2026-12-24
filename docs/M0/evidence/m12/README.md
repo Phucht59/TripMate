@@ -1,6 +1,8 @@
 # M12 · Gợi ý theo dữ liệu
 
-Mốc đối chiếu 71a84bb0 có tìm kiếm theo nhu cầu, dự toán, lịch và phương án dự phòng ở các màn riêng. Bản thử dùng lại các luồng này. Chỉ tải mã bảng gợi ý khi mở. Không gọi mô hình thật, không gửi câu hỏi ra ngoài và không bật trên bản chính thức.
+[Bàn giao mới nhất](HANDOFF.md) · [Kiểm lại J01–J18](JOURNEYS.md) · [Xem thử](TRY.md)
+
+Các phần dưới đây ghi theo thời điểm chạy, gồm cả những lượt trước khi sửa. Mốc đối chiếu 71a84bb0 có tìm kiếm theo nhu cầu, dự toán, lịch và phương án dự phòng ở các màn riêng. Bản thử dùng lại các luồng này. Chỉ tải mã bảng gợi ý khi mở. Không gọi mô hình thật, không gửi câu hỏi ra ngoài và không bật trên bản chính thức.
 
 | Mã | Màn và hành trình | Quan sát trên dữ liệu thử |
 |---|---|---|

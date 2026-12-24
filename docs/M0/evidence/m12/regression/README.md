@@ -47,3 +47,9 @@ Phases còn lỗi khi đọc ô giờ đang thu gọn sau tải lại. Ở d66fb
 - [Điều hướng](navigation.json) thử ở 320 và 390 px, tiếng Việt và tiếng Anh. [Câu hỏi sau](wrapping-after.png) giữ cả dấu hỏi với chữ cuối ở mức 200%.
 - [Chia tiền](split-review.json) xác minh hai chiều và giữ nguyên biên nhận. [Trước](quick-before.png) và [sau](quick-after.png) cùng độ rộng 350 px. Cảnh báo và ô xác nhận nằm trên nút gửi. Chuyển danh mục bỏ xác nhận trước.
 - Offline được mở rộng thêm đặt chỗ cá nhân 81.000 đồng. API trả 404 khi đọc sổ chuẩn bị do kịch bản cũ tắt TRIPMATE_TEAM_IDEAS. Từ 38b1c2fb bật lại đúng cấu hình demo, xác nhận khả năng chuẩn bị trước khi chạy. Từ 0effacc8 một khoản chờ cần xác nhận sẽ hiện Cần xử lý. Mỗi khoản giữ trạng thái riêng theo phiên bản lịch, không tự gửi khi nối lại.
+
+## Kết quả kiểm lại J12
+
+[Ca ngoại tuyến](offline-final-run.json) bắt đầu ở d3c95008 và kết thúc thành công. [Kết quả](offline-final.json) và [cảnh báo trùng đặt chỗ](booking-review.png). Khi nối lại sau khi nhập 81.000 đồng, máy chủ trả 409. Bỏ khoản chờ giữ một dòng. Xác nhận khoản khác cho phép hai dòng. Gửi lại cùng lệnh trả đúng biên nhận. Mã vé không hiện. Tình huống mất phản hồi gửi hai lần và chỉ có một dòng. Khi bị thu quyền không gửi khoản chờ. Hết hạn hoặc đăng xuất thì khóa dữ liệu.
+
+Đối chiếu theo tên ca ở bốn lượt cho thấy mỗi ca trong số 54 ca đều có ít nhất một kết quả thành công. Bản ghi lần đầu và các lỗi trước sửa vẫn được giữ. Các lượt có nhiều SHA và có thay đổi mã giữa các ca.

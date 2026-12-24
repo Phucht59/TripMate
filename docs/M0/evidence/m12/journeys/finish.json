@@ -1,0 +1,35 @@
+[
+  {
+    "case": "base-a11y",
+    "covers": [
+      "E13"
+    ],
+    "ref": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "localChanges": false,
+    "endRef": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "tasks-linked",
+    "covers": [
+      "J08"
+    ],
+    "ref": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "localChanges": false,
+    "endRef": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "endChanges": false,
+    "exit": 0
+  },
+  {
+    "case": "area-tablet",
+    "covers": [
+      "M7-D01"
+    ],
+    "ref": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "localChanges": false,
+    "endRef": "b4c2fdc5d6041af61e4b97c6ba4b0ec25a32876e",
+    "endChanges": false,
+    "exit": 0
+  }
+]
