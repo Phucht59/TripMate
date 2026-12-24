@@ -1,0 +1,1196 @@
+{
+  "stage": "after",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "grid-1528",
+      "width": 1528,
+      "overflow": 0,
+      "lead": [
+        46,
+        206,
+        834,
+        300
+      ],
+      "grid": [
+        46,
+        524,
+        1436,
+        1444
+      ]
+    },
+    {
+      "name": "hit-1528",
+      "width": 1528,
+      "overflow": 0,
+      "lead": [
+        46,
+        -22,
+        834,
+        300
+      ],
+      "grid": [
+        46,
+        296,
+        1436,
+        1444
+      ]
+    },
+    {
+      "name": "place-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        155,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        517,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "reviews-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -2370,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "practical-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1621,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "experiences-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -814,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "album-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        155,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        517,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "cao-1528",
+      "width": 1528,
+      "overflow": 0,
+      "hero": [
+        140,
+        -1092,
+        701,
+        291
+      ],
+      "bar": [
+        140,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "kayak-1528",
+      "width": 1528,
+      "overflow": 0,
+      "grid": [
+        46,
+        206,
+        1436,
+        272
+      ]
+    },
+    {
+      "name": "grid-390",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        535,
+        366,
+        3144
+      ]
+    },
+    {
+      "name": "hit-390",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        42,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        395,
+        366,
+        3144
+      ]
+    },
+    {
+      "name": "place-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        592,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "reviews-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -2453,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "practical-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1951,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "experiences-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -992,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "album-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        71,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        592,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "cao-390",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1262,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        0,
+        358,
+        51
+      ]
+    },
+    {
+      "name": "kayak-390",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        182,
+        366,
+        460
+      ]
+    },
+    {
+      "name": "grid-1440",
+      "width": 1440,
+      "overflow": 0,
+      "lead": [
+        43,
+        206,
+        786,
+        396
+      ],
+      "grid": [
+        43,
+        620,
+        1354,
+        1400
+      ]
+    },
+    {
+      "name": "hit-1440",
+      "width": 1440,
+      "overflow": 0,
+      "lead": [
+        43,
+        9,
+        786,
+        396
+      ],
+      "grid": [
+        43,
+        423,
+        1354,
+        1400
+      ]
+    },
+    {
+      "name": "place-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        155,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        706,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "reviews-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -2307,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "practical-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -1811,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "experiences-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -1003,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "album-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        155,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        706,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "cao-1440",
+      "width": 1440,
+      "overflow": 0,
+      "hero": [
+        96,
+        -1281,
+        703,
+        469
+      ],
+      "bar": [
+        96,
+        0,
+        1248,
+        51
+      ]
+    },
+    {
+      "name": "kayak-1440",
+      "width": 1440,
+      "overflow": 0,
+      "grid": [
+        43,
+        206,
+        1354,
+        272
+      ]
+    },
+    {
+      "name": "grid-768",
+      "width": 768,
+      "overflow": 0,
+      "lead": [
+        23,
+        182,
+        722,
+        376
+      ],
+      "grid": [
+        23,
+        790,
+        722,
+        2084
+      ]
+    },
+    {
+      "name": "place-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        82,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        918,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "reviews-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        -2563,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        0,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "practical-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        -2093,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        0,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "experiences-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1289,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        0,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "album-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        82,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        918,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "cao-768",
+      "width": 768,
+      "overflow": 0,
+      "hero": [
+        16,
+        -1567,
+        737,
+        491
+      ],
+      "bar": [
+        16,
+        0,
+        737,
+        51
+      ]
+    },
+    {
+      "name": "kayak-768",
+      "width": 768,
+      "overflow": 0,
+      "grid": [
+        23,
+        182,
+        722,
+        260
+      ]
+    },
+    {
+      "name": "grid-320",
+      "width": 320,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        296,
+        200
+      ],
+      "grid": [
+        12,
+        488,
+        296,
+        7128
+      ]
+    },
+    {
+      "name": "grid-360",
+      "width": 360,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        336,
+        227
+      ],
+      "grid": [
+        12,
+        515,
+        336,
+        3064
+      ]
+    },
+    {
+      "name": "grid-350",
+      "width": 350,
+      "overflow": 0,
+      "lead": [
+        12,
+        182,
+        326,
+        220
+      ],
+      "grid": [
+        12,
+        508,
+        326,
+        3056
+      ]
+    },
+    {
+      "name": "grid-1280",
+      "width": 1280,
+      "overflow": 0,
+      "lead": [
+        38,
+        206,
+        699,
+        324
+      ],
+      "grid": [
+        38,
+        548,
+        1203,
+        1312
+      ]
+    }
+  ],
+  "errors": [],
+  "hits": [
+    {
+      "width": 1528,
+      "x": 290.203125,
+      "y": 367,
+      "target": "/places/bai-sao",
+      "opacity": "1",
+      "tab": 0,
+      "path": "/places/bai-sao",
+      "map": 0
+    },
+    {
+      "width": 390,
+      "x": 163,
+      "y": 466.296875,
+      "target": "/places/bai-sao",
+      "opacity": "1",
+      "tab": 0,
+      "path": "/places/bai-sao",
+      "map": 0
+    },
+    {
+      "width": 1440,
+      "x": 271.9375,
+      "y": 494,
+      "target": "/places/bai-sao",
+      "opacity": "1",
+      "tab": 0,
+      "path": "/places/bai-sao",
+      "map": 0
+    }
+  ],
+  "chapters": [
+    {
+      "width": 1528,
+      "id": "reviews",
+      "active": "reviews",
+      "focus": "reviews",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1929
+        ],
+        [
+          "experiences",
+          -1491
+        ],
+        [
+          "practical",
+          -684
+        ],
+        [
+          "guide",
+          -339
+        ],
+        [
+          "questions",
+          235
+        ],
+        [
+          "reviews",
+          418
+        ]
+      ],
+      "bottom": 51,
+      "y": 418,
+      "atEnd": true
+    },
+    {
+      "width": 1528,
+      "id": "practical",
+      "active": "practical",
+      "focus": "practical",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1180
+        ],
+        [
+          "experiences",
+          -742
+        ],
+        [
+          "practical",
+          65
+        ],
+        [
+          "guide",
+          410
+        ],
+        [
+          "questions",
+          984
+        ],
+        [
+          "reviews",
+          1167
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 1528,
+      "id": "experiences",
+      "active": "experiences",
+      "focus": "experiences",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -373
+        ],
+        [
+          "experiences",
+          65
+        ],
+        [
+          "practical",
+          872
+        ],
+        [
+          "guide",
+          1217
+        ],
+        [
+          "questions",
+          1791
+        ],
+        [
+          "reviews",
+          1974
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 390,
+      "id": "reviews",
+      "active": "reviews",
+      "focus": "reviews",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1861
+        ],
+        [
+          "experiences",
+          -1396
+        ],
+        [
+          "practical",
+          -437
+        ],
+        [
+          "guide",
+          -69
+        ],
+        [
+          "questions",
+          344
+        ],
+        [
+          "reviews",
+          527
+        ]
+      ],
+      "bottom": 51,
+      "y": 527,
+      "atEnd": true
+    },
+    {
+      "width": 390,
+      "id": "practical",
+      "active": "practical",
+      "focus": "practical",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1359
+        ],
+        [
+          "experiences",
+          -894
+        ],
+        [
+          "practical",
+          65
+        ],
+        [
+          "guide",
+          433
+        ],
+        [
+          "questions",
+          846
+        ],
+        [
+          "reviews",
+          1029
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 390,
+      "id": "experiences",
+      "active": "experiences",
+      "focus": "experiences",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -400
+        ],
+        [
+          "experiences",
+          65
+        ],
+        [
+          "practical",
+          1024
+        ],
+        [
+          "guide",
+          1392
+        ],
+        [
+          "questions",
+          1805
+        ],
+        [
+          "reviews",
+          1988
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 1440,
+      "id": "reviews",
+      "active": "reviews",
+      "focus": "reviews",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1677
+        ],
+        [
+          "experiences",
+          -1239
+        ],
+        [
+          "practical",
+          -431
+        ],
+        [
+          "guide",
+          -87
+        ],
+        [
+          "questions",
+          488
+        ],
+        [
+          "reviews",
+          671
+        ]
+      ],
+      "bottom": 51,
+      "y": 671,
+      "atEnd": true
+    },
+    {
+      "width": 1440,
+      "id": "practical",
+      "active": "practical",
+      "focus": "practical",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1181
+        ],
+        [
+          "experiences",
+          -743
+        ],
+        [
+          "practical",
+          65
+        ],
+        [
+          "guide",
+          409
+        ],
+        [
+          "questions",
+          984
+        ],
+        [
+          "reviews",
+          1167
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 1440,
+      "id": "experiences",
+      "active": "experiences",
+      "focus": "experiences",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -373
+        ],
+        [
+          "experiences",
+          65
+        ],
+        [
+          "practical",
+          873
+        ],
+        [
+          "guide",
+          1217
+        ],
+        [
+          "questions",
+          1792
+        ],
+        [
+          "reviews",
+          1975
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 768,
+      "id": "reviews",
+      "active": "reviews",
+      "focus": "reviews",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1648
+        ],
+        [
+          "experiences",
+          -1209
+        ],
+        [
+          "practical",
+          -405
+        ],
+        [
+          "guide",
+          -61
+        ],
+        [
+          "questions",
+          512
+        ],
+        [
+          "reviews",
+          695
+        ]
+      ],
+      "bottom": 51,
+      "y": 695,
+      "atEnd": true
+    },
+    {
+      "width": 768,
+      "id": "practical",
+      "active": "practical",
+      "focus": "practical",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -1178
+        ],
+        [
+          "experiences",
+          -739
+        ],
+        [
+          "practical",
+          65
+        ],
+        [
+          "guide",
+          409
+        ],
+        [
+          "questions",
+          982
+        ],
+        [
+          "reviews",
+          1165
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    },
+    {
+      "width": 768,
+      "id": "experiences",
+      "active": "experiences",
+      "focus": "experiences",
+      "chapters": [
+        "stories",
+        "experiences",
+        "practical",
+        "guide",
+        "questions",
+        "reviews"
+      ],
+      "content": [
+        [
+          "stories",
+          -374
+        ],
+        [
+          "experiences",
+          65
+        ],
+        [
+          "practical",
+          869
+        ],
+        [
+          "guide",
+          1213
+        ],
+        [
+          "questions",
+          1786
+        ],
+        [
+          "reviews",
+          1969
+        ]
+      ],
+      "bottom": 51,
+      "y": 65,
+      "atEnd": false
+    }
+  ]
+}

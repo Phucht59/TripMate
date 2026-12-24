@@ -1,0 +1,41 @@
+{
+  "stage": "final",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "map",
+      "width": 1528,
+      "overflow": 0,
+      "grid": [
+        37,
+        267,
+        507,
+        3920
+      ]
+    },
+    {
+      "name": "removed",
+      "width": 1280,
+      "overflow": 0,
+      "hero": [
+        38,
+        17,
+        679,
+        324
+      ],
+      "bar": [
+        38,
+        351,
+        1203,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "checked": [
+    "hover, Tab, Space, visible map target, Enter and restored save",
+    "CDP touch, long press under Save and delayed image",
+    "deep link, keyboard every chapter both ways, resize and manual scroll",
+    "withdraw last story in second account removes section and tab"
+  ]
+}
