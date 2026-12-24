@@ -20,3 +20,13 @@ Ngày ghi sổ theo múi giờ chuyến. Nhóm theo người ứng và phần c�
 ## Chuyển dự toán cá nhân
 
 [Đặt chỗ](convert.json) · [Xác nhận](confirm.png). Với khoản 600.000 ₫ đã gồm cọc, phải xác nhận trả đủ và chưa ghi. Thử đổi số tiền, đính ghi chú, đổi sang khoản chung và gửi bằng tài khoản khác đều thất bại. Gửi lại cùng yêu cầu trả cùng biên nhận. Lệnh mới trên đặt chỗ đã chuyển bị từ chối 409. Xóa đặt chỗ vẫn giữ khoản đã trả. Chống lặp theo nguồn đặt chỗ và mã thao tác. Chưa phát hiện tự động giao dịch gõ tay độc lập trùng với khoản đặt chỗ.
+
+## Vòng chốt và việc nhóm
+
+[Phản hồi và quyền trong vòng chốt](rounds.json) · [Bàn giao](tasks.json) · [Giao diện 390 px](handover.png).
+
+- “Để nhóm chọn nơi và ngày sau” mở thẳng hộp bình chọn. Nếu chọn mời bạn sau khi tạo, ưu tiên bước chọn người nhận theo yêu cầu. Không tự gửi lời mời. Chủ chuyến có thể lấy tên từ lịch chung và ý tưởng đã có trong chuyến.
+- Ngày bận ưu tiên cao nhất. Sáu phiếu có thể đi vẫn cho kết quả 0 người rảnh. Không lấy số tiền cá nhân từ sổ hay khoảng chi riêng. Thông tin vừa sức hoặc quá cao do từng người tự đánh dấu, mặc định bỏ qua. Chỉ người trong vòng đã đóng được thấy xu hướng, khi danh sách ban đầu còn nguyên và mỗi phía có ít nhất ba phiếu. Thử rút quyền một người làm ẩn kết quả. Tính năng này chưa thay chính sách sản phẩm chính thức.
+- Người được phân công đề nghị bàn giao cho người nhận thay do chủ chuyến hoặc Editor đặt. Phải nhận mới chuyển. Khi mất quyền, người dự phòng được tiếp quản. Quyền gắn với lần tham gia. Một việc có một việc cần hoàn tất trước. Chặn vòng lặp và giới hạn kiểm tra chuỗi ở 20 liên kết. Không cho mở lại việc trước nếu còn việc sau đã hoàn tất.
+- Đã chạy lại rounds, ideas, bộ kiểm thử ngày và mức chi, kịch bản tasks qua API và Edge. Ca đầu chọn nhầm cả dòng mô tả phụ thuộc. Ca sau đợi nút đã có sẵn trước khi yêu cầu chuyển hoàn tất. Đã sửa để chờ phản hồi máy chủ và đọc lại dữ liệu. Kiểm thử thành công với trạng thái lỗi thời 409, Viewer 404, người khác 403.
+- Còn cần kiểm tra lấy phương án trực tiếp từ bài và cẩm nang, đường dẫn việc tới đặt chỗ riêng, gộp nhắc theo cài đặt, và chống trùng khi cùng nguồn được nhập lại qua ghi nhanh độc lập.

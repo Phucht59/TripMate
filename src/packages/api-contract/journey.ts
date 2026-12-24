@@ -448,10 +448,15 @@ export const teamTask=z.object({
   id:entityId,version:entityId,stopId:entityId,title:z.string().trim().min(1).max(160),
   assignee:z.string().nullable(),mine:z.boolean(),done:z.boolean(),due:z.iso.date().nullable(),
   daysBefore:z.number().int().min(0).max(90),activity:z.string().nullable(),suggestionId:entityId,
+  backup:z.string().nullable().optional(),offered:z.boolean().optional(),canTake:z.boolean().optional(),
+  backupId:entityId.optional(),leadId:entityId.optional(),
+  dependency:z.object({id:entityId,title:z.string(),done:z.boolean()}).optional(),
 });
 export const taskInput=z.discriminatedUnion('action',[
   z.object({action:z.literal('assign'),operationId,expected:entityId,suggestionId:entityId,
-    title:teamTask.shape.title,daysBefore:teamTask.shape.daysBefore,member:entityId,baseRevision:revision}).strict(),
+    title:teamTask.shape.title,daysBefore:teamTask.shape.daysBefore,member:entityId,baseRevision:revision,
+    backup:entityId.optional(),dependsOn:entityId.optional()}).strict().refine(x=>!x.backup||x.backup!==x.member),
+  z.object({action:z.enum(['offer','withdraw','take']),operationId,expected:entityId,suggestionId:entityId}).strict(),
   z.object({action:z.literal('done'),operationId,expected:entityId,suggestionId:entityId,done:z.boolean()}).strict(),
 ]);
 export const taskBoard=z.object({

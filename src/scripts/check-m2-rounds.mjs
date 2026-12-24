@@ -8,7 +8,9 @@ export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
   await p.setViewportSize({width:1440,height:900});
   await go('/trips/new');await button(p,'Để nhóm chọn nơi và ngày sau').click();
   const watch=p.waitForRequest(r=>r.url().endsWith('/v1/trips') && r.method()==='POST');
-  await p.locator('.tm-create-submit').click();await p.waitForURL('**/planner');
+  await p.locator('.tm-create-submit').click();await p.waitForURL('**/planner?round=1');
+  await p.locator('.tm-round-dialog').getByRole('button',{name:'Tạo vòng mới'}).waitFor();
+  await shot('from-create');await p.keyboard.press('Escape');
   const A={tab:p,headers:{authorization:(await watch).headers().authorization},uid:'beta2-demo-owner'};
   const path=new URL(p.url()).pathname,id=path.split('/')[2],trip='/v1/trips/'+id,api=trip+'/rounds';
   const [A2,B,V,C,D,E,F,G]=await Promise.all([0,1,2,3,4,5,6,7].map(async i=>({...await login(i),uid:'beta2-demo-'+(['owner','companion','viewer'][i]??'ux'+(i+1))})));
@@ -186,8 +188,21 @@ export async function verifyRounds({p,c,out,login,wait,shot,go,data}){
   await lock(true);
   await again({...settings,deadline:Date.now()+300000});
   const midweek=answer([1],[{start:'2026-12-28',end:'2026-12-29'}]);
-  await call(C,api,cast(await read(C),midweek));
+  for(const [index,actor] of [A,B,C,D,E,F].entries()){
+    const vote={...midweek,affordability:[index<3?'fits':'high','fits'],possible:weekend,budget:index===1?{low:1,high:6543219}:null};
+    await call(actor,api,cast(await read(actor),vote));
+  }
+  assert.equal((await read(A)).priceFit,undefined);
   await update(A,'close');
+  const tally=await read(A);
+  assert.deepEqual(tally.priceFit,['mixed',null]);
+  assert(!JSON.stringify(tally).includes('6543219'));
+  assert.equal(tally.dates.find(d=>d.start===sat).possible,6);
+  assert.equal(tally.dates.find(d=>d.start===sat).available,0);
+  await grants.doc(G.uid).update({state:'REVOKED'});
+  assert.equal((await read(A)).priceFit,undefined);
+  c.voluntary={coarse:true,hiddenUntilClose:true,hiddenAfterDeparture:true,possible:6};
+  await add(G);
   const locked={...decision,reason:'Đi ngày thường theo khoảng rảnh đã gửi. Các bạn còn lại vẫn có thể tham gia.',operationId:key(),choice:1,start:'2026-12-28',expected:(await call(A)).version,baseRevision:5};
   assert.equal((await call(A,api,locked,409)).code,'stop-time-locked');
   assert.equal((await call(A,trip)).activities[0].date,sat);

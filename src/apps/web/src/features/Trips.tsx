@@ -236,7 +236,7 @@ function ResumeCreation({ request }: { request: Creation }) {
       navigate('/trips/' + result.id + '/members', {replace:true,state:{inviteHandle:'',tripOrigin:origin?.origin}});
       return;
     }
-    navigate('/trips/' + result.id + '/planner' + (ideas ? '?ideas=1' : ''), {
+    navigate('/trips/' + result.id + '/planner' + (request.roundAfter?'?round=1':ideas ? '?ideas=1' : ''), {
       replace: true, state: origin ? { tripOrigin: origin.origin } : undefined,
     });
   }
@@ -314,6 +314,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const [choice, setTarget] = useState(draft?.choice ?? '');
   const target = mode === 'blank' ? '' : fromToday || choice;
   const pending = useWorkspace(state => state.creatingTrip);
+  const [roundAfter,setRoundAfter]=useState(draft?.roundAfter??false);
   const [inviteAfter, setInviteAfter] = useState(draft?.inviteAfter ?? false);
   const [asIdea,keepIdea]=useState(draft?.asIdea??false);
   const [includeFirst, setIncludeFirst] = useState(draft?.includeFirst ?? true);
@@ -355,7 +356,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     drafts.delete(key);
   }
   useLayoutEffect(() => {
-    latest.current = {selection, choice, includeFirst, asIdea, inviteAfter, undated, title, destination, start, end,
+    latest.current = {selection, choice, includeFirst, asIdea, inviteAfter, roundAfter, undated, title, destination, start, end,
       planning, duration, moves, timezone, mergeDays,agenda};
   });
   useLayoutEffect(() => () => {
@@ -382,6 +383,7 @@ function TripForm({ source }: { source?: RouteSource }) {
   const ideas = [...new Set(artwork.data?.items.map(place=>place.destination))].slice(0,5);
   const cover = artwork.data?.items.find(item => item.destination === city.trim() && item.photo)?.photo;
   const activeAgenda=agendaDemo && weekend?agenda:undefined;
+  const groupChoice=roundAfter && mode==='blank' && undated && city===t('Chưa chốt điểm đến') && !inviteAfter;
   const consistent=!!weekend && includeFirst && city===weekend.place.destination && start===weekend.query.start && end===weekend.query.end && !undated;
   const agendaProblem=activeAgenda && weekend?validateAgenda(activeAgenda,weekend,timezone,consistent,language):undefined;
   const complete = chosen.length === selection.length && chosen.length > 0;
@@ -409,7 +411,7 @@ function TripForm({ source }: { source?: RouteSource }) {
     if (!parsed.success) throw new Error('Kiểm tra lại tên chuyến, điểm đến và ngày đi.');
     drafts.delete(key);
     try {
-      const result = await createOnce({ createdAt, body: parsed.data, ...(inviteAfter && mode === 'blank' && {inviteAfter:true as const}) });
+      const result = await createOnce({ createdAt, body: parsed.data, ...(groupChoice && {roundAfter:true as const}), ...(inviteAfter && mode === 'blank' && {inviteAfter:true as const}) });
       if (result) forget();
       return result;
     } catch (error) {
@@ -430,7 +432,7 @@ function TripForm({ source }: { source?: RouteSource }) {
         navigate('/trips/' + result.id + '/members', {replace:!!origin,state:{inviteHandle:'',tripOrigin:origin?.origin}});
         return;
       }
-      navigate(`/trips/${result.id}/planner` + (mode !== 'blank' && (!schedule || !route.some(stop => stop.day)) ? '?ideas=1' : ''), {replace: !!source || !!origin, state: origin ? { tripOrigin: origin.origin } : undefined});
+      navigate(`/trips/${result.id}/planner` + (groupChoice?'?round=1':mode !== 'blank' && (!schedule || !route.some(stop => stop.day)) ? '?ideas=1' : ''), {replace: !!source || !!origin, state: origin ? { tripOrigin: origin.origin } : undefined});
     }
   }
   if (pending && !write.pending) return <ResumeCreation request={pending} />;
@@ -457,7 +459,7 @@ function TripForm({ source }: { source?: RouteSource }) {
               {ideas.map(name=><button key={name} type="button" onClick={()=>setDestination(name)}>{name}</button>)}
             </div>}
           {mode==='blank' && !city.trim() && !firstStop && <button type="button" className="tm-text-button"
-            onClick={()=>{setDestination(t('Chưa chốt điểm đến'));setUndated(true);if(!title?.trim())setTitle(t('Chuyến đi cùng nhóm'));}}>
+            onClick={()=>{setRoundAfter(true);setDestination(t('Chưa chốt điểm đến'));setUndated(true);if(!title?.trim())setTitle(t('Chuyến đi cùng nhóm'));}}>
             {t('Để nhóm chọn nơi và ngày sau')}</button>}
           <DestinationMatches query={destination ?? ''} pick={setDestination}/>
           {state?.manualStart && !manual && mode === 'blank' && <small role="status" className="tm-muted">

@@ -62,9 +62,11 @@ export function registerNotifications({ app, db, member }: ApiScope) {
                 const stop=plan.activities.find((item:{id:string})=>item.id===row.stopId);
                 if (row.taskId) {
                   const task=(await tx.get(store.doc('beta2Trips/'+row.targetId+'/teamTasks/'+row.taskId))).data();
-                  if(stop && task && !task.done && task.member===taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion)){
+                  const memberId=taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion);
+                  const handoff=task?.offered && task.backup===memberId;
+                  if(stop && task && !task.done && (task.member===memberId || handoff)){
                     href='/trips/'+row.targetId+'/planner?tasks=1';
-                    label='Việc nhóm · '+task.title+(stop.date?' · '+offsetDate(stop.date,-task.daysBefore):'');
+                    label=(handoff?'Đề nghị bàn giao · ':'Việc nhóm · ')+task.title+(stop.date?' · '+offsetDate(stop.date,-task.daysBefore):'');
                   }
                 } else if (row.roundId) {
                   href='/trips/'+row.targetId+'/planner?round=1';

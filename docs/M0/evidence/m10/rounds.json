@@ -1,0 +1,107 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [
+    {
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "contrast": 5.276443612060931
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "overflow": 0,
+      "contrast": 5.276443612060931
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "contrast": 5.276443612060931
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "contrast": 7.975225951094036
+    },
+    {
+      "width": 350,
+      "height": 680,
+      "overflow": 0,
+      "contrast": 5.276443612060931
+    }
+  ],
+  "checks": {
+    "created": {
+      "date": null,
+      "users": 6,
+      "viewer": 404
+    },
+    "ballots": {
+      "race": [
+        200,
+        409
+      ],
+      "missing": 1,
+      "counts": [
+        2,
+        2,
+        1
+      ],
+      "top": {
+        "start": "2026-12-26",
+        "end": "2026-12-27",
+        "available": 3,
+        "possible": 0,
+        "weekend": true,
+        "preferred": 3
+      },
+      "lateMember": 403,
+      "otherBudgetsReturned": false
+    },
+    "final": {
+      "revision": 3,
+      "day": "2026-12-26",
+      "destination": "Đà Lạt",
+      "lateDuplicate": 409,
+      "history": 1,
+      "notification": true
+    },
+    "reopen": {
+      "expired": "closed",
+      "lateVote": 409,
+      "rejoin": 403,
+      "finalRace": [
+        200,
+        409
+      ],
+      "replay": 200,
+      "revision": 4,
+      "newIdeas": 1,
+      "history": 3
+    },
+    "disabled": true,
+    "voluntary": {
+      "coarse": true,
+      "hiddenUntilClose": true,
+      "hiddenAfterDeparture": true,
+      "possible": 6
+    },
+    "lock": {
+      "before": "2026-12-26",
+      "denied": 409,
+      "stale": 409,
+      "after": "2026-12-28"
+    },
+    "handoff": {
+      "disabledDuringTransfer": true,
+      "draftPrivate": true,
+      "transferReplayed": true,
+      "oneCancellation": true,
+      "oldVoteRejected": 409,
+      "priorResults": 3
+    }
+  },
+  "errors": []
+}

@@ -2,7 +2,7 @@ import { tripCreate } from '@tripmate/api-contract/journey';
 import { z } from 'zod';
 
 const key = 'tripmate.create.v1';
-const record = z.object({ createdAt: z.number().int(), body: tripCreate, inviteAfter: z.literal(true).optional() }).strict();
+const record = z.object({ createdAt: z.number().int(), body: tripCreate, inviteAfter: z.literal(true).optional(), roundAfter: z.literal(true).optional() }).strict();
 export type Creation = z.infer<typeof record>;
 
 export function saveCreation(actor: string | null, request: Creation | null) {

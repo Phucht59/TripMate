@@ -40,11 +40,19 @@ export function registerTasks({app,db,member}:ApiScope){
       const page=await readPage(suggestionId ? tasks.where('suggestionId','==',suggestionId) : tasks,cursor,20,tx);
       const plan=page.rows.length?(await tx.get(root.collection('plans').doc('current'))).data():undefined;
       if(page.rows.length && plan?.revision!==access.trip.revision)throw new ApiError(409,'conflict');
+      const refs=[...new Set(page.rows.flatMap(doc=>doc.get('dependsOn')?[doc.get('dependsOn') as string]:[]))];
+      const dependencies=new Map((refs.length?await tx.getAll(...refs.map(id=>tasks.doc(id))):[]).map(doc=>[doc.id,doc.data()]));
       const items=page.rows.map(doc=>{
         const row=doc.data();
         const person=members.find(item=>item.id===row.member);
+        const backup=members.find(item=>item.id===row.backup);
+        const parent=dependencies.get(row.dependsOn);
         const stop=plan?.activities.find((item:PlanStop)=>item.id===row.stopId);
         return {...row,id:doc.id,assignee:person?.name??null,mine:person?.uid===uid,activity:stop?.title??null,
+          backup:backup?.name??null,offered:!!row.offered,
+          canTake:!row.done && backup?.uid===uid && (!person || !!row.offered),
+          ...(tripPermissions.editPlan(access.role)&&{backupId:backup?.id,leadId:person?.id}),
+          ...(row.dependsOn && {dependency:{id:row.dependsOn,title:parent?.title??'Việc không còn trong nhóm',done:!!parent?.done}}),
           due:stop?.date?offsetDate(stop.date,-row.daysBefore):null};
       });
       return taskBoard.parse({items,nextCursor:page.nextCursor,members:tripPermissions.editPlan(access.role)?members:[]});
@@ -77,6 +85,11 @@ export function registerTasks({app,db,member}:ApiScope){
       const version=writeKey(uid,input.operationId);
       const memberId=taskMember(access.ownerUid,access.trip.ownerEpoch,uid,access.grantVersion);
       const notice=(person:string)=>store.doc('beta2Accounts/'+person+'/notifications/'+writeKey(tripId,'task-'+id));
+      const reminder=(stopId:string)=>({type:'schedule',targetId:tripId,taskId:id,actor:uid,stopId,read:false,createdAt:Date.now()});
+      const ensureReopenable=async()=>{
+        const children=await tx.get(root.collection('teamTasks').where('dependsOn','==',id));
+        if(children.docs.some(child=>child.get('done')))throw new ApiError(409,'conflict');
+      };
       if(input.action==='assign'){
         const [suggestion,plan]=await tx.getAll(root.collection('suggestions').doc(id),root.collection('plans').doc('current'));
         const stopId=suggestion.data()?.stopId;
@@ -86,14 +99,53 @@ export function registerTasks({app,db,member}:ApiScope){
         const people=await team(store,tx,tripId,access.ownerUid,access.trip.ownerEpoch);
         const person=people.find(item=>item.id===input.member);
         if(!person || await blocked(store,tx,uid,person.uid))throw new ApiError(409,'membership-changed');
+        const backup=people.find(item=>item.id===input.backup);
+        if(input.backup && (!backup || await blocked(store,tx,uid,backup.uid) || await blocked(store,tx,person.uid,backup.uid)))
+          throw new ApiError(409,'membership-changed');
+        if(row?.done)await ensureReopenable();
+        const visited=new Set([id]);
+        let parent=input.dependsOn;
+        while(parent){
+          if(visited.has(parent) || visited.size>20)throw new ApiError(409,'conflict');
+          visited.add(parent);
+          const doc=await tx.get(root.collection('teamTasks').doc(parent));
+          if(!doc.exists)throw new ApiError(409,'conflict');
+          parent=doc.get('dependsOn');
+        }
         if(row && row.uid!==person.uid)tx.delete(notice(row.uid));
-        tx.set(target,{version,stopId,suggestionId:id,uid:person.uid,member:person.id,title:input.title,daysBefore:input.daysBefore,done:false});
-        tx.set(notice(person.uid),{type:'schedule',targetId:tripId,taskId:id,actor:uid,stopId,read:false,createdAt:Date.now()});
-      }else{
+        if(row?.offered && row.backupUid!==person.uid)tx.delete(notice(row.backupUid));
+        tx.set(target,{version,stopId,suggestionId:id,uid:person.uid,member:person.id,title:input.title,daysBefore:input.daysBefore,done:false,
+          ...(input.dependsOn && {dependsOn:input.dependsOn}),...(backup && {backup:backup.id,backupUid:backup.uid})});
+        tx.set(notice(person.uid),reminder(stopId));
+      }else if(input.action==='done'){
         if(!row || (!canEdit && memberId!==row.member))throw new ApiError(403,'role-denied');
-        tx.update(target,{done:input.done,version});
-        if(input.done)tx.delete(notice(row.uid));
-        else tx.set(notice(row.uid),{type:'schedule',targetId:tripId,taskId:id,actor:uid,stopId:row.stopId,read:false,createdAt:Date.now()});
+        if(input.done && row.dependsOn && !(await tx.get(root.collection('teamTasks').doc(row.dependsOn))).get('done'))
+          throw new ApiError(409,'conflict');
+        if(!input.done && row.done)await ensureReopenable();
+        const people=await team(store,tx,tripId,access.ownerUid,access.trip.ownerEpoch);
+        tx.update(target,{done:input.done,version,offered:false});
+        if(row.offered)tx.delete(notice(row.backupUid));
+        if(input.done || !people.some(item=>item.id===row.member))tx.delete(notice(row.uid));
+        else tx.set(notice(row.uid),reminder(row.stopId));
+      }else{
+        if(!row || row.done)throw new ApiError(409,'conflict');
+        const people=await team(store,tx,tripId,access.ownerUid,access.trip.ownerEpoch);
+        const lead=people.find(item=>item.id===row.member);
+        const backup=people.find(item=>item.id===row.backup);
+        if(input.action==='take'){
+          if(backup?.id!==memberId)throw new ApiError(403,'role-denied');
+          if(lead && (!row.offered || await blocked(store,tx,uid,lead.uid)))throw new ApiError(409,'conflict');
+          tx.update(target,{version,uid,member:memberId,backup:null,backupUid:null,offered:false});
+          tx.delete(notice(row.uid));
+          tx.set(notice(uid),reminder(row.stopId));
+        }else{
+          if(lead?.id!==memberId)throw new ApiError(403,'role-denied');
+          const offered=input.action==='offer';
+          if(offered===!!row.offered || (offered && (!backup || await blocked(store,tx,uid,backup.uid))))throw new ApiError(409,'conflict');
+          tx.update(target,{version,offered});
+          if(offered)tx.set(notice(row.backupUid),reminder(row.stopId));
+          else tx.delete(notice(row.backupUid));
+        }
       }
       tx.create(target.collection('events').doc(version),{...input,actor:uid,createdAt:Date.now()});
       tx.update(root,{decisionVersion:version});

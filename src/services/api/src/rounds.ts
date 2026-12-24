@@ -3,7 +3,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { bearer, pageQuery, tripSummary } from '@tripmate/api-contract';
 import { calendarChange, tripParams } from '@tripmate/api-contract/journey';
-import { rankedDates, roundHistory, roundInput, roundOverview, setup, type Setup, type Answer } from '@tripmate/api-contract/rounds';
+import { priceFit,rankedDates, roundHistory, roundInput, roundOverview, setup, type Setup, type Answer } from '@tripmate/api-contract/rounds';
 import { pageOf } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, writeKey } from './accounts.ts';
 import { readPage } from './community.ts';
@@ -50,7 +50,9 @@ async function snapshot(db:Firestore,tx:Transaction,uid:string,id:string,access:
   const dates=row ? rankedDates(row.setup,all) : [];
   const now=Date.now();
   const state=row?.state==='open' && row.setup.deadline<=now ? 'closed' : row?.state;
-  return {root,ref,row,people,roster,eligible,version,missing,mine,counts,dates,now,state,vote:votes.doc(token(uid))};
+  const fit=row && state==='closed' && eligible.includes(uid) && eligible.length===row.roster.length && eligible.length>=6
+    ?priceFit(row.setup.options,all):undefined;
+  return {fit,root,ref,row,people,roster,eligible,version,missing,mine,counts,dates,now,state,vote:votes.doc(token(uid))};
 }
 
 // Execute inside the ownership transaction, after all other reads. Keep
@@ -83,12 +85,12 @@ export function registerRounds({app,db,member}:ApiScope){
     const store=db();
     const response=await store.runTransaction(async tx=>{
       const access=await authorized(store,tx,uid,tripId);
-      const {row,version,now,state,eligible,mine,missing,counts,dates}=await snapshot(store,tx,uid,tripId,access);
+      const {fit,row,version,now,state,eligible,mine,missing,counts,dates}=await snapshot(store,tx,uid,tripId,access);
       if(!row || (state==='draft' && access.role!=='OWNER')) return {now,version,round:null};
       const names=missing.length ? await tx.getAll(...missing.map(person=>store.doc('beta2Accounts/'+person))) : [];
       return {now,version,round:{id:row.id,state,setup:row.setup,eligible:eligible.includes(uid),
         expected:mine?.version??'initial',mine:mine?.answer??null,total:eligible.length,
-        missing:names.map(doc=>doc.data()?.displayName ?? 'Thành viên'),counts,dates,result:row.result}};
+        ...(fit?.some(Boolean) && {priceFit:fit}),missing:names.map(doc=>doc.data()?.displayName ?? 'Thành viên'),counts,dates,result:row.result}};
     },{readOnly:true});
     return c.json(roundOverview.parse(response),200);
   });
@@ -167,7 +169,8 @@ export function registerRounds({app,db,member}:ApiScope){
             const answer=input.answer;
             if(!answer.choices.length || (!row.setup.multiple && answer.choices.length!==1) ||
               answer.choices.some(i=>i>=row.setup.options.length) ||
-              [...answer.free,...answer.busy].some(range=>range.start<row.setup.start || range.end>row.setup.end))
+              (answer.affordability && answer.affordability.length>row.setup.options.length) ||
+              [...answer.free,...answer.busy,...(answer.possible??[])].some(range=>range.start<row.setup.start || range.end>row.setup.end))
               throw new ApiError(422,'invalid-answer');
             tx.set(vote,{answer,version:next});
             save({});

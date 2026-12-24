@@ -16,6 +16,7 @@ import type {ideaSource} from '@tripmate/api-contract/journey';
 import {useDisconnected,usePageVisibility} from '@/lib/pageVisibility';
 import {watchDecisions} from '@/lib/chatSignal';
 import {ProposalPhoto} from './ProposalPhoto';
+import {localDate} from './journey';
 import {useTrip} from './Trips';
 
 type Idea=z.infer<typeof suggestion>;
@@ -55,6 +56,7 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
   const t=useTranslate();
   const {data,refresh,recheck}=useTrip();
   const {trip,role}=data;
+  const today=localDate(trip.timezone);
   const base='/v1/trips/'+trip.id;
   const [hidden,setHidden]=useState(document.hidden);
   usePageVisibility(setHidden);
@@ -108,7 +110,8 @@ function Board({tab,switchTab,close}:{tab:'ideas'|'tasks';switchTab:(tab:'ideas'
           <small>{item.status==='skipped'?t('Đã bỏ qua'):item.status==='pending'?t('Đang bàn'):item.stop?.date||item.stop?.dayIndex?t('Đã xếp lịch'):item.stop?t('Đã chọn'):t('Đã gỡ khỏi lịch trình')} · {t('Ủng hộ')} {item.votes}</small>
         </button>) : tasks.items.map(task=><button className="tm-team-item" key={task.id} onClick={()=>select({id:task.suggestionId,title:task.activity??task.title})}>
           <strong>{task.title}</strong>
-          <small>{task.assignee??t('Cần phân công lại')} · {task.done?t('Đã xong'):task.due?dayLabel(task.due):t('Chưa có hạn')}</small>
+          <small>{task.assignee??t('Cần phân công lại')} · {task.done?t('Đã xong'):task.due?(task.due<today?t('Quá hạn')+' · ':'')+dayLabel(task.due):t('Chưa có hạn')}</small>
+          {task.canTake?<small>{t('Bạn có thể nhận bàn giao')}</small>:!task.done && task.dependency && !task.dependency.done && <small>{t('Chờ')} · {task.dependency.title}</small>}
         </button>)}
         {active.data && !active.items.length && <p>{tab==='ideas'?t('Hãy gửi đề xuất từ Lịch trình hoặc một địa điểm.'):t('Mở một ý tưởng đã chọn để phân công.')}</p>}
         <More cursor={active.cursor} pending={active.more.pending} onMore={()=>void active.more.run(undefined)}/>
@@ -177,7 +180,10 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
   const update=query.refresh;
   useEffect(()=>{if(pulse)update();},[pulse,update]);
   const task=query.data?.items[0];
+  const today=localDate(useTrip().data.trip.timezone);
+  const waiting=task?.dependency && !task.dependency.done;
   const [editing,setEditing]=useState<{version:string;revision:number}>();
+  const choices=usePaged<Task>(editing?path:null);
   const save=useSave(()=>{setEditing(undefined);update();changed();});
   return <section className="tm-stack tm-team-assignment">
     <h3>{t('Việc nhóm')}</h3>
@@ -185,7 +191,15 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
     {task && <>
       <strong>{task.title}</strong>
       <p>{task.assignee??t('Cần phân công lại')} · {task.due?dayLabel(task.due):t('Chưa có hạn')} · {task.done?t('Đã xong'):t('Chưa xong')}</p>
-      {open && (task.mine||canEdit) && <button className="tm-button" disabled={save.pending}
+      {!task.done && task.due && task.due<today && <small>{t('Quá hạn')}</small>}
+      {task.dependency && <p>{t(waiting?'Chờ hoàn tất':'Đã hoàn tất trước')} · {task.dependency.title}</p>}
+      {!task.done && task.backup && <p>{t(task.offered?'Chờ nhận bàn giao':'Người nhận thay')} · {task.backup}</p>}
+      {open && !task.done && task.mine && (task.backup || task.offered) && <button type="button" className="tm-text-button" disabled={save.pending}
+        onClick={()=>void save.run({path,body:{action:task.offered?'withdraw':'offer',suggestionId:idea.id,expected:task.version}})}>
+        {task.offered?t('Rút đề nghị bàn giao'):t('Đề nghị bàn giao')}</button>}
+      {open && task.canTake && <button className="tm-button tm-primary" type="button" disabled={save.pending}
+        onClick={()=>void save.run({path,body:{action:'take',suggestionId:idea.id,expected:task.version}})}>{t('Nhận bàn giao')}</button>}
+      {open && (task.mine||canEdit) && <button className={task.canTake?'tm-text-button':'tm-button'} disabled={save.pending || (!!waiting && !task.done)}
         onClick={()=>void save.run({path,body:{action:'done',suggestionId:idea.id,expected:task.version,done:!task.done}})}>
         {task.done?t('Mở lại việc'):t('Đánh dấu đã xong')}</button>}
     </>}
@@ -193,19 +207,33 @@ function Assignment({base,idea,open,canEdit,revision,pulse,changed}:{
       event.preventDefault();
       const fields=new FormData(event.currentTarget);
       void save.run({path,body:{action:'assign',suggestionId:idea.id,expected:editing.version,baseRevision:editing.revision,
+        ...(fields.get('backup')&&{backup:fields.get('backup')}),...(fields.get('dependsOn')&&{dependsOn:fields.get('dependsOn')}),
         member:fields.get('member'),title:fields.get('task'),daysBefore:Number(fields.get('daysBefore'))}});
     }}>
       <label>{t('Việc cần làm')}<input name="task" defaultValue={task?.title} required maxLength={160}/></label>
-      <label>{t('Người phụ trách')}<select name="member" defaultValue="" required>
+      <label>{t('Người phụ trách')}<select name="member" defaultValue={task?.leadId??""} required>
         <option value="" disabled>{t('Chọn một')}</option>
         {query.data.members.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
       </select></label>
+      <label>{t('Người nhận thay')}<select name="backup" defaultValue={task?.backupId??''}>
+        <option value="">{t('Chưa chọn')}</option>
+        {query.data.members.map(person=><option key={person.id} value={person.id}>{person.name}</option>)}
+      </select></label>
+      <small>{t('Chọn người khác với người phụ trách. Họ cần xác nhận để nhận việc.')}</small>
+      <label>{t('Việc cần xong trước')}<select name="dependsOn" defaultValue={task?.dependency?.id??''}>
+        <option value="">{t('Không phụ thuộc')}</option>
+        {task?.dependency && <option value={task.dependency.id}>{task.dependency.title}</option>}
+        {choices.items.filter(item=>item.id!==idea.id && item.id!==task?.dependency?.id && item.dependency?.id!==idea.id).map(item=>
+          <option key={item.id} value={item.id}>{item.title}</option>)}
+      </select></label>
+      <Message error={choices.error??choices.more.error} loading={choices.loading} retry={choices.refresh}/>
+      {choices.cursor && <button type="button" className="tm-text-button" disabled={choices.more.pending} onClick={()=>void choices.more.run(undefined)}>{t('Tải thêm việc')}</button>}
       <label>{t('Hạn trước hoạt động bao nhiêu ngày?')}<input type="number" name="daysBefore" min={0} max={90} required defaultValue={task?.daysBefore??1}/></label>
       <small>{t('Hạn đi theo ngày của hoạt động. Cả nhóm sẽ thấy nội dung này. Không ghi mã vé hay thông tin riêng.')}</small>
       <button className="tm-button tm-primary" disabled={save.pending}>{t('Lưu phân công')}</button>
       <button className="tm-text-button" type="button" onClick={()=>setEditing(undefined)}>{t('Hủy')}</button>
     </form>:<button className="tm-text-button" onClick={()=>setEditing({version:task?.version??'initial',revision})}>{task?t('Phân công lại'):t('Phân công')}</button>)}
-    {save.error instanceof TripMateError && save.error.status===409 && <small>{t('Lịch hoặc phân công đã thay đổi. Hãy xem lại trước khi lưu.')}</small>}
+    {save.error instanceof TripMateError && save.error.status===409 && <small>{t('Kiểm tra lại lịch và phân công. Nếu việc khác đã hoàn tất dựa vào việc này, hãy mở lại việc đó trước.')}</small>}
   </section>;
 }
 

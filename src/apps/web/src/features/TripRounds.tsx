@@ -164,6 +164,8 @@ function RoundStatus({round:r,owner,editable,send,begin}:{
     {!ended && s.options.map((name,i)=><div className="tm-round-option" key={i}>
       <span>{name}{r.mine?.choices.includes(i)?' ✓':''}</span>
       {state!=='draft' && <b>{r.counts[i]}/{n}</b>}
+      {r.priceFit?.[i] && <small style={{gridColumn:'1/-1'}}>{t('Trong số người chia sẻ mức chi')} · {t(
+        r.priceFit[i]==='mixed'?'Hai ý kiến ngang nhau':r.priceFit[i]==='most'?'Đa số thấy vừa sức':'Đa số thấy quá cao')}</small>}
       {n>0 && <progress value={r.counts[i]} max={n} aria-label={name}/>}
     </div>)}
     {running && editable && r.eligible && (owner||s.suggestions) && s.options.length<12 &&
@@ -178,10 +180,12 @@ function RoundStatus({round:r,owner,editable,send,begin}:{
         {r.dates.slice(0,more?undefined:3).map(d=><div key={d.start} className="tm-round-date">
           <span>{displayDay(d.start)} – {displayDay(d.end)}{d.weekend?' · '+t('Cuối tuần'):''}</span>
           <b>{d.available}/{r.total} {t('người rảnh')}</b>
+          {!!d.possible && <small>{d.possible} {t('người có thể đi, chưa xác nhận')}</small>}
         </div>)}
         {r.dates.length>3 && <button className="tm-text-button" onClick={()=>setMore(!more)}>{more?t('Thu gọn'):t('Xem các ngày khác')}</button>}
         <small>{t('Ưu tiên nhiều người rảnh đủ số ngày, sau đó xét sở thích cuối tuần.')}</small>
       </> : <p>{displayDay(s.start)} – {displayDay(s.end)}</p>}
+      <small>{t('Chủ chuyến chốt kết quả hoặc mở vòng mới sau khi kết thúc.')}</small>
       <small>{t('Chốt danh sách khi mở vòng. Người mới hoặc đổi quyền cần vòng mới. Phiếu hết quyền sẽ bị loại.')}</small>
       {owner && editable && <>
         {state==='draft' && <button className="tm-button tm-primary" onClick={()=>send({action:'open'})}>{t('Mở bình chọn')}</button>}
@@ -198,6 +202,8 @@ function RoundEditor({mode,snapshot,data,send}:{
 }){
   const t=useTranslate();
   const r=snapshot.round;
+  const [options,changeOptions]=useState(()=>r?.setup.options.join('\n')??'');
+  const available=[...new Set(data.activities.map(item=>item.title.trim()).filter(title=>title && title.length<=100))];
   if(mode==='cancel')return <>
     <p>{t('Phiếu sẽ ngừng được tính. Bạn có thể tạo vòng mới để bình chọn lại.')}</p>
     <button className="tm-button" onClick={()=>send({action:'cancel'})}>{t('Xác nhận hủy vòng')}</button>
@@ -214,7 +220,14 @@ function RoundEditor({mode,snapshot,data,send}:{
       <label>{t('Cả nhóm chọn gì?')}<select name="kind" defaultValue={s?.kind}>
         <option value="destination">{t('Điểm đến')}</option><option value="activity">{t('Hoạt động')}</option>
       </select></label>
-      <label>{t('Mỗi dòng một phương án, từ 2 đến 12')}<textarea name="options" rows={3} defaultValue={s?.options.join('\n')} required/></label>
+      <label>{t('Mỗi dòng một phương án, từ 2 đến 12')}<textarea name="options" rows={3} value={options} onChange={e=>changeOptions(e.target.value)} required/></label>
+      {!!available.length && <details>
+        <summary>{t('Chọn từ ý tưởng và lịch chung')}</summary>
+        <small>{t('Chỉ lấy tên. Kiểm tra lại thông tin riêng trước khi mở vòng.')}</small>
+        {available.map(title=><button type="button" key={title} className="tm-text-button"
+          disabled={options.split('\n').map(line=>line.trim()).includes(title)||options.split('\n').filter(Boolean).length>=12}
+          onClick={()=>changeOptions([options.trim(),title].filter(Boolean).join('\n'))}>+ {title}</button>)}
+      </details>}
       <label className="tm-round-check"><input type="checkbox" name="multiple" defaultChecked={s?.multiple}/>{t('Cho chọn nhiều phương án')}</label>
       <label className="tm-round-check"><input type="checkbox" name="suggestions" defaultChecked={s?.suggestions}/>{t('Cho thành viên đề xuất thêm')}</label>
       <strong>{t('Tìm ngày trong khoảng tối đa 90 ngày')}</strong>
@@ -234,14 +247,14 @@ function RoundEditor({mode,snapshot,data,send}:{
   return mode==='answer'?<AnswerForm round={r} send={send}/>:<Preview round={r} data={data} send={send}/>;
 }
 
-function Ranges({kind,round}:{kind:'free'|'busy';round:Round}){
+function Ranges({kind,round}:{kind:'free'|'busy'|'possible';round:Round}){
   const t=useTranslate();
-  const [rows,setRows]=useState(()=>round.mine?.[kind].map((item,i)=>({...item,key:i}))??[]);
+  const [rows,setRows]=useState(()=>round.mine?.[kind]?.map((item,i)=>({...item,key:i}))??[]);
   const serial=useRef(20);
-  const label=kind==='free'?t('Thêm khoảng rảnh'):t('Thêm ngày bận');
+  const label=kind==='possible'?t('Thêm khoảng có thể đi'):kind==='free'?t('Thêm khoảng rảnh'):t('Thêm ngày bận');
   return <div className="tm-stack">
     {rows.map(row=><div key={row.key} className="tm-round-range">
-      <label>{kind==='free'?t('Rảnh từ'):t('Bận từ')}<input type="date" name={kind+'Start'} min={round.setup.start} max={round.setup.end} defaultValue={row.start} required/></label>
+      <label>{kind==='possible'?t('Có thể đi từ'):kind==='free'?t('Rảnh từ'):t('Bận từ')}<input type="date" name={kind+'Start'} min={round.setup.start} max={round.setup.end} defaultValue={row.start} required/></label>
       <label>{t('Đến ngày')}<input type="date" name={kind+'End'} min={round.setup.start} max={round.setup.end} defaultValue={row.end} required/></label>
       <button className="tm-text-button" type="button" onClick={()=>setRows(rows.filter(item=>item.key!==row.key))}>{t('Bỏ')}</button>
     </div>)}
@@ -257,8 +270,10 @@ function AnswerForm({round:r,send}:{round:Round;send:Send}){
     event.preventDefault();
     const f=new FormData(event.currentTarget);
     const ranges=(kind:string):Answer['free']=>f.getAll(kind+'Start').map((day,i)=>({start:String(day),end:String(f.getAll(kind+'End')[i])}));
+    const responses=f.getAll('affordability');
     send({action:'answer',round:r.id,expected:r.expected,answer:{
-      choices:f.getAll('choice').map(Number),free:ranges('free'),busy:ranges('busy'),maxDays:Number(f.get('maxDays')),
+      choices:f.getAll('choice').map(Number),free:ranges('free'),busy:ranges('busy'),possible:ranges('possible'),
+      ...(responses.some(value=>value!=='skip') && {affordability:responses}),maxDays:Number(f.get('maxDays')),
       weekend:f.has('weekend'),budget:budget?{low:Number(f.get('low')),high:Number(f.get('high'))}:null,
     }});
   }}>
@@ -268,8 +283,8 @@ function AnswerForm({round:r,send}:{round:Round;send:Send}){
     </label>)}
     <strong>{displayDay(s.start)} – {displayDay(s.end)}</strong>
     <small>{t('Chỉ chọn những ngày bạn muốn đề xuất. Nhóm nhỏ có thể đoán ngày bạn rảnh từ số người tham gia.')}</small>
-    <small>{t('Để trống khoảng rảnh nếu bạn không đi được. Ngày bận luôn được trừ ra.')}</small>
-    <Ranges kind="free" round={r}/><Ranges kind="busy" round={r}/>
+    <small>{t('Ngày bận luôn được trừ ra. Khoảng có thể đi chưa tính vào số người rảnh.')}</small>
+    <Ranges kind="free" round={r}/><Ranges kind="possible" round={r}/><Ranges kind="busy" round={r}/>
     <label>{t('Đi được tối đa bao nhiêu ngày?')}<input type="number" name="maxDays" min={1} max={14} required defaultValue={r.mine?.maxDays??s.days}/></label>
     <label className="tm-round-check"><input type="checkbox" name="weekend" defaultChecked={r.mine?.weekend}/>{t('Ưu tiên cuối tuần')}</label>
     <label className="tm-round-check"><input type="checkbox" checked={budget} onChange={event=>setBudget(event.target.checked)}/>{t('Ghi khoảng chi riêng bằng VND')}</label>
@@ -277,6 +292,16 @@ function AnswerForm({round:r,send}:{round:Round;send:Send}){
       <label>{t('Từ')}<input type="number" required min={0} max={1000000000} name="low" defaultValue={r.mine?.budget?.low}/></label>
       <label>{t('Đến')}<input type="number" required min={0} max={1000000000} name="high" defaultValue={r.mine?.budget?.high}/></label>
     </div>}
+    {r.total>=6 && <details>
+      <summary>{t('Mức chi phù hợp với bạn · tùy chọn')}</summary>
+      <small>{t('Chọn theo ước tính của bạn. Khi đóng vòng, nhóm chỉ thấy xu hướng nếu mỗi phía có ít nhất ba người và danh sách đủ quyền còn nguyên. Khoảng chi riêng không dùng để tính.')}</small>
+      {s.options.map((name,i)=><label key={i}>{name}
+        <select name="affordability" defaultValue={r.mine?.affordability?.[i]??'skip'}>
+          <option value="skip">{t('Không chia sẻ')}</option><option value="fits">{t('Vừa sức')}</option>
+          <option value="high">{t('Quá cao')}</option>
+        </select>
+      </label>)}
+    </details>}
     <small>{t('Nhóm thấy ai đã trả lời, tổng phiếu và số người rảnh. Chỉ bạn xem được khoảng chi và lịch đã nhập.')}</small>
     <button className="tm-button tm-primary">{t('Gửi phiếu')}</button>
   </form>;

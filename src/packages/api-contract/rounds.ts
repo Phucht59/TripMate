@@ -7,6 +7,8 @@ const span=z.object({start:date,end:date}).strict().refine(row=>row.start<=row.e
 const money=z.number().int().min(0).max(1_000_000_000);
 export const preferences=z.object({
   choices:z.array(z.number().int().min(0).max(11)).max(12), free:z.array(span).max(12), busy:z.array(span).max(12),
+  possible:z.array(span).max(12).optional(),
+  affordability:z.array(z.enum(['skip','fits','high'])).min(2).max(12).optional(),
   maxDays:z.number().int().min(1).max(14), weekend:z.boolean(),
   budget:z.object({low:money,high:money}).strict().refine(row=>row.low<=row.high).nullable(),
 }).strict().refine(row=>new Set(row.choices).size===row.choices.length);
@@ -27,12 +29,13 @@ export const roundInput=z.discriminatedUnion('action',[
     reason:z.string().trim().max(300),baseRevision:z.number().int().positive()}).strict(),
 ]);
 const selected=z.object({choice:option,start:date,end:date,reason:z.string(),createdAt:z.number().int(),revision:z.number().int()});
-const candidate=z.object({start:date,end:date,available:z.number().int(),weekend:z.boolean(),preferred:z.number().int()});
+const candidate=z.object({start:date,end:date,available:z.number().int(),possible:z.number().int().optional(),weekend:z.boolean(),preferred:z.number().int()});
 export const roundOverview=z.object({
   now:z.number().int(),version:entityId,
   round:z.object({
     id:entityId, state:z.enum(['draft','open','closed','final','cancelled']), setup,
     eligible:z.boolean(),expected:entityId, mine:preferences.nullable(), total:z.number().int(),
+    priceFit:z.array(z.enum(['most','mixed','few']).nullable()).optional(),
     missing:z.array(z.string()),counts:z.array(z.number().int()),dates:z.array(candidate),result:selected.optional(),
   }).nullable(),
 });
@@ -50,9 +53,22 @@ export function rankedDates(settings:Setup, answers:Answer[]){
     const covers=(ranges:Answer['free'],day:string)=>ranges.some(row=>row.start<=day && day<=row.end);
     const available=answers.filter(answer=>answer.maxDays>=window.length &&
       window.every(day=>covers(answer.free,day) && !covers(answer.busy,day)));
+    const possible=answers.filter(answer=>answer.maxDays>=window.length && !available.includes(answer) &&
+      window.every(day=>!covers(answer.busy,day) && (covers(answer.free,day)||covers(answer.possible??[],day))));
     const weekend=window.every(day=>[0,6].includes(new Date(day).getUTCDay()));
-    results.push({start:window[0],end:window.at(-1)!,available:available.length,weekend,
+    results.push({start:window[0],end:window.at(-1)!,available:available.length,possible:possible.length,weekend,
       preferred:weekend ? available.filter(answer=>answer.weekend).length : 0});
   }
   return results.sort((a,b)=>b.available-a.available || b.preferred-a.preferred || a.start.localeCompare(b.start));
+}
+
+// Publish one coarse signal only after voting closes with the original electorate intact.
+// Individual budget ranges are never consulted. A missing response is an abstention.
+export function priceFit(options:string[],answers:Answer[]){
+  return options.map((_,i)=>{
+    const fits=answers.filter(a=>a.affordability?.[i]==='fits').length;
+    const high=answers.filter(a=>a.affordability?.[i]==='high').length;
+    if(Math.min(fits,high)<3)return null;
+    return fits===high?'mixed' as const:fits>high?'most' as const:'few' as const;
+  });
 }

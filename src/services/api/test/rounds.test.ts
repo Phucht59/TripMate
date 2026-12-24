@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { preferences, rankedDates, setup, type Answer, type Setup } from '@tripmate/api-contract/rounds';
+import { priceFit,preferences, rankedDates, setup, type Answer, type Setup } from '@tripmate/api-contract/rounds';
 
 const start='2026-12-25',end='2026-12-30';
 const config:Setup={start,end,days:2,kind:'destination',deadline:1,options:['Đà Lạt','Măng Đen'],multiple:false,suggestions:false};
@@ -33,4 +33,20 @@ describe('T16 · travel windows',()=>{
     expect(preferences.safeParse({...open,busy:[{start:end,end:start}]}).success).toBe(false);
     expect(preferences.safeParse({...open,budget:{low:100,high:99}}).success).toBe(false);
   });
+});
+
+it('keeps uncertain dates out of attendance and honors busy days and trip duration',()=>{
+  const maybe={...open,free:[],possible:[{start,end}]};
+  const ranked=rankedDates(config,[maybe,{...maybe,busy:[{start,end}]},{...maybe,maxDays:1}]);
+  expect(ranked.every(day=>day.available===0 && day.possible===1)).toBe(true);
+  expect(rankedDates(config,[{...open,possible:[{start,end}]}])[0].possible).toBe(0);
+});
+it('never infers affordability from budgets and withholds one-sided or small cohorts',()=>{
+  const yes:Answer={...open,affordability:['fits','high']};
+  const no:Answer={...open,affordability:['high','high']};
+  const group=[yes,yes,yes,no,no,no];
+  expect(priceFit(config.options,group.slice(1))).toEqual([null,null]);
+  expect(priceFit(config.options,group)).toEqual(['mixed',null]);
+  expect(priceFit(config.options,[...group,{...open,budget:{low:1,high:99000}}])).toEqual(['mixed',null]);
+  expect(priceFit(config.options,[...group,no])).toEqual(['few',null]);
 });

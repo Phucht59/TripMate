@@ -55,7 +55,7 @@ type PlannerView = { day?: string; ideasOpen?: boolean; inspector?: PlannerDraft
 
 export type TripDraft = {
   agenda?:import('../features/ManualAgenda').Agenda;
-  selection: string[]; choice: string; includeFirst: boolean; asIdea?:boolean; undated: boolean; inviteAfter?: boolean;
+  selection: string[]; choice: string; includeFirst: boolean; asIdea?:boolean; undated: boolean; inviteAfter?: boolean; roundAfter?:boolean;
   title?: string; destination?: string; start: string; end: string; timezone: string;
   planning: boolean; duration?: number; moves: Record<string, number>;
   mergeDays: Record<string, number>;

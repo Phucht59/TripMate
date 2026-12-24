@@ -17785,6 +17785,41 @@
                               },
                               "maxItems": 12
                             },
+                            "possible": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string",
+                                    "format": "date"
+                                  },
+                                  "end": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "maxItems": 12
+                            },
+                            "affordability": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": [
+                                  "skip",
+                                  "fits",
+                                  "high"
+                                ]
+                              },
+                              "minItems": 2,
+                              "maxItems": 12
+                            },
                             "maxDays": {
                               "type": "integer",
                               "minimum": 1,
@@ -17830,6 +17865,21 @@
                         "total": {
                           "type": "integer"
                         },
+                        "priceFit": {
+                          "type": "array",
+                          "items": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "enum": [
+                              "most",
+                              "mixed",
+                              "few",
+                              null
+                            ]
+                          }
+                        },
                         "missing": {
                           "type": "array",
                           "items": {
@@ -17856,6 +17906,9 @@
                                 "format": "date"
                               },
                               "available": {
+                                "type": "integer"
+                              },
+                              "possible": {
                                 "type": "integer"
                               },
                               "weekend": {
@@ -18204,6 +18257,41 @@
                               ],
                               "additionalProperties": false
                             },
+                            "maxItems": 12
+                          },
+                          "possible": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "start": {
+                                  "type": "string",
+                                  "format": "date"
+                                },
+                                "end": {
+                                  "type": "string",
+                                  "format": "date"
+                                }
+                              },
+                              "required": [
+                                "start",
+                                "end"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "maxItems": 12
+                          },
+                          "affordability": {
+                            "type": "array",
+                            "items": {
+                              "type": "string",
+                              "enum": [
+                                "skip",
+                                "fits",
+                                "high"
+                              ]
+                            },
+                            "minItems": 2,
                             "maxItems": 12
                           },
                           "maxDays": {
@@ -20062,6 +20150,46 @@
                           "suggestionId": {
                             "type": "string",
                             "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "backup": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "offered": {
+                            "type": "boolean"
+                          },
+                          "canTake": {
+                            "type": "boolean"
+                          },
+                          "backupId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "leadId": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
+                          "dependency": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "done": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "title",
+                              "done"
+                            ]
                           }
                         },
                         "required": [
@@ -20209,6 +20337,14 @@
                       "baseRevision": {
                         "type": "integer",
                         "exclusiveMinimum": 0
+                      },
+                      "backup": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "dependsOn": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
                       }
                     },
                     "required": [
@@ -20220,6 +20356,38 @@
                       "daysBefore",
                       "member",
                       "baseRevision"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "action": {
+                        "type": "string",
+                        "enum": [
+                          "offer",
+                          "withdraw",
+                          "take"
+                        ]
+                      },
+                      "operationId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9]{20}$"
+                      },
+                      "expected": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      },
+                      "suggestionId": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                      }
+                    },
+                    "required": [
+                      "action",
+                      "operationId",
+                      "expected",
+                      "suggestionId"
                     ],
                     "additionalProperties": false
                   },

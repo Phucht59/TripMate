@@ -1,0 +1,20 @@
+{
+  "stage": "receipt",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "offer",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "results": {
+    "cycle": 409,
+    "earlyFinish": 409,
+    "reopenParent": 409,
+    "takeover": true,
+    "stale": 409,
+    "viewer": 404
+  }
+}
