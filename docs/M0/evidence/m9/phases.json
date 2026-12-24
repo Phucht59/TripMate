@@ -1,0 +1,140 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [
+    {
+      "name": "empty",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "empty",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "planning",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "planning",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "upcoming",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "upcoming",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "week",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "week",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "tomorrow",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "tomorrow",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "name": "tomorrow",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "name": "tomorrow",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "tomorrow",
+      "width": 350,
+      "overflow": 0
+    },
+    {
+      "name": "active",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "active",
+      "width": 1280,
+      "overflow": 0
+    },
+    {
+      "name": "active",
+      "width": 768,
+      "overflow": 0
+    },
+    {
+      "name": "active",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "active",
+      "width": 350,
+      "overflow": 0
+    },
+    {
+      "name": "returned",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "returned",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "later",
+      "width": 1440,
+      "overflow": 0
+    },
+    {
+      "name": "later",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "checks": {
+    "empty": "2026-12-04T12:00",
+    "planning": "2026-12-04T12:00",
+    "upcoming": "2026-12-17T11:00",
+    "week": "2026-12-25T07:59",
+    "tomorrow": "2026-12-25T08:00",
+    "active": "2026-12-26T07:40",
+    "outlook": {
+      "localFixture": true,
+      "unavailable": 503,
+      "rejected": [
+        "expired",
+        "different place",
+        "different day",
+        "invalid percentage"
+      ],
+      "manualMinutes": 15,
+      "noIdentity": true,
+      "disconnectedClears": true,
+      "revisionUnchanged": true
+    },
+    "returned": "2026-12-28T19:00",
+    "later": "2027-01-28T11:00"
+  },
+  "errors": []
+}

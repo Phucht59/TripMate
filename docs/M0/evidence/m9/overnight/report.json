@@ -1,0 +1,61 @@
+{
+  "stage": "location",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "preparing",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "night",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "before",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "choice",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "rain",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "open",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "manual",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "active",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "geolocation": {
+    "calls": 1,
+    "denied": true,
+    "manualOrigin": true,
+    "transmitted": false
+  },
+  "overnight": {
+    "zone": "Asia/Ho_Chi_Minh",
+    "until": "00:30",
+    "next": "08:00",
+    "moved": "09:15",
+    "privateSkip": true,
+    "rainLink": true
+  }
+}
