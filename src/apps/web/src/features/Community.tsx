@@ -1,3 +1,5 @@
+import {ExperienceFields,ExperienceNote} from './PostExperience';
+import {postExperience} from '@tripmate/api-contract/social';
 import {WatchedQuestions} from './QuestionWatch';
 import {EstimateForm,PostEstimate} from './PostEstimate';
 import {readEstimate} from '@/lib/postEstimate';
@@ -235,6 +237,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     return scope==='main' ? state.composer : state.scopedPosts[scope];
   }
   const purpose = draft.kind==='trip' ? undefined : draft.purpose;
+  const experience=draft.kind==='trip'?undefined:draft.experience;
   const estimate=draft.kind==='trip'?undefined:readEstimate(draft.costDraft);
   const missingPlace = purpose==='review' && draft.placeIds.length!==1;
   const [tagging,setTagging]=useState(false);
@@ -389,8 +392,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     return () => observer.disconnect();
   }, [showAuthor, board]);
   const edit = (value: Partial<typeof draft>) => saveDraft({ ...draft, operationId: '', ...(value.files && {photoKey:''}),
-    ...((value.kind==='trip' || (value.visibility!==undefined && value.visibility!==draft.visibility) ||
-      (value.groupId!==undefined && value.groupId!==draft.groupId)) && {costDraft:undefined}),
+    ...((draft.costDraft || draft.experience) && ((value.visibility!==undefined && value.visibility!==draft.visibility) ||
+      (value.groupId!==undefined && value.groupId!==draft.groupId)) && {reconfirmExtras:true}),
     ...(['placeIds','groupId','purpose','kind','visibility'].some(key=>key in value) && {sharedVisit:undefined}), ...value });
   const address = useAddressField(draft.location, location => edit({ location }));
   const keep = useMutation(async () => {
@@ -422,7 +425,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
     const submitted = {...draft,operationId,albumTripId:albumId};
     saveDraft(submitted);
     const result = await api<{ id: string }>('/v1/community', { method: 'POST', generation, body: {
-      operationId, kind: draft.kind, purpose, sharedVisit, estimate, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
+      operationId, kind: draft.kind, purpose, sharedVisit, estimate, experience, body: draft.body, location: address.label || undefined, albumTripId:albumId||undefined, groupId: groupId || undefined, visibility: groupId ? 'private' : draft.visibility, placeIds: draft.placeIds,
       guideId: draft.kind === 'trip' ? draft.tripId : null, mediaIds: [],
     } });
     return {...result,submitted};
@@ -450,7 +453,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
       if (mounted.current) posted(result.id);
     }
   }
-  const dirty = Boolean(draft.costDraft || draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId);
+  const dirty = Boolean(draft.experience || draft.costDraft || draft.body || draft.location || draft.files.length || draft.placeIds.length || draft.tripId);
   function requestClose() {
     if (write.pending || keep.pending) return;
     if (preview) return setPreview(false);
@@ -471,7 +474,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
           picker.querySelector('summary')?.focus({ preventScroll: true });
           picker.open = true;
         }}>{audienceBadge}<ChevronDown size={16}/></button>);
-  const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.costDraft || draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
+  const save = <button type="button" className="tm-button" disabled={busy || needsPhotos || !(draft.experience || draft.costDraft || draft.body || draft.files.length || draft.location || draft.tripId || draft.placeIds.length)} onClick={saveAndClose}>
     {keep.pending?t("Đang lưu…"):t("Lưu nháp")}</button>;
   const filePicker = <input type="file" accept="image/*" multiple onChange={event => {
                 const files = draft.files.concat(Array.from(event.target.files ?? []));
@@ -482,7 +485,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
   const saveError = (conflict || keep.error) && <small role="alert">{conflict ? t("Bản nháp đã thay đổi ở tab khác. Hãy sao chép phần bạn muốn giữ trước khi tải lại.") : t("Chưa lưu được trên thiết bị. Bài và ảnh vẫn ở đây. Hãy kiểm tra dung lượng hoặc thử lại.")}</small>;
   const awaitingReceipt = !!draft.operationId && draft.kind!=='photo' && !busy &&
     (!write.error || !(write.error instanceof TripMateError) || write.error.status >= 500);
-  const cannotPost=(draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
+  const reconfirm=draft.kind!=='trip' && !!draft.reconfirmExtras && !!(draft.costDraft || experience);
+  const cannotPost=reconfirm || (!!experience && (!postExperience.safeParse(experience).success || !draft.body.trim())) || (draft.kind!=='trip' && !!draft.costDraft && !estimate) || busy || conflict || needsPhotos || missingPlace || (!!purpose && !draft.body.trim()) || unresolved || !!address.excess || albumUnchecked || unavailable || Boolean(groupId && !group) ||
     (draft.kind === 'status' && !draft.body.trim()) || (draft.kind === 'photo' && !draft.files.length) || (draft.kind === 'trip' && !draft.tripId);
   return <Modal title={confirmClose ? t("Lưu bản nháp?") : preview ? t("Bản xem trước") : t("Tạo bài viết mới")} busy={busy} dismissInPlace={dirty || preview || confirmClose} close={requestClose} className="tm-dialog-composer" headerAction={pinnedAudience} sheet footer={!confirmClose && <>
     {saveError}{!preview && save}
@@ -516,6 +520,7 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         <small className="tm-inline-meta">{groupId ? <Users size={15}/> : <AudienceIcon size={15}/>}{audienceLabel}</small>
         {sharedVisit && <strong>{t('Tôi đã ghé')} · {attached[0]?.name}</strong>}
         {purpose && <strong>{t(purpose==='review'?'Đánh giá địa điểm':'Hỏi đáp')}</strong>}
+        <ExperienceNote value={experience}/>
         <PostEstimate value={estimate}/>
         {draft.body.trim() && <p>{draft.body}</p>}
         {hasPhotos && <div className="tm-roll" data-single={draft.files.length===1}>
@@ -559,15 +564,22 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             {selectedHint && <small className="tm-muted tm-selected-group">{t("Có {people} trong nhóm").replace('{people}',selectedHint)}</small>}
           </div>
         </div>}
+        {reconfirm && <label className="tm-check-row tm-reconfirm-post">
+          <input type="checkbox" name="confirmAudienceDetails" checked={false} onChange={()=>edit({reconfirmExtras:undefined})}/>
+          <span>{t('Giữ thông tin bổ sung cho bài này')} · {audience}</span>
+        </label>}
         {draft.kind!=='trip' && (import.meta.env.VITE_TRIPMATE_POST_PURPOSE!=='off' || purpose) &&
           <div className="tm-post-purpose">
             <label>{t("Loại bài viết")}
-              <select value={purpose ?? ''} onChange={event=>{
+              <select value={purpose ?? experience?.kind ?? ''} onChange={event=>{
                 const value=event.target.value;
-                edit({purpose:value==='review' || value==='question' ? value : undefined});
+                edit({purpose:value==='review' || value==='question' ? value : undefined,
+                  experience:value==='tip'||value==='caution'?{month:'',...experience,kind:value}:undefined});
                 if(value==='review' && !draft.placeIds.length) setLocating(true);
               }}>
-                <option value="">{t(draft.kind==='photo'?'Khoảnh khắc':'Chia sẻ, mẹo du lịch')}</option>
+                <option value="">{t(draft.kind==='photo'?'Khoảnh khắc':'Chia sẻ')}</option>
+                <option value="tip">{t("Mẹo du lịch")}</option>
+                <option value="caution">{t("Lưu ý khi ghé")}</option>
                 <option value="question">{t("Hỏi đáp")}</option>
                 <option value="review">{t("Đánh giá địa điểm")}</option>
               </select>
@@ -575,6 +587,11 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
             {purpose && <small role="status">{t(purpose==='question' ? 'Người xem có thể gợi ý địa điểm trong bình luận.' :
               missingPlace ? 'Chọn đúng một địa điểm trong danh mục để đánh giá.' : 'Bài viết này không làm thay đổi điểm sao của địa điểm.')}</small>}
           </div>}
+        {purpose==='review' && <label className="tm-check-row">
+          <input type="checkbox" checked={!!experience} onChange={event=>edit({experience:event.target.checked?{kind:'review',month:''}:undefined})}/>
+          <span>{t('Thêm thời điểm trải nghiệm')}</span>
+        </label>}
+        {experience && <ExperienceFields value={experience} change={experience=>edit({experience})}/>}
         {draft.kind==='photo' && <div ref={orderStrip} className="tm-roll tm-order-roll" data-single={draft.files.length===1}>
             {draft.files.map((file, index) => <figure key={index} ref={failed[0]===index ? revealFailure : undefined}>
               {failed.includes(index) ? <figcaption className="tm-failed-image">{t("Ảnh {n} bị lỗi").replace("{n}",String(index+1))}</figcaption> : <PhotoPreview file={file}/>}
@@ -608,7 +625,8 @@ function Composer({ prompt, close, posted, pickPlace, board, contact }: Composer
         </details>}
         <label><span className="sr-only" id="tm-post-composer-body">{t("Nội dung")}</span><textarea ref={writer} aria-labelledby="tm-post-composer-body"
           value={draft.body} onChange={event => edit({ body: event.target.value })} rows={draft.kind==='photo'?1:3}
-          placeholder={purpose==='question' ? t("Bạn cần gợi ý gì cho chuyến đi?") : purpose==='review' ?
+          placeholder={experience?.kind==='tip'?t('Nên thử điều gì, vào lúc nào?'):experience?.kind==='caution'?
+            t('Bạn gặp điều gì và cần lưu ý gì trước khi đi?'):purpose==='question' ? t("Bạn cần gợi ý gì cho chuyến đi?") : purpose==='review' ?
             t("Bạn đã trải nghiệm điều gì ở đây?") : prompt || t("Bạn muốn kể gì về chuyến đi này?")} maxLength={4000} /></label>
         {groupId && !group && thread.error && (thread.error instanceof TripMateError && [403,404,410].includes(thread.error.status)
           ? <div role="alert" className="tm-message">
@@ -788,7 +806,7 @@ class CommunityFeed extends Component<FeedProps, unknown, FeedAnchor> {
 const FeedPost=memo(PostCard);
 const noPlaces:CatalogPlace[]=[];
 function hasContent(draft:ReturnType<typeof blankPost> | undefined) {
-  return Boolean(draft && (draft.costDraft || draft.body || draft.location || draft.placeIds.length || draft.files.length || draft.tripId));
+  return Boolean(draft && (draft.experience || draft.costDraft || draft.body || draft.location || draft.placeIds.length || draft.files.length || draft.tripId));
 }
 
 export function CommunityPage() {

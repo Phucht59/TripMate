@@ -627,6 +627,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       tx.create(store.doc(`beta2Posts/${id}`), {
         ...(input.groupId && { groupId: input.groupId }),
         ...(input.albumTripId && {albumKey:writeKey(uid,'album:'+input.albumTripId)}),
+        ...(input.experience && {experience:input.experience}),
         ...(input.estimate && {estimate:input.estimate}),
         ...(input.purpose && { purpose: input.purpose }),
         ...(input.sharedVisit && {sharedVisit:input.sharedVisit}),
@@ -845,11 +846,18 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         const replies=await tx.get(ref.collection('comments').limit(1).select());
         if(!replies.empty)throw new ApiError(409,'replies-visibility');
       }
+      const experience=widening?null:input.experience;
+      if(input.experience && (widening || row.kind==='trip' || (input.experience.kind==='review'?row.purpose!=='review':!!row.purpose))){
+        throw new ApiError(422,'invalid-experience');
+      }
+      if((experience===undefined?row.experience:experience) && !input.body)throw new ApiError(422,'post-body-required');
+      const changedExperience=experience!==undefined && !isDeepStrictEqual(experience,row.experience??null);
       if(input.estimate && (widening || row.kind==='trip'))throw new ApiError(422,'invalid-estimate');
       const estimate=widening?null:input.estimate;
       const changed=estimate!==undefined && !isDeepStrictEqual(estimate,row.estimate??null);
-      if(body!==row.body || audience!==input.visibility || changed){
+      if(body!==row.body || audience!==input.visibility || changed || changedExperience){
         tx.update(ref,{body,visibility:input.visibility,revision:input.baseRevision+1,editedAt:Date.now(),
+          ...(changedExperience && {experience:experience??FieldValue.delete()}),
           ...(changed && {estimate:estimate??FieldValue.delete()}),
           // A broader audience was not part of the original visit declaration.
           ...(widening && row.sharedVisit && {sharedVisit:FieldValue.delete()})});

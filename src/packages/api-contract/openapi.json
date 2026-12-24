@@ -743,6 +743,32 @@
                                 "type": "integer",
                                 "minimum": 0
                               },
+                              "experience": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "tip",
+                                      "caution",
+                                      "review"
+                                    ]
+                                  },
+                                  "month": {
+                                    "type": "string",
+                                    "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                                  },
+                                  "recheckOn": {
+                                    "type": "string",
+                                    "format": "date"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "month"
+                                ],
+                                "additionalProperties": false
+                              },
                               "estimate": {
                                 "type": "object",
                                 "properties": {
@@ -3648,6 +3674,32 @@
                             "type": "integer",
                             "minimum": 0
                           },
+                          "experience": {
+                            "type": "object",
+                            "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "tip",
+                                  "caution",
+                                  "review"
+                                ]
+                              },
+                              "month": {
+                                "type": "string",
+                                "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                              },
+                              "recheckOn": {
+                                "type": "string",
+                                "format": "date"
+                              }
+                            },
+                            "required": [
+                              "kind",
+                              "month"
+                            ],
+                            "additionalProperties": false
+                          },
                           "estimate": {
                             "type": "object",
                             "properties": {
@@ -4012,6 +4064,32 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "experience": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "tip",
+                          "caution",
+                          "review"
+                        ]
+                      },
+                      "month": {
+                        "type": "string",
+                        "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                      },
+                      "recheckOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "month"
+                    ],
+                    "additionalProperties": false
+                  },
                   "estimate": {
                     "type": "object",
                     "properties": {
@@ -4950,6 +5028,32 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "experience": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "tip",
+                            "caution",
+                            "review"
+                          ]
+                        },
+                        "month": {
+                          "type": "string",
+                          "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                        },
+                        "recheckOn": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "month"
+                      ],
+                      "additionalProperties": false
+                    },
                     "estimate": {
                       "type": "object",
                       "properties": {
@@ -5306,6 +5410,35 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "experience": {
+                    "type": [
+                      "object",
+                      "null"
+                    ],
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "tip",
+                          "caution",
+                          "review"
+                        ]
+                      },
+                      "month": {
+                        "type": "string",
+                        "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                      },
+                      "recheckOn": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "month"
+                    ],
+                    "additionalProperties": false
+                  },
                   "estimate": {
                     "type": [
                       "object",
@@ -5874,6 +6007,32 @@
                       "type": "integer",
                       "minimum": 0
                     },
+                    "experience": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "tip",
+                            "caution",
+                            "review"
+                          ]
+                        },
+                        "month": {
+                          "type": "string",
+                          "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                        },
+                        "recheckOn": {
+                          "type": "string",
+                          "format": "date"
+                        }
+                      },
+                      "required": [
+                        "kind",
+                        "month"
+                      ],
+                      "additionalProperties": false
+                    },
                     "estimate": {
                       "type": "object",
                       "properties": {
@@ -6184,6 +6343,32 @@
                         "heartCount": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "experience": {
+                          "type": "object",
+                          "properties": {
+                            "kind": {
+                              "type": "string",
+                              "enum": [
+                                "tip",
+                                "caution",
+                                "review"
+                              ]
+                            },
+                            "month": {
+                              "type": "string",
+                              "pattern": "^[1-9]\\d{3}-(0[1-9]|1[0-2])$"
+                            },
+                            "recheckOn": {
+                              "type": "string",
+                              "format": "date"
+                            }
+                          },
+                          "required": [
+                            "kind",
+                            "month"
+                          ],
+                          "additionalProperties": false
                         },
                         "estimate": {
                           "type": "object",

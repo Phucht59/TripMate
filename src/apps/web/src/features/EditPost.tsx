@@ -1,3 +1,5 @@
+import {ExperienceFields,ExperienceNote} from './PostExperience';
+import {postExperience} from '@tripmate/api-contract/social';
 import {EstimateForm,PostEstimate} from './PostEstimate';
 import {costDraftFor,readEstimate} from '@/lib/postEstimate';
 import { useState } from 'react';
@@ -21,7 +23,7 @@ export function EditPost({item,labels,close}:Props){
   });
   const [base,setBase]=useState(item);
   const [draft,set]=useState(()=>({
-    operationId:operationKey(),costDraft:costDraftFor(item.estimate),body:restored?.body??postCaption(item).text,visibility:item.visibility,confirmed:false,
+    operationId:operationKey(),experience:item.experience,costDraft:costDraftFor(item.estimate),body:restored?.body??postCaption(item).text,visibility:item.visibility,confirmed:false,
   }));
   const dismiss=()=>{
     if(useWorkspace.getState().captionDraft?.id===item.id)useWorkspace.setState({captionDraft:null});
@@ -37,11 +39,13 @@ export function EditPost({item,labels,close}:Props){
   const wider=widensAudience(base.visibility,draft.visibility);
   const estimate=readEstimate(draft.costDraft);
   const changedEstimate=!wider && JSON.stringify(estimate)!==JSON.stringify(base.estimate);
-  const unchanged=!changedEstimate && draft.body.trim()===text && draft.visibility===base.visibility;
-  const required=base.kind==='status'||!!base.purpose||!!credit;
-  const allowed=(wider || !draft.costDraft || !!estimate) && !unchanged && (!required||!!draft.body.trim()) && (!wider||draft.confirmed) && draft.body.length<=limit;
+  const changedExperience=!wider && JSON.stringify(draft.experience)!==JSON.stringify(base.experience);
+  const unchanged=!changedExperience && !changedEstimate && draft.body.trim()===text && draft.visibility===base.visibility;
+  const required=(!wider && !!draft.experience) || base.kind==='status'||!!base.purpose||!!credit;
+  const allowed=(wider || !draft.experience || postExperience.safeParse(draft.experience).success) && (wider || !draft.costDraft || !!estimate) && !unchanged && (!required||!!draft.body.trim()) && (!wider||draft.confirmed) && draft.body.length<=limit;
   const save=useMutation(async()=>writePost<{ok:true}>(base.id,url,{method:'PATCH',generation,body:{
     operationId:draft.operationId,body:draft.body,baseRevision:base.revision??0,visibility:draft.visibility,
+    ...(changedExperience && {experience:draft.experience??null}),
     ...(changedEstimate && {estimate:estimate??null}),
     ...(wider && draft.confirmed && {confirmWiderAudience:true}),
   }}),draft);
@@ -76,6 +80,11 @@ export function EditPost({item,labels,close}:Props){
         {wider && <label className="tm-check-row"><input type="checkbox" checked={draft.confirmed} disabled={save.pending}
           onChange={event=>update({confirmed:event.target.checked})}/><span>{t('Tôi đồng ý cho nhiều người hơn xem toàn bộ bài và nội dung đính kèm.')}</span></label>}
       </>}
+      {base.experience && (wider?<small>{t('Mở rộng người xem sẽ bỏ mốc trải nghiệm và ngày kiểm tra lại.')}</small>:<>
+        <label className="tm-check-row"><input type="checkbox" checked={!!draft.experience}
+          onChange={event=>update({experience:event.target.checked?base.experience:undefined})}/><span>{t('Giữ thông tin trải nghiệm')}</span></label>
+        {draft.experience && <ExperienceFields value={draft.experience} change={experience=>update({experience})}/>}
+      </>)}
       {base.kind!=='trip' && !wider &&
         <EstimateForm value={draft.costDraft} change={costDraft=>update({costDraft})}/>}
       {wider && (base.estimate || draft.costDraft) && <p role="status">{t('Khi mở rộng người xem, bài sẽ bỏ khoảng chi phí. Bạn có thể chia sẻ lại sau khi lưu.')}</p>}
@@ -85,10 +94,11 @@ export function EditPost({item,labels,close}:Props){
       {current && <section className="tm-stack">
         <strong>{t('Nội dung đang hiển thị')} · {audience(current)}</strong>
         <p>{postCaption(current).text}</p>
+        <ExperienceNote value={current.experience}/>
         <PostEstimate value={current.estimate}/>
         <small>{t('Giữ người xem của bản mới nhất, kiểm tra lại nội dung trước khi lưu.')}</small>
         <button type="button" className="tm-button" onClick={()=>{
-          setBase(current);update({costDraft:costDraftFor(current.estimate),body:draft.body,visibility:current.visibility,confirmed:false},current.revision??0);show(false);
+          setBase(current);update({experience:current.experience,costDraft:costDraftFor(current.estimate),body:draft.body,visibility:current.visibility,confirmed:false},current.revision??0);show(false);
         }}>{t('Tiếp tục với bản nháp của tôi')}</button>
       </section>}
       <button className="tm-button tm-primary" disabled={!allowed||save.pending||stale||scopeDenied||compare}>{t('Lưu chỉnh sửa')}</button>

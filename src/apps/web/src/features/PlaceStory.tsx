@@ -1,3 +1,4 @@
+import {ExperienceNote} from './PostExperience';
 import {PostEstimate} from './PostEstimate';
 import {useWorkspace} from '@/state/workspace';
 import {useReadingReturn} from './useReadingReturn';
@@ -52,6 +53,7 @@ export function StoryLink({item,placeId,frames=0,denied,reply}:{item:Post;placeI
   return <article className="tm-story-teaser" data-feed-id={item.id}>
     <Link to={'/u/'+handle} className="tm-story-person"><Avatar handle={handle} name={displayName}/>
       <span>{displayName || '@'+handle}</span><small>{elapsed(item.createdAt)}</small></Link>
+    <ExperienceNote value={item.experience}/>
     <PostEstimate value={item.estimate}/>
     {item.sharedVisit===placeId && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {!!frames && !!item.mediaIds.length && <div className="tm-story-frames" data-lead={frames===1}>
@@ -102,6 +104,7 @@ export function StoryReader({postId,photoId,place,source,album}:{postId:string;p
         <strong>{author.displayName||'@'+author.handle}</strong>
         <time dateTime={new Date(post.createdAt).toISOString()}>{new Date(post.createdAt).toLocaleDateString('vi-VN')}</time>
       </Link>
+      <ExperienceNote value={post.experience}/>
       <PostEstimate value={post.estimate}/>
       {post.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
       </div>

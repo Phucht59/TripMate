@@ -799,3 +799,10 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-question-watch article a {display:grid;flex:1 1 215px;min-width:0;gap:4px;overflow-wrap:anywhere;line-height:1.45}
 .tm-question-watch article a :is(strong,span) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .tm-question-watch article span,.tm-question-watch article small {font-size:14px;color:var(--tm-ink-secondary)}
+
+.tm-experience-fields,.tm-experience-note {display:grid;min-width:0;gap:6px;font-size:14px;line-height:1.5}
+.tm-experience-note {gap:2px;padding:10px 14px;margin-block:6px;background:var(--tm-mist);border-radius:16px}
+.tm-experience-note [data-stale=true] {color:var(--tm-accent-ink);font-weight:var(--tm-weight-semibold)}
+.tm-experience-fields small,.tm-experience-note span {color:var(--tm-ink-secondary)}
+.tm-dialog .tm-form .tm-experience-fields label {display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;justify-content:space-between}
+.tm-dialog .tm-form .tm-experience-fields input {width:auto;min-height:44px;max-width:100%;min-width:0;font-size:16px}

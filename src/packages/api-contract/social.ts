@@ -69,6 +69,13 @@ export function postCaption(item: {mediaIds:string[];body:string}) {
   const credit = item.mediaIds.length && /\r?\n\r?\n📷 ([^\r\n]+ · CC(?:0| BY(?:-SA)? \d\.\d))$/.exec(item.body);
   return credit ? { text: item.body.slice(0, credit.index), credit: credit[1] } : { text: item.body };
 }
+export const experienceDraft=z.object({
+  kind:z.enum(['tip','caution','review']),month:z.string().max(7),recheckOn:z.string().max(10).optional(),
+}).strict();
+export const postExperience=experienceDraft.extend({month:travelMonth,recheckOn:z.iso.date().optional()})
+  .refine(value=>!value.recheckOn || value.recheckOn.slice(0,7)>=value.month)
+  // Allow all active local months, including UTC+14, without storing a precise visit date.
+  .refine(value=>value.month<=new Date(Date.now()+14*3600000).toISOString().slice(0,7));
 // Voluntary author estimate only. Never include ledger/participant references.
 const estimateAmount=z.number().nonnegative().max(1_000_000_000);
 export const postEstimate=z.object({
@@ -77,6 +84,7 @@ export const postEstimate=z.object({
 }).strict().refine(value=>value.min<=value.max && currencyCode.safeParse(value.currency).success &&
   fitsCurrency(value.min,value.currency) && fitsCurrency(value.max,value.currency));
 export const postEdit = z.object({
+  experience:postExperience.nullable().optional(),
   estimate:postEstimate.nullable().optional(),
   operationId,baseRevision:z.number().int().nonnegative(),body:z.string().trim().max(4000),
   visibility:postVisibility,confirmWiderAudience:z.literal(true).optional(),
@@ -86,6 +94,7 @@ export function widensAudience(previous:z.infer<typeof postVisibility>,next:z.in
 }
 export const postBody = z.object({
   // Author's own statement on this post. Never a lookup into a private check-in.
+  experience:postExperience.optional(),
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
   purpose: postPurpose.optional(),
@@ -100,6 +109,8 @@ export const postBody = z.object({
   mediaIds: z.array(entityId).max(5), photoDescriptions,
   guideId: entityId.nullable(),
 }).strict().refine(post => (
+  (!post.experience || (post.kind!=='trip' && post.body.length>0 &&
+    (post.experience.kind==='review'?post.purpose==='review':!post.purpose))) &&
   (!post.estimate || post.kind!=='trip') &&
   (!post.sharedVisit || (post.placeIds.length===1 && post.placeIds[0]===post.sharedVisit && !post.groupId && post.kind!=='trip' && post.purpose!=='question')) &&
   (!post.purpose || (post.kind!=='trip' && post.body.length > 0)) &&
@@ -123,6 +134,7 @@ export const placeHint = z.object({
   id: entityId, name: z.string(), destination: z.string(), region: z.string(), aliases: z.array(z.string()).optional(),
 });
 export const post = heartState.extend({
+  experience:postExperience.optional(),
   estimate:postEstimate.optional(),
   sharedVisit:entityId.optional(),
   feedHint:z.enum(['saved','variety','experience','recent']).optional(),

@@ -1,3 +1,4 @@
+import {ExperienceNote} from './PostExperience';
 import {QuestionWatch} from './QuestionWatch';
 import {PostEstimate} from './PostEstimate';
 import { postTime } from '@/lib/postTime';
@@ -457,6 +458,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
       </ConfirmRemoval>}
     </header>
     <Message error={follow.error} />
+    <ExperienceNote value={item.experience}/>
     <PostEstimate value={item.estimate}/>
     {item.sharedVisit && <small className="tm-visit-declaration">{t('Tác giả chia sẻ đã ghé')}</small>}
     {item.purpose && <div className="tm-post-intent">

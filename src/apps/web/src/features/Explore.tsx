@@ -758,7 +758,7 @@ function PlaceDetail({ placeId }: {placeId: string}) {
   const [draftNotice,showNotice]=useState(false);
   function compose(question:boolean){
     const store=useWorkspace.getState(),current=store.composer;
-    if(store.restoringPosts || current.costDraft || current.groupId || current.body || current.files.length || current.placeIds.length || current.tripId || current.location){
+    if(store.restoringPosts || current.experience || current.costDraft || current.groupId || current.body || current.files.length || current.placeIds.length || current.tripId || current.location){
       showNotice(true);return;
     }
     store.update('composer',{...current,kind:'status',purpose:question?'question':undefined,placeIds:[placeId]});
