@@ -1107,6 +1107,14 @@ try{
         }
         const overflow=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
         if(scale>=150||issues.length||overflow)await shot(tag);
+        if(scale===200){
+          const card=l('.tm-daily-question');
+          await card.evaluate(n=>n.scrollIntoView({block:'center'}));
+          const excess=await card.evaluate(n=>n.scrollWidth-n.clientWidth);
+          if(excess>1)issues.push({name:'daily-question',overflow:excess});
+          await shot('question-'+tag);
+          await p.evaluate(()=>window.scrollTo(0,0));
+        }
         for(const selector of ['.tm-mobile-utility a:visible,.tm-mobile-utility button:visible','.tm-mobile-bottom nav .tm-nav-link:visible','.tm-page-tabs button:visible']){
           const nodes=l(selector);
           for(const el of await nodes.all()){

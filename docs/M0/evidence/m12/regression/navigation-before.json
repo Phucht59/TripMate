@@ -1,0 +1,292 @@
+{
+  "version": "159.0.4402.78",
+  "metrics": [],
+  "checks": {
+    "items": [
+      {
+        "tag": "vi-320-100",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-320-150",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-320-200",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-100",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-150",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "vi-390-200",
+        "names": [
+          "Cộng đồng",
+          "Khám phá",
+          "Tạo",
+          "Chuyến đi",
+          "Hồ sơ"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-100",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-150",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-320-200",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 9,
+        "excess": [
+          [
+            "tm-daily-question",
+            "[object SVGAnimatedString]",
+            "svg",
+            291,
+            329
+          ],
+          [
+            "",
+            "tm-guide-teaser",
+            "A",
+            240,
+            438
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "IMG",
+            240,
+            438
+          ],
+          [
+            "tm-guide-teaser",
+            "",
+            "DIV",
+            240,
+            438
+          ],
+          [
+            "",
+            "",
+            "STRONG",
+            240,
+            438
+          ],
+          [
+            "",
+            "",
+            "SMALL",
+            240,
+            438
+          ]
+        ]
+      },
+      {
+        "tag": "en-390-100",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-390-150",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      },
+      {
+        "tag": "en-390-200",
+        "names": [
+          "Community",
+          "Explore",
+          "Create",
+          "Trips",
+          "Profile"
+        ],
+        "regions": [
+          5,
+          5,
+          3
+        ],
+        "issues": [],
+        "overflow": 0,
+        "excess": []
+      }
+    ],
+    "pins": [
+      {
+        "lang": "vi",
+        "width": 320,
+        "chosen": "Đồi chè Cầu Đất"
+      },
+      {
+        "lang": "vi",
+        "width": 390,
+        "chosen": "Đồi chè Cầu Đất"
+      },
+      {
+        "lang": "en",
+        "width": 320,
+        "chosen": "Đồi chè Cầu Đất"
+      },
+      {
+        "lang": "en",
+        "width": 390,
+        "chosen": "Đồi chè Cầu Đất"
+      }
+    ]
+  },
+  "errors": [
+    "The expression evaluated to a falsy value:\n\n  assert.ok(c.items.every(i=>!i.issues.length && !i.overflow))\n"
+  ]
+}
