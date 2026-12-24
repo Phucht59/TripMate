@@ -153,6 +153,18 @@ export async function runScreens({mode,dir,p,login,baseURL,f}){
         await record(tab,'pixel-schedule',device);
         log.device.suggestions=true;
       }
+      // Optional observation window after timing samples. Only the operator of
+      // the disposable AVD enables a screen reader. Keep device settings intact.
+      if(process.env.TRIPMATE_TALKBACK_REVIEW==='1'){
+        await tab.goto(baseURL+'/places/ha-long');
+        await tab.locator('.tm-photo-launch').waitFor();
+        await save();
+        console.log('Pixel screen reader review ready');
+        await tab.waitForFunction(()=>!!document.querySelector('.tm-full-frame img'),null,{timeout:180000});
+        await record(tab,'talkback-album',device);
+        await tab.waitForFunction(()=>!document.querySelector('dialog[open]'),null,{timeout:60000});
+        await record(tab,'talkback-return',device);
+      }
     }finally{await save();await ctx?.close();await device.close()}
   }
   if(mode==='matrix'){
