@@ -9,3 +9,9 @@ Trên Auth và Firestore Emulator, tài khoản chủ chuyến, người cùng �
 - Kiểm thử riêng các luồng recap, consent và remix trên Edge. Còn cần nối một hành trình bốn tài khoản với cùng một ấn bản, đo trên Pixel, thử xóa ảnh gốc ở giữa các bước, giữ lựa chọn khi đổi tab và rà lại các hoạt động đã bỏ lỡ.
 
 Chạy từng ca bằng scripts/check-m1.ps1 -Case trong thư mục src. Bản web và API cục bộ đã chạy typecheck, lint, 156 kiểm thử web, 8 kiểm thử Node, 134 kiểm thử API và kiểm tra đồng bộ hợp đồng trước phần M12.
+
+## R01 · Trở lại nháp khi chuyển màn
+
+Từ e7ec8ad1, đã tái hiện rủi ro mất lựa chọn do trình soạn bị đóng khi chuyển màn. Lưu các lựa chọn trong bộ nhớ phiên theo tài khoản, chuyến và phiên bản thành viên. Giữ ID cùng phiên bản ảnh, đọc lại quyền rồi mới hiện tên và ảnh. Nếu chưa tìm lại được ảnh, người dùng tải thêm hoặc chủ động bỏ liên kết. Nháp lưu trên máy chủ vẫn là bản phục hồi sau tải lại.
+
+[Kiểm tra](tabs.json) bằng check-m1.ps1 -Case recap đã giữ tiêu đề, ảnh, nơi yêu thích qua Album nhóm và Bản đồ dấu chân. Tự xác nhận ghé không được suy từ lịch. [Danh sách riêng](unconfirmed.png) chỉ lấy các lần hẹn chưa đánh dấu hoặc đã bỏ qua trong lịch, có lối lưu lại địa điểm. Ảnh kiểm tra trước khi bổ sung ngày và giờ hẹn để phân biệt những lần ghé cùng nơi. Chưa đổi hợp đồng lưu nháp. Nếu cần lùi, trả lại trình soạn cũ và kiểu recapNotes cùng lúc.

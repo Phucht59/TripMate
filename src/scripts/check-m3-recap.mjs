@@ -51,6 +51,19 @@ export async function verifyRecap({db,p,c,out,f,wait,go,login,capture,tab,owner,
   await page.locator('select').selectOption('da-lat');
   await page.locator('[name=photo]').first().check();
   assert.equal(await page.locator('[name=photo]').count(),1);
+  await button(p,'Album nhóm').click();await p.locator('.tm-group-pictures img').nth(1).waitFor();
+  await button(p,'Bản đồ dấu chân').click();
+  await page.waitFor({state:'hidden'});
+  await open();
+  await page.locator('[name=photo]:checked').waitFor();
+  assert.equal(await page.locator('select').inputValue(),'da-lat');
+  assert.equal(await page.locator('[name=recapTitle]').inputValue(),'Đà Lạt, một buổi sớm');
+  await page.locator('.tm-private-timeline summary').click();
+  await page.locator('.tm-recap-next h3').waitFor();
+  assert.doesNotMatch(await page.locator('.tm-recap-next').innerText(),/Tản bộ quanh hồ/);
+  await p.screenshot({path:out+'unconfirmed.png'});
+  await page.locator('.tm-private-timeline summary').click();
+  c.restore={selectedPhoto:true,selectedPlace:true,unconfirmed:true};
   await p.screenshot({path:out+'draft.png'});
   const save=async()=>{
     const reply=p.waitForResponse(r=>r.url().endsWith(url)&&r.request().method()==='POST');

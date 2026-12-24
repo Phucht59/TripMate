@@ -575,7 +575,7 @@ export function MemoriesPage() {
       <button type="button" className="tm-button" onClick={()=>setView('recap')}>{t('Mở nhật ký riêng')}</button>
       <button type="button" className="tm-text-button" onClick={()=>dismiss(true)}>{t('Để sau')}</button>
     </div>}
-    {ready && view==='recap' ? <TripRecap id={data.trip.id} owner={data.role==='OWNER'} key={data.trip.id}/> : view==='group' && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
+    {ready && view==='recap' ? <TripRecap activities={data.activities} id={data.trip.id} owner={data.role==='OWNER'} key={data.trip.id}/> : view==='group' && data.groupAlbum ? <GroupAlbum key={data.trip.id} id={data.trip.id}/> :
       <MemoryAlbum key={data.trip.id} groupAlbum={data.groupAlbum} tripId={data.trip.id} footprint={view==='map'} onRevoked={recheck} />}
   </div>;
 }
