@@ -16,6 +16,15 @@ $cases=[ordered]@{
   'explore-recovery'='E02 E05 E11 E13'
   'explore-density'='E02 E05 E14'
   'explore-matrix'='E01 E13'
+  'base-pilot'='E08'
+  'base-questions'='E09'
+  'base-footprints'='E07'
+  'base-a11y'='E13'
+  'base-finance'='J13 J14'
+  'base-mine'='J14'
+  'base-fund'='J13'
+  'base-deposit'='J13'
+  'base-remix'='J16'
 }
 $targets=$cases.Keys
 if($Only){
@@ -36,7 +45,12 @@ try {
     $sha=git rev-parse HEAD
     $paths=@('apps','services','packages','scripts','firebase','package.json','package-lock.json')
     $dirty=[bool](git status --porcelain -- @paths)
-    if($mode -eq 'explore'){
+    if($mode -eq 'base'){
+      $env:TRIPMATE_NEXT=$null
+      $env:TRIPMATE_STAGE=$null
+      $env:TRIPMATE_ASSISTANT_CHECK=$null
+      pwsh -NoProfile -File scripts/check-m1.ps1 -Case $stage *> $log
+    }elseif($mode -eq 'explore'){
       $env:TRIPMATE_NEXT=$null
       $env:TRIPMATE_STAGE=$null
       $env:TRIPMATE_ASSISTANT_CHECK='1'
