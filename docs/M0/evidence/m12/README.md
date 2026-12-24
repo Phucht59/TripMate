@@ -56,3 +56,17 @@ Chưa dùng điện thoại thật. Ép vai trò và kết thúc chỉ dùng tro
 - 55edeb90, Node 24.19.0, archive HEAD:src vào thư mục sạch. Kiểm file package, lockfile, script và thư mục đích. Cài theo lock với npm ci --offline --no-audit --no-fund, dựng thành công cả web lẫn API. Tái tạo OpenAPI cho cùng SHA-256 EE87CD7C72C34FFA60E7E07F1B5B0439A060585A429D2837D2205ABAFBF089C8. Gói SuggestionPanel tải khi mở là 7,15 kB gzip. Có cảnh báo gói phụ thuộc cũ trong bộ cài.
 - 174 ca web, 8 cấu hình Node, 134 API và đồng bộ design token, typecheck, lint đạt trước các chỉnh sửa album, tổng kết và kiểm tra trùng. Rules trên 8080 qua 9/9 sau khi khôi phục biến TRIPMATE_RUN_KIND=canonical-ephemeral theo [lệnh M6](../m6/validation/README.md). Lần thiếu biến đã bị chặn trước khi chạy.
 - [32 khung](matrix/report.json) không lỗi hay tràn ngang. [Edge](matrix/edge-390-schedule.png) · [Firefox](matrix/firefox-390-schedule.png) · [WebKit](matrix/webkit-390-schedule.png). Xem thử trên 390 px dùng cùng lời gợi ý và nguồn, chế độ giảm chuyển động. [Mật độ 105 ảnh](matrix/density.json) thử sau khi sửa album, không tải cả bộ lúc vào trang. Sai lệch khi quay lại ảnh 103 bằng 0 px. API ảnh bài đã rút trả 404.
+
+## Hình và số đo M12
+
+- [Phim 390 × 844](film/journey-390.webm) · [Khung kiểm tra](film/frames-390.jpg) · [Phim 1440 × 900](film/journey-1440.webm) · [Khung kiểm tra](film/frames-1440.jpg). Hai lượt quay liên tục bằng Edge ở trang Khám phá, qua Hạ Long, ảnh từ bài, mục lục, cẩm nang và quay về nơi. Màn hẹp mô phỏng chạm. Tài khoản thử trong bộ nhớ, không quay đăng nhập. Hai đoạn khoảng 25 và 23 giây. Phim riêng cho Khám phá, hành trình từ đề xuất đến đối soát có bằng chứng J18 riêng.
+- [Kết quả hai lượt](timings.json). Từ gốc repo, chạy preview-m6.ps1 -Case timings hoặc -Case film trong src/scripts. Lượt A và phim với phần ghi chi của fee8d573. Lượt B với phần trạng thái đến nơi của 9d0c4792 trước chỉnh lời dẫn. Cùng dữ liệu thử, web HTTPS demo, Edge 159, không giới hạn mạng. Không cộng hai phiên bản thành phân vị. Số khóa của SDK là yêu cầu đọc trong phép đo, không phải chi phí hóa đơn.
+
+| Khung | Cache | Khám phá hiện A / B, ms | Request / API / khóa SDK | Truyền KB | Bài phản hồi A / B, ms | Bài có nội dung A / B, ms |
+|---|---|---|---|---|---|---|
+| 390 | lạnh | 1085 / 478 | 62 / 12 / 39 | 1494 | 22 / 26 | 87 / 101 |
+| 390 | lặp | 412 / 389 | 66 / 12 / 39 | 42 | 17 / 17 | 62 / 61 |
+| 1440 | lạnh | 481 / 527 | 71 / 18 / 74 | 2294–2295 | 19 / 17 | 76 / 82 |
+| 1440 | lặp | 462 / 443 | 71 / 18 / 62 | 43 | 18 / 17 | 62 / 63 |
+
+[Mốc M6](../m6/PERFORMANCE.md) lạnh 390 có 59 request, 13 API, 53 khóa, 1.518 KB, 451 ms. Hai lượt mới cùng lượng yêu cầu, lượng truyền chênh 293 byte, chênh thời gian hiển thị 607 ms. Chưa tách được ảnh hưởng khởi động tiến trình, tải máy và CPU trình duyệt. Chưa kết luận nhanh hơn. Dịch chuyển quan sát trong cửa sổ Khám phá bằng 0. Chưa có LCP, INP, CLS thực địa.

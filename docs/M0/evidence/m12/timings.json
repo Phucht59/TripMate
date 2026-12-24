@@ -1,0 +1,606 @@
+{
+  "A": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "explore": {
+        "requests": 62,
+        "api": 12,
+        "transfer": 1494107,
+        "images": 326324,
+        "shiftSum": 0,
+        "lcp": 880,
+        "visibleMs": 1085,
+        "sdk": {
+          "keys": 39,
+          "queries": 3,
+          "results": 12,
+          "found": 26,
+          "missing": 13,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 51,
+        "api": 8,
+        "transfer": 129061,
+        "images": 95590,
+        "shiftSum": 0.0039507904477986185,
+        "lcp": 348,
+        "visibleMs": 320,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 18,
+          "missing": 7,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 22,
+          "content": 87,
+          "dataMs": 61,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 24,
+          "content": 24,
+          "dataMs": 38,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 27,
+          "content": 27,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 11,
+          "content": 11,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 7,
+          "content": 63,
+          "dataMs": 56,
+          "api": 1
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "explore": {
+        "requests": 66,
+        "api": 12,
+        "transfer": 41542,
+        "images": 0,
+        "shiftSum": 0,
+        "lcp": 356,
+        "visibleMs": 412,
+        "sdk": {
+          "keys": 39,
+          "queries": 3,
+          "results": 12,
+          "found": 25,
+          "missing": 14,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 51,
+        "api": 8,
+        "transfer": 33472,
+        "images": 0,
+        "shiftSum": 0.0028411904094956058,
+        "lcp": 288,
+        "visibleMs": 319,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 17,
+          "missing": 8,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 17,
+          "content": 62,
+          "dataMs": 55,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 22,
+          "content": 22,
+          "dataMs": 38,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 18,
+          "content": 18,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 10,
+          "content": 10,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 7,
+          "content": 39,
+          "dataMs": 28,
+          "api": 1
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "explore": {
+        "requests": 71,
+        "api": 18,
+        "transfer": 2294360,
+        "images": 1123688,
+        "shiftSum": 0,
+        "lcp": 520,
+        "visibleMs": 481,
+        "sdk": {
+          "keys": 74,
+          "queries": 4,
+          "results": 14,
+          "found": 47,
+          "missing": 27,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 53,
+        "api": 9,
+        "transfer": 80924,
+        "images": 95590,
+        "shiftSum": 0.0017949751740129888,
+        "lcp": 316,
+        "visibleMs": 322,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 27,
+          "missing": 11,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 19,
+          "content": 76,
+          "dataMs": 65,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 17,
+          "content": 17,
+          "dataMs": 30,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 19,
+          "content": 19,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 9,
+          "content": 9,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 6,
+          "content": 54,
+          "dataMs": 44,
+          "api": 1
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "explore": {
+        "requests": 71,
+        "api": 18,
+        "transfer": 43231,
+        "images": 1074788,
+        "shiftSum": 0,
+        "lcp": 368,
+        "visibleMs": 462,
+        "sdk": {
+          "keys": 62,
+          "queries": 4,
+          "results": 14,
+          "found": 38,
+          "missing": 24,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 54,
+        "api": 9,
+        "transfer": 34535,
+        "images": 0,
+        "shiftSum": 0.0017693288041730967,
+        "lcp": 308,
+        "visibleMs": 341,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 26,
+          "missing": 12,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 18,
+          "content": 62,
+          "dataMs": 66,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 17,
+          "content": 17,
+          "dataMs": 29,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 19,
+          "content": 19,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 10,
+          "content": 10,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 8,
+          "content": 57,
+          "dataMs": 45,
+          "api": 1
+        }
+      ]
+    }
+  ],
+  "B": [
+    {
+      "width": 390,
+      "pass": "cold",
+      "explore": {
+        "requests": 62,
+        "api": 12,
+        "transfer": 1494400,
+        "images": 326324,
+        "shiftSum": 0,
+        "lcp": 500,
+        "visibleMs": 478,
+        "sdk": {
+          "keys": 39,
+          "queries": 3,
+          "results": 12,
+          "found": 26,
+          "missing": 13,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 51,
+        "api": 8,
+        "transfer": 129061,
+        "images": 95590,
+        "shiftSum": 0.0030989023937817595,
+        "lcp": 328,
+        "visibleMs": 303,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 18,
+          "missing": 7,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 26,
+          "content": 101,
+          "dataMs": 68,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 22,
+          "content": 22,
+          "dataMs": 33,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 23,
+          "content": 23,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 11,
+          "content": 11,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 7,
+          "content": 62,
+          "dataMs": 55,
+          "api": 1
+        }
+      ]
+    },
+    {
+      "width": 390,
+      "pass": "warm",
+      "explore": {
+        "requests": 66,
+        "api": 12,
+        "transfer": 41542,
+        "images": 0,
+        "shiftSum": 0,
+        "lcp": 340,
+        "visibleMs": 389,
+        "sdk": {
+          "keys": 39,
+          "queries": 3,
+          "results": 12,
+          "found": 25,
+          "missing": 14,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 51,
+        "api": 8,
+        "transfer": 33472,
+        "images": 0,
+        "shiftSum": 0.0028411904094956058,
+        "lcp": 284,
+        "visibleMs": 316,
+        "sdk": {
+          "keys": 25,
+          "queries": 4,
+          "results": 6,
+          "found": 17,
+          "missing": 8,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 17,
+          "content": 61,
+          "dataMs": 56,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 18,
+          "content": 18,
+          "dataMs": 26,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 19,
+          "content": 19,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 12,
+          "content": 12,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 8,
+          "content": 59,
+          "dataMs": 47,
+          "api": 1
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "pass": "cold",
+      "explore": {
+        "requests": 71,
+        "api": 18,
+        "transfer": 2294653,
+        "images": 1123688,
+        "shiftSum": 0,
+        "lcp": 556,
+        "visibleMs": 527,
+        "sdk": {
+          "keys": 74,
+          "queries": 5,
+          "results": 16,
+          "found": 47,
+          "missing": 27,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 54,
+        "api": 9,
+        "transfer": 81224,
+        "images": 95590,
+        "shiftSum": 0.0017949751740129888,
+        "lcp": 316,
+        "visibleMs": 328,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 27,
+          "missing": 11,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 17,
+          "content": 82,
+          "dataMs": 61,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 17,
+          "content": 17,
+          "dataMs": 31,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 20,
+          "content": 20,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 9,
+          "content": 9,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 7,
+          "content": 50,
+          "dataMs": 45,
+          "api": 1
+        }
+      ]
+    },
+    {
+      "width": 1440,
+      "pass": "warm",
+      "explore": {
+        "requests": 71,
+        "api": 18,
+        "transfer": 43231,
+        "images": 1074788,
+        "shiftSum": 0,
+        "lcp": 372,
+        "visibleMs": 443,
+        "sdk": {
+          "keys": 62,
+          "queries": 4,
+          "results": 14,
+          "found": 38,
+          "missing": 24,
+          "writes": 0
+        }
+      },
+      "place": {
+        "requests": 54,
+        "api": 9,
+        "transfer": 34535,
+        "images": 0,
+        "shiftSum": 0.0017693288041730967,
+        "lcp": 284,
+        "visibleMs": 318,
+        "sdk": {
+          "keys": 38,
+          "queries": 5,
+          "results": 8,
+          "found": 26,
+          "missing": 12,
+          "writes": 0
+        }
+      },
+      "steps": [
+        {
+          "target": "story",
+          "paint": 17,
+          "content": 63,
+          "dataMs": 52,
+          "api": 8
+        },
+        {
+          "target": "discussion",
+          "paint": 18,
+          "content": 18,
+          "dataMs": 28,
+          "api": 3
+        },
+        {
+          "target": "album",
+          "paint": 16,
+          "content": 16,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "index",
+          "paint": 9,
+          "content": 9,
+          "dataMs": null,
+          "api": 0
+        },
+        {
+          "target": "save-toggle",
+          "paint": 8,
+          "content": 64,
+          "dataMs": 47,
+          "api": 1
+        }
+      ]
+    }
+  ]
+}

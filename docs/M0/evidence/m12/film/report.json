@@ -1,0 +1,29 @@
+{
+  "mode": "film",
+  "errors": [],
+  "screens": [
+    {
+      "name": "end-390",
+      "width": 390,
+      "height": 844,
+      "overflow": 0,
+      "start": -2490.625,
+      "requests": 123,
+      "bytes": 3429538,
+      "dark": true,
+      "reduced": false
+    },
+    {
+      "name": "end-1440",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "start": -2158.625,
+      "requests": 129,
+      "bytes": 4058334,
+      "dark": false,
+      "reduced": false
+    }
+  ],
+  "responses": []
+}
