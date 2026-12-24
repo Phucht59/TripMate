@@ -789,3 +789,13 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
   background:var(--tm-mist); color:var(--tm-ink-primary); font-size:16px;
 }
 @media(max-width:360px){.tm-estimate-grid {grid-template-columns:1fr}}
+
+.tm-watch-action,.tm-question-watch header,.tm-question-watch article {
+  display:flex;align-items:center;justify-content:space-between;gap:6px 12px;flex-wrap:wrap;
+}
+.tm-watch-action a,.tm-watch-action button,.tm-question-watch button {display:inline-flex;align-items:center;gap:6px;min-height:44px;font-size:14px}
+.tm-question-watch {padding-inline:16px;min-width:0}
+.tm-question-watch article {padding-block:12px;border-block-start:1px solid var(--tm-mist)}
+.tm-question-watch article a {display:grid;flex:1 1 215px;min-width:0;gap:4px;overflow-wrap:anywhere;line-height:1.45}
+.tm-question-watch article a :is(strong,span) {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.tm-question-watch article span,.tm-question-watch article small {font-size:14px;color:var(--tm-ink-secondary)}

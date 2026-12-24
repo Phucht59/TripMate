@@ -6,7 +6,7 @@ import { pageReader, type PageReader, type BatchReader } from './page-reader.ts'
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
-import { ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
+import { watchedQuestion, ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
   bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
@@ -699,6 +699,57 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     });
     return c.json({ok:true as const,current:currentIntent},200);
   });
+  const watching=(store:Firestore,uid:string)=>store.collection('beta2Accounts/'+uid+'/watchedQuestions');
+  const watchState=z.object({enabled:z.boolean()});
+  async function visibleQuestion(store:Firestore,uid:string,id:string,reader:PageReader) {
+    const row=(await reader.get(store.doc('beta2Posts/'+id))).data();
+    if(row?.purpose!=='question')return null;
+    return readPost(store,id,row,uid,reader,'reference');
+  }
+  app.openapi(createRoute({
+    method:'get',path:'/v1/posts/{postId}/watch',middleware:[member] as const,security:bearer,
+    request:{params:postParams},responses:responses(watchState,'My question subscription'),
+  }),async c=>{
+    const uid=c.get('actor').uid,id=c.req.valid('param').postId,store=db();
+    if(!await visibleQuestion(store,uid,id,pageReader(store)))throw new ApiError(404,'unavailable');
+    return c.json({enabled:(await watching(store,uid).doc(id).get()).exists},200);
+  });
+  app.openapi(createRoute({
+    method:'put',path:'/v1/posts/{postId}/watch',middleware:[member] as const,security:bearer,
+    request:{params:postParams,body:jsonBody(toggle)},responses:responses(watchState,'Set my question subscription'),
+  }),async c=>{
+    const uid=c.get('actor').uid,id=c.req.valid('param').postId,store=db();
+    const {enabled}=c.req.valid('json'),ref=watching(store,uid).doc(id);
+    await store.runTransaction(async tx=>{
+      const current=await tx.get(ref);
+      // Stopping only touches the caller's pointer, even when the source is gone.
+      if(!enabled){if(current.exists)tx.delete(ref);return}
+      if(!await visibleQuestion(store,uid,id,pageReader(tx)))throw new ApiError(404,'unavailable');
+      if(!current.exists)tx.create(ref,{since:Date.now()});
+    });
+    return c.json({enabled},200);
+  });
+  app.openapi(createRoute({
+    method:'get',path:'/v1/account/questions',middleware:[member] as const,security:bearer,
+    request:{query:pageQuery},responses:responses(pageOf(watchedQuestion),'My questions with a recent visible reply'),
+  }),async c=>{
+    const uid=c.get('actor').uid,store=db(),reader=pageReader(store);
+    const page=await readPage(watching(store,uid),c.req.valid('query').cursor,8);
+    // References only. Read a bounded sample after checking access to the parent.
+    const items=await Promise.all(page.rows.map(async doc=>{
+      const id=doc.id;
+      const question=await visibleQuestion(store,uid,id,reader);
+      if(!question)return {id};
+      const sample=await readPage(store.collection('beta2Posts/'+id+'/comments'),undefined,3);
+      const active=sample.rows.filter(r=>!r.get('withdrawn'));
+      const authors=await enabledAuthors(store,active.map(r=>r.get('uid')),uid,reader);
+      const index=authors.findIndex(Boolean);
+      const reply=index<0?undefined:comment.parse({...active[index].data(),id:active[index].id,author:authors[index]});
+      return watchedQuestion.parse({id,question,reply});
+    }));
+    return c.json({items,nextCursor:page.nextCursor},200);
+  });
+
   app.openapi(createRoute({
     method: 'put', path: '/v1/posts/{postId}/heart', middleware: [member] as const, security: bearer,
     request: { params: postParams, body: jsonBody(toggle) },

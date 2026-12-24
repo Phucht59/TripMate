@@ -1,3 +1,4 @@
+import {WatchedQuestions} from './QuestionWatch';
 import {EstimateForm,PostEstimate} from './PostEstimate';
 import {readEstimate} from '@/lib/postEstimate';
 import { useVerticalPull } from '@/lib/useVerticalPull';
@@ -938,6 +939,7 @@ export function CommunityPage() {
           <button type="button" className="tm-icon-button" aria-label={t("Chia sẻ ảnh")} disabled={restoring} onClick={() => open('photo')}><Camera size={21} /></button>
           </div>
         </div>
+        {user && !hidden && mode==='following' && <WatchedQuestions/>}
         {unavailable && !feed.refreshing ? <div role="alert" className="tm-feed-recovery">
           <p>{t("Chưa tải được bảng tin.")}</p>
           <button type="button" className="tm-inline-action" onClick={retryFeed}>

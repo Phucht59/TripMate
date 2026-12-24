@@ -1,3 +1,4 @@
+import {QuestionWatch} from './QuestionWatch';
 import {PostEstimate} from './PostEstimate';
 import { postTime } from '@/lib/postTime';
 import { EditPost } from './EditPost';
@@ -467,6 +468,7 @@ function SessionCard({ leadAlbum, viewingPhoto, item: initial, places, detail = 
         <MapPin size={16} aria-hidden="true"/>{t('Xem địa điểm')}
       </Link>}
     </div>}
+    {user && detail && item.purpose==='question' && <QuestionWatch key={item.id} id={item.id}/>}
     {adding && createPortal(<AddPlaceToTrip placeOrigin={{postId:item.id}} place={adding} close={() => setAdding(undefined)} />, document.body)}
     {caption.text && <Caption text={caption.text} author={!detail && item.mediaIds.length ? item.author : undefined}
       full={detail && !item.mediaIds.length}/>}

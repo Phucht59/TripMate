@@ -1,0 +1,53 @@
+import assert from 'node:assert/strict';
+import {call} from './m6-pilot.mjs';
+const key=()=>crypto.randomUUID().replaceAll('-','').slice(0,20);
+export async function check({p,shot,login,report}){
+  const auth=p.waitForRequest(r=>r.url().includes('/v1/trips') && !!r.headers().authorization);
+  await p.goto('/trips');
+  const me={tab:p,headers:{authorization:(await auth).headers().authorization}},writer=await login(1),local=await login(2);
+  const ask=async(body,purpose='question',visibility='public')=>(await call(writer,'/v1/community',{operationId:key(),
+    kind:'status',body,purpose,visibility,placeIds:['hoi-an'],mediaIds:[],guideId:null})).id;
+  const question='Nên đi bộ ven sông hay thuê xe đạp lúc sáng sớm ở Hội An?';
+  const id=await ask(question),url='/v1/posts/'+id;
+  const watch=(id,enabled=true,expected=200)=>call(me,'/v1/posts/'+id+'/watch',{enabled},'PUT',expected);
+  const list='/v1/account/questions',mine=()=>call(me,list);
+  await watch(await ask('Cảnh buổi sáng.','review'),true,404);
+  await watch(await ask('Hỏi riêng','question','private'),true,404);
+  await p.setViewportSize({width:390,height:844});await p.goto('/posts/'+id);
+  const button=name=>p.getByRole('button',{name,exact:true});
+  await button('Theo dõi câu hỏi').click();await button('Bỏ theo dõi câu hỏi').waitFor();
+  await shot('watch');await watch(id);
+  const exp='/v1/account/export?group=watchedQuestions';
+  const state=(await call(me,exp)).items;assert.equal(state.length,1);
+  assert.deepEqual(Object.keys(state[0]).sort(),['id','since']);assert.equal((await call(writer,exp)).items.length,0);
+  const reply='Mình thích đi bộ để ghé chợ sớm.',answer={operationId:key(),body:reply,placeIds:[]};
+  await call(local,url+'/comments',answer);await call(local,url+'/comments',answer);
+  await p.locator('.tm-watch-action a').click();
+  const panel=p.locator('.tm-question-watch');
+  await panel.getByText(reply,{exact:false}).waitFor();await shot('reply');
+  assert.equal((await mine()).items.length,1);
+  assert.equal((await call(writer,list)).items.length,0);
+  const block=async actor=>call(me,'/v1/profiles/'+(await call(actor,'/v1/account')).profile.handle+'/block',{enabled:true},'PUT');
+  await block(local);
+  assert.equal((await mine()).items[0].reply,undefined);
+  await p.reload();await panel.getByText(question).waitFor();assert(!(await panel.innerText()).includes(reply));
+  const ids=[];
+  for(let i=0;i<9;i++){const next=await ask('Gợi ý số '+(i+1)+' ở Hội An?');await watch(next);ids.push(next)}
+  const page=await mine();
+  assert.equal(page.items.length,8);
+  const last=(await call(me,list+'?cursor='+page.nextCursor)).items;
+  assert.equal(last.length,2);assert(last.some(item=>item.question.body===question));
+  await call(writer,'/v1/posts/'+ids[8],undefined,'DELETE');
+  assert.deepEqual((await mine()).items[0],{id:ids[8]});
+  await block(writer);
+  assert((await mine()).items.every(item=>Object.keys(item).length===1));
+  await watch(id,true,404);
+  await p.reload();await panel.locator('article').first().waitFor();
+  assert(!(await panel.innerText()).includes('Hội An'));await shot('revoked');
+  await panel.getByRole('button',{name:'Bỏ theo dõi (8)'}).click();
+  await panel.getByRole('button',{name:'Bỏ theo dõi (2)'}).waitFor();
+  await watch(id,false);
+  assert.equal((await call(me,exp)).items.length,1);
+  report.watch={repeated:1,newer:9,first:page.items.length,last:last.length,hiddenReply:true,hiddenQuestion:true,stopAfterRevocation:true};
+  assert(report.screens.every(s=>s.overflow===0));
+}

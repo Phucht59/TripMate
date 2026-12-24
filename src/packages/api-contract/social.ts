@@ -51,7 +51,7 @@ export const discoveryPreferences=z.object({
 export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
 export const exportGroups = [
   'profile', 'posts', 'comments', 'reviews', 'saved', 'ideas', 'collections', 'guides', 'trips', 'privateTrips',
-  'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts', 'discovery',
+  'expenses', 'memories', 'following', 'blocks', 'messages', 'hiddenPosts', 'discovery', 'watchedQuestions',
 ] as const;
 export const author = profile.pick({ handle: true, displayName: true });
 export const ownReview = placeReviewInput.extend({ updatedAt: z.number().int() });
@@ -159,6 +159,9 @@ export const recommendationWrite=z.discriminatedUnion('action',[
 export const comment = z.object({
   canRemove:z.literal(true).optional(),
   id: entityId, author, body: z.string(), createdAt: z.number().int(), placeIds: z.array(entityId), placeNames: commentPlaces,
+});
+export const watchedQuestion=z.object({
+  id:entityId, question:post.pick({author:true,body:true,createdAt:true}).optional(),reply:comment.optional(),
 });
 export const collectionId = entityId;
 export const savedPlace = z.object({ kind: z.literal('place'), id: entityId, collectionId });

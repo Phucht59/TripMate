@@ -322,6 +322,10 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       });
       return c.json({ items, nextCursor: page.nextCursor }, 200);
     }
+    if(group==='watchedQuestions'){
+      const page=await readPage(account.collection(group),cursor);
+      return c.json({items:page.rows.map(row=>({id:row.id,since:row.get('since')})),nextCursor:page.nextCursor},200);
+    }
     if(group==='discovery'){
       const doc=await account.collection('settings').doc('discovery').get();
       return c.json({items:doc.exists?[discoveryState(doc.data())]:[],nextCursor:null},200);
