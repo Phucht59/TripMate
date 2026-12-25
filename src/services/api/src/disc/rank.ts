@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import type {discoveryPreferences} from '@tripmate/api-contract/social';
+import {similarText} from './text.ts';
 import {distance,type Kind} from './evidence.ts';
 
 export const policy=z.object({
@@ -15,7 +16,7 @@ export const standard=policy.parse({weights:[.30,.25,.15,.10,.10,.05,.05],pageSi
 export type Profile=z.infer<typeof discoveryPreferences> & {recent?:Record<string,number>;learned?:Record<string,number>};
 export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;author?:string;quality:number;
   createdAt:number;hash?:string|null;image?:string;place?:string;newcomer?:boolean;
-  context?:number;seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string};
+  context?:number;seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string;textSketch?:string|null};
 const cap=(x:number)=>Math.max(0,Math.min(1,x));
 const targets:Record<string,number>={place:7,story:4,blog:3,guide:3,food:2,collection:1};
 export function scoreCard(item:Candidate,profile:Profile,config:Policy,now:number){
@@ -52,9 +53,17 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
   const remaining=items.flatMap(c=>scoreCard(c,profile,config,now)??[]);
   const output:(typeof remaining[number]&{adjusted:number})[]=[];
   const seen=new Set<string>(),counts=new Map<string,number>();
+  // Compute each text comparison once while its selected card is in the tail.
+  const matches=new Map<Candidate,Set<Candidate>>();
   while(remaining.length){
     const tail=output.slice(-5).map(r=>r.item);
     const last=tail.at(-1),prior=tail.at(-2);
+    if(last?.textSketch){
+      const related=new Set<Candidate>();
+      for(const {item} of remaining)if(item.textSketch && similarText(last.textSketch,item.textSketch))related.add(item);
+      if(related.size)matches.set(last,related);
+    }
+    if(output.length>5)matches.delete(output[output.length-6].item);
     let best=-Infinity,index=-1;
     for(const [i,row] of remaining.entries()){
       const a=row.item;
@@ -65,7 +74,7 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
         const sameTopic=a.topics.some(t=>b.topics.includes(t));
         return factor*((a.place && a.place===b.place ? .6:0)+
           (a.author && a.author===b.author ? .5:0)+(a.scene && a.scene===b.scene ? .35:0)+
-          (sameTopic?.25:0)+(a.hash && b.hash && distance(a.hash,b.hash)<9?1:0));
+          (sameTopic?.25:0)+(matches.get(b)?.has(a)?1:0)+(a.hash && b.hash && distance(a.hash,b.hash)<9?1:0));
       }));
       const role=a.type in targets?a.type:'story';
       const overflow=(counts.get(role)??0)>=(targets[role]??4);

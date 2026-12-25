@@ -2,7 +2,7 @@ import {travelText,searchText} from '@tripmate/api-contract/search';
 import {catalog} from '../catalog.ts';
 
 export const algorithm='disc-2';
-export const languageVersion='vi-3';
+export const languageVersion='vi-4';
 export type Photo={id:string;hash:string;clarity:number;light:number;shape:number;
   semantic?:{scene:string;travel:number;personal:number;commercial:number;confidence:number;model:string}};
 export type Kind='post'|'guide'|'place';

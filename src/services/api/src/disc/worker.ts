@@ -4,6 +4,7 @@ import {randomUUID} from 'node:crypto';
 import {FieldPath,type Firestore,type DocumentData,type Transaction} from 'firebase-admin/firestore';
 import {entityId} from '@tripmate/api-contract';
 import {postCaption} from '@tripmate/api-contract/social';
+import {textSketch} from './text.ts';
 import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
@@ -152,6 +153,13 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       photos:photos.results,guideReady:kind==='guide' && row.tier==='explore',review:row.purpose==='review',
       caution:row.experience?.kind==='caution',sequence:!!row.sequence,dated:!!row.experience,
       expires:expires??undefined});
+    // Full text, ordered stops and origin distinguish different routes. Keep
+    // the historical key read-only during migration, never renew a prior trial.
+    const text=assets.length?'':travelText(body);
+    const legacy=digest([owner,assets.length?assets.map(a=>a.checksum).sort():text.slice(0,120)]);
+    const fingerprint=assets.length?legacy:digest([kind,owner,text||body.normalize('NFC').trim(),
+      row.destination??row.location??'',row.placeIds??[],row.itinerary??row.sequence??null,row.costRange??null]);
+    const sketch=textSketch(body);
     const outcome=await finish(async tx=>{
       const fresh=await verified(db,job,tx);
       if(!fresh || identity(fresh.row)!==identity(row)){
@@ -163,14 +171,14 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       // A concurrent withdrawal must conflict with this projection write.
       const discussion=kind==='post'?await replies(db,id,owner,tx):null;
       const createdAt=row.createdAt??row.publishedAt;
-      const fingerprint=digest([owner,assets.length?assets.map(a=>a.checksum).sort():travelText(body).slice(0,120)]);
       const restriction=(await tx.get(db.doc('discRestrictions/'+item.id))).data();
       let trialStart:number|null=null,trialViews=0;
       if(summary.state==='testing'){
         // A source cannot renew its window by editing its caption. Reposting
         // identical assets under the same author also inherits the older limit.
         const refs=[db.doc('discTrials/'+fingerprint),db.doc('discTrials/'+digest(['source',owner,kind,id]))];
-        const history=(await tx.getAll(...refs)).map(d=>d.data());
+        const lookup=legacy===fingerprint?refs:[...refs,db.doc('discTrials/'+legacy)];
+        const history=(await tx.getAll(...lookup)).map(d=>d.data());
         trialStart=Math.min(Date.now(),...history.map(x=>x?.start??Infinity));
         trialViews=Math.max(0,...history.map(x=>x?.views??0));
         refs.forEach((ref,i)=>{
@@ -181,6 +189,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       const retry=photos.partial && job.attempts<maxAttempts;
       const searchable=['testing','recommended','featured','eligible'].includes(summary.state);
       tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,trialViews,fingerprint,
+        ...(sketch?{textSketch:sketch}:{}),
         ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
         rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
         place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,

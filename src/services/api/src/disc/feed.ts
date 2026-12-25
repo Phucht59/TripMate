@@ -49,7 +49,7 @@ function pool(db:Firestore,config:Policy){
   const ref=db.collection('discItems');
   const fresh=config.fresh?Math.floor(config.pool/3):0;
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
-    'review','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','generation','place','scene','image','expires','trialStart','trialViews'];
+    'review','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
   const lookups=Promise.all([
     ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
     fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
@@ -79,7 +79,7 @@ export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[])
       useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
   return {id:r.id,kind:r.kind,topics:r.summary.topics,area:r.summary.areas[0],type:r.summary.type,
     quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
-    fingerprint:r.fingerprint,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured' || (r.review?.action==='feature' && r.review.until>now),
+    fingerprint:r.fingerprint,textSketch:r.textSketch,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured' || (r.review?.action==='feature' && r.review.until>now),
     useful,combined,conversion:response.conversion};
 }
 export function editorial(input:Input){
