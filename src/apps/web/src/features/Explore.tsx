@@ -1,5 +1,5 @@
 import {PlaceDiscovery} from './PlaceDiscovery';
-import {discoveryEnabled,DistributionStatus} from './Distribution';
+import {discoveryEnabled,discoveryLab,DistributionStatus} from './Distribution';
 import {useDiscoveryFeedback} from './discoveryFeedback';
 import {DataSuggestions} from './DataSuggestions';
 import {PlaceTopics,matchesTopic} from './PlaceTopics';
@@ -214,13 +214,13 @@ export function ExplorePage() {
   const signedIn = useSession(session=>session.verified && !!session.user);
   const choices=useDiscoveryChoices(signedIn && !hidden);
   const [mapOpen,setMapOpen]=useState(position?.entry===entry && position.open);
-  const dynamic=import.meta.env.VITE_TRIPMATE_DISC==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation'
+  const dynamic=discoveryEnabled
     && !query && !draft.destination && !interest && !mapOpen && !area && filter==='Tất cả';
   const [epoch,refreshOrder]=useState(0);
   const [why,explain]=useState<string>();
   const [undo,setUndo]=useState<{run:()=>Promise<unknown>}>();
   const restoreChoice=useMutation(async()=>undo?.run(),undo);
-  useDiscoveryFeedback(dynamic && signedIn && !hidden && !!choices.value);
+  useDiscoveryFeedback(discoveryLab && dynamic && signedIn && !hidden && !!choices.value);
   const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
     {leading:matchMedia('(max-width:767px)').matches?'2':'4',session:discoveryVisit+'_'+entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
   const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);

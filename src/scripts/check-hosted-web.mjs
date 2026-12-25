@@ -43,7 +43,8 @@ for (const [engine,channel] of process.argv.includes('--edge') ? engines.slice(0
     await p.goto('/onboarding');
     await p.waitForURL(origin+'/auth');
     assert.equal(await p.locator('input[name=handle]').count(),0);
-    const places=p.waitForResponse(r=>r.url().startsWith(api+'/v1/places')&&r.request().method()==='GET',{timeout:15000});
+    const feed=process.argv.includes('--discovery')?'/v1/discovery?':'/v1/places';
+    const places=p.waitForResponse(r=>r.url().startsWith(api+feed)&&r.request().method()==='GET',{timeout:15000});
     await p.goto('/explore');
     assert.equal((await places).status(),200);
     const place=p.locator('.tm-moments a[href^="/places/"]').first();

@@ -26,6 +26,7 @@ const base = resolve('.local/launch/' + (probe ? 'probe-' : '') + 'hosting-' + t
 await mkdir(base, {recursive:true});
 const out = join(base, 'public');
 Object.assign(process.env, {
+  VITE_TRIPMATE_DISC: !staging && process.env.TRIPMATE_DISC_RELEASE==='on' ? 'online' : 'off',
   VITE_FIREBASE_PROJECT_ID: project, VITE_API_BASE_URL: api,
   VITE_FIREBASE_AUTH_DOMAIN: sdk.authDomain, VITE_FIREBASE_APP_ID: sdk.appId, VITE_FIREBASE_API_KEY: sdk.apiKey,
   VITE_FIREBASE_AUTH_EMULATOR_URL: '',

@@ -1,7 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
 import {screen,searchPage} from './disc/feed.ts';
-import {enabled as discEnabled,schedule,scheduleThread} from './disc/outbox.ts';
+import {enabled as discEnabled,hosted,schedule,scheduleThread} from './disc/outbox.ts';
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
@@ -963,7 +963,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, reader);
     // Resolve a direct parent only within the same authorized window. No
     // hidden identifiers, stored quotations or per-reply document lookups.
-    const linked=discEnabled() && parent.visibility==='public' && !parent.groupId;
+    const linked=(discEnabled() || hosted()) && parent.visibility==='public' && !parent.groupId;
     const shown=new Set(page.rows.flatMap((d,i)=>authors[i] && !d.get('withdrawn')?[d.id]:[]));
     const rows = page.rows.map((doc, index) => {
       const author = authors[index];
@@ -999,7 +999,7 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
       }
       const id = orderedId(uid, input.operationId, now);
       if(input.parentId){
-        if(!discEnabled() || row.visibility!=='public' || row.groupId)throw new ApiError(404,'unavailable');
+        if(!(discEnabled() || hosted()) || row.visibility!=='public' || row.groupId)throw new ApiError(404,'unavailable');
         const target=(await tx.get(base.collection('comments').doc(input.parentId))).data();
         if(!target || target.withdrawn || !await enabledAuthor(store,target.uid,uid,tx))
           throw new ApiError(404,'unavailable');

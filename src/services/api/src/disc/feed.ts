@@ -4,7 +4,7 @@ import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
-import {post,guideDetail,placeHint} from '@tripmate/api-contract/social';
+import {post,postCaption,guideDetail,placeHint} from '@tripmate/api-contract/social';
 import {matchesSearch} from '@tripmate/api-contract/search';
 import {ApiError,responses,type ApiScope} from '../http.ts';
 import {discoveryState,digest} from '../accounts.ts';
@@ -15,11 +15,13 @@ import {readGuide} from '../guides.ts';
 import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
-import {attachedPhoto,currentPhotos,enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
+import {attachedPhoto,currentPhotos,enabled,hosted,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
-import {canList,themes,languageVersion,preprocess} from './evidence.ts';
+import {discoverPosts} from '../discovery.ts';
+import {textSketch} from './text.ts';
+import {analyse,canList,themes,languageVersion,preprocess} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
 const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
@@ -189,6 +191,10 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
       (!question && !available(r,now,config)))) ||
       !permitted(kind,row) || revision(kind,row)!==r.revision ||
       r.owner!==(kind==='guide'?row.ownerUid:row.uid) || !permittedTopic(profile,r.summary.topics))return null;
+  return hydrate(db,reader,uid,kind,id,row,r,profile,detail,onDenied);
+}
+async function hydrate(db:Firestore,reader:PageReader,uid:string|undefined,kind:'post'|'guide',id:string,
+  row:DocumentData,r:DocumentData,profile:Profile,detail:'grid'|'search'|'questions',onDenied?:(owner:string)=>Promise<void>){
   if(kind==='guide'){
     const guide=await readGuide(db,id,uid,r.revision,reader);
     if(!guide){await onDenied?.(r.owner);return null}
@@ -204,6 +210,7 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
   const assets=await Promise.all(item.mediaIds.map(media=>reader.get(db.doc('beta2Media/'+media))));
   const media=new Map(assets.map(doc=>[doc.id,doc.data()]));
   if(assets.some(doc=>!attachedPhoto(media.get(doc.id),id,r.owner)) || !currentPhotos(r,media))return null;
+  if(assets.length && !r.image && !r.generation)r={...r,image:media.get(item.mediaIds[0])?.sha256};
   item.placeHints=item.placeIds.flatMap(key=>catalog.has(key)?[placeHint.parse(catalog.get(key))]:[]);
   return {kind,id,r,value:detail!=='grid'?item:{...item,body:item.body.slice(0,260),heartCount:0,hearted:false,
     photoDescriptions:item.photoDescriptions?.map(t=>t.slice(0,160))}} as const;
@@ -375,6 +382,80 @@ export function registerDiscovery({app,db,browse}:ApiScope){
   app.openapi(createRoute({method:'get',path:'/v1/discovery',middleware:[browse] as const,security:[...bearer,{}],
     request:{query},responses:responses(response,'Current permitted travel suggestions')}),async c=>{
       c.header('Cache-Control','private, no-store');
-      return c.json(await serve(db(),c.get('actor')?.uid,c.req.valid('query')),200);
+      const handler=hosted()?serveHosted:serve;
+      return c.json(await handler(db(),c.get('actor')?.uid,c.req.valid('query')),200);
     });
+}
+
+// A serverless instance cannot depend on a local model, a persistent worker,
+// or another instance's delivery cache. Read one bounded, authorized snapshot.
+// Never write a projection or claim trial impressions on this path.
+export async function serveHosted(db:Firestore,uid:string|undefined,input:Input){
+  const {cursor,...request}=input;
+  const limit=input.limit??standard.pageSize;
+  const now=Date.now();
+  if(input.surface==='before' || (input.surface==='related' && !visibleAnchor(input.placeId)))
+    return {items:[],nextCursor:null,fallback:false};
+  const places=editorial(input);
+  return db.runTransaction(async tx=>{
+    const [posts,guides,prefs]=await Promise.all([
+      tx.get(db.collection('beta2Posts').where('visibility','==','public').limit(12)),
+      tx.get(db.collection('beta2Guides').where('tier','==','explore').limit(8)),
+      uid?tx.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined,
+    ]);
+    const profile=discoveryState(prefs?.data());
+    const reader=pageReader(tx,[...posts.docs,...guides.docs]);
+    const cards=new Map<Candidate,Entry>();
+    const add=(item:Candidate,entry:Entry)=>{
+      const match=contextMatch(item,input);
+      if(!match)return;
+      if(match.context!==undefined)item.context=match.context;
+      cards.set(item,{...entry,reason:match.reason??''});
+    };
+    for(const value of places.values()){
+      const item=venue(value);
+      add(item,{kind:'place',id:item.id,value,display:token(),save:!!uid,version:0,reason:'',topic:item.topics[0]});
+    }
+    const load=async(doc:QueryDocumentSnapshot,kind:'post'|'guide')=>{
+      const row=doc.data(),id=doc.id;
+      if(!permitted(kind,row) || profile.dismissed?.includes(kind+':'+id))return;
+      if(kind==='post' && uid && (await reader.get(db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id))).exists)return;
+      const body=kind==='post'?postCaption({body:row.body,mediaIds:row.mediaIds??[]}).text:
+        [row.title,row.summary,row.tips,...(row.itinerary??[]).map((day:DocumentData)=>day.label)].join(' ');
+      const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,photos:[],locked:true,now,
+        guideReady:kind==='guide',review:row.purpose==='review',sequence:!!row.sequence,
+        caution:row.experience?.kind==='caution',dated:!!row.experience,
+        expires:row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):undefined});
+      // Rerank only existing discovery sources. No experimental distribution
+      // for image-only posts and no unverified alerts on the public surface.
+      if(!canList(summary.state) || summary.type==='notice' || !permittedTopic(profile,summary.topics))return;
+      if(input.query && !matchesSearch(input.query,body,row.location,row.destination))return;
+      const r={owner:kind==='guide'?row.ownerUid:row.uid,summary,revision:revision(kind,row)};
+      const found=await hydrate(db,reader,uid,kind,id,row,r,profile,'grid');
+      if(!found || (found.kind==='post' && !discoverPosts([found.value],{}).length))return;
+      const image=found.r.image as string|undefined;
+      const item:Candidate={kind,id,quality:summary.q,type:summary.type,area:summary.areas[0],areas:summary.areas,
+        topics:summary.topics,author:found.value.author.handle,createdAt:row.createdAt??row.publishedAt??0,
+        textSketch:textSketch(body),image,place:row.placeIds?.[0]};
+      const common={id,display:token(),save:!!uid,version:r.revision,reason:'',topic:item.topics[0]};
+      const entry:Entry=found.kind==='post'?{...common,kind:'post',value:found.value,cover:found.value.mediaIds[0],
+        catalogPhoto:image?catalogCover(image):undefined}:{...common,kind:'guide',value:found.value};
+      return {item,entry};
+    };
+    const results=await Promise.all([...posts.docs.map(d=>load(d,'post')),...guides.docs.map(d=>load(d,'guide'))]);
+    for(const result of results)if(result)add(result.item,result.entry);
+    const ranked=diversify([...cards.keys()],profile,input.session,now,standard,!!input.destination).map(({item,reason})=>{
+      const entry=cards.get(item)!;
+      return {...entry,reason:entry.reason||reason};
+    });
+    // Each request independently rechecks every source. A changed order or
+    // revoked item invalidates the old offset even across different instances.
+    const stamp=digest([uid??'',profile.version,request,ranked.map(c=>[c.kind,c.id,c.version])]);
+    const offset=cursor?Number(cursor.split('_')[1]):0;
+    if(cursor && (!Number.isSafeInteger(offset) || offset<1 || offset>=ranked.length || cursor!==stamp+'_'+offset))
+      throw new ApiError(409,'refresh-discovery');
+    const end=offset+limit;
+    return {items:ranked.slice(offset,end).map(c=>feedEntry.parse(c)),
+      nextCursor:end<ranked.length?stamp+'_'+end:null,fallback:false};
+  },{readOnly:true});
 }

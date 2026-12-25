@@ -34,7 +34,9 @@ const build = await rolldown({
 });
 try {
   await build.write({file:join(dest, 'api/index.mjs'),format:'esm',codeSplitting:false,
-    banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'});
+    banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'+
+      (target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
+        'process.env.TRIPMATE_DISC_READ ??= "on";':'')});
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
 assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password|local-emulator-otp-secret/.test(bundled));

@@ -1,4 +1,4 @@
-import {enabled as discEnabled,scheduleThread} from './disc/outbox.ts';
+import {enabled as discEnabled,hosted,scheduleThread} from './disc/outbox.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore} from 'firebase-admin/firestore';
 import {bearer,entityId,pageQuery} from '@tripmate/api-contract';
@@ -14,7 +14,7 @@ const params=z.object({postId:entityId});
 const path='/v1/posts/{postId}/recommendations';
 const denied=()=>new ApiError(404,'unavailable');
 async function access(db:Firestore,reader:PageReader,uid:string,id:string,withdraw=false){
-  const removal=withdraw && discEnabled();
+  const removal=withdraw && (discEnabled() || hosted());
   if(!questionPlaces() && !removal)throw denied();
   const post=await readAttachedPost(db,id,uid,reader,'reference');
   if(!(questionPlaces() && post?.purpose==='question') &&

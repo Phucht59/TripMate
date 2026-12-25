@@ -4,6 +4,9 @@ import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 export type Source='post'|'guide';
 export const isolated=()=>usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+// The hosted feed reads public sources directly. It never enables demo jobs or operators.
+export const hosted=()=>process.env.TRIPMATE_DISC_READ==='on' && process.env.TRIPMATE_ENV==='production' &&
+  process.env.TRIPMATE_FIREBASE_PROJECT==='tripmate-518b6' && !usesFirebaseEmulators();
 export const enabled=()=>process.env.TRIPMATE_DISC==='on' && isolated();
 // This link is indexed only for erasure of derived records, including orphaned jobs.
 export const subject=(uid:string)=>createHash('sha256').update('disc-owner:'+uid).digest('hex');

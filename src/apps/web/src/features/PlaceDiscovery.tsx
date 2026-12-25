@@ -14,6 +14,7 @@ import {useFeedVisibilitySignal} from '@/lib/feedVisibility';
 import {useDiscoveryChoices} from './DiscoveryChoices';
 import {DiscoveryActions} from './DiscoveryActions';
 import type {Suggestion} from './DiscoveryGrid';
+import {discoveryLab} from './Distribution';
 import {useDiscoveryFeedback} from './discoveryFeedback';
 import {storyUrl} from './PlaceStory';
 import {photoCaption} from './PostCard';
@@ -31,7 +32,7 @@ export function PlaceDiscovery({place,signedIn,panel,select}:{
   const restore=useMutation(async()=>undo?.run(),undo);
   const choices=useDiscoveryChoices(signedIn && !!surface);
   const ready=!!surface && (!signedIn || !!choices.value);
-  useDiscoveryFeedback(ready && signedIn,'.tm-place-links');
+  useDiscoveryFeedback(discoveryLab && ready && signedIn,'.tm-place-links');
   const page=useResource<{items:Entry[]}>(ready?endpoint('/v1/discovery',{surface,session,
     placeId,limit:surface==='before'?3:6}):null);
   const refresh=()=>{explain(undefined);if(surface)select({surface,session:crypto.randomUUID()})};
@@ -50,7 +51,7 @@ export function PlaceDiscovery({place,signedIn,panel,select}:{
   const current=rows.find(item=>item.display===why);
   return <section className="tm-place-links" aria-label={t('Khám phá thêm')}>
     <div className="tm-actions">
-      {(['related','before'] as const).map(key=><button key={key} type="button" className="tm-chip" aria-expanded={surface===key}
+      {(['related','before'] as const).filter(key=>discoveryLab || key==='related').map(key=><button key={key} type="button" className="tm-chip" aria-expanded={surface===key}
         onClick={()=>{explain(undefined);select(surface===key?undefined:{surface:key,session:crypto.randomUUID()});setUndo(undefined)}}>
         {t(key==='related'?'Trải nghiệm liên quan':'Lưu ý trước khi đi')}</button>)}
       {undo && <button type="button" className="tm-inline-action" disabled={restore.pending} onClick={async()=>{

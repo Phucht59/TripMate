@@ -2,8 +2,10 @@ import {api,useMutation,useResource} from '@/lib/api';
 import {Message} from '@/components/tripmate/Controls';
 import {useTranslate} from '@/lib/language';
 
-export const discoveryEnabled=import.meta.env.VITE_TRIPMATE_DISC==='on' &&
+export const discoveryLab=import.meta.env.VITE_TRIPMATE_DISC==='on' &&
   import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation';
+export const discoveryEnabled=discoveryLab || (import.meta.env.VITE_TRIPMATE_DISC==='online' &&
+  import.meta.env.VITE_FIREBASE_PROJECT_ID==='tripmate-518b6');
 type State={distribute?:boolean;lockCover?:boolean};
 export function Distribution({draft,count,edit}:{draft:State;count:number;edit:(s:State)=>void}){
   const t=useTranslate();
@@ -15,7 +17,7 @@ export function Distribution({draft,count,edit}:{draft:State;count:number;edit:(
         onChange={e=>edit({distribute:e.target.checked,lockCover:true})}/>
       <span>{t('Cho phép đề xuất bài công khai trong Khám phá')}</span>
     </label>
-    {draft.distribute!==false && count>1 && <label className="tm-check-row">
+    {discoveryLab && draft.distribute!==false && count>1 && <label className="tm-check-row">
       <input type="checkbox" checked={draft.lockCover===false} onChange={e=>edit({lockCover:!e.target.checked})}/>
       <span>{t('Cho phép dùng ảnh khác làm bìa trong Khám phá')}</span>
     </label>}
@@ -30,7 +32,7 @@ const topics:Record<string,string>={quality:'Bài chưa đủ thông tin về tr
   'commercial-review':'Nội dung có thể liên quan đến quảng bá.'};
 export function DistributionStatus({kind,id}:{kind:'post'|'guide';id:string}){
   const t=useTranslate();
-  const state=useResource<Status>(discoveryEnabled?'/v1/discovery/mine?kind='+kind+'&id='+id:null);
+  const state=useResource<Status>(discoveryLab?'/v1/discovery/mine?kind='+kind+'&id='+id:null);
   const request=useMutation(async()=>{
     await api('/v1/discovery/appeal',{method:'POST',body:{kind,id,generation:state.data?.generation}});
     state.refresh();
