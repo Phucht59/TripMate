@@ -29,8 +29,8 @@
 | K08 | Đạt cục bộ | [Trả lời trên Edge](thread/linked.png), [về câu cha](thread/published.png), [chặn, xóa và câu cha ngoài mẫu](thread/report.json). [Đối chứng ý định](../../src/services/api/test/disc.test.ts). Chỉ hiện liên kết trong cùng trang đã kiểm quyền. |
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |
 | K10 | Một phần | [Đợt tăng tương tác và tác giả](../../src/services/api/test/disc-feedback.test.ts), [đăng lại](trial/report.json). Không dùng báo cáo đơn lẻ để kết tội. Có đối chứng [đợt lưu lặp ba ngày và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Còn thiếu xác nhận ngoài thực tế về tương tác qua lại và báo cáo phối hợp. |
-| K11 | Đạt cục bộ | [Tắt, bật và đặt lại](feedback.json), [ẩn trên hai phiên](matrix/report.json), [chặn](admin/report.json). |
-| K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Đã thử [xóa bài và cả 5 ảnh lúc đang đọc](album/report.json). [Dọn khi khóa tài khoản](privacy/report.json) đã thử trên emulator. Cần kiểm lưu giữ và dữ liệu lịch sử trước khi ra ngoài máy. |
+| K11 | Đạt cục bộ | [Tắt, bật và đặt lại](feedback.json), [ẩn trên hai phiên](matrix/report.json), [chặn](admin/report.json), [dọn sau khi tắt cá nhân hóa](retention/report.json). |
+| K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Đã thử [xóa bài và cả 5 ảnh lúc đang đọc](album/report.json). [Dọn khi khóa tài khoản](privacy-rollback/report.json) và [kiểm ảnh phụ, bài đã xóa](orphans/report.json) trên emulator. Cần kiểm lưu giữ và dữ liệu lịch sử trước khi ra ngoài máy. |
 | K13 | Đạt cục bộ | [15 bài cafe và 3 nguồn còn lại](../../src/services/api/test/disc-feedback.test.ts), [không lặp giữa trang](scale/report.json) và [tránh lặp ảnh danh mục với bìa album](examples-b/reader.png). |
 | K14 | Đạt cục bộ | [Hai tài khoản](intent/report.json) tìm [Phú Quốc](intent/island.png) rồi chuyển sang [Hạ Long](intent/bay.png) ở phiên có sở thích. Từ khóa chỉ có hiệu lực trong tìm kiếm, không dùng để học lâu dài. [Suy giảm tín hiệu mở và lưu](../../src/services/api/test/disc-feedback.test.ts). |
 | K15 | Đạt cục bộ trong phạm vi kế thừa | [5 ca M12](legacy-journeys.json) chạy lại, gồm điều hướng, Back và mật độ. Không dùng phân phối thật. |
@@ -40,7 +40,7 @@
 | K19 | Đạt cục bộ | [Qua hai tiến trình](parallel/report.json), [hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json). |
 | K20 | Đạt cục bộ | [Quản trị](admin/report.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
 | K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1024 trang](scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
-| K22 | Đạt cục bộ | [Ngắt giữa lô và phục hồi](restore/report.json) cùng nguồn, quyền, lịch, biên nhận và dấu lưu. |
+| K22 | Đạt cục bộ | [Ngắt giữa lô và phục hồi](restore/report.json) cùng nguồn, quyền, lịch, biên nhận và dấu lưu. [Kiểm khi dừng phân phối](RETENTION.md). |
 
 ## Điều kiện trước khi cân nhắc bật ngoài máy
 
@@ -87,3 +87,13 @@ Cùng lệnh emulator ở trên, web 174/174, API Node 8/8 và Vitest 172/172, �
 [Quy trình và kết quả](PARALLEL.md) · [Hai đầu đọc trên Edge](preview-parallel/report.json) · [Hai tiến trình Hono với cùng Auth và Firestore Emulator](parallel-final/report.json). Các ca đều dùng tài khoản thử. Trước sửa, mở trang hai ở tiến trình khác trả 409. Sau sửa, hai trang có 40 mã riêng biệt, đọc lại đúng thứ tự, từ chối con trỏ của người khác và khi thay bộ lọc. Tìm kiếm kiểm qua hai tiến trình. Kiểm thu hồi bài ở cả hai bên, gộp lượt xem, thêm và hủy lưu. Hai tiến trình nhận cùng một bài, chỉ một bên suy luận trên ba ảnh. Khi tổng hợp tải đọc không tính các thao tác ghi chủ đích này.
 
 Bộ chuẩn Auth và Firestore Emulator đạt 174/174 web, 8/8 Node API và 180/180 Vitest API trong 33 tệp. Đối chiếu hợp đồng thành công. 14 kiểm thử công cụ ngoại tuyến đều qua. Sau khi bổ sung chế độ sức chứa cao, chạy riêng ba tệp về phân trang, phiên và bộ đệm, trong đó có một ca mới về lưu thứ tự khi tải gấp mười. Typecheck, lint, sinh OpenAPI cùng SHA-256 và build web, API đã qua trên thư mục làm việc. Không thay đổi Rules hay phát hành.
+
+### 25/12/2026 · Sau 73af9dc7 · K11, K12, K18, K22
+
+Bộ chuẩn trên Auth và Firestore Emulator qua 174 kiểm thử web trong 42 tệp, 8 kiểm thử Node của API, 184 kiểm thử Vitest API trong 33 tệp và đồng bộ hợp đồng. Ba kiểm thử thêm ở [disc-photos](../../src/services/api/test/disc-photos.test.ts) kiểm phạm vi tệp, đổi ảnh phụ và giới hạn số tham chiếu. Cùng 14 kiểm thử công cụ ngoại tuyến là 380 ca. Typecheck, lint, build trên thư mục làm việc và sinh lại OpenAPI đạt. SHA-256 OpenAPI vẫn là `727886F668F65CB95DC574C3F52FCBE38F1E3D294DD697AF4D08AB0075B36FC6`. Kiểm riêng lại typecheck, lint DISC và build API sau khi tách phần ảnh được phép dùng lại.
+
+- [Xóa tài khoản trong thời gian tắt](privacy-rollback/report.json) và [dọn theo hạn](retention/report.json) kiểm quyền, lặp yêu cầu, dữ liệu hết hạn và còn hạn. [Quy trình](RETENTION.md) ghi rõ trần lô và giới hạn của lần khởi động lại.
+- [Phản hồi](feedback-retention/report.json) gộp đúng một lượt chuyển đổi khi vừa lưu vừa đưa vào chuyến, về 0 sau khi hoàn tác cả hai. Thử tắt học, đặt lại, ẩn chủ đề, thu hồi và dọn biên nhận.
+- [Khôi phục](restore-retention/report.json) giữ lịch, dấu lưu và thứ tự ảnh, không có tác vụ trùng. Lượt sửa chữ không tải ảnh và không gọi mô hình thêm.
+- [Lỗi trước sửa](orphans-before/report.json) và [đợt dọn đầu](orphans-rebuild/report.json) kiểm từ phiên có bộ đệm đến tìm kiếm. Các số SDK bên trong chỉ tính phần đối soát đã ghi trong [chi phí](COST.md).
+- [Đợt kiểm cuối](orphans/report.json) chỉ còn hai kết quả ảnh có quyền. Thẻ biến mất trên hai phiên, tìm kiếm, trạng thái của chính tác giả và bảng quản trị. Kiểm tiếp bằng tiến trình CLI riêng khi tắt, từ chối tạo chỉ mục nếu cờ tắt, bật lại với cùng số đợt không tạo việc lặp. Dựng lại đúng một bài, không hồi sinh việc thiếu ảnh. Kết quả này giới hạn ở fixture có quyền trên Edge và emulator.

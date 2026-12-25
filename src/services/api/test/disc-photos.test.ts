@@ -1,4 +1,5 @@
 import {expect,it} from 'vitest';
+import {attachedPhoto,currentPhotos,attachmentIds} from '../src/disc/outbox.ts';
 import sharp from 'sharp';
 import {analysePhotos,canReuse} from '../src/disc/photos.ts';
 const frame=(light:number)=>sharp({create:{width:256,height:256,channels:3,background:{r:light,g:light,b:light}}}).webp().toBuffer();
@@ -41,4 +42,33 @@ it('K18 gives identical thumbnails to identical decoded pixels in two WebP encod
   const a=await inspect(original),b=await inspect(encoded);
   expect(a.thumbnail.equals(b.thumbnail)).toBe(true);
   expect(a.hash).toBe(b.hash);
+});
+
+it('K12 requires an exclusive live post attachment and its current owner',()=>{
+  const asset={scope:'post',uid:'author',postId:'post1',sha256:'abc'};
+  expect(attachedPhoto(asset,'post1','author')).toBe(true);
+  expect(attachedPhoto(undefined,'post1','author')).toBe(false);
+  for(const patch of [{scope:'memory'},{uid:'other'},{postId:'post2'},{sha256:''},{retiring:true},
+    {removedAt:1},{storyId:'story'},{bookingId:'booking'},{memoryId:'memory'}]){
+    expect(attachedPhoto({...asset,...patch},'post1','author')).toBe(false);
+  }
+});
+it('K12 checks every sampled photo, including missing frames and a changed cover',()=>{
+  const info={photos:[{id:'a',checksum:'foo'},{id:'b',checksum:'bar'}],summary:{cover:'a'},image:'foo'};
+  const media=new Map([['a',{sha256:'foo'}],['b',{sha256:'bar'}]]);
+  expect(currentPhotos(info,media)).toBe(true);
+  expect(currentPhotos({...info,image:'bar'},media)).toBe(false);
+  media.set('b',{sha256:'foo'});
+  expect(currentPhotos(info,media)).toBe(false);
+  media.delete('b');
+  expect(currentPhotos(info,media)).toBe(false);
+  expect(currentPhotos({photos:[]},new Map())).toBe(true);
+});
+it('K22 limits attachment lookups to post files before constructing references',()=>{
+  const ids=['a','b','c','d','e'];
+  expect(attachmentIds('post',{mediaIds:ids})).toEqual(ids);
+  expect(attachmentIds('guide',{mediaIds:ids})).toEqual([]);
+  for(const mediaIds of [[...ids,'f'],['a/b'],[null],'a']){
+    expect(attachmentIds('post',{mediaIds})).toBeUndefined();
+  }
 });

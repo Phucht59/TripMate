@@ -12,7 +12,7 @@ import {digest} from '../accounts.ts';
 import {analyse,conversation,needsParent,sampleIndices,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
-import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
+import {attachedPhoto,attachmentIds,photoFields,enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
 type Job={discussion?:boolean;backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
 type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
 const ttl=120000;
@@ -55,8 +55,7 @@ async function media(db:Firestore,id:string,owner:string,ids:string[],tx?:Transa
   const map=new Map(docs.map(s=>[s.id,s.data()]));
   return ids.map(key=>{
     const asset=map.get(key);
-    if(!asset || asset.scope!=='post' || asset.postId!==id || asset.uid!==owner || asset.retiring ||
-      asset.removedAt || asset.memoryId || asset.bookingId || !asset.sha256)throw new Error('detached');
+    if(!attachedPhoto(asset,id,owner))throw new Error('detached');
     return {id:key,bytes:asset.bytes as number,checksum:String(asset.sha256),load:async()=>{
       if(!/^https:\/\/127\.0\.0\.1:\d+$/.test(process.env.TRIPMATE_MEDIA_SUPABASE_URL??''))throw new Error('storage');
       const raw=await readObject(key);
@@ -252,17 +251,30 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     const owners=[...new Set(rows.docs.flatMap(d=>permitted(kind,d.data())?[author(d.data())]:[]))];
     const members=owners.length?await tx.getAll(...owners.map(uid=>db.doc('members/'+uid))):[];
     const active=new Set(members.filter(d=>d.get('enabled')===true && d.get('status')!=='disabling').map(d=>d.id));
-    let queued=0;
-    for(const doc of rows.docs){
-      const info=existing.get(itemRef(db,kind,doc.id).path);
-      const pending=existing.get(jobRef(db,kind,doc.id).path);
+    // Only recheck media for a new enqueue. Do not recreate detached work
+    // that the reverse pass just retired, or re-read unchanged thumbnails.
+    const revoked:string[]=[],keys=new Set<string>();
+    const candidates=rows.docs.flatMap(doc=>{
       const source=doc.data();
+      const pending=existing.get(jobRef(db,kind,doc.id).path);
+      const info=existing.get(itemRef(db,kind,doc.id).path);
       if(!permitted(kind,source) || !active.has(author(source))){
-        if(info || pending)schedule(db,tx,kind,doc.id);
-        continue;
+        if(info || pending)revoked.push(doc.id);
+        return [];
       }
-      if(pending?.revision===revision(kind,source) || info?.sourceKey===identity(source))continue;
-      schedule(db,tx,kind,doc.id,doc.data(),Date.now(),true);queued++;
+      if(pending?.revision===revision(kind,source) || info?.sourceKey===identity(source))return [];
+      const ids=attachmentIds(kind,source);
+      if(!ids)return [];
+      ids.forEach(key=>keys.add(key));
+      return [{id:doc.id,source,ids}];
+    });
+    const assets=keys.size?await tx.getAll(...Array.from(keys,key=>db.doc('beta2Media/'+key)),{fieldMask:photoFields}):[];
+    const media=new Map(assets.map(d=>[d.id,d.data()]));
+    revoked.forEach(id=>schedule(db,tx,kind,id));
+    let queued=0;
+    for(const {id,source,ids} of candidates){
+      if(ids.some(key=>!attachedPhoto(media.get(key),id,source.uid)))continue;
+      schedule(db,tx,kind,id,source,Date.now(),true);queued++;
     }
     const done=rows.size<limit;
     tx.set(cursor,{epoch,after:rows.docs.at(-1)?.id??null,done});

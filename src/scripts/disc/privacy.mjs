@@ -20,9 +20,9 @@ export async function privacyTest({db,story,reader,writer,load,wait,report,login
   const receipts=db.doc('discFeedback/'+digest(['feedback',uid]));
   const path='/v1/posts/'+story.id;
   const request=db.doc('accountDeletionRequests/'+uid);
-  const begin=()=>{
+  const begin=(mode='on')=>{
     const r=spawnSync(process.execPath,['--experimental-strip-types','services/api/privacy-operator.ts','begin',uid],
-      {timeout:30000,encoding:'utf8',windowsHide:true});
+      {timeout:30000,encoding:'utf8',windowsHide:true,env:{...process.env,TRIPMATE_DISC:mode}});
     assert.equal(r.status,0,r.stderr.slice(-600));
   };
   await call(actor,settings,{...await call(actor,settings),personalized:true,operationId:key()},'PUT');
@@ -74,7 +74,14 @@ export async function privacyTest({db,story,reader,writer,load,wait,report,login
   const other=db.doc('discRestrictions/post_control');
   batch.create(other,{subject:subject('beta2-demo-ux2'),active:true});
   await batch.commit();
-  begin();begin();
+  begin('off');
+  assert.equal((await request.get()).get('discoveryCleanup'),'done','cleanup must run during rollback');
+  assert(!(await receipts.get()).exists);
+  assert(!(await trials.get()).exists);
+  assert((await thread.get()).exists);
+  assert.equal((await control.get()).get('discussion'),null);
+  begin('off');
+  begin();
   assert.equal((await request.get()).get('status'),'processing');
   assert.equal((await request.get()).get('discoveryCleanup'),'done');
   assert.equal((await db.collection('discRestrictions').where('subject','==',subject(uid)).limit(1).get()).size,0);
@@ -98,7 +105,7 @@ export async function privacyTest({db,story,reader,writer,load,wait,report,login
   assert(done);
   assert(!(await jobRef(db,'post',mine.id).get()).exists);
   assert(!(await jobRef(db,'post',pending.id).get()).exists);
-  report.privacy={lateUndoDay:8,processing:true,repeat:true,readerDenied:true,blockedBeforeDisable:true,orphanRestrictions:23,otherRestrictionIntact:true,projectionRemoved:true,
+  report.privacy={cleanupDuringRollback:true,lateUndoDay:8,processing:true,repeat:true,readerDenied:true,blockedBeforeDisable:true,orphanRestrictions:23,otherRestrictionIntact:true,projectionRemoved:true,
     feedbackRemoved:true,learningRemoved:true,trialRemoved:true,pendingRemoved:true,sharedSourceIntact:true,
     commentRecounted:true,backfillSkipped:true};
 }

@@ -77,7 +77,9 @@ async function inspect(db:Firestore,uid:string,filter:z.infer<typeof filters>){
       tx.get(current(db).collection('versions').orderBy('revision','desc').limit(8))]);
     const state=discoveryState(prefs.data());
     const rows=(await Promise.all(batch.docs.map(async doc=>{
-      const r=doc.data(),s=summary(r,now),risk=r.summary.labels.spamRisk.value??0;
+      const r=doc.data();
+      if(!r.summary)return; // Only validated photo features remain during a rebuild.
+      const s=summary(r,now),risk=r.summary.labels.spamRisk.value??0;
       if(filter.kind && r.kind!==filter.kind || filter.state && s.state!==filter.state ||
         filter.reason && !r.summary.reasons.includes(filter.reason) && filter.reason!==s.category ||
         filter.risk && (risk>=.5)!==(filter.risk==='high') ||

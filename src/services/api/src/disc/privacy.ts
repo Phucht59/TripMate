@@ -1,12 +1,12 @@
 import {FieldPath,FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore';
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
-import {enabled,permitted,scheduleThread,subject} from './outbox.ts';
+import {isolated,itemRef,permitted,queueRecount,subject} from './outbox.ts';
 import {digest} from '../accounts.ts';
 
 // Invoked after the operator disables an account. Re-run from begin after
 // interruption. Only derived DISC records are removed, never the source.
 export async function eraseDiscovery(db:Firestore,uid:string){
-  if(!enabled() || db!==getFirebaseAdmin().db || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid))throw new Error('Isolated DISC only');
+  if(!isolated() || db!==getFirebaseAdmin().db || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid))throw new Error('Isolated DISC only');
   const member=db.doc('members/'+uid);
   const request=db.doc('accountDeletionRequests/'+uid);
   const gate=async(tx:Transaction)=>{
@@ -54,7 +54,12 @@ export async function eraseDiscovery(db:Firestore,uid:string){
       await db.runTransaction(async tx=>{
         await gate(tx);
         const row=(await tx.get(db.doc('beta2Posts/'+id))).data();
-        if(permitted('post',row) && row.uid!==uid)await scheduleThread(db,tx,id,row);
+        if(!permitted('post',row) || row.uid===uid)return;
+        const projection=itemRef(db,'post',id);
+        const [item,author]=await tx.getAll(projection,db.doc('members/'+row.uid));
+        if(!item.exists || item.get('owner')!==row.uid || author.get('enabled')!==true || author.get('status')==='disabling')return;
+        await queueRecount(db,tx,id,row);
+        if(item.get('discussion'))tx.update(projection,{discussion:null});
       });
     }
     if(page.size<batch)break;

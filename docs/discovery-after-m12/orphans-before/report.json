@@ -1,0 +1,27 @@
+{
+  "stage": "orphans",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure",
+      "width": 754,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "before": {
+    "cached": true,
+    "fresh": true,
+    "search": true
+  },
+  "changed": {
+    "cached": true,
+    "fresh": true,
+    "search": true
+  },
+  "otherScope": {
+    "cached": true,
+    "fresh": true,
+    "search": true
+  }
+}

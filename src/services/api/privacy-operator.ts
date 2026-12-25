@@ -1,4 +1,4 @@
-import { getFirebaseAdmin } from './lib/firebase-admin.mjs';
+import { getFirebaseAdmin,usesFirebaseEmulators } from './lib/firebase-admin.mjs';
 
 const [action, uid, evidence] = process.argv.slice(2);
 if (!['begin', 'complete'].includes(action) || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid ?? '') ||
@@ -15,7 +15,9 @@ if (action === 'complete') {
   if (!authGone) throw new Error('The Firebase Auth account still exists.');
 }
 
-const discovery=action==='begin' && process.env.TRIPMATE_DISC==='on' && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+// Serving can be disabled while derived data from a prior emulator run still exists.
+const isolated=usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+const discovery=action==='begin' && isolated;
 const request = db.doc(`accountDeletionRequests/${uid}`);
 const member = db.doc(`members/${uid}`);
 await db.runTransaction(async (tx: FirebaseFirestore.Transaction) => {
@@ -32,7 +34,7 @@ await db.runTransaction(async (tx: FirebaseFirestore.Transaction) => {
     if (membership.exists) tx.update(member, { enabled: false, status: 'disabling' });
   } else {
     if (record.status !== 'processing') throw new Error('Begin processing before recording completion.');
-    if (entry.get('discoveryCleanup')==='pending') throw new Error('Finish discovery cleanup before recording completion.');
+    if (entry.get('discoveryCleanup')==='pending' || (isolated && entry.get('discoveryCleanup')!=='done')) throw new Error('Finish discovery cleanup before recording completion.');
     if (account.exists || membership.exists) throw new Error('Remove the account records before recording completion.');
   }
   tx.update(request, { status: target, updatedAt: Date.now(), ...(discovery?{discoveryCleanup:'pending'}:{}), ...(evidence ? { evidence } : {}) });

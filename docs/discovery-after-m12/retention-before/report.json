@@ -1,0 +1,30 @@
+{
+  "stage": "retention",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure",
+      "width": 754,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "cleanup": {
+    "result": {
+      "expired": 20,
+      "profiles": 20
+    },
+    "sdk": {
+      "keys": 0,
+      "queries": 2,
+      "results": 40,
+      "found": 0,
+      "missing": 0,
+      "writes": 20
+    }
+  },
+  "backlog": {
+    "stale": 28,
+    "retained": 47
+  }
+}

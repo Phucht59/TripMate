@@ -29,6 +29,8 @@ async function execute(context,metrics,model){
   if(stage==='editions')return (await import('./editions.mjs')).editionsTest({...context,db,reader,writer});
   if(stage==='composition')return (await import('./composition.mjs')).compositionTest({...context,db,reader,writer,model,load});
   if(stage==='marketing')return (await import('./marketing.mjs')).marketingTest({...context,db,reader,writer,load});
+  if(stage==='orphans')return (await import('./orphans.mjs')).orphanTest({...context,db,reader,writer,story,load});
+  if(stage==='retention')return (await import('./retention.mjs')).retentionTest({...context,db,story,reader,writer});
   if(stage==='privacy')return (await import('./privacy.mjs')).privacyTest({...context,db,reader,writer,story,load});
   if(stage==='intent')return (await import('./intent.mjs')).intentTest({...context,db,reader,writer});
   if(stage==='tung')return (await import('./tung.mjs')).tungTest({...context,db,reader,writer,load});

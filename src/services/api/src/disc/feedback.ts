@@ -1,4 +1,5 @@
-import {FieldValue} from 'firebase-admin/firestore';
+import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
+import {FieldPath,FieldValue} from 'firebase-admin/firestore';
 import {isDeepStrictEqual} from 'node:util';
 import {createRoute,type z} from '@hono/zod-openapi';
 import type {Firestore,Transaction,DocumentData,DocumentReference} from 'firebase-admin/firestore';
@@ -10,7 +11,7 @@ import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
 import {activeVisits,trackVisit,type Visit} from './funnel.ts';
 import {algorithm} from './evidence.ts';
-import {enabled,itemRef} from './outbox.ts';
+import {enabled,isolated,itemRef} from './outbox.ts';
 import {activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
 import {delivery} from './delivery.ts';
@@ -220,23 +221,53 @@ export async function compact(db:Firestore,now=Date.now()){
   if(result.flushed)invalidate(db);
   return result;
 }
-export async function sweep(db:Firestore,now=Date.now()){
-  if(!enabled())throw new Error('emulator only');
+const cleanupBatch=20;
+const profilePath=/^beta2Accounts\/[^/]+\/settings\/discovery$/;
+// Only keep a pagination position between capped runs. A restart safely
+// revisits the head. Never persist an unrelated settings document in DISC.
+type Boundary={at:number;path:string};
+const positions=new WeakMap<Firestore,Boundary>();
+export async function sweep(db:Firestore,now=Date.now(),maxBatches=32){
+  if(!isolated() || db!==getFirebaseAdmin().db)throw new Error('emulator only');
+  if(!Number.isInteger(maxBatches) || maxBatches<1 || maxBatches>32 || !Number.isSafeInteger(now) || now<0)
+    throw new RangeError('cleanup window');
   await delivery.sweep(now);
-  return db.runTransaction(async tx=>{
-    const expired=await tx.get(db.collection('discFeedback').where('expires','<=',now).limit(20));
-    const profiles=await tx.get(db.collectionGroup('settings').where('discExpiry','<=',now).limit(20));
-    for(const doc of expired.docs)persist(tx,doc.ref,validRows(doc.data(),now),now,doc.get('due'),doc.get('visits'));
-    for(const doc of profiles.docs){
-      if(doc.id!=='discovery' || !doc.ref.path.startsWith('beta2Accounts/'))continue;
-      const list=activeInterests(doc.get('learning'),now);
-      if(list.length)storeLearning(tx,doc.ref,doc.data(),list,now);
-      else{
-        const raw=doc.data();delete raw.learning;delete raw.discExpiry;tx.set(doc.ref,raw);
+  let expired=0,profiles=0,skipped=0,batches=0;
+  let receiptsDue=true,profilesDue=true;
+  let cursor=positions.get(db);
+  // Only use a cursor with the same or a later cutoff.
+  if(cursor && cursor.at>now)cursor=undefined;
+  while((receiptsDue || profilesDue) && batches<maxBatches){
+    const step=await db.runTransaction(async tx=>{
+      let query=db.collectionGroup('settings').where('discExpiry','<=',now)
+        .orderBy('discExpiry').orderBy(FieldPath.documentId()).limit(cleanupBatch);
+      if(cursor)query=query.startAfter(cursor.at,db.doc(cursor.path));
+      const [records,settings]=await Promise.all([
+        receiptsDue?tx.get(db.collection('discFeedback').where('expires','<=',now).limit(cleanupBatch)):undefined,
+        profilesDue?tx.get(query.select('discExpiry','personalized','learning')):undefined,
+      ]);
+      for(const doc of records?.docs??[])persist(tx,doc.ref,validRows(doc.data(),now),now,doc.get('due'),doc.get('visits'));
+      let updated=0;
+      for(const doc of settings?.docs??[]){
+        if(!profilePath.test(doc.ref.path))continue;
+        const list=doc.get('personalized')===true?activeInterests(doc.get('learning'),now):[];
+        tx.update(doc.ref,list.length?{learning:list,discExpiry:cleanupAt(list,now)}:
+          {learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
+        updated++;
       }
-    }
-    return {expired:expired.size,profiles:profiles.size};
-  });
+      const last=settings?.docs.at(-1);
+      return {expired:records?.size??0,profiles:updated,skipped:(settings?.size??0)-updated,
+        next:last && settings?.size===cleanupBatch?{at:Number(last.get('discExpiry')),path:last.ref.path}:undefined};
+    });
+    batches++;
+    expired+=step.expired;profiles+=step.profiles;skipped+=step.skipped;
+    receiptsDue=step.expired===cleanupBatch;
+    cursor=step.next;
+    profilesDue=!!cursor;
+    if(cursor)positions.set(db,cursor);
+    else positions.delete(db);
+  }
+  return {expired,profiles,skipped,batches,more:receiptsDue || profilesDue};
 }
 
 type Action=Pointer & {stop:string;version?:number;action:'idea'|'schedule'|'copy'};

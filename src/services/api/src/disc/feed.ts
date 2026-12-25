@@ -12,7 +12,7 @@ import {readGuide} from '../guides.ts';
 import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
-import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
+import {attachedPhoto,currentPhotos,enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
@@ -156,7 +156,7 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
   // eligible for broad recommendation. Restrictions and expiry still win.
   const question=detail==='questions' && kind==='post' && row?.purpose==='question' && config.posts &&
     r?.summary?.state==='community_only' && r.review?.action!=='restrict' && (r.expires==null || r.expires>now);
-  if(hidden?.exists || !r || r.generation!==ptr.generation || (!inspect && (r.summary?.languageVersion!==languageVersion ||
+  if(hidden?.exists || !r?.summary || r.generation!==ptr.generation || (!inspect && (r.summary?.languageVersion!==languageVersion ||
       r.photos?.some((photo:DocumentData)=>photo.preprocess!==preprocess) ||
       (!question && !available(r,now,config)))) ||
       !permitted(kind,row) || revision(kind,row)!==r.revision ||
@@ -172,11 +172,8 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
   const cover=r.summary.cover;
   if(cover && (!item.mediaIds.includes(cover) || (row.lockCover!==false && item.mediaIds[0]!==cover)))return null;
   const assets=await Promise.all(item.mediaIds.map(media=>reader.get(db.doc('beta2Media/'+media))));
-  if(assets.some(doc=>{
-    const a=doc.data();
-    return !a || a.postId!==id || a.uid!==r.owner || a.retiring || a.removedAt || a.scope!=='post' ||
-      (doc.id===cover && r.image!==a.sha256);
-  }))return null;
+  const media=new Map(assets.map(doc=>[doc.id,doc.data()]));
+  if(assets.some(doc=>!attachedPhoto(media.get(doc.id),id,r.owner)) || !currentPhotos(r,media))return null;
   item.placeHints=item.placeIds.flatMap(key=>catalog.has(key)?[placeHint.parse(catalog.get(key))]:[]);
   return {kind,id,r,value:detail!=='grid'?item:{...item,body:item.body.slice(0,260),heartCount:0,hearted:false,
     photoDescriptions:item.photoDescriptions?.map(t=>t.slice(0,160))}} as const;

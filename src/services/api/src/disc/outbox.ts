@@ -1,9 +1,10 @@
+import {entityId} from '@tripmate/api-contract';
 import type {Firestore,Transaction,DocumentData} from 'firebase-admin/firestore';
 import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 export type Source='post'|'guide';
-export const enabled=()=>process.env.TRIPMATE_DISC==='on' && usesFirebaseEmulators() &&
-  process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+export const isolated=()=>usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
+export const enabled=()=>process.env.TRIPMATE_DISC==='on' && isolated();
 // This link is indexed only for erasure of derived records, including orphaned jobs.
 export const subject=(uid:string)=>createHash('sha256').update('disc-owner:'+uid).digest('hex');
 export const sourceRef=(db:Firestore,kind:Source,id:string)=>db.doc((kind==='post'?'beta2Posts/':'beta2Guides/')+id);
@@ -14,6 +15,21 @@ export function permitted(kind:Source,row?:DocumentData):row is DocumentData{
   return !!row && row.visibility==='public' && !row.withdrawn && row.distribute!==false &&
     (kind==='guide'?row.tier==='explore' && !!row.ownerUid:
       !row.albumKey && !row.groupId && !row.guideId && !!row.uid);
+}
+export const photoFields=['scope','postId','uid','retiring','removedAt','memoryId','bookingId','storyId','sha256'];
+// Public posts have at most five attachments. Trip albums are separate sources.
+export function attachmentIds(kind:Source,source:DocumentData):string[]|undefined{
+  const ids=kind==='post'?source.mediaIds??[]:[];
+  return Array.isArray(ids) && ids.length<=5 && ids.every(id=>entityId.safeParse(id).success)?ids:undefined;
+}
+export function attachedPhoto(asset:DocumentData|undefined,id:string,owner:string):asset is DocumentData{
+  return !!asset && asset.scope==='post' && asset.postId===id && asset.uid===owner &&
+    !asset.retiring && !asset.removedAt && !asset.memoryId && !asset.bookingId && !asset.storyId && !!asset.sha256;
+}
+export function currentPhotos(projection:DocumentData,media:Map<string,DocumentData|undefined>){
+  const cover=projection.summary?.cover;
+  return (!cover || (media.has(cover) && media.get(cover)?.sha256===projection.image)) &&
+    (projection.photos??[]).every((photo:DocumentData)=>media.has(photo.id) && media.get(photo.id)?.sha256===photo.checksum);
 }
 // Keep an old projection for thumbnail reuse only. Every reader matches the live version.
 export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:DocumentData,now=Date.now(),backfill=false){
@@ -31,7 +47,13 @@ export function schedule(db:Firestore,tx:Transaction,kind:Source,id:string,row?:
 
 // Keep a single wakeup per post during a burst. The caller has already read the source.
 export async function scheduleThread(db:Firestore,tx:Transaction,id:string,row:DocumentData,now=Date.now()){
-  if(!enabled() || !permitted('post',row))return;
+  if(enabled())await queueRecount(db,tx,id,row,now);
+}
+
+// Account erasure must retire prior discussion counts even during rollback.
+// The ordinary worker only runs again when discovery is explicitly enabled.
+export async function queueRecount(db:Firestore,tx:Transaction,id:string,row:DocumentData,now=Date.now()){
+  if(!isolated() || !permitted('post',row))return;
   const ref=db.doc('discJobs/thread_'+id);
   const prior=(await tx.get(ref)).data();
   if(prior && prior.status!=='failed')return;

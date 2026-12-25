@@ -104,3 +104,20 @@ Bộ chấm 29 tệp giữ WebP đơn giản sau khi kiểm định dạng, biê
 ## Phiên và tải đồng thời · 25/12/2026
 
 [Phép đo hai tiến trình](PARALLEL.md) có 8 yêu cầu đồng thời trong mỗi đợt, kho 64 và 640 bài, 256 trang mỗi lượt. Đã xét cả bộ đếm truy vấn ở tiến trình điều phối. Tập ứng viên chung giảm một nửa số truy vấn lạnh mỗi đợt và số tài liệu trả qua truy vấn. Khóa trực tiếp vẫn cần cho từng trang. p95 tăng ở kho 640 bài trong cặp chạy so sánh. Không tính đây là mức tiết kiệm hóa đơn hay cải thiện tốc độ đã xác nhận. Giữ cấu hình một tiến trình làm mặc định xem thử. Có thêm số đo bộ nhớ giữ mã hiển thị ở giả định 50.000 trang mỗi ngày.
+
+## Dọn dữ liệu · 25/12/2026
+
+[Quy trình và phạm vi](RETENTION.md). Đơn vị dưới đây lấy từ bộ đo SDK trên emulator, gồm cả thao tác kiểm thử ngắt giữa chừng và thử lại. Không tính tiền từ các bộ đếm này.
+
+| Phép đo | Truy vấn | Tài liệu truy vấn trả về | Khóa trực tiếp | Ghi kể cả xóa |
+|---|---:|---:|---:|---:|
+| [Dừng sau một lô](retention/report.json) | 2 | 40 | 0 | 20 |
+| Tiếp tục khi DISC tắt | 5 | 77 | 0 | 76 |
+| Lặp khi chỉ còn cài đặt khác | 3 | 21 | 0 | 0 |
+| [Đối soát đợt 1 theo hai loại](orphans/report.json), trang 2 | 14 | 25 | 68 | 25 |
+
+Lượt cuối gồm 11 lần xóa và 14 lần ghi điểm tiếp tục. 68 khóa gồm 59 có dữ liệu và 9 không có. Thử lệnh CLI và đợt đổi ảnh thứ hai nằm ngoài bộ đếm. Đối soát tối đa một khóa nguồn, một chủ và năm tệp mỗi bản ghi hợp lệ, gộp theo đường dẫn trong lô, cộng điểm tiếp tục. Không dùng CPU suy luận hoặc tải tệp ảnh cho công việc này. Quét xuôi chỉ đọc thêm siêu dữ liệu tệp khi cần tạo việc mới. Mỗi lượt đọc thẻ kiểm mã ảnh phụ ngay trên tài liệu đã đọc.
+
+Với chu kỳ một giờ và trần 32 lô, mỗi luồng hết hạn có thể xét tối đa 640 tài liệu mỗi lần gọi, tương ứng 15.360 lượt xét mỗi ngày nếu chạy đủ 24 lần. Không suy ra số tài khoản được dọn từ trần này. Nếu có 21 cài đặt khác trùng trường như trong thử nghiệm, khi không còn gì đến hạn vẫn có thể đọc lại 504 tài liệu đó mỗi ngày. Cần kiểm tên trường và chỉ mục trên dữ liệu được phép trước triển khai.
+
+[Phép đo thay đổi một ảnh khi đang tắt](orphans/report.json) dùng ba ảnh Hạ Long. Đổi mã kiểm tra của ảnh phụ trong dữ liệu thử, dọn rồi khôi phục đúng tệp. Worker chỉ đọc lại 635.454 byte của một ảnh, dùng lại hai kết quả đã kiểm quyền. Lần đầu đọc 918.440 byte. Chênh lệch 282.986 byte, tương đương 30,81% so với đọc cả ba. Đây là byte ảnh từ kho tới worker ở chế độ A, không phải lưu lượng trình duyệt hay kết quả trung bình của nhiều album.
