@@ -1,6 +1,7 @@
 import {randomBytes} from 'node:crypto';
 import type {Display,Pointer} from './learning.ts';
-import {enabled} from './outbox.ts';
+import {issueBoundary,readBoundary} from './tickets.ts';
+import {enabled,live} from './outbox.ts';
 
 export const token=()=>randomBytes(18).toString('hex');
 // A small ordinal links a dominant author's pointers within one order.
@@ -94,11 +95,13 @@ export function deliveryCache(clock=()=>Date.now(),capacity=16384){
     },
     boundary(surface:Surface,scope:string,after:string|null){
       if(!after)return null;
+      if(live())return issueBoundary(surface,scope,after,clock());
       const key=token();
       put(boundaries[surface],key,{scope,after,expires:clock()+sessionMs},surface==='admin'?256:2048);
       return key;
     },
     after(surface:Surface,scope:string,cursor:string){
+      if(live())return readBoundary(surface,scope,cursor,clock());
       const pos=boundaries[surface].get(cursor);
       return pos && pos.scope===scope && pos.expires>clock()?pos.after:null;
     },

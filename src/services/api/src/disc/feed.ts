@@ -4,7 +4,8 @@ import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
-import {post,postCaption,guideDetail,placeHint} from '@tripmate/api-contract/social';
+import {issueDisplay} from './tickets.ts';
+import {discoveryDisplay,post,postCaption,guideDetail,placeHint} from '@tripmate/api-contract/social';
 import {matchesSearch} from '@tripmate/api-contract/search';
 import {ApiError,responses,type ApiScope} from '../http.ts';
 import {discoveryState,digest} from '../accounts.ts';
@@ -15,7 +16,7 @@ import {readGuide} from '../guides.ts';
 import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
-import {attachedPhoto,currentPhotos,enabled,hosted,itemRef,permitted,revision,sourceRef} from './outbox.ts';
+import {attachedPhoto,currentPhotos,enabled,hosted,live,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
@@ -28,7 +29,7 @@ const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optio
   surface:z.enum(['home','related','before']).optional(),placeId:entityId.optional(),
   topic:z.string().max(60).optional(),destination:z.string().max(80).optional(),query:z.string().max(100).optional()}).strict();
 type Input=z.infer<typeof query>;
-const attributes=z.object({id:entityId,reason:z.string(),topic:z.string().optional(),display:entityId,
+const attributes=z.object({id:entityId,reason:z.string(),topic:z.string().optional(),display:discoveryDisplay,
   until:z.number().int().optional(),cover:entityId.optional(),version:z.number().int(),save:z.boolean()});
 const feedEntry=z.discriminatedUnion('kind',[
   attributes.extend({kind:z.literal('place'),value:discoverySchema}),
@@ -289,12 +290,13 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const config=runtime.ranking;
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
-  const profile=profileWithHistory(discoveryState(raw),raw,now);
+  const profile=profileWithHistory(discoveryState(raw),live() && !raw?.adaptive?undefined:raw,now);
   const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
   const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
   const scope=digest([scoped,rotate,input.surface==='related' && visualVersion(),rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
-  const page=await delivery.resume(scope,input.cursor);
-  if(input.cursor && !page)throw new ApiError(409,'refresh-discovery');
+  const cloud=live();
+  const page=cloud?null:await delivery.resume(scope,input.cursor);
+  if(!cloud && input.cursor && !page)throw new ApiError(409,'refresh-discovery');
   let order=page?.order;
   const catalogRows=input.surface==='before'?new Map<string,z.infer<typeof discoverySchema>>():editorial(input);
   if(!order){
@@ -305,10 +307,13 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         const slot=author && dominant?dominant.indexOf(author):-1;
         return {kind,id,generation:generations.get(kind+'_'+id),...(slot>=0?{authorSlot:slot}:{})};
       });
-    order=await delivery.publish(scope,ordered,fallback);
+    order=cloud?{scope,ordered,stamp:digest([scope,ordered]),fallback,expires:now+300000}:
+      await delivery.publish(scope,ordered,fallback);
   }
   const selected=order;
-  const start=page?.index??0;
+  const start=cloud && input.cursor?Number(input.cursor.split('_')[1]):page?.index??0;
+  if(cloud && input.cursor && (!Number.isSafeInteger(start) || start<1 || start>=selected.ordered.length ||
+      input.cursor!==selected.stamp+'_'+start))throw new ApiError(409,'refresh-discovery');
   const {items,index}=await db.runTransaction(async tx=>{
     const reader=pageReader(tx);
     const controlDoc=(await reader.get(current(db))).data();
@@ -375,6 +380,10 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const issued:[string,Display][]=[];
   if(uid)items.forEach(({card,ptr,trial},i)=>issued.push([card.display,{uid,trial,entry:ptr,at:now,rank:start+i,
     version:card.version,profileVersion:profile.version,session:input.session,surface:input.surface??'home'}]));
+  if(cloud){
+    if(profile.personalized && profile.adaptive)issued.forEach(([,receipt],i)=>{items[i].card.display=issueDisplay(receipt)});
+    return {items:items.map(i=>i.card),nextCursor:index<selected.ordered.length?selected.stamp+'_'+index:null,fallback:selected.fallback};
+  }
   const nextCursor=await delivery.deliver(issued,index<selected.ordered.length?{scope,stamp:selected.stamp,index}:null);
   return {items:items.map(i=>i.card),nextCursor,fallback:selected.fallback};
 }
@@ -382,7 +391,7 @@ export function registerDiscovery({app,db,browse}:ApiScope){
   app.openapi(createRoute({method:'get',path:'/v1/discovery',middleware:[browse] as const,security:[...bearer,{}],
     request:{query},responses:responses(response,'Current permitted travel suggestions')}),async c=>{
       c.header('Cache-Control','private, no-store');
-      const handler=hosted()?serveHosted:serve;
+      const handler=hosted() && !live()?serveHosted:serve;
       return c.json(await handler(db(),c.get('actor')?.uid,c.req.valid('query')),200);
     });
 }

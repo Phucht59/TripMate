@@ -283,7 +283,8 @@ export function WorkspaceRoutes() {
             <Route path="memories" element={<MemoriesPage />} />
             <Route path="members" element={<MembersPage />} />
           </Route>
-          {import.meta.env.VITE_TRIPMATE_DISC==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation' &&
+          {((import.meta.env.VITE_TRIPMATE_DISC==='on' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='demo-tripmate-foundation') ||
+            (import.meta.env.VITE_TRIPMATE_DISC==='smart' && import.meta.env.VITE_FIREBASE_PROJECT_ID==='tripmate-518b6')) &&
             <Route path="/settings/discovery-review" element={<ReviewRoute/>}/>}
           <Route path="/guides/new" element={<GuideEditorPage />} />
           <Route path="/create" element={<Screen title={t("Tạo nội dung")}>

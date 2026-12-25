@@ -1,7 +1,7 @@
 import {randomUUID} from 'node:crypto';
 import {z} from '@hono/zod-openapi';
 import type {Firestore} from 'firebase-admin/firestore';
-import {enabled} from './outbox.ts';
+import {enabled,live} from './outbox.ts';
 import {policy,standard} from './rank.ts';
 import {algorithm} from './evidence.ts';
 
@@ -42,7 +42,11 @@ export async function reserve(db:Firestore,request:{bytes:number;images:number;b
     request.bytes<0 || request.images<0 || request.images>6)throw new Error('invalid reservation');
   return db.runTransaction(async tx=>{
     const [policyDoc,usage]=await tx.getAll(current(db),meter(db));
-    const config=active(policyDoc.data()).limits;
+    const limits=active(policyDoc.data()).limits;
+    // Server-side ceilings apply even when an operator submits a larger budget.
+    const config=live()?{...limits,inferencesPerDay:Math.min(240,limits.inferencesPerDay),
+      bytesPerMinute:Math.min(12000000,limits.bytesPerMinute),images:Math.min(5,limits.images),
+      parallel:Math.min(1,limits.parallel),perMinute:Math.min(12,limits.perMinute)}:limits;
     const minute=Math.floor(now/60000),day=Math.floor(now/86400000);
     const prior=usage.data() as Usage|undefined;
     const bytes=prior?.minute===minute?prior.bytes:0;

@@ -4,10 +4,13 @@ import {usesFirebaseEmulators} from '../../lib/firebase-admin.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 export type Source='post'|'guide';
 export const isolated=()=>usesFirebaseEmulators() && process.env.GCLOUD_PROJECT==='demo-tripmate-foundation';
-// The hosted feed reads public sources directly. It never enables demo jobs or operators.
+// Online read-only releases keep their previous path unless the full pipeline is explicitly packaged.
 export const hosted=()=>process.env.TRIPMATE_DISC_READ==='on' && process.env.TRIPMATE_ENV==='production' &&
   process.env.TRIPMATE_FIREBASE_PROJECT==='tripmate-518b6' && !usesFirebaseEmulators();
-export const enabled=()=>process.env.TRIPMATE_DISC==='on' && isolated();
+export const live=()=>hosted() && process.env.TRIPMATE_DISC==='on' && process.env.VERCEL_ENV==='production' &&
+  process.env.TRIPMATE_MEDIA_BUCKET==='tripmate-private' && !process.env.FIRESTORE_EMULATOR_HOST &&
+  !process.env.FIREBASE_AUTH_EMULATOR_HOST && /^[a-f0-9]{64}$/.test(process.env.TRIPMATE_DISC_TICKETS??'');
+export const enabled=()=>live() || (process.env.TRIPMATE_DISC==='on' && isolated());
 // This link is indexed only for erasure of derived records, including orphaned jobs.
 export const subject=(uid:string)=>createHash('sha256').update('disc-owner:'+uid).digest('hex');
 export const sourceRef=(db:Firestore,kind:Source,id:string)=>db.doc((kind==='post'?'beta2Posts/':'beta2Guides/')+id);
@@ -56,7 +59,7 @@ export async function scheduleThread(db:Firestore,tx:Transaction,id:string,row:D
 // Account erasure must retire prior discussion counts even during rollback.
 // The ordinary worker only runs again when discovery is explicitly enabled.
 export async function queueRecount(db:Firestore,tx:Transaction,id:string,row:DocumentData,now=Date.now()){
-  if(!isolated() || !permitted('post',row))return;
+  if(!(isolated() || live()) || !permitted('post',row))return;
   const ref=db.doc('discJobs/thread_'+id);
   const prior=(await tx.get(ref)).data();
   if(prior && prior.status!=='failed')return;

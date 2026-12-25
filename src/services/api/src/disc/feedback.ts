@@ -12,7 +12,8 @@ import {pageReader,type PageReader} from '../page-reader.ts';
 import {activeVisits,trackVisit,type Visit} from './funnel.ts';
 import {exchanges,feedbackKey,exchangeEnabled} from './exchange.ts';
 import {algorithm} from './evidence.ts';
-import {enabled,isolated,itemRef} from './outbox.ts';
+import {readDisplay} from './tickets.ts';
+import {enabled,live,isolated,itemRef} from './outbox.ts';
 import {interestKey,activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
 import {delivery} from './delivery.ts';
@@ -37,6 +38,12 @@ function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,
 }
 function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|undefined,list:Interest[],now:number){
   if(!raw?.personalized || isDeepStrictEqual(raw.learning??[],list))return;
+  if(live()){
+    const uid=ref.parent.parent!.id;
+    const expiry=ref.firestore.doc('discCheckpoints/interest_'+feedbackKey(uid));
+    if(list.length)tx.set(expiry,{uid,due:cleanupAt(list,now)});
+    else tx.delete(expiry);
+  }
   tx.update(ref,list.length?{learning:list,discExpiry:cleanupAt(list,now)}:
     {learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
 }
@@ -51,7 +58,8 @@ async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state
   return source && source.r.owner!==uid?source.r.summary.topics as string[]:undefined;
 }
 async function admit(uid:string,events:Event[]){
-  const issued=await delivery.admit(uid,events.map(e=>e.display));
+  const limited=await delivery.admit(uid,events.map(e=>e.display));
+  const issued=limited && live()?events.map(e=>readDisplay(uid,e.display)):limited;
   if(!issued)throw new ApiError(429,'slow-down');
   const grouped=new Map<string,{display:Display;actions:Set<string>}>();
   for(const [i,{display:token,action}] of events.entries()){
@@ -76,6 +84,7 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
       const member=await reader.get(db.doc('members/'+uid));
       if(member.get('enabled')!==true || member.get('status')==='disabling')return;
     }
+    if(live() && !(raw?.personalized && raw.adaptive))return;
     const rows=validRows(prior,now),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     const visits=activeVisits(prior?.visits,now);
@@ -135,7 +144,8 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
 // document, so out-of-order callbacks, retries and undo converge on its state.
 export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,display?:string){
   if(!enabled())return;
-  if(display && await delivery.matches(display,uid,ptr.kind,ptr.id)){
+  const issued=live() && display?readDisplay(uid,display):undefined;
+  if(display && (live()?issued && matches(issued.entry,ptr):await delivery.matches(display,uid,ptr.kind,ptr.id))){
     await record(db,uid,[{display,action:'seen'},{display,action:'bookmark'}],true);
     return;
   }
@@ -148,6 +158,7 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
     // current bookmark even if only its 30-day interest remains.
     const [saved,settingsDoc]=await reader.getAll(saveRef(db,uid,ptr.kind,ptr.id),pref);
     const raw=settingsDoc.data(),state=discoveryState(raw);
+    if(live() && !(state.personalized && state.adaptive))return;
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     if(!saved.exists){
       for(const r of related){r.saved=false;delete r.savedAt;delete r.saveVisit}
@@ -249,12 +260,12 @@ const profilePath=/^beta2Accounts\/[^/]+\/settings\/discovery$/;
 type Boundary={at:number;path:string};
 const positions=new WeakMap<Firestore,Boundary>();
 export async function sweep(db:Firestore,now=Date.now(),maxBatches=32){
-  if(!isolated() || db!==getFirebaseAdmin().db)throw new Error('emulator only');
+  if(!(isolated() || live()) || db!==getFirebaseAdmin().db)throw new Error('emulator only');
   if(!Number.isInteger(maxBatches) || maxBatches<1 || maxBatches>32 || !Number.isSafeInteger(now) || now<0)
     throw new RangeError('cleanup window');
   await delivery.sweep(now);
   let expired=0,profiles=0,skipped=0,batches=0;
-  let receiptsDue=true,profilesDue=true;
+  let receiptsDue=true,profilesDue=!live();
   let cursor=positions.get(db);
   // Only use a cursor with the same or a later cutoff.
   if(cursor && cursor.at>now)cursor=undefined;
@@ -288,7 +299,24 @@ export async function sweep(db:Firestore,now=Date.now(),maxBatches=32){
     if(cursor)positions.set(db,cursor);
     else positions.delete(db);
   }
-  return {expired,profiles,skipped,batches,more:receiptsDue || profilesDue};
+  if(live()){
+    // A small server-only expiry queue avoids a collection-group index on all account settings.
+    profiles=await db.runTransaction(async tx=>{
+      const due=await tx.get(db.collection('discCheckpoints').where('due','<=',now).limit(cleanupBatch));
+      const refs=due.docs.filter(d=>typeof d.get('uid')==='string' && d.id==='interest_'+feedbackKey(d.get('uid')));
+      const settingsDocs=refs.length?await tx.getAll(...refs.map(d=>settings(db,d.get('uid')))):[];
+      settingsDocs.forEach((doc,i)=>{
+        const raw=doc.data();
+        const list=raw?.personalized?activeInterests(raw.learning,now):[];
+        if(raw?.learning)tx.update(doc.ref,list.length?{learning:list,discExpiry:cleanupAt(list,now)}:
+          {learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
+        if(list.length)tx.update(refs[i].ref,{due:cleanupAt(list,now)});
+        else tx.delete(refs[i].ref);
+      });
+      return settingsDocs.length;
+    });
+  }
+  return {expired,profiles,skipped,batches,more:receiptsDue || profilesDue || profiles>=cleanupBatch};
 }
 
 type Action=Pointer & {stop:string;version?:number;action:'idea'|'schedule'|'copy'};

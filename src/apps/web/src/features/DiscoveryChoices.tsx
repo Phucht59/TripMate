@@ -1,3 +1,5 @@
+import {Link} from 'react-router-dom';
+import {discoveryCloud} from './Distribution';
 import {useRef,useState} from 'react';
 import type {z} from 'zod';
 import {discoveryTopics,type discoveryPreferences} from '@tripmate/api-contract/social';
@@ -22,7 +24,7 @@ const words:Record<Topic,RegExp>={
   'Đi tự túc':/tự túc|tự lái/iu,
 };
 const endpoint='/v1/account/discovery';
-const reset={personalized:false,prefer:[],less:[],hidden:[],authors:[]};
+const reset={personalized:false,adaptive:undefined,prefer:[],less:[],hidden:[],authors:[]};
 
 export function useDiscoveryChoices(enabled:boolean){
   const query=useResource<Preferences>(enabled?endpoint:null,undefined,true);
@@ -66,6 +68,7 @@ export function DiscoveryChoices({choices,authors,expanded}:{choices:Choices;aut
 function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences;authors:string[]}){
   const t=useTranslate();
   const [draft,edit]=useState(value);
+  const access=useResource<{review:boolean}>(discoveryCloud?'/v1/discovery/access':null);
   const changed=JSON.stringify(value)!==JSON.stringify(draft);
   const set=(topic:Topic,mode:Signal)=>{
     const update=(key:Exclude<Signal,'neutral'>)=>[...draft[key].filter(v=>v!==topic),...(mode===key?[topic]:[])];
@@ -75,11 +78,17 @@ function ChoiceEditor({choices,value,authors}:{choices:Choices;value:Preferences
   const handles=[...new Set([...draft.authors,...value.authors,...authors])];
   return <fieldset disabled={choices.busy}>
     <legend>{t('Tùy chỉnh Khám phá')}</legend>
+    {access.data?.review && <Link className="tm-inline-action" to="/settings/discovery-review">Quản trị Khám phá</Link>}
     <label className="tm-preference-switch">
       <input type="checkbox" name="personalized" checked={draft.personalized}
-        onChange={e=>edit({...draft,personalized:e.target.checked})}/>{t('Ưu tiên theo sở thích')}
+        onChange={e=>edit({...draft,personalized:e.target.checked,...(!e.target.checked && {adaptive:undefined})})}/>{t('Ưu tiên theo sở thích')}
     </label>
     <p>{t('Chỉ bạn thấy các lựa chọn này. Khi tắt, TripMate giữ thứ tự mặc định và vẫn ẩn các mục bạn đã chọn. Tìm kiếm không ưu tiên sở thích.')}</p>
+    {discoveryCloud && draft.personalized && <label className="tm-preference-switch">
+      <input type="checkbox" name="adaptive" checked={!!draft.adaptive}
+        onChange={e=>edit({...draft,adaptive:e.target.checked || undefined})}/>Tự học từ cách tôi xem và lưu gợi ý
+    </label>}
+    {discoveryCloud && draft.personalized && <p>Khi bật, TripMate ghi nhận thẻ đã xem, lượt mở bài, bản đồ và lưu để điều chỉnh gợi ý. Tín hiệu gần đây dùng trong 6 giờ, chủ đề đã lưu trong 30 ngày. Tắt rồi lưu để xóa lịch sử học.</p>}
     {import.meta.env.VITE_TRIPMATE_DISC==='on' && <p>{t('Khi bật, các chủ đề bạn mở gần đây ảnh hưởng đến gợi ý trong 6 giờ, chủ đề đã lưu trong 30 ngày. Tắt để xóa các tín hiệu này.')}</p>}
     {discoveryTopics.map(topic=>{
       const mode=draft.prefer.includes(topic)?'prefer':draft.less.includes(topic)?'less':draft.hidden.includes(topic)?'hidden':'neutral';

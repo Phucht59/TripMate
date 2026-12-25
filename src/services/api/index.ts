@@ -14,6 +14,7 @@ import {readTrip} from './src/trip-read.ts';
 import {ApiError, jsonBody, problem, response as statusResponse, type ApiEnv as Env} from './src/http.ts';
 import {registerAccounts} from './src/accounts.ts';
 import {openingRepresentation, photoCheckRepresentation, postRepresentation} from '@tripmate/api-contract/social';
+import {registerHostedDiscovery,runtimeChecks} from './src/disc/hosting.ts';
 import {registerDiscoveryAdmin} from './src/disc/admin.ts';
 import {registerFeedback} from './src/disc/feedback.ts';
 import {registerDiscovery} from './src/disc/feed.ts';
@@ -307,6 +308,7 @@ export function createAuthority({
     app, db: () => admin().db, member: memberOnly, browse,
     verified: verifyIdToken(admin, 'enroll'), activeIdentity: verifyIdToken(admin, 'identity'),
   };
+  registerHostedDiscovery(scope);
   registerAccounts(scope);
   const postReader = verifyIdToken(admin, 'postReader');
   registerCommunity({ ...scope, browsePost: (c, next) =>
@@ -421,6 +423,7 @@ export function createAuthority({
   app.get('/api/health', c => {
     const env = process.env;
     const checks = {
+      ...runtimeChecks(),
       firebaseAdmin: isFirebaseAdminConfigured(),
       storage: Boolean(env.TRIPMATE_MEDIA_SUPABASE_URL && env.TRIPMATE_MEDIA_SIGNING_KEY && env.TRIPMATE_MEDIA_BUCKET),
       otpSecret: (env.TRIPMATE_AUTH_OTP_SECRET ?? '').trim().length >= 32,

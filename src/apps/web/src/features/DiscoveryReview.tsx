@@ -4,7 +4,7 @@ import {Message} from '@/components/tripmate/Controls';
 import {PrivatePhoto} from '@/components/tripmate/PrivatePhoto';
 import {api,TripMateError,useMutation,useResource} from '@/lib/api';
 import {usePageHidden} from '@/lib/pageVisibility';
-import {discoveryEnabled} from './Distribution';
+import {discoveryEnabled,discoveryCloud} from './Distribution';
 
 type Item={kind:'post'|'guide';id:string;generation:string;revision:number;state:string;type:string;score:number;
   risk:number;reasons:string[];topics:string[];expires:number|null;title:string;parts:Record<string,number>;mode:string;
@@ -95,11 +95,21 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
     if(result.revision!==board.revision){reload();return}
     compare({result,scenario,config});
   });
+  const [status,report]=useState('');
+  const processBatch=useMutation(async()=>{
+    const result=await api<{processed:number;failed:number;attempted:number;signals:number}>(url+'/process',{method:'POST'});
+    report('Đã xử lý '+result.processed+' mục, phân tích '+result.attempted+' ảnh, tổng hợp '+result.signals+' tín hiệu, lỗi '+result.failed+'.');
+    reload();
+  });
   const disabled=reason.trim().length<6 || change.pending;
   const validDuration=Number(hours)>0 && Number(hours)<=168;
   return <>
     <div className="tm-stack">
       <p>Phiên bản {board.revision} · {board.usage.images} ảnh hôm nay · {board.usage.jobs} việc và {board.usage.bytes} byte trong phút này</p>
+      {discoveryCloud && <small>Máy chủ dùng SigLIP 2 trên CPU, tối đa 240 ảnh mỗi ngày. Thay đổi tại đây áp dụng cho bản chính thức.</small>}
+      {discoveryCloud && <><button className="tm-button" type="button" disabled={processBatch.pending}
+        onClick={()=>void processBatch.run(undefined)}>Xử lý lô tiếp theo</button>
+        {status && <small role="status">{status}</small>}<Message loading={processBatch.pending} error={processBatch.error}/></>}
       <label>Lý do thay đổi<input value={reason} minLength={6} maxLength={180} placeholder="Ít nhất 6 ký tự" onChange={e=>note(e.target.value)}/></label>
       <div className="tm-actions">
         <label>Phân loại<select value={category} onChange={e=>classify(e.target.value)}>{Object.entries(reasons).map(([v,t])=><option key={v} value={v}>{t}</option>)}</select></label>
@@ -113,7 +123,7 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
         <label>Cấu hình thử<textarea rows={10} spellCheck={false} value={config} onChange={e=>{edit(e.target.value);compare(undefined)}}/></label>
         <div className="tm-actions">
           <button type="button" className="tm-button" disabled={test.pending} onClick={()=>void test.run(undefined)}>So sánh</button>
-          <button type="button" className="tm-button" disabled={disabled || !preview || test.pending} onClick={()=>void change.run({path:'/policy',body:{revision:board.revision,value:JSON.parse(config)}})}>Áp dụng trên máy thử</button>
+          <button type="button" className="tm-button" disabled={disabled || !preview || test.pending} onClick={()=>void change.run({path:'/policy',body:{revision:board.revision,value:JSON.parse(config)}})}>{discoveryCloud?'Áp dụng trên heytripmate.me':'Áp dụng trên máy thử'}</button>
           <button type="button" className="tm-button" disabled={disabled || !board.revision} onClick={()=>void change.run({path:'/policy',body:{revision:board.revision,rollback:0}})}>Về cấu hình chuẩn</button>
         </div>
         <Message error={test.error}/>
@@ -160,6 +170,11 @@ export function DiscoveryReview(){
   const [query,set]=useState('');
   const result=useResource<Summary>(!hidden && discoveryEnabled?url+query:null);
   const board=hidden?undefined:result.data;
+  if(discoveryCloud && !board)return <section className="tm-screen"><header className="tm-page-header"><h1>Duyệt Khám phá</h1></header>
+    <div className="tm-screen-body tm-stack">
+      {result.error instanceof TripMateError && result.error.status===403?<p>Tài khoản này không có quyền quản trị Khám phá.</p>:
+        <Message loading={result.loading} error={result.error} retry={result.refresh}/>}
+    </div></section>;
   return <section className="tm-screen">
     <header className="tm-page-header"><h1>Duyệt Khám phá</h1></header>
     <div className="tm-screen-body tm-form tm-stack tm-disc-review">

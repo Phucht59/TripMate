@@ -1,12 +1,12 @@
 import {FieldPath,FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore';
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
-import {isolated,itemRef,permitted,queueRecount,subject} from './outbox.ts';
+import {isolated,live,itemRef,permitted,queueRecount,subject} from './outbox.ts';
 import {feedbackKey} from './exchange.ts';
 
 // Invoked after the operator disables an account. Re-run from begin after
 // interruption. Only derived DISC records are removed, never the source.
 export async function eraseDiscovery(db:Firestore,uid:string){
-  if(!isolated() || db!==getFirebaseAdmin().db || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid))throw new Error('Isolated DISC only');
+  if(!(isolated() || live()) || db!==getFirebaseAdmin().db || !/^[a-zA-Z0-9_-]{1,128}$/.test(uid))throw new Error('Isolated DISC only');
   const member=db.doc('members/'+uid);
   const request=db.doc('accountDeletionRequests/'+uid);
   const gate=async(tx:Transaction)=>{
@@ -21,6 +21,7 @@ export async function eraseDiscovery(db:Firestore,uid:string){
     await gate(tx);
     const [pref,receipt]=await tx.getAll(settings,personal);
     if(receipt.exists)tx.delete(personal);
+    if(live())tx.delete(db.doc('discCheckpoints/interest_'+feedbackKey(uid)));
     if(pref.exists && (pref.get('learning') || pref.get('discExpiry')!=null))
       tx.update(settings,{learning:FieldValue.delete(),discExpiry:FieldValue.delete()});
   });

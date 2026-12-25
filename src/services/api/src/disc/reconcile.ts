@@ -3,7 +3,7 @@ import {entityId} from '@tripmate/api-contract';
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
 import {cachedFrames} from './crops.ts';
 import {invalidate} from './feed.ts';
-import {attachedPhoto,attachmentIds,photoFields,currentPhotos,isolated,permitted,sourceRef,subject,type Source} from './outbox.ts';
+import {attachedPhoto,attachmentIds,photoFields,currentPhotos,isolated,live,permitted,sourceRef,subject,type Source} from './outbox.ts';
 
 type Pool='items'|'jobs';
 function target(pool:Pool,key:string,row:DocumentData){
@@ -22,8 +22,7 @@ async function read(db:Firestore,tx:Transaction,paths:Set<string>,fields:string[
 // Backfill starts from living sources. This reverse pass also finds physical
 // deletions during rollback. It never writes to a source, trial or restriction.
 export async function retire(db:Firestore,pool:Pool,epoch:number,limit=10){
-  if(!isolated() || db!==getFirebaseAdmin().db || getFirebaseAdmin().projectId!=='demo-tripmate-foundation')
-    throw new Error('Isolated DISC only');
+  if(!(isolated() || live()) || db!==getFirebaseAdmin().db)throw new Error('DISC cleanup disabled');
   if(!['items','jobs'].includes(pool) || !Number.isSafeInteger(epoch) || epoch<0 ||
     !Number.isInteger(limit) || limit<1 || limit>20)throw new RangeError('cleanup window');
   const checkpoint=db.doc('discCheckpoints/retire-'+pool);

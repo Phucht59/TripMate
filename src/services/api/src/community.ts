@@ -10,7 +10,7 @@ import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, FieldPath, type Firestore, type Query, type Transaction } from 'firebase-admin/firestore';
 import { bearer, entityId, pageQuery, resumeQuery, pageSize } from '@tripmate/api-contract';
 import { watchChange,watchState,watchedQuestion, ideaWrite, personalIdea, postEdit, postCaption, widensAudience, feedDismissal, hiddenPost, placeHint, tilePhotoRepresentation, feedPhotoRepresentation, openingRepresentation, photoOpening, photoCheck, photoCheckRepresentation, postRepresentation, mentions, comment, commentBody, created, handle, heartState, pageOf, restorablePageOf, placeReview, ownReview, reviewChange, post, postBody,
-  bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
+  discoveryDisplay, bookmarkRepresentation, savedCollection, savedCollectionInput, savedItem, savedKind, savedPlace, toggle, author as postAuthor } from '@tripmate/api-contract/social';
 import { acknowledgement, digest, exportEntry, writeKey } from './accounts.ts';
 import { resolveEditorial, detailSchema, placeDetail, discoverySchema, discoverPlaces } from './place-detail.ts';
 import { catalog, verifyPlaces } from './catalog.ts';
@@ -273,7 +273,7 @@ export async function postVisible(store: Firestore, reader: BatchReader, row: Fi
 
 type SaveKind = z.infer<typeof savedKind>;
 const saveParams = z.object({ kind: savedKind, id: entityId });
-const saveChange = toggle.extend({ display:z.string().regex(/^[a-f0-9]{36}$/).optional(), collectionId: entityId.optional(), restoreOnly:z.literal(true).optional() });
+const saveChange = toggle.extend({ display:discoveryDisplay.optional(), collectionId: entityId.optional(), restoreOnly:z.literal(true).optional() });
 
 export function saveRef(store: Firestore, uid: string, kind: SaveKind, id: string) {
   return store.doc(`beta2Accounts/${uid}/saved/${kind === 'place' ? id : writeKey(kind, id)}`);

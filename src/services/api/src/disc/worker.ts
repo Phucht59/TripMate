@@ -13,15 +13,16 @@ import {analyse,canList,conversation,needsParent,sampleIndices,language,language
 import {readControl,reserve,release} from './limits.ts';
 import {cachedFrames,storeFrames} from './crops.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
-import {attachedPhoto,attachmentIds,photoFields,enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
+import {attachedPhoto,attachmentIds,photoFields,enabled,live,isolated,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
 type Job={discussion?:boolean;backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
 type Options={model?:{version:string;encode:Encoder};maxImages?:number;batch?:number};
 const ttl=120000;
 
 export type Result={result:string;degraded?:boolean;pressure?:string;reused?:number;bytes?:number;attempted?:number;queueMs?:number};
 
-function requireDemo(db:Firestore){
-  if(!enabled() || getFirebaseAdmin().projectId!=='demo-tripmate-foundation' || db!==getFirebaseAdmin().db)throw new Error('DISC requires the isolated emulator');
+function requireWorker(db:Firestore){
+  if(!enabled() || db!==getFirebaseAdmin().db ||
+    !(isolated() || (live() && getFirebaseAdmin().projectId==='tripmate-518b6')))throw new Error('DISC worker disabled');
 }
 async function claim(db:Firestore,key:string,maxAttempts:number){
   const ref=db.collection('discJobs').doc(key);
@@ -58,7 +59,7 @@ async function media(db:Firestore,id:string,owner:string,ids:string[],tx?:Transa
     const asset=map.get(key);
     if(!attachedPhoto(asset,id,owner))throw new Error('detached');
     return {id:key,bytes:asset.bytes as number,checksum:String(asset.sha256),load:async()=>{
-      if(!/^https:\/\/127\.0\.0\.1:\d+$/.test(process.env.TRIPMATE_MEDIA_SUPABASE_URL??''))throw new Error('storage');
+      if(!live() && !/^https:\/\/127\.0\.0\.1:\d+$/.test(process.env.TRIPMATE_MEDIA_SUPABASE_URL??''))throw new Error('storage');
       const raw=await readObject(key);
       if(!matchesAsset(raw,{bytes:asset.bytes,sha256:asset.sha256}))throw new Error('changed');
       return raw;
@@ -89,7 +90,7 @@ async function replies(db:Firestore,id:string,owner:string,tx:Transaction){
   })),owner);
 }
 export async function processJob(db:Firestore,key:string,options:Options={}):Promise<Result>{
-  requireDemo(db);
+  requireWorker(db);
   const {config:{limits}}=await readControl(db);
   const maxAttempts=limits.attempts;
   const job=await claim(db,key,maxAttempts);
@@ -142,6 +143,14 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     if(!quota.admitted){
       return {result:await finish(async tx=>{
         tx.update(ref,{lease:null,attempts:job.attempts-1,status:'pending',due:Date.now()+60000,reason:'quota'});
+        return 'deferred';
+      }),pressure:quota.pressure};
+    }
+    // A busy worker is transient. Retain the job rather than silently replacing
+    // the result with a caption-only entry while another batch holds the CPU.
+    if(live() && fresh.length && options.model && quota.pressure==='normal' && !quota.infer && job.attempts<maxAttempts){
+      return {result:await finish(async tx=>{
+        tx.update(ref,{lease:null,status:'pending',due:Date.now()+30000,reason:'busy'});
         return 'deferred';
       }),pressure:quota.pressure};
     }
@@ -217,7 +226,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
 }
 const backoff=(n:number)=>Math.round(1000*2**n*(1+Math.random()));
 export async function drain(db:Firestore,options:Options={}){
-  requireDemo(db);
+  requireWorker(db);
   const {config:{limits}}=await readControl(db);
   const batch=Math.min(options.batch??6,limits.batch);
   if(!Number.isInteger(batch)||batch<1||batch>20||!Number.isInteger(options.maxImages??5)||
@@ -230,7 +239,7 @@ export async function drain(db:Firestore,options:Options={}){
 
 // Controlled, resumable backfill. Never overwrite an in-flight job or a fresher projection.
 export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
-  requireDemo(db);
+  requireWorker(db);
   if(!Number.isSafeInteger(epoch)||epoch<0)throw new RangeError('epoch');
   if(!Number.isInteger(limit)||limit<1||limit>20)throw new RangeError('backfill');
   if(!(await readControl(db)).config.limits.backfill)return {done:false,queued:0,paused:true};

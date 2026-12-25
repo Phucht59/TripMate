@@ -1,6 +1,6 @@
 // Bundle the monorepo source without uploading workspace secrets, tests or fixtures.
 import { rolldown } from 'rolldown';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import assert from 'node:assert/strict';
 
@@ -15,6 +15,8 @@ for (const name of ['firebase-admin','google-auth-library','@vercel/oidc','fireb
   const entry = lock.packages['services/api/node_modules/' + name] ?? lock.packages['node_modules/' + name];
   dependencies[name] = entry.version;
 }
+const smart=target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='smart';
+if(smart)Object.assign(dependencies,{'onnxruntime-node':'1.31.1','@vercel/functions':'4.0.8'});
 const save = (file, value) => writeFile(join(dest, file), JSON.stringify(value, null, 2)+'\n');
 await mkdir(join(dest, 'api'), { recursive: true });
 const build = await rolldown({
@@ -35,13 +37,32 @@ const build = await rolldown({
 try {
   await build.write({file:join(dest, 'api/index.mjs'),format:'esm',codeSplitting:false,
     banner:'process.env.TRIPMATE_RELEASE = '+JSON.stringify(release)+';'+
-      (target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
+      (smart?'process.env.TRIPMATE_DISC_READ ??= "on"; process.env.TRIPMATE_DISC ??= "on"; process.env.TRIPMATE_DISC_PARTITIONS = "off";':target==='prod' && process.env.TRIPMATE_DISC_RELEASE==='on'?
         'process.env.TRIPMATE_DISC_READ ??= "on";':'')});
 } finally { await build.close(); }
 const bundled = await readFile(join(dest, 'api/index.mjs'), 'utf8');
 assert(!/demo-tripmate-foundation|@firebase\/rules-unit-testing|BEGIN PRIVATE KEY|synthetic-local-account-password|local-emulator-otp-secret/.test(bundled));
 await save('package.json',{name:'tripmate-authority',private:true,type:'module',engines:{node:'24.x'},dependencies});
-await save('vercel.json',{framework:null, buildCommand:'', installCommand:'npm ci --omit=dev --no-audit --no-fund',
+if(smart){
+  const cloud='scripts/disc/cloud';
+  const lockPath=join(cloud,'package-lock.json');
+  assert.deepEqual(JSON.parse(await readFile(lockPath,'utf8')).packages[''].dependencies,dependencies);
+  await copyFile(lockPath,join(dest,'package-lock.json'));
+  const models='.local/disc-model/dedd1e35000301332db9d8d769b3c0f9d5af72ad';
+  await mkdir(join(dest,'vision'),{recursive:true});
+  await copyFile(join(models,'onnx/vision_model_int8.onnx'),join(dest,'vision/model.onnx'));
+  await copyFile(join(models,'siglip2-dedd1e3500-int8-single-d9760b114d.npy'),join(dest,'vision/centers.npy'));
+  await copyFile(join(cloud,'NOTICE.txt'),join(dest,'vision/NOTICE.txt'));
+  const check=await rolldown({input:join(cloud,'check.mjs'),platform:'node',
+    external:id=>id.startsWith('node:') || id==='sharp' || id==='@vercel/functions'});
+  try{await check.write({file:join(dest,'check-engine.mjs'),format:'esm'});}finally{await check.close()}
+}
+await save('vercel.json',{framework:null, buildCommand:'',
+  ...(smart?{functions:{'api/index.mjs':{maxDuration:60,
+    includeFiles:'{vision/**,node_modules/onnxruntime-node/package.json,node_modules/onnxruntime-node/dist/**,node_modules/onnxruntime-node/bin/napi-v6/linux/x64/**,node_modules/onnxruntime-common/package.json,node_modules/onnxruntime-common/dist/**,node_modules/@vercel/functions/**}',
+    excludeFiles:'node_modules/onnxruntime-node/bin/napi-v6/{darwin,win32,linux/arm64}/**'}},
+    crons:[{path:'/api/discovery-maintenance',schedule:'30 19 * * *'}]}:{}),
+  installCommand:smart?'ONNXRUNTIME_NODE_INSTALL=skip npm ci --omit=dev --no-audit --no-fund && node check-engine.mjs':'npm ci --omit=dev --no-audit --no-fund',
   rewrites:[{source:'/(.*)',destination:'/api'}]});
 await writeFile(join(dest,'.vercelignore'), '.env*\nnode_modules\n*.log\n');
 console.log('API bundle', target, release);

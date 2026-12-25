@@ -1,3 +1,5 @@
+import {live} from './disc/outbox.ts';
+import {feedbackKey} from './disc/exchange.ts';
 import {digest} from './digest.ts';
 import {activeInterests,cleanupAt} from './disc/learning.ts';
 import { createHash, randomBytes } from 'node:crypto';
@@ -12,8 +14,8 @@ import { enabledAuthor, readCommunityPage, readPage } from './community.ts';
 const defaults=discoveryPreferences.parse({version:0,personalized:false,prefer:[],less:[],hidden:[],authors:[]});
 export function discoveryState(raw?:FirebaseFirestore.DocumentData){
   if(!raw)return defaults;
-  const {version,personalized,prefer,less,hidden,authors,dismissed}=raw;
-  return discoveryPreferences.parse({version,personalized,prefer,less,hidden,authors,...(dismissed?.length?{dismissed}:{})});
+  const {version,personalized,prefer,less,hidden,authors,dismissed,adaptive}=raw;
+  return discoveryPreferences.parse({version,personalized,prefer,less,hidden,authors,...(adaptive && personalized?{adaptive:true}:{}),...(dismissed?.length?{dismissed}:{})});
 }
 export const acknowledgement = z.object({ ok: z.literal(true) });
 const exportStops = z.array(tripStop.extend({ sharedNote: z.string().optional() }));
@@ -225,10 +227,15 @@ export function registerAccounts({ app, db, member, verified, activeIdentity, br
       }
       if(current.version!==input.version)throw new ApiError(409,'conflict');
       const now=Date.now();
-      const learning=current.personalized && input.personalized?activeInterests(prior?.learning,now):[];
+      const learning=current.personalized && input.personalized && (!live() || (current.adaptive && input.adaptive))?activeInterests(prior?.learning,now):[];
       const next={...(current.dismissed?{dismissed:current.dismissed}:{}),...input,version:current.version+1,digest:digest(input),
         ...(learning.length?{learning,discExpiry:cleanupAt(learning,now)}:{})};
       tx.set(ref,next);
+      if(live() && (!input.personalized || !input.adaptive)){
+        const key=feedbackKey(c.get('actor').uid);
+        tx.delete(store.doc('discFeedback/'+key));
+        tx.delete(store.doc('discCheckpoints/interest_'+key));
+      }
       return discoveryState(next);
     });
     return c.json(updated,200);

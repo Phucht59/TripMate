@@ -1,5 +1,5 @@
 import {PlaceDiscovery} from './PlaceDiscovery';
-import {discoveryEnabled,discoveryLab,DistributionStatus} from './Distribution';
+import {discoveryEnabled,discoveryLab,discoveryCloud,DistributionStatus} from './Distribution';
 import {useDiscoveryFeedback} from './discoveryFeedback';
 import {DataSuggestions} from './DataSuggestions';
 import {PlaceTopics,matchesTopic} from './PlaceTopics';
@@ -220,7 +220,7 @@ export function ExplorePage() {
   const [why,explain]=useState<string>();
   const [undo,setUndo]=useState<{run:()=>Promise<unknown>}>();
   const restoreChoice=useMutation(async()=>undo?.run(),undo);
-  useDiscoveryFeedback(discoveryLab && dynamic && signedIn && !hidden && !!choices.value);
+  useDiscoveryFeedback((discoveryLab || (discoveryCloud && !!choices.value?.adaptive)) && dynamic && signedIn && !hidden && !!choices.value);
   const stream=usePaged<Suggestion>(dynamic && !hidden && (!signedIn || !!choices.value)?endpoint('/v1/discovery',
     {leading:matchMedia('(max-width:767px)').matches?'2':'4',session:discoveryVisit+'_'+entry+'_'+epoch+'_'+(choices.value?.version??0)}):null,'checked',depth?.posts);
   const placesPage = usePaged<CatalogPlace>(dynamic || filter === 'Cẩm nang' || filter === 'Bài viết' ? null : endpoint('/v1/places', {...criteria,discovery:filter==='Tất cả'?1:'places'}), false, depth?.places);

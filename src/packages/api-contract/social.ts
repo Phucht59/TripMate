@@ -42,7 +42,7 @@ export const deletionState = z.object({ status: z.enum(['none', 'requested', 'pr
 export const discoveryTopics=['Ẩm thực','Cà phê','Văn hóa','Thiên nhiên','Đi bộ','Biển đảo','Lưu trú','Đi tự túc','Nhiếp ảnh','Đi nhóm'] as const;
 const topicList=z.array(z.enum(discoveryTopics)).max(discoveryTopics.length);
 export const discoveryPreferences=z.object({
-  version:z.number().int().nonnegative(),personalized:z.boolean(),
+  version:z.number().int().nonnegative(),personalized:z.boolean(),adaptive:z.boolean().optional(),
   dismissed:z.array(z.string().regex(/^(place|guide):[A-Za-z0-9_-]{1,128}$/)).max(80)
     .refine(keys=>new Set(keys).size===keys.length).optional(),
   prefer:topicList,less:topicList,hidden:topicList,authors:z.array(handle).max(80),
@@ -50,8 +50,9 @@ export const discoveryPreferences=z.object({
   const topics=[...input.prefer,...input.less,...input.hidden];
   return new Set(topics).size===topics.length && new Set(input.authors).size===input.authors.length;
 });
+export const discoveryDisplay=z.string().max(1400).regex(/^(?:[a-f0-9]{36}|[A-Za-z0-9_-]{80,1400})$/);
 export const discoveryFeedback=z.object({events:z.array(z.object({
-  display:z.string().regex(/^[a-f0-9]{36}$/),action:z.enum(['seen','open','bookmark','map']),
+  display:discoveryDisplay,action:z.enum(['seen','open','bookmark','map']),
 }).strict()).min(1).max(16)}).strict();
 export const discoveryUpdate=discoveryPreferences.safeExtend({operationId});
 export const exportGroups = [

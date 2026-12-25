@@ -6,7 +6,7 @@ import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {acknowledgement,digest,discoveryState} from '../accounts.ts';
 import {pageReader} from '../page-reader.ts';
 import {control,baseline,current,active} from './limits.ts';
-import {enabled,itemRef,subject} from './outbox.ts';
+import {enabled,live,itemRef,subject} from './outbox.ts';
 import {available,invalidate,resolveSource} from './feed.ts';
 import {compare,comparison,comparePolicies} from './comparison.ts';
 import {reportLimit,reportStatus} from './reports.ts';
@@ -33,10 +33,14 @@ const board=z.object({revision:version,config:control,history:z.array(changeSumm
   nextCursor:entityId.nullable(),usage:z.object({images:version,jobs:version,bytes:version})});
 const ownerState=z.object({state:z.string(),category:z.string(),appeal:z.boolean(),generation:entityId});
 const revisionOf=(r:DocumentData)=>r.reviewRevision??0;
+export function reviewer(uid:string){
+  if(!enabled())return false;
+  if(live())return process.env.TRIPMATE_DISC_REVIEWER===digest(['discovery-admin','tripmate-518b6',uid]);
+  return /^beta2-demo-ux(?:[4-9]|10)$/.test(uid) && process.env.TRIPMATE_DISC_OPERATOR===uid;
+}
 function authorize(uid:string){
   if(!enabled())throw new ApiError(404,'unavailable');
-  // The isolated harness must explicitly select its disposable operator.
-  if(!/^beta2-demo-ux(?:[4-9]|10)$/.test(uid) || process.env.TRIPMATE_DISC_OPERATOR!==uid)
+  if(!reviewer(uid))
     throw new ApiError(403,'role-denied');
 }
 function canFeature(r:DocumentData,now:number){
@@ -154,8 +158,11 @@ async function moderate(db:Firestore,uid:string,input:z.infer<typeof decision>){
 
 export function registerDiscoveryAdmin({app,db,member}:ApiScope){
   const auth={middleware:[member],security:bearer};
+  app.openapi(createRoute({...auth,method:'get',path:'/v1/discovery/access',
+    responses:responses(z.object({review:z.boolean()}),'My Discovery review access')}),
+    async c=>c.json({review:reviewer(c.get('actor').uid)},200));
   app.openapi(createRoute({...auth,method:'get',path:'/v1/discovery/admin',request:{query:filters},
-    responses:responses(board,'Local review queue after ordinary access checks')}),async c=>{
+    responses:responses(board,'Discovery review queue after ordinary access checks')}),async c=>{
     const result=await inspect(db(),c.get('actor').uid,c.req.valid('query'));
     return c.json(result.info,200);
   });
@@ -179,12 +186,12 @@ export function registerDiscoveryAdmin({app,db,member}:ApiScope){
     return c.json(result,200);
   });
   app.openapi(createRoute({...auth,method:'post',path:'/v1/discovery/admin/policy',request:{body:jsonBody(configure)},
-    responses:responses(acknowledgement,'Activate a local version or restore a prior version')}),async c=>{
+    responses:responses(acknowledgement,'Activate a ranking version or restore a prior version')}),async c=>{
     await editPolicy(db(),c.get('actor').uid,c.req.valid('json'));
     return c.json({ok:true as const},200);
   });
   app.openapi(createRoute({...auth,method:'post',path:'/v1/discovery/admin/review',request:{body:jsonBody(decision)},
-    responses:responses(acknowledgement,'Time-limited local editorial action')}),async c=>{
+    responses:responses(acknowledgement,'Time-limited editorial action')}),async c=>{
     await moderate(db(),c.get('actor').uid,c.req.valid('json'));
     return c.json({ok:true as const},200);
   });
