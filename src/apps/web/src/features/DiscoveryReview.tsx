@@ -12,9 +12,11 @@ type Item={kind:'post'|'guide';id:string;generation:string;revision:number;state
   category:string;canFeature:boolean;canVerify:boolean};
 type Summary={revision:number;config:Record<string,unknown>;history:{revision:number;at:number;action:string}[];
   items:Item[];nextCursor:string|null;usage:{jobs:number;bytes:number;images:number}};
-type Variant={candidates:number;modelCalls:number;readLimit:number;cards:{id:string;reason:string;before:number;after:number}[];
-  excluded:{id:string;why:string}[]};
-type Comparison={actual:Variant;proposed:Variant};
+type Sample={id:string;kind:'post'|'guide'|'place';title:string};
+type Variant={candidates:number;modelCalls:number;readLimit:number;queryLimit:number;resultLimit:number;
+  cards:(Sample & {reason:string;before:number;after:number})[];
+  excluded:(Sample & {why:'duplicate'|'page'|'disabled'|'window'})[]};
+type Comparison={actual:Variant;proposed:Variant;revision:number};
 const url='/v1/discovery/admin';
 const reasons:Record<string,string>={quality:'Chất lượng',rights:'Quyền sử dụng',misleading:'Thông tin chưa chính xác',
   promotion:'Quảng bá',timing:'Tính cập nhật',duplicate:'Trùng lặp',recheck:'Kiểm tra lại'};
@@ -22,11 +24,25 @@ const labels:Record<string,string>={restrict:'Hạn chế',restore:'Khôi phục
   verify:'Xác minh lưu ý',rollback:'Hoàn tác',restricted:'Đang hạn chế',limited:'Cần xem xét',testing:'Đang thử',
   recommended:'Có thể đề xuất',community_only:'Chỉ ở Cộng đồng',excluded:'Chưa đủ điều kiện',verified:'Đã xác minh'};
 const dates=(time:number)=>new Date(time).toLocaleString('vi-VN');
-function Results({title,result}:{title:string;result:Variant}){
-  return <section><h3>{title}</h3>
-    <p>{result.candidates} ứng viên · trần {result.readLimit} · {result.modelCalls} lượt gọi mô hình</p>
-    <ol>{result.cards.map(c=><li key={c.id}>{c.id} · {c.reason} · {c.before.toFixed(3)} → {c.after.toFixed(3)}</li>)}</ol>
-    {result.excluded.map(c=><p key={c.id}>{c.id} · {c.why}</p>)}
+const why={duplicate:'Trùng ảnh hoặc nội dung',page:'Ngoài trang đầu',disabled:'Đã tắt nguồn',window:'Ngoài tập đủ điều kiện'};
+const kinds={place:'Địa điểm',post:'Bài viết',guide:'Cẩm nang'};
+const sampleKey=(s:Sample)=>s.kind+':'+s.id;
+function Results({title,result,other}:{title:string;result:Variant;other:Variant}){
+  return <section>
+    <h3>{title} · {result.cards.length} thẻ</h3>
+    <p>{result.candidates} mục đã kiểm · tối đa {result.readLimit} bài và cẩm nang trong tập ứng viên</p>
+    <small>Tối đa {result.queryLimit} truy vấn lấy ứng viên và thống kê, {result.resultLimit} kết quả · {result.modelCalls} lượt gọi mô hình</small>
+    <details>
+      <summary>Lý do loại khỏi trang đầu · {result.excluded.length} mẫu</summary>
+      {result.excluded.map(c=><p key={sampleKey(c)}><strong>{why[c.why]}</strong> · {c.title}</p>)}
+    </details>
+    <ol>{result.cards.map((c,i)=><li key={sampleKey(c)}>
+      <span className="tm-review-rank">{i+1}</span>
+      <strong>{c.title}</strong>
+      <small>{kinds[c.kind]} · {c.reason}</small>
+      <span>{c.before.toFixed(3)} → {c.after.toFixed(3)}
+      {!other.cards.some(v=>sampleKey(c)===sampleKey(v)) && <b> · Chỉ có trong danh sách này</b>}</span>
+    </li>)}</ol>
   </section>;
 }
 const reportMessages={
@@ -67,13 +83,17 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
   const [reason,note]=useState('');
   const [category,classify]=useState('quality');
   const [hours,duration]=useState('24');
-  const [preview,compare]=useState<Comparison>();
+  const [side,choose]=useState('actual');
+  const [reply,compare]=useState<{result:Comparison;scenario:string;config:string}>();
+  const preview=reply?.scenario===scenario && reply.config===config && reply.result.revision===board.revision?reply.result:undefined;
   const change=useMutation(async ({path,body}:{path:string;body:object})=>{
     await api(url+path,{body:{...body,reason},method:'POST'});reload();
   });
   const test=useMutation(async()=>{
+    compare(undefined);choose('actual');
     const result=await api<Comparison>(url+'/preview',{body:{scenario,value:JSON.parse(config)},method:'POST'});
-    compare(result);
+    if(result.revision!==board.revision){reload();return}
+    compare({result,scenario,config});
   });
   const disabled=reason.trim().length<6 || change.pending;
   const validDuration=Number(hours)>0 && Number(hours)<=168;
@@ -97,7 +117,18 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
           <button type="button" className="tm-button" disabled={disabled || !board.revision} onClick={()=>void change.run({path:'/policy',body:{revision:board.revision,rollback:0}})}>Về cấu hình chuẩn</button>
         </div>
         <Message error={test.error}/>
-        {preview && <div className="tm-review-compare"><Results title="Đang dùng" result={preview.actual}/><Results title="Đề xuất" result={preview.proposed}/></div>}
+        {preview && <div className="tm-review-results">
+          <h2>So sánh trang đầu</h2>
+          <p>Điểm trước và sau khi sắp xếp trên cùng dữ liệu. Hạn mức đọc tính khi chưa có bộ nhớ đệm, chưa gồm kiểm quyền.</p>
+          <div className="tm-review-switch" role="group" aria-label="Danh sách hiển thị">
+            <button className="tm-chip" type="button" aria-pressed={side==='actual'} onClick={()=>choose('actual')}>Đang dùng</button>
+            <button className="tm-chip" type="button" aria-pressed={side==='proposed'} onClick={()=>choose('proposed')}>Đề xuất</button>
+          </div>
+          <div className="tm-review-compare" data-side={side}>
+            <Results title="Đang dùng" result={preview.actual} other={preview.proposed}/>
+            <Results title="Đề xuất" result={preview.proposed} other={preview.actual}/>
+          </div>
+        </div>}
         {board.history.map(row=><button type="button" className="tm-inline-action" key={row.revision} disabled={disabled || row.revision===board.revision}
           onClick={()=>void change.run({path:'/policy',body:{revision:board.revision,rollback:row.revision}})}>Về bản {row.revision} · {dates(row.at)}</button>)}
       </details>

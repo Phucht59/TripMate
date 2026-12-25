@@ -16,7 +16,7 @@ import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
 import {attachedPhoto,currentPhotos,enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
-import {active,current,readControl} from './limits.ts';
+import {active,current,readControl,type Control} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
 import {canList,themes,languageVersion,preprocess} from './evidence.ts';
@@ -35,7 +35,7 @@ const feedEntry=z.discriminatedUnion('kind',[
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
 type Entry=z.infer<typeof feedEntry>;
-type PublicPool={dominant?:string[];saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
+export type PublicPool={dominant?:string[];saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
 type PoolReader=(config:Policy,part?:Partition,exclude?:string[])=>Promise<PublicPool>;
 let supervisor:PoolReader|undefined;
 let notify:(()=>void)|undefined;
@@ -100,6 +100,10 @@ async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|und
     stats?stats.pending.catch(()=>{fallback=true;return []}):[],
   ]);
   if(stats)expire(stats.until);
+  return poolFromPages(pages,places,now,config,part,exclude,expire,fallback);
+}
+export function poolFromPages(pages:({docs:QueryDocumentSnapshot[];size:number}|undefined)[],places:PublicPool['places'],
+  now:number,config:Policy,part?:Partition,exclude?:string[],expire?:(until:number)=>void,fallback=false):PublicPool{
   const rows=[...new Map(pages.flatMap(page=>page?.docs.map(d=>[d.id,d.data()] as const)??[])).values()];
   const saturated=!exclude && pages[0]?.size===primaryLimit(config,part);
   // Map preserves insertion order. The first query has unique document IDs.
@@ -107,7 +111,7 @@ async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|und
   const history=rows.filter(row=>available(row,now,config));
   for(const r of history){
     for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
-      if(until>now)expire(until);
+      if(until>now)expire?.(until);
   }
   const candidates=history.map(row=>({...fromRow(row,now,history),generation:row.generation as string}));
   return {candidates,places,fallback,saturated,...(dominant?{dominant}:{})};
@@ -231,6 +235,42 @@ export async function searchPage(uid:string|undefined,kind:'post'|'guide',input:
   if(cursor && !after)throw new ApiError(409,'refresh-discovery');
   return {after:after??undefined,next:(last:string|null)=>delivery.boundary('search',scope,last)};
 }
+// Preview and delivery must use the same source selection, filters and caps.
+// The caller controls the lifetime of the reads (cached or transaction-local).
+export async function gather(input:Input,profile:Profile,runtime:Control,now:number,catalogRows:ReturnType<typeof editorial>,fetchPool:PoolReader){
+  const config=runtime.ranking;
+  const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
+  const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
+  const part=scoped?focus(input):undefined;
+  const empty:PublicPool={candidates:[],places:[],fallback:false};
+  const read=(group?:Partition,exclude?:string[])=>fetchPool(config,group,exclude);
+  const main=part===null?empty:await read(part);
+  // Spend at most one optional lookup. A missing preference takes priority.
+  const canExpand=scoped && main.saturated && !input.query && !main.fallback;
+  const extra=canExpand && !part?supplement(profile,main.candidates,input.session):undefined;
+  const dominant=canExpand && rotate && !extra?main.dominant:undefined;
+  const additional=extra?await read(extra):dominant?await read(part??undefined,dominant):empty;
+  const fallback=main.fallback || additional.fallback;
+  const cards=new Map([...additional.candidates,...main.candidates].map(c=>[c.kind+'_'+c.id,c]));
+  const publicCards=[...cards.values()].slice(0,config.pool);
+  const stats=new Map<string,number>(main.places);
+  const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
+  const generations=new Map<string,string>();
+  for(const {generation,...item} of publicCards){
+    candidates.push(item);
+    generations.set(item.kind+'_'+item.id,generation);
+  }
+  const matching=candidates.filter(item=>{
+    const match=contextMatch(item,input);
+    if(match?.context!==undefined)item.context=match.context;
+    return !!match;
+  });
+  const season=runtime.season;
+  if(season && season.until>now && !input.query && !input.destination && !input.topic){
+    for(const c of candidates)if(c.topics.includes(season.topic))c.seasonal=true;
+  }
+  return {matching,generations,dominant,fallback};
+}
 export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!enabled())throw new ApiError(404,'unavailable');
   if((input.surface==='before' || input.surface==='related') && !visibleAnchor(input.placeId)){
@@ -251,34 +291,8 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   let order=page?.order;
   const catalogRows=input.surface==='before'?new Map<string,z.infer<typeof discoverySchema>>():editorial(input);
   if(!order){
-    const part=scoped?focus(input):undefined;
-    const empty:PublicPool={candidates:[],places:[],fallback:false};
-    const read=(group?:Partition,exclude?:string[])=>publicPool(db,config,group,exclude).catch(()=>({...empty,fallback:true}));
-    const main=part===null?empty:await read(part);
-    // Spend at most one optional lookup. A missing preference takes priority.
-    const canExpand=scoped && main.saturated && !input.query && !main.fallback;
-    const extra=canExpand && !part?supplement(profile,main.candidates,input.session):undefined;
-    const dominant=canExpand && rotate && !extra?main.dominant:undefined;
-    const additional=extra?await read(extra):dominant?await read(part??undefined,dominant):empty;
-    const fallback=main.fallback || additional.fallback;
-    const cards=new Map([...additional.candidates,...main.candidates].map(c=>[c.kind+'_'+c.id,c]));
-    const publicCards=[...cards.values()].slice(0,config.pool);
-    const stats=new Map<string,number>(main.places);
-    const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
-    const generations=new Map<string,string>();
-    for(const {generation,...item} of publicCards){
-      candidates.push(item);
-      generations.set(item.kind+'_'+item.id,generation);
-    }
-    const matching=candidates.filter(item=>{
-      const match=contextMatch(item,input);
-      if(match?.context!==undefined)item.context=match.context;
-      return !!match;
-    });
-    const season=runtime.season;
-    if(season && season.until>now && !input.query && !input.destination && !input.topic){
-      for(const c of candidates)if(c.topics.includes(season.topic))c.seasonal=true;
-    }
+    const {matching,generations,dominant,fallback}=await gather(input,profile,runtime,now,catalogRows,
+      (policy,group,exclude)=>publicPool(db,policy,group,exclude).catch(()=>({candidates:[],places:[],fallback:true})));
     const ordered=diversify(matching,profile,input.session,now,config,!!input.destination)
       .map(({item:{kind,id,author}})=>{
         const slot=author && dominant?dominant.indexOf(author):-1;

@@ -136,3 +136,43 @@ test('FND-R09 two transactions expecting same revision: one commit and one expli
   assert.equal((await getDoc(trip(owner()))).data().revision,2);
   await env.withSecurityRulesDisabled(async c=>assert.equal((await getDocs(collection(c.firestore(),'spikeActors/fixture-owner/receipts'))).size,1));
 });
+
+test('DISC direct reads, lists and writes to server-only discovery records stay denied',async()=>{
+  const uid='fixture-member';
+  const records=[
+    'discItems/post_example','discJobs/post_example','discControl/current','discControl/current/versions/1',
+    'discControl/load','discTrials/example','discRestrictions/post_example','discReviews/example',
+    'discFeedback/example','discPlaces/ha-long','discCheckpoints/post','beta2Reports/example',
+    'beta2Accounts/'+uid+'/settings/discovery',
+  ];
+  const account='beta2Accounts/'+uid;
+  const original={owner:uid,rank:55};
+  await env.withSecurityRulesDisabled(async c=>{
+    const store=c.firestore(),batch=writeBatch(store);
+    batch.set(doc(store,account),{status:'active'});
+    for(const path of records)batch.set(doc(store,path),original);
+    await batch.commit();
+  });
+  const member=env.authenticatedContext(uid,{email_verified:true,firebase:{sign_in_provider:'password'}}).firestore();
+  const guest=env.unauthenticatedContext().firestore();
+  await assertSucceeds(getDocFromServer(doc(member,account)));
+  await assertFails(getDocFromServer(doc(guest,account)));
+  for(const store of [member,guest]){
+    for(const path of records){
+      await assertFails(getDocFromServer(doc(store,path)));
+      await assertFails(getDocs(collection(store,path.slice(0,path.lastIndexOf('/')))));
+      await assertFails(setDoc(doc(store,path),{...original,rank:100}));
+      await assertFails(setDoc(doc(store,path+'-new'),original));
+      const removal=writeBatch(store);
+      removal.delete(doc(store,path));
+      await assertFails(removal.commit());
+    }
+  }
+  await env.withSecurityRulesDisabled(async c=>{
+    const store=c.firestore();
+    for(const path of records){
+      assert.deepEqual((await getDocFromServer(doc(store,path))).data(),original);
+      assert.equal((await getDocFromServer(doc(store,path+'-new'))).exists(),false);
+    }
+  });
+});

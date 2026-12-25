@@ -5,10 +5,10 @@ import {bearer,entityId} from '@tripmate/api-contract';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {acknowledgement,digest,discoveryState} from '../accounts.ts';
 import {pageReader} from '../page-reader.ts';
-import {control,baseline,current,active,type Control} from './limits.ts';
+import {control,baseline,current,active} from './limits.ts';
 import {enabled,itemRef,subject} from './outbox.ts';
-import {available,editorial,fromRow,invalidate,resolveSource,venue} from './feed.ts';
-import {diversify,type Profile} from './rank.ts';
+import {available,invalidate,resolveSource} from './feed.ts';
+import {compare,comparison,comparePolicies} from './comparison.ts';
 import {reportLimit,reportStatus} from './reports.ts';
 import {burstFactor} from './signals.ts';
 import {day} from './learning.ts';
@@ -23,7 +23,6 @@ const configure=z.object({revision:version,reason,value:control.optional(),rollb
   .refine(v=>!!v.value!==(v.rollback!==undefined));
 const filters=z.object({kind:target.shape.kind.optional(),state:z.string().max(30).optional(),risk:z.enum(['high','low']).optional(),
   reason:z.string().max(60).optional(),expiry:z.enum(['active','expired']).optional(),cursor:entityId.optional()}).strict();
-const neutral=()=>discoveryState();
 const details=target.extend({generation:entityId,revision:version,state:z.string(),type:z.string(),score:z.number(),
   topics:z.array(z.string()),reasons:z.array(z.string()),risk:z.number(),expires:z.number().nullable(),
   title:z.string(),parts:z.record(z.string(),z.number()),model:z.string().nullable(),mode:z.string(),
@@ -33,11 +32,6 @@ const changeSummary=z.object({revision:version,at:z.number(),action:z.string(),c
 const board=z.object({revision:version,config:control,history:z.array(changeSummary),items:z.array(details),
   nextCursor:entityId.nullable(),usage:z.object({images:version,jobs:version,bytes:version})});
 const ownerState=z.object({state:z.string(),category:z.string(),appeal:z.boolean(),generation:entityId});
-const scenarios=z.enum(['new','sea','mountain','cafe','indoor','off']);
-const compare=z.object({scenario:scenarios,value:control}).strict();
-const variant=z.object({cards:z.array(z.object({id:entityId,kind:z.string(),reason:z.string(),before:z.number(),after:z.number()})),
-  excluded:z.array(z.object({id:entityId,why:z.string()})),candidates:version,modelCalls:z.literal(0),readLimit:version});
-const comparison=z.object({actual:variant,proposed:variant});
 const revisionOf=(r:DocumentData)=>r.reviewRevision??0;
 function authorize(uid:string){
   if(!enabled())throw new ApiError(404,'unavailable');
@@ -73,10 +67,10 @@ async function inspect(db:Firestore,uid:string,filter:z.infer<typeof filters>){
     const ref=db.collection('discItems');
     let query=ref.orderBy('__name__').limit(12);
     if(after)query=query.startAfter(after);
-    const reader=pageReader(tx);
     const [batch,[settings,load,prefs],history]=await Promise.all([tx.get(query),
-      reader.getAll(current(db),db.doc('discControl/load'),db.doc('beta2Accounts/'+uid+'/settings/discovery')),
+      tx.getAll(current(db),db.doc('discControl/load'),db.doc('beta2Accounts/'+uid+'/settings/discovery')),
       tx.get(current(db).collection('versions').orderBy('revision','desc').limit(8))]);
+    const reader=pageReader(tx,batch.docs);
     const state=discoveryState(prefs.data());
     const rows=(await Promise.all(batch.docs.map(async doc=>{
       const r=doc.data();
@@ -196,27 +190,9 @@ export function registerDiscoveryAdmin({app,db,member}:ApiScope){
   });
   app.openapi(createRoute({...auth,method:'post',path:'/v1/discovery/admin/preview',request:{body:jsonBody(compare)},
     responses:responses(comparison,'Compare synthetic preferences using the same permitted sample')}),async c=>{
-    const {scenario,value}=c.req.valid('json'),now=Date.now();
-    const {rows,state,info}=await inspect(db(),c.get('actor').uid,{});
-    const profile:Profile={...neutral(),personalized:scenario!=='off' && scenario!=='new',hidden:state.hidden,authors:state.authors,
-      prefer:scenario==='mountain'?['Thiên nhiên','Đi bộ']:scenario==='sea'?['Biển đảo']:scenario==='cafe'?['Cà phê']:
-        scenario==='indoor'?['Văn hóa','Cà phê']:[]};
-    const catalog=[...editorial({session:'preview'}).values()].map(venue);
-    const run=(config:Control)=>{
-      const {ranking}=config;
-      const sample=rows.slice(0,ranking.pool);
-      const history=sample.map(({r})=>r).filter(r=>available(r,now,ranking));
-      const candidates=[...catalog,...history.map(r=>fromRow(r,now,history))]
-        .filter(item=>scenario!=='cafe' || item.area==='Đà Lạt');
-      const result=diversify(candidates.map(item=>({...item,seasonal:!!config.season && config.season.until>now &&
-        item.topics.includes(config.season.topic)})),profile,'preview',now,ranking).slice(0,ranking.pageSize);
-      const excluded=sample.filter(({r})=>!result.some(x=>x.item.id===r.id)).map(({r})=>({id:r.id,
-        why:!available(r,now,ranking)?'ineligible':scenario==='cafe' && r.summary.areas[0]!=='Đà Lạt'?'area':
-          result.some(x=>r.image && x.item.image===r.image)?'duplicate':'rank-or-limit'}));
-      return variant.parse({cards:result.map(x=>({kind:x.item.kind,id:x.item.id,reason:x.reason,before:x.score,after:x.adjusted})),
-        excluded,candidates:candidates.length,modelCalls:0,readLimit:ranking.pool});
-    };
-    return c.json({actual:run(info.config),proposed:run(value)},200);
+    const uid=c.get('actor').uid;
+    authorize(uid);
+    return c.json(await comparePolicies(db(),uid,c.req.valid('json')),200);
   });
   const appeal=target.extend({generation:entityId}).strict();
   app.openapi(createRoute({...auth,method:'get',path:'/v1/discovery/mine',request:{query:target.strict()},

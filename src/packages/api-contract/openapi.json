@@ -12686,6 +12686,10 @@
                 "schema": {
                   "type": "object",
                   "properties": {
+                    "revision": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
                     "actual": {
                       "type": "object",
                       "properties": {
@@ -12694,11 +12698,19 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place",
+                                  "post",
+                                  "guide"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
-                              "kind": {
+                              "title": {
                                 "type": "string"
                               },
                               "reason": {
@@ -12712,8 +12724,9 @@
                               }
                             },
                             "required": [
-                              "id",
                               "kind",
+                              "id",
+                              "title",
                               "reason",
                               "before",
                               "after"
@@ -12725,16 +12738,35 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place",
+                                  "post",
+                                  "guide"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
-                              "why": {
+                              "title": {
                                 "type": "string"
+                              },
+                              "why": {
+                                "type": "string",
+                                "enum": [
+                                  "duplicate",
+                                  "page",
+                                  "disabled",
+                                  "window"
+                                ]
                               }
                             },
                             "required": [
+                              "kind",
                               "id",
+                              "title",
                               "why"
                             ]
                           }
@@ -12752,6 +12784,14 @@
                         "readLimit": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "queryLimit": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "resultLimit": {
+                          "type": "integer",
+                          "minimum": 0
                         }
                       },
                       "required": [
@@ -12759,7 +12799,9 @@
                         "excluded",
                         "candidates",
                         "modelCalls",
-                        "readLimit"
+                        "readLimit",
+                        "queryLimit",
+                        "resultLimit"
                       ]
                     },
                     "proposed": {
@@ -12770,11 +12812,19 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place",
+                                  "post",
+                                  "guide"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
-                              "kind": {
+                              "title": {
                                 "type": "string"
                               },
                               "reason": {
@@ -12788,8 +12838,9 @@
                               }
                             },
                             "required": [
-                              "id",
                               "kind",
+                              "id",
+                              "title",
                               "reason",
                               "before",
                               "after"
@@ -12801,16 +12852,35 @@
                           "items": {
                             "type": "object",
                             "properties": {
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "place",
+                                  "post",
+                                  "guide"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^[A-Za-z0-9_-]{1,128}$"
                               },
-                              "why": {
+                              "title": {
                                 "type": "string"
+                              },
+                              "why": {
+                                "type": "string",
+                                "enum": [
+                                  "duplicate",
+                                  "page",
+                                  "disabled",
+                                  "window"
+                                ]
                               }
                             },
                             "required": [
+                              "kind",
                               "id",
+                              "title",
                               "why"
                             ]
                           }
@@ -12828,6 +12898,14 @@
                         "readLimit": {
                           "type": "integer",
                           "minimum": 0
+                        },
+                        "queryLimit": {
+                          "type": "integer",
+                          "minimum": 0
+                        },
+                        "resultLimit": {
+                          "type": "integer",
+                          "minimum": 0
                         }
                       },
                       "required": [
@@ -12835,11 +12913,14 @@
                         "excluded",
                         "candidates",
                         "modelCalls",
-                        "readLimit"
+                        "readLimit",
+                        "queryLimit",
+                        "resultLimit"
                       ]
                     }
                   },
                   "required": [
+                    "revision",
                     "actual",
                     "proposed"
                   ]
