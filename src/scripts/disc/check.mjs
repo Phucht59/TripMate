@@ -25,6 +25,7 @@ async function execute(context,metrics,model){
   const ref=id=>itemRef(db,'post',id);
   const job=id=>jobRef(db,'post',id);
   const post='/v1/posts/'+story.id;
+  if(stage==='crops')return (await import('./crops.mjs')).cropTest({...context,db,reader,writer,model});
   if(stage==='parallel')return (await import('./parallel.mjs')).parallelTest({...context,db,reader,writer,story});
   if(stage==='editions')return (await import('./editions.mjs')).editionsTest({...context,db,reader,writer});
   if(stage==='composition')return (await import('./composition.mjs')).compositionTest({...context,db,reader,writer,model,load});
@@ -133,7 +134,7 @@ async function execute(context,metrics,model){
   const first=await load();
   assert(includes(first,story.id));
   assert(!includes(first,secret));
-  assert(!JSON.stringify(first).match(/checksum|fingerprint|discItems|generation|confidence|spamRisk/));
+  assert(!JSON.stringify(first).match(/checksum|cropKey|fingerprint|discItems|generation|confidence|spamRisk/));
   if(stage==='feedback')return feedbackTest({db,report,wait,reader,writer,story,load,ref,post});
   await call(reader,'/v1/saved/post/'+story.id,{enabled:true},'PUT');
   const hide=key();

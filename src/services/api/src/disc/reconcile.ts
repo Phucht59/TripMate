@@ -1,6 +1,7 @@
 import {FieldPath,type DocumentData,type Firestore,type Transaction} from 'firebase-admin/firestore';
 import {entityId} from '@tripmate/api-contract';
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
+import {cachedFrames} from './crops.ts';
 import {invalidate} from './feed.ts';
 import {attachedPhoto,attachmentIds,photoFields,currentPhotos,isolated,permitted,sourceRef,subject,type Source} from './outbox.ts';
 
@@ -33,7 +34,7 @@ export async function retire(db:Firestore,pool:Pool,epoch:number,limit=10){
     if(prior && epoch>prior.epoch && !prior.done)throw new Error('unfinished cleanup');
     let query=db.collection(pool==='items'?'discItems':'discJobs').orderBy(FieldPath.documentId()).limit(limit);
     if(prior?.epoch===epoch && prior.after)query=query.startAfter(prior.after);
-    const page=await tx.get(query.select('kind','id','discussion','subject','owner','photos','summary.cover','image'));
+    const page=await tx.get(query.select('kind','id','discussion','subject','owner','photos','summary.cover','image','cropKey'));
     const entries=page.docs.flatMap(doc=>{
       const row=doc.data(),key=target(pool,doc.id,row);
       return key?[{ref:doc.ref,row,...key,path:sourceRef(db,key.kind,key.id).path}]:[];
@@ -66,8 +67,8 @@ export async function retire(db:Firestore,pool:Pool,epoch:number,limit=10){
       }else if(pool==='items' && !currentPhotos(row,media)){
         // Drop all scores, order keys, generation and old cover. The worker can
         // reuse only frames still attached to this same live source and owner.
-        const photos=(row.photos??[]).filter((photo:DocumentData)=>media.get(photo.id)?.sha256===photo.checksum &&
-          media.has(photo.id));
+        const photos=cachedFrames(row.photos??[],row.summary?.cover,row.image,row.cropKey)
+          .filter(photo=>media.get(photo.id)?.sha256===photo.checksum && media.has(photo.id));
         if(!photos.length)remove.add(ref.path);
         else{
           tx.set(ref,{kind:row.kind,id,owner,photos});

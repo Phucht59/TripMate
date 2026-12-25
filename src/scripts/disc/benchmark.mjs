@@ -40,7 +40,7 @@ function classify(row,mode,now){
   const fingerprint=hash(JSON.stringify(row.assets.length?[row.owner,[...row.assets].sort()]:
     [row.kind,row.owner,travelText(body)||body.trim(),row.location,row.places,row.guide?.itinerary??null,null]));
   return {kind:row.kind,owner:row.owner,id:row.id,createdAt:row.createdAt,summary,
-    rank:summary.q,trialStart:now,trialViews:0,fingerprint,image:cover?.checksum,scene:cover?.semantic?.scene,
+    rank:summary.q,trialStart:now,trialViews:0,fingerprint,image:cover?.checksum,cropKey:cover?.cropKey,scene:cover?.semantic?.scene,
     place:row.places[0],textSketch:textSketch(body)};
 }
 function order(rows,mode,now){

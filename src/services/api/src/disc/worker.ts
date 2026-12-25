@@ -11,6 +11,7 @@ import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
 import {analyse,canList,conversation,needsParent,sampleIndices,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
+import {cachedFrames,storeFrames} from './crops.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {attachedPhoto,attachmentIds,photoFields,enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
 type Job={discussion?:boolean;backfill?:boolean;kind:Source;id:string;revision:number;generation:string;attempts:number;lease:string;queuedAt:number};
@@ -133,7 +134,8 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const selected=sampleIndices(ids.length,Math.min(limits.images,options.maxImages??limits.images)).map(i=>ids[i]);
     const restricted=language(body).spam>=.5;
     const assets=await media(db,id,owner,restricted?[]:selected);
-    const cache:Stored[]=prior?.owner===owner?prior?.photos??[]:[];
+    const cache:Stored[]=prior && prior.owner===owner?
+      cachedFrames(prior.photos??[],prior.summary?.cover,prior.image,prior.cropKey):[];
     const fresh=assets.filter((a,i)=>!assets.slice(0,i).some(p=>p.checksum===a.checksum) &&
       !canReuse(a,assets.slice(0,i),cache,options.model?.version));
     const quota=await reserve(db,{bytes:fresh.reduce((total,a)=>total+a.bytes,0),images:options.model?fresh.length:0,backfill:job.backfill});
@@ -158,6 +160,7 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const legacy=digest([owner,assets.length?assets.map(a=>a.checksum).sort():text.slice(0,120)]);
     const fingerprint=assets.length?legacy:digest([kind,owner,text||body.normalize('NFC').trim(),
       row.destination??row.location??'',row.placeIds??[],row.itinerary??row.sequence??null,row.costRange??null]);
+    const cover=photos.results.find(p=>p.id===summary.cover);
     const sketch=textSketch(body);
     const outcome=await finish(async tx=>{
       const fresh=await verified(db,job,tx);
@@ -190,9 +193,10 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,trialViews,fingerprint,
         ...(sketch?{textSketch:sketch}:{}),
         ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
-        ...(searchable?{listed:true}:{}),rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
-        place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,
-        image:photos.results.find(p=>p.id===summary.cover)?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});
+        ...(searchable?{listed:true}:{}),rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',
+        ...storeFrames(photos.results,cover),
+        place:row.placeIds?.[0]??null,scene:cover?.semantic?.scene??null,
+        image:cover?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});
       if(photos.partial)tx.update(ref,{status:retry?'pending':'failed',reason:'encoder',lease:null,
         due:retry?Date.now()+backoff(job.attempts):null});
       else tx.delete(ref);

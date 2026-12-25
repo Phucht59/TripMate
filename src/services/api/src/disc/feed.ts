@@ -88,7 +88,7 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition,excl
 export const candidateFields=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
     'review.action','review.until','discussion.distinct','discussion.useful','buckets',
     'summary.labels.visualAppeal.value','summary.labels.practicalValue.value','summary.labels.placeConsistency.value','summary.hash','summary.state','fingerprint',
-    'textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
+    'textSketch','cropKey','generation','place','scene','image','expires','trialStart','trialViews'];
 async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,exclude:string[]|undefined,expire:(until:number)=>void):Promise<PublicPool>{
   let fallback=false;
   const stats=exclude || (part && ['before','supplement'].includes(part.kind))?undefined:sharedStats(db,config.cacheMs,now);
@@ -131,7 +131,7 @@ export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[])
     blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,contributorPrior(r,history,now),
       useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
   return {id:r.id,kind:r.kind,topics:r.summary.topics,areas:r.summary.areas,area:r.summary.areas[0],type:r.summary.type,
-    quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
+    quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,cropKey:r.cropKey,image:r.image,place:r.place,
     fingerprint:r.fingerprint,textSketch:r.textSketch,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured' || (r.review?.action==='feature' && r.review.until>now),
     useful,combined,conversion:response.conversion};
 }

@@ -69,3 +69,7 @@ Ngoài phạt lặp ở bước xếp hạng, [mẫu bổ sung](AUTHORS.md) xét
 [Đợt sau ecd46367](GROUPS.md) xét thêm trường hợp hai hoặc ba người cùng chiếm từ 80% mẫu và mỗi người có ít nhất ba mục, đồng thời chiếm ít nhất 20%. Giữ trần một truy vấn bổ sung, tối đa tám tài liệu. Không kết luận hành vi bất thường từ tỷ lệ này.
 
 Tính riêng mức phạt tác giả theo lần gần nhất thay vì để độ tương đồng địa điểm hoặc chủ đề che mất. Trong cửa sổ có n thẻ, đánh số từ 1 đến n, mục gần nhất có số lớn nhất. Nếu tác giả xuất hiện gần nhất ở vị trí j, lấy 0,5 × j/n nhân hệ số đa dạng, mặc định 0,18. Cộng vào phần phạt tương đồng lớn nhất còn lại. Không cộng nhiều lần cho cùng tác giả. Khi hệ số đa dạng bằng 0, phần phạt mới cũng bằng 0. Quy tắc hạn chế hai bài cùng tác giả đặt liền nhau vẫn áp dụng.
+
+### Giãn thẻ dùng ảnh cắt
+
+[So khung và đo độ nhầm](CROPS.md) áp dụng cho hai ảnh bìa của bài đăng. Khi dHash lệch 9–22 bit, chỉ tăng khoảng cách trong cửa sổ năm thẻ nếu cả sai số màu và dấu của một khung cắt đều đạt ngưỡng. Dùng cùng mức phạt của ảnh gần trùng, không cộng hai lần. Giữ quyền, điểm Q, cơ hội thử và danh sách bìa hợp lệ. Tắt so khung cắt bằng TRIPMATE_DISC_CROPS=off.

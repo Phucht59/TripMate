@@ -252,3 +252,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 [Đánh giá độ độc lập của bộ thử](ISOLATION.md) bổ sung nhận biết bản thu nhỏ, ảnh cắt, bài dài gần trùng và loại các nhóm xuyên mốc ngày. Đã sửa đếm phiếu, so danh sách và kiểm tra ảnh trên Edge. Khi chạy thử, danh mục thí điểm được đọc trước lúc thiết lập cấu hình. Đã chuyển bước nạp thư viện của demo xuống sau cấu hình. Chạy lại thành công với 15 nơi, 25 bài và mô hình CPU, không đổi thẻ và bìa của năm phương án. Dùng [hướng dẫn chấm](LABELS.md) khi có bộ được phép và người chấm độc lập. Hiện có 0/900 bài đủ nhãn độc lập. Cần kiểm tra thủ công ảnh bị cắt lệch, bài ngắn và các nhóm nghi ngờ.
 
 Đã đọc hai trường release công khai từ web và API chính thức ngày 25/12. Cả hai khớp 74430604. Bản sau M12 giữ ở local, không push, không phát hành, không dùng dịch vụ trả phí.
+
+### 25/12/2026 · DISC-02, DISC-04, DISC-05, DISC-06, DISC-08 · K13, K18 · từ a4189dc0
+
+[Giãn thẻ khi ảnh bị cắt](CROPS.md) dùng lại dữ liệu đang giải mã và so trong bộ nhớ. Ba ca emulator crops, mixed, orphans theo [README](README.md) xác minh thứ tự, tính riêng tư, rút quyền, đổi ảnh và tái sử dụng bộ nhớ đệm. Trên 48 ứng viên sinh theo nhóm, số cặp cùng nguồn kề nhau giảm từ 36 còn 12. Biến thể thay tỉ lệ và ánh sáng còn bỏ sót 64/120 cặp. Không dùng tín hiệu này để loại bài. Tiếp tục cần ảnh hợp lệ khác nguồn, đánh giá theo vùng và nhãn người thật. Chưa phát hành, không mua dịch vụ.

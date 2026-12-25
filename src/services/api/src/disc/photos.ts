@@ -1,9 +1,10 @@
+import {cropSketch,meanColor} from './crops.ts';
 import sharp from 'sharp';
 import type {Photo} from './evidence.ts';
 import {distance,preprocess} from './evidence.ts';
 
 export type Encoder=(photos:Buffer[])=>Promise<NonNullable<Photo['semantic']>[]>;
-export type Stored=Photo & {checksum:string;preprocess:string};
+export type Stored=Photo & {cropKey?:string;checksum:string;preprocess:string};
 export {preprocess};
 export async function inspect(bytes:Buffer){
   const source=sharp(bytes,{limitInputPixels:16000000,animated:false});
@@ -25,7 +26,8 @@ export async function inspect(bytes:Buffer){
     for(let x=0;x<8;x++)byte=byte*2+Number(tiny[y*9+x]>tiny[y*9+x+1]);
     hash+=byte.toString(16).padStart(2,'0');
   }
-  return {thumbnail,hash,clarity:Math.min(1,contrast/gray.length/7),light:midtones/gray.length,
+  const cropKey=cropSketch(gray,meanColor(data,width,height));
+  return {thumbnail,hash,...(cropKey?{cropKey}:{}),clarity:Math.min(1,contrast/gray.length/7),light:midtones/gray.length,
     shape:Math.min(1,Math.min(width,height)/Math.max(width,height)*1.65)};
 }
 

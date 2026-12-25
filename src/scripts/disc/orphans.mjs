@@ -106,7 +106,8 @@ export async function orphanTest({db,reader,writer,story,load,wait,report,login}
       assert.equal(second.trimmed,1);
       assert.equal(second.removed,0);
       const cache=(await item.get()).data();
-      assert.deepEqual(cache,{kind:'post',owner,id:story.id,photos:original.photos.filter(p=>p.id!==secondary.id)});
+      assert.deepEqual(cache,{kind:'post',owner,id:story.id,photos:original.photos.filter(p=>p.id!==secondary.id)
+        .map(p=>p.id===original.summary.cover && original.cropKey?{...p,cropKey:original.cropKey}:p)});
       assert.equal(cache.photos.length,2);
       assert.equal((await retire(db,'jobs',2,20)).removed,0);
     }finally{await media.set(asset)}

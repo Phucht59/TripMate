@@ -1,0 +1,69 @@
+{
+  "stage": "crops",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "states": [
+    {
+      "state": "recommended",
+      "topic": true,
+      "hasKey": true
+    },
+    {
+      "state": "testing",
+      "topic": true,
+      "hasKey": true
+    },
+    {
+      "state": "testing",
+      "topic": true,
+      "hasKey": true
+    }
+  ],
+  "crops": {
+    "work": [
+      {
+        "bytes": 32796,
+        "attempted": 1
+      },
+      {
+        "bytes": 6792,
+        "attempted": 1
+      },
+      {
+        "bytes": 359656,
+        "attempted": 1
+      }
+    ],
+    "authors": 3,
+    "controlled": {
+      "off": [
+        0,
+        1,
+        2
+      ],
+      "on": [
+        0,
+        2,
+        1
+      ]
+    },
+    "before": {
+      "seen": [
+        0,
+        2,
+        1
+      ],
+      "count": 8
+    },
+    "withdrawn": 1,
+    "after": {
+      "seen": [
+        0,
+        2
+      ],
+      "count": 7
+    },
+    "privateKeys": true
+  }
+}

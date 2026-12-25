@@ -14,7 +14,7 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 **Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
 
-[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Kiểm chứng](QA.md)
+[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Giãn thẻ có ảnh cắt](CROPS.md) · [Kiểm chứng](QA.md)
 
 Muốn thử chấm mù, chạy `node --experimental-strip-types scripts/disc/review-demo.mjs disc-review-next` từ src. [Cách mở, chấm và so sánh kết quả](LABELS.md). Bộ 25 bài minh họa dùng ảnh có quyền, chưa có phiếu độc lập.
 
@@ -58,7 +58,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, crops, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, coverage, authors, groups, lookup, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 
@@ -77,6 +77,6 @@ Các API chỉ đọc thẻ và phản hồi đã xác thực theo hợp đồng
 
 [Một tác giả đăng nhiều](AUTHORS.md) · [Hai hoặc ba tác giả và quyền chặn](GROUPS.md) · [So sánh truy vấn và cách cập nhật kho cũ](LOOKUP.md) · [Chỉ mục đề xuất để lấy tác giả khác](lookup/firestore.indexes.json) · Đặt `TRIPMATE_DISC_AUTHORS=off` để tắt riêng truy vấn này. Khởi động lại bản thử và mở phiên mới khi đổi cờ.
 
-**Chỉ mục** [Chỉ mục ghép đề xuất cho các phân vùng](coverage/firestore.indexes.json) chỉ dùng để đánh giá. Xem [phạm vi và công tắc tắt](COVERAGE.md). Dùng rank và createdAt theo từng truy vấn riêng, due cho việc và phản hồi, expires và discExpiry cho dọn. Phân trang backfill theo ID tài liệu. Trước khi đưa ra môi trường được phép cần thử chỉ mục nhóm settings cho discExpiry, miễn lập chỉ mục trường lớn không lọc như photos, buckets, textSketch và rows, đo Query Explain và chi phí thực. Không sửa chỉ mục hay Rules trực tuyến trong chặng này.
+**Chỉ mục** [Chỉ mục ghép đề xuất cho các phân vùng](coverage/firestore.indexes.json) chỉ dùng để đánh giá. Xem [phạm vi và công tắc tắt](COVERAGE.md). Dùng rank và createdAt theo từng truy vấn riêng, due cho việc và phản hồi, expires và discExpiry cho dọn. Phân trang backfill theo ID tài liệu. Trước khi đưa ra môi trường được phép cần thử chỉ mục nhóm settings cho discExpiry, miễn lập chỉ mục trường lớn không lọc như photos, cropKey, buckets, textSketch và rows, đo Query Explain và chi phí thực. Không sửa chỉ mục hay Rules trực tuyến trong chặng này.
 
 **Quay lui** Đóng preview và worker, tắt TRIPMATE_DISC, VITE_TRIPMATE_DISC và gỡ tài khoản duyệt thử. Dùng lại cặp API và giao diện M12. Không xóa nguồn, album, dấu lưu hay chuyến. Khi thử bật lại, [đối soát bản chiếu và việc mất nguồn](RETENTION.md), hoàn tất đợt quét đang dở rồi tăng epoch và dùng backfill theo từng lô. Không ghi lại các biên nhận phản hồi cũ. Worker kiểm quyền, phiên bản và lease trước khi ghi. Lỗi mô hình có đường dùng quy tắc, tắt cấu hình riêng bằng TRIPMATE_DISC_POLICY=off. Tắt mô hình trong bản chạy mẫu bằng -Economy. [Kết quả ngắt và khôi phục](restore/report.json).

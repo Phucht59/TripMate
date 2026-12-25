@@ -15,6 +15,11 @@ export async function albumTest({p,db,writer,reader,model,load,wait,report,shot,
   const first=await work();
   assert.equal(first.result,'ready');
   assert.equal((await read())?.cover,item.mediaIds[2]);
+  const projection=db.doc('discItems/post_'+item.id);
+  const beforeLock=(await projection.get()).data();
+  assert.equal(beforeLock.cropKey?.length,64);
+  assert(!beforeLock.photos[2].cropKey);
+  assert(!JSON.stringify(await load()).includes(beforeLock.cropKey));
   if(stage==='mixed'){
     const docs=await db.doc('discItems/post_'+item.id).get();
     const scenes=docs.get('photos').map(p=>p.semantic?.scene);
@@ -44,6 +49,12 @@ export async function albumTest({p,db,writer,reader,model,load,wait,report,shot,
   const locked=await work();
   assert.equal(locked.attempted,0);assert.equal(locked.bytes,0);
   assert.equal((await read())?.cover,item.mediaIds[0]);
+  const afterLock=(await projection.get()).data();
+  assert.equal(afterLock.cropKey,beforeLock.photos[0].cropKey);
+  assert(!afterLock.photos[0].cropKey);
+  assert.equal(afterLock.photos[2].cropKey,beforeLock.cropKey);
+  report.coverChecks={private:true,moved:true,bytes:locked.bytes,attempted:locked.attempted};
+
   await p.reload();await card.waitFor();
   assert.equal(new URL(await card.locator('a').first().getAttribute('href'),p.url()).searchParams.get('photo'),item.mediaIds[0]);
   await card.locator('a').first().click();
@@ -53,6 +64,7 @@ export async function albumTest({p,db,writer,reader,model,load,wait,report,shot,
   assert.equal(new URL(p.url()).searchParams.get('photo'),item.mediaIds[2]);
   await call(writer,'/v1/media/'+item.mediaIds[2],undefined,'DELETE',409);
   await patch(2,{distribute:false});
+  assert.equal((await projection.get()).exists,false);
   assert(!await read());
   assert.deepEqual((await call(reader,path)).mediaIds,item.mediaIds);
   // Opting out does not withdraw the public post. Delete as the author

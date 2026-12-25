@@ -129,3 +129,9 @@ Bộ chuẩn trên Auth và Firestore Emulator đạt 174 kiểm thử web trong
 [Kiểm tra độc lập bộ thử](ISOLATION.md) phát hiện ảnh nén lại, bài gần trùng, cụm nối qua tác giả, khóa chia tập sai, phiếu chưa đủ điểm, danh sách lặp và điểm phụ thuộc thứ tự phiếu. Kiểm thử trước khi sửa tái hiện ảnh cắt giữa lọt sang giai đoạn khác, album chưa rõ quyền chọn bìa và phiếu cũ có điểm 99 vẫn mở được. Đạt 22/22 kiểm thử công cụ Node sau sửa.
 
 [Edge 159](isolation/report.json) mở bản chấm đóng gói trên đĩa. Đọc đủ 25 bài với 35 lượt hiện ảnh từ 29 tệp, không gửi phiếu. Chặn ảnh khác cùng tên, ảnh lỗi, điểm sai, thiếu phạm vi, phiếu lặp và bảo vệ sửa đổi khi chuyển bài. Kiểm tra bố cục [320 px](isolation/mobile.png) và [1280 px](isolation/wide.png) trên máy tính, không có yêu cầu HTTP. [Chạy lại mô hình CPU](isolation/demo-report.json) cho cùng thứ tự và bìa ở cả năm cách xếp hạng. Mã nguồn web, API và Rules không đổi trong đợt này. Số liệu tích hợp ở mục trước thuộc đợt trước.
+
+### 25/12/2026 · Sau a4189dc0 · DISC-02, DISC-04, DISC-05, DISC-06, DISC-08 · K13, K18
+
+[Thử ảnh cắt](CROPS.md) gồm hai bộ biến thể cục bộ, ba tác giả qua API, rút quyền sau trang đầu, album năm ảnh và đối soát dữ liệu cũ. Trước khi sửa, kiểm thử cho thấy hai bản Tà Xùa vẫn đứng liền nhau. Lượt chạy đầu của ca rút quyền trả 422 do mã thao tác thử sai định dạng. Sửa mã thử theo hợp đồng 20 ký tự, chạy lại trọn ca trên emulator mới thành công. [Bộ 25 bài](isolation/demo-report.json) chạy lại bằng CPU, tệp tổng hợp giống hệt, SHA-256 73B7B2C6577A65B76A339CE33B566290C9C04EDC72B96CD7641692D9C5DEFE86.
+
+Auth và Firestore Emulator chạy npm test đạt 174 kiểm thử web, 8 Node API, 199 Vitest API và kiểm đồng bộ hợp đồng. Thêm 22 ca ngoại tuyến, tổng 403. Typecheck và build API, lint toàn dự án và xuất lại OpenAPI đạt. SHA-256 OpenAPI vẫn là 727886F668F65CB95DC574C3F52FCBE38F1E3D294DD697AF4D08AB0075B36FC6. Không sửa web, Rules hay chỉ mục đang chạy.
