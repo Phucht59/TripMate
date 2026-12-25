@@ -3,7 +3,7 @@
 import {createServer} from 'node:https';
 import {setDefaultCACertificates,getCACertificates} from 'node:tls';
 import {mkdir,mkdtemp,readFile,writeFile,unlink} from 'node:fs/promises';
-import {generateKeyPairSync,randomUUID,verify} from 'node:crypto';
+import {createHash,generateKeyPairSync,randomUUID,verify} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {usesFirebaseEmulators} from '../services/api/lib/firebase-admin.mjs';
 
@@ -12,6 +12,11 @@ export async function startMediaStore(pfx,web,signed=false){
   assert.equal(web,'https://127.0.0.1:4173');
   await mkdir('.local/t25',{recursive:true});
   const root=await mkdtemp('.local/t25/objects-');
+  if(signed && process.env.TRIPMATE_NEXT==='disc'){
+    const id=createHash('sha256').update('demo-hoi-an-photo').digest('hex').slice(0,32);
+    const photo=await readFile(new URL('../apps/web/public/assets/catalog/hoi-an-evening.webp',import.meta.url));
+    await writeFile(root+'/'+id+'.webp',photo,{flag:'wx'});
+  }
   const secret=randomUUID(),tickets=new Map();
   const bucket='tripmate-private';
   const pair=signed?generateKeyPairSync('ed25519'):null;

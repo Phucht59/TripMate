@@ -5,8 +5,9 @@ export type PageReader = BatchReader & { get(ref: DocumentReference): Promise<Do
 
 // One reader, one visitor, one page. Coalesce independent
 // lookups at each step of the existing access checks, never across requests.
-export function pageReader(tx: BatchReader): PageReader {
+export function pageReader(tx: BatchReader, snapshot: readonly DocumentSnapshot[] = []): PageReader {
   const reads = new Map<string, Promise<DocumentSnapshot>>();
+  for (const doc of snapshot) reads.set(doc.ref.path, Promise.resolve(doc));
   const queue: { ref: DocumentReference; resolve: (doc: DocumentSnapshot) => void; reject: (cause: unknown) => void }[] = [];
   async function flush() {
     const batch = queue.splice(0);

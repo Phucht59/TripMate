@@ -7,7 +7,7 @@ import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
-import {analyse,conversation,sampleIndices,language} from './evidence.ts';
+import {analyse,conversation,sampleIndices,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
@@ -35,7 +35,7 @@ async function claim(db:Firestore,key:string,maxAttempts:number){
   });
 }
 function identity(row:DocumentData){
-  return digest([row.uid??row.ownerUid,row.revision??row.version??0,row.mediaIds??[],row.lockCover??true,row.body??row.summary]);
+  return digest([languageVersion,row.uid??row.ownerUid,row.revision??row.version??0,row.mediaIds??[],row.lockCover??true,row.body??row.summary]);
 }
 async function verified(db:Firestore,job:Job,tx?:Transaction){
   const {kind,id}=job;

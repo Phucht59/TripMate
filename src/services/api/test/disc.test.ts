@@ -96,3 +96,31 @@ it('does not infer a hill from đổi or đôi when matching related places',asy
   expect(themes('Lên đồi chè vào sáng sớm')).toContain('Thiên nhiên');
   expect(themes('san may tren doi che')).toContain('Thiên nhiên');
 });
+
+it('K04 checks each sales call even when another clause is advice',()=>{
+  const cases=[
+    'Không nên mua tour ngoài bến. Inbox mình đặt tour ngay https://example.org',
+    'Đừng inbox người lạ, đặt tour ngay tại https://example.org',
+    'Bán tour Đà Lạt giá 399k/người. https://example.org/book',
+    'Đặt tour tại https://example.org/book để nhận mã giảm',
+    'Chốt đơn tour đi biển, giá ưu đãi hôm nay',
+  ];
+  for(const body of cases){
+    expect(language(body).commerce,body).toBe(true);
+    const r=analyse({...base,body,kind:'guide',guideReady:true,sourceVerified:true});
+    expect(r).toMatchObject({state:'limited',featured:false});
+  }
+  for(const body of [
+    'Không nên mua tour ngay ở bến, nhớ hỏi giá trước.',
+    'Tránh đặt tour ngay khi chưa biết giá',
+    'Đừng inbox người lạ, hãy hỏi quầy thông tin.',
+    'Mình đặt tour hôm qua hết 399k, đi rất vui.',
+    'Mình mua tour hết 399k/người, xe đón lúc 6h.',
+    'Không có mã giảm giá, nên mang đủ tiền mặt.',
+  ])expect(language(body).commerce,body).toBe(false);
+});
+it('K06 detects Vietnamese đồng after accent folding, without interpreting a date as a price',()=>{
+  for(const text of ['35k','35000đ','35.000 ₫','35 nghìn','35 ngàn','35 000 đồng'])
+    expect(language(text+' cho một bát').prices,text).toEqual([0]);
+  expect(language('Ngày 03/02 đi 5h30').prices).toEqual([]);
+});

@@ -1,5 +1,6 @@
 import {afterPlan} from './disc/feedback.ts';
-import {schedule} from './disc/outbox.ts';
+import {enabled as discEnabled,schedule} from './disc/outbox.ts';
+import {screen,searchPage} from './disc/feed.ts';
 import type { PageReader } from './page-reader.ts';
 import { createRoute, z } from '@hono/zod-openapi';
 import { FieldValue, type Firestore, type Query } from 'firebase-admin/firestore';
@@ -120,6 +121,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     c.header('Vary', 'Origin, Accept');
     const preview = c.req.header('accept') === shelfRepresentation;
     const intent=input.query?tripIntent(input.query,[...catalog.values()].map(place=>place.destination)):undefined;
+    const boundary=input.discovery && discEnabled()?searchPage(uid,'guide',input):undefined;
     // A single snapshot covers the page, attribution and both block directions.
     // Only detail and versioned cards need a separate guide lookup.
     const result = await store.runTransaction(async tx => {
@@ -145,19 +147,27 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       // containing hidden guides must produce the same teasers as Explore.
       const seen = new Map<string, Awaited<ReturnType<typeof enabledAuthor>>>();
       const items: z.infer<typeof guideDetail>[] = [];
-      let cursor = input.cursor;
+      let cursor = boundary?boundary.after:input.cursor;
       let nextCursor: string | null = null;
       for (let scanned = 0; scanned < pageSize;) {
         const limit = preview ? Math.min(scanned ? 8 : 4, pageSize - scanned) : pageSize;
         const page = await readPage(query, cursor, limit, tx);
         const candidates = page.rows.filter(eligible);
-        const ids = [...new Set<string>(candidates.map(doc => doc.data().ownerUid))].filter(id => !seen.has(id));
-        const authors = await enabledAuthors(store, ids, uid, tx);
-        ids.forEach((id, index) => seen.set(id, authors[index]));
-        for (const doc of candidates) {
-          const author = seen.get(doc.data().ownerUid);
-          if (author) items.push(guideDetail.parse({ ...doc.data(), distribute:uid===doc.get("ownerUid")?doc.get("distribute"):undefined, id: doc.id, author }));
-          if (preview && items.length === 4) break;
+        if(boundary){
+          const screened=await screen(store,tx,uid,'guide',candidates);
+          for(const entry of screened){
+            if(entry?.kind==='guide')items.push(entry.value);
+            if(preview && items.length===4)break;
+          }
+        }else{
+          const ids = [...new Set<string>(candidates.map(doc => doc.data().ownerUid))].filter(id => !seen.has(id));
+          const authors = await enabledAuthors(store, ids, uid, tx);
+          ids.forEach((id, index) => seen.set(id, authors[index]));
+          for (const doc of candidates) {
+            const author = seen.get(doc.data().ownerUid);
+            if (author) items.push(guideDetail.parse({ ...doc.data(), distribute:uid===doc.get("ownerUid")?doc.get("distribute"):undefined, id: doc.id, author }));
+            if (preview && items.length === 4) break;
+          }
         }
         nextCursor = page.nextCursor;
         if (!preview || items.length === 4 || !nextCursor) break;
@@ -166,6 +176,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       }
       return { items, nextCursor };
     }, { readOnly: true });
+    if(boundary)result.nextCursor=boundary.next(result.nextCursor);
     if (preview) {
       const items = result.items.map(({ id, title, cover, itinerary, author }) =>
         ({ id, title, cover, days: itinerary.length, handle: author.handle }));

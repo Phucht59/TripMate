@@ -9,7 +9,7 @@
         "result": "skipped",
         "attempted": 0,
         "bytes": 0,
-        "queueMs": 19789
+        "queueMs": 18041
       },
       {
         "result": "ready",
@@ -18,7 +18,7 @@
         "bytes": 123004,
         "reused": 0,
         "attempted": 1,
-        "queueMs": 2850
+        "queueMs": 2554
       }
     ],
     "work": [
@@ -29,7 +29,7 @@
         "bytes": 0,
         "reused": 0,
         "attempted": 0,
-        "queueMs": 1440
+        "queueMs": 1541
       },
       {
         "result": "ready",
@@ -38,7 +38,7 @@
         "bytes": 0,
         "reused": 3,
         "attempted": 0,
-        "queueMs": 1522
+        "queueMs": 1604
       }
     ],
     "initial": [
@@ -106,6 +106,14 @@
       }
     ]
   },
+  "textPolicy": {
+    "held": true,
+    "queued": 1,
+    "reused": 3,
+    "additionalEncoderCalls": 0,
+    "bytes": 0,
+    "restored": true
+  },
   "restore": {
     "initial": 7,
     "resumed": 8,
@@ -117,7 +125,7 @@
         "bytes": 0,
         "reused": 0,
         "attempted": 0,
-        "queueMs": 1440
+        "queueMs": 1541
       },
       {
         "result": "ready",
@@ -126,7 +134,7 @@
         "bytes": 0,
         "reused": 3,
         "attempted": 0,
-        "queueMs": 1522
+        "queueMs": 1604
       }
     ],
     "duplicateJobs": 0,

@@ -2,6 +2,7 @@ import {travelText,searchText} from '@tripmate/api-contract/search';
 import {catalog} from '../catalog.ts';
 
 export const algorithm='disc-2';
+export const languageVersion='vi-2';
 export type Photo={id:string;hash:string;clarity:number;light:number;shape:number;
   semantic?:{scene:string;travel:number;personal:number;commercial:number;confidence:number;model:string}};
 export type Kind='post'|'guide'|'place';
@@ -39,9 +40,17 @@ export function language(body:string){
   const original=searchText(body);
   const text=normalized(body);
   const tags=original.match(/#[^\s#]+/g)??[];
-  const sale=/\b(inbox|ib|chot don|lien he ngay|sale off|dat tour ngay|giam gia|mua tour|ma giam|voucher|booking ngay)\b/.test(text);
-  const commerce=sale && !/\b(khong|dung|tranh) (nen )?(inbox|ib|mua|dat tour|lien he)\b/.test(text);
-  const prices=Array.from(original.matchAll(/\b\d+(?:[.,]\d+)?\s?(?:k|trieu|nghin|ngan|vnd|dong|đ)\b/gu)).slice(0,4).map(m=>m.index);
+  // Negation applies to the action it precedes, not every later sentence.
+  // Keep currency and amounts separate from offers directed at the reader.
+  const offers=/\b(inbox|ib|chot don|lien he ngay|sale off|dat tour ngay|giam gia|mua tour|ma giam(?: gia)?|voucher|booking ngay|ban tour|dat tour tai|dat tour o day)\b/g;
+  const commerce=Array.from(text.matchAll(offers)).some(match=>{
+    const before=text.slice(Math.max(0,match.index-40),match.index).trimEnd();
+    if(/\b(khong|dung|tranh|cho) (nen |co |can |hay |phai )?$/.test(before+' '))return false;
+    if(match[0]==='mua tour' && (/\b(minh|toi|chung toi|nha minh|da|tung|chi phi|gia)$/.test(before) ||
+      /^ (het|voi gia|mat|luc|hom qua|o dau)\b/.test(text.slice(match.index+match[0].length))))return false;
+    return true;
+  });
+  const prices=Array.from(original.matchAll(/\b\d+(?:[., ]\d{3})*(?:[.,]\d+)?\s?(?:k|trieu|nghin|ngan|vnd|dong|d|₫)(?![a-z0-9])/gu)).slice(0,4).map(m=>m.index);
   const times=Array.from(original.matchAll(/\b(?:[01]?\d|2[0-3])(?:h|gio|:)[0-5]?\d?\b/g)).slice(0,4).map(m=>m.index);
   const warning=/\b(dang sua|cam vao|tam dong|chuyen dia chi|sat lo|dong cua|ngap duong|duong tron|chan duong)\b/.test(text);
   const tip=warning || /\b(nen|luu y|kinh nghiem|rat dong|vang hon|dat ban|xep hang|ve vao cua|thue xe|gio mo|di som|lo trinh|duong len)\b/.test(text);
@@ -188,7 +197,7 @@ export function analyse(input:Input){
     commercialIntent:label(text.commerce?1:scene?.commercial??null,'text+scene'),spamRisk:label(risk,'patterns'),
     placeConsistency:label(conflict?0:locality?place:null,'catalog+scene'),confidence:label(confidence,'coverage'),
   };
-  return {version:algorithm,state,q,featured:state==='featured',quality,labels,confidence,consistency,type,reasons,
+  return {version:algorithm,languageVersion,state,q,featured:state==='featured',quality,labels,confidence,consistency,type,reasons,
     topics:themes([input.body,...resolved.map(p=>p.category),...album.scenes].join(' ')),areas,
     evidence:{times:text.times,prices:text.prices,mentioned:text.mentioned},
     cover:focus?.p.id??null,hash:focus?.p.hash??null,model:scene?.model??null,unique:album.count};

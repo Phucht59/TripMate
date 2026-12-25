@@ -1,6 +1,6 @@
 import {randomBytes} from 'node:crypto';
 import {createRoute,z} from '@hono/zod-openapi';
-import type {DocumentData,Firestore} from 'firebase-admin/firestore';
+import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
 import {post,guideDetail,placeHint} from '@tripmate/api-contract/social';
 import {matchesSearch} from '@tripmate/api-contract/search';
@@ -15,7 +15,7 @@ import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl} from './limits.ts';
 import {displays,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
-import {themes} from './evidence.ts';
+import {themes,languageVersion} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
 const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
@@ -125,7 +125,7 @@ function contextReason(item:Candidate,input:Input,fallback:string){
   if(p && p.destination===item.area)return 'Cùng điểm đến · '+p.destination;
   return 'Cùng chủ đề · '+(p && themes(p.name+' '+p.category).find(t=>item.topics.includes(t)) || item.topics[0]);
 }
-export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false){
+export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false,detail:'grid'|'search'|'questions'='grid'){
   const {kind,id}=ptr;
   if(kind==='place')return null;
   const [info,source,hidden]=await Promise.all([
@@ -133,13 +133,18 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
     uid && kind==='post'?reader.get(db.doc('beta2Accounts/'+uid+'/hiddenPosts/'+id)):undefined,
   ]);
   const r=info.data(),row=source.data();
-  if(hidden?.exists || !r || r.generation!==ptr.generation || (!inspect && !available(r,now,config)) ||
+  // A direct question about this place can remain readable without being
+  // eligible for broad recommendation. Restrictions and expiry still win.
+  const question=detail==='questions' && kind==='post' && row?.purpose==='question' && config.posts &&
+    r?.summary?.state==='community_only' && r.review?.action!=='restrict' && (r.expires==null || r.expires>now);
+  if(hidden?.exists || !r || r.generation!==ptr.generation || (!inspect && (r.summary?.languageVersion!==languageVersion ||
+      (!question && !available(r,now,config)))) ||
       !permitted(kind,row) || revision(kind,row)!==r.revision ||
       r.owner!==(kind==='guide'?row.ownerUid:row.uid) || !permittedTopic(profile,r.summary.topics))return null;
   if(kind==='guide'){
     const guide=await readGuide(db,id,uid,r.revision,reader);
     if(!guide || guide.data.tier!=='explore' || profile.authors.includes(guide.data.author.handle))return null;
-    return {kind,id,r,value:{...guide.data,summary:guide.data.summary.slice(0,180),tips:'',
+    return {kind,id,r,value:detail!=='grid'?guide.data:{...guide.data,summary:guide.data.summary.slice(0,180),tips:'',
       itinerary:guide.data.itinerary.map(day=>({label:day.label,placeIds:day.placeIds.slice(0,8)}))}} as const;
   }
   const item=await readPost(db,id,row,uid,reader,'reference');
@@ -153,8 +158,41 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
       (doc.id===cover && r.image!==a.sha256);
   }))return null;
   item.placeHints=item.placeIds.flatMap(key=>catalog.has(key)?[placeHint.parse(catalog.get(key))]:[]);
-  return {kind,id,r,value:{...item,body:item.body.slice(0,260),heartCount:0,hearted:false,
+  return {kind,id,r,value:detail!=='grid'?item:{...item,body:item.body.slice(0,260),heartCount:0,hearted:false,
     photoDescriptions:item.photoDescriptions?.map(t=>t.slice(0,160))}} as const;
+}
+// Search and place pages use the same rights and distribution checks, in
+// the snapshot that supplied the page. Reuse the source query documents.
+export async function screen(db:Firestore,tx:Transaction,uid:string|undefined,kind:'post'|'guide',
+  rows:QueryDocumentSnapshot[],questions=false){
+  if(!enabled())throw new ApiError(404,'unavailable');
+  const reader=pageReader(tx,rows);
+  const [policy,preferences]=await Promise.all([reader.get(current(db)),uid?
+    reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery')):undefined]);
+  const config=active(policy.data()).ranking,profile=discoveryState(preferences?.data());
+  const now=Date.now();
+  return Promise.all(rows.map(async doc=>{
+    if(!permitted(kind,doc.data()) || profile.dismissed?.includes(kind+':'+doc.id))return null;
+    const projection=await reader.get(itemRef(db,kind,doc.id));
+    if(!projection.exists)return null;
+    return resolveSource(db,reader,{kind,id:doc.id,generation:projection.get('generation')},uid,
+      profile,now,config,false,questions?'questions':'search');
+  }));
+}
+
+const boundaries=new Map<string,{scope:string;after:string;until:number}>();
+export function searchPage(uid:string|undefined,kind:'post'|'guide',input:{cursor?:string;restore?:unknown}){
+  const {cursor,restore,...criteria}=input;
+  void restore;
+  const scope=digest([uid??'',kind,criteria]);
+  const entry=cursor?boundaries.get(cursor):undefined;
+  if(cursor && (!entry || entry.scope!==scope || entry.until<=Date.now()))throw new ApiError(409,'refresh-discovery');
+  return {after:entry?.after,next:(after:string|null)=>{
+    if(!after)return null;
+    const key=random();
+    remember(boundaries,key,{scope,after,until:Date.now()+300000},2048);
+    return key;
+  }};
 }
 export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!enabled())throw new ApiError(404,'unavailable');

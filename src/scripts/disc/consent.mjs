@@ -50,8 +50,9 @@ export async function consent({db,report,wait,reader,writer,story,load,post,p,sh
   assert(!await list());assert(!(await job.get()).exists);
   const publish=options=>call(writer,'/v1/guides',{...payload,...options,guideId:id,operationId:key()});
   await publish({});assert(!await list());
-  await publish({distribute:true});assert(await list());
+  await publish({distribute:true});assert(!await list(),'pending guide');
   await wait(550);assert.equal((await processJob(db,job.id)).result,'ready');
+  assert(await list(),'reviewed guide');
   const guide=(await load()).items.find(c=>c.id===id);
   assert(guide,'eligible guide should reach discovery');
   await wait(1050);

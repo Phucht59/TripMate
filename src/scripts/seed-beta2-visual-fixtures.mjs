@@ -14,7 +14,8 @@ export async function seedVisualFixtures({ db, marker, owner, companion, viewer,
   const plan = await owner.call(tripPath);
   const now = Date.now();
   const photoPost = db.doc('beta2Posts/' + photoPostId);
-  const mediaRef = db.doc('beta2Media/demo-hoi-an-photo');
+  const fixtureId=process.env.TRIPMATE_NEXT==='disc'?createHash('sha256').update('demo-hoi-an-photo').digest('hex').slice(0,32):'demo-hoi-an-photo';
+  const mediaRef = db.doc('beta2Media/'+fixtureId);
   const retired = db.doc('beta2Posts/' + previousPhoto);
   if ((await retired.get()).exists) await retired.update({ withdrawn: true });
   const image = await readFile(new URL('../apps/web/public/assets/catalog/hoi-an-evening.webp',import.meta.url));

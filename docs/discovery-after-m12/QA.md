@@ -22,9 +22,9 @@
 | K01 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) tái hiện tag và 500 like qua M12. DISC giữ ở Cộng đồng theo đặc trưng giả lập. Chưa có 5 ảnh chân dung thật được phép. |
 | K02 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) phân biệt cảnh và ảnh cá nhân, [CPU](compare.json) có câu ngắn. Chưa đủ bố cục người xen biển mây. |
 | K03 | Đạt cục bộ | [Bãi Sao](vision.json) tác giả ít chữ và [đối chứng B](compare.json), không đánh dấu đã ghé. |
-| K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. Chưa có tập guide sao chép đã xác minh. |
+| K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. [Ca bán tour và kháng nghị](marketing/report.json) đạt cho bài có ba ảnh trùng và cẩm nang lặp đoạn. Chưa có tập sao chép đã xác minh. |
 | K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). |
-| K06 | Một phần | [Giá theo lời tác giả](../../src/services/api/test/disc.test.ts) và [ảnh cao lầu](compare.json). Chưa có mẫu món tại Huế đúng tình huống. |
+| K06 | Một phần | [Giá theo lời tác giả](../../src/services/api/test/disc.test.ts), giá 35000đ, 35.000 ₫ và [ảnh cao lầu](compare.json). Chưa có mẫu món tại Huế đúng tình huống. |
 | K07 | Một phần | [Mở ảnh thứ ba và Back](album/report.json), kiểm khóa và tái dùng. Đã gỡ khi xem ảnh 3, kiểm cả 5 tệp và tải lại quyền. Hai ảnh đầu là cảnh Hội An, thiếu mẫu chân dung hợp lệ. |
 | K08 | Một phần | [Bình luận](thread/report.json) và [ngữ cảnh cha con](../../src/services/api/test/disc.test.ts). Đã kiểm worker bằng liên kết cha con dựng trong emulator, kể cả khi rút bình luận cha. Giao diện M12 vẫn nhập bình luận phẳng. |
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |

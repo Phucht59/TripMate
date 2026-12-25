@@ -29,6 +29,7 @@ export async function restoreTest({db,reader,writer,story,wait,report,model,metr
   const initial=await resume(0);
   await wait(600);
   const seed=await drain(db,{batch:12,model});
+  assert(seed.every(job=>!['retry','failed','partial'].includes(job.result)));
   const before=metrics.length;
   const version=(await ref.get()).get('generation');
   process.env.TRIPMATE_DISC='off';
@@ -68,5 +69,22 @@ export async function restoreTest({db,reader,writer,story,wait,report,model,metr
   assert.equal(retry.id,trip.id);
   assert.equal((await resume(2)).reduce((n,x)=>n+x.queued,0),0);
   assert.equal((await drain(db,{model})).length,0);
+  // A text policy change invalidates a projection, not the underlying pixels.
+  const stable=await ref.get();
+  const beforePolicy=metrics.length;
+  await ref.update({'summary.languageVersion':'retired',sourceKey:'old-language'});
+  assert(!(await load()).items.some(c=>c.id===story.id));
+  const search=async()=> (await call(reader,'/v1/community?mode=discovery&query=Ha%20Long')).items.some(c=>c.id===story.id);
+  assert(!await search());
+  const refresh=await resume(3);
+  assert.equal(refresh.reduce((n,x)=>n+x.queued,0),1);
+  await wait(600);
+  const next=await drain(db,{batch:12,model});
+  assert.equal(next.length,1);
+  assert.equal(next[0].bytes,0);assert.equal(next[0].reused,3);
+  assert.equal(metrics.length,beforePolicy);
+  assert.equal((await ref.get()).get('summary.languageVersion'),stable.get('summary.languageVersion'));
+  assert(await search());
+  report.textPolicy={held:true,queued:1,reused:3,additionalEncoderCalls:0,bytes:0,restored:true};
   report.restore={initial:initial.length,resumed:steps.length,work,duplicateJobs:0,additionalEncoderCalls:0,bookmark:true,order:true,trip:true};
 }

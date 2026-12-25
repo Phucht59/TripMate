@@ -1,6 +1,7 @@
 import {isDeepStrictEqual} from 'node:util';
 import {afterPlan,reconcileBookmark} from './disc/feedback.ts';
-import {schedule,scheduleThread} from './disc/outbox.ts';
+import {screen,searchPage} from './disc/feed.ts';
+import {enabled as discEnabled,schedule,scheduleThread} from './disc/outbox.ts';
 import {discoverPosts} from './discovery.ts';
 import {createWriteTurn} from './write-turn.ts';
 import {rankFeed,rankedFeed} from './feed-ranking.ts';
@@ -404,6 +405,20 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   // The client replays cursors when the response omits restoredPages.
   const extra = !cursor && sources.length === 1 ? Number(options.restore ?? 0) : 0;
   const limit = pageSize * (1 + extra);
+  if(mode==='discovery' && discEnabled()){
+    const boundary=searchPage(uid,'post',options);
+    const result=await store.runTransaction(async tx=>{
+      const page=await readPage(query,boundary.after,limit,tx);
+      const screened=await screen(store,tx,uid,'post',page.rows,!!options.questions);
+      const items:z.infer<typeof post>[]=[];
+      for(let i=0;i<screened.length;i+=pageSize){
+        const window=screened.slice(i,i+pageSize).flatMap(row=>row?.kind==='post'?[row.value]:[]);
+        items.push(...discoverPosts(window,options));
+      }
+      return {items,nextCursor:page.nextCursor};
+    },{readOnly:true});
+    return {...result,nextCursor:boundary.next(result.nextCursor),...(extra && {restoredPages:extra})};
+  }
   const pages = await Promise.all(sources.map(source => readPage(source, cursor, limit)));
   // Firestore can finish a query after the optional account page timed
   // out. Stop before starting further relationship or author lookups.
