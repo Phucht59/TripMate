@@ -1,0 +1,92 @@
+{
+  "version": "siglip2-dedd1e3500-int8-single-d9760b114d",
+  "jobs": 5,
+  "runs": [
+    {
+      "order": "cold-first",
+      "cold": {
+        "elapsedMs": 8071,
+        "images": 9,
+        "cpuMs": 8891,
+        "startupMs": 4867,
+        "starts": 5,
+        "inferenceMs": 2417,
+        "peakBytes": 208113664
+      },
+      "warm": {
+        "elapsedMs": 3068,
+        "images": 9,
+        "cpuMs": 4595,
+        "startupMs": 999,
+        "starts": 1,
+        "inferenceMs": 1910,
+        "peakBytes": 208175104
+      }
+    },
+    {
+      "order": "warm-first",
+      "warm": {
+        "elapsedMs": 3204,
+        "images": 9,
+        "cpuMs": 4938,
+        "startupMs": 975,
+        "starts": 1,
+        "inferenceMs": 2056,
+        "peakBytes": 208281600
+      },
+      "cold": {
+        "elapsedMs": 10053,
+        "images": 9,
+        "cpuMs": 9593,
+        "startupMs": 5518,
+        "starts": 5,
+        "inferenceMs": 3658,
+        "peakBytes": 207204352
+      }
+    },
+    {
+      "order": "cold-first",
+      "cold": {
+        "elapsedMs": 8265,
+        "images": 9,
+        "cpuMs": 9031,
+        "startupMs": 5128,
+        "starts": 5,
+        "inferenceMs": 2369,
+        "peakBytes": 207413248
+      },
+      "warm": {
+        "elapsedMs": 3074,
+        "images": 9,
+        "cpuMs": 4578,
+        "startupMs": 993,
+        "starts": 1,
+        "inferenceMs": 1918,
+        "peakBytes": 208056320
+      }
+    }
+  ],
+  "cold": {
+    "elapsedMs": 8265,
+    "images": 9,
+    "cpuMs": 9031,
+    "startupMs": 5128,
+    "starts": 5,
+    "inferenceMs": 2417,
+    "peakBytes": 207413248
+  },
+  "warm": {
+    "elapsedMs": 3074,
+    "images": 9,
+    "cpuMs": 4595,
+    "startupMs": 993,
+    "starts": 1,
+    "inferenceMs": 1918,
+    "peakBytes": 208175104
+  },
+  "outputsIdentical": true,
+  "rejectsOverlap": true,
+  "failedInputRecovered": true,
+  "closedAfterIdle": true,
+  "explicitStop": true
+}

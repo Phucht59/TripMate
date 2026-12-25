@@ -1,0 +1,86 @@
+{
+  "stage": "preview",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "reader",
+      "width": 1280,
+      "overflow": 0,
+      "lead": [
+        38,
+        250,
+        699,
+        352
+      ],
+      "grid": [
+        38,
+        620,
+        1203,
+        1036
+      ]
+    },
+    {
+      "name": "operator",
+      "width": 1280,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "examples": {
+    "profiles": [
+      "Biển đảo",
+      "Ẩm thực"
+    ],
+    "communityBeforeAnalysis": true,
+    "portrait": "community_only",
+    "ridge": "community_only",
+    "food": "community_only",
+    "album": "recommended",
+    "cover": 5
+  },
+  "preview": {
+    "pages": [
+      "/explore",
+      "/community",
+      "/settings/discovery-review"
+    ],
+    "vision": false,
+    "images": 0,
+    "refreshed": true,
+    "initial": [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "skipped",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ]
+  },
+  "sessions": {
+    "eligible": 1,
+    "converted": 0,
+    "rate": 0,
+    "people": 1,
+    "convertedPeople": 0,
+    "repeatPeople": 0,
+    "savePlace": 0,
+    "saveOther": 0,
+    "idea": 0,
+    "schedule": 0,
+    "copy": 0,
+    "openedPlace": 0,
+    "trialSessions": 1,
+    "distinctPlaces": 6,
+    "firstSaveMs": null,
+    "saveSamples": 0
+  }
+}

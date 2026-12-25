@@ -3,10 +3,12 @@
 Mở từ thư mục gốc trên máy phát triển đã cài công cụ M5 và Edge.
 
 ```powershell
-pwsh -NoProfile -File src/scripts/preview-disc.ps1
+pwsh -NoProfile -File src/scripts/preview-disc.ps1 -Examples
 ```
 
 Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm `-Economy` để chạy A hoặc `-Smoke` để tự kiểm rồi đóng. Khi môi trường mô hình không sẵn sàng, bỏ suy luận, không chuyển sang API thương mại. Ba cửa sổ đăng nhập thử tách biệt, đóng cả ba để dừng. Không dùng tài khoản thật.
+
+[Ảnh bản thử B](examples-b/reader.png) · [Bộ duyệt](examples-b/operator.png) · [Chi tiết A](examples-a/report.json) · [Chi tiết B](examples-b/report.json). Trong A, ảnh món và cảnh ít chữ chưa đủ ngưỡng. Trong B, cả hai có cơ hội thử. Tệp ảnh danh mục trùng bìa album sẽ được ẩn ở thẻ địa điểm cùng lưới, vẫn mở và lưu được địa điểm.
 
 **Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
 
@@ -14,8 +16,8 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 ## Duyệt trong 5 phút
 
-1. Xem cửa sổ Khám phá. Mở phần tùy chọn, bật cá nhân hóa cho người đọc và chọn Biển đảo. Thử chọn Cà phê ở tài khoản viết bài hoặc giữ mặc định không cá nhân hóa. Tạo lại phiên nếu muốn xóa toàn bộ dữ liệu thử.
-2. Trong Cộng đồng đăng ảnh công khai có quyền với địa điểm, quan sát bài trước khi xử lý xong. Dùng ảnh từ src/apps/web/public/assets/catalog theo [ghi công](../../src/apps/web/public/assets/catalog/CREDITS.txt). Có thể thử album Hội An với Bãi Sao ở vị trí 3, mô tả biển Bãi Sao và nhiều chặng, cho phép chọn lại bìa. [Hành trình đã ghi](album/report.json). Ca ảnh cá nhân hiện chỉ có đối chứng bằng đặc trưng giả lập. Không sử dụng ảnh người thật khi thiếu quyền.
+1. Với -Examples, tài khoản đọc chọn Biển đảo, tài khoản viết chọn Ẩm thực. Cả hai là tài khoản giả lập mới. Đổi sở thích ở Khám phá hoặc tắt cá nhân hóa để so sánh. Bỏ -Examples để mở bản ít dữ liệu, giữ mặc định tắt cá nhân hóa.
+2. Trong Cộng đồng xem bài gắn Đà Lạt với 5 chân dung tổng hợp và 500 tim giả lập. Tìm Huế, Tà Xùa ở Khám phá. Mở album Bãi Sao có ảnh biển ở vị trí 3. Dùng [ảnh mẫu có ghi công](../../src/scripts/disc/fixtures/CREDITS.md) hoặc [danh mục](../../src/apps/web/public/assets/catalog/CREDITS.txt) để thử tự đăng công khai rồi xem bài trước khi máy phân tích xong. [Kiểm tra bìa và Back](mixed/report.json).
 3. Bấm làm mới ở Khám phá. Xem lý do, chạm ảnh vào bài, đọc thảo luận, mở địa điểm, thử lưu nơi, giữ ý tưởng và thêm vào chuyến thử. Kiểm lại đúng đối tượng. Không tự tạo hay sửa lịch khi chưa xác nhận. Xem thêm [ca dấu lưu và chuyến](feedback.json) và [sao chép](consent/report.json).
 4. Ẩn mục, hoàn tác, thu hẹp phạm vi bài bên cửa sổ tác giả rồi tải lại. Ở Hạ Long có mục [trải nghiệm liên quan](related/related.png) và [lưu ý đã xác minh](related/notice.png). Lưu ý không có sẵn nếu chưa tạo và duyệt.
 5. Trong cửa sổ duyệt, so các hồ sơ thử, chọn lý do khi thay đổi cấu hình và thử khôi phục. Xem trạng thái hàng chờ, bộ đếm, [chi phí](COST.md) và [kiểm trần 0](limits.json). Có thể chạy lại với -Economy. Ngân sách AI trả phí luôn bằng 0.
@@ -30,9 +32,14 @@ npm.cmd run lint
 npm.cmd test --workspace services/api -- disc
 node --test scripts/disc/*.test.mjs
 node scripts/disc/check-label.mjs
+node scripts/disc/catalog-covers.mjs
 node --experimental-strip-types scripts/disc/compare.mjs
+node --experimental-strip-types scripts/disc/stability.mjs
+node --experimental-strip-types scripts/disc/measure-encoder.mjs
 node scripts/disc/costs.mjs > .local/disc-prices.json
 ```
+
+Khi thay ảnh danh mục, cập nhật catalog-images.json theo quy trình nguồn hiện có. Từ src chạy `node scripts/disc/catalog-covers.mjs --write` rồi kiểm lại với lệnh không có --write. Công cụ chỉ đọc danh mục công khai.
 
 Ví dụ chạy một ca trong quy trình tách biệt từ thư mục gốc.
 
@@ -46,7 +53,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng ui, intent, privacy, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, composition, ui, intent, privacy, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 

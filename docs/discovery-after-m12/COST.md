@@ -57,3 +57,19 @@ Một nghìn trang tương ứng 0,6 GB, một nghìn thẻ thấy 0,1 GB theo g
 - keys, queries, results chỉ là ước lượng SDK từ lượt 390 px, lấy tỷ lệ nóng giả định 90%. index là số mục quét, transfer là lượng tới trình duyệt. Các dòng chẩn đoán không cộng thẳng vào hóa đơn. Đưa lượng được tính phí sau đối chiếu vào reads và các dòng băng thông theo dịch vụ. Mặc định chưa biết phần ảnh đi từ CDN, từ kho, từ Hosting hay qua API. Các dòng CPU, RAM, log, giám sát, ghi, xóa, listener, lưu trữ và phút kiểm duyệt thiếu số đo giữ UNKNOWN. Không kết luận giá tổng khi còn thiếu.
 
 [Firestore](https://firebase.google.com/docs/firestore/pricing) phân biệt lượt đọc tài liệu, truy vấn rỗng, chỉ mục và listener. Dùng Query Explain trên môi trường được duyệt để xác nhận chỉ mục. [Supabase Egress](https://supabase.com/docs/guides/platform/manage-your-usage/egress) tách hạn mức cache hit và miss. [Biến đổi ảnh](https://supabase.com/docs/guides/platform/manage-your-usage/storage-image-transformations) tính theo ảnh gốc riêng biệt trong kỳ, phiên bản này dùng Sharp cục bộ nên không gọi dịch vụ biến đổi. [Vercel](https://vercel.com/docs/functions/usage-and-pricing) phân biệt lần gọi, CPU và bộ nhớ. Không coi bộ đếm emulator là chứng từ thanh toán.
+
+## Giảm chi phí khởi động bộ mã hóa trên CPU
+
+Từ src chạy `node --experimental-strip-types scripts/disc/measure-encoder.mjs`. [Ba lượt trên cùng dữ liệu](encoder-cost.json) đổi thứ tự chạy, mỗi chế độ 5 lô với tổng cộng 9 ảnh tính cả ảnh lặp. So khởi tạo tiến trình riêng từng lô với giữ một tiến trình cho chuỗi công việc. Cả hai dùng cùng giao thức, hai luồng CPU, cùng mô hình INT8 và xử lý từng ảnh riêng trong mỗi lô.
+
+| Trung vị của ba lượt | Tạo lại mỗi lô | Dùng chung |
+|---|---:|---:|
+| Số lần nạp | 5 | 1 |
+| Thời gian toàn chuỗi | 8.265 ms | 3.074 ms |
+| Thời gian CPU Python | 9.031 ms | 4.595 ms |
+| Riêng nạp mô hình và khởi động | 5.128 ms | 993 ms |
+| Đỉnh bộ nhớ tiến trình | 207.413.248 byte | 208.175.104 byte |
+
+Thời gian toàn chuỗi giảm 62,8% và CPU Python giảm 49,1% trên máy này. Đỉnh bộ nhớ tăng 761.856 byte. CPU cộng thời gian của nhiều luồng, chưa tính Node hay chi phí ngoài tiến trình. Không suy ra số tiền hoặc hiệu quả khi mỗi bài đến cách nhau vài phút. Đổi lại, tiến trình giữ mô hình trong RAM tối đa 15 giây giữa các lượt, tự đóng khi không có việc. Hết thời gian thì khởi động lại. Thử ngưỡng ngắn 150 ms để kiểm dừng và mở lại.
+
+Giữ mô hình và mô tả lớp, không tạo cache ảnh dùng chung trong Python. Mỗi yêu cầu tối đa 6 ảnh, 1 MiB mỗi ảnh, đầu ra tối đa 32 KiB, hạn 45 giây. Từ chối lệnh chồng lấn. Tệp lỗi làm kết thúc tiến trình. Yêu cầu tiếp theo khởi động sạch. Mỗi lần xử lý giữ nguyên kiểm ngân sách, nguồn, phiên bản và quyền. Kết quả trả về từng ảnh trùng nhau trong ba lượt. [Đối chứng theo thứ tự ảnh](stable-warm.json) và [gỡ từng nhóm tín hiệu](compare-warm.json) vẫn đạt. Tắt suy luận bằng -Economy.

@@ -1,0 +1,91 @@
+{
+  "stage": "mixed",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "third",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        -85,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        268,
+        366,
+        1976
+      ]
+    },
+    {
+      "name": "story",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "back",
+      "width": 390,
+      "overflow": 0,
+      "lead": [
+        12,
+        -85,
+        366,
+        247
+      ],
+      "grid": [
+        12,
+        268,
+        366,
+        1976
+      ]
+    },
+    {
+      "name": "revoked",
+      "width": 320,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "scenes": [
+    "portrait",
+    "portrait",
+    "sea",
+    "architecture",
+    "drink"
+  ],
+  "withdrawal": {
+    "whileViewing": 3,
+    "retired": 5,
+    "mediaStatus": 404,
+    "removedOnFocus": true,
+    "preventOrphan": 409
+  },
+  "album": {
+    "first": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 496088,
+      "reused": 0,
+      "attempted": 5,
+      "queueMs": 3580
+    },
+    "locked": {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 5,
+      "attempted": 0,
+      "queueMs": 805
+    },
+    "openedIndex": 3,
+    "originalIndex": 1,
+    "before": 268.296875,
+    "after": 268.296875,
+    "displacement": 0,
+    "optedOut": true
+  }
+}

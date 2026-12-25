@@ -169,3 +169,18 @@ Ca âm trước sửa tái hiện hai lỗi. Cụm “không nên mua tour” �
 Sau khi sửa câu chữ, cẩm nang bị hạn chế đã biến mất ở lưới nhưng vẫn hiện ở kết quả tìm kiếm và trang địa điểm. [Hai ca thử](marketing/report.json) kiểm nội dung đang chờ, hạn chế, kháng nghị, tác giả khác bị từ chối và tự xét lại khi sửa. Nay cả ba nơi kiểm cùng nguồn, phiên bản, ẩn, quyền và trạng thái trong giao dịch. Giữ đường vào thảo luận theo địa điểm cho câu hỏi còn quyền. Mã phân trang tạm thời thay ID dòng cuối ở hai đường tìm kiếm DISC, giới hạn 2048 mã, hết hạn 5 phút. [Kiểm ràng buộc người đọc và bộ lọc](../../src/services/api/test/disc-search.test.ts). Đọc lại trạng thái có thêm chi phí. Tận dụng kết quả truy vấn nguồn trong cùng giao dịch. Không chia sẻ ảnh hay kết quả đọc giữa các tài khoản.
 
 [Chuyển quy tắc](restore/report.json) đưa phiên bản ngôn ngữ vào khóa phân tích, tránh trả kết quả cũ khi chưa xử lý lại. Kiểm một bài, xếp một việc, tái dùng ba ảnh, không truyền ảnh hoặc gọi encoder thêm. Ảnh mẫu Hội An cũ có mã không phù hợp kho dùng chữ ký nên phát sinh retry trong lần chạy đầu. Dùng mã đúng định dạng và ghi tệp mẫu vào kho riêng cho DISC, kiểm không còn retry hay thất bại trong lô khởi tạo. Chưa có thử nghiệm nâng cấp kho dữ liệu thực.
+
+### 25/12/2026 · K01–03, K06–07, K13 và chi phí CPU
+
+Mốc 001a0004 tiếp nối 9dd30a17. [Nguồn 8 tệp thử và quyền](../../src/scripts/disc/fixtures/CREDITS.md). Cả 5 ảnh chân dung là ảnh tổng hợp. Địa danh, giá, cảm xúc, câu hỏi và số tim do kịch bản mô phỏng. Không gán các chi tiết này cho tác giả ảnh. Không cộng các tệp vào số nhãn độc lập.
+
+- [Kiểm tra bố cục](composition/report.json) có 5 chân dung Q 36, người giữa biển mây Q 55 và bún bò Q 60. Lúc đầu tìm Huế bỏ sót bài ít chữ dù ảnh và khu vực đúng. Bộ lọc từ khóa cũ chạy thêm sau khi xác nhận đủ điều kiện. Đã loại bước này riêng với các kết quả DISC qua kiểm quyền và kiểm lại [Huế](composition/hue.png) và [Tà Xùa](composition/mountain.png) trên Edge rộng 390 px.
+- [Album hỗn hợp](mixed/report.json) dùng hai chân dung, Bãi Sao, quán, đồ uống. Bấm mở ảnh 3, quay lại lệch 0 px. Khóa bìa về đầu không tải hay phân tích lại. Thu hồi cả 5 quyền khi đang xem.
+- [Đo CPU](encoder-cost.json) so từng tiến trình mới với giữ mô hình tối đa 15 giây sau yêu cầu cuối. [Kết quả từng ảnh](stable-warm.json), [gỡ từng nhóm tín hiệu](compare-warm.json) và [giới hạn phép đo](COST.md). Không dùng mô hình tính phí.
+- Bản chạy -Examples dùng cùng bài cho [A](examples-a/report.json) và [B](examples-b/report.json). Mỗi lần mở tạo lại hai tài khoản có sở thích và một tài khoản duyệt riêng. Kiểm Cộng đồng có bài trước khi tạo bản chiếu. Bản A không gọi mô hình, có bìa số 5. Bản B phân tích 16 ảnh, có bìa số 3. Đóng ba cửa sổ để hủy phiên. [Phễu theo phiên](../../src/scripts/disc/metrics.mjs) là dữ liệu thử, không suy ra tỷ lệ chuyển đổi thực.
+
+### K13 · Ảnh bìa và ảnh danh mục
+
+[Trước](examples-b/repeated.png), lưới đặt cùng một ảnh Bãi Sao trên hai thẻ cạnh nhau. Bài dùng SHA-256, địa điểm dùng URL. [Sau](examples-b/reader.png), thẻ địa điểm giữ tên, đường mở và nút lưu. Ảnh vẫn ở vị trí 3/5 của album. Trên bản B, kiểm tự động thẻ địa điểm không lặp ảnh và liên kết trỏ đến Bãi Sao. [Kết quả](examples-b/report.json).
+
+Bảng tra tạo ngoại tuyến từ 44 tệp công khai. Sau kiểm quyền bài và ảnh, API chỉ thêm đường dẫn công khai catalogPhoto nếu bìa đúng từng byte với tệp danh mục hoặc ảnh nhỏ của nó. Không chuyển checksum hay dữ liệu về người đăng khác xuống client. Không có truy vấn mới cho từng cặp. Cách này chưa bao phủ bản đã cắt, chỉnh màu, mã hóa lại hoặc ảnh khác được người dùng chọn sau khi mở. Các phép phạt mềm giữa bài vẫn dùng đặc trưng đã đo.

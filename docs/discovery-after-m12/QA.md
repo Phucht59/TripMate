@@ -7,7 +7,7 @@
 | Mã | Trạng thái | Đã đối chiếu và phần còn lại |
 |---|---|---|
 | DISC-01 | Đạt cục bộ | [Mốc gốc](baseline.json) và [kiến trúc](PROGRESS.md). Đã xác nhận M12. |
-| DISC-02 | Một phần | [CPU thật](stable.json), [mẫu](encoder-first.json), [xử lý](../../src/services/api/src/disc/worker.ts). Thiếu ảnh cá nhân đúng quyền và đối chứng dài hạn. |
+| DISC-02 | Một phần | [CPU thật](stable-warm.json), [bố cục](composition/report.json), [xử lý](../../src/services/api/src/disc/worker.ts). Chân dung tổng hợp. Còn thiếu ảnh selfie thực địa và đối chứng dài hạn. |
 | DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Đã đo [phiên](feedback-final/report.json), [ý tưởng và lịch](tung/report.json), [copy và hủy](consent/report.json). Thiếu hiệu chỉnh độc lập, D7/D30 và phối hợp nhiều người. |
 | DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. Chưa có đủ dữ liệu đồng lưu. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json). Chưa chứng minh nhận diện nhóm phối hợp thật. |
@@ -19,19 +19,19 @@
 
 | Ca | Mức kiểm | Kết quả |
 |---|---|---|
-| K01 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) tái hiện tag và 500 like qua M12. DISC giữ ở Cộng đồng theo đặc trưng giả lập. Chưa có 5 ảnh chân dung thật được phép. |
-| K02 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) phân biệt cảnh và ảnh cá nhân, [CPU](compare.json) có câu ngắn. Chưa đủ bố cục người xen biển mây. |
+| K01 | Một phần | [Edge và mô hình thật](composition/report.json). Năm chân dung tổng hợp, gắn Đà Lạt, giả lập 500 tim và ba bình luận xã giao. Chỉ hiện trong Cộng đồng. Chưa có bộ selfie tự chụp đã đồng thuận. |
+| K02 | Đạt cục bộ | [Tà Xùa](composition/mountain.png) được nhận là cảnh có người, Q 55, vào nhóm thử Thiên nhiên. Không gán quan hệ cho người trong ảnh. Một ảnh, chưa kiểm album đủ các góc đường lên đồi. |
 | K03 | Đạt cục bộ | [Bãi Sao](vision.json) tác giả ít chữ và [đối chứng B](compare.json), không đánh dấu đã ghé. |
 | K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. [Ca bán tour và kháng nghị](marketing/report.json) đạt cho bài có ba ảnh trùng và cẩm nang lặp đoạn. Chưa có tập sao chép đã xác minh. |
 | K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). |
-| K06 | Một phần | [Giá theo lời tác giả](../../src/services/api/test/disc.test.ts), giá 35000đ, 35.000 ₫ và [ảnh cao lầu](compare.json). Chưa có mẫu món tại Huế đúng tình huống. |
-| K07 | Một phần | [Mở ảnh thứ ba và Back](album/report.json), kiểm khóa và tái dùng. Đã gỡ khi xem ảnh 3, kiểm cả 5 tệp và tải lại quyền. Hai ảnh đầu là cảnh Hội An, thiếu mẫu chân dung hợp lệ. |
+| K06 | Một phần | [Bún bò tại Huế](composition/hue.png) được thử trong Ẩm thực, Q 60. Lời hỏi địa chỉ được tính, giá ở nguyên trong bài. Chỉ có địa danh Huế do tác giả nhập, chưa có ghim quán được đối chiếu. |
+| K07 | Đạt cục bộ | [Hai chân dung tổng hợp, biển, quán, đồ uống](mixed/report.json). [Mở ảnh thứ ba](mixed/story.png), [Back](mixed/back.png) lệch 0 px, khóa lại bìa đầu dùng lại 5 ảnh. [Thu hồi khi đang xem](mixed/revoked.png) làm cả 5 ảnh mất quyền. |
 | K08 | Một phần | [Bình luận](thread/report.json) và [ngữ cảnh cha con](../../src/services/api/test/disc.test.ts). Đã kiểm worker bằng liên kết cha con dựng trong emulator, kể cả khi rút bình luận cha. Giao diện M12 vẫn nhập bình luận phẳng. |
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |
 | K10 | Một phần | [Đợt tăng tương tác và tác giả](../../src/services/api/test/disc-feedback.test.ts), [đăng lại](trial/report.json). Không dùng báo cáo đơn lẻ để kết tội. Còn thiếu mạng phối hợp nhiều ngày. |
 | K11 | Đạt cục bộ | [Tắt, bật và đặt lại](feedback.json), [ẩn trên hai phiên](matrix/report.json), [chặn](admin/report.json). |
 | K12 | Một phần | [Worker hoàn thành muộn](vision-race.json), [gỡ giữa trang](scale/report.json), [ảnh nhỏ khi thu hồi](measure-b/report.json). Đã thử [xóa bài và cả 5 ảnh lúc đang đọc](album/report.json). [Dọn khi khóa tài khoản](privacy/report.json) đã thử trên emulator. Cần kiểm lưu giữ và dữ liệu lịch sử trước khi ra ngoài máy. |
-| K13 | Đạt cục bộ | [15 bài cafe và 3 nguồn còn lại](../../src/services/api/test/disc-feedback.test.ts), [không lặp giữa trang](scale/report.json). |
+| K13 | Đạt cục bộ | [15 bài cafe và 3 nguồn còn lại](../../src/services/api/test/disc-feedback.test.ts), [không lặp giữa trang](scale/report.json) và [tránh lặp ảnh danh mục với bìa album](examples-b/reader.png). |
 | K14 | Đạt cục bộ | [Hai tài khoản](intent/report.json) tìm [Phú Quốc](intent/island.png) rồi chuyển sang [Hạ Long](intent/bay.png) ở phiên có sở thích. Từ khóa chỉ có hiệu lực trong tìm kiếm, không dùng để học lâu dài. [Suy giảm tín hiệu mở và lưu](../../src/services/api/test/disc-feedback.test.ts). |
 | K15 | Đạt cục bộ trong phạm vi kế thừa | [5 ca M12](legacy-journeys.json) chạy lại, gồm điều hướng, Back và mật độ. Không dùng phân phối thật. |
 | K16 | Đạt cục bộ qua UI và API | [Chọn Cà phê Tùng](tung/choice.png), [dấu lưu, ý tưởng, lịch, retry, hoàn tác](tung/report.json) và [copy guide](consent/report.json). Chọn trên web, phần ghi và xác minh qua API thử. Lưu địa điểm cha, giữ đúng mã lựa chọn Tùng và không gán tọa độ giả. |
@@ -52,3 +52,18 @@ Cần số liệu đánh giá độc lập theo lớp và điểm đến, thử 
 - Hồi quy Rules tách riêng trong đợt DISC. [Bộ nền](../../src/firebase/tests/rules.test.mjs) đạt 9 ca và [ma trận M5](../../src/scripts/check-m5-rules.mjs) hoàn tất 32 cặp tình huống và tài nguyên. Các bộ này kiểm quyền kế thừa. Luồng mới dùng API và kiểm quyền ở máy chủ, không cấp quyền ghi Firestore trực tiếp.
 - Kiểm trên trình duyệt Edge thật với tài khoản và dữ liệu giả lập. Các cỡ màn hình do trình duyệt mô phỏng. Chưa thử trên điện thoại vật lý. Không dùng lượt mở tự động để đo tỷ lệ giữ chân.
 - Mốc ứng dụng e85481c7 đã được dựng sạch lần nữa từ git archive, cùng SHA-256 OpenAPI sau khi sinh lại, build web và API thành công. Thay đổi so với mốc kiểm toàn bộ là bố cục thông báo nguồn hết khả dụng và phần chạy thử. [Thử lại mô hình](vision-final/report.json) nhận cảnh biển cho ảnh Bãi Sao, tái sử dụng ba ảnh không đổi và bỏ kết quả đến trễ sau đổi quyền. [A](preview/economy.json) và [B](preview/report.json) cùng cập nhật được bài qua hàng chờ cục bộ.
+
+## Hồi quy trên máy ngày 25/12/2026
+
+Mã ứng dụng 001a0004 trên Tripmate_beta2. Từ src, chạy `npm.cmd run typecheck`, `npm.cmd run lint`, `node --test scripts/disc/*.test.mjs`, kiểm 44 ảnh tĩnh bằng `node scripts/disc/catalog-covers.mjs`. Thành công, gồm 6 kiểm thử riêng về nhãn và máy tính chi phí. Bộ chuẩn chạy trong dự án giả lập với JDK 21, sau khi đặt đường dẫn của JDK ở đầu PATH.
+
+```powershell
+$env:TRIPMATE_RUN_KIND='canonical-ephemeral'
+$env:METADATA_SERVER_DETECTION='none'
+$env:FIREBASE_CLI_DISABLE_UPDATE_CHECK='true'
+node firebase/node_modules/firebase-tools/lib/bin/firebase.js emulators:exec --project demo-tripmate-foundation --only auth,firestore --config firebase/afterglow-social-emulator.json "npm.cmd test"
+```
+
+Đạt 174 kiểm thử web, 8 kiểm thử Node của API, 167 kiểm thử Vitest API và đồng bộ hợp đồng. Với mã đã commit, giải nén `git archive HEAD:src` vào thư mục trống riêng, cài bằng `npm.cmd ci --offline --no-audit --no-fund`, sinh lại bằng `npm.cmd run openapi --workspace services/api` và `npm.cmd run build`. Web và API thành công. SHA-256 hợp đồng trước và sau sinh lại giống nhau, `BF606BC52965D55AB40C43079C01A20539E0C67E925161D028A6D01B75C7DF68`.
+
+Trong đợt này chạy lại riêng từng ca vision, marketing, restore, mixed, composition và preview với dữ liệu mẫu. Các lượt tách nhau, không cộng số kiểm tự động với số màn hình hay số nhãn đạt chất lượng. Bằng chứng các chặng trước giữ nguyên theo thời điểm chạy.
