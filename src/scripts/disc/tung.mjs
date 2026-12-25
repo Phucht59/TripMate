@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {metrics as measureVisits} from './metrics.mjs';
 import assert from 'node:assert/strict';
 import {call} from '../m6-pilot.mjs';
 import {drain} from '../../services/api/src/disc/worker.ts';
@@ -55,8 +56,17 @@ export async function tungTest({db,reader,writer,report,wait,load,p,shot}){
   const claims=receipts.find(r=>r.id==='da-lat').plans;
   assert.equal(claims.filter(token=>token.endsWith('.schedule')).length,1);
   assert(!JSON.stringify(receipts).includes(trip.id));
+  const session=await measureVisits(db);
+  assert.equal(session.eligible,1);assert.equal(session.converted,1);
+  assert.equal(session.openedPlace,1);assert.equal(session.savePlace,1);
+  assert.equal(session.idea,1);assert.equal(session.schedule,1);
+  assert(session.firstSaveMs!==null);
   await call(reader,saved,{enabled:false},'PUT');
   const undo=await stats();
   assert.equal(undo.kept,0);assert.equal(undo.converted,1);
+  const afterUndo=await measureVisits(db);
+  assert.equal(afterUndo.savePlace,0);assert.equal(afterUndo.converted,1);
+  assert.equal(afterUndo.firstSaveMs,null);
+  report.sessions={session,afterUndo};
   report.tung={preexisting,source,bookmarkedParent:true,funnel,undo,retry:true,duplicateDenied:true,scheduled:1,privateNotesIsolated:true};
 }

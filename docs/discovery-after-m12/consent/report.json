@@ -18,6 +18,44 @@
     "post": true,
     "guide": true
   },
+  "sessions": {
+    "before": {
+      "eligible": 1,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 0,
+      "schedule": 0,
+      "copy": 1,
+      "openedPlace": 0,
+      "trialSessions": 0,
+      "distinctPlaces": 0,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    },
+    "after": {
+      "eligible": 1,
+      "converted": 0,
+      "rate": 0,
+      "people": 1,
+      "convertedPeople": 0,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 0,
+      "schedule": 0,
+      "copy": 0,
+      "openedPlace": 0,
+      "trialSessions": 0,
+      "distinctPlaces": 0,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    }
+  },
   "distribution": {
     "postDirect": true,
     "guideDirect": true,

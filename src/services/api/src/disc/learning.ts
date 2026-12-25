@@ -4,11 +4,12 @@ import type {Kind} from './evidence.ts';
 export const day=86400000;
 export const lifetime=7*day;
 export type Pointer={kind:Kind;id:string;generation?:string};
-export type Display={uid:string;entry:Pointer;version:number;profileVersion:number;at:number;rank:number;surface:string;session:string};
+export type Display={uid:string;entry:Pointer;version:number;profileVersion:number;at:number;rank:number;surface:string;session:string;trial?:boolean};
 export const displays=new Map<string,Display>();
 export type Counts={views:number;opens:number;kept:number;planned:number;converted:number};
 export type Receipt={kind:Kind;id:string;generation:string;version:number;surface:string;rank:number;slot:string;
   experiment:string;issued:number;seen:number;delivery:string;open:number;bookmark:number;map:boolean;saved:boolean;
+  lastVisit?:number;openVisit?:number;savedAt?:number;saveVisit?:number;planVisits?:number[];
   plans?:string[];convertedMinute?:number;sent?:Counts};
 export type Interest={key:string;topics:string[];recent:number;kept:number};
 export function activeInterests(input:Interest[]|undefined,now:number):Interest[]{

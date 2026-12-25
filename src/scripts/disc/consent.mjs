@@ -1,3 +1,4 @@
+import {metrics as measureVisits} from './metrics.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {compact} from '../../services/api/src/disc/feedback.ts';
@@ -61,8 +62,13 @@ export async function consent({db,report,wait,reader,writer,story,load,post,p,sh
   await compact(db);
   const stats=async()=>totals((await ref.get()).get('buckets'),Date.now());
   assert.equal((await stats()).planned,1);
+  const before=await measureVisits(db);
+  assert.equal(before.copy,1);assert.equal(before.converted,1);
   await call(reader,'/v1/trips/'+trip.id,{operationId:key(),baseRevision:1},'DELETE');
   await compact(db);assert.equal((await stats()).planned,0);
+  const after=await measureVisits(db);
+  assert.equal(after.copy,0);assert.equal(after.converted,0);
+  report.sessions={before,after};
   await publish({distribute:false});
   assert(!await list());assert(!(await ref.get()).exists);assert(!(await job.get()).exists);
   assert(!(await load()).items.some(c=>c.id===id));

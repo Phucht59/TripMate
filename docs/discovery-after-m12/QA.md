@@ -8,7 +8,7 @@
 |---|---|---|
 | DISC-01 | Đạt cục bộ | [Mốc gốc](baseline.json) và [kiến trúc](PROGRESS.md). Đã xác nhận M12. |
 | DISC-02 | Một phần | [CPU thật](stable.json), [mẫu](encoder-first.json), [xử lý](../../src/services/api/src/disc/worker.ts). Thiếu ảnh cá nhân đúng quyền và đối chứng dài hạn. |
-| DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Chưa có hiệu chỉnh độc lập, phễu phiên D7/D30 và phối hợp nhiều người. |
+| DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Đã đo [phiên](feedback-final/report.json), [ý tưởng và lịch](tung/report.json), [copy và hủy](consent/report.json). Thiếu hiệu chỉnh độc lập, D7/D30 và phối hợp nhiều người. |
 | DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. Chưa có đủ dữ liệu đồng lưu. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json). Chưa chứng minh nhận diện nhóm phối hợp thật. |
 | DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |

@@ -8,6 +8,7 @@ import {acknowledgement,digest,discoveryState} from '../accounts.ts';
 import {saveRef} from '../community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
+import {activeVisits,trackVisit,type Visit} from './funnel.ts';
 import {algorithm} from './evidence.ts';
 import {enabled,itemRef} from './outbox.ts';
 import {activeInterests,cleanupAt,displays,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
@@ -22,14 +23,15 @@ const settings=(db:Firestore,uid:string)=>db.doc('beta2Accounts/'+uid+'/settings
 const key=(p:Pointer)=>digest([p.kind,p.id]).slice(0,24);
 const matches=(a:Pointer,b:Pointer)=>a.kind===b.kind && a.id===b.id;
 const validRows=(raw:DocumentData|undefined,now:number):Receipt[]=>(raw?.rows??[]).filter((r:Receipt)=>r.seen>now-lifetime).map((r:Receipt)=>({...r}));
-function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,prior?:number){
-  if(!rows.length){tx.delete(ref);return}
+function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,prior?:number,stored?:Visit[]){
+  const visits=activeVisits(stored,now);
+  if(!rows.length && !visits.length){tx.delete(ref);return}
   for(const row of rows){
     if(counts(row).converted)row.convertedMinute??=Math.floor(now/60000);
     else if(!row.sent?.converted)delete row.convertedMinute;
   }
   const pending=rows.some(dirty);
-  tx.set(ref,{rows,expires:Math.min(...rows.map(r=>r.seen))+lifetime,...(pending?{due:prior??now}:{})});
+  tx.set(ref,{rows,visits,expires:Math.min(...rows.map(r=>r.seen),...visits.map(v=>v.start))+lifetime,...(pending?{due:prior??now}:{})});
 }
 function storeLearning(tx:Transaction,ref:DocumentReference,raw:DocumentData|undefined,list:Interest[],now:number){
   if(!raw?.personalized || isDeepStrictEqual(raw.learning??[],list))return;
@@ -78,6 +80,7 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
     }
     const rows=validRows(prior,now),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
+    const visits=activeVisits(prior?.visits,now);
     const accepted=await Promise.all([...grouped].map(async ([token,{display:d,actions}])=>{
       if(d.profileVersion!==state.version)return;
       const topics=await check(db,reader,d.entry,uid,state,now);
@@ -97,20 +100,34 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
         rows.push(row);
       }
       if(row.version!==d.version)continue;
+      if(actions.has('seen')){
+        const visit=trackVisit(visits,row,now,!!d.trial);
+        row.lastVisit=visit.start;
+      }
       const newer=d.at>row.issued;
       if(newer && (actions.has('open') || actions.has('bookmark')))row.issued=d.at;
       const mapped=actions.has('map') && !row.map;
       const opened=actions.has('open') && (!row.open || newer);
       if(mapped)row.map=true;
-      if(opened)row.open=now;
+      if(opened){
+        row.open=now;
+        row.openVisit=row.lastVisit??0;
+        const visit=visits.find(v=>v.start===row.openVisit);
+        if(visit && row.kind==='place')visit.openedPlace=true;
+      }
       if(actions.has('bookmark') && (!row.bookmark || newer))row.bookmark=now;
       const credited=!row.saved && saved?.exists && (saved.createTime?.toMillis()??0)>=d.at+1000 &&
         saved.data()?.kind===row.kind && saved.data()?.id===row.id;
-      if(credited)row.saved=true;
+      if(credited){
+        row.saved=true;
+        row.saveVisit=row.lastVisit??0;
+        row.savedAt=saved.createTime!.toMillis();
+      }
       if(state.personalized && (opened || mapped || credited))history=learn(history,key(row),topics,now,
         opened || mapped?now:undefined,credited?now:undefined);
     }
-    if(!isDeepStrictEqual(prior?.rows??[],rows))persist(tx,ref,rows,now,prior?.due);
+    if(!isDeepStrictEqual(prior?.rows??[],rows) || !isDeepStrictEqual(prior?.visits??[],visits))
+      persist(tx,ref,rows,now,prior?.due,visits);
     storeLearning(tx,pref,raw,history,now);
   });
 }
@@ -134,7 +151,7 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
     const raw=settingsDoc.data(),state=discoveryState(raw);
     let history:Interest[]=state.personalized?raw?.learning??[]:[];
     if(!saved.exists){
-      for(const r of related)r.saved=false;
+      for(const r of related){r.saved=false;delete r.savedAt;delete r.saveVisit}
       if(state.personalized)history=history.map(v=>v.key===key(ptr)?{...v,kept:0}:v).filter(v=>v.kept || v.recent);
     }else{
       if(!related.length || related.some(r=>r.saved))return;
@@ -144,10 +161,10 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
       if(!direct || created<direct || created>direct+day || saved.data()?.kind!==ptr.kind || saved.data()?.id!==ptr.id)return;
       const topics=await check(db,reader,row,uid,state,now);
       if(!topics)return;
-      row.saved=true;
+      row.saved=true;row.savedAt=created;row.saveVisit=row.openVisit??0;
       if(state.personalized)history=learn(history,key(row),topics,now,undefined,created);
     }
-    if(prior && !isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior?.due);
+    if(prior && !isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior.due,prior.visits);
     storeLearning(tx,pref,raw,history,now);
   });
 }
@@ -178,7 +195,7 @@ export async function compact(db:Firestore,now=Date.now()){
         group.rows.push(row);
         groups.set(ref.path,group);
       }
-      return {ref:doc.ref,rows};
+      return {ref:doc.ref,rows,visits:doc.get('visits')};
     });
     const docs=groups.size?await tx.getAll(...[...groups.values()].map(g=>g.ref)):[];
     let flushed=0;
@@ -202,7 +219,7 @@ export async function compact(db:Firestore,now=Date.now()){
       }
       if(updated)tx.set(doc.ref,{...current,buckets});
     }
-    for(const state of changed)persist(tx,state.ref,state.rows,now);
+    for(const state of changed)persist(tx,state.ref,state.rows,now,undefined,state.visits);
     return {viewers:batch.size,targets:groups.size,flushed};
   });
   if(result.flushed)invalidate(db);
@@ -213,7 +230,7 @@ export async function sweep(db:Firestore,now=Date.now()){
   return db.runTransaction(async tx=>{
     const expired=await tx.get(db.collection('discFeedback').where('expires','<=',now).limit(20));
     const profiles=await tx.get(db.collectionGroup('settings').where('discExpiry','<=',now).limit(20));
-    for(const doc of expired.docs)persist(tx,doc.ref,validRows(doc.data(),now),now,doc.get('due'));
+    for(const doc of expired.docs)persist(tx,doc.ref,validRows(doc.data(),now),now,doc.get('due'),doc.get('visits'));
     for(const doc of profiles.docs){
       if(doc.id!=='discovery' || !doc.ref.path.startsWith('beta2Accounts/'))continue;
       const list=activeInterests(doc.get('learning'),now);
@@ -266,8 +283,14 @@ export async function afterPlan(db:Firestore,uid:string,changes:Changes){
     if(!prior)return;
     const rows=validRows(prior,now);
     for(const row of rows)if(row.plans){
-      row.plans=row.plans.filter(plan=>!removed.has(plan.slice(0,49)) && !(changes.drop && plan.startsWith(prefix)))
-        .map(plan=>{const key=plan.slice(0,49);return moved.has(key)?key+'.'+moved.get(key):plan});
+      const retained:string[]=[],origins:number[]=[];
+      row.plans.forEach((plan,index)=>{
+        const key=plan.slice(0,49);
+        if(removed.has(key) || (changes.drop && plan.startsWith(prefix)))return;
+        retained.push(moved.has(key)?key+'.'+moved.get(key):plan);
+        origins.push(row.planVisits?.[index]??0);
+      });
+      row.plans=retained;row.planVisits=origins;
     }
     const pending=(changes.added??[]).slice(0,20);
     if(pending.length){
@@ -279,8 +302,9 @@ export async function afterPlan(db:Firestore,uid:string,changes:Changes){
           (action.version===undefined || action.version===r.version)).sort((a,b)=>b.open-a.open)[0];
         if(!entry || (entry.plans?.length??0)>=20 || !await check(db,reader,entry,uid,state,now))continue;
         entry.plans=[...(entry.plans??[]),token];
+        entry.planVisits=[...(entry.planVisits??[]),entry.openVisit??0];
       }
     }
-    if(!isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior.due);
+    if(!isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior.due,prior.visits);
   }).catch(()=>undefined);
 }

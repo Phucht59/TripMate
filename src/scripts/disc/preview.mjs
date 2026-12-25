@@ -1,3 +1,4 @@
+import {metrics as measureVisits} from './metrics.mjs';
 import assert from 'node:assert/strict';
 import {makePhotoPost,call} from '../m6-pilot.mjs';
 import {itemRef} from '../../services/api/src/disc/outbox.ts';
@@ -58,5 +59,6 @@ export async function openPreview({db,p,writer,story,model,report,login,shot,wai
       console.log('Đã mở Khám phá, Cộng đồng và duyệt bài. Đóng cả ba cửa sổ để dừng.');
       await Promise.all(pages.map(tab=>tab.isClosed()?null:tab.waitForEvent('close',{timeout:0})));
     }
+    report.sessions=await measureVisits(db);
   }finally{stop.forEach(off=>off());clearInterval(cleanup)}
 }

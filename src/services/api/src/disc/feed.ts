@@ -204,7 +204,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       const current=discoveryState((await reader.get(db.doc('beta2Accounts/'+uid+'/settings/discovery'))).data());
       if(current.version!==profile.version)throw new ApiError(409,'refresh-discovery');
     }
-    const items:{card:Entry;ptr:Pointer}[]=[];
+    const items:{card:Entry;ptr:Pointer;trial?:boolean}[]=[];
     let index=start;
     for(let attempt=0;attempt<2 && items.length<limit;attempt++){
       const batch=selected.ordered.slice(index,index+limit-items.length);
@@ -228,7 +228,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         const item=fromRow(r);
         const reason=diversify([item],profile,input.session,now,config)[0]?.reason;
         if(!reason || !contextMatch(item,input))return;
-        return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:r.revision,
+        return {ptr,trial:!!item.newcomer,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:r.revision,
           until:item.type==='notice'?Math.min(r.expires,r.review?.until??r.expires):undefined,
           topic:item.topics[0],cover:r.summary.cover??undefined})};
       }));
@@ -245,7 +245,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     if(places.length>=6 && lead.length>=2)items.splice(0,items.length,...lead,...items.filter(row=>!lead.includes(row)));
   }
   for(const [token,d] of displays)if(now-d.at>900000)displays.delete(token);
-  if(uid)items.forEach(({card,ptr},i)=>remember(displays,card.display,{uid,entry:ptr,at:now,rank:start+i,
+  if(uid)items.forEach(({card,ptr,trial},i)=>remember(displays,card.display,{uid,trial,entry:ptr,at:now,rank:start+i,
     version:card.version,profileVersion:profile.version,session:input.session,surface:input.surface??'home'},4096));
   const nextCursor=index<selected.ordered.length?random():null;
   if(nextCursor)remember(cursors,nextCursor,{order:scope,index},2048);

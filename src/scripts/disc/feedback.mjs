@@ -1,3 +1,4 @@
+import {metrics as measureVisits} from './metrics.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {compact,sweep} from '../../services/api/src/disc/feedback.ts';
@@ -51,10 +52,15 @@ export async function feedbackTest({db,report,wait,reader,writer,story,load,ref,
   assert(!JSON.stringify(await receipts()).includes(trip.id));
   await compact(db);
   const planned=await stats();
+  const session=await measureVisits(db);
+  assert.equal(session.eligible,1);assert.equal(session.people,1);assert.equal(session.converted,1);
+  assert.equal(session.saveOther,1);assert.equal(session.idea,1);
   assert.deepEqual(planned,{views:1,opens:1,kept:1,planned:1,converted:1});
   await call(reader,'/v1/trips/'+trip.id+'/apply',{action:'remove-stop',stopId:trip.initial.activities[0].id,operationId:key(),baseRevision:1});
   await compact(db);
   assert.deepEqual(await stats(),attributed);
+  const removed=await measureVisits(db);
+  assert.equal(removed.saveOther,1);assert.equal(removed.converted,0);
   await call(reader,'/v1/trips/'+trip.id,{baseRevision:2,operationId:key()},'DELETE');
   const retry=await display();
   await wait(1050);await click(reader,retry,['seen','open']);await compact(db);
@@ -91,6 +97,9 @@ export async function feedbackTest({db,report,wait,reader,writer,story,load,ref,
   assert.equal((await receipts())[0].bookmark,rows[0].bookmark);
   const purged=await sweep(db,Date.now()+lifetime+1000);
   assert.deepEqual(await receipts(),[]);
+  const expired=await measureVisits(db);
+  assert.equal(expired.eligible,0);
+  report.sessions={session,removed,expired};
   report.feedback={tooEarlyIgnored:true,selfIgnored:true,forgeryRejected:true,noPreexistingCredit:true,
     first,folded,attributed,planned,removedStop:true,undone,optOut:true,resetThenSeen:true,topicHidden:true,revoked:true,purged};
 }

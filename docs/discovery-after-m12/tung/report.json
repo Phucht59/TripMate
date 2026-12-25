@@ -21,6 +21,44 @@
     }
   ],
   "errors": [],
+  "sessions": {
+    "session": {
+      "eligible": 1,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 1,
+      "saveOther": 0,
+      "idea": 1,
+      "schedule": 1,
+      "copy": 0,
+      "openedPlace": 1,
+      "trialSessions": 0,
+      "distinctPlaces": 1,
+      "firstSaveMs": 1225,
+      "saveSamples": 1
+    },
+    "afterUndo": {
+      "eligible": 1,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 1,
+      "schedule": 1,
+      "copy": 0,
+      "openedPlace": 1,
+      "trialSessions": 0,
+      "distinctPlaces": 1,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    }
+  },
   "tung": {
     "preexisting": true,
     "source": {
