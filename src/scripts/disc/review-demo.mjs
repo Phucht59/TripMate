@@ -3,10 +3,11 @@ import {mkdir,copyFile,readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import assert from 'node:assert/strict';
-import {pack,save} from './pack.mjs';
+// Load modules that read the pilot catalog only after selecting the local fixture configuration.
 process.env.TRIPMATE_PILOT_PLACES='on';
 const {run}=await import('./benchmark.mjs');
-import {evaluate} from './labels.mjs';
+const {pack,save}=await import('./pack.mjs');
+const {evaluate,verifyKey}=await import('./labels.mjs');
 
 const cases=[
   ['personal','Có em rồi thì đi đâu cũng được','Đà Lạt','da-lat','composition-1 composition-2 composition-3 composition-4 composition-5'],
@@ -55,16 +56,17 @@ await save(join(folder,'corpus.json'),dataset);
 const preparation=await pack(dataset,originals,set);
 const stats=await run(set,'comparison',false);
 const read=async name=>JSON.parse(await readFile(join(set,'private',name),'utf8'));
-const {kept}=await read('key.json');
+const key=await read('key.json'),{kept}=key;
 const lists=await read('comparison/rankings.json');
-const status=evaluate(kept,[],lists);
+const status=evaluate(kept,[],lists,verifyKey(key));
 assert.equal(status.resolved,0);
 assert.equal(status.pending.length,samples.length);
 assert.equal(stats.testSamples,samples.length);
 assert.equal(lists.length,5);
 for(const list of lists)assert.deepEqual(list.eligible,lists[0].eligible);
 const compare=Object.fromEntries(lists.map(l=>[l.mode,l.items.map(x=>({index:kept.findIndex(k=>k.id===x.id),cover:x.cover}))]));
-const report={synthetic:true,independentLabels:0,reviewSamples:preparation.kept,uniqueFiles:preparation.photos,stats,compare};
+const report={synthetic:true,independentLabels:0,reviewSamples:preparation.kept,uniqueFiles:preparation.photos,
+  isolation:preparation.isolation,pendingReasons:status.pendingReasons,stats,compare};
 assert(!compare.B.some(x=>[0,5,6].includes(x.index)));
 assert(compare.B.some(x=>x.index===1));
 assert(compare.B.some(x=>x.index===2));

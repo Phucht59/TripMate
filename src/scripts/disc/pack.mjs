@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import {resolve,join,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import sharp from 'sharp';
+import {photoIndex} from './isolation.mjs';
 import {prepare,corpus} from './labels.mjs';
 
 export const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
@@ -38,15 +39,22 @@ export async function loadAsset(root,name,record){
 }
 export async function pack(raw,root,out){
   const data=corpus.parse(raw);
-  for(const row of data.samples)if(row.guide && (row.photos.length || row.placeIds?.length))throw Error('guide expects itinerary references only');
+  for(const row of data.samples){
+    if(row.guide && (row.photos.length || row.placeIds?.length))throw Error('guide expects itinerary references only');
+    if(row.photos.length>1 && row.lockCover===undefined)throw Error('specify album lockCover');
+  }
   const aliases=new Map(),checks=new Map(),pixelKeys=new Map(),names=new Set(data.samples.flatMap(x=>x.photos));
   if(names.size!==new Set([...names].map(n=>n.toLowerCase())).size)throw Error('ambiguous filename case');
+  const index=photoIndex();
   for(const name of names){
     const alias=randomUUID()+'.webp';
     aliases.set(name,alias);
-    checks.set(alias,hash(await loadAsset(root,name,key=>pixelKeys.set(alias,key))));
+    const bytes=await loadAsset(root,name,key=>pixelKeys.set(alias,key));
+    checks.set(alias,hash(bytes));
+    await index.add(alias,pixelKeys.get(alias),bytes);
   }
-  const {blind,...key}=prepare({...data,samples:data.samples.map(x=>({...x,photos:x.photos.map(n=>aliases.get(n))}))},randomUUID,pixelKeys);
+  const photoGroups=index.groups();
+  const {blind,...key}=prepare({...data,samples:data.samples.map(x=>({...x,photos:x.photos.map(n=>aliases.get(n))}))},randomUUID,photoGroups);
   if(!blind.length)throw Error('no isolated samples remain');
   const used=new Set(blind.flatMap(x=>x.photos));
   const dir=join(out,'blind'),assets=join(dir,'images'),internal=join(out,'private');
@@ -60,12 +68,14 @@ export async function pack(raw,root,out){
   }
   key.images=Object.fromEntries([...checks].filter(([name])=>used.has(name)));
   key.pixelKeys=Object.fromEntries([...pixelKeys].filter(([name])=>used.has(name)));
+  key.photoGroups=Object.fromEntries([...photoGroups].filter(([name])=>used.has(name)));
+  key.isolation.photos=index.stats;
   key.corpusHash=hash(JSON.stringify(data));
   key.trainEnd=data.trainEnd;key.validationEnd=data.validationEnd;
   await save(join(internal,'key.json'),key);
   await copyFile(new URL('./label.html',import.meta.url),join(dir,'label.html'));
-  await save(join(dir,'set.blind.json'),blind);
-  return {kept:key.kept.length,excluded:key.excluded.length,photos:used.size,classes:key.counts};
+  await save(join(dir,'set.blind.json'),blind.map(row=>({...row,checksums:row.photos.map(name=>key.images[name])})));
+  return {kept:key.kept.length,excluded:key.excluded.length,photos:used.size,classes:key.counts,isolation:key.isolation};
 }
 if(process.argv[1] && pathToFileURL(process.argv[1]).href===import.meta.url){
   const [file,root,out]=process.argv.slice(2);

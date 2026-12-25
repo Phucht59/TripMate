@@ -1,6 +1,9 @@
 import {chromium} from 'playwright-core';
 import assert from 'node:assert/strict';
-import {readFile} from 'node:fs/promises';
+import {readFile,readdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {hash} from './pack.mjs';
 import {evaluate,prepare} from './labels.mjs';
 const browser=await chromium.launch({channel:'msedge',headless:true});
 try{
@@ -54,6 +57,10 @@ try{
   await page.click('#start');
   await page.locator('#status').filter({hasText:'Kiểm tra'}).waitFor({timeout:3000});
   assert.equal(await page.isVisible('form'),false);
+  await page.setInputFiles('#resume',json('bad-range.json',[{...votes[0],travel:99}]));
+  await page.click('#start');
+  await page.waitForFunction(()=>!document.getElementById('start').disabled);
+  assert.equal(await page.isVisible('form'),false,'invalid ratings rejected');
   await page.setInputFiles('#resume',json('votes.json',votes));
   await page.click('#start');
   await page.waitForFunction(()=>document.querySelector('img')?.naturalWidth>0,null,{timeout:3500});
@@ -68,12 +75,61 @@ try{
   await page.click('#start');
   await page.locator('#notice').filter({hasText:'Không đọc được'}).waitFor({timeout:3500});
   assert(await page.locator('nav button:nth-child(2)').isDisabled());
+  const other=await readFile(new URL('../../apps/web/public/assets/catalog/m6-rock.webp',import.meta.url));
+  const checked=[{...blind[0],checksums:[hash(f)]},{...blind[0],id:'item2',photos:[],checksums:[]}];
+  for(const bytes of [other,f]){
+    await page.reload();
+    await page.fill('#reviewer','demo');
+    await page.setInputFiles('#manifest',json('checked.json',checked));
+    await page.setInputFiles('#images',{name:'01.webp',mimeType:'image/webp',buffer:bytes});
+    await page.click('#start');
+    if(bytes===other){
+      await page.locator('#notice').filter({hasText:'không khớp'}).waitFor({timeout:3500});
+      assert(await page.locator('#save').isDisabled());
+      assert.equal(await page.locator('img').count(),0);
+      continue;
+    }
+    await page.waitForFunction(()=>!document.getElementById('save').disabled,null,{timeout:3500});
+    await page.click('#next');
+    await page.fill('#topics','giữ lại');
+    page.once('dialog',dialog=>dialog.dismiss());
+    await page.click('#prev');
+    assert.equal(await page.inputValue('#topics'),'giữ lại');
+    page.once('dialog',dialog=>dialog.accept());
+    await page.click('#prev');
+    await page.waitForFunction(()=>document.querySelector('img')?.naturalWidth>0,null,{timeout:3500});
+    assert.equal(await page.inputValue('#topics'),'');
+  }
+  let packaged=null;
+  if(process.argv[2]){
+    const dir=join(process.argv[2],'blind');
+    const manifest=join(dir,'set.blind.json'),images=join(dir,'images');
+    const rows=JSON.parse(await readFile(manifest,'utf8'));
+    const names=await readdir(images);
+    await page.goto(pathToFileURL(join(dir,'label.html')).href);
+    await page.fill('#reviewer','demo');
+    await page.setInputFiles('#manifest',manifest);
+    await page.setInputFiles('#images',names.map(name=>join(images,name)));
+    await page.click('#start');
+    let frames=0;
+    for(const [i,row] of rows.entries()){
+      await page.waitForFunction(()=>!document.getElementById('save').disabled,null,{timeout:5000});
+      assert.equal(await page.textContent('#body'),row.body);
+      assert.equal(await page.locator('#pictures img').count(),row.photos.length);
+      assert.equal(row.checksums.length,row.photos.length);
+      frames+=row.photos.length;
+      if(i<rows.length-1)await page.click('#next');
+    }
+    assert(await page.locator('#next').isDisabled());
+    assert.equal(await page.textContent('#download'),'Xuất 0 phiếu');
+    packaged={rows:rows.length,files:names.length,frames,submitted:0};
+  }
   assert.deepEqual(issues,[]);
   if(process.env.TRIPMATE_REVIEW_EVIDENCE==='on'){
     const {writeFile}=await import('node:fs/promises');
     await writeFile('.local/next/disc/labels/report.json',JSON.stringify({browser:browser.version(),widths:[320,1280],
       synthetic:true,independentLabels:0,resume:true,missingScopeBlocked:true,duplicateBallotBlocked:true,
-      brokenImageBlocked:true,externalRequests:0},null,2)+'\n');
+      brokenImageBlocked:true,wrongImageBlocked:true,invalidRatingBlocked:true,unsavedChangesProtected:true,packaged,externalRequests:0},null,2)+'\n');
   }
   console.log('Offline ballot round trip passed',browser.version());
 }finally{await browser.close()}

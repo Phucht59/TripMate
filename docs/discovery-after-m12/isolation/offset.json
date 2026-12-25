@@ -1,0 +1,43 @@
+{
+  "synthetic": true,
+  "independentLabels": 0,
+  "photos": {
+    "mode": "offset",
+    "files": 52,
+    "originalMs": 3637,
+    "sources": 30,
+    "sameSource": 22,
+    "sameLinked": 22,
+    "otherSource": 1304,
+    "otherLinked": 0,
+    "variants": {
+      "jpeg480": 52,
+      "webp240": 52,
+      "center90": 52,
+      "center87": 48,
+      "shift90": 41,
+      "offset83": 2
+    },
+    "stats": {
+      "decoded": 52,
+      "comparisons": 277,
+      "exact": 0,
+      "near": 22,
+      "cropLinks": 0,
+      "lowDetail": 0
+    }
+  },
+  "text": {
+    "baseline": 900,
+    "withControls": 960,
+    "text": {
+      "comparisons": 23,
+      "matched": 30
+    },
+    "excludedComponents": 30,
+    "excluded": 90,
+    "kept": 870,
+    "unreviewed": 870,
+    "elapsedMs": 126
+  }
+}

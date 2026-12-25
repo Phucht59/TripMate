@@ -123,3 +123,9 @@ Bộ chuẩn với Auth và Firestore emulator qua 174 kiểm thử web, 8 Node 
 [Khôi phục](lookup-restore/report.json) kiểm bài ba ảnh, thời điểm đổi phiên bản xử lý, dấu lưu và lịch. [Thu hồi tệp và đối soát](lookup-orphans/report.json) kiểm mục bị xóa, đổi phạm vi, trả lại quyền, dùng lại ảnh hợp lệ và tiếp tục bằng CLI. [Hai ca mới](../../src/services/api/test/disc-pool.test.ts) kiểm tách cache theo cách lấy danh sách, trạng thái và kiểm duyệt độc lập với cờ.
 
 Bộ chuẩn trên Auth và Firestore Emulator đạt 174 kiểm thử web trong 42 tệp, 8 Node API, 196 Vitest API trong 33 tệp và kiểm tra đồng bộ hợp đồng. Thêm 14 ca công cụ ngoại tuyến là 392. Typecheck, lint, build web và API, sinh lại OpenAPI giữ nguyên SHA-256 `727886F668F65CB95DC574C3F52FCBE38F1E3D294DD697AF4D08AB0075B36FC6`. Không sửa Rules hay áp dụng chỉ mục lên hạ tầng thật.
+
+### 25/12/2026 · Sau c2a6a511 · DISC-07, DISC-08
+
+[Kiểm tra độc lập bộ thử](ISOLATION.md) phát hiện ảnh nén lại, bài gần trùng, cụm nối qua tác giả, khóa chia tập sai, phiếu chưa đủ điểm, danh sách lặp và điểm phụ thuộc thứ tự phiếu. Kiểm thử trước khi sửa tái hiện ảnh cắt giữa lọt sang giai đoạn khác, album chưa rõ quyền chọn bìa và phiếu cũ có điểm 99 vẫn mở được. Đạt 22/22 kiểm thử công cụ Node sau sửa.
+
+[Edge 159](isolation/report.json) mở bản chấm đóng gói trên đĩa. Đọc đủ 25 bài với 35 lượt hiện ảnh từ 29 tệp, không gửi phiếu. Chặn ảnh khác cùng tên, ảnh lỗi, điểm sai, thiếu phạm vi, phiếu lặp và bảo vệ sửa đổi khi chuyển bài. Kiểm tra bố cục [320 px](isolation/mobile.png) và [1280 px](isolation/wide.png) trên máy tính, không có yêu cầu HTTP. [Chạy lại mô hình CPU](isolation/demo-report.json) cho cùng thứ tự và bìa ở cả năm cách xếp hạng. Mã nguồn web, API và Rules không đổi trong đợt này. Số liệu tích hợp ở mục trước thuộc đợt trước.

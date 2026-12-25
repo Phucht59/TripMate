@@ -14,7 +14,7 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 **Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
 
-[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm chứng](QA.md)
+[Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Kiểm chứng](QA.md)
 
 Muốn thử chấm mù, chạy `node --experimental-strip-types scripts/disc/review-demo.mjs disc-review-next` từ src. [Cách mở, chấm và so sánh kết quả](LABELS.md). Bộ 25 bài minh họa dùng ảnh có quyền, chưa có phiếu độc lập.
 

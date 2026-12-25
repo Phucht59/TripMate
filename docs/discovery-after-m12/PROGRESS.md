@@ -246,3 +246,9 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 [Đo truy vấn khi mất cache](LOOKUP.md) tái hiện chi phí lọc OR. Chọn cờ listed trên bản chiếu cùng truy vấn loại danh sách tác giả. Phương án lọc thêm điểm làm đổi 7 trong 8 ID của ca giới hạn. Giữ nguyên quy tắc điểm và kiểm quyền. Trên emulator ở Biển đảo, p95 hàm phục vụ trang giảm từ 377,12 xuống 157,13 ms, giữ số lượt đọc. Chỉ chọn các trường dùng để tính ứng viên, giảm 66,07% byte JSON trong mẫu 48 mục theo điểm.
 
 Đã thử nâng cấp kho cũ và ngắt giữa các lô, kiểm hàng đợi, dữ liệu ảnh, thu hồi, nhiều tác giả và hai tiến trình. Dùng [cách nâng cấp](RETENTION.md) trước khi bật mặc định trên kho cũ. Lệnh chạy các ca lookup, groups, parallel, restore, orphans và consent theo [README](README.md). Còn thiếu đo chỉ mục thực tế và nhãn độc lập, không phát hành. Chưa có bằng chứng về chất lượng gợi ý ngoài ca thử.
+
+### 25/12/2026 · DISC-07, DISC-08 · từ c2a6a511
+
+[Đánh giá độ độc lập của bộ thử](ISOLATION.md) bổ sung nhận biết bản thu nhỏ, ảnh cắt, bài dài gần trùng và loại các nhóm xuyên mốc ngày. Đã sửa đếm phiếu, so danh sách và kiểm tra ảnh trên Edge. Khi chạy thử, danh mục thí điểm được đọc trước lúc thiết lập cấu hình. Đã chuyển bước nạp thư viện của demo xuống sau cấu hình. Chạy lại thành công với 15 nơi, 25 bài và mô hình CPU, không đổi thẻ và bìa của năm phương án. Dùng [hướng dẫn chấm](LABELS.md) khi có bộ được phép và người chấm độc lập. Hiện có 0/900 bài đủ nhãn độc lập. Cần kiểm tra thủ công ảnh bị cắt lệch, bài ngắn và các nhóm nghi ngờ.
+
+Đã đọc hai trường release công khai từ web và API chính thức ngày 25/12. Cả hai khớp 74430604. Bản sau M12 giữ ở local, không push, không phát hành, không dùng dịch vụ trả phí.

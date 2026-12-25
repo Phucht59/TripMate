@@ -11,22 +11,16 @@ import {analysePhotos,preprocess} from '../../services/api/src/disc/photos.ts';
 import {fromRow,available} from '../../services/api/src/disc/feed.ts';
 import {diversify,standard} from '../../services/api/src/disc/rank.ts';
 import {textSketch} from '../../services/api/src/disc/text.ts';
-import {prepare} from './labels.mjs';
+import {verifyKey} from './labels.mjs';
 import {hash,save} from './pack.mjs';
 import {encoder} from './encoder.mjs';
 
 const seed='disc-cold-1';
 const viewer={version:0,personalized:false,prefer:[],hidden:[],less:[],authors:[]};
 function inputs(key){
-  const {kept,trainEnd,validationEnd,images}=key;
-  const samples=kept.map(({source,split,...sample})=>sample);
-  const verified=prepare({trainEnd,validationEnd,samples},undefined,new Map(Object.entries(key.pixelKeys??images)));
-  const splits=new Map(verified.kept.map(row=>[row.source,row.split]));
-  if(kept.some(r=>!splits.has(r.id)||splits.get(r.id)!==r.split))throw Error('unverified split');
-  if(new Set(kept.map(r=>r.source)).size!==kept.length)throw Error('duplicate source');
+  verifyKey(key);
+  const {kept}=key;
   const rows=kept.filter(r=>r.split==='test').map(r=>{
-    if(r.photos.length>1 && r.lockCover===undefined)throw Error('specify album lockCover');
-    if(r.guide && (r.photos.length || r.placeIds?.length))throw Error('inconsistent guide');
     const guide=r.guide?{...r.guide,destination:r.place,summary:r.body}:null;
     const places=guide?[...new Set(guide.itinerary.flatMap(d=>d.placeIds))]:r.placeIds??[];
     if(places.some(id=>!catalog.has(id)))throw Error('unknown catalog reference');

@@ -16,7 +16,7 @@ img{width:100%;height:200px;object-fit:contain;background:#f0f3f1}
 
 body{max-width:940px;background:#f7f7f6;color:#242427}h1{letter-spacing:-.025em}h1 span{color:#c6330b}
 button{background:#bd310b;min-height:44px;font-weight:600}button:disabled{opacity:.55}
-#prev,#download{color:#30343a;background:white;border:1px solid #c8c8c7}#download{margin-inline-start:auto}
+#prev,#next,#download{color:#30343a;background:white;border:1px solid #c8c8c7}#download{margin-inline-start:auto}
 section,form{border:1px solid #e7e7e4;padding:clamp(14px,3vw,28px)}
 #heading{overflow-wrap:anywhere;margin:0 0 12px;outline:none}
 #progress{color:#9f2908;font-weight:600;font-size:14px;margin:0 0 10px}
@@ -58,7 +58,7 @@ fieldset label{margin:0;line-height:2.1}#topics,#reason{display:block;width:100%
 </fieldset>
 <label>Chỉ điền khi làm trọng tài <input id="reason" placeholder="Lý do phân xử" minlength="8" maxlength="500"></label>
 <p id="notice" role="alert"></p>
-<nav><button id="prev" type="button">Trước</button><button id="save">Lưu phiếu và tiếp tục</button><button id="download" type="button">Xuất phiếu đã lưu</button></nav>
+<nav><button id="prev" type="button">Trước</button><button id="save">Lưu phiếu và tiếp tục</button><button id="next" type="button">Sau</button><button id="download" type="button">Xuất phiếu đã lưu</button></nav>
 </form>
 <script>
 const el=id=>document.getElementById(id),form=document.querySelector('form'),statusLine=el('status');
@@ -78,7 +78,31 @@ for(const node of scopes)node.onchange=()=>{
 };
 el('unsure').onchange=()=>{if(el('unsure').checked)for(const box of document.querySelectorAll('#pictures input'))box.checked=false};
 form.oninput=()=>{dirty=true};
-function render(){
+const distinct=items=>Array.isArray(items)&&new Set(items).size===items.length;
+const validId=value=>typeof value==='string'&&/^[a-zA-Z0-9_-]{1,96}$/.test(value);
+function validBallot(v,row,who){
+  const allowed=new Set(['id','reviewer','topics','surfaces','covers','resolution',...Object.keys(fields)]);
+  return row && v.reviewer===who && Object.keys(v).every(k=>allowed.has(k)) &&
+    ['suitable','spam'].every(k=>['yes','no','?'].includes(v[k])) &&
+    ['travel','inspiration','usefulness','confidence'].every(k=>[0,1,2,3,4,'?'].includes(v[k])) &&
+    distinct(v.surfaces) && v.surfaces.every(s=>scopes.some(c=>c.value===s)) &&
+    (!v.surfaces.includes('?')||v.surfaces.length===1) && (v.suitable!=='yes'||v.surfaces.length>0) &&
+    Array.isArray(v.topics) && v.topics.length<=10 && v.topics.every(t=>typeof t==='string'&&t.length<=50) &&
+    (v.covers==='?'||distinct(v.covers)&&v.covers.every(n=>Number.isInteger(n)&&n>=1&&n<=row.photos.length)) &&
+    (v.resolution===undefined||typeof v.resolution==='string'&&v.resolution.trim().length>=8&&v.resolution.length<=500);
+}
+async function verified(row,generation){
+  if(!row.checksums)return true;
+  // Bound peak memory on large albums. Re-check before displaying each time.
+  for(const [i,name] of row.photos.entries()){
+    if(revision!==generation)return false;
+    const digest=await crypto.subtle.digest('SHA-256',await files.get(name).arrayBuffer());
+    const hex=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+    if(hex!==row.checksums[i])return false;
+  }
+  return true;
+}
+async function render(){
   const generation=++revision;
   el('notice').textContent='';
   el('save').disabled=true;
@@ -89,44 +113,67 @@ function render(){
   el('unsure').parentElement.hidden=!r.photos.length;
   el('unsure').parentElement.nextElementSibling.hidden=!r.photos.length;
   el('body').textContent=r.body;el('pictures').replaceChildren();
-  r.photos.forEach((file,i)=>{
-    const label=document.createElement('label'),img=new Image(),check=document.createElement('input');
-    const url=URL.createObjectURL(files.get(file));urls.push(url);
-    img.alt='Ảnh '+(i+1);img.src=url;
-    check.onchange=()=>{if(check.checked)el('unsure').checked=false};
-    check.type='checkbox';check.value=i+1;check.checked=Array.isArray(v?.covers)&&v.covers.includes(i+1);
-    label.append(img,check,' Bìa '+(i+1));el('pictures').append(label);
-  });
   for(const key of Object.keys(fields))el(key).value=v?.[key]??'';
   el('unsure').checked=v?.covers==='?';el('reason').value=v?.resolution??'';
   el('topics').value=v?.topics.join(', ')??'';
   scopes.forEach(c=>c.checked=v?.surfaces.includes(c.value)??false);
+  el('next').disabled=index+1>=rows.length;
   el('prev').disabled=!index;el('download').textContent='Xuất '+saved.size+' phiếu';
   el('heading').focus();
-  Promise.all([...document.querySelectorAll('#pictures img')].map(img=>img.decode())).then(()=>{
+  try{
+    const valid=await verified(r,generation);
+    if(generation!==revision)return;
+    if(!valid){
+      el('notice').textContent='Ảnh không khớp với danh sách. Kiểm tra lại bộ ảnh trước khi chấm.';
+      return;
+    }
+    const pictures=r.photos.map((file,i)=>{
+      const label=document.createElement('label'),img=new Image(),check=document.createElement('input');
+      const url=URL.createObjectURL(files.get(file));urls.push(url);
+      img.alt='Ảnh '+(i+1);img.src=url;
+      check.onchange=()=>{if(check.checked)el('unsure').checked=false};
+      check.type='checkbox';check.value=i+1;check.checked=Array.isArray(v?.covers)&&v.covers.includes(i+1);
+      label.append(img,check,' Bìa '+(i+1));el('pictures').append(label);
+      return img.decode();
+    });
+    await Promise.all(pictures);
     if(generation===revision)el('save').disabled=false;
-  },()=>{
+  }catch{
     if(generation===revision)el('notice').textContent='Không đọc được ảnh. Xuất phiếu đã lưu và kiểm tra tệp trước khi chấm lại.';
-  });
+  }
 }
 el('start').onclick=async()=>{
   if(!el('reviewer').reportValidity()||!el('manifest').files.length)return;
+  el('start').disabled=true;
   try{
     const who=el('reviewer').value;
     const batch=JSON.parse(await el('manifest').files[0].text());
     const local=new Map([...el('images').files].map(f=>[f.name,f]));
     const prior=el('resume').files.length?JSON.parse(await el('resume').files[0].text()):[];
-    const ids=new Set(batch.map(x=>x.id));
-    if(!batch.length || ids.size!==batch.length || new Set(prior.map(v=>v.id)).size!==prior.length ||
-      local.size!==el('images').files.length || batch.some(x=>Object.keys(x).sort().join()!=='body,id,photos,place'||x.photos.some(f=>!local.has(f)))||
-      prior.some(x=>x.reviewer!==who||!ids.has(x.id)||!Array.isArray(x.surfaces)||!Array.isArray(x.topics)||
-        !(x.covers==='?'||Array.isArray(x.covers))||Object.keys(fields).some(k=>x[k]===undefined)))throw Error();
+    const ids=new Map(batch.map(x=>[x.id,x]));
+    const checked=batch[0]?.checksums!==undefined;
+    const schema=checked?'body,checksums,id,photos,place':'body,id,photos,place';
+    if(!batch.length || ids.size!==batch.length || !distinct(prior.map(v=>v.id)) ||
+      local.size!==el('images').files.length || batch.some(x=>Object.keys(x).sort().join()!==schema ||
+        !validId(x.id)||typeof x.body!=='string'||typeof x.place!=='string'||
+        !distinct(x.photos)||x.photos.length>105||x.photos.some(f=>!local.has(f))||
+        checked&&(!Array.isArray(x.checksums)||x.checksums.length!==x.photos.length||
+          x.checksums.some(h=>typeof h!=='string'||!/^[a-f0-9]{64}$/.test(h)))) ||
+      prior.some(v=>!validBallot(v,ids.get(v.id),who)))throw Error();
     reviewer=who;files=local;rows=batch;saved=new Map(prior.map(v=>[v.id,v]));
     index=Math.max(0,rows.findIndex(x=>!saved.has(x.id)));
     form.hidden=false;document.querySelector('section').hidden=true;render();
   }catch{statusLine.textContent='Kiểm tra danh sách ẩn danh, tệp ảnh và mã người chấm.'}
+  finally{el('start').disabled=false}
 };
-el('prev').onclick=()=>{if(index>0){index--;render()}};
+function move(step){
+  const next=index+step;
+  if(next<0||next>=rows.length)return;
+  if(dirty&&!confirm('Bỏ thay đổi chưa lưu của bài này?'))return;
+  dirty=false;index=next;render();
+}
+el('prev').onclick=()=>move(-1);
+el('next').onclick=()=>move(1);
 form.onsubmit=e=>{
   e.preventDefault();
   if(el('save').disabled)return;
