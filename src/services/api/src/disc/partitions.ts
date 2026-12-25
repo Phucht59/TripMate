@@ -2,7 +2,7 @@ import {Filter,type Firestore,type Query} from 'firebase-admin/firestore';
 import {z} from 'zod';
 import {discoveryTopics} from '@tripmate/api-contract/social';
 import {catalog} from '../catalog.ts';
-import {themes} from './evidence.ts';
+import {listedStates,themes} from './evidence.ts';
 import type {Candidate,Policy,Profile} from './rank.ts';
 
 // The shared cache accepts only a finite public catalog key. Never use a
@@ -108,12 +108,16 @@ function outside(owners:string[]){
   return Filter.or(...ranges);
 }
 
-export function otherAuthors(db:Firestore,config:Policy,owners:string[],part?:Partition){
+export const legacyLookup=()=>process.env.TRIPMATE_DISC_LOOKUP==='legacy';
+export function otherAuthors(db:Firestore,config:Policy,owners:string[],part?:Partition,legacy=legacyLookup()){
   let query:Query=db.collection('discItems');
   if(part?.kind==='related')query=query.where('place','==',part.key);
   else if(part?.kind==='area'||part?.kind==='topic')
     query=query.where(part.kind==='area'?'summary.areas':'summary.topics','array-contains',part.key);
   else if(part)throw new Error('unsupported author sample');
-  return query.where('summary.state','in',['testing','recommended','featured','eligible'])
-    .where(outside(owners)).orderBy('owner').limit(Math.min(8,Math.floor(config.pool/4)));
+  // A sparse equality field keeps a single range and the previous owner/ID
+  // ordering. Use legacy while upgrading an existing emulator data set.
+  const eligible=legacy?query.where('summary.state','in',listedStates).where(outside(owners)):
+    query.where('listed','==',true).where('owner','not-in',owners);
+  return eligible.orderBy('owner').limit(Math.min(8,Math.floor(config.pool/4)));
 }

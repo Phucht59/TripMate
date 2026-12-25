@@ -1,0 +1,73 @@
+{
+  "stage": "consent",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "post",
+      "width": 390,
+      "overflow": 0
+    },
+    {
+      "name": "guide",
+      "width": 390,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "drafts": {
+    "post": true,
+    "guide": true
+  },
+  "guideIndex": {
+    "restored": true,
+    "unchanged": true,
+    "job": false,
+    "withdrawalPreserved": true
+  },
+  "sessions": {
+    "before": {
+      "eligible": 1,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 0,
+      "schedule": 0,
+      "copy": 1,
+      "openedPlace": 0,
+      "trialSessions": 0,
+      "distinctPlaces": 0,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    },
+    "after": {
+      "eligible": 1,
+      "converted": 0,
+      "rate": 0,
+      "people": 1,
+      "convertedPeople": 0,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 0,
+      "schedule": 0,
+      "copy": 0,
+      "openedPlace": 0,
+      "trialSessions": 0,
+      "distinctPlaces": 0,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    }
+  },
+  "distribution": {
+    "postDirect": true,
+    "guideDirect": true,
+    "keepOptOut": true,
+    "rejoin": true,
+    "withdraw": true,
+    "copyUndo": true
+  }
+}

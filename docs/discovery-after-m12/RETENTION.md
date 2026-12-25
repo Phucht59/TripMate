@@ -50,3 +50,12 @@ Tái hiện theo [hướng dẫn chạy từng ca](README.md) với `retention`,
 ## Số thứ tự trong phiên
 
 [Mẫu nhiều tác giả](GROUPS.md) có thể gắn số thứ tự 0, 1 hoặc 2 vào con trỏ nội bộ khi trang dùng truy vấn bổ sung theo tác giả. Số chỉ có ý nghĩa trong danh sách của một phiên, hết hiệu lực cùng thứ tự sau năm phút. Không chuyển sang biên nhận, không ghi thêm vào Firestore. Việc bỏ qua các bài tiếp theo của người bị chặn chỉ có hiệu lực trong giao dịch đang đọc. Mỗi lần tải đều kiểm quyền lại.
+
+### Nâng cấp kho DISC có sẵn trước khi dùng truy vấn mới
+
+Xem [bằng chứng cập nhật](LOOKUP.md). Nếu dùng lại kho emulator từ eb0a3e5a hoặc cũ hơn, đặt `$env:TRIPMATE_DISC_LOOKUP='legacy'` ở tiến trình API và các tiến trình con trước khi khởi động. Dự án giả lập trống dùng mặc định. Không dùng lẫn worker cũ và mới trong lúc cập nhật.
+
+1. Hoàn tất các đợt đối soát đang dở. Chạy lại quy trình bên trên với số đợt tiếp theo riêng cho từng loại, gồm cả post và guide. Nếu dừng giữa đợt, giữ nguyên số đợt để tiếp tục.
+2. Trường `listed` trong kết quả cho biết số bản chiếu đã được bổ sung cờ trong lô. Thiếu trường này nghĩa là không có bản chiếu cần bổ sung trong lô. Với nguồn còn khớp, chỉ cập nhật cờ. Nguồn thay đổi vẫn theo hàng đợi hiện có. Hoàn tất hàng đợi, xử lý các việc lỗi hoặc đang dở trước khi đổi truy vấn.
+3. Sau khi kiểm tra kết quả, bỏ biến `TRIPMATE_DISC_LOOKUP`, khởi động lại toàn bộ bản thử rồi mở phiên mới. CLI và API có bộ nhớ riêng. Để quay lui đặt lại `legacy` và khởi động lại, không cần xóa cờ hay đổi dữ liệu gốc. Chạy lại đợt mới sau khi dùng worker cũ trước khi quay về mặc định.
+4. Nếu không thể hoàn tất chuyển đổi, giữ `legacy` hoặc tắt lấy thêm bằng `TRIPMATE_DISC_AUTHORS=off`. Bài cũ chưa có cờ có thể vắng khỏi mẫu bổ sung khi chuyển sớm. Không cấp quyền truy cập bằng trường `listed`.

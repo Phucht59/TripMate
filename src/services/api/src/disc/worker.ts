@@ -9,7 +9,7 @@ import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
-import {analyse,conversation,needsParent,sampleIndices,language,languageVersion} from './evidence.ts';
+import {analyse,canList,conversation,needsParent,sampleIndices,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {attachedPhoto,attachmentIds,photoFields,enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
@@ -186,11 +186,11 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
         });
       }
       const retry=photos.partial && job.attempts<maxAttempts;
-      const searchable=['testing','recommended','featured','eligible'].includes(summary.state);
+      const searchable=canList(summary.state);
       tx.set(item,{kind,id,revision:job.revision,owner,createdAt,summary,discussion,expires,trialStart,trialViews,fingerprint,
         ...(sketch?{textSketch:sketch}:{}),
         ...(restriction?.active?{review:{action:'restrict',category:restriction.category},reviewRevision:restriction.revision}:{}),
-        rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
+        ...(searchable?{listed:true}:{}),rank:searchable?summary.q:-1,mode:photos.partial?'partial':degraded?'economy':'ready',photos:photos.results,
         place:row.placeIds?.[0]??null,scene:photos.results.find(p=>p.id===summary.cover)?.semantic?.scene??null,
         image:photos.results.find(p=>p.id===summary.cover)?.checksum??null,sourceKey:identity(row),processedAt:Date.now(),generation:job.generation});
       if(photos.partial)tx.update(ref,{status:retry?'pending':'failed',reason:'encoder',lease:null,
@@ -231,7 +231,7 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
   if(!Number.isInteger(limit)||limit<1||limit>20)throw new RangeError('backfill');
   if(!(await readControl(db)).config.limits.backfill)return {done:false,queued:0,paused:true};
   const cursor=db.doc('discCheckpoints/'+kind);
-  return db.runTransaction(async tx=>{
+  const result=await db.runTransaction(async tx=>{
     const prior=(await tx.get(cursor)).data();
     const last=prior?.epoch??0;
     if(epoch<last)return {done:true,queued:0};
@@ -242,18 +242,21 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     if(progress?.done)return {done:true,queued:0};
     let query=db.collection(kind==='post'?'beta2Posts':'beta2Guides').orderBy(FieldPath.documentId()).limit(limit);
     if(progress?.after)query=query.startAfter(progress.after);
-    const rows=await tx.get(query);
+    // Select only inputs for permission, identity, attachment checks and scheduling.
+    const rows=await tx.get(query.select('visibility','withdrawn','distribute','tier','ownerUid',
+      'albumKey','groupId','guideId','uid','revision','version','mediaIds','lockCover','body','summary'));
     const refs=rows.docs.flatMap(doc=>[jobRef(db,kind,doc.id),itemRef(db,kind,doc.id)]);
-    const existing=new Map((refs.length?await tx.getAll(...refs):[]).map(d=>[d.ref.path,d.data()]));
+    const fields=['revision','sourceKey','listed','owner','rank','summary.state'];
+    const existing=new Map((refs.length?await tx.getAll(...refs,{fieldMask:fields}):[]).map(d=>[d.ref.path,d.data()]));
     // One membership read per distinct author in this bounded batch. Exclude
     // disabled authors even if an older public source survives erasure.
     const author=(row:DocumentData)=>kind==='post'?row.uid:row.ownerUid;
     const owners=[...new Set(rows.docs.flatMap(d=>permitted(kind,d.data())?[author(d.data())]:[]))];
-    const members=owners.length?await tx.getAll(...owners.map(uid=>db.doc('members/'+uid))):[];
+    const members=owners.length?await tx.getAll(...owners.map(uid=>db.doc('members/'+uid)),{fieldMask:['enabled','status']}):[];
     const active=new Set(members.filter(d=>d.get('enabled')===true && d.get('status')!=='disabling').map(d=>d.id));
     // Only recheck media for a new enqueue. Do not recreate detached work
     // that the reverse pass just retired, or re-read unchanged thumbnails.
-    const revoked:string[]=[],keys=new Set<string>();
+    const revoked:string[]=[],keys=new Set<string>(),indexOnly:string[]=[];
     const candidates=rows.docs.flatMap(doc=>{
       const source=doc.data();
       const pending=existing.get(jobRef(db,kind,doc.id).path);
@@ -262,7 +265,14 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
         if(info || pending)revoked.push(doc.id);
         return [];
       }
-      if(pending?.revision===revision(kind,source) || info?.sourceKey===identity(source))return [];
+      if(pending?.revision===revision(kind,source))return [];
+      if(info?.sourceKey===identity(source)){
+        // Existing projection, no media work. The flag is only an index hint,
+        // never permission to return the source. Finish all reads before writes.
+        if(info.listed!==true && info.owner===author(source) && info.rank>=0 && canList(info.summary?.state))
+          indexOnly.push(doc.id);
+        return [];
+      }
       const ids=attachmentIds(kind,source);
       if(!ids)return [];
       ids.forEach(key=>keys.add(key));
@@ -270,6 +280,7 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     });
     const assets=keys.size?await tx.getAll(...Array.from(keys,key=>db.doc('beta2Media/'+key)),{fieldMask:photoFields}):[];
     const media=new Map(assets.map(d=>[d.id,d.data()]));
+    for(const id of indexOnly)tx.update(itemRef(db,kind,id),{listed:true});
     revoked.forEach(id=>schedule(db,tx,kind,id));
     let queued=0;
     for(const {id,source,ids} of candidates){
@@ -278,6 +289,8 @@ export async function backfill(db:Firestore,kind:Source,limit=10,epoch=0){
     }
     const done=rows.size<limit;
     tx.set(cursor,{epoch,after:rows.docs.at(-1)?.id??null,done});
-    return {done,queued};
+    return {done,queued,...(indexOnly.length?{listed:indexOnly.length}:{})};
   });
+  if('listed' in result && result.listed)invalidate(db);
+  return result;
 }

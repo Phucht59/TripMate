@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {compact} from '../../services/api/src/disc/feedback.ts';
 import {totals} from '../../services/api/src/disc/learning.ts';
-import {processJob} from '../../services/api/src/disc/worker.ts';
+import {backfill,processJob} from '../../services/api/src/disc/worker.ts';
 import {itemRef,jobRef} from '../../services/api/src/disc/outbox.ts';
 import {call} from '../m6-pilot.mjs';
 const key=()=>randomBytes(10).toString('hex');
@@ -53,6 +53,16 @@ export async function consent({db,report,wait,reader,writer,story,load,post,p,sh
   await publish({distribute:true});assert(!await list(),'pending guide');
   await wait(550);assert.equal((await processJob(db,job.id)).result,'ready');
   assert(await list(),'reviewed guide');
+  const projected=(await ref.get()).data();
+  const {listed,...legacy}=projected;
+  assert.equal(listed,true);
+  await ref.set(legacy);
+  const restored=await backfill(db,'guide',20,1);
+  assert(restored.done && restored.listed>=1);
+  assert.deepEqual((await ref.get()).data(),projected);
+  assert(!(await job.get()).exists);
+  assert(await list(),'indexed guide');
+  report.guideIndex={restored:true,unchanged:true,job:false};
   const guide=(await load()).items.find(c=>c.id===id);
   assert(guide,'eligible guide should reach discovery');
   await wait(1050);
@@ -73,5 +83,9 @@ export async function consent({db,report,wait,reader,writer,story,load,post,p,sh
   await publish({distribute:false});
   assert(!await list());assert(!(await ref.get()).exists);assert(!(await job.get()).exists);
   assert(!(await load()).items.some(c=>c.id===id));
+  const recheck=await backfill(db,'guide',20,2);
+  assert(recheck.done);
+  assert(!await list() && !(await ref.get()).exists && !(await job.get()).exists);
+  report.guideIndex.withdrawalPreserved=true;
   report.distribution={postDirect:true,guideDirect:true,keepOptOut:true,rejoin:true,withdraw:true,copyUndo:true};
 }

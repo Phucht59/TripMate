@@ -6,7 +6,7 @@ import {installMeter,measurePage} from '../m6-meter.mjs';
 import {invalidate,serve} from '../../services/api/src/disc/feed.ts';
 import {drain} from '../../services/api/src/disc/worker.ts';
 import {itemRef,sourceRef} from '../../services/api/src/disc/outbox.ts';
-import {analyse} from '../../services/api/src/disc/evidence.ts';
+import {analyse,canList} from '../../services/api/src/disc/evidence.ts';
 
 export async function measure({stage,p,reader,writer,db,cdp,wait,report,story,model,metrics,shot}){
   const meter=installMeter({trackAuthors:stage==='scale'});
@@ -76,7 +76,7 @@ export async function seed(db,owner,start,end,base){
       const createdAt=base-1000*i;
       batch.create(sourceRef(db,'post',id),{uid:owner,body,kind:'status',visibility:'public',placeIds:['ha-long'],
         mediaIds:[],heartCount:0,commentCount:0,createdAt});
-      batch.create(itemRef(db,'post',id),{kind:'post',id,owner,summary,revision:0,rank:summary.q,
+      batch.create(itemRef(db,'post',id),{kind:'post',id,owner,summary,revision:0,rank:summary.q,listed:canList(summary.state),
         createdAt,trialStart:base,place:'ha-long',generation:randomUUID(),fingerprint:id});
     }
     await batch.commit();

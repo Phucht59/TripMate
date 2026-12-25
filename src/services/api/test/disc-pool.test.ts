@@ -194,3 +194,27 @@ it('K21 uses one cache key per set, rejects invalid lists before querying and is
   expect(get).toHaveBeenCalledTimes(3);
   expect(places).not.toHaveBeenCalled();
 });
+
+it('K21 separates the legacy and sparse owner queries while reusing the main lookup',async()=>{
+  const {db,get}=fixture();
+  vi.stubEnv('TRIPMATE_DISC_LOOKUP','legacy');
+  const base=await publicPool(db,standard);
+  const old=await publicPool(db,standard,undefined,['a','b']);
+  vi.stubEnv('TRIPMATE_DISC_LOOKUP','flag');
+  expect(await publicPool(db,standard)).toBe(base);
+  const indexed=await publicPool(db,standard,undefined,['b','a']);
+  expect(indexed).not.toBe(old);
+  vi.stubEnv('TRIPMATE_DISC_LOOKUP','legacy');
+  expect(await publicPool(db,standard,undefined,['b','a'])).toBe(old);
+  expect(get).toHaveBeenCalledTimes(4);
+});
+
+it('K11 K12 K21 treats listed as a query hint and still checks state, moderation and expiry',()=>{
+  const row={kind:'post',rank:85,listed:true,summary:{state:'recommended',type:'story'}};
+  for(const state of ['excluded','limited','community_only','unrecognised',undefined])
+    expect(available({...row,summary:{...row.summary,state}},100)).toBe(false);
+  expect(available({...row,review:{action:'restrict'}},100)).toBe(false);
+  expect(available({...row,expires:100},100)).toBe(false);
+  expect(available({...row,summary:{type:'notice',state:'eligible'}},100)).toBe(false);
+  expect(available({...row,listed:undefined},100)).toBe(true);
+});

@@ -1,0 +1,79 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "listed",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "owner",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "place",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "listed",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "owner",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "summary.areas",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "listed",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "owner",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "summary.topics",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "listed",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "owner",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "discItems",
+      "fieldPath": "listed",
+      "indexes": []
+    }
+  ]
+}

@@ -4,7 +4,7 @@ import {getFirebaseAdmin,usesFirebaseEmulators} from '../services/api/lib/fireba
 // Attach only in the ephemeral Hono process. Record aggregate RPC counts, never contents.
 function excludesAuthor(filter){
   const clause=filter?.fieldFilter;
-  return (clause?.field?.fieldPath==='owner' && ['NOT_EQUAL','GREATER_THAN','LESS_THAN'].includes(clause.op)) ||
+  return (clause?.field?.fieldPath==='owner' && ['NOT_EQUAL','NOT_IN','GREATER_THAN','LESS_THAN'].includes(clause.op)) ||
     !!filter?.compositeFilter?.filters?.some(excludesAuthor);
 }
 export function installMeter({trackAuthors=false}={}){

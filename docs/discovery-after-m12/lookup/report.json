@@ -1,0 +1,296 @@
+{
+  "stage": "lookup",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "quality": [
+    65,
+    65,
+    67
+  ],
+  "small": {
+    "home": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    }
+  },
+  "setup": {
+    "done": true,
+    "queued": 1
+  },
+  "migration": {
+    "legacy": 3,
+    "missing": 0,
+    "restored": 3,
+    "first": {
+      "batches": 9,
+      "listed": 3,
+      "queued": 0
+    },
+    "replay": {
+      "batches": 1,
+      "listed": 0,
+      "queued": 0
+    },
+    "second": {
+      "batches": 9,
+      "listed": 0,
+      "queued": 0
+    },
+    "interruption": true,
+    "unchanged": true
+  },
+  "bench": [
+    {
+      "name": "home",
+      "mode": "intervals",
+      "n": 21,
+      "p50": 51.72,
+      "p95": 75.44,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "home",
+      "mode": "twoRanges",
+      "n": 21,
+      "p50": 12.68,
+      "p95": 20.9,
+      "results": 5,
+      "sameOrder": false
+    },
+    {
+      "name": "home",
+      "mode": "flag",
+      "n": 21,
+      "p50": 15.83,
+      "p95": 22.07,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "related",
+      "mode": "intervals",
+      "n": 21,
+      "p50": 51.8,
+      "p95": 61.29,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "related",
+      "mode": "twoRanges",
+      "n": 21,
+      "p50": 15.39,
+      "p95": 23.65,
+      "results": 5,
+      "sameOrder": false
+    },
+    {
+      "name": "related",
+      "mode": "flag",
+      "n": 21,
+      "p50": 14.74,
+      "p95": 21.47,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "topic",
+      "mode": "intervals",
+      "n": 21,
+      "p50": 176.55,
+      "p95": 206.82,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "topic",
+      "mode": "twoRanges",
+      "n": 21,
+      "p50": 22.76,
+      "p95": 32.14,
+      "results": 5,
+      "sameOrder": false
+    },
+    {
+      "name": "topic",
+      "mode": "flag",
+      "n": 21,
+      "p50": 22.42,
+      "p95": 30.94,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "area",
+      "mode": "intervals",
+      "n": 21,
+      "p50": 61.56,
+      "p95": 69.5,
+      "results": 5,
+      "sameOrder": true
+    },
+    {
+      "name": "area",
+      "mode": "twoRanges",
+      "n": 21,
+      "p50": 11.05,
+      "p95": 18.79,
+      "results": 5,
+      "sameOrder": false
+    },
+    {
+      "name": "area",
+      "mode": "flag",
+      "n": 21,
+      "p50": 15.71,
+      "p95": 21.16,
+      "results": 5,
+      "sameOrder": true
+    }
+  ],
+  "capped": {
+    "limit": 8,
+    "sameOrder": true,
+    "changedWithRank": 7
+  },
+  "projection": {
+    "ranked": {
+      "results": 48,
+      "images": 0,
+      "fullBytes": 67057,
+      "leanBytes": 22753,
+      "sameCandidates": true
+    },
+    "mixed": {
+      "results": 16,
+      "images": 1,
+      "fullBytes": 24618,
+      "leanBytes": 9660,
+      "sameCandidates": true
+    }
+  },
+  "pages": [
+    {
+      "name": "home",
+      "legacy": {
+        "n": 11,
+        "p50": 143.05,
+        "p95": 184.02
+      },
+      "flag": {
+        "n": 11,
+        "p50": 112.5,
+        "p95": 142.35
+      },
+      "pairedMs": {
+        "n": 11,
+        "p50": 32.4,
+        "p95": 102.75
+      },
+      "faster": 11,
+      "maxKeys": 42,
+      "queries": 4,
+      "results": 51,
+      "additional": 3,
+      "identicalEntries": true,
+      "identicalReads": true,
+      "writes": 0
+    },
+    {
+      "name": "related",
+      "legacy": {
+        "n": 11,
+        "p50": 167.81,
+        "p95": 174.59
+      },
+      "flag": {
+        "n": 11,
+        "p50": 122.35,
+        "p95": 142.89
+      },
+      "pairedMs": {
+        "n": 11,
+        "p50": 45.46,
+        "p95": 66.56
+      },
+      "faster": 11,
+      "maxKeys": 32,
+      "queries": 5,
+      "results": 39,
+      "additional": 3,
+      "identicalEntries": true,
+      "identicalReads": true,
+      "writes": 0
+    },
+    {
+      "name": "topic",
+      "legacy": {
+        "n": 31,
+        "p50": 286.56,
+        "p95": 377.12
+      },
+      "flag": {
+        "n": 31,
+        "p50": 128.77,
+        "p95": 157.13
+      },
+      "pairedMs": {
+        "n": 31,
+        "p50": 159.8,
+        "p95": 233.7
+      },
+      "faster": 31,
+      "maxKeys": 79,
+      "queries": 3,
+      "results": 51,
+      "additional": 3,
+      "identicalEntries": true,
+      "identicalReads": true,
+      "writes": 0
+    },
+    {
+      "name": "area",
+      "legacy": {
+        "n": 11,
+        "p50": 159.83,
+        "p95": 189.48
+      },
+      "flag": {
+        "n": 11,
+        "p50": 110.52,
+        "p95": 126.31
+      },
+      "pairedMs": {
+        "n": 11,
+        "p50": 51.65,
+        "p95": 95.43
+      },
+      "faster": 11,
+      "maxKeys": 85,
+      "queries": 3,
+      "results": 51,
+      "additional": 3,
+      "identicalEntries": true,
+      "identicalReads": true,
+      "writes": 0
+    }
+  ]
+}

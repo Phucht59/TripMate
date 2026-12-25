@@ -45,6 +45,7 @@ export async function authorsTest({db,reader,story,wait,login,report,p,shot}){
     return rows;
   };
   report.small=await probe();
+  if(report.stage==='lookup')return (await import('./lookup.mjs')).lookupTest({db,owner,base,report,targets,scenarios,wait});
   if(report.stage==='groups')return groups({db,reader,owner,base,probe,report,selected,load,p,shot,targets});
   report.load=[];report.cost=[];
   for(const size of [64,640]){

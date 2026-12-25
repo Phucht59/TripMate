@@ -11,6 +11,10 @@ export type Input={kind:Kind;body:string;places:string[];photos:Photo[];locked?:
   caution?:boolean;sequence?:boolean;review?:boolean;expires?:number;now?:number;
   guideReady?:boolean;sourceVerified?:boolean;dated?:boolean;location?:string};
 export type State='community_only'|'eligible'|'testing'|'recommended'|'featured'|'limited'|'excluded';
+export const listedStates=['testing','recommended','featured','eligible'] as const satisfies readonly State[];
+export function canList(state:unknown){
+  return listedStates.some(value=>value===state);
+}
 const clamp=(n:number)=>Math.max(0,Math.min(1,n));
 const names=[
   ['Ẩm thực',/\b(food|drink|an sang|bua toi|am thuc|mon an|quan an|banh|cao lau|an uong|ngon|bun|pho bo|dac san)\b/],

@@ -240,3 +240,9 @@ Cần kiểm tiếp trường hợp nhiều người cùng chiếm phần lớn 
 [Hồ sơ thử nhiều tác giả](GROUPS.md) tái hiện thiếu bài ở 24 tổ hợp. Đã sửa bước tìm bài ngoài nhóm hai hoặc ba tác giả, tách phạt lặp tác giả khỏi mức tương đồng nội dung và dùng lại kết quả kiểm chặn để bù thẻ trong cùng giao dịch. Mỗi lần đọc vẫn xác minh nguồn. [Đối chứng một người đăng nhiều](groups-single/report.json) vẫn giữ đủ ba bài đối chứng ở bốn màn hình sau khi chặn. Chạy lần lượt groups, authors, parallel theo [README](README.md). Không phát sinh dịch vụ trả phí, không phát hành.
 
 Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ tự mã tác giả. Cần đánh giá bộ bài ngoài Hạ Long, phân bố chủ đề nhiều vùng và nhãn độc lập. Tỷ lệ xuất hiện trong dữ liệu sinh chỉ đo khả năng tiếp cận của bộ lấy mẫu.
+
+### 25/12/2026 · DISC-04, DISC-06, DISC-08 · K11, K12, K13, K18, K19, K21, K22 · từ eb0a3e5a
+
+[Đo truy vấn khi mất cache](LOOKUP.md) tái hiện chi phí lọc OR. Chọn cờ listed trên bản chiếu cùng truy vấn loại danh sách tác giả. Phương án lọc thêm điểm làm đổi 7 trong 8 ID của ca giới hạn. Giữ nguyên quy tắc điểm và kiểm quyền. Trên emulator ở Biển đảo, p95 hàm phục vụ trang giảm từ 377,12 xuống 157,13 ms, giữ số lượt đọc. Chỉ chọn các trường dùng để tính ứng viên, giảm 66,07% byte JSON trong mẫu 48 mục theo điểm.
+
+Đã thử nâng cấp kho cũ và ngắt giữa các lô, kiểm hàng đợi, dữ liệu ảnh, thu hồi, nhiều tác giả và hai tiến trình. Dùng [cách nâng cấp](RETENTION.md) trước khi bật mặc định trên kho cũ. Lệnh chạy các ca lookup, groups, parallel, restore, orphans và consent theo [README](README.md). Còn thiếu đo chỉ mục thực tế và nhãn độc lập, không phát hành. Chưa có bằng chứng về chất lượng gợi ý ngoài ca thử.

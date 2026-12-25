@@ -1,4 +1,4 @@
-import {crowdedAuthors,focus,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
+import {crowdedAuthors,focus,legacyLookup,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
 import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
@@ -18,7 +18,7 @@ import {attachedPhoto,currentPhotos,enabled,itemRef,permitted,revision,sourceRef
 import {active,current,readControl} from './limits.ts';
 import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
-import {themes,languageVersion,preprocess} from './evidence.ts';
+import {canList,themes,languageVersion,preprocess} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
 const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
@@ -66,7 +66,7 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition,excl
   if(!enabled())throw new Error('requires the isolated emulator');
   if(part)part=partition.parse(part);
   if(exclude!==undefined)exclude=exclusions.parse(exclude).sort();
-  const key=digest([config,part,exclude]),now=Date.now();
+  const key=digest([config,part,exclude,!!exclude && legacyLookup()]),now=Date.now();
   const cache=grouped.get(db)??new Map<string,Slot>();
   grouped.set(db,cache);
   const prior=cache.get(key);
@@ -85,15 +85,16 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition,excl
   void group.pending.then(value=>{if(supervisor || value.fallback)clear()},clear);
   return group.pending;
 }
-async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,exclude:string[]|undefined,expire:(until:number)=>void):Promise<PublicPool>{
-  const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
-    'review.action','review.until','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint',
+export const candidateFields=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
+    'review.action','review.until','discussion.distinct','discussion.useful','buckets',
+    'summary.labels.visualAppeal.value','summary.labels.practicalValue.value','summary.labels.placeConsistency.value','summary.hash','summary.state','fingerprint',
     'textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
+async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,exclude:string[]|undefined,expire:(until:number)=>void):Promise<PublicPool>{
   let fallback=false;
   const stats=exclude || (part && ['before','supplement'].includes(part.kind))?undefined:sharedStats(db,config.cacheMs,now);
   const sources=exclude?[otherAuthors(db,config,exclude,part)]:queries(db,config,now,part);
   const [pages,places]=await Promise.all([
-    Promise.all(sources.map(query=>query.select(...select).get()
+    Promise.all(sources.map(query=>query.select(...candidateFields).get()
       .catch(()=>{fallback=true;return undefined}))),
     stats?stats.pending.catch(()=>{fallback=true;return []}):[],
   ]);
@@ -115,7 +116,7 @@ export function available(r:DocumentData,now:number,config=standard){
   if(r.summary.state==='testing' && (!r.trialStart || r.trialStart+config.trialDays*86400000<=now ||
     Math.max(r.trialViews??0,totals(r.buckets,now).views)>=config.trialViews))return false;
   const notice=r.summary.type==='notice' && r.review?.action==='verify' && r.expires>now && r.review.until>now;
-  return (r.summary.type==='notice'?notice:['eligible','testing','recommended','featured'].includes(r.summary.state)) &&
+  return (r.summary.type==='notice'?notice:canList(r.summary.state)) &&
     (r.kind==='post'?config.posts:config.guides);
 }
 function permittedTopic(p:Profile,topics:string[]){
@@ -245,7 +246,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const profile=profileWithHistory(discoveryState(raw),raw,now);
   const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
   const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
-  const scope=digest([scoped,rotate,uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const scope=digest([scoped,rotate,rotate && legacyLookup(),uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const page=await delivery.resume(scope,input.cursor);
   if(input.cursor && !page)throw new ApiError(409,'refresh-discovery');
   let order=page?.order;

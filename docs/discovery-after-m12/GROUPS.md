@@ -4,6 +4,8 @@
 
 Ngày 25/12/2026, từ ecd46367 trên Tripmate_beta2. Dùng Hono, Edge, Auth và Firestore Emulator. [Đối chứng trước](AUTHORS.md) xét một tác giả. Đợt này thay tác giả các bài sinh để thử ba phân bố. Giữ nguyên ba bài đối chứng 65, 65, 67 điểm do ba tài khoản demo khác nhau đăng qua API, có thời gian tạo lùi một đến ba ngày. Tải 64 rồi 640 bài 69 điểm cùng nơi, có mã và dấu nhận dạng riêng được tạo trực tiếp. Đây là phép đo truy xuất và xếp hạng. Chưa kiểm chứng hiệu quả phát hiện sao chép ảnh hay chống gian lận qua mẫu này.
 
+Báo cáo này đo cách dùng OR ở eb0a3e5a. Xem [đối chứng và phương án mới](LOOKUP.md) để chạy cách lấy mẫu hiện hành hoặc quay lại cách cũ.
+
 ## Ba lỗi tái hiện được
 
 1. [Trước khi loại cả nhóm](groups-before/report.json), cả ba bài đối chứng vắng mặt trong 24 tổ hợp, gồm hai cỡ kho, ba tỷ lệ đăng và bốn màn hình. Trong trường hợp tỷ lệ 3–1, người đăng ít hơn trong cặp vẫn có đủ bài để chiếm hết tám vị trí của truy vấn bổ sung.
