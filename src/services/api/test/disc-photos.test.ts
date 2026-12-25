@@ -31,3 +31,14 @@ it('K18 does not mark failed or outdated encodings as reusable',async()=>{
   expect(success.attempted).toBe(1);
   expect(canReuse(entry,[],success.results,'other')).toBe(false);
 });
+
+it('K18 gives identical thumbnails to identical decoded pixels in two WebP encodings',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {inspect}=await import('../src/disc/photos.ts');
+  const original=await readFile(new URL('../../../apps/web/public/assets/catalog/da-lat.webp',import.meta.url));
+  const encoded=await sharp(original).webp({lossless:true,effort:1}).toBuffer();
+  expect((await sharp(original).raw().toBuffer()).equals(await sharp(encoded).raw().toBuffer())).toBe(true);
+  const a=await inspect(original),b=await inspect(encoded);
+  expect(a.thumbnail.equals(b.thumbnail)).toBe(true);
+  expect(a.hash).toBe(b.hash);
+});

@@ -1,0 +1,65 @@
+{
+  "preprocess": "rgb224-dhash2",
+  "measured": 29,
+  "sourceBytes": 4509314,
+  "copyBytes": 25123490,
+  "observed": 0,
+  "comparison": [
+    {
+      "mode": "fast",
+      "original": {
+        "q": 54,
+        "state": "community_only",
+        "travel": 0.6728
+      },
+      "copy": {
+        "q": 56,
+        "state": "testing",
+        "travel": 0.7076
+      }
+    },
+    {
+      "mode": "slower",
+      "original": {
+        "q": 17,
+        "state": "community_only",
+        "travel": 0.5907
+      },
+      "copy": {
+        "q": 17,
+        "state": "community_only",
+        "travel": 0.5907
+      }
+    },
+    {
+      "mode": "decoded",
+      "original": {
+        "q": 17,
+        "state": "community_only",
+        "travel": 0.5907
+      },
+      "copy": {
+        "q": 17,
+        "state": "community_only",
+        "travel": 0.5907
+      }
+    }
+  ],
+  "modes": [
+    {
+      "mode": "fast",
+      "mismatches": 29,
+      "medianMs": 18.863
+    },
+    {
+      "mode": "slower",
+      "mismatches": 0,
+      "medianMs": 30.205
+    },
+    {
+      "mode": "decoded",
+      "mismatches": 0,
+      "medianMs": 31.842
+    }
+  ]
+}

@@ -24,11 +24,56 @@ try{
   for(const key of ['travel','inspiration','confidence','usefulness'])await page.selectOption('#'+key,'3');
   await page.selectOption('#spam','no');await page.selectOption('#suitable','yes');
   await page.click('nav button:nth-child(2)');
+  assert.equal(await page.textContent('#download'),'Xuất 0 phiếu');
+  await page.check('fieldset [value="home"]');
+  await page.check('fieldset [value="?"]');
+  assert.equal(await page.isChecked('fieldset [value="home"]'),false);
+  await page.check('fieldset [value="home"]');
+  assert.equal(await page.isChecked('fieldset [value="?"]'),false);
+  await page.click('nav button:nth-child(2)');
   const output=page.waitForEvent('download',{timeout:3000});
   await page.click('#download');
   const votes=JSON.parse(await readFile(await (await output).path(),'utf8'));
   assert.deepEqual(votes[0].covers,[1]);
   assert.equal(evaluate(kept,votes,[]).resolved,1);
+  const take=async name=>{
+    if(process.env.TRIPMATE_REVIEW_EVIDENCE==='on'){
+      const {mkdir}=await import('node:fs/promises');
+      await mkdir('.local/next/disc/labels',{recursive:true});
+      await page.screenshot({path:'.local/next/disc/labels/'+name+'.png',fullPage:true});
+    }
+  };
+  await take('mobile');
+  await page.reload();
+  await page.setViewportSize({width:1280,height:800});
+  await page.fill('#reviewer','demo');
+  const json=(name,value)=>({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(value))});
+  await page.setInputFiles('#manifest',json('blind.json',blind));
+  await page.setInputFiles('#images',{name:'01.webp',mimeType:'image/webp',buffer:f});
+  await page.setInputFiles('#resume',json('bad.json',[...votes,...votes]));
+  await page.click('#start');
+  await page.locator('#status').filter({hasText:'Kiểm tra'}).waitFor({timeout:3000});
+  assert.equal(await page.isVisible('form'),false);
+  await page.setInputFiles('#resume',json('votes.json',votes));
+  await page.click('#start');
+  await page.waitForFunction(()=>document.querySelector('img')?.naturalWidth>0,null,{timeout:3500});
+  assert(await page.isChecked('#pictures input'));
+  assert(await page.isChecked('fieldset [value="home"]'));
+  assert.equal(await page.inputValue('#travel'),'3');
+  await take('wide');
+  await page.reload();
+  await page.fill('#reviewer','demo');
+  await page.setInputFiles('#manifest',json('blind.json',blind));
+  await page.setInputFiles('#images',{name:'01.webp',mimeType:'image/webp',buffer:Buffer.from('broken')});
+  await page.click('#start');
+  await page.locator('#notice').filter({hasText:'Không đọc được'}).waitFor({timeout:3500});
+  assert(await page.locator('nav button:nth-child(2)').isDisabled());
   assert.deepEqual(issues,[]);
+  if(process.env.TRIPMATE_REVIEW_EVIDENCE==='on'){
+    const {writeFile}=await import('node:fs/promises');
+    await writeFile('.local/next/disc/labels/report.json',JSON.stringify({browser:browser.version(),widths:[320,1280],
+      synthetic:true,independentLabels:0,resume:true,missingScopeBlocked:true,duplicateBallotBlocked:true,
+      brokenImageBlocked:true,externalRequests:0},null,2)+'\n');
+  }
   console.log('Offline ballot round trip passed',browser.version());
 }finally{await browser.close()}

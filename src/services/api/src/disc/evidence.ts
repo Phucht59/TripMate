@@ -3,6 +3,7 @@ import {catalog} from '../catalog.ts';
 
 export const algorithm='disc-2';
 export const languageVersion='vi-4';
+export const preprocess='rgb224-dhash2';
 export type Photo={id:string;hash:string;clarity:number;light:number;shape:number;
   semantic?:{scene:string;travel:number;personal:number;commercial:number;confidence:number;model:string}};
 export type Kind='post'|'guide'|'place';

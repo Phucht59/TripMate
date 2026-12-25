@@ -35,3 +35,49 @@ test('duplicates do not inflate relevance, test set only',()=>{
   assert.equal(r.precisionAt20.n,1);
   assert.equal(r.duplicates.value,.5);
 });
+
+test('a relevant search answer is not automatically a home recommendation',()=>{
+  const votes=['r1','r2'].map(reviewer=>({...vote,reviewer,surfaces:['search']}));
+  const r=evaluate(kept,votes,[list,{...list,id:'two',scope:'search'}]).results;
+  assert.equal(r['B|home'].precisionAt20.n,0);
+  assert.equal(r['B|home'].recall.d,0);
+  assert.equal(r['B|search'].precisionAt20.n,1);
+  const split=evaluate(kept,[vote,votes[1]],[list]);
+  assert.deepEqual(split.pending,['x']);
+  assert.equal(split.results['B|home'].missingEligible,1);
+});
+test('no acceptable cover, locked cover and repeated cards never inflate cover accuracy',()=>{
+  const votes=['r1','r2'].map(reviewer=>({...vote,reviewer,covers:[]}));
+  const noChoice=evaluate(kept,votes,[list]).results['B|home'];
+  assert.equal(noChoice.coverAccuracy.d,0);
+  assert.equal(noChoice.noChoice,1);
+  const ok=[vote,{...vote,reviewer:'r2'}];
+  const locked=evaluate([{...kept[0],lockCover:true}],ok,[{...list,items:[{id:'x',cover:1}]}]).results['B|home'];
+  assert.equal(locked.coverAccuracy.d,0);
+  assert.equal(locked.locked,1);
+  assert.throws(()=>evaluate([{...kept[0],lockCover:true}],ok,[list]),/locked/);
+  const r=evaluate(kept,ok,[{...list,items:[{id:'x',cover:null},...list.items]}]).results['B|home'];
+  assert.equal(r.coverAccuracy.d,1);assert.equal(r.coverAccuracy.n,0);
+  assert.equal(r.byClass.landscape.missed,0);
+});
+test('matched modes use identical candidate pools, unpaired comparisons and missing votes are explicit',()=>{
+  const a={...list,mode:'A',items:[]};
+  assert.throws(()=>evaluate(kept,[],[list,{...a,eligible:[]}]),/different eligible/);
+  const r=evaluate(kept,[],[list,{...a,id:'unmatched'}]);
+  assert.equal(r.comparisons[0].paired,0);
+  assert.equal(r.comparisons[0].deltaPrecisionAt20,null);
+  assert.equal(r.results['B|home'].complete,false);
+  const pair=evaluate(kept,[vote,{...vote,reviewer:'r2'}],[a,list]);
+  assert.equal(pair.comparisons[0].deltaPrecisionAt20,.05);
+  assert.equal(pair.results['A|home'].byClass.landscape.missed,1);
+  assert.equal(pair.results['A|home'].empty,1);
+  assert.equal(pair.results['B|home'].complete,false);
+});
+test('duplicate anonymous IDs or aliased reviewer IDs fail, unresolved votes do not fill class targets',()=>{
+  assert.throws(()=>prepare({...data,samples:[source,{...source,id:'other'}]},()=>'x'));
+  assert.throws(()=>evaluate(kept,[vote,{...vote,reviewer:'R1'}],[list]));
+  const r=evaluate(kept,[vote],[list]);
+  assert.equal(r.labelsByClass.landscape.missing,150);
+  assert.equal(r.labelsByClass.landscape.test,0);
+  assert.throws(()=>evaluate(kept,[{...vote,surfaces:['?','home']}],[list]));
+});

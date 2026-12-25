@@ -86,5 +86,23 @@ export async function restoreTest({db,reader,writer,story,wait,report,model,metr
   assert.equal((await ref.get()).get('summary.languageVersion'),stable.get('summary.languageVersion'));
   assert(await search());
   report.textPolicy={held:true,queued:1,reused:3,additionalEncoderCalls:0,bytes:0,restored:true};
+  // A preprocessing change requires a new frame, unlike the text-only migration.
+  const frames=(await ref.get()).get('photos');
+  const starting=metrics.length;
+  await ref.update({photos:frames.map(f=>({...f,preprocess:'retired'})),sourceKey:'old-frame'});
+  assert(!(await load()).items.some(c=>c.id===story.id));
+  assert(!await search());
+  assert.equal((await resume(4)).reduce((n,x)=>n+x.queued,0),1);
+  await wait(600);
+  const migrated=await drain(db,{batch:12,model});
+  assert.equal(migrated.length,1);
+  assert.equal(migrated[0].result,'ready');
+  assert.equal(migrated[0].reused,0);
+  assert.equal(migrated[0].attempted,3);
+  assert.equal(metrics.length,starting+1);
+  assert.deepEqual((await ref.get()).get('photos'),frames);
+  assert(await search());
+  assert.equal((await resume(5)).reduce((n,x)=>n+x.queued,0),0);
+  report.preprocess={held:true,queued:1,renewed:migrated[0].attempted,restored:true,repeat:0};
   report.restore={initial:initial.length,resumed:steps.length,work,duplicateJobs:0,additionalEncoderCalls:0,bookmark:true,order:true,trip:true};
 }

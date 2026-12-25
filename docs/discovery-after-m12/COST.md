@@ -86,3 +86,17 @@ Từ src chạy `node --experimental-strip-types scripts/disc/measure-text.mjs`.
 Trong 19 cặp liền nhau ở 20 vị trí đầu, số cặp chung nhóm giảm từ 15 xuống 0 ở cả hai cỡ mẫu. Hệ thống vẫn giữ các thẻ khác tác giả. Đây là kiểm thử thứ tự với văn bản sinh có cấu trúc, chưa phải phép đo chất lượng cảm nhận. Ở cỡ 80, chi phí trung vị tăng 1,296 ms khi bật so chữ so với tắt trong cùng lượt. Không phát sinh truy vấn theo từng cặp. Mỗi chuỗi đặc trưng dài 192 byte ASCII khi đủ dữ liệu, chưa tính tên trường, giao thức và chỉ mục. Chưa đo hóa đơn thực tế.
 
 Tính ngữ cảnh thảo luận trong worker đọc thêm tối đa 4 tài liệu bình luận cha mỗi lần tổng hợp, cộng kiểm quyền các tác giả bổ sung. API đọc thảo luận không lấy thêm trang để điền đoạn trích. Gửi trả lời trực tiếp cần một lần đọc câu gốc cùng kiểm quyền người đăng. Với bài chữ đang phân phối thử, đối chiếu giới hạn phiên bản cũ thêm tối đa một khóa cho mỗi lượt xử lý nền, không tăng theo lượt xem.
+
+## Chi phí chuẩn hóa ảnh · 25/12/2026
+
+[Bản cũ](labels/norm-before.json) · [Bản mới](labels/norm-after.json) · [Lệnh tái hiện](LABELS.md) · [Chạy CPU lặp](labels/stability-rgb2.json). So sánh 29 tệp WebP của dự án với 29 bản WebP lossless được xác nhận có cùng điểm ảnh. Đo một lần mỗi ảnh gốc, đảo thứ tự ba phương án ở mỗi lượt. Trung vị thời gian tạo khung 224 × 224 trên máy này gồm giải mã, thu nhỏ và mã hóa PNG.
+
+| Phương án | Khung khác nhau | Trung vị ms |
+|---|---:|---:|
+| Thu nhỏ nhanh khi đọc | 29/29 | 18,863 |
+| Tắt fastShrinkOnLoad | 0/29 | 30,205 |
+| Giải mã RGB rồi thu nhỏ | 0/29 | 31,842 |
+
+Chọn đường RGB để các bộ giải mã dùng chung đầu vào cho bước thu nhỏ. Tăng 12,979 ms mỗi khung theo chênh lệch hai trung vị so với cách nhanh, chỉ với ảnh cần xử lý mới. Bộ đệm RGB có thể tới 48 triệu byte cho ảnh 16 triệu điểm, chưa tính bản sao và bộ nhớ mô hình. Không suy ra bộ nhớ đỉnh toàn dịch vụ từ con số này. Chưa đo lại toàn bộ bảng tải phía trên với đường mới.
+
+Bộ chấm 29 tệp giữ WebP đơn giản sau khi kiểm định dạng, biên khối và giải mã. Tổng 4.509.314 byte thay vì 25.123.490 byte khi chuyển hết sang WebP lossless. Giảm 82,05% dung lượng **bộ chấm trên đĩa**. Chưa đo mức giảm băng thông thực tế. Không thay đổi ảnh người dùng hoặc cài thêm dịch vụ.

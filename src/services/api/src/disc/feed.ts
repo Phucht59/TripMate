@@ -16,7 +16,7 @@ import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl} from './limits.ts';
 import {displays,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
-import {themes,languageVersion} from './evidence.ts';
+import {themes,languageVersion,preprocess} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
 
 const query=z.object({leading:z.enum(['2','4']).optional(),cursor:entityId.optional(),session:entityId,limit:z.coerce.number().int().min(1).max(20).optional(),
@@ -139,6 +139,7 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
   const question=detail==='questions' && kind==='post' && row?.purpose==='question' && config.posts &&
     r?.summary?.state==='community_only' && r.review?.action!=='restrict' && (r.expires==null || r.expires>now);
   if(hidden?.exists || !r || r.generation!==ptr.generation || (!inspect && (r.summary?.languageVersion!==languageVersion ||
+      r.photos?.some((photo:DocumentData)=>photo.preprocess!==preprocess) ||
       (!question && !available(r,now,config)))) ||
       !permitted(kind,row) || revision(kind,row)!==r.revision ||
       r.owner!==(kind==='guide'?row.ownerUid:row.uid) || !permittedTopic(profile,r.summary.topics))return null;

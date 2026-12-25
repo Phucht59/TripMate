@@ -1,0 +1,14 @@
+{
+  "browser": "159.0.4402.78",
+  "widths": [
+    320,
+    1280
+  ],
+  "synthetic": true,
+  "independentLabels": 0,
+  "resume": true,
+  "missingScopeBlocked": true,
+  "duplicateBallotBlocked": true,
+  "brokenImageBlocked": true,
+  "externalRequests": 0
+}

@@ -14,6 +14,8 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 [Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm chứng](QA.md)
 
+Muốn thử chấm mù, chạy `node --experimental-strip-types scripts/disc/review-demo.mjs disc-review-next` từ src. [Cách mở, chấm và so sánh kết quả](LABELS.md). Bộ 25 bài minh họa dùng ảnh có quyền, chưa có phiếu độc lập.
+
 ## Duyệt trong 5 phút
 
 1. Với -Examples, tài khoản đọc chọn Biển đảo, tài khoản viết chọn Ẩm thực. Cả hai là tài khoản giả lập mới. Đổi sở thích ở Khám phá hoặc tắt cá nhân hóa để so sánh. Bỏ -Examples để mở bản ít dữ liệu, giữ mặc định tắt cá nhân hóa.

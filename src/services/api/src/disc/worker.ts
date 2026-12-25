@@ -37,7 +37,7 @@ async function claim(db:Firestore,key:string,maxAttempts:number){
   });
 }
 function identity(row:DocumentData){
-  return digest([languageVersion,row.uid??row.ownerUid,row.revision??row.version??0,row.mediaIds??[],row.lockCover??true,row.body??row.summary]);
+  return digest([languageVersion,...(row.mediaIds?.length?[preprocess]:[]),row.uid??row.ownerUid,row.revision??row.version??0,row.mediaIds??[],row.lockCover??true,row.body??row.summary]);
 }
 async function verified(db:Firestore,job:Job,tx?:Transaction){
   const {kind,id}=job;

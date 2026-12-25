@@ -7,12 +7,12 @@
 | Mã | Trạng thái | Đã đối chiếu và phần còn lại |
 |---|---|---|
 | DISC-01 | Đạt cục bộ | [Mốc gốc](baseline.json) và [kiến trúc](PROGRESS.md). Đã xác nhận M12. |
-| DISC-02 | Một phần | [CPU thật](stable-warm.json), [bố cục](composition/report.json), [xử lý](../../src/services/api/src/disc/worker.ts). Chân dung tổng hợp. Còn thiếu ảnh selfie thực địa và đối chứng dài hạn. |
+| DISC-02 | Một phần | [CPU thật](stable-warm.json), [bố cục](composition-rgb2/report.json), [xử lý](../../src/services/api/src/disc/worker.ts). Chân dung tổng hợp. Còn thiếu ảnh selfie thực địa và đối chứng dài hạn. |
 | DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Đã đo [phiên](feedback-final/report.json), [ý tưởng và lịch](tung/report.json), [copy và hủy](consent/report.json). Thiếu hiệu chỉnh độc lập, D7/D30 và phối hợp nhiều người. |
 | DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. Chưa có đủ dữ liệu đồng lưu. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json). Chưa chứng minh nhận diện nhóm phối hợp thật. |
 | DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |
-| DISC-07 | Một phần | [Chấm mù](LABELS.md). 0/900 mẫu chấm độc lập. |
+| DISC-07 | Một phần | [Chấm mù](LABELS.md), [Edge](labels/report.json), [25 bài đối chứng](labels/demo-report.json). 0/900 mẫu chấm độc lập. |
 | DISC-08 | Một phần | [Đợt hồi quy](legacy-journeys.json), [preview](preview/report.json), [rollback](restore/report.json). Còn các giới hạn nêu dưới đây. |
 
 ## K01–K22
@@ -20,12 +20,12 @@
 | Ca | Mức kiểm | Kết quả |
 |---|---|---|
 | K01 | Một phần | [Edge và mô hình thật](composition/report.json). Năm chân dung tổng hợp, gắn Đà Lạt, giả lập 500 tim và ba bình luận xã giao. Chỉ hiện trong Cộng đồng. Chưa có bộ selfie tự chụp đã đồng thuận. |
-| K02 | Đạt cục bộ | [Tà Xùa](composition/mountain.png) được nhận là cảnh có người, Q 55, vào nhóm thử Thiên nhiên. Không gán quan hệ cho người trong ảnh. Một ảnh, chưa kiểm album đủ các góc đường lên đồi. |
-| K03 | Đạt cục bộ | [Bãi Sao](vision.json) tác giả ít chữ và [đối chứng B](compare.json), không đánh dấu đã ghé. |
+| K02 | Đạt cục bộ | [Tà Xùa](composition-rgb2/mountain.png) được nhận là cảnh có người, Q 69, vào nhóm thử Thiên nhiên. Không gán quan hệ cho người trong ảnh. Một ảnh, chưa kiểm album đủ các góc đường lên đồi. |
+| K03 | Đạt cục bộ | [Bãi Sao](vision-rgb2/report.json) tác giả ít chữ và [đối chứng B](compare.json), không đánh dấu đã ghé. |
 | K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. [Ca bán tour và kháng nghị](marketing/report.json) đạt cho bài có ba ảnh trùng và cẩm nang lặp đoạn. [Cẩm nang trùng lời mở đầu](editions/report.json) và [chỉnh vài chữ](../../src/services/api/test/disc-text.test.ts). Chưa có tập sao chép đã xác minh. |
 | K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). |
-| K06 | Một phần | [Bún bò tại Huế](composition/hue.png) được thử trong Ẩm thực, Q 60. Lời hỏi địa chỉ được tính, giá ở nguyên trong bài. Chỉ có địa danh Huế do tác giả nhập, chưa có ghim quán được đối chiếu. |
-| K07 | Đạt cục bộ | [Hai chân dung tổng hợp, biển, quán, đồ uống](mixed/report.json). [Mở ảnh thứ ba](mixed/story.png), [Back](mixed/back.png) lệch 0 px, khóa lại bìa đầu dùng lại 5 ảnh. [Thu hồi khi đang xem](mixed/revoked.png) làm cả 5 ảnh mất quyền. |
+| K06 | Một phần | [Bún bò tại Huế](composition-rgb2/hue.png) được thử trong Ẩm thực, Q 60. Lời hỏi địa chỉ được tính, giá ở nguyên trong bài. Chỉ có địa danh Huế do tác giả nhập, chưa có ghim quán được đối chiếu. |
+| K07 | Đạt cục bộ | [Hai chân dung tổng hợp, biển, quán, đồ uống](mixed-rgb2/report.json). [Mở ảnh thứ ba](mixed-rgb2/story.png), [Back](mixed/back.png) lệch 0 px, khóa lại bìa đầu dùng lại 5 ảnh. [Thu hồi khi đang xem](mixed/revoked.png) làm cả 5 ảnh mất quyền. |
 | K08 | Đạt cục bộ | [Trả lời trên Edge](thread/linked.png), [về câu cha](thread/published.png), [chặn, xóa và câu cha ngoài mẫu](thread/report.json). [Đối chứng ý định](../../src/services/api/test/disc.test.ts). Chỉ hiện liên kết trong cùng trang đã kiểm quyền. |
 | K09 | Đạt cục bộ | [Hai tập 10000 và 3000, 1/1](../../src/services/api/test/disc.test.ts), [vị trí và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Chưa có vị trí và xác suất chọn ngoài thực tế. |
 | K10 | Một phần | [Đợt tăng tương tác và tác giả](../../src/services/api/test/disc-feedback.test.ts), [đăng lại](trial/report.json). Không dùng báo cáo đơn lẻ để kết tội. Có đối chứng [đợt lưu lặp ba ngày và hoàn tác](../../src/services/api/test/disc-feedback.test.ts). Còn thiếu xác nhận ngoài thực tế về tương tác qua lại và báo cáo phối hợp. |
@@ -36,7 +36,7 @@
 | K15 | Đạt cục bộ trong phạm vi kế thừa | [5 ca M12](legacy-journeys.json) chạy lại, gồm điều hướng, Back và mật độ. Không dùng phân phối thật. |
 | K16 | Đạt cục bộ qua UI và API | [Chọn Cà phê Tùng](tung/choice.png), [dấu lưu, ý tưởng, lịch, retry, hoàn tác](tung/report.json) và [copy guide](consent/report.json). Chọn trên web, phần ghi và xác minh qua API thử. Lưu địa điểm cha, giữ đúng mã lựa chọn Tùng và không gán tọa độ giả. |
 | K17 | Đạt cục bộ | [Ngưỡng, tranh suất cuối và lease](limits.json), [encoder lỗi](vision-race.json). |
-| K18 | Một phần | [Tái sử dụng](album/report.json), [ảnh giống và thay đại diện](../../src/services/api/test/disc-photos.test.ts), [chọn 5 vị trí trong 105](../../src/services/api/test/disc.test.ts). Không gửi album 105 tệp qua hợp đồng bài thường. |
+| K18 | Một phần | [Tái sử dụng](album/report.json), [đổi phiên bản và chạy lại](restore-rgb2/report.json), [29 cặp ảnh](labels/norm-after.json), [ảnh giống và thay đại diện](../../src/services/api/test/disc-photos.test.ts), [chọn 5 vị trí trong 105](../../src/services/api/test/disc.test.ts). Không gửi album 105 tệp qua hợp đồng bài thường. |
 | K19 | Đạt cục bộ | [Hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json). |
 | K20 | Đạt cục bộ | [Quản trị](admin/report.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
 | K21 | Đạt cục bộ cho tải tuần tự | [1024 trang](scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
@@ -73,3 +73,11 @@ Trong đợt này chạy lại riêng từng ca vision, marketing, restore, mixe
 Kiểm tra lại trên mã có hỗ trợ trả lời, gom tương tác theo thời gian và so trùng lời bài. Dùng cùng lệnh và dự án demo như trên. Web đạt 174 ca trong 42 tệp. API đạt 8 ca Node và 171 ca Vitest trong 31 tệp. Đối chiếu hợp đồng thành công. Typecheck, lint và 6 ca công cụ ngoại tuyến đều qua. Dựng từ git archive trong thư mục trống riêng, npm ci ngoại tuyến, sinh OpenAPI, kiểm SHA-256 `727886F668F65CB95DC574C3F52FCBE38F1E3D294DD697AF4D08AB0075B36FC6` không đổi, build web và API thành công. Đây là hợp đồng mới có parentId khi gửi và replyTo khi câu cha còn được thấy.
 
 Kiểm riêng [trả lời với 3 tài khoản thử](thread/report.json), [giới hạn lượt thử và di chuyển phiên bản](trial/report.json) và [phân biệt nội dung](editions/report.json). Chạy bằng TRIPMATE_STAGE lần lượt là thread, trial và editions. [Đối chứng 48 và 80 văn bản sinh](editions/after.json) chạy riêng ở Node, không dùng người thật hoặc số tiền ước tính.
+
+### 25/12/2026 · Sau a2638fd2
+
+Cùng lệnh emulator ở trên, web 174/174, API Node 8/8 và Vitest 172/172, đối chiếu hợp đồng thành công. Thêm 14/14 ca bằng `node --experimental-strip-types --test scripts/disc/*.test.mjs`. Tổng 368 ca. Typecheck, lint, sinh lại OpenAPI cùng SHA-256 và build web, API trên thư mục làm việc đều thành công. Lần dựng mới từ thư mục trống gần nhất là mốc 62476e6e.
+
+Đã chạy lại Edge trên Auth và Firestore Emulator cho [composition](composition-rgb2/report.json), [mixed](mixed-rgb2/report.json), [vision](vision-rgb2/report.json), [restore](restore-rgb2/report.json). [Bìa theo kết quả mới](mixed-rgb2/third.png) mở ảnh 3, Back lệch 0 px. [Quy trình chấm](LABELS.md) chỉ dùng tệp cục bộ. Chưa có dữ liệu để xác nhận chất lượng xếp hạng trong sử dụng thực tế.
+
+[Demo hai hồ sơ và quản trị](preview-rgb2/report.json) với B đã chạy qua Edge. [Lưới người đọc](preview-rgb2/reader.png) hiển thị bìa 3/5. Bài có ở Cộng đồng trước phân tích, chân dung giữ phạm vi, ảnh núi và món có cơ hội thử. Khi chụp báo cáo, chưa có phiên đủ điều kiện ghi nhận chuyển đổi. Không suy ra tỷ lệ từ lượt chạy này.

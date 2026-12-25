@@ -1,0 +1,147 @@
+{
+  "metrics": [
+    {
+      "startupMs": 1257,
+      "inferenceMs": 1689,
+      "cpuMs": 4172,
+      "peakBytes": 207892480,
+      "images": 6,
+      "warm": false
+    },
+    {
+      "startupMs": 3,
+      "inferenceMs": 1322,
+      "cpuMs": 2656,
+      "peakBytes": 213164032,
+      "images": 6,
+      "warm": true
+    },
+    {
+      "startupMs": 1,
+      "inferenceMs": 223,
+      "cpuMs": 438,
+      "peakBytes": 213164032,
+      "images": 1,
+      "warm": true
+    },
+    {
+      "startupMs": 1,
+      "inferenceMs": 637,
+      "cpuMs": 1250,
+      "peakBytes": 213164032,
+      "images": 3,
+      "warm": true
+    }
+  ],
+  "stable": true,
+  "rows": [
+    {
+      "name": "hoi-an-evening",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "group",
+      "confidence": 0.1844,
+      "travel": 0.4162,
+      "personal": 0.5838,
+      "commercial": 0.1508
+    },
+    {
+      "name": "hoi-an-cho",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "transport",
+      "confidence": 0.3872,
+      "travel": 0.5321,
+      "personal": 0.2927,
+      "commercial": 0
+    },
+    {
+      "name": "bai-sao",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "sea",
+      "confidence": 0.6449,
+      "travel": 1,
+      "personal": 0,
+      "commercial": 0
+    },
+    {
+      "name": "hai-cafe",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "architecture",
+      "confidence": 0.5492,
+      "travel": 0.9885,
+      "personal": 0,
+      "commercial": 0
+    },
+    {
+      "name": "m6-cao-lau",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "food",
+      "confidence": 0.5338,
+      "travel": 0.774,
+      "personal": 0.0622,
+      "commercial": 0
+    },
+    {
+      "name": "m6-morning",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "nature",
+      "confidence": 0.6285,
+      "travel": 1,
+      "personal": 0,
+      "commercial": 0
+    },
+    {
+      "name": "m6-boat",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "transport",
+      "confidence": 0.6942,
+      "travel": 1,
+      "personal": 0,
+      "commercial": 0
+    },
+    {
+      "name": "dai-noi",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "landmark",
+      "confidence": 0.6255,
+      "travel": 0.9861,
+      "personal": 0.0139,
+      "commercial": 0
+    },
+    {
+      "name": "son-tra",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "sea",
+      "confidence": 0.5444,
+      "travel": 1,
+      "personal": 0,
+      "commercial": 0
+    },
+    {
+      "name": "cau-dat",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "scenic-person",
+      "confidence": 0.3258,
+      "travel": 0.6653,
+      "personal": 0.3347,
+      "commercial": 0
+    },
+    {
+      "name": "hoi-an",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "architecture",
+      "confidence": 0.3603,
+      "travel": 0.7422,
+      "personal": 0.2578,
+      "commercial": 0.0578
+    },
+    {
+      "name": "ha-long",
+      "model": "siglip2-dedd1e3500-int8-single-d9760b114d",
+      "scene": "nature",
+      "confidence": 0.3828,
+      "travel": 0.775,
+      "personal": 0.225,
+      "commercial": 0
+    }
+  ]
+}

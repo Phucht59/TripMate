@@ -1,14 +1,17 @@
 import sharp from 'sharp';
 import type {Photo} from './evidence.ts';
-import {distance} from './evidence.ts';
+import {distance,preprocess} from './evidence.ts';
 
 export type Encoder=(photos:Buffer[])=>Promise<NonNullable<Photo['semantic']>[]>;
 export type Stored=Photo & {checksum:string;preprocess:string};
-export const preprocess='rgb224-dhash1';
+export {preprocess};
 export async function inspect(bytes:Buffer){
   const source=sharp(bytes,{limitInputPixels:16000000,animated:false});
-  const {width,height}=await source.metadata();
-  const thumbnail=await source.resize(224,224,{fit:'fill',kernel:'linear'}).removeAlpha().toColourspace('srgb').png().toBuffer();
+  // A decoder's native shrink may differ across containers with identical
+  // pixels. Decode one bounded frame to RGB first, then apply the same kernel.
+  const {data,info}=await source.removeAlpha().toColourspace('srgb').raw().toBuffer({resolveWithObject:true});
+  const {width,height}=info;
+  const thumbnail=await sharp(data,{raw:info}).resize(224,224,{fit:'fill',kernel:'linear'}).png().toBuffer();
   const gray=await sharp(thumbnail).greyscale().raw().toBuffer();
   let contrast=0,midtones=0;
   for(let i=0;i<gray.length;i++){

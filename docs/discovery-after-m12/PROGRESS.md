@@ -198,3 +198,9 @@ Trước sửa, ba cẩm nang cùng phần mở đầu chỉ còn một trên Kh
 [Đo trước và sau](COST.md) với 48 và 80 văn bản sinh. Bỏ so sánh lặp trong cùng một lần sắp xếp và thoát sớm khi đủ mã trùng hoặc chắc chắn không đủ. Không truy vấn theo từng cặp. Có thể tắt chế độ mới và dùng lại M12 theo [hướng dẫn chạy](README.md). Tập chấm độc lập vẫn là 0/900. Các ca giả lập này không thay đổi số nhãn.
 
 Lần chạy lại editions ở mốc 62476e6e từng dừng trước khi có đủ ba bản chiếu sau một lô. Lần đó chưa ghi vị trí từng việc. Bổ sung kiểm thử đăng năm bài đệm qua API, kiểm tra trực tiếp hàng chờ, thu kết quả tối đa ba lô kích thước 12, dừng nếu có retry, lỗi hoặc trì hoãn. Lượt mới quan sát 17 việc đến hạn, ba cẩm nang ở vị trí 15–17. Sau lô thứ hai cả ba có điểm hợp lệ và giao diện API trả hai lịch trình. [Nhật ký từng lô](editions/report.json). Thay đổi cách kiểm không đổi giới hạn của worker.
+
+### 25/12/2026 · DISC-07, K02, K07, K18 · từ a2638fd2
+
+Trước sửa, phiếu chỉ chọn tìm kiếm vẫn có thể tăng kết quả trang chính. Album khóa bìa và thẻ lặp làm sai mẫu số. [Bộ đo mới](LABELS.md) tách phạm vi, buộc cùng ứng viên, chỉ tính chênh lệch trên cặp đủ phiếu. Đã kiểm trường hợp ảnh WebP xuất lại PNG lọt qua mốc thời gian. Trước sửa chỉ loại hai trong ba bản trùng. Sau sửa loại cả ba dựa trên RGB và kích thước.
+
+Phát hiện thay đổi kết quả tùy định dạng ảnh dù RGB giống nhau. [Trước](labels/norm-before.json) lệch 29/29, [sau](labels/norm-after.json) lệch 0/29. Đã kiểm [chuyển phiên bản](restore-rgb2/report.json) và [chi phí](COST.md). Tập 25 bài tạo được gói chấm ngoại tuyến và bảng xếp hạng M12, A, B cùng hai đối chứng. Kết quả [hồi quy](QA.md) đủ để thử kỹ thuật. Vẫn cần tập có quyền, người chấm độc lập, kiểm định theo từng lớp và đo ngoài thực địa trước khi kết luận. Không thay đổi bản M12 trên miền chính thức.
