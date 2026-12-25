@@ -67,8 +67,9 @@ export function updateBuckets(prior:Buckets|undefined,row:Receipt,now:number){
     const minutes={...entry.minutes};
     minutes[minute]=Math.max(0,(minutes[minute]??0)+diff.converted);
     entry.minutes=Object.fromEntries(Object.entries(minutes)
-      .filter(([key,n])=>n>0 && Number(key)*60000>now-day)
-      .sort(([a],[b])=>Number(b)-Number(a)).slice(0,12));
+      .filter(([key,n])=>n>0 && Number(key)*60000>now-lifetime)
+      // Retain concentrated minutes, using recency only to resolve ties.
+      .sort(([a,x],[b,y])=>y-x || Number(b)-Number(a)).slice(0,12));
   }
   buckets[id]=entry;
   return buckets;

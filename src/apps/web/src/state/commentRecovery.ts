@@ -6,7 +6,7 @@ const lifetime = 24 * 60 * 60 * 1000;
 const row = z.object({
   post: entityId, at: z.number().int(),
   draft: z.object({
-    body: z.string().max(1500), operationId, submitted: z.boolean().optional(),
+    body: z.string().max(1500), parentId: entityId.optional(), operationId, submitted: z.boolean().optional(),
     placeIds: z.array(entityId).max(4),
     placeNames: z.array(z.string().min(1).max(120).regex(/^[^\r\n]+$/)).max(4).optional(),
   }).strict().refine(value => value.placeIds.length + (value.placeNames?.length ?? 0) <= 4),

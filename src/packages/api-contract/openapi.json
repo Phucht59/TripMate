@@ -5006,6 +5006,10 @@
                           "reply": {
                             "type": "object",
                             "properties": {
+                              "replyTo": {
+                                "type": "string",
+                                "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                              },
                               "canRemove": {
                                 "type": "boolean",
                                 "enum": [
@@ -6080,6 +6084,10 @@
                       "items": {
                         "type": "object",
                         "properties": {
+                          "replyTo": {
+                            "type": "string",
+                            "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                          },
                           "canRemove": {
                             "type": "boolean",
                             "enum": [
@@ -6219,6 +6227,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "parentId": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9_-]{1,128}$"
+                  },
                   "operationId": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]{20}$"

@@ -1,8 +1,31 @@
 {
   "stage": "thread",
   "browser": "159.0.4402.78",
-  "screens": [],
+  "screens": [
+    {
+      "name": "reply",
+      "width": 360,
+      "overflow": 0
+    },
+    {
+      "name": "linked",
+      "width": 360,
+      "overflow": 0
+    },
+    {
+      "name": "published",
+      "width": 360,
+      "overflow": 0
+    }
+  ],
   "errors": [],
+  "ui": {
+    "width": 360,
+    "cancelPreservesBody": true,
+    "reload": true,
+    "focusParent": true,
+    "block": true
+  },
   "linkedFixture": {
     "linked": {
       "distinct": 2,
@@ -14,7 +37,22 @@
       "useful": 1,
       "correction": false
     },
-    "source": "emulator"
+    "source": "api",
+    "removed": true,
+    "duplicateRejected": true
+  },
+  "outsideWindow": {
+    "beyond": {
+      "distinct": 1,
+      "useful": 1,
+      "correction": false
+    },
+    "removed": {
+      "distinct": 1,
+      "useful": 0,
+      "correction": false
+    },
+    "simulatedFillers": 40
   },
   "discussion": {
     "distinct": 2,

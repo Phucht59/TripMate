@@ -2,12 +2,13 @@ import {invalidate} from './feed.ts';
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
 import {randomUUID} from 'node:crypto';
 import {FieldPath,type Firestore,type DocumentData,type Transaction} from 'firebase-admin/firestore';
+import {entityId} from '@tripmate/api-contract';
 import {postCaption} from '@tripmate/api-contract/social';
 import {travelText} from '@tripmate/api-contract/search';
 import {enabledAuthor,enabledAuthors} from '../community.ts';
 import {readObject,matchesAsset} from '../media.ts';
 import {digest} from '../accounts.ts';
-import {analyse,conversation,sampleIndices,language,languageVersion} from './evidence.ts';
+import {analyse,conversation,needsParent,sampleIndices,language,languageVersion} from './evidence.ts';
 import {readControl,reserve,release} from './limits.ts';
 import {canReuse,preprocess,analysePhotos,type Encoder,type Stored} from './photos.ts';
 import {enabled,itemRef,jobRef,permitted,revision,schedule,sourceRef,subject,type Source} from './outbox.ts';
@@ -63,16 +64,28 @@ async function media(db:Firestore,id:string,owner:string,ids:string[],tx?:Transa
     }};
   });
 }
-async function replies(db:Firestore,id:string,owner:string,tx?:Transaction){
-  const query=db.collection('beta2Posts/'+id+'/comments').orderBy(FieldPath.documentId()).limit(40);
-  const sample=await (tx?tx.get(query):query.get());
+async function replies(db:Firestore,id:string,owner:string,tx:Transaction){
+  const collection=db.collection('beta2Posts/'+id+'/comments');
+  const sample=await tx.get(collection.orderBy(FieldPath.documentId()).limit(40));
   const rows=sample.docs.filter(d=>!d.data().withdrawn);
-  const actors=[...new Set<string>(rows.map(d=>d.get('uid')))];
-  const authors=await enabledAuthors(db,actors,owner,tx??db);
+  const loaded=new Set(sample.docs.map(d=>d.id));
+  // Only direct, ambiguous references can require a read outside this sample.
+  // Such parents provide context, never another vote.
+  const parents=new Set<string>();
+  for(const row of rows){
+    const parent=row.get('parentId');
+    if(parent && !loaded.has(parent) && entityId.safeParse(parent).success && needsParent(row.get('body')))parents.add(parent);
+    if(parents.size===4)break;
+  }
+  const extra=parents.size?await tx.getAll(...[...parents].map(key=>collection.doc(key))):[];
+  const context=[...rows,...extra.filter(d=>d.exists && !d.get('withdrawn'))];
+  const actors=[...new Set<string>(context.map(d=>d.get('uid')))];
+  const authors=await enabledAuthors(db,actors,owner,tx);
   const allowed=new Set(actors.filter((_,i)=>authors[i]));
-  const valid=rows.filter(d=>allowed.has(d.get('uid')));
-  const bodies=new Map(valid.map(d=>[d.id,d.get('body')]));
-  return conversation(valid.map(d=>({actor:d.get('uid'),body:d.get('body'),parent:bodies.get(d.get('parentId'))})),owner);
+  const bodies=new Map(context.filter(d=>allowed.has(d.get('uid'))).map(d=>[d.id,d.get('body')]));
+  return conversation(rows.filter(d=>allowed.has(d.get('uid'))).map(d=>({
+    actor:d.get('uid'),body:d.get('body'),parent:bodies.get(d.get('parentId')),
+  })),owner);
 }
 export async function processJob(db:Firestore,key:string,options:Options={}):Promise<Result>{
   requireDemo(db);
@@ -134,7 +147,6 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
     const selectedAssets=quota.download?assets:assets.filter(a=>cache.some(p=>p.checksum===a.checksum && p.preprocess===preprocess));
     const photos=await analysePhotos(selectedAssets,cache,quota.infer?options.model:undefined)
       .finally(async()=>{if(quota.token)await release(db,quota.token).catch(()=>undefined)});
-    const discussion=kind==='post'?await replies(db,id,owner):null;
     const expires=row.experience?.recheckOn?Date.parse(row.experience.recheckOn+'T00:00:00Z'):null;
     const summary=analyse({kind,body,places:row.placeIds??[],location:row.location,locked:row.lockCover!==false,
       photos:photos.results,guideReady:kind==='guide' && row.tier==='explore',review:row.purpose==='review',
@@ -148,6 +160,8 @@ export async function processJob(db:Firestore,key:string,options:Options={}):Pro
       }
       const checked=await media(db,id,owner,assets.map(a=>a.id),tx);
       if(checked.some((a,i)=>assets[i].checksum!==a.checksum))throw new Error('changed');
+      // A concurrent withdrawal must conflict with this projection write.
+      const discussion=kind==='post'?await replies(db,id,owner,tx):null;
       const createdAt=row.createdAt??row.publishedAt;
       const fingerprint=digest([owner,assets.length?assets.map(a=>a.checksum).sort():travelText(body).slice(0,120)]);
       const restriction=(await tx.get(db.doc('discRestrictions/'+item.id))).data();

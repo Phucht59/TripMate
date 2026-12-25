@@ -1,4 +1,4 @@
-import {scheduleThread} from './disc/outbox.ts';
+import {enabled as discEnabled,scheduleThread} from './disc/outbox.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore} from 'firebase-admin/firestore';
 import {bearer,entityId,pageQuery} from '@tripmate/api-contract';
@@ -13,8 +13,12 @@ import {questionPlaces} from './trip-access.ts';
 const params=z.object({postId:entityId});
 const path='/v1/posts/{postId}/recommendations';
 const denied=()=>new ApiError(404,'unavailable');
-async function access(db:Firestore,reader:PageReader,uid:string,id:string){
-  if(!questionPlaces() || (await readAttachedPost(db,id,uid,reader,'reference'))?.purpose!=='question')throw denied();
+async function access(db:Firestore,reader:PageReader,uid:string,id:string,withdraw=false){
+  const removal=withdraw && discEnabled();
+  if(!questionPlaces() && !removal)throw denied();
+  const post=await readAttachedPost(db,id,uid,reader,'reference');
+  if(!(questionPlaces() && post?.purpose==='question') &&
+      !(removal && post?.visibility==='public' && !post.groupId))throw denied();
   return db.doc('beta2Posts/'+id);
 }
 type Ballot={uid:string;places:string[]};
@@ -62,7 +66,7 @@ export function registerRecommendations({app,member,db}:ApiScope){
     const store=db(),uid=c.get('actor').uid,{postId}=c.req.valid('param'),input=c.req.valid('json');
     await store.runTransaction(async tx=>{
       const reader=pageReader(tx);
-      const base=await access(store,reader,uid,postId);
+      const base=await access(store,reader,uid,postId,input.action==='withdraw');
       const account=store.doc('beta2Accounts/'+uid);
       const receipt=account.collection('receipts').doc('recommendation-'+input.operationId);
       const key=digest([postId,input]);

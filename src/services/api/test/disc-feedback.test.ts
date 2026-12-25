@@ -105,3 +105,40 @@ it('K10 dampens a synchronized conversion burst, preserving a positive signal an
   expect(totals(single,at)).toEqual(counter);
   expect(burstFactor(single,at+day*2)).toBe(1);
 });
+
+it('K10 repeated concentrated conversion windows on separate days lose only excess lift, with undo and expiry', async()=>{
+  const {burstFactor}=await import('../src/disc/signals.ts');
+  const at=now+3*day+100000;
+  let grouped:Parameters<typeof updateBuckets>[0],spread:typeof grouped;
+  const undo:Receipt[]=[];
+  for(let d=0;d<3;d++)for(let i=0;i<12;i++){
+    const t=now+d*day+60000;
+    const row:Receipt={kind:'post',id:'a',generation:'1',version:1,surface:'home',rank:0,slot:i%2?'top':'rest',
+      experiment:'B',issued:t-2000,seen:t,open:0,delivery:'t',map:false,saved:true,bookmark:t,convertedMinute:Math.floor(t/60000)};
+    grouped=updateBuckets(grouped,row,at);
+    spread=updateBuckets(spread,{...row,convertedMinute:row.convertedMinute!+i},at);
+    if(i>=7)undo.push({...row,sent:counts(row),saved:false});
+  }
+  expect(totals(grouped,at)).toEqual(totals(spread,at));
+  expect(burstFactor(spread,at)).toBe(1);
+  expect(burstFactor(grouped,at)).toBeLessThan(1);
+  const moderated=responseEvidence(grouped,at).conversion;
+  expect(moderated).toBeGreaterThan(.42);
+  expect(moderated).toBeLessThan(responseEvidence(spread,at).conversion);
+  expect(burstFactor(grouped,at+lifetime)).toBe(1);
+  for(const row of undo)grouped=updateBuckets(grouped,row,at);
+  expect(totals(grouped,at).converted).toBe(21);
+  expect(burstFactor(grouped,at)).toBe(1);
+});
+it('K10 a burst cannot disappear after twelve sparse minutes within the bounded sketch', async()=>{
+  const {burstFactor}=await import('../src/disc/signals.ts');
+  let groups:Parameters<typeof updateBuckets>[0];
+  const at=now+20*60000;
+  for(let i=0;i<42;i++){
+    const offset=Math.max(0,i-29);
+    groups=updateBuckets(groups,{kind:'post',id:'a',generation:'1',version:1,surface:'home',rank:1,slot:'top',
+      experiment:'B',issued:now-2000,seen:now,open:0,delivery:'t',map:false,saved:true,bookmark:now,convertedMinute:Math.floor(now/60000)+offset},at);
+  }
+  expect(Object.keys(groups!['50_top'].minutes!)).toHaveLength(12);
+  expect(burstFactor(groups,at)).toBeLessThan(1);
+});

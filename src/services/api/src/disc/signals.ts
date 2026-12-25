@@ -22,7 +22,7 @@ export function blend(values:(number|null)[],stats:Stats,normalized?:number){
   return have?w.reduce((s,v,i)=>s+v*(input[i]??0),0)/have:0;
 }
 
-import {day,independentOpens,totals,type Buckets} from './learning.ts';
+import {day,lifetime,independentOpens,totals,type Buckets} from './learning.ts';
 // Compare the same slot across items. Equal slot weights avoid rewarding
 // preferential placement. Missing slots contribute only their prior.
 export function responseEvidence(buckets:Buckets|undefined,now:number){
@@ -38,15 +38,27 @@ export function responseEvidence(buckets:Buckets|undefined,now:number){
 
 // Only reduce a positive lift. No public accusation, no exclusion, no changes to counts.
 export function burstFactor(buckets:Buckets|undefined,now:number){
-  const minutes=new Map<string,number>();
-  for(const bucket of Object.values(buckets??{})){
+  const minutes=new Map<number,number>();
+  for(const [id,bucket] of Object.entries(buckets??{})){
+    if(Number(id.split('_')[0])<Math.floor((now-lifetime)/day))continue;
     for(const [key,n] of Object.entries(bucket.minutes??{})){
-      if(Number(key)*60000>now-day)minutes.set(key,(minutes.get(key)??0)+n);
+      const at=Number(key)*60000;
+      if(at<=now && at>now-lifetime)minutes.set(at,(minutes.get(at)??0)+n);
     }
   }
-  const peak=Math.max(0,...minutes.values());
   const total=totals(buckets,now).converted;
-  return peak>=12 && peak>=.6*total?.4:1;
+  if(total<12)return 1;
+  const peaks=new Map<number,number>();
+  for(const [at,n] of minutes){
+    if(at>now-day && n>=12 && n>=.6*total)return .4;
+    if(n<8)continue;
+    const date=Math.floor(at/day);
+    peaks.set(date,Math.max(peaks.get(date)??0,n));
+  }
+  // Repeated concentration is weaker evidence than one dominant live burst.
+  // Do not count two slots or multiple peaks on one day as separate days.
+  const clustered=[...peaks.values()].reduce((sum,n)=>sum+n,0);
+  return peaks.size>=3 && clustered>=.6*total?.55:1;
 }
 
 // Bounded, leave-one-out history in the already selected public sample.

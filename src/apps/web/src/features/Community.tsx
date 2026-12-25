@@ -1,4 +1,4 @@
-import {Distribution} from './Distribution';
+import {Distribution,discoveryEnabled} from './Distribution';
 import {alignSequence,SequenceFields,SequenceSummary} from './PostSequence';
 import {postSequence} from '@tripmate/api-contract/social';
 import {ExperienceFields,ExperienceNote} from './PostExperience';
@@ -1627,7 +1627,21 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   const user = useSession(state => state.verified ? state.user : null);
   const editPlace = useRef<(name: string, id?: string) => void>(null);
   const draft = useWorkspace(state => state.comments[postId]);
-  const { body = '', placeIds = [], placeNames = [], operationId } = draft ?? {};
+  const { body = '', placeIds = [], placeNames = [], operationId, parentId } = draft ?? {};
+  const linked=discoveryEnabled && post.visibility==='public' && !post.groupId;
+  const field=useRef<HTMLTextAreaElement>(null);
+  const targets=new Map(replies.items.map(reply=>[reply.id,reply]));
+  const target=linked && parentId?targets.get(parentId):undefined;
+  function chooseParent(id?:string){
+    editComment({parentId:id});
+    field.current?.focus();
+  }
+  function showParent(id:string){
+    const found=Array.from(thread.current?.querySelectorAll<HTMLElement>('[data-reply-id]')??[])
+      .find(el=>el.dataset.replyId===id);
+    found?.focus({preventScroll:true});
+    found?.scrollIntoView({block:'center',behavior:'instant'});
+  }
   // Reading or writing plain text needs no directory. Restore linked names
   // immediately, including drafts reopened without touching the picker.
   const [pickerPost, setPickerPost] = useState<string>();
@@ -1655,15 +1669,15 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
   const { strip, labels } = useHeldPinLabels(places.data?.items, !!user && showPins);
   const attached = placeIds.map(id => labels.find(place => place.id === id));
   const unresolved = placeIds.some(id => !places.data?.items.some(place => place.id === id));
-  const canSend = !unresolved && !!(body.trim() || placeIds.length || placeNames.length);
-  function editComment(patch: { body?: string; placeIds?: string[]; placeNames?: string[] }) {
+  const canSend = (!parentId || !!target) && !unresolved && !!(body.trim() || placeIds.length || placeNames.length);
+  function editComment(patch: { parentId?:string; body?: string; placeIds?: string[]; placeNames?: string[] }) {
     if (patch.placeNames || patch.placeIds) pinSearchRef.current = null;
     useWorkspace.setState(state => ({ comments: { ...state.comments,
-      [postId]: { body, placeIds, placeNames, ...patch, operationId: operationKey() } } }));
+      [postId]: { body, placeIds, placeNames, parentId, ...patch, operationId: operationKey() } } }));
   }
   const send = useMutation(() => writePost<{ id: string }>(postId, `/v1/posts/${postId}/comments`, {
     method: 'POST', generation: useSession.getState().generation,
-    body: { body, placeIds, operationId, ...(placeNames.length && {placeNames}) },
+    body: { body, placeIds, operationId, ...(parentId && {parentId}), ...(placeNames.length && {placeNames}) },
   }));
   // Reconcile a lost acknowledgement only against freshly authorized
   // replies. The suffix of orderedId is writeKey(uid, operationId).
@@ -1720,13 +1734,19 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
       : <p className="tm-muted tm-first-comment">{post.purpose==='question'
         ? t("Bạn biết nơi nào phù hợp? Gắn địa điểm để người hỏi mở bản đồ hoặc thêm vào chuyến.")
         : <>{t("Bạn muốn hỏi")} {post.author.displayName} {t("điều gì về chuyến đi?")}</>}</p>)}
-    {replies.items.map(reply => <article className="tm-reply" key={reply.id} data-reply-id={reply.id}>
+    {replies.items.map(reply => {
+      const parent=linked && reply.replyTo?targets.get(reply.replyTo):undefined;
+      return <article className="tm-reply" key={reply.id} data-reply-id={reply.id} tabIndex={linked?-1:undefined}>
       <Avatar handle={reply.author.handle} name={reply.author.displayName} />
       <div className="tm-reply-copy">
         <header><Link to={`/u/${reply.author.handle}`}><strong>@{reply.author.handle}</strong></Link>
           <time dateTime={new Date(reply.createdAt).toISOString()}>· {elapsed(reply.createdAt)}</time>
           {reply.author.handle === post.author.handle && <span className="tm-author-tag">{t("Tác giả")}</span>}</header>
-        {reply.canRemove && user && <RemoveAnswer postId={postId} id={reply.id} refresh={replies.refresh}/>}
+        {parent && <button type="button" className="tm-reply-parent" onClick={()=>showParent(parent.id)}>
+          <span>{t('Trả lời')} @{parent.author.handle}</span>
+          {parent.body && <span>{parent.body}</span>}
+        </button>}
+        {!linked && reply.canRemove && user && <RemoveAnswer postId={postId} id={reply.id} refresh={replies.refresh}/>}
         {reply.body && <p><TaggedText text={reply.body}/></p>}
         <PlaceTags commentId={reply.id} ids={reply.placeIds} places={places.data?.items ?? []} postId={postId}
           action={user ? (place,label) => plan(reply.id,label,place) : undefined}/>
@@ -1734,17 +1754,28 @@ function PostDiscussion({ pinSearchRef, post, postId, reading, visible, replies,
           <MeetingPointLink name={name}/>
           {user && plan(reply.id,name)}
         </div>)}
+        {linked && user && <div className="tm-reply-actions">
+          <button className="tm-text-button tm-reply-action" type="button"
+            disabled={send.pending} onClick={()=>chooseParent(reply.id)}>{t('Trả lời')}</button>
+          {reply.canRemove && <RemoveAnswer postId={postId} id={reply.id} refresh={replies.refresh} general={!post.recommendations}/>}
+        </div>}
       </div>
-    </article>)}
+    </article>})}
     <More cursor={replies.cursor} pending={replies.more.pending} onMore={() => void replies.more.run(undefined)} />
     </div>
     </div>
     <PostActions item={post} detail />
     {user ? <form aria-busy={send.pending} className="tm-form tm-discussion-compose" onSubmit={submit}>
+      {parentId && <div className="tm-reply-target">
+        <span role="status">{target?t('Đang trả lời')+' @'+target.author.handle:
+          replies.loading?t('Đang tải…'):t('Không thấy bình luận gốc. Hãy tải thêm hoặc hủy trả lời.')}</span>
+        <button type="button" className="tm-icon-button" disabled={send.pending}
+          aria-label={t('Hủy trả lời')} onClick={()=>chooseParent()}><X size={18}/></button>
+      </div>}
       <CommentPlaces prompt={visible && post.purpose==='question' && location.state?.suggestFor===post.id} pinSearchRef={pinSearchRef} edit={editPlace} requestCatalog={requestCatalog} catalog={places} suggested={post.placeIds} location={post.location} ids={placeIds} names={placeNames} change={editComment}/>
-      <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
+      <div className="tm-comment-field"><label><span className="sr-only">{t("Bình luận")}</span><textarea ref={field} required={!placeIds.length && !placeNames.length} maxLength={1500} rows={1}
         placeholder={t(post.purpose==="question" ? "Gợi ý một địa điểm…" : "Bình luận…")} value={body} onChange={event => editComment({body:event.target.value})} /></label>
-      <button className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}><Send size={20} /></button></div>
+      <button type="submit" className="tm-button tm-primary tm-attachment-trigger" aria-label={t("Gửi bình luận")} disabled={send.pending || !canSend}><Send size={20} /></button></div>
       {showPins && <div ref={strip} className="tm-actions tm-comment-chips">
         {placeIds.map((id,index) => {
           const name = attached[index] ? placeLabel(attached[index], labels) : t('Địa điểm {n}').replace('{n}', String(index+1));

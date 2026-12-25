@@ -172,6 +172,7 @@ export const post = heartState.extend({
 export const meetingPoint = z.string().trim().min(1).max(120).regex(/^[^\r\n]+$/);
 const commentPlaces = z.array(meetingPoint).max(4).optional();
 export const commentBody = z.object({
+  parentId: entityId.optional(),
   operationId, body: z.string().trim().max(1500), placeIds: z.array(entityId).max(4),
   placeNames: commentPlaces,
 }).strict().refine(({body, placeIds, placeNames = []}) => Boolean(body || placeIds.length || placeNames.length) &&
@@ -189,6 +190,7 @@ export const recommendationWrite=z.discriminatedUnion('action',[
   z.object({action:z.literal('withdraw'),operationId,commentId:entityId}).strict(),
 ]);
 export const comment = z.object({
+  replyTo: entityId.optional(),
   canRemove:z.literal(true).optional(),
   id: entityId, author, body: z.string(), createdAt: z.number().int(), placeIds: z.array(entityId), placeNames: commentPlaces,
 });

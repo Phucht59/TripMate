@@ -4,7 +4,7 @@ import {call} from '../m6-pilot.mjs';
 import {drain} from '../../services/api/src/disc/worker.ts';
 import {itemRef} from '../../services/api/src/disc/outbox.ts';
 
-export async function threadTest({db,reader,writer,story,wait,report,login}){
+export async function threadTest({db,reader,writer,story,wait,report,login,p,shot}){
   const other=await login(2);
   const post='/v1/posts/'+story.id;
   const send=(actor,body,operationId=randomBytes(10).toString('hex'))=>call(actor,post+'/comments',{operationId,body,placeIds:[]});
@@ -30,11 +30,24 @@ export async function threadTest({db,reader,writer,story,wait,report,login}){
   assert.deepEqual(after.photos,before.photos);
   assert.equal(after.generation,before.generation);
   assert(!(await pending.get()).exists);
-  // Existing M12 forms are flat. Simulate a linked comment in the emulator
-  // and check that changing only the parent's visibility drops its context.
-  const comments=db.collection('beta2Posts/'+story.id+'/comments');
-  const child=await send(other,'Hẻm 14');
-  await comments.doc(child.id).update({parentId:first.id});
+  const key=()=>randomBytes(10).toString('hex');
+  const answer=(actor,parentId,operationId=key(),expected=200)=>call(actor,post+'/comments',
+    {operationId,body:'Hẻm 14',placeIds:[],parentId},'POST',expected);
+  const childOp=key();
+  const child=await answer(other,first.id,childOp);
+  assert.deepEqual(await answer(other,first.id,childOp),child);
+  await answer(other,child.id,childOp,409);
+  await answer(other,'missingparent',key(),404);
+  const read=async actor=>(await call(actor,post+'/comments')).items;
+  assert.equal((await read(reader)).find(c=>c.id===child.id)?.replyTo,first.id);
+  const handle=(await read(other)).find(c=>c.id===first.id).author.handle;
+  const blockPath='/v1/profiles/'+handle+'/block';
+  await call(other,blockPath,{enabled:true},'PUT');
+  const blocked=await read(other);
+  assert(!JSON.stringify(blocked).includes(first.id));
+  assert(blocked.some(c=>c.id===child.id && !c.replyTo));
+  await answer(other,first.id,key(),404);
+  await call(other,blockPath,{enabled:false},'PUT');
   const roll=async()=>{
     await pending.update({due:Date.now()-1});
     assert.equal((await drain(db)).filter(x=>x.result==='discussion').length,1);
@@ -42,12 +55,65 @@ export async function threadTest({db,reader,writer,story,wait,report,login}){
   };
   const linked=await roll();
   assert.deepEqual(linked,{distinct:2,useful:2,correction:false});
-  await comments.doc(first.id).update({withdrawn:true});
-  await send(other,'Đẹp quá');
+  const withdraw={action:'withdraw',commentId:first.id,operationId:key()};
+  await call(other,post+'/recommendations',withdraw,'POST',404);
+  await call(reader,post+'/recommendations',withdraw);
+  await call(reader,post+'/recommendations',withdraw);
+  await answer(other,first.id,key(),404);
+  const fresh=await read(other);
+  assert(!JSON.stringify(fresh).includes(first.id));
+  assert(fresh.some(c=>c.id===child.id && !c.replyTo));
   const withoutParent=await roll();
   assert.deepEqual(withoutParent,after.discussion);
   assert.deepEqual((await ref.get()).get('photos'),before.photos);
-  report.linkedFixture={linked,withoutParent,source:'emulator'};
+  const actor=p;
+  await actor.setViewportSize({width:360,height:780});
+  await actor.goto('/posts/'+story.id+'?discussion=1');
+  const target=actor.locator('[data-reply-id="'+child.id+'"] .tm-reply-action');
+  await target.click();
+  const box=actor.locator('.tm-discussion-compose textarea');
+  const context=actor.locator('.tm-reply-target');
+  await context.waitFor();
+  await box.fill('Có cần đặt bàn?');
+  await context.locator('button').click();
+  assert.equal(await box.inputValue(),'Có cần đặt bàn?');
+  await target.click();
+  await actor.reload();
+  await context.waitFor();
+  assert.equal(await box.inputValue(),'Có cần đặt bàn?');
+  await shot('reply',actor);
+  await actor.locator('.tm-discussion-compose button[type=submit]').click();
+  const sent=actor.locator('.tm-reply').filter({hasText:'Có cần đặt bàn?'});
+  await sent.locator('.tm-reply-parent').waitFor();
+  assert.equal((await read(other)).filter(c=>c.replyTo===child.id && c.body==='Có cần đặt bàn?').length,1);
+  await shot('linked',actor);
+  await sent.locator('.tm-reply-parent').click();
+  assert.equal(await actor.evaluate(()=>document.activeElement?.dataset.replyId),child.id);
+  await shot('published',actor);
+  assert(report.screens.every(s=>s.overflow===0));
+  report.ui={width:360,cancelPreservesBody:true,reload:true,focusParent:true,block:true};
+  report.linkedFixture={linked,withoutParent,source:'api',removed:true,duplicateRejected:true};
+  // Force the real question just outside the 40-comment analysis sample.
+  // Only the background load rows use direct emulator writes.
+  const question=await send(reader,'Ở đâu vậy?');
+  const collection=db.collection('beta2Posts/'+story.id+'/comments');
+  const filler=db.batch();
+  const owner=(await db.doc('beta2Posts/'+story.id).get()).get('uid');
+  const boundary=Number(question.id.split('-')[0])-1;
+  for(let n=0;n<40;n++)filler.create(collection.doc(boundary+'-context'+n),{
+    uid:owner,body:'Cảm ơn',createdAt:Date.now(),placeIds:[],
+  });
+  await filler.commit();
+  const distant=await answer(other,question.id);
+  const window=await read(other);
+  assert(!window.some(c=>c.id===question.id));
+  assert(window.some(c=>c.id===distant.id && !c.replyTo));
+  const beyond=await roll();
+  assert.deepEqual(beyond,{distinct:1,useful:1,correction:false});
+  await call(reader,post+'/recommendations',{...withdraw,commentId:question.id,operationId:key()});
+  const removed=await roll();
+  assert.deepEqual(removed,{distinct:1,useful:0,correction:false});
+  report.outsideWindow={beyond,removed,simulatedFillers:40};
   await send(reader,'Quán đã đóng cửa');
   await call(writer,post,{visibility:'private',body:'Đi thuyền',baseRevision:0,operationId:randomBytes(10).toString('hex')},'PATCH');
   assert(!(await pending.get()).exists);

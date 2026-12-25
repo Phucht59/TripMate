@@ -68,6 +68,10 @@ export function language(body:string){
   return {topics,activity,warning,tip,prices,times,personal,commerce,spam,stuffing,mentioned,travel,practical};
 }
 
+const address=/\b(duong|ngo|pho|quan|hem|phuong|cach)\b/;
+export function needsParent(value:string){
+  return address.test(normalized(value)) && commentIntent(value)==='unclear';
+}
 export function commentIntent(value:string,parent?:string){
   const s=normalized(value);
   if(language(value).commerce)return 'promotion';
@@ -76,7 +80,7 @@ export function commentIntent(value:string,parent?:string){
   if(/\b(dat ban|xe ga|thang sau di|bao nhieu|kinh phi|gio nao|dat ve|muon di)\b/.test(s))return 'plan';
   if(/\b(vang hon|nen di|nho mang|cuoi duong|phai re|di som)\b/.test(s))return 'advice';
   if(/\b(o dau|xin (info|dia chi) quan|goc (nay|dep)|canh dep|cho nao|dia diem|quan nao)\b/.test(s))return 'place';
-  if(parent && /\b(duong|ngo|pho|quan|hem|phuong|cach)\b/.test(s) && commentIntent(parent)==='place')return 'advice';
+  if(parent && address.test(s) && commentIntent(parent)==='place')return 'advice';
   return 'unclear';
 }
 export type Reply={actor:string;body:string;parent?:string};

@@ -961,10 +961,16 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
     const preview=c.req.valid('query').preview==='1' && !extra && !cursor;
     const page = await readPage(base.collection('comments'), cursor, preview?3:pageSize * (1 + extra));
     const authors = await enabledAuthors(store, page.rows.map(doc => doc.data().uid), uid, reader);
+    // Resolve a direct parent only within the same authorized window. No
+    // hidden identifiers, stored quotations or per-reply document lookups.
+    const linked=discEnabled() && parent.visibility==='public' && !parent.groupId;
+    const shown=new Set(page.rows.flatMap((d,i)=>authors[i] && !d.get('withdrawn')?[d.id]:[]));
     const rows = page.rows.map((doc, index) => {
       const author = authors[index];
+      const target=doc.get('parentId');
       return author && !doc.data().withdrawn ? comment.parse({ ...doc.data(), id: doc.id, author,
-        canRemove:parent.recommendations && uid===doc.data().uid ? true : undefined }) : null;
+        replyTo:linked && target!==doc.id && shown.has(target)?target:undefined,
+        canRemove:(parent.recommendations || linked) && uid===doc.data().uid ? true : undefined }) : null;
     });
     return c.json({ items: rows.filter(row => row !== null), nextCursor: page.nextCursor, ...(extra && { restoredPages: extra }) }, 200);
   });
@@ -992,9 +998,16 @@ export function registerCommunity({ app, db, member, browse, browsePost }: ApiSc
         return String(existing.id);
       }
       const id = orderedId(uid, input.operationId, now);
+      if(input.parentId){
+        if(!discEnabled() || row.visibility!=='public' || row.groupId)throw new ApiError(404,'unavailable');
+        const target=(await tx.get(base.collection('comments').doc(input.parentId))).data();
+        if(!target || target.withdrawn || !await enabledAuthor(store,target.uid,uid,tx))
+          throw new ApiError(404,'unavailable');
+      }
       const ref = base.collection('comments').doc(id);
       await scheduleThread(store,tx,postId,row,now);
       tx.create(ref, { uid, body: input.body, placeIds: input.placeIds, createdAt: now,
+        ...(input.parentId && {parentId:input.parentId}),
         ...(input.placeNames?.length && { placeNames: input.placeNames }) });
       tx.set(exportEntry(store, uid, 'comments', ref), { kind: 'comments', path: ref.path });
       // One versioned inbox row per discussion. A retry returns above,

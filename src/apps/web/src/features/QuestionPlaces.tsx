@@ -19,7 +19,7 @@ type Intent<T>=T extends Write?Omit<T,'operationId'>:never;
 type Context={postId:string;refresh:()=>void};
 const endpoint=(postId:string)=>'/v1/posts/'+postId+'/recommendations';
 
-export function RemoveAnswer({postId,id,refresh}:Context & {id:string}){
+export function RemoveAnswer({postId,id,refresh,general}:Context & {id:string;general?:boolean}){
   const t=useTranslate();
   const [open,setOpen]=useState(false);
   const [operationId]=useState(()=>operationKey());
@@ -31,7 +31,7 @@ export function RemoveAnswer({postId,id,refresh}:Context & {id:string}){
     <button className="tm-text-button tm-remove-answer" onClick={()=>setOpen(true)}>{t('Xóa bình luận')}</button>
     {open && createPortal(<ConfirmRemoval title={t('Xóa bình luận này?')} pending={remove.pending} error={remove.error}
       cancel={()=>setOpen(false)} confirm={async()=>{if(await remove.run(undefined)){setOpen(false);refresh();}}}>
-      {t('Gợi ý từ bình luận này sẽ rời danh sách. Địa điểm người khác đã lưu riêng vẫn được giữ.')}
+      {general?t('Các câu trả lời khác vẫn được giữ.'):t('Gợi ý từ bình luận này sẽ rời danh sách. Địa điểm người khác đã lưu riêng vẫn được giữ.')}
     </ConfirmRemoval>,document.body)}
   </>;
 }
