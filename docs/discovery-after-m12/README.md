@@ -58,7 +58,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, coverage, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, composition, editions, ui, intent, privacy, retention, orphans, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, coverage, authors, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 
@@ -74,6 +74,8 @@ Thay album bằng mixed, composition, editions, ui, intent, privacy, retention, 
 | discCheckpoints | Từng loại nguồn, theo ID tăng dần, số đợt đối soát tăng sau thời gian tắt. Không ghi lại toàn kho mỗi lần đổi trọng số. |
 
 Các API chỉ đọc thẻ và phản hồi đã xác thực theo hợp đồng [OpenAPI](../../src/packages/api-contract/openapi.json). Client không ghi trực tiếp điểm. Giao diện và API kiểm dự án giả lập độc lập. Dọn biên nhận và tín hiệu học theo giờ trong preview. Hết hạn không được hiểu thành đã xóa vật lý ở mọi thiết bị. Đã thử [dọn dữ liệu theo chủ, theo hạn và theo nguồn](RETENTION.md) kể cả khi tắt DISC. Vòng đời nhật ký, dấu thử và lịch dọn trên hạ tầng thật còn cần kiểm riêng. Dữ liệu trong bộ chạy thử bị hủy khi tắt emulator.
+
+[Kiểm tra nhiều tác giả](AUTHORS.md) · [Chỉ mục đề xuất để lấy tác giả khác](authors/firestore.indexes.json) · Đặt `TRIPMATE_DISC_AUTHORS=off` để tắt riêng truy vấn này. Khởi động lại bản thử và mở phiên mới khi đổi cờ.
 
 **Chỉ mục** [Chỉ mục ghép đề xuất cho các phân vùng](coverage/firestore.indexes.json) chỉ dùng để đánh giá. Xem [phạm vi và công tắc tắt](COVERAGE.md). Dùng rank và createdAt theo từng truy vấn riêng, due cho việc và phản hồi, expires và discExpiry cho dọn. Phân trang backfill theo ID tài liệu. Trước khi đưa ra môi trường được phép cần thử chỉ mục nhóm settings cho discExpiry, miễn lập chỉ mục trường lớn không lọc như photos, buckets, textSketch và rows, đo Query Explain và chi phí thực. Không sửa chỉ mục hay Rules trực tuyến trong chặng này.
 

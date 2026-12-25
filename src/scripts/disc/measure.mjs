@@ -9,7 +9,7 @@ import {itemRef,sourceRef} from '../../services/api/src/disc/outbox.ts';
 import {analyse} from '../../services/api/src/disc/evidence.ts';
 
 export async function measure({stage,p,reader,writer,db,cdp,wait,report,story,model,metrics,shot}){
-  const meter=installMeter();
+  const meter=installMeter({trackAuthors:stage==='scale'});
   try{
     await wait(600);
     const sdk=meter.start();
@@ -120,8 +120,11 @@ async function scale({db,meter,reader,report,story}){
         meter.end();
         assert.equal(page.items.length,20);
         assert.equal(sdk.writes,0);
-        assert(sdk.results<=48 && sdk.queries<=3);
-        samples.push({ms,keys:sdk.keys,results:sdk.results,queries:sdk.queries,bytes:Buffer.byteLength(JSON.stringify(page)),
+        const extra=sdk.otherAuthors;
+        assert(sdk.results-extra.results<=48 && sdk.queries-extra.queries<=3);
+        assert(extra.queries<=1 && extra.results<=8);
+        if(cold)assert.equal(extra.queries,Number(process.env.TRIPMATE_DISC_AUTHORS!=='off'));
+        samples.push({ms,additional:extra.results,extraQueries:extra.queries,keys:sdk.keys,results:sdk.results,queries:sdk.queries,bytes:Buffer.byteLength(JSON.stringify(page)),
           story:page.items.some(x=>x.id===story.id)});
       }
       const elapsed=process.cpuUsage(cpu);
@@ -129,7 +132,7 @@ async function scale({db,meter,reader,report,story}){
         const s=samples.map(x=>x[k]).sort((a,b)=>a-b);
         return {p50:s[Math.ceil(runs*.5)-1],p95:s[Math.ceil(runs*.95)-1],max:s.at(-1)};
       };
-      const row={size,cold,runs,ms:summarize('ms'),keys:summarize('keys'),results:summarize('results'),bytes:summarize('bytes'),
+      const row={size,cold,runs,ms:summarize('ms'),keys:summarize('keys'),results:summarize('results'),additional:summarize('additional'),extraQueries:summarize('extraQueries'),bytes:summarize('bytes'),
         hot:samples.filter(x=>!x.queries).length,story:samples.filter(x=>x.story).length,writes:0,
         cpuMs:(elapsed.system+elapsed.user)/1000,rss:process.memoryUsage().rss};
       console.log('scale',size,cold,row.ms,row.keys,row.story);

@@ -3,7 +3,7 @@ import type {Firestore} from 'firebase-admin/firestore';
 import {available,publicPool,invalidate} from '../src/disc/feed.ts';
 import {discoveryTopics} from '@tripmate/api-contract/social';
 import {catalog} from '../src/catalog.ts';
-import {focus,supplement} from '../src/disc/partitions.ts';
+import {crowdedAuthor,focus,primaryLimit,supplement} from '../src/disc/partitions.ts';
 import {standard,type Profile,type Candidate} from '../src/disc/rank.ts';
 
 beforeEach(()=>{
@@ -137,4 +137,37 @@ it('K21 shares venue evidence across different public partitions without extendi
   invalidate(db);
   await publicPool(db,config,area);
   expect(places).toHaveBeenCalledTimes(3);
+});
+
+it('K10 K13 checks dominance on the ranked page even when the trials expired',()=>{
+  const heavy={owner:'heavy',summary:{type:'story'},trialStart:1};
+  const other={owner:'other',summary:{type:'story'}};
+  const four=Array(4).fill(heavy);
+  expect(crowdedAuthor([...four,other])).toBeUndefined();
+  expect(crowdedAuthor([...four,other,other])).toBe('heavy');
+  expect(crowdedAuthor([...four,other,other,other])).toBeUndefined();
+  expect(crowdedAuthor([...four,other,{...heavy,review:{action:'restrict'}},
+    {...heavy,summary:{type:'notice'}},{owner:'heavy'}])).toBeUndefined();
+  expect(primaryLimit(standard)).toBe(32);
+  expect(primaryLimit(standard,{kind:'topic',key:'Biển đảo'})).toBe(48);
+  expect(primaryLimit(standard,{kind:'related',key:'ha-long'})).toBe(12);
+  expect(primaryLimit({...standard,pool:12},{kind:'related',key:'ha-long'})).toBe(4);
+  expect(primaryLimit(standard,{kind:'before',key:'ha-long'})).toBe(Infinity);
+  expect(primaryLimit(standard,{kind:'supplement',key:'Biển đảo'})).toBe(Infinity);
+});
+
+it('K21 isolates shared exclusion samples and retries failures without reloading statistics',async()=>{
+  const {db,get,places}=fixture();
+  const sample=(owner:string)=>publicPool(db,standard,undefined,owner);
+  const first=await Promise.all([sample('alpha'),sample('alpha')]);
+  expect(first[0]).toBe(first[1]);
+  expect(get).toHaveBeenCalledTimes(1);
+  get.mockRejectedValueOnce(Error('index unavailable'));
+  expect((await sample('beta')).fallback).toBe(true);
+  expect((await sample('beta')).fallback).toBe(false);
+  expect(await sample('alpha')).toBe(first[0]);
+  await expect(sample('invalid/path')).rejects.toThrow();
+  await expect(publicPool(db,standard,{kind:'before',key:'ha-long'},'alpha')).rejects.toThrow();
+  expect(get).toHaveBeenCalledTimes(3);
+  expect(places).not.toHaveBeenCalled();
 });

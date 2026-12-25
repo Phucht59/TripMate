@@ -226,3 +226,11 @@ Trong [lượt đầu](orphans-rebuild/report.json), dọn cả kết quả ản
 Đã kiểm phiên cũ, tài khoản tắt học, bài nhiều chặng, bấm mở đúng nguồn trên Edge và [hồi quy Hạ Long](coverage-related/report.json). Phát hiện phép gọi trực tiếp ở bài đo scale dùng mã người đọc khác trình tạo tài khoản, đã sửa và đo lại. [Bảng so sánh](COVERAGE.md) tách 220 lượt đối chứng, 1.024 lượt tải tuần tự và 256 lượt đồng thời. Thử chia sẻ thống kê nơi, giảm một truy vấn trống trên máy. Chưa biết số mục chỉ mục quét và chi phí thực. Chưa có nhãn độc lập hoặc đồng lưu được phép để kết luận về chất lượng bên ngoài bộ đối chứng. Không thay đổi dịch vụ thật.
 
 Chạy lại các ca coverage, parallel, related, scale theo [README](README.md). Mốc tiếp theo cần đối chứng thêm với nhiều tác giả độc lập, nhiều bài phù hợp cùng vùng và tình huống dữ liệu phân bố lệch theo thời gian. Không hạ ngưỡng an toàn để lấp trang.
+
+### 25/12/2026 · DISC-03, DISC-04 và DISC-06 · K11, K13, K19, K21 · từ 90cf687b
+
+[Đối chứng Hạ Long](AUTHORS.md) phát hiện ba bài của ba tác giả mất khỏi bốn màn hình khi một người đăng nhiều hơn. Tái hiện cả lúc chặn người đó và lúc 64 bài thử hết hạn. Đã bổ sung truy vấn có giới hạn khi mẫu theo điểm bị một tác giả chiếm phần lớn, giữ ưu tiên chủ đề còn thiếu. Đã thử ẩn, hoàn tác sai và đúng mã, chuyển riêng tư, mở đúng bài trên Edge 390 px và [chạy lại Hội An](authors-coverage/report.json).
+
+[Đồng thuận](authors-consent/report.json) phát hiện thao tác lưu từ trang chi tiết sau khi bật lại cá nhân hóa có thể dùng lượt mở trước đó để học. Đã gắn lượt mở với phiên bản hồ sơ, giữ sự kiện tổng hợp và chỉ cho học khi còn đồng ý đúng phiên bản. Đã chạy lại luồng bật tắt và lưu mới. Chạy lại các ca authors, feedback, parallel, scale và coverage theo [README](README.md). Bật `TRIPMATE_DISC_AUTHORS=off` để tắt riêng truy vấn lấy tác giả khác.
+
+Cần kiểm tiếp trường hợp nhiều người cùng chiếm phần lớn danh sách và nhiều bài từ tác giả đứng đầu theo thứ tự mã. Chưa đo chi phí của chỉ mục trên hạ tầng thật. Chưa có nhãn độc lập. Toàn bộ thay đổi chỉ ở máy phát triển.

@@ -127,3 +127,9 @@ Với chu kỳ một giờ và trần 32 lô, mỗi luồng hết hạn có th�
 ## Phạm vi ứng viên · 25/12/2026
 
 [Đối chứng bật và tắt](COVERAGE.md) trên 220 lượt. Với 640 bài nền, tra lưu ý từ 48 xuống 1 tài liệu trả theo truy vấn, số khóa trực tiếp từ 4 lên 11 để kiểm cả bài được tìm thấy. Trang cá nhân hóa có thể thêm một truy vấn giới hạn 8, trong mẫu này thêm một kết quả và p50 lạnh tăng 43,95 ms. Các mục khác và p95 có trong bảng đối chứng. Không dùng mức này để ngoại suy tỷ lệ trúng bộ đệm ở người thật. Đã đo lại [1.024 lượt tuần tự](coverage-scale/report.json) với tài khoản giả lập đúng và [256 lượt qua hai tiến trình](coverage-parallel/report.json). Chưa triển khai chỉ mục thật.
+
+## Lấy bài của tác giả khác · 25/12/2026
+
+[Đối chứng 176 lượt](AUTHORS.md) so bật và tắt với 3 bài cùng nơi từ tác giả khác. Trên trang chính với 640 bài tải, số bài đối chứng được chọn tăng từ 0 lên 2. Khi xóa cache, số truy vấn tăng 3 lên 4, kết quả từ 48 lên 52, khóa từ 31 lên 42. Khi giữ cache vẫn phải kiểm quyền cho các bài thêm. Không áp dụng hệ số này cho mọi trang vì chỉ lấy thêm khi mẫu tập trung và không cần bù chủ đề. Nhánh mới có trần một truy vấn và 8 kết quả, có thể tắt độc lập.
+
+Trong [1.024 lượt tuần tự](authors-scale/report.json) riêng, p95 lúc xóa cache là 31 khóa và 49 kết quả ở cả 64 và 640 bài. [256 lượt qua hai tiến trình](authors-parallel/report.json) kiểm một truy vấn loại tác giả cho 8 yêu cầu lạnh đồng thời. Chưa đo số mục chỉ mục và chi phí duy trì bốn chỉ mục đề xuất. Không cấp dịch vụ hay gọi AI trả phí.

@@ -108,6 +108,8 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
       if(mapped)row.map=true;
       if(opened){
         row.open=now;
+        if(state.personalized)row.openProfileVersion=state.version;
+        else delete row.openProfileVersion;
         row.openVisit=row.lastVisit??0;
         const visit=visits.find(v=>v.start===row.openVisit);
         if(visit && row.kind==='place')visit.openedPlace=true;
@@ -158,7 +160,10 @@ export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,disp
       const topics=await check(db,reader,row,uid,state,now);
       if(!topics)return;
       row.saved=true;row.savedAt=created;row.saveVisit=row.openVisit??0;
-      if(state.personalized)history=learn(history,key(row),topics,now,undefined,created);
+      // A confirmed save can remain in aggregate product metrics. Only learn
+      // from a detail opening under the current opt-in, including after a reset.
+      if(state.personalized && row.openProfileVersion===state.version)
+        history=learn(history,key(row),topics,now,undefined,created);
     }
     if(prior && !isDeepStrictEqual(prior.rows,rows))persist(tx,ref,rows,now,prior.due,prior.visits);
     storeLearning(tx,pref,raw,history,now);

@@ -1,0 +1,111 @@
+{
+  "stage": "authors",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure",
+      "width": 754,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "quality": [
+    65,
+    65,
+    67
+  ],
+  "small": {
+    "home": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    }
+  },
+  "load": [
+    {
+      "size": 64,
+      "all": {
+        "home": {
+          "alternatives": 2,
+          "authors": 3,
+          "heavy": 2
+        },
+        "related": {
+          "alternatives": 2,
+          "authors": 3,
+          "heavy": 2
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 13
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 15
+        }
+      },
+      "blocked": {
+        "home": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "related": {
+          "alternatives": 2,
+          "authors": 2,
+          "heavy": 0
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        }
+      }
+    }
+  ],
+  "cost": [],
+  "expired": {
+    "home": {
+      "alternatives": 0,
+      "authors": 1,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    }
+  }
+}

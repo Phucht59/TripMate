@@ -1,4 +1,4 @@
-import {focus,partition,queries,supplement,type Partition} from './partitions.ts';
+import {crowdedAuthor,focus,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
 import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
@@ -33,8 +33,8 @@ const feedEntry=z.discriminatedUnion('kind',[
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
 type Entry=z.infer<typeof feedEntry>;
-type PublicPool={saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
-type PoolReader=(config:Policy,part?:Partition)=>Promise<PublicPool>;
+type PublicPool={dominant?:string;saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
+type PoolReader=(config:Policy,part?:Partition,exclude?:string)=>Promise<PublicPool>;
 let supervisor:PoolReader|undefined;
 let notify:(()=>void)|undefined;
 export function connectPool(read:PoolReader,refresh:()=>void){
@@ -59,11 +59,12 @@ function sharedStats(db:Firestore,ttl:number,now:number){
   void pending.catch(()=>{if(statistics.get(db)===row)statistics.delete(db)});
   return row;
 }
-// Only a validated public partition and the serving policy reach the supervisor.
-export async function publicPool(db:Firestore,config:Policy,part?:Partition):Promise<PublicPool>{
+// Exclusion, if needed, is an author from the public sample, never a viewer filter.
+export async function publicPool(db:Firestore,config:Policy,part?:Partition,exclude?:string):Promise<PublicPool>{
   if(!enabled())throw new Error('requires the isolated emulator');
   if(part)part=partition.parse(part);
-  const key=digest([config,part]),now=Date.now();
+  if(exclude!==undefined)exclude=entityId.parse(exclude);
+  const key=digest([config,part,exclude]),now=Date.now();
   const cache=grouped.get(db)??new Map<string,Slot>();
   grouped.set(db,cache);
   const prior=cache.get(key);
@@ -74,7 +75,7 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition):Pro
   for(const [id,slot] of cache)if(slot.until<=now)cache.delete(id);
   if(cache.size>=32)cache.delete(cache.keys().next().value!);
   const group:Slot={until:supervisor?Infinity:now+config.cacheMs,
-    pending:supervisor?supervisor(config,part):loadPool(db,config,now,part,until=>{
+    pending:supervisor?supervisor(config,part,exclude):loadPool(db,config,now,part,exclude,until=>{
       if(cache.get(key)===group)group.until=Math.min(group.until,until);
     })};
   cache.set(key,group);
@@ -82,28 +83,30 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition):Pro
   void group.pending.then(value=>{if(supervisor || value.fallback)clear()},clear);
   return group.pending;
 }
-async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,expire:(until:number)=>void):Promise<PublicPool>{
+async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,exclude:string|undefined,expire:(until:number)=>void):Promise<PublicPool>{
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
     'review.action','review.until','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint',
     'textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
   let fallback=false;
-  const stats=part && ['before','supplement'].includes(part.kind)?undefined:sharedStats(db,config.cacheMs,now);
+  const stats=exclude || (part && ['before','supplement'].includes(part.kind))?undefined:sharedStats(db,config.cacheMs,now);
+  const sources=exclude?[otherAuthors(db,config,exclude,part)]:queries(db,config,now,part);
   const [pages,places]=await Promise.all([
-    Promise.all(queries(db,config,now,part).map(query=>query.select(...select).get()
+    Promise.all(sources.map(query=>query.select(...select).get()
       .catch(()=>{fallback=true;return undefined}))),
     stats?stats.pending.catch(()=>{fallback=true;return []}):[],
   ]);
   if(stats)expire(stats.until);
   const rows=[...new Map(pages.flatMap(page=>page?.docs.map(d=>[d.id,d.data()] as const)??[])).values()];
-  const rankedLimit=config.pool-(config.fresh?Math.floor(config.pool/3):0);
-  const saturated=!part && pages[0]?.size===rankedLimit;
+  const saturated=!exclude && pages[0]?.size===primaryLimit(config,part);
+  // Map preserves insertion order. The first query has unique document IDs.
+  const dominant=saturated?crowdedAuthor(rows.slice(0,pages[0]!.size)):undefined;
   const history=rows.filter(row=>available(row,now,config));
   for(const r of history){
     for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
       if(until>now)expire(until);
   }
   const candidates=history.map(row=>({...fromRow(row,now,history),generation:row.generation as string}));
-  return {candidates,places,fallback,saturated};
+  return {candidates,places,fallback,saturated,...(dominant?{dominant}:{})};
 }
 export function available(r:DocumentData,now:number,config=standard){
   if(r.review?.action==='restrict' || !r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
@@ -237,7 +240,8 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
   const profile=profileWithHistory(discoveryState(raw),raw,now);
   const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
-  const scope=digest([scoped,uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const rotate=scoped && process.env.TRIPMATE_DISC_AUTHORS!=='off';
+  const scope=digest([scoped,rotate,uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const page=await delivery.resume(scope,input.cursor);
   if(input.cursor && !page)throw new ApiError(409,'refresh-discovery');
   let order=page?.order;
@@ -245,11 +249,13 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!order){
     const part=scoped?focus(input):undefined;
     const empty:PublicPool={candidates:[],places:[],fallback:false};
-    const read=(group?:Partition)=>publicPool(db,config,group).catch(()=>({...empty,fallback:true}));
+    const read=(group?:Partition,exclude?:string)=>publicPool(db,config,group,exclude).catch(()=>({...empty,fallback:true}));
     const main=part===null?empty:await read(part);
-    const extra=scoped && main.saturated && !input.query && !main.fallback?
-      supplement(profile,main.candidates,input.session):undefined;
-    const additional=extra?await read(extra):empty;
+    // Spend at most one optional lookup. A missing preference takes priority.
+    const canExpand=scoped && main.saturated && !input.query && !main.fallback;
+    const extra=canExpand && !part?supplement(profile,main.candidates,input.session):undefined;
+    const dominant=canExpand && rotate && !extra?main.dominant:undefined;
+    const additional=extra?await read(extra):dominant?await read(part??undefined,dominant):empty;
     const fallback=main.fallback || additional.fallback;
     const cards=new Map([...additional.candidates,...main.candidates].map(c=>[c.kind+'_'+c.id,c]));
     const publicCards=[...cards.values()].slice(0,config.pool);

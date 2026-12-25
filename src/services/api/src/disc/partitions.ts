@@ -46,7 +46,7 @@ export function queries(db:Firestore,config:Policy,now:number,part?:Partition):Q
   const ranked=(q:Query,n:number)=>q.where('rank','>=',0).orderBy('rank','desc').limit(n);
   const size=config.pool;
   if(!part){
-    const fresh=config.fresh?Math.floor(size/3):0;
+    const fresh=size-primaryLimit(config);
     return [ranked(ref,size-fresh),...(fresh?[ref.orderBy('createdAt','desc').limit(fresh)]:[])];
   }
   const {kind,key}=part;
@@ -60,11 +60,47 @@ export function queries(db:Firestore,config:Policy,now:number,part?:Partition):Q
   if(kind==='related'){
     const place=catalog.get(key)!;
     const tags=themes(place.name+' '+place.category);
-    const count=Math.min(12,Math.floor(size/(tags.length?3:2)));
+    const count=primaryLimit(config,part);
     return [ranked(ref.where('place','==',key),count),
       ranked(ref.where('summary.areas','array-contains',place.destination),count),
       ...(tags.length?[ranked(ref.where('summary.topics','array-contains-any',tags),count)]:[])];
   }
   const count=kind==='supplement'?Math.min(8,Math.floor(size/4)):size;
   return [ranked(ref.where(kind==='area'?'summary.areas':'summary.topics','array-contains',key),count)];
+}
+
+export function primaryLimit(config:Policy,part?:Partition){
+  const size=config.pool;
+  if(!part)return size-(config.fresh?Math.floor(size/3):0);
+  if(part.kind==='before'||part.kind==='supplement')return Infinity;
+  if(part.kind!=='related')return size;
+  const place=catalog.get(part.key)!;
+  const tags=themes(place.name+' '+place.category);
+  return Math.min(12,Math.floor(size/(tags.length?3:2)));
+}
+
+// Inspect the primary index page before availability filtering. Expired
+// trials can still displace every other author but must never become cards.
+export function crowdedAuthor(rows:{owner?:string;summary?:{type?:string};review?:{action?:string}}[]){
+  const counts=new Map<string,number>();
+  let total=0;
+  for(const r of rows){
+    if(!r.owner || !r.summary || r.summary.type==='notice' || r.review?.action==='restrict')continue;
+    counts.set(r.owner,(counts.get(r.owner)??0)+1);
+    total++;
+  }
+  if(total<6)return;
+  for(const [owner,n] of counts)if(n*3>=total*2)return owner;
+}
+
+// The inequality is first in the ordering, avoiding a walk past an entire
+// author's run of high scores. Bound results before live permission checks.
+export function otherAuthors(db:Firestore,config:Policy,owner:string,part?:Partition){
+  let query:Query=db.collection('discItems');
+  if(part?.kind==='related')query=query.where('place','==',part.key);
+  else if(part?.kind==='area'||part?.kind==='topic')
+    query=query.where(part.kind==='area'?'summary.areas':'summary.topics','array-contains',part.key);
+  else if(part)throw new Error('unsupported author sample');
+  return query.where('summary.state','in',['testing','recommended','featured','eligible'])
+    .where('owner','!=',owner).orderBy('owner').limit(Math.min(8,Math.floor(config.pool/4)));
 }

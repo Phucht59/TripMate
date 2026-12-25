@@ -79,12 +79,31 @@ export async function feedbackTest({db,report,wait,reader,writer,story,load,ref,
   await wait(1050);await click(reader,disabled,['seen','open']);
   assert.deepEqual(await histories(),[]);
   await set({personalized:true});
+  // A bookmark outside the grid must not turn an opt-out opening into a
+  // personal signal just because the account has opted back in since then.
+  await change(true);
+  assert.equal((await receipts())[0].saved,true,'aggregate product event');
+  assert.deepEqual(await histories(),[],'do not learn from a pre-consent opening');
+  await change(false);
   const renewed=await display();
   await wait(1050);
   await click(reader,renewed,['seen']);
   assert.deepEqual(await histories(),[],'do not rebuild erased history from an old receipt');
   await click(reader,renewed,['open']);
   assert.equal((await histories()).length,1);
+  await set({personalized:false});
+  await set({personalized:true});
+  await change(true);
+  assert.deepEqual(await histories(),[],'reset invalidates earlier opt-in');
+  assert.equal((await receipts())[0].saved,true);
+  await change(false);
+  const live=await display();
+  await wait(1100);
+  await click(reader,live,['seen','open']);
+  await change(true);
+  assert((await histories())[0].kept,'a current opening still counts');
+  await change(false);
+  report.consent={optOutIgnored:true,resetIgnored:true,aggregateRetained:true,freshOptInLearned:true};
   const muted=await set({hidden:['Biển đảo']});
   assert.equal((await load()).items.some(c=>c.id===story.id),false);
   await set({...muted,hidden:[],personalized:false});

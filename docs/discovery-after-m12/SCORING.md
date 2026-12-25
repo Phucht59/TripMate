@@ -59,3 +59,7 @@ Phiên bản vi-4 giữ cách nhận biết địa danh của vi-3. Với bài c
 Khung đầu vào được giải mã RGB có giới hạn trước khi thu nhỏ về 224 × 224, dùng cùng nhân tuyến tính cho mọi định dạng. Với hai tệp cùng điểm ảnh và câu “Đẹp quá”, [phép thử cô lập](labels/norm-after.json) cho Q 54 và 56 ở cách thu nhỏ cũ, đi qua hai phía ngưỡng thử 55. Cách mới cho Q 17 ở cả hai. Số này chỉ mô tả tính nhất quán. Không thay đổi ngưỡng. [Chi phí đo được](COST.md).
 
 Khi chuyển phiên bản, worker đưa phiên bản xử lý ảnh vào khóa nguồn cho bài có ảnh. [Kiểm tra khôi phục](restore-rgb2/report.json) giữ bài ngoài Khám phá và tìm kiếm khi kết quả cũ, xử lý lại ba ảnh ở một việc, sau đó khôi phục hiển thị. Quét lần tiếp theo không phát sinh việc mới. Với thay đổi riêng quy tắc văn bản, dùng lại cả ba kết quả ảnh. Áp dụng theo ngân sách và lô nhỏ, có thể tắt DISC để quay về M12 theo [hướng dẫn](README.md).
+
+## Đa dạng ở bước lấy ứng viên
+
+Ngoài phạt lặp ở bước xếp hạng, [mẫu bổ sung](AUTHORS.md) xét trang chỉ mục đầy có tối thiểu 6 mục có tác giả và một người chiếm từ hai phần ba. Có thể lấy thêm tối đa 8 mục cùng phạm vi từ tác giả khác. Đây là ngưỡng thử trên dữ liệu sinh. Tần suất xuất hiện không phải bằng chứng gian lận và không làm giảm điểm Q hay thay đổi trạng thái kiểm duyệt.

@@ -34,7 +34,7 @@ function instance(){
 const ids=p=>p.items.map(c=>c.kind+'_'+c.id);
 export async function parallelTest({db,reader,writer,story,wait,report}){
   report.displayCapacity=displayCapacity;
-  const peers=[instance(),instance()],meter=installMeter();
+  const peers=[instance(),instance()],meter=installMeter({trackAuthors:true});
   try{
     await Promise.all(peers.map(p=>p.ready));
     const [a,b]=peers;
@@ -118,14 +118,16 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
     const topic=url+'-scoped&topic='+encodeURIComponent('Biển đảo');
     const shared=await Promise.all(peers.map((p,i)=>one(p,request(topic,undefined,i?writer:reader))));
     assert(shared.every(page=>page.items.some(x=>x.id.startsWith('scale-')) && !page.fallback));
-    assert.equal(sdk.queries,2);
+    assert.equal(sdk.queries-sdk.otherAuthors.queries,2);
+    assert.equal(sdk.otherAuthors.queries,Number(process.env.TRIPMATE_DISC_AUTHORS!=='off'));
+    const beforeArea=sdk.queries;
     const area=await one(a,request(url+'-scoped&destination='+encodeURIComponent('Hội An')));
     assert(!area.items.some(x=>x.id.startsWith('scale-')));
-    assert.equal(sdk.queries,3);
+    assert.equal(sdk.queries,beforeArea+1);
     const again=await one(b,request(topic.replace('-scoped','-again')));
     assert(again.items.some(x=>x.id.startsWith('scale-')));
     meter.end();
-    assert.equal(sdk.queries,3);
+    assert.equal(sdk.queries,beforeArea+1);
     assert.equal(sdk.writes,0);
     report.scoped={sdk,topicShared:true,separateArea:true};
     const rows=report.loads=[];
@@ -170,11 +172,14 @@ async function measure({peers,size,cold,request,removed,db,meter}){
     const used=process.cpuUsage(start);
     ownerCpuMs+=(used.user+used.system)/1000;
     ownerRSS=Math.max(ownerRSS,process.memoryUsage().rss);
-    for(const [key,n] of Object.entries(owner))totals[key]+=n;
+    for(const key of Object.keys(totals))totals[key]+=owner[key];
     const wavesQueries=batches.reduce((n,x)=>n+x.sdk.queries,owner.queries);
     assert.equal(owner.writes,0);
-    assert(owner.results<=48+32);
-    assert(wavesQueries<=3,'duplicate pool reads in one wave: '+wavesQueries);
+    const extra=owner.otherAuthors;
+    assert.equal(extra.queries,Number(cold && process.env.TRIPMATE_DISC_AUTHORS!=='off'));
+    assert(extra.results<=8);
+    assert(owner.results-extra.results<=48+32);
+    assert(wavesQueries-extra.queries<=3,'duplicate pool reads in one wave: '+wavesQueries);
     if(!wavesQueries)hot++;
     for(const batch of batches){
       const {pages,sdk}=batch;
@@ -182,7 +187,7 @@ async function measure({peers,size,cold,request,removed,db,meter}){
       assert.equal(sdk.writes,0);
       assert.equal(batch.calls,0);
       assert(sdk.queries<=3 && sdk.results<=48+32);
-      for(const [key,n] of Object.entries(sdk))totals[key]+=n;
+      for(const key of Object.keys(totals))totals[key]+=sdk[key];
       cpuMs+=batch.cpuMs;
       calls+=batch.calls;
       maxRSS=Math.max(maxRSS,batch.rss);
@@ -196,6 +201,7 @@ async function measure({peers,size,cold,request,removed,db,meter}){
       }
     }
   }
+  assert(Object.values(totals).every(Number.isFinite));
   return {size,cold,waves,workers:peers.length,perWorker:concurrency,pages:times.length,
     ms:summary(times),bytes:summary(bytes),sdkPerPage:Object.fromEntries(Object.entries(totals).map(([key,n])=>[key,n/times.length])),
     hotWaves:hot,supervisorCpuMs:+ownerCpuMs.toFixed(2),supervisorMaxRSS:ownerRSS,modelCalls:calls,cpuMs:+cpuMs.toFixed(2),workerMaxRSS:maxRSS};

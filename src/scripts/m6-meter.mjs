@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import {getFirebaseAdmin,usesFirebaseEmulators} from '../services/api/lib/firebase-admin.mjs';
 
 // Attach only in the ephemeral Hono process. Record aggregate RPC counts, never contents.
-export function installMeter(){
+function excludesAuthor(filter){
+  const clause=filter?.fieldFilter;
+  return (clause?.field?.fieldPath==='owner' && clause.op==='NOT_EQUAL') ||
+    !!filter?.compositeFilter?.filters?.some(excludesAuthor);
+}
+export function installMeter({trackAuthors=false}={}){
   assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
   assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
   assert(usesFirebaseEmulators());
@@ -13,11 +18,14 @@ export function installMeter(){
     const current=row,stream=await requestStream.call(this,method,duplex,input,...args);
     if(!current)return stream;
     current.keys+=input.documents?.length??0;
+    const alternate=trackAuthors && method==='runQuery' && excludesAuthor(input.structuredQuery?.where);
     if(method==='runQuery')current.queries++;
+    if(alternate)current.otherAuthors.queries++;
     const emit=stream.emit;
     stream.emit=function(type,data,...rest){
       if(type==='data'){
         if(data?.document)current.results++;
+        if(alternate && data?.document)current.otherAuthors.results++;
         if(data?.found)current.found++;
         if(data?.missing)current.missing++;
       }
@@ -31,7 +39,7 @@ export function installMeter(){
     return response;
   };
   return {
-    start(){row={keys:0,queries:0,results:0,found:0,missing:0,writes:0};return row},
+    start(){row={keys:0,queries:0,results:0,found:0,missing:0,writes:0,...(trackAuthors?{otherAuthors:{queries:0,results:0}}:{})};return row},
     end(){row=undefined},
     close(){db.requestStream=requestStream;db.request=request}
   };
