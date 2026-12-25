@@ -8,14 +8,16 @@ const travelTopic=/\b(du lich|chuyen di|lich trinh|trekking|phuot|cam trai|hanh 
 
 // Input must already be authorized and stripped of withdrawn guide material.
 // Keep each cursor window independent: merging pages on Back must not reshuffle them.
-export function discoverPosts(visible:VisiblePost[],{query='',destination}:Criteria) {
+export function discoverPosts(visible:VisiblePost[],{query='',destination}:Criteria,source:'legacy'|'screened'='legacy') {
   const term=searchText(query);
   const choices=visible.flatMap(item=>{
     if(item.groupId || item.visibility==='private')return [];
     const hints=item.placeHints??[];
     const text=[item.body,...item.photoDescriptions??[],item.location,item.trip?.title,item.trip?.destination];
     const travel=travelTopic.test(searchText(text.join(' ')));
-    if(!item.trip && !hints.length && !travel)return [];
+    // DISC already checked topic relevance and scope. A second keyword gate
+    // would discard a useful short caption whose evidence is in the image.
+    if(source==='legacy' && !item.trip && !hints.length && !travel)return [];
     if(destination && item.location!==destination && item.trip?.destination!==destination &&
        !hints.some(place=>place.destination===destination || place.region===destination))return [];
     const labels=hints.flatMap(p=>[p.name,p.destination,p.region,p.name+' '+p.destination,...p.aliases??[]]);

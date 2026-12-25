@@ -413,7 +413,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
       const items:z.infer<typeof post>[]=[];
       for(let i=0;i<screened.length;i+=pageSize){
         const window=screened.slice(i,i+pageSize).flatMap(row=>row?.kind==='post'?[row.value]:[]);
-        items.push(...discoverPosts(window,options));
+        items.push(...discoverPosts(window,options,'screened'));
       }
       return {items,nextCursor:page.nextCursor};
     },{readOnly:true});

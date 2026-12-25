@@ -9,6 +9,7 @@ import {discoveryState,digest} from '../accounts.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
 import {readPost} from '../community.ts';
 import {readGuide} from '../guides.ts';
+import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
 import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
@@ -26,7 +27,7 @@ const attributes=z.object({id:entityId,reason:z.string(),topic:z.string().option
   until:z.number().int().optional(),cover:entityId.optional(),version:z.number().int(),save:z.boolean()});
 const feedEntry=z.discriminatedUnion('kind',[
   attributes.extend({kind:z.literal('place'),value:discoverySchema}),
-  attributes.extend({kind:z.literal('post'),value:post}),
+  attributes.extend({kind:z.literal('post'),value:post,catalogPhoto:z.string().optional()}),
   attributes.extend({kind:z.literal('guide'),value:guideDetail}),
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
@@ -268,6 +269,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
         if(!reason || !contextMatch(item,input))return;
         return {ptr,trial:!!item.newcomer,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:r.revision,
           until:item.type==='notice'?Math.min(r.expires,r.review?.until??r.expires):undefined,
+          catalogPhoto:kind==='post' && r.summary.cover?catalogCover(r.image):undefined,
           topic:item.topics[0],cover:r.summary.cover??undefined})};
       }));
       for(const result of loaded)if(result)items.push(result);
@@ -278,7 +280,9 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   // Attribute position to the actual opening group, not its old grid slot.
   if(!start && input.leading && !input.query && !input.destination && !input.topic && !input.surface){
     const places=items.filter(({card})=>card.kind==='place');
-    const lead=places.filter(({card})=>card.kind==='place' && card.value.feature && card.value.photo)
+    const albumCovers=new Set(items.flatMap(({card})=>card.kind==='post' && card.catalogPhoto?[card.catalogPhoto]:[]));
+    const lead=places.filter(({card})=>card.kind==='place' && card.value.feature && card.value.photo &&
+      !albumCovers.has(card.value.photo) && !albumCovers.has(card.value.feature.thumbnail?.replace('-thumb.webp','.webp')??''))
       .slice(0,Number(input.leading));
     if(places.length>=6 && lead.length>=2)items.splice(0,items.length,...lead,...items.filter(row=>!lead.includes(row)));
   }

@@ -60,4 +60,5 @@ assert.deepEqual(variants[0].controlsShown,[]);
 assert.deepEqual(variants[1].controlsShown,[]);
 assert(variants[0].page.some(x=>x.id==='beach'));
 assert(!variants[1].page.some(x=>x.id==='beach'));
+await model.close();
 console.log(JSON.stringify({seed,model:model.version,metrics,independentLabels:0,syntheticResponses:true,variants},null,2));

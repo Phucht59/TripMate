@@ -1,13 +1,12 @@
+import {scenicAlbum} from './examples.mjs';
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
-import {makePhotoPost,call} from '../m6-pilot.mjs';
+import {call} from '../m6-pilot.mjs';
 import {processJob} from '../../services/api/src/disc/worker.ts';
 import {jobRef} from '../../services/api/src/disc/outbox.ts';
 const key=()=>randomBytes(10).toString('hex');
-export async function albumTest({p,db,writer,reader,model,load,wait,report,shot}){
-  const files=['hoi-an-evening','hoi-an-cho','bai-sao','hai-cafe','m6-cao-lau'].map((f,i)=>[f,'Ảnh trong chuyến đi · '+(i+1)]);
-  const body='Biển sáng ở Bãi Sao. Nhiều chặng từ Hội An đến Phú Quốc. Nên đi bộ ra chợ lúc 6h, hỏi giá trước khi ăn sáng rồi ghé quán cà phê.';
-  const item=await makePhotoPost(writer,{files,body,placeIds:['hoi-an','bai-sao']});
+export async function albumTest({p,db,writer,reader,model,load,wait,report,shot,stage}){
+  const {item,body}=await scenicAlbum(writer,stage==='mixed');
   const path='/v1/posts/'+item.id,job=jobRef(db,'post',item.id);
   const patch=(revision,options)=>call(writer,path,{operationId:key(),baseRevision:revision,visibility:'public',body,...options},'PATCH');
   const work=async()=>{await wait(550);return processJob(db,job.id,{model})};
@@ -16,6 +15,12 @@ export async function albumTest({p,db,writer,reader,model,load,wait,report,shot}
   const first=await work();
   assert.equal(first.result,'ready');
   assert.equal((await read())?.cover,item.mediaIds[2]);
+  if(stage==='mixed'){
+    const docs=await db.doc('discItems/post_'+item.id).get();
+    const scenes=docs.get('photos').map(p=>p.semantic?.scene);
+    assert.deepEqual(scenes.slice(0,3),['portrait','portrait','sea']);
+    report.scenes=scenes;
+  }
   assert.deepEqual((await call(reader,path)).mediaIds,item.mediaIds);
   await p.setViewportSize({width:390,height:844});
   await p.goto('/explore');

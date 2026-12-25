@@ -10,4 +10,5 @@ const alone=await runner.encode([tensors[2]]);
 const mixed=await runner.encode([tensors[5],tensors[6],tensors[2]]);
 assert.deepEqual(alone[0],rows[2]);assert.deepEqual(alone[0],mixed[2]);
 assert.deepEqual(mixed[0],rows[5]);assert.deepEqual(mixed[1],rows[6]);
+await runner.close();
 console.log(JSON.stringify({metrics,stable:true,rows:rows.map((row,i)=>({name:names[i],...row}))},null,2));

@@ -85,17 +85,19 @@ def read(raw):
         im=im.convert("RGB").resize((224,224),Image.Resampling.BILINEAR)
         return (np.asarray(im,dtype=np.float32)/127.5-1).transpose(2,0,1)
 
-def run(raw):
-    if not 1<=len(raw)<=6:
-        raise ValueError("batch")
+def load_model():
     if not all(valid(ROOT/k,v) for k,v in FILES.items()):
         raise ValueError("incomplete local weights")
-    centers=texts()
-    model=session("vision")
+    return texts(),session("vision")
+
+def run(raw,loaded=None,cpu_start=0):
+    if not 1<=len(raw)<=6:
+        raise ValueError("batch")
+    centers,model=loaded or load_model()
     ready=time.perf_counter()
     matrix=np.stack([read(b) for b in raw])
     # Dynamic int8 activation ranges depend on the other images in a tensor.
-    # Keep one session per job, use singleton tensors so cache hits never
+    # Reuse only model weights, use singleton tensors so cache hits never
     # change a neighbouring photo's interpretation.
     result=np.concatenate([unit(model.run(["pooler_output"],{"pixel_values":matrix[i:i+1]})[0])
                            for i in range(len(matrix))])
@@ -103,10 +105,32 @@ def run(raw):
     done=time.perf_counter()
     mem=psutil.Process().memory_info()
     return dict(rows=rows,startupMs=round(1000*(ready-start)),inferenceMs=round(1000*(done-ready)),
-                cpuMs=round(1000*time.process_time()),peakBytes=getattr(mem,"peak_wset",mem.rss))
+                cpuMs=round(1000*(time.process_time()-cpu_start)),peakBytes=getattr(mem,"peak_wset",mem.rss))
 
 if __name__=="__main__":
-    if sys.argv[1:]==["--catalog"]:
+    if sys.argv[1:]==["--pipe"]:
+        # No prompts, captions, paths or identity fields. Release input and
+        # result references after every request. A bad frame ends this process.
+        loaded=None
+        while True:
+            line=sys.stdin.buffer.readline(9*1024*1024)
+            if not line:
+                break
+            if not line.endswith(b"\n"):
+                raise ValueError("line")
+            cpu_start=time.process_time() if loaded else 0
+            if loaded:
+                start=time.perf_counter()
+            request=json.loads(line)
+            if not isinstance(request,list) or not 1<=len(request)<=6:
+                raise ValueError("batch")
+            if loaded is None:
+                loaded=load_model()
+            result=run([base64.b64decode(s,validate=True) for s in request],loaded,cpu_start)
+            del line,request
+            print(json.dumps(result,allow_nan=False),flush=True)
+            del result
+    elif sys.argv[1:]==["--catalog"]:
         catalog=ROOT.parents[2]/"apps/web/public/assets/catalog"
         sources=sorted(catalog.glob("*-thumb.webp"))
         batches=[]

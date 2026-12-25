@@ -2,7 +2,7 @@ import {travelText,searchText} from '@tripmate/api-contract/search';
 import {catalog} from '../catalog.ts';
 
 export const algorithm='disc-2';
-export const languageVersion='vi-2';
+export const languageVersion='vi-3';
 export type Photo={id:string;hash:string;clarity:number;light:number;shape:number;
   semantic?:{scene:string;travel:number;personal:number;commercial:number;confidence:number;model:string}};
 export type Kind='post'|'guide'|'place';
@@ -145,6 +145,12 @@ export function analyse(input:Input){
   const areas=[...new Set(resolved.map(p=>p.destination))];
   const locality=!!resolved.length;
   const location=normalized(input.location??'');
+  // An exact destination entered by the author is a search hint only.
+  // Never derive a POI, coordinates or a visited badge from the image.
+  if(!locality && location){
+    const matches=[...new Set([...catalog.values()].map(p=>p.destination).filter(name=>normalized(name)===location))];
+    if(matches.length===1)areas.push(matches[0]);
+  }
   const coast=scene?.scene==='sea'||/\bbai bien (ngay |tai |o )?da lat\b/.test(normalized(input.body));
   const mixed=text.mentioned.length>1 || areas.length>1 || /\b(nhieu chang|chang tiep|nhieu noi)\b/.test(normalized(input.body));
   const conflict=!mixed && coast && (location==='da lat'||areas.includes('Đà Lạt'));
@@ -198,7 +204,7 @@ export function analyse(input:Input){
     placeConsistency:label(conflict?0:locality?place:null,'catalog+scene'),confidence:label(confidence,'coverage'),
   };
   return {version:algorithm,languageVersion,state,q,featured:state==='featured',quality,labels,confidence,consistency,type,reasons,
-    topics:themes([input.body,...resolved.map(p=>p.category),...album.scenes].join(' ')),areas,
+    topics:themes([input.body,...resolved.map(p=>p.category),...album.scenes.map(s=>s==='scenic-person'?'nature':s)].join(' ')),areas,
     evidence:{times:text.times,prices:text.prices,mentioned:text.mentioned},
     cover:focus?.p.id??null,hash:focus?.p.hash??null,model:scene?.model??null,unique:album.count};
 }

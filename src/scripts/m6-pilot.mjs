@@ -10,7 +10,7 @@ export async function call({tab,headers},url,body,method=body?'POST':'GET',expec
   assert.equal(res.status(),expected,method+' '+url+' returned '+res.status());
   return res.json();
 }
-export async function makePhotoPost(actor,{body,files,placeIds,sharedVisit,visibility='public'}){
+export async function makePhotoPost(actor,{body,files,placeIds,sharedVisit,location,visibility='public'}){
   const operationId=key(),mediaIds=[];
   for(const [index,[name]] of files.entries()){
     const data=Buffer.isBuffer(name)?name:await readFile('apps/web/public/assets/catalog/'+name+'.webp');
@@ -22,7 +22,7 @@ export async function makePhotoPost(actor,{body,files,placeIds,sharedVisit,visib
     assert.equal(res.status(),201,'upload');
     mediaIds.push(ticket.id);
   }
-  const {id}=await call(actor,'/v1/community',{operationId,kind:'photo',body,visibility,placeIds,sharedVisit,mediaIds,
+  const {id}=await call(actor,'/v1/community',{operationId,kind:'photo',body,visibility,placeIds,sharedVisit,location,mediaIds,
     photoDescriptions:files.map(([,caption])=>caption),guideId:null});
   return {id,mediaIds};
 }

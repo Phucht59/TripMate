@@ -124,3 +124,17 @@ it('K06 detects Vietnamese đồng after accent folding, without interpreting a 
     expect(language(text+' cho một bát').prices,text).toEqual([0]);
   expect(language('Ngày 03/02 đi 5h30').prices).toEqual([]);
 });
+
+it('K02 uses the mountain landscape prompt for topic matching without inferring a visit',()=>{
+  const scenic={...album[2],semantic:{...album[2].semantic!,scene:'scenic-person'}};
+  const summary=analyse({...base,places:[],location:'Tà Xùa',photos:[scenic]});
+  expect(summary.topics).toContain('Thiên nhiên');
+  expect(summary.areas).toEqual([]);
+  expect(summary).not.toHaveProperty('sharedVisit');
+});
+it('K06 resolves only an explicit, unambiguous city label without a pin or price claim',()=>{
+  const input={...base,places:[],body:'35k mà ngon hết nước chấm'};
+  expect(analyse({...input,location:'Hue'})).toMatchObject({areas:['Huế'],consistency:'unknown'});
+  expect(analyse({...input,location:'Bún bò Huế'}).areas).toEqual([]);
+  expect(analyse({...input,location:'Huế',places:['hoi-an']}).areas).toEqual(['Hội An']);
+});

@@ -9,6 +9,11 @@ import {pilot,makePhotoPost,call} from '../m6-pilot.mjs';
 
 const key=()=>randomBytes(10).toString('hex');
 export async function check(context){
+  const metrics=[],model=encoder(metrics);
+  try{return await execute(context,metrics,model)}
+  finally{await model.close()}
+}
+async function execute(context,metrics,model){
   assert.equal(process.env.TRIPMATE_DISC,'on');
   const {db,projectId}=getFirebaseAdmin();
   assert.equal(projectId,'demo-tripmate-foundation');
@@ -19,8 +24,8 @@ export async function check(context){
   const includes=(page,id)=>page.items.some(c=>c.id===id);
   const ref=id=>itemRef(db,'post',id);
   const job=id=>jobRef(db,'post',id);
-  const metrics=[];const model=encoder(metrics);
   const post='/v1/posts/'+story.id;
+  if(stage==='composition')return (await import('./composition.mjs')).compositionTest({...context,db,reader,writer,model,load});
   if(stage==='marketing')return (await import('./marketing.mjs')).marketingTest({...context,db,reader,writer,load});
   if(stage==='privacy')return (await import('./privacy.mjs')).privacyTest({...context,db,reader,writer,story,load});
   if(stage==='intent')return (await import('./intent.mjs')).intentTest({...context,db,reader,writer});
@@ -33,7 +38,7 @@ export async function check(context){
   if(stage==='scale'||stage==='measure-a'||stage==='measure-b')
     return (await import('./measure.mjs')).measure({...context,db,reader,writer,story,model,metrics});
   if(stage==='preview')return (await import('./preview.mjs')).openPreview({...context,db,reader,writer,story,model,metrics});
-  if(stage==='album')return (await import('./album.mjs')).albumTest({...context,db,reader,writer,model,load});
+  if(stage==='album'||stage==='mixed')return (await import('./album.mjs')).albumTest({...context,db,reader,writer,model,load});
   if(stage==='admin')return (await import('./admin.mjs')).adminTest({...context,db,reader,writer,model,load});
   if(stage==='limits')return (await import('./limits.mjs')).limitTest({...context,db,reader,story,load});
   if(stage==='consent')return (await import('./consent.mjs')).consent({...context,db,reader,writer,story,load,post});

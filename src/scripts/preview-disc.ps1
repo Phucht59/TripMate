@@ -1,12 +1,13 @@
 # Start only the disposable local review build.
 [CmdletBinding()]
-param([switch]$Smoke,[switch]$Economy)
+param([switch]$Smoke,[switch]$Economy,[switch]$Examples)
 $ErrorActionPreference='Stop'
 $flags=@{TRIPMATE_NEXT='disc';TRIPMATE_STAGE='preview';TRIPMATE_DISC='on';VITE_TRIPMATE_DISC='on';
   TRIPMATE_DISC_OPERATOR='beta2-demo-ux4';TRIPMATE_DISC_POLICY='on';TRIPMATE_DISC_VISION='off'}
 if(!$Economy -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot '../.local/disc-env/Scripts/python.exe'))){
   $flags.TRIPMATE_DISC_VISION='on'
 }
+$flags.TRIPMATE_DISC_EXAMPLES=if($Examples){'on'}else{'off'}
 $prior=@{}
 try {
   foreach($name in $flags.Keys){

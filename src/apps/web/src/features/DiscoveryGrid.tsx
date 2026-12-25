@@ -19,7 +19,7 @@ import type { CatalogPlace } from '@/components/tripmate/PlacePicker';
 
 type Guide = z.infer<typeof guideDetail>;
 type Item = {kind:'place'; value:CatalogPlace} | {kind:'post'; value:Post} | {kind:'guide'; value:Guide};
-export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;save:boolean};
+export type Suggestion=Item & {id:string;reason:string;topic?:string;display:string;version:number;cover?:string;catalogPhoto?:string;save:boolean};
 type Props = {suggestions?:Suggestion[];explain?:(entry:Suggestion)=>void;reasons?:Map<string,string>;places:CatalogPlace[]; guides:Guide[]; posts:Post[]; pin?:string; focusPin:(id:string)=>void;
   add?:(place:CatalogPlace)=>void; searching:boolean; query:string; reloadPosts:()=>void};
 
@@ -97,12 +97,15 @@ export function DiscoveryGrid(props:Props) {
     query.addEventListener('change',resize);
     return ()=>query.removeEventListener('change',resize);
   },[]);
-  const feature=props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo)
+  // Compare only authorized, rendered post covers to known public assets.
+  const albumCovers=new Set(props.suggestions?.flatMap(s=>s.kind==='post' && s.catalogPhoto?[s.catalogPhoto]:[]));
+  const feature=props.searching || props.pin || props.places.length<6?[]:props.places.filter(item=>item.feature && item.photo && !albumCovers.has(item.photo) &&
+      !albumCovers.has(item.feature.thumbnail?.replace('-thumb.webp','.webp')??''))
     .sort((a,b)=>props.suggestions?0:a.feature!.order-b.feature!.order).slice(0,compact?2:4);
   if(feature.length<2)feature.length=0;
   const cards:Item[] = props.suggestions ? props.suggestions.filter(s=>s.kind!=='place'||!feature.includes(s.value)):
     arrange({...props,places:props.places.filter(item=>!feature.includes(item))});
-  const covers = new Set(props.places.map(place=>place.photo));
+  const covers = new Set([...albumCovers,...props.places.map(place=>place.photo)]);
   if (!cards.length) return null;
   const single=props.places.length===1 && props.searching;
   const destination=single && cards.length===1 && !props.pin && !props.places[0].match?props.places[0]:undefined;
@@ -113,6 +116,7 @@ export function DiscoveryGrid(props:Props) {
       const unique = cover && !covers.has(cover) ? cover : undefined;
       if (unique) covers.add(unique);
       return <Moment suggestion={props.suggestions?card as Suggestion:undefined} explain={props.explain} reason={props.reasons?.get(card.kind+'-'+card.value.id)} key={card.kind+':'+card.value.id} card={card} query={props.query} cover={unique} index={index}
+        albumCovers={albumCovers}
         active={props.pin===card.value.id} add={single ? props.add : undefined} focus={props.focusPin} denied={props.reloadPosts}/>;
     })}
     {suggestion && destination && <aside className="tm-only-tip">
@@ -127,7 +131,8 @@ export function DiscoveryGrid(props:Props) {
   </div></>;
 }
 
-function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,cover,add}:{
+function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,cover,add,albumCovers}:{
+  albumCovers:Set<string>;
   suggestion?:Suggestion;explain?:Props['explain'];reason?:string;card:Item;query:string;index:number;active:boolean;focus:(id:string)=>void;denied:()=>void;cover?:string;add?:(place:CatalogPlace)=>void;
 }) {
   const t = useTranslate();
@@ -149,7 +154,7 @@ function Moment({suggestion,explain,reason,card,query,index,active,focus,denied,
   const thumbnail=place?.feature && place.feature.noteId===place.match?.id?place.feature.thumbnail:undefined;
   const photo=place?.match ? thumbnail?.replace('-thumb.webp','.webp') : place?.photo || cover;
   const [w,h]=dimensions[photo??'']??[];
-  const showPhoto=!!photo && failed!==photo;
+  const showPhoto=!!photo && failed!==photo && !albumCovers.has(photo);
   const by=guide?.author ?? post?.author;
   const label=place?.match?.subject || place?.name || guide?.title || (post && photoCaption(post).text) || post?.location || post?.placeHints?.[0]?.name || t('Xem ảnh');
   const scope=post && (post.groupId || post.visibility!=='public')

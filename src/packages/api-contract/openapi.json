@@ -11011,6 +11011,9 @@
                                   "mediaIds",
                                   "trip"
                                 ]
+                              },
+                              "catalogPhoto": {
+                                "type": "string"
                               }
                             },
                             "required": [
