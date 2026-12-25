@@ -14,7 +14,7 @@ Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm 
 
 [Ảnh bản thử B](examples-b/reader.png) · [Bộ duyệt](examples-b/operator.png) · [Chi tiết A](examples-a/report.json) · [Chi tiết B](examples-b/report.json). Trong A, ảnh món và cảnh ít chữ chưa đủ ngưỡng. Trong B, cả hai có cơ hội thử. Tệp ảnh danh mục trùng bìa album sẽ được ẩn ở thẻ địa điểm cùng lưới, vẫn mở và lưu được địa điểm.
 
-**Trạng thái** Có thể duyệt luồng kỹ thuật trên máy. Chưa nghiệm thu chất lượng với người dùng thật. Bản chính thức [heytripmate.me](https://heytripmate.me/explore) vẫn là [M12](../M0/evidence/m12/production.md). Các phần DISC không được bật trên máy chủ thật. Không push Git, không mua tài nguyên.
+**Trạng thái ngày 25/12/2026** [Khám phá trực tuyến](https://heytripmate.me/explore) đã phát hành tại mốc 26758400 theo yêu cầu riêng sau bàn giao. Xem [phạm vi, kết quả và cách khôi phục](PRODUCTION.md). Lệnh ở trên vẫn dành cho bản thử cục bộ, có mô hình ảnh CPU và công cụ duyệt riêng.
 
 [Goal](GOAL.md) · [Nhật ký](PROGRESS.md) · [Dọn dữ liệu khi quay lui](RETENTION.md) · [Tìm theo nơi và chủ đề](COVERAGE.md) · [So sánh chi phí](COST.md) · [Thang điểm](SCORING.md) · [Chấm độc lập](LABELS.md) · [Kiểm tra trùng mẫu](ISOLATION.md) · [Giãn thẻ có ảnh cắt](CROPS.md) · [Thử 105 vị trí ảnh](LONG-ALBUM.md) · [Lưu qua lại và báo cáo dồn](EXCHANGE.md) · [Ảnh tương tự và khoảng cách](CONNECTIONS.md) · [Thử cặp lưu cùng](TOGETHER.md) · [Lịch nháp từ điểm đã lưu](SAVED-PLAN.md) · [Kiểm chứng](QA.md)
 

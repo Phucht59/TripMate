@@ -15,7 +15,7 @@ if(options.length){
   assert.match(expected,/^[0-9a-f]{40}$/);
 }
 const contract=JSON.parse(deployed
-  ?execFileSync('git',['show',expected+':src/packages/api-contract/openapi.json'],{encoding:'utf8'})
+  ?execFileSync('git',['show',expected+':src/packages/api-contract/openapi.json'],{encoding:'utf8',maxBuffer:8*1024*1024})
   :await readFile('packages/api-contract/openapi.json','utf8'));
 const release={};
 const checks=[];
