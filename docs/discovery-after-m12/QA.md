@@ -9,7 +9,7 @@
 | DISC-01 | Đạt cục bộ | [Mốc gốc](baseline.json) và [kiến trúc](PROGRESS.md). Đã xác nhận M12. |
 | DISC-02 | Một phần | [CPU thật](stable-warm.json), [bố cục](composition-rgb2/report.json), [xử lý](../../src/services/api/src/disc/worker.ts). Chân dung tổng hợp. Còn thiếu ảnh selfie thực địa và đối chứng dài hạn. |
 | DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Đã đo [phiên](feedback-final/report.json), [ý tưởng và lịch](tung/report.json), [copy và hủy](consent/report.json). Thiếu hiệu chỉnh độc lập, D7/D30 và phối hợp nhiều người. |
-| DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. Chưa có đủ dữ liệu đồng lưu. |
+| DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. [Đã kiểm ứng viên theo nơi và chủ đề](COVERAGE.md). Chưa có đủ dữ liệu đồng lưu. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json). Chưa chứng minh nhận diện nhóm phối hợp thật. |
 | DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). [Hai tiến trình](PARALLEL.md) dùng chung tập ứng viên. Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |
 | DISC-07 | Một phần | [Chấm mù](LABELS.md), [Edge](labels/report.json), [25 bài đối chứng](labels/demo-report.json). 0/900 mẫu chấm độc lập. |
@@ -23,7 +23,7 @@
 | K02 | Đạt cục bộ | [Tà Xùa](composition-rgb2/mountain.png) được nhận là cảnh có người, Q 69, vào nhóm thử Thiên nhiên. Không gán quan hệ cho người trong ảnh. Một ảnh, chưa kiểm album đủ các góc đường lên đồi. |
 | K03 | Đạt cục bộ | [Bãi Sao](vision-rgb2/report.json) tác giả ít chữ và [đối chứng B](compare.json), không đánh dấu đã ghé. |
 | K04 | Một phần | [Unit](../../src/services/api/test/disc.test.ts) và [so sánh](compare.json) chặn quảng cáo. [Ca bán tour và kháng nghị](marketing/report.json) đạt cho bài có ba ảnh trùng và cẩm nang lặp đoạn. [Cẩm nang trùng lời mở đầu](editions/report.json) và [chỉnh vài chữ](../../src/services/api/test/disc-text.test.ts). Chưa có tập sao chép đã xác minh. |
-| K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). |
+| K05 | Đạt cục bộ | [Cảnh báo](related/report.json) chỉ ở mục đúng nơi sau khi duyệt, [kiểm hạn](../../src/services/api/test/disc.test.ts). [Hội An khi có 640 bài nền](coverage/notice.png). |
 | K06 | Một phần | [Bún bò tại Huế](composition-rgb2/hue.png) được thử trong Ẩm thực, Q 60. Lời hỏi địa chỉ được tính, giá ở nguyên trong bài. Chỉ có địa danh Huế do tác giả nhập, chưa có ghim quán được đối chiếu. |
 | K07 | Đạt cục bộ | [Hai chân dung tổng hợp, biển, quán, đồ uống](mixed-rgb2/report.json). [Mở ảnh thứ ba](mixed-rgb2/story.png), [Back](mixed/back.png) lệch 0 px, khóa lại bìa đầu dùng lại 5 ảnh. [Thu hồi khi đang xem](mixed/revoked.png) làm cả 5 ảnh mất quyền. |
 | K08 | Đạt cục bộ | [Trả lời trên Edge](thread/linked.png), [về câu cha](thread/published.png), [chặn, xóa và câu cha ngoài mẫu](thread/report.json). [Đối chứng ý định](../../src/services/api/test/disc.test.ts). Chỉ hiện liên kết trong cùng trang đã kiểm quyền. |
@@ -39,7 +39,7 @@
 | K18 | Một phần | [Tái sử dụng](album/report.json), [đổi phiên bản và chạy lại](restore-rgb2/report.json), [29 cặp ảnh](labels/norm-after.json), [ảnh giống và thay đại diện](../../src/services/api/test/disc-photos.test.ts), [chọn 5 vị trí trong 105](../../src/services/api/test/disc.test.ts). Không gửi album 105 tệp qua hợp đồng bài thường. |
 | K19 | Đạt cục bộ | [Qua hai tiến trình](parallel/report.json), [hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json). |
 | K20 | Đạt cục bộ | [Quản trị](admin/report.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
-| K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1024 trang](scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
+| K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1024 trang](coverage-scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
 | K22 | Đạt cục bộ | [Ngắt giữa lô và phục hồi](restore/report.json) cùng nguồn, quyền, lịch, biên nhận và dấu lưu. [Kiểm khi dừng phân phối](RETENTION.md). |
 
 ## Điều kiện trước khi cân nhắc bật ngoài máy
@@ -97,3 +97,9 @@ Bộ chuẩn trên Auth và Firestore Emulator qua 174 kiểm thử web trong 42
 - [Khôi phục](restore-retention/report.json) giữ lịch, dấu lưu và thứ tự ảnh, không có tác vụ trùng. Lượt sửa chữ không tải ảnh và không gọi mô hình thêm.
 - [Lỗi trước sửa](orphans-before/report.json) và [đợt dọn đầu](orphans-rebuild/report.json) kiểm từ phiên có bộ đệm đến tìm kiếm. Các số SDK bên trong chỉ tính phần đối soát đã ghi trong [chi phí](COST.md).
 - [Đợt kiểm cuối](orphans/report.json) chỉ còn hai kết quả ảnh có quyền. Thẻ biến mất trên hai phiên, tìm kiếm, trạng thái của chính tác giả và bảng quản trị. Kiểm tiếp bằng tiến trình CLI riêng khi tắt, từ chối tạo chỉ mục nếu cờ tắt, bật lại với cùng số đợt không tạo việc lặp. Dựng lại đúng một bài, không hồi sinh việc thiếu ảnh. Kết quả này giới hạn ở fixture có quyền trên Edge và emulator.
+
+### 25/12/2026 · Sau 91b729e5 · Phân vùng theo nơi và sở thích
+
+[Ma trận trước và sau](COVERAGE.md) gồm 5 ngữ cảnh với hai bài đích, ảnh Edge tại Hội An, kiểm hạn và thu hồi, bài nhiều chặng và tắt cá nhân hóa. [Hồi quy Hạ Long](coverage-related/report.json) qua đúng nguồn và phạm vi. Đã đo cả [hai tiến trình](coverage-parallel/report.json) và [đọc tuần tự](coverage-scale/report.json). Không đánh đồng số lượt đo với số người thẩm định độc lập.
+
+Bộ chuẩn trên Auth và Firestore Emulator đạt 174/174 web, 8/8 Node API, 189/189 Vitest API trong 33 tệp và đồng bộ hợp đồng. Trong đó [8/8 kiểm thử bộ đệm](../../src/services/api/test/disc-pool.test.ts) gồm điều kiện xác nhận lưu ý, sở thích, giới hạn phân vùng và thời hạn chung. Thêm 14 kiểm thử công cụ ngoại tuyến, tổng 385. Đã đối chiếu 44 ảnh danh mục và kiểm tra xuất nhập phiếu trên Edge. Typecheck, lint, build thư mục làm việc và sinh OpenAPI giữ nguyên SHA-256. Các chỉ mục ghép trong tài liệu mới chỉ là đề xuất.

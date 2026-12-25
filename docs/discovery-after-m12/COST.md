@@ -27,6 +27,8 @@ B chạy ba ảnh khi nhập bài, tốn 1203 ms khởi động, 795 ms suy lu�
 
 ### K19 và K21
 
+Số đo lịch sử bên dưới dùng mã tài khoản chưa có hồ sơ trong phần gọi hàm trực tiếp. Xem [lần đo lại với đúng người đọc](COVERAGE.md) để đánh giá phiên đăng nhập.
+
 [Đo 1024 lần](scale/report.json) bằng TRIPMATE_STAGE=scale. Bổ sung 64 rồi 640 bài văn bản tổng hợp cùng tác giả ngoài tập pilot. Dùng bộ phân loại thật để tạo bản chiếu, bỏ qua quy trình đăng cho phần sinh tải. API Hono kiểm 2 trang 20 thẻ riêng biệt, thứ tự ổn định, ẩn và thu hồi trước khi đọc lại trang hai. Đo trực tiếp hàm phục vụ trong cùng tiến trình, phiên mới mỗi lượt, tối đa 48 kết quả truy vấn bài và cẩm nang. Không tính Auth, trình duyệt, tải ảnh và phản hồi trong phần này.
 
 | Bài sinh | Cache | Số lượt | p50 ms | p95 ms | Khóa p95 | Lượt không truy vấn |
@@ -121,3 +123,7 @@ Lượt cuối gồm 11 lần xóa và 14 lần ghi điểm tiếp tục. 68 kh�
 Với chu kỳ một giờ và trần 32 lô, mỗi luồng hết hạn có thể xét tối đa 640 tài liệu mỗi lần gọi, tương ứng 15.360 lượt xét mỗi ngày nếu chạy đủ 24 lần. Không suy ra số tài khoản được dọn từ trần này. Nếu có 21 cài đặt khác trùng trường như trong thử nghiệm, khi không còn gì đến hạn vẫn có thể đọc lại 504 tài liệu đó mỗi ngày. Cần kiểm tên trường và chỉ mục trên dữ liệu được phép trước triển khai.
 
 [Phép đo thay đổi một ảnh khi đang tắt](orphans/report.json) dùng ba ảnh Hạ Long. Đổi mã kiểm tra của ảnh phụ trong dữ liệu thử, dọn rồi khôi phục đúng tệp. Worker chỉ đọc lại 635.454 byte của một ảnh, dùng lại hai kết quả đã kiểm quyền. Lần đầu đọc 918.440 byte. Chênh lệch 282.986 byte, tương đương 30,81% so với đọc cả ba. Đây là byte ảnh từ kho tới worker ở chế độ A, không phải lưu lượng trình duyệt hay kết quả trung bình của nhiều album.
+
+## Phạm vi ứng viên · 25/12/2026
+
+[Đối chứng bật và tắt](COVERAGE.md) trên 220 lượt. Với 640 bài nền, tra lưu ý từ 48 xuống 1 tài liệu trả theo truy vấn, số khóa trực tiếp từ 4 lên 11 để kiểm cả bài được tìm thấy. Trang cá nhân hóa có thể thêm một truy vấn giới hạn 8, trong mẫu này thêm một kết quả và p50 lạnh tăng 43,95 ms. Các mục khác và p95 có trong bảng đối chứng. Không dùng mức này để ngoại suy tỷ lệ trúng bộ đệm ở người thật. Đã đo lại [1.024 lượt tuần tự](coverage-scale/report.json) với tài khoản giả lập đúng và [256 lượt qua hai tiến trình](coverage-parallel/report.json). Chưa triển khai chỉ mục thật.

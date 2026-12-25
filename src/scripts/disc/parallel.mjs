@@ -111,6 +111,23 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
     const same=await Promise.all(peers.map(p=>one(p,request(url+'-same'))));
     assert.deepEqual(ids(same[0]),ids(same[1]));
     report.sameSession=true;
+    // A shared public topic is pooled across both worker processes. A different
+    // location must have its own candidates, even when the session nonce matches.
+    invalidate(db);
+    const sdk=meter.start();
+    const topic=url+'-scoped&topic='+encodeURIComponent('Biển đảo');
+    const shared=await Promise.all(peers.map((p,i)=>one(p,request(topic,undefined,i?writer:reader))));
+    assert(shared.every(page=>page.items.some(x=>x.id.startsWith('scale-')) && !page.fallback));
+    assert.equal(sdk.queries,2);
+    const area=await one(a,request(url+'-scoped&destination='+encodeURIComponent('Hội An')));
+    assert(!area.items.some(x=>x.id.startsWith('scale-')));
+    assert.equal(sdk.queries,3);
+    const again=await one(b,request(topic.replace('-scoped','-again')));
+    assert(again.items.some(x=>x.id.startsWith('scale-')));
+    meter.end();
+    assert.equal(sdk.queries,3);
+    assert.equal(sdk.writes,0);
+    report.scoped={sdk,topicShared:true,separateArea:true};
     const rows=report.loads=[];
     for(const size of [64,640]){
       if(size===640)await seed(db,owner,64,640,base);

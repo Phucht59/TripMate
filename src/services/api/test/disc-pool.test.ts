@@ -1,7 +1,10 @@
 import {afterEach,beforeEach,expect,it,vi} from 'vitest';
 import type {Firestore} from 'firebase-admin/firestore';
-import {publicPool,invalidate} from '../src/disc/feed.ts';
-import {standard} from '../src/disc/rank.ts';
+import {available,publicPool,invalidate} from '../src/disc/feed.ts';
+import {discoveryTopics} from '@tripmate/api-contract/social';
+import {catalog} from '../src/catalog.ts';
+import {focus,supplement} from '../src/disc/partitions.ts';
+import {standard,type Profile,type Candidate} from '../src/disc/rank.ts';
 
 beforeEach(()=>{
   vi.stubEnv('TRIPMATE_DISC','on');
@@ -63,4 +66,75 @@ it('K21 disabled candidate caching also disables place statistics caching',async
   expect(places).toHaveBeenCalledTimes(2);
   vi.stubEnv('TRIPMATE_DISC','off');
   await expect(publicPool(db,standard)).rejects.toThrow();
+});
+
+it('K05 keeps a high-quality notice off every surface until a current verification exists',()=>{
+  const notice={kind:'post',rank:90,expires:100,summary:{type:'notice',state:'eligible'}};
+  expect(available(notice,10)).toBe(false);
+  expect(available({...notice,review:{action:'verify',until:10}},10)).toBe(false);
+  expect(available({...notice,review:{action:'verify',until:11}},10)).toBe(true);
+  expect(available({...notice,review:{action:'verify',until:101}},100)).toBe(false);
+});
+
+it('K11 K14 supplements at most one missing topic, respecting undo, hiding and opt-out',()=>{
+  const viewer:Profile={version:1,personalized:true,prefer:['Ẩm thực'],hidden:[],less:[],authors:[]};
+  const row:Candidate={id:'x',kind:'post',quality:64,type:'story',createdAt:0,topics:['Ẩm thực']};
+  const cards=[row,{...row,id:'y'}];
+  const group={kind:'supplement',key:'Ẩm thực'};
+  expect(supplement(viewer,cards,'s')).toBeUndefined();
+  expect(supplement({...viewer,dismissed:['post:y']},cards,'s')).toEqual(group);
+  expect(supplement({...viewer,personalized:false},[],'s')).toBeUndefined();
+  const signal:Profile={...viewer,prefer:[],recent:{'Ẩm thực':.6},learned:{'Đi bộ':.8}};
+  expect(supplement(signal,[],'s')?.key).toBe('Đi bộ');
+  expect(supplement({...signal,less:['Đi bộ']},[],'s')).toEqual(group);
+  expect(supplement({...signal,hidden:['Ẩm thực'],less:['Đi bộ']},[],'s')).toBeUndefined();
+  expect(supplement({...signal,learned:{},recent:{'Ẩm thực':.25}},[],'s')).toBeUndefined();
+});
+it('K15 only accepts finite public keys, keeps explicit area and venue ahead of broader filters',async()=>{
+  expect(focus({destination:'Hội An',topic:'Ẩm thực'})).toEqual({kind:'area',key:'Hội An'});
+  expect(focus({surface:'before',placeId:'hoi-an',topic:'Ẩm thực'})).toEqual({kind:'before',key:'hoi-an'});
+  expect(focus({surface:'related'})).toBeNull();
+  expect(focus({topic:'unknown'})).toBeNull();
+  expect(focus({})).toBeUndefined();
+  const {db,get}=fixture();
+  await expect(publicPool(db,standard,{kind:'area',key:'not-in-catalog'})).rejects.toThrow();
+  await expect(publicPool(db,standard,{kind:'before',key:'hoi-an',user:'unexpected'} as never)).rejects.toThrow();
+  expect(get).not.toHaveBeenCalled();
+});
+it('K21 partitions coalesce separately, stay bounded and invalidate together',async()=>{
+  vi.useFakeTimers();
+  const {db,get,places}=fixture();
+  const parts=[...[...catalog.keys()].flatMap(key=>[{kind:'before',key} as const,{kind:'related',key} as const]),
+    ...discoveryTopics.flatMap(key=>[{kind:'topic',key} as const,{kind:'supplement',key} as const])];
+  expect(parts.length).toBeGreaterThan(32);
+  const batch=await Promise.all(Array.from({length:8},()=>publicPool(db,standard,parts[0])));
+  expect(get).toHaveBeenCalledTimes(1);
+  expect(places).not.toHaveBeenCalled();
+  for(const group of parts.slice(1,32))await publicPool(db,standard,group);
+  expect(await publicPool(db,standard,parts[0])).toBe(batch[0]);
+  const first=await publicPool(db,standard,parts[1]);
+  await publicPool(db,standard,parts[32]);
+  expect(await publicPool(db,standard,parts[1])).toBe(first);
+  const calls=get.mock.calls.length;
+  await publicPool(db,standard,parts[2]);
+  expect(get).toHaveBeenCalledTimes(calls+1);
+  invalidate(db);
+  expect(await publicPool(db,standard,parts[0])).not.toBe(batch[0]);
+});
+
+it('K21 shares venue evidence across different public partitions without extending its deadline',async()=>{
+  vi.useFakeTimers();
+  const {db,places}=fixture();
+  const config={...standard,cacheMs:1000};
+  await Promise.all([publicPool(db,config),publicPool(db,config,{kind:'topic',key:'Ẩm thực'})]);
+  vi.advanceTimersByTime(900);
+  const area={kind:'area',key:'Hội An'} as const;
+  await publicPool(db,config,area);
+  expect(places).toHaveBeenCalledTimes(1);
+  vi.advanceTimersByTime(101);
+  await publicPool(db,config,area);
+  expect(places).toHaveBeenCalledTimes(2);
+  invalidate(db);
+  await publicPool(db,config,area);
+  expect(places).toHaveBeenCalledTimes(3);
 });

@@ -1,0 +1,69 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "place",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "summary.type",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "review.action",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "review.until",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "place",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "rank",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "summary.areas",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "rank",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "discItems",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "summary.topics",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "rank",
+          "order": "DESCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

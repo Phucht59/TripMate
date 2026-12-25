@@ -1,3 +1,4 @@
+import {focus,partition,queries,supplement,type Partition} from './partitions.ts';
 import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
@@ -32,8 +33,8 @@ const feedEntry=z.discriminatedUnion('kind',[
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
 type Entry=z.infer<typeof feedEntry>;
-type PublicPool={candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
-type PoolReader=(config:Policy)=>Promise<PublicPool>;
+type PublicPool={saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
+type PoolReader=(config:Policy,part?:Partition)=>Promise<PublicPool>;
 let supervisor:PoolReader|undefined;
 let notify:(()=>void)|undefined;
 export function connectPool(read:PoolReader,refresh:()=>void){
@@ -41,56 +42,75 @@ export function connectPool(read:PoolReader,refresh:()=>void){
   supervisor=read;
   notify=refresh;
 }
-const grouped=new WeakMap<Firestore,{key:string;until:number;pending:Promise<PublicPool>}>();
-export function invalidate(db:Firestore){grouped.delete(db);notify?.()}
-// No reader, query, profile, reason, source text, review notes or URLs cross the process boundary.
-export async function publicPool(db:Firestore,config:Policy):Promise<PublicPool>{
-  if(!enabled())throw new Error('requires the isolated emulator');
-  const key=digest(config),now=Date.now();
-  const prior=grouped.get(db);
-  if(prior && prior.key===key && prior.until>now)return prior.pending;
-  const pending=supervisor?supervisor(config):loadPool(db,config,now);
-  // Child processes only collapse concurrent lookups. The supervisor owns TTL and invalidation.
-  const group={key,pending,until:supervisor?Infinity:now+config.cacheMs};
-  grouped.set(db,group);
-  const clear=()=>{if(grouped.get(db)===group)grouped.delete(db)};
-  void pending.then(value=>{if(supervisor || value.fallback)clear()},clear);
-  return pending;
+type Slot={until:number;pending:Promise<PublicPool>};
+const grouped=new WeakMap<Firestore,Map<string,Slot>>();
+type Stats={ttl:number;until:number;pending:Promise<PublicPool['places']>};
+const statistics=new WeakMap<Firestore,Stats>();
+export function invalidate(db:Firestore){grouped.delete(db);statistics.delete(db);notify?.()}
+// A place's public conversion rate depends on neither the topic nor the viewer.
+// Always inherit its original deadline when a later partition uses it.
+function sharedStats(db:Firestore,ttl:number,now:number){
+  const prior=statistics.get(db);
+  if(prior && prior.ttl===ttl && prior.until>now)return prior;
+  const pending=db.collection('discPlaces').limit(32).select('buckets').get()
+    .then(result=>result.docs.map(d=>[d.id,responseEvidence(d.get('buckets'),now).conversion] as [string,number]));
+  const row={ttl,until:now+ttl,pending};
+  statistics.set(db,row);
+  void pending.catch(()=>{if(statistics.get(db)===row)statistics.delete(db)});
+  return row;
 }
-async function loadPool(db:Firestore,config:Policy,now:number):Promise<PublicPool>{
-  const ref=db.collection('discItems');
-  const fresh=config.fresh?Math.floor(config.pool/3):0;
+// Only a validated public partition and the serving policy reach the supervisor.
+export async function publicPool(db:Firestore,config:Policy,part?:Partition):Promise<PublicPool>{
+  if(!enabled())throw new Error('requires the isolated emulator');
+  if(part)part=partition.parse(part);
+  const key=digest([config,part]),now=Date.now();
+  const cache=grouped.get(db)??new Map<string,Slot>();
+  grouped.set(db,cache);
+  const prior=cache.get(key);
+  if(prior && prior.until>now){
+    cache.delete(key);cache.set(key,prior);
+    return prior.pending;
+  }
+  for(const [id,slot] of cache)if(slot.until<=now)cache.delete(id);
+  if(cache.size>=32)cache.delete(cache.keys().next().value!);
+  const group:Slot={until:supervisor?Infinity:now+config.cacheMs,
+    pending:supervisor?supervisor(config,part):loadPool(db,config,now,part,until=>{
+      if(cache.get(key)===group)group.until=Math.min(group.until,until);
+    })};
+  cache.set(key,group);
+  const clear=()=>{if(cache.get(key)===group)cache.delete(key)};
+  void group.pending.then(value=>{if(supervisor || value.fallback)clear()},clear);
+  return group.pending;
+}
+async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,expire:(until:number)=>void):Promise<PublicPool>{
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
     'review.action','review.until','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint',
     'textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
   let fallback=false;
-  const [rows,places]=await Promise.all([
-    Promise.all([
-      ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
-      fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
-    ]).then(batches=>[...new Map(batches.flatMap(b=>b?.docs.map(d=>[d.id,d.data()] as const)??[])).values()])
-      .catch(()=>{fallback=true;return []}),
-    db.collection('discPlaces').limit(32).select('buckets').get()
-      .then(result=>result.docs.map(d=>[d.id,responseEvidence(d.get('buckets'),now).conversion] as [string,number]))
-      .catch(()=>{fallback=true;return []}),
+  const stats=part && ['before','supplement'].includes(part.kind)?undefined:sharedStats(db,config.cacheMs,now);
+  const [pages,places]=await Promise.all([
+    Promise.all(queries(db,config,now,part).map(query=>query.select(...select).get()
+      .catch(()=>{fallback=true;return undefined}))),
+    stats?stats.pending.catch(()=>{fallback=true;return []}):[],
   ]);
+  if(stats)expire(stats.until);
+  const rows=[...new Map(pages.flatMap(page=>page?.docs.map(d=>[d.id,d.data()] as const)??[])).values()];
+  const rankedLimit=config.pool-(config.fresh?Math.floor(config.pool/3):0);
+  const saturated=!part && pages[0]?.size===rankedLimit;
   const history=rows.filter(row=>available(row,now,config));
-  const cache=grouped.get(db);
-  if(cache?.key===digest(config)){
-    for(const r of history){
-      for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
-        if(until>now)cache.until=Math.min(cache.until,until);
-    }
+  for(const r of history){
+    for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
+      if(until>now)expire(until);
   }
   const candidates=history.map(row=>({...fromRow(row,now,history),generation:row.generation as string}));
-  return {candidates,places,fallback};
+  return {candidates,places,fallback,saturated};
 }
 export function available(r:DocumentData,now:number,config=standard){
   if(r.review?.action==='restrict' || !r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
   if(r.summary.state==='testing' && (!r.trialStart || r.trialStart+config.trialDays*86400000<=now ||
     Math.max(r.trialViews??0,totals(r.buckets,now).views)>=config.trialViews))return false;
   const notice=r.summary.type==='notice' && r.review?.action==='verify' && r.expires>now && r.review.until>now;
-  return (notice || ['eligible','testing','recommended','featured'].includes(r.summary.state)) &&
+  return (r.summary.type==='notice'?notice:['eligible','testing','recommended','featured'].includes(r.summary.state)) &&
     (r.kind==='post'?config.posts:config.guides);
 }
 function permittedTopic(p:Profile,topics:string[]){
@@ -104,7 +124,7 @@ export function fromRow(r:DocumentData,now=Date.now(),history:DocumentData[]=[])
   const combined=r.kind==='post' && r.summary.hash && labels?
     blend([labels.visualAppeal.value,labels.practicalValue.value,labels.placeConsistency.value,contributorPrior(r,history,now),
       useful??null,response.engagement,null],{views:response.n,kept:0,planned:0},response.conversion):undefined;
-  return {id:r.id,kind:r.kind,topics:r.summary.topics,area:r.summary.areas[0],type:r.summary.type,
+  return {id:r.id,kind:r.kind,topics:r.summary.topics,areas:r.summary.areas,area:r.summary.areas[0],type:r.summary.type,
     quality:r.rank,author:r.owner,createdAt:r.createdAt,hash:r.summary.hash,image:r.image,place:r.place,
     fingerprint:r.fingerprint,textSketch:r.textSketch,scene:r.scene,newcomer:r.summary.state==='testing',featured:r.summary.state==='featured' || (r.review?.action==='feature' && r.review.until>now),
     useful,combined,conversion:response.conversion};
@@ -123,8 +143,11 @@ export function venueTopics(id:string){
   const row=editorial({session:''}).get(id);
   return row?venue(row).topics:undefined;
 }
+function inArea(item:Candidate,destination:string){
+  return item.area===destination || !!item.areas?.includes(destination);
+}
 function contextMatch(item:Candidate,input:Input){
-  if(input.destination && item.area!==input.destination)return false;
+  if(input.destination && !inArea(item,input.destination))return false;
   if(input.topic && !item.topics.includes(input.topic))return false;
   if(input.surface==='before')return !!input.placeId && item.place===input.placeId && item.type==='notice';
   if(item.type==='notice')return false;
@@ -132,7 +155,7 @@ function contextMatch(item:Candidate,input:Input){
     const p=catalog.get(input.placeId??'');
     if(!p || (item.kind==='place' && item.id===p.id))return false;
     const tags=themes(p.name+' '+p.category);
-    return item.place===input.placeId || item.area===p.destination || tags.some(t=>item.topics.includes(t));
+    return item.place===input.placeId || inArea(item,p.destination) || tags.some(t=>item.topics.includes(t));
   }
   return true;
 }
@@ -141,7 +164,7 @@ function contextReason(item:Candidate,input:Input,fallback:string){
   if(input.surface!=='related')return fallback;
   const p=catalog.get(input.placeId??'');
   if(item.place===p?.id)return 'Cùng địa điểm';
-  if(p && p.destination===item.area)return 'Cùng điểm đến · '+p.destination;
+  if(p && inArea(item,p.destination))return 'Cùng điểm đến · '+p.destination;
   return 'Cùng chủ đề · '+(p && themes(p.name+' '+p.category).find(t=>item.topics.includes(t)) || item.topics[0]);
 }
 export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false,detail:'grid'|'search'|'questions'='grid'){
@@ -213,15 +236,24 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const limit=Math.min(input.limit??config.pageSize,config.pageSize);
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
   const profile=profileWithHistory(discoveryState(raw),raw,now);
-  const scope=digest([uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
+  const scoped=process.env.TRIPMATE_DISC_PARTITIONS!=='off';
+  const scope=digest([scoped,uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
   const page=await delivery.resume(scope,input.cursor);
   if(input.cursor && !page)throw new ApiError(409,'refresh-discovery');
   let order=page?.order;
-  const catalogRows=editorial(input);
+  const catalogRows=input.surface==='before'?new Map<string,z.infer<typeof discoverySchema>>():editorial(input);
   if(!order){
-    const {candidates:publicCards,places,fallback}=await publicPool(db,config)
-      .catch(()=>({candidates:[],places:[],fallback:true}));
-    const stats=new Map<string,number>(places);
+    const part=scoped?focus(input):undefined;
+    const empty:PublicPool={candidates:[],places:[],fallback:false};
+    const read=(group?:Partition)=>publicPool(db,config,group).catch(()=>({...empty,fallback:true}));
+    const main=part===null?empty:await read(part);
+    const extra=scoped && main.saturated && !input.query && !main.fallback?
+      supplement(profile,main.candidates,input.session):undefined;
+    const additional=extra?await read(extra):empty;
+    const fallback=main.fallback || additional.fallback;
+    const cards=new Map([...additional.candidates,...main.candidates].map(c=>[c.kind+'_'+c.id,c]));
+    const publicCards=[...cards.values()].slice(0,config.pool);
+    const stats=new Map<string,number>(main.places);
     const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
     const generations=new Map<string,string>();
     for(const {generation,...item} of publicCards){
@@ -230,7 +262,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     }
     if(input.surface==='related' && input.placeId){
       const area=catalog.get(input.placeId)?.destination;
-      for(const c of candidates)c.context=c.place===input.placeId?1:area && c.area===area?.65:.15;
+      for(const c of candidates)c.context=c.place===input.placeId?1:area && inArea(c,area)?.65:.15;
     }
     const season=runtime.season;
     if(season && season.until>now && !input.query && !input.destination && !input.topic){

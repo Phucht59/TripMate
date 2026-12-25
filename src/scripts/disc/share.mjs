@@ -17,7 +17,7 @@ export function supervise(child){
     try{
       if(!Array.isArray(args))throw Error('invalid message');
       if(method!=='pool' && !Object.hasOwn(delivery,method))throw Error('invalid method');
-      const value=method==='pool'?await publicPool(db,policy.parse(args[0])):delivery[method](...args);
+      const value=method==='pool'?await publicPool(db,policy.parse(args[0]),args[1]):delivery[method](...args);
       if(child.connected)child.send({reply:id,value},()=>{});
     }catch{if(child.connected)child.send({reply:id,failed:true},()=>{})}
   });
@@ -42,7 +42,7 @@ export function joinSupervisor(){
       process.send({delivery:{id,method,args}},error=>{if(error)fail()});
     });
   }
-  connectPool(config=>invoke('pool',[config]),()=>{
+  connectPool((config,part)=>invoke('pool',[config,part]),()=>{
     if(process.connected)process.send({invalidatePool:true},()=>{});
   });
   connectDelivery(Object.fromEntries(Object.keys(delivery).map(method=>[method,(...args)=>invoke(method,args)])));

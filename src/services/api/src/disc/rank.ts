@@ -14,7 +14,7 @@ export type Policy=z.infer<typeof policy>;
 export const standard=policy.parse({weights:[.30,.25,.15,.10,.10,.05,.05],pageSize:20,pool:48,
   posts:true,guides:true,fresh:true,trialDays:7,trialViews:40,cacheMs:10000,diversity:.18});
 export type Profile=z.infer<typeof discoveryPreferences> & {recent?:Record<string,number>;learned?:Record<string,number>};
-export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;author?:string;quality:number;
+export type Candidate={kind:Kind;id:string;type:string;topics:string[];area?:string;areas?:string[];author?:string;quality:number;
   createdAt:number;hash?:string|null;image?:string;place?:string;newcomer?:boolean;
   context?:number;seasonal?:boolean;combined?:number;useful?:number;conversion?:number;featured?:boolean;scene?:string;fingerprint?:string;textSketch?:string|null};
 const cap=(x:number)=>Math.max(0,Math.min(1,x));

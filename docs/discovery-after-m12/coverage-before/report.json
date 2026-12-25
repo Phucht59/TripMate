@@ -1,0 +1,39 @@
+{
+  "stage": "coverage",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure",
+      "width": 754,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "rank": {
+    "64": {
+      "notice": 0,
+      "related": 0,
+      "topic": 0,
+      "area": 0,
+      "personalized": 0
+    },
+    "640": {
+      "notice": 0,
+      "related": 0,
+      "topic": 0,
+      "area": 0,
+      "personalized": 0
+    },
+    "small": {
+      "notice": 1,
+      "related": 1,
+      "topic": 3,
+      "area": 3,
+      "personalized": 4
+    }
+  },
+  "q": [
+    65,
+    55
+  ]
+}

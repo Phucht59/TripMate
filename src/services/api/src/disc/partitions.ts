@@ -1,0 +1,70 @@
+import type {Firestore,Query} from 'firebase-admin/firestore';
+import {z} from 'zod';
+import {discoveryTopics} from '@tripmate/api-contract/social';
+import {catalog} from '../catalog.ts';
+import {themes} from './evidence.ts';
+import type {Candidate,Policy,Profile} from './rank.ts';
+
+// The shared cache accepts only a finite public catalog key. Never use a
+// session, search term, combination of filters or user ID as a partition.
+const areas=new Set([...catalog.values()].map(row=>row.destination));
+export const partition=z.discriminatedUnion('kind',[
+  z.object({kind:z.enum(['before','related']),key:z.string().refine(key=>catalog.has(key))}).strict(),
+  z.object({kind:z.literal('area'),key:z.string().refine(key=>areas.has(key))}).strict(),
+  z.object({kind:z.enum(['topic','supplement']),key:z.enum(discoveryTopics)}).strict(),
+]);
+export type Partition=z.infer<typeof partition>;
+type Intent={surface?:string;topic?:string;destination?:string;placeId?:string};
+export function focus(input:Intent):Partition|null|undefined{
+  const scoped=input.surface==='before'||input.surface==='related';
+  if(!scoped && !input.destination && !input.topic)return;
+  const kind=scoped?input.surface:input.destination?'area':'topic';
+  const selected=partition.safeParse({kind,key:scoped?input.placeId:input.destination||input.topic});
+  return selected.success?selected.data:null;
+}
+
+export function supplement(profile:Profile,candidates:Candidate[],seed:string):Partition|undefined{
+  if(!profile.personalized)return;
+  const choices=discoveryTopics.flatMap(key=>{
+    if(profile.hidden.includes(key) || profile.less.includes(key))return [];
+    const interest=Math.max(profile.prefer.includes(key)?1:0,profile.recent?.[key]??0,profile.learned?.[key]??0);
+    if(interest<=.25)return [];
+    const represented=candidates.filter(c=>c.type!=='notice' && c.topics.includes(key) &&
+      !profile.dismissed?.includes(c.kind+':'+c.id) && !c.topics.some(t=>profile.hidden.some(h=>h===t))).length;
+    return represented<2?[{key,interest}]:[];
+  });
+  if(!choices.length)return;
+  const peak=Math.max(...choices.map(c=>c.interest));
+  const top=choices.filter(c=>c.interest===peak);
+  let n=0;
+  for(const ch of seed)n=(Math.imul(n,31)+ch.charCodeAt(0))>>>0;
+  return {kind:'supplement',key:top[n%top.length].key};
+}
+
+export function queries(db:Firestore,config:Policy,now:number,part?:Partition):Query[]{
+  const ref=db.collection('discItems');
+  const ranked=(q:Query,n:number)=>q.where('rank','>=',0).orderBy('rank','desc').limit(n);
+  const size=config.pool;
+  if(!part){
+    const fresh=config.fresh?Math.floor(size/3):0;
+    return [ranked(ref,size-fresh),...(fresh?[ref.orderBy('createdAt','desc').limit(fresh)]:[])];
+  }
+  const {kind,key}=part;
+  if(kind==='before'){
+    // Verification enforces review.until <= source expiry. Avoid displacing
+    // current warnings with expired high-scoring items from the same place.
+    return [ref.where('place','==',key).where('summary.type','==','notice')
+      .where('review.action','==','verify').where('review.until','>',now)
+      .orderBy('review.until','desc').limit(Math.min(12,size))];
+  }
+  if(kind==='related'){
+    const place=catalog.get(key)!;
+    const tags=themes(place.name+' '+place.category);
+    const count=Math.min(12,Math.floor(size/(tags.length?3:2)));
+    return [ranked(ref.where('place','==',key),count),
+      ranked(ref.where('summary.areas','array-contains',place.destination),count),
+      ...(tags.length?[ranked(ref.where('summary.topics','array-contains-any',tags),count)]:[])];
+  }
+  const count=kind==='supplement'?Math.min(8,Math.floor(size/4)):size;
+  return [ranked(ref.where(kind==='area'?'summary.areas':'summary.topics','array-contains',key),count)];
+}

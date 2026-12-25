@@ -115,7 +115,7 @@ async function scale({db,meter,reader,report,story}){
         if(cold)invalidate(db);
         const sdk=meter.start();
         const t=performance.now();
-        const page=await serve(db,'beta2-demo-ux1',{session:'scale-'+size+'-'+cold+'-'+i});
+        const page=await serve(db,'beta2-demo-owner',{session:'scale-'+size+'-'+cold+'-'+i});
         const ms=performance.now()-t;
         meter.end();
         assert.equal(page.items.length,20);
