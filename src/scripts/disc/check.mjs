@@ -25,6 +25,7 @@ async function execute(context,metrics,model){
   const ref=id=>itemRef(db,'post',id);
   const job=id=>jobRef(db,'post',id);
   const post='/v1/posts/'+story.id;
+  if(stage==='parallel')return (await import('./parallel.mjs')).parallelTest({...context,db,reader,writer,story});
   if(stage==='editions')return (await import('./editions.mjs')).editionsTest({...context,db,reader,writer});
   if(stage==='composition')return (await import('./composition.mjs')).compositionTest({...context,db,reader,writer,model,load});
   if(stage==='marketing')return (await import('./marketing.mjs')).marketingTest({...context,db,reader,writer,load});

@@ -69,6 +69,23 @@ export async function openPreview({db,p,reader,writer,story,model,report,login,s
         report.examples.duplicateRemoved=true;
       }
       await shot('reader');await shot('operator',operator.tab);
+      if(process.env.TRIPMATE_DISC_PARALLEL==='on'){
+        const probes=[];
+        const url='/v1/discovery?limit=3&session=reader-switch';
+        async function get(path){
+          const response=await reader.tab.request.get(path,{headers:reader.headers});
+          assert.equal(response.status(),200);
+          assert.equal(response.headers()['cache-control'],'private, no-store');
+          probes.push(response.headers()['x-tripmate-preview']??'first');
+          return response.json();
+        }
+        const front=await get(url);
+        assert(front.nextCursor);
+        const next=await get(url+'&cursor='+front.nextCursor);
+        assert.equal(new Set(probes).size,2);
+        assert.equal(new Set([...front.items,...next.items].map(x=>x.kind+'_'+x.id)).size,6);
+        report.readers={probes,distinct:6,private:true};
+      }
       const ref=itemRef(db,'post',lake.id);
       await call(writer,'/v1/posts/'+lake.id,{operationId:crypto.randomUUID().replaceAll('-','').slice(0,20),visibility:'public',baseRevision:0,
         body:'🌄 Sáng sớm trên hồ Xuân Hương, Đà Lạt.'},'PATCH');

@@ -204,3 +204,11 @@ Lần chạy lại editions ở mốc 62476e6e từng dừng trước khi có đ
 Trước sửa, phiếu chỉ chọn tìm kiếm vẫn có thể tăng kết quả trang chính. Album khóa bìa và thẻ lặp làm sai mẫu số. [Bộ đo mới](LABELS.md) tách phạm vi, buộc cùng ứng viên, chỉ tính chênh lệch trên cặp đủ phiếu. Đã kiểm trường hợp ảnh WebP xuất lại PNG lọt qua mốc thời gian. Trước sửa chỉ loại hai trong ba bản trùng. Sau sửa loại cả ba dựa trên RGB và kích thước.
 
 Phát hiện thay đổi kết quả tùy định dạng ảnh dù RGB giống nhau. [Trước](labels/norm-before.json) lệch 29/29, [sau](labels/norm-after.json) lệch 0/29. Đã kiểm [chuyển phiên bản](restore-rgb2/report.json) và [chi phí](COST.md). Tập 25 bài tạo được gói chấm ngoại tuyến và bảng xếp hạng M12, A, B cùng hai đối chứng. Kết quả [hồi quy](QA.md) đủ để thử kỹ thuật. Vẫn cần tập có quyền, người chấm độc lập, kiểm định theo từng lớp và đo ngoài thực địa trước khi kết luận. Không thay đổi bản M12 trên miền chính thức.
+
+### 25/12/2026 · DISC-04, DISC-06 · K12, K17, K19, K21 · từ f215a312
+
+Đã tái hiện ba sự cố bằng hai tiến trình Hono và đồng hồ giả lập. Mở trang hai ở tiến trình khác trả 409. Sau khi chia sẻ phiên, lượt đo đầu khi lạnh vẫn ghi nhận 6 truy vấn trong một đợt 8 yêu cầu. Đến 521 trang trong 15 phút, mốc 4.096 mã loại sớm 633/1.042 mã lấy mẫu. Đã sửa từng phần và đo lại [trước và sau](PARALLEL.md). Phiên thử hiện có thể chạy với `-Parallel`, giữ mặc định một tiến trình. Vẫn giới hạn trong nhóm tiến trình trên cùng máy.
+
+Hai worker nhận cùng một bài, một bên xử lý ba ảnh trong một lần gọi CPU, một bên bỏ qua. [Bằng chứng cuối](parallel-final/report.json) gồm thu hồi bài, đổi người và bộ lọc, thử lại lượt xem, lưu và bỏ lưu. Xác minh một mã cũ sau 256 lần đọc trang. Không thay đổi hợp đồng API hay thêm bộ nhớ đệm ở dịch vụ ngoài. Dữ liệu ngoài thực địa, số mục chỉ mục quét thực tế và nhãn độc lập vẫn chưa có.
+
+[Thử thêm giờ cao điểm](PARALLEL.md) với 5.209 trang sinh trong cửa sổ 15 phút. Cấu hình mặc định loại sớm 8.779/10.408 mã lấy mẫu. Thêm khả năng đặt riêng mức giữ mã trên máy. Cấu hình lớn đã thử giữ đủ các mã và 1.736 con trỏ còn hạn, sử dụng ít hơn 68,5% phần heap tăng thêm so với lưu đối tượng cùng sức chứa. [Đường API dung lượng lớn](parallel-large/report.json) cũng đạt 256 trang. Chạy thêm 11/11 ca cho ba tệp kiểm thử DISC bị ảnh hưởng, build và lint API đạt.

@@ -65,7 +65,7 @@ export async function measure({stage,p,reader,writer,db,cdp,wait,report,story,mo
 
 // Synthetic text sources with one shared author stress pagination and permission reads.
 // Build projections with the same classifier, bypass ingress only for load generation.
-async function seed(db,owner,start,end,base){
+export async function seed(db,owner,start,end,base){
   for(let offset=start;offset<end;offset+=180){
     const batch=db.batch();
     for(let i=offset;i<Math.min(end,offset+180);i++){

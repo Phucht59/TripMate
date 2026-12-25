@@ -1,0 +1,178 @@
+{
+  "stage": "parallel",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "jobs": [
+    {
+      "result": {
+        "result": "skipped"
+      },
+      "calls": 0
+    },
+    {
+      "result": {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 918440,
+        "reused": 0,
+        "attempted": 3,
+        "queueMs": 8447
+      },
+      "calls": 1
+    }
+  ],
+  "pagination": {
+    "distinct": 40,
+    "repeated": true,
+    "wrongOwnerBlocked": true,
+    "wrongFilterBlocked": true,
+    "revoked": true
+  },
+  "feedback": {
+    "seen": 1,
+    "duplicates": 0,
+    "revoked": 0,
+    "bookmark": 1,
+    "afterUndo": 0,
+    "afterBurst": 1
+  },
+  "search": {
+    "continued": true,
+    "wrongOwnerBlocked": true,
+    "wrongFilterBlocked": true,
+    "revoked": true
+  },
+  "sameSession": true,
+  "loads": [
+    {
+      "size": 64,
+      "cold": true,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 143.94,
+        "p95": 175.39,
+        "max": 176.73
+      },
+      "bytes": {
+        "p50": 20422,
+        "p95": 20573,
+        "max": 20573
+      },
+      "sdkPerPage": {
+        "keys": 32.234375,
+        "results": 6,
+        "queries": 0.375,
+        "writes": 0,
+        "found": 20.15625,
+        "missing": 12.078125
+      },
+      "hotWaves": 0,
+      "supervisorCpuMs": 484,
+      "supervisorMaxRSS": 265179136,
+      "modelCalls": 0,
+      "cpuMs": 2877,
+      "workerMaxRSS": 202563584
+    },
+    {
+      "size": 64,
+      "cold": false,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 108.78,
+        "p95": 122.32,
+        "max": 126.54
+      },
+      "bytes": {
+        "p50": 20422,
+        "p95": 20573,
+        "max": 20573
+      },
+      "sdkPerPage": {
+        "keys": 32.1875,
+        "results": 0,
+        "queries": 0,
+        "writes": 0,
+        "found": 20.125,
+        "missing": 12.0625
+      },
+      "hotWaves": 8,
+      "supervisorCpuMs": 78,
+      "supervisorMaxRSS": 274722816,
+      "modelCalls": 0,
+      "cpuMs": 2453,
+      "workerMaxRSS": 224841728
+    },
+    {
+      "size": 640,
+      "cold": true,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 117.93,
+        "p95": 129.68,
+        "max": 132.68
+      },
+      "bytes": {
+        "p50": 20419,
+        "p95": 20570,
+        "max": 20570
+      },
+      "sdkPerPage": {
+        "keys": 35,
+        "results": 6,
+        "queries": 0.375,
+        "writes": 0,
+        "found": 22,
+        "missing": 13
+      },
+      "hotWaves": 0,
+      "supervisorCpuMs": 234,
+      "supervisorMaxRSS": 325898240,
+      "modelCalls": 0,
+      "cpuMs": 1734,
+      "workerMaxRSS": 236752896
+    },
+    {
+      "size": 640,
+      "cold": false,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 87.14,
+        "p95": 106.05,
+        "max": 108.78
+      },
+      "bytes": {
+        "p50": 20419,
+        "p95": 20570,
+        "max": 20570
+      },
+      "sdkPerPage": {
+        "keys": 35,
+        "results": 0,
+        "queries": 0,
+        "writes": 0,
+        "found": 22,
+        "missing": 13
+      },
+      "hotWaves": 8,
+      "supervisorCpuMs": 47,
+      "supervisorMaxRSS": 328081408,
+      "modelCalls": 0,
+      "cpuMs": 1811,
+      "workerMaxRSS": 278388736
+    }
+  ]
+}

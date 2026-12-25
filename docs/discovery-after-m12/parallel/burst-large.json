@@ -1,0 +1,18 @@
+{
+  "capacity": 131072,
+  "scenario": {
+    "dau": 10000,
+    "pagesPerPerson": 5,
+    "minutes": 15,
+    "cards": 20,
+    "factor": 10
+  },
+  "pages": 5209,
+  "validCursors": 1736,
+  "lostCursors": 0,
+  "sampledDisplays": 10408,
+  "lostDisplays": 0,
+  "elapsedMs": 811.8,
+  "heapGrowth": 187446568,
+  "afterSweepGrowth": 4797240
+}

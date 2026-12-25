@@ -100,3 +100,7 @@ Tính ngữ cảnh thảo luận trong worker đọc thêm tối đa 4 tài li�
 Chọn đường RGB để các bộ giải mã dùng chung đầu vào cho bước thu nhỏ. Tăng 12,979 ms mỗi khung theo chênh lệch hai trung vị so với cách nhanh, chỉ với ảnh cần xử lý mới. Bộ đệm RGB có thể tới 48 triệu byte cho ảnh 16 triệu điểm, chưa tính bản sao và bộ nhớ mô hình. Không suy ra bộ nhớ đỉnh toàn dịch vụ từ con số này. Chưa đo lại toàn bộ bảng tải phía trên với đường mới.
 
 Bộ chấm 29 tệp giữ WebP đơn giản sau khi kiểm định dạng, biên khối và giải mã. Tổng 4.509.314 byte thay vì 25.123.490 byte khi chuyển hết sang WebP lossless. Giảm 82,05% dung lượng **bộ chấm trên đĩa**. Chưa đo mức giảm băng thông thực tế. Không thay đổi ảnh người dùng hoặc cài thêm dịch vụ.
+
+## Phiên và tải đồng thời · 25/12/2026
+
+[Phép đo hai tiến trình](PARALLEL.md) có 8 yêu cầu đồng thời trong mỗi đợt, kho 64 và 640 bài, 256 trang mỗi lượt. Đã xét cả bộ đếm truy vấn ở tiến trình điều phối. Tập ứng viên chung giảm một nửa số truy vấn lạnh mỗi đợt và số tài liệu trả qua truy vấn. Khóa trực tiếp vẫn cần cho từng trang. p95 tăng ở kho 640 bài trong cặp chạy so sánh. Không tính đây là mức tiết kiệm hóa đơn hay cải thiện tốc độ đã xác nhận. Giữ cấu hình một tiến trình làm mặc định xem thử. Có thêm số đo bộ nhớ giữ mã hiển thị ở giả định 50.000 trang mỗi ngày.

@@ -1,4 +1,4 @@
-import {randomBytes} from 'node:crypto';
+import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
@@ -14,7 +14,7 @@ import {catalog} from '../catalog.ts';
 import {discoverySchema,discoverPlaces} from '../place-detail.ts';
 import {enabled,itemRef,permitted,revision,sourceRef} from './outbox.ts';
 import {active,current,readControl} from './limits.ts';
-import {displays,profileWithHistory,totals,type Pointer} from './learning.ts';
+import {type Display,profileWithHistory,totals,type Pointer} from './learning.ts';
 import {responseEvidence,blend,contributorPrior} from './signals.ts';
 import {themes,languageVersion,preprocess} from './evidence.ts';
 import {diversify,standard,type Profile,type Candidate,type Policy} from './rank.ts';
@@ -32,31 +32,58 @@ const feedEntry=z.discriminatedUnion('kind',[
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
 type Entry=z.infer<typeof feedEntry>;
-type Order={scope:string;expires:number;ordered:Pointer[];fallback:boolean};
-const orders=new Map<string,Order>();
-const cursors=new Map<string,{order:string;index:number}>();
-function remember<T>(map:Map<string,T>,key:string,value:T,limit:number){
-  map.set(key,value);
-  while(map.size>limit)map.delete(map.keys().next().value!);
+type PublicPool={candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
+type PoolReader=(config:Policy)=>Promise<PublicPool>;
+let supervisor:PoolReader|undefined;
+let notify:(()=>void)|undefined;
+export function connectPool(read:PoolReader,refresh:()=>void){
+  if(!enabled() || !process.send)throw Error('requires an isolated emulator child');
+  supervisor=read;
+  notify=refresh;
 }
-const random=()=>randomBytes(18).toString('hex');
-const pools=new WeakMap<Firestore,{until:number;key:string;lookups:Promise<DocumentData[]>}>();
-export function invalidate(db:Firestore){pools.delete(db);placeStats.delete(db)}
-function pool(db:Firestore,config:Policy){
-  const key=digest(config);
-  const prior=pools.get(db);
-  if(prior && prior.key===key && prior.until>Date.now())return prior.lookups;
+const grouped=new WeakMap<Firestore,{key:string;until:number;pending:Promise<PublicPool>}>();
+export function invalidate(db:Firestore){grouped.delete(db);notify?.()}
+// No reader, query, profile, reason, source text, review notes or URLs cross the process boundary.
+export async function publicPool(db:Firestore,config:Policy):Promise<PublicPool>{
+  if(!enabled())throw new Error('requires the isolated emulator');
+  const key=digest(config),now=Date.now();
+  const prior=grouped.get(db);
+  if(prior && prior.key===key && prior.until>now)return prior.pending;
+  const pending=supervisor?supervisor(config):loadPool(db,config,now);
+  // Child processes only collapse concurrent lookups. The supervisor owns TTL and invalidation.
+  const group={key,pending,until:supervisor?Infinity:now+config.cacheMs};
+  grouped.set(db,group);
+  const clear=()=>{if(grouped.get(db)===group)grouped.delete(db)};
+  void pending.then(value=>{if(supervisor || value.fallback)clear()},clear);
+  return pending;
+}
+async function loadPool(db:Firestore,config:Policy,now:number):Promise<PublicPool>{
   const ref=db.collection('discItems');
   const fresh=config.fresh?Math.floor(config.pool/3):0;
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
-    'review','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint','textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
-  const lookups=Promise.all([
-    ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
-    fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
-  ]).then(batches=>[...new Map(batches.flatMap(b=>b?.docs.map(d=>[d.id,d.data()] as const)??[])).values()]);
-  pools.set(db,{key,lookups,until:Date.now()+config.cacheMs});
-  void lookups.catch(()=>invalidate(db));
-  return lookups;
+    'review.action','review.until','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint',
+    'textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
+  let fallback=false;
+  const [rows,places]=await Promise.all([
+    Promise.all([
+      ref.where('rank','>=',0).orderBy('rank','desc').limit(config.pool-fresh).select(...select).get(),
+      fresh?ref.orderBy('createdAt','desc').limit(fresh).select(...select).get():null,
+    ]).then(batches=>[...new Map(batches.flatMap(b=>b?.docs.map(d=>[d.id,d.data()] as const)??[])).values()])
+      .catch(()=>{fallback=true;return []}),
+    db.collection('discPlaces').limit(32).select('buckets').get()
+      .then(result=>result.docs.map(d=>[d.id,responseEvidence(d.get('buckets'),now).conversion] as [string,number]))
+      .catch(()=>{fallback=true;return []}),
+  ]);
+  const history=rows.filter(row=>available(row,now,config));
+  const cache=grouped.get(db);
+  if(cache?.key===digest(config)){
+    for(const r of history){
+      for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
+        if(until>now)cache.until=Math.min(cache.until,until);
+    }
+  }
+  const candidates=history.map(row=>({...fromRow(row,now,history),generation:row.generation as string}));
+  return {candidates,places,fallback};
 }
 export function available(r:DocumentData,now:number,config=standard){
   if(r.review?.action==='restrict' || !r.summary || r.rank<0 || (r.expires!=null && r.expires<=now))return false;
@@ -95,15 +122,6 @@ export function venue(p:z.infer<typeof discoverySchema>):Candidate{
 export function venueTopics(id:string){
   const row=editorial({session:''}).get(id);
   return row?venue(row).topics:undefined;
-}
-const placeStats=new WeakMap<Firestore,{until:number;data:Promise<Map<string,number>>}>();
-function catalogStats(db:Firestore,now:number){
-  const old=placeStats.get(db);
-  if(old && old.until>now)return old.data;
-  const data=db.collection('discPlaces').limit(32).get().then(result=>new Map(result.docs.map(d=>[d.id,responseEvidence(d.get('buckets'),now).conversion])));
-  placeStats.set(db,{until:now+standard.cacheMs,data});
-  void data.catch(()=>placeStats.delete(db));
-  return data;
 }
 function contextMatch(item:Candidate,input:Input){
   if(input.destination && item.area!==input.destination)return false;
@@ -182,19 +200,13 @@ export async function screen(db:Firestore,tx:Transaction,uid:string|undefined,ki
   }));
 }
 
-const boundaries=new Map<string,{scope:string;after:string;until:number}>();
-export function searchPage(uid:string|undefined,kind:'post'|'guide',input:{cursor?:string;restore?:unknown}){
+export async function searchPage(uid:string|undefined,kind:'post'|'guide',input:{cursor?:string;restore?:unknown}){
   const {cursor,restore,...criteria}=input;
   void restore;
   const scope=digest([uid??'',kind,criteria]);
-  const entry=cursor?boundaries.get(cursor):undefined;
-  if(cursor && (!entry || entry.scope!==scope || entry.until<=Date.now()))throw new ApiError(409,'refresh-discovery');
-  return {after:entry?.after,next:(after:string|null)=>{
-    if(!after)return null;
-    const key=random();
-    remember(boundaries,key,{scope,after,until:Date.now()+300000},2048);
-    return key;
-  }};
+  const after=cursor?await delivery.after('search',scope,cursor):null;
+  if(cursor && !after)throw new ApiError(409,'refresh-discovery');
+  return {after:after??undefined,next:(last:string|null)=>delivery.boundary('search',scope,last)};
 }
 export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!enabled())throw new ApiError(404,'unavailable');
@@ -205,21 +217,19 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   const raw=uid?(await db.doc('beta2Accounts/'+uid+'/settings/discovery').get()).data():undefined;
   const profile=profileWithHistory(discoveryState(raw),raw,now);
   const scope=digest([uid??'',profile.version,input.session,input.surface,input.leading,input.topic,input.destination,input.placeId,input.query,limit,config,controlVersion]);
-  const pos=input.cursor?cursors.get(input.cursor):undefined;
-  if(input.cursor && (!pos || pos.order!==scope))throw new ApiError(409,'refresh-discovery');
-  let order=orders.get(scope);
+  const page=await delivery.resume(scope,input.cursor);
+  if(input.cursor && !page)throw new ApiError(409,'refresh-discovery');
+  let order=page?.order;
   const catalogRows=editorial(input);
-  if(!order || order.expires<=now){
-    if(pos)throw new ApiError(409,'refresh-discovery');
-    let fallback=false;
-    const [rows,stats]=await Promise.all([pool(db,config).catch(()=>{fallback=true;return []}),
-      catalogStats(db,now).catch(()=>{fallback=true;return new Map<string,number>()})]);
+  if(!order){
+    const {candidates:publicCards,places,fallback}=await publicPool(db,config)
+      .catch(()=>({candidates:[],places:[],fallback:true}));
+    const stats=new Map<string,number>(places);
     const candidates:Candidate[]=[...catalogRows.values()].map(row=>({...venue(row),conversion:stats.get(row.id)??.42}));
     const generations=new Map<string,string>();
-    const history=rows.filter(row=>available(row,now,config));
-    for(const row of history){
-      candidates.push(fromRow(row,now,history));
-      generations.set(row.kind+'_'+row.id,row.generation);
+    for(const {generation,...item} of publicCards){
+      candidates.push(item);
+      generations.set(item.kind+'_'+item.id,generation);
     }
     if(input.surface==='related' && input.placeId){
       const area=catalog.get(input.placeId)?.destination;
@@ -231,11 +241,10 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
     }
     const ordered=diversify(candidates.filter(c=>contextMatch(c,input)),profile,input.session,now,config,!!input.destination)
       .map(({item:{kind,id}})=>({kind,id,generation:generations.get(kind+'_'+id)}));
-    order={scope,ordered,expires:now+300000,fallback};
-    remember(orders,scope,order,256);
+    order=await delivery.publish(scope,ordered,fallback);
   }
   const selected=order;
-  const start=pos?.index??0;
+  const start=page?.index??0;
   const {items,index}=await db.runTransaction(async tx=>{
     const reader=pageReader(tx);
     const controlDoc=(await reader.get(current(db))).data();
@@ -251,7 +260,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       index+=batch.length;
       const loaded=await Promise.all(batch.map(async ptr=>{
         const {id,kind}=ptr;
-        const attributes={id,display:random(),save:!!uid};
+        const attributes={id,display:token(),save:!!uid};
         if(kind==='place'){
           const value=catalogRows.get(id);
           if(!value)return;
@@ -287,11 +296,10 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       .slice(0,Number(input.leading));
     if(places.length>=6 && lead.length>=2)items.splice(0,items.length,...lead,...items.filter(row=>!lead.includes(row)));
   }
-  for(const [token,d] of displays)if(now-d.at>900000)displays.delete(token);
-  if(uid)items.forEach(({card,ptr,trial},i)=>remember(displays,card.display,{uid,trial,entry:ptr,at:now,rank:start+i,
-    version:card.version,profileVersion:profile.version,session:input.session,surface:input.surface??'home'},4096));
-  const nextCursor=index<selected.ordered.length?random():null;
-  if(nextCursor)remember(cursors,nextCursor,{order:scope,index},2048);
+  const issued:[string,Display][]=[];
+  if(uid)items.forEach(({card,ptr,trial},i)=>issued.push([card.display,{uid,trial,entry:ptr,at:now,rank:start+i,
+    version:card.version,profileVersion:profile.version,session:input.session,surface:input.surface??'home'}]));
+  const nextCursor=await delivery.deliver(issued,index<selected.ordered.length?{scope,stamp:selected.stamp,index}:null);
   return {items:items.map(i=>i.card),nextCursor,fallback:selected.fallback};
 }
 export function registerDiscovery({app,db,browse}:ApiScope){

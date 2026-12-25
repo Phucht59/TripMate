@@ -121,7 +121,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
     c.header('Vary', 'Origin, Accept');
     const preview = c.req.header('accept') === shelfRepresentation;
     const intent=input.query?tripIntent(input.query,[...catalog.values()].map(place=>place.destination)):undefined;
-    const boundary=input.discovery && discEnabled()?searchPage(uid,'guide',input):undefined;
+    const boundary=input.discovery && discEnabled()?await searchPage(uid,'guide',input):undefined;
     // A single snapshot covers the page, attribution and both block directions.
     // Only detail and versioned cards need a separate guide lookup.
     const result = await store.runTransaction(async tx => {
@@ -176,7 +176,7 @@ export function registerGuides({ app, db, member, browse }: ApiScope) {
       }
       return { items, nextCursor };
     }, { readOnly: true });
-    if(boundary)result.nextCursor=boundary.next(result.nextCursor);
+    if(boundary)result.nextCursor=await boundary.next(result.nextCursor);
     if (preview) {
       const items = result.items.map(({ id, title, cover, itinerary, author }) =>
         ({ id, title, cover, days: itinerary.length, handle: author.handle }));

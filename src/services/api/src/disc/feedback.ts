@@ -11,13 +11,13 @@ import {pageReader,type PageReader} from '../page-reader.ts';
 import {activeVisits,trackVisit,type Visit} from './funnel.ts';
 import {algorithm} from './evidence.ts';
 import {enabled,itemRef} from './outbox.ts';
-import {activeInterests,cleanupAt,displays,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
+import {activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
+import {delivery} from './delivery.ts';
 import type {Profile} from './rank.ts';
 type Event=z.infer<typeof discoveryFeedback>['events'][number];
-const validMs=15*60000;
 const capacity=128;
-const rates=new Map<string,{until:number;n:number}>();
+
 const actorRef=(db:Firestore,uid:string)=>db.doc('discFeedback/'+digest(['feedback',uid]));
 const settings=(db:Firestore,uid:string)=>db.doc('beta2Accounts/'+uid+'/settings/discovery');
 const key=(p:Pointer)=>digest([p.kind,p.id]).slice(0,24);
@@ -48,17 +48,13 @@ async function check(db:Firestore,reader:PageReader,ptr:Pointer,uid:string,state
   const source=await resolveSource(db,reader,ptr,uid,state,now);
   return source && source.r.owner!==uid?source.r.summary.topics as string[]:undefined;
 }
-function admit(uid:string,events:Event[],now:number){
-  const prior=rates.get(uid);
-  const bucket=prior && prior.until>now?prior:{until:now+60000,n:0};
-  bucket.n+=events.length;
-  rates.set(uid,bucket);
-  if(rates.size>4096)rates.delete(rates.keys().next().value!);
-  if(bucket.n>120)throw new ApiError(429,'slow-down');
+async function admit(uid:string,events:Event[]){
+  const issued=await delivery.admit(uid,events.map(e=>e.display));
+  if(!issued)throw new ApiError(429,'slow-down');
   const grouped=new Map<string,{display:Display;actions:Set<string>}>();
-  for(const {display:token,action} of events){
-    const d=displays.get(token);
-    if(!d || d.uid!==uid || now-d.at<1000 || now-d.at>validMs)continue;
+  for(const [i,{display:token,action}] of events.entries()){
+    const d=issued[i];
+    if(!d)continue;
     const entry=grouped.get(token)??{display:d,actions:new Set<string>()};
     entry.actions.add(action);
     grouped.set(token,entry);
@@ -66,7 +62,7 @@ function admit(uid:string,events:Event[],now:number){
   return grouped;
 }
 async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
-  const now=Date.now(),grouped= admit(uid,events,now);
+  const now=Date.now(),grouped=await admit(uid,events);
   if(!grouped.size)return;
   const ref=actorRef(db,uid),pref=settings(db,uid);
   await db.runTransaction(async tx=>{
@@ -135,8 +131,7 @@ async function record(db:Firestore,uid:string,events:Event[],confirmed=false){
 // document, so out-of-order callbacks, retries and undo converge on its state.
 export async function reconcileBookmark(db:Firestore,uid:string,ptr:Pointer,display?:string){
   if(!enabled())return;
-  const source=display?displays.get(display):undefined;
-  if(display && source && source.uid===uid && matches(source.entry,ptr)){
+  if(display && await delivery.matches(display,uid,ptr.kind,ptr.id)){
     await record(db,uid,[{display,action:'seen'},{display,action:'bookmark'}],true);
     return;
   }
@@ -227,6 +222,7 @@ export async function compact(db:Firestore,now=Date.now()){
 }
 export async function sweep(db:Firestore,now=Date.now()){
   if(!enabled())throw new Error('emulator only');
+  await delivery.sweep(now);
   return db.runTransaction(async tx=>{
     const expired=await tx.get(db.collection('discFeedback').where('expires','<=',now).limit(20));
     const profiles=await tx.get(db.collectionGroup('settings').where('discExpiry','<=',now).limit(20));
@@ -239,7 +235,6 @@ export async function sweep(db:Firestore,now=Date.now()){
         const raw=doc.data();delete raw.learning;delete raw.discExpiry;tx.set(doc.ref,raw);
       }
     }
-    for(const [token,d] of displays)if(d.at<now-validMs)displays.delete(token);
     return {expired:expired.size,profiles:profiles.size};
   });
 }

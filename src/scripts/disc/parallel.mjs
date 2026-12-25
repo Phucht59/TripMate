@@ -1,0 +1,185 @@
+import {displayCapacity} from '../../services/api/src/disc/delivery.ts';
+import {supervise} from './share.mjs';
+import assert from 'node:assert/strict';
+import {fork} from 'node:child_process';
+import {once} from 'node:events';
+import {installMeter} from '../m6-meter.mjs';
+import {invalidate} from '../../services/api/src/disc/feed.ts';
+import {seed} from './measure.mjs';
+import {itemRef,jobRef,sourceRef} from '../../services/api/src/disc/outbox.ts';
+import {drain} from '../../services/api/src/disc/worker.ts';
+import {compact} from '../../services/api/src/disc/feedback.ts';
+import {totals} from '../../services/api/src/disc/learning.ts';
+
+function instance(){
+  const child=fork(new URL('./instance.mjs',import.meta.url),[],{windowsHide:true});
+  supervise(child);
+  const stopped=once(child,'exit');
+  let resolve,reject;
+  const pending=()=>new Promise((ok,fail)=>{resolve=ok;reject=fail});
+  const ready=pending();
+  child.on('message',msg=>{
+    if(msg.ready)resolve();
+    else if(msg.error)reject(Error(msg.error));
+    else if(msg.result)resolve(msg.result);
+  });
+  child.on('exit',code=>reject(Error('instance exited '+code)));
+  async function send(run){
+    const result=pending();
+    const timer=setTimeout(()=>reject(Error('instance timeout')),45000);
+    try{child.send({run});return await result}finally{clearTimeout(timer)}
+  }
+  return {ready,send,async close(){if(child.connected)child.disconnect();await stopped}};
+}
+const ids=p=>p.items.map(c=>c.kind+'_'+c.id);
+export async function parallelTest({db,reader,writer,story,wait,report}){
+  report.displayCapacity=displayCapacity;
+  const peers=[instance(),instance()],meter=installMeter();
+  try{
+    await Promise.all(peers.map(p=>p.ready));
+    const [a,b]=peers;
+    await wait(550);
+    const jobs=await Promise.all(peers.map(p=>p.send({job:jobRef(db,'post',story.id).id})));
+    report.jobs=jobs;
+    assert.deepEqual(jobs.map(x=>x.result.result).sort(),['ready','skipped']);
+    assert.equal(jobs.reduce((s,x)=>s+x.calls,0),1);
+    assert.equal(jobs.reduce((s,x)=>s+(x.result.attempted??0),0),3);
+    await drain(db,{batch:12});
+    const owner=(await sourceRef(db,'post',story.id).get()).get('uid');
+    const base=Date.now()-60000;
+    await seed(db,owner,0,64,base);
+    const request=(url,body,actor=reader,method)=>({url,body,headers:actor.headers,method});
+    async function one(p,r,status=200){
+      const result=await p.send({requests:[r]});
+      assert.equal(result.calls,0);
+      if(!r.body)assert.equal(result.sdk.writes,0);
+      const page=result.pages[0];
+      assert.equal(page.status,status,r.url.split('?')[0]+' got '+page.status+' '+(page.data.code??''));
+      return page.data;
+    }
+    const url='/v1/discovery?session=across';
+    const first=await one(a,request(url));
+    assert.equal(first.items.length,20);
+    const card=first.items.find(x=>x.id.startsWith('scale-'));
+    assert(card && first.nextCursor);
+    const follow=url+'&cursor='+first.nextCursor;
+    const second=await one(b,request(follow));
+    assert.equal(second.items.length,20);
+    assert(ids(first).every(id=>!ids(second).includes(id)));
+    assert.deepEqual(ids(second),ids(await one(a,request(follow))));
+    await one(b,request(follow,undefined,writer),409);
+    await one(b,request(follow+'&topic=test'),409);
+    const selected=second.items.find(x=>x.id.startsWith('scale-'));
+    await sourceRef(db,'post',selected.id).update({visibility:'private'});
+    for(const p of peers)assert(!JSON.stringify(await one(p,request(follow))).includes(selected.id));
+    report.pagination={distinct:40,repeated:true,wrongOwnerBlocked:true,wrongFilterBlocked:true,revoked:true};
+    const click=(target,actor=reader,n=2)=>request('/v1/discovery/feedback',{events:Array.from({length:n},(_,i)=>({
+      action:i?'open':'seen',display:target.display}))},actor);
+    const stats=async target=>totals((await itemRef(db,'post',target.id).get()).get('buckets'),Date.now());
+    await wait(1100);
+    await one(b,click(card,writer));
+    await one(a,click(selected));
+    await one(b,click(card));
+    await compact(db);
+    assert.equal((await stats(card)).views,1);
+    assert.equal((await stats(selected)).views,0);
+    await Promise.all(peers.map(p=>one(p,click(card))));
+    await compact(db);
+    assert.equal((await stats(card)).views,1);
+    const saved='/v1/saved/post/'+card.id;
+    const bookmark=request(saved,{enabled:true,display:card.display},reader,'PUT');
+    await one(b,bookmark);
+    await one(a,bookmark);
+    await compact(db);
+    assert.deepEqual(await stats(card),{views:1,opens:1,kept:1,planned:0,converted:1});
+    await one(a,request(saved,{enabled:false},reader,'PUT'));
+    await compact(db);
+    assert.deepEqual(await stats(card),{views:1,opens:1,kept:0,planned:0,converted:0});
+    report.feedback={seen:1,duplicates:0,revoked:0,bookmark:1,afterUndo:0};
+    const search='/v1/community?mode=discovery&query=Ha%20Long';
+    const cursor=(await one(a,request(search))).nextCursor;
+    assert(cursor);
+    const more=search+'&cursor='+cursor;
+    const slice=await one(b,request(more));
+    assert(slice.items.length>0);
+    assert.deepEqual(ids(slice),ids(await one(a,request(more))));
+    await one(b,request(more,undefined,writer),409);
+    await one(b,request(more.replace('Ha%20Long','Hue')),409);
+    assert(!JSON.stringify(slice).includes(selected.id));
+    report.search={continued:true,wrongOwnerBlocked:true,wrongFilterBlocked:true,revoked:true};
+    // Both readers load a previously unseen session concurrently.
+    const same=await Promise.all(peers.map(p=>one(p,request(url+'-same'))));
+    assert.deepEqual(ids(same[0]),ids(same[1]));
+    report.sameSession=true;
+    const rows=report.loads=[];
+    for(const size of [64,640]){
+      if(size===640)await seed(db,owner,64,640,base);
+      for(const cold of [true,false]){
+        const row=await measure({peers,size,cold,request,removed:selected.id,db,meter});
+        rows.push(row);
+        console.log('concurrent',size,cold,row.pages,row.ms,row.sdkPerPage);
+      }
+    }
+    // The initial display still fits within its attribution window after the burst.
+    const earlier=first.items.find(x=>x.id.startsWith('scale-') && x.id!==card.id);
+    assert(earlier);
+    await one(b,click(earlier));
+    await compact(db);
+    assert.equal((await stats(earlier)).views,1);
+    report.feedback.afterBurst=1;
+    for(const i of [0,1]){
+      const reads=r=>r.sdkPerPage.keys+r.sdkPerPage.results;
+      assert(reads(rows[i+2])<=reads(rows[i])*1.3);
+    }
+  }finally{meter.close();await Promise.all(peers.map(p=>p.close()))}
+}
+
+function summary(values){
+  const sorted=[...values].sort((x,y)=>x-y);
+  const p=n=>+sorted[Math.ceil(sorted.length*n)-1].toFixed(2);
+  return {p50:p(.5),p95:p(.95),max:p(1)};
+}
+async function measure({peers,size,cold,request,removed,db,meter}){
+  const waves=8,concurrency=4;
+  const times=[],bytes=[],totals={keys:0,results:0,queries:0,writes:0,found:0,missing:0};
+  let cpuMs=0,maxRSS=0,calls=0,hot=0,ownerCpuMs=0,ownerRSS=0;
+  for(let i=0;i<waves;i++){
+    if(cold)invalidate(db);
+    const start=process.cpuUsage(),owner=meter.start();
+    const batches=await Promise.all(peers.map((p,j)=>p.send({
+      requests:Array.from({length:concurrency},(_,k)=>request('/v1/discovery?session='+[size,cold,i,j,k].join('-')))
+    })));
+    meter.end();
+    const used=process.cpuUsage(start);
+    ownerCpuMs+=(used.user+used.system)/1000;
+    ownerRSS=Math.max(ownerRSS,process.memoryUsage().rss);
+    for(const [key,n] of Object.entries(owner))totals[key]+=n;
+    const wavesQueries=batches.reduce((n,x)=>n+x.sdk.queries,owner.queries);
+    assert.equal(owner.writes,0);
+    assert(owner.results<=48+32);
+    assert(wavesQueries<=3,'duplicate pool reads in one wave: '+wavesQueries);
+    if(!wavesQueries)hot++;
+    for(const batch of batches){
+      const {pages,sdk}=batch;
+      assert.equal(pages.length,concurrency);
+      assert.equal(sdk.writes,0);
+      assert.equal(batch.calls,0);
+      assert(sdk.queries<=3 && sdk.results<=48+32);
+      for(const [key,n] of Object.entries(sdk))totals[key]+=n;
+      cpuMs+=batch.cpuMs;
+      calls+=batch.calls;
+      maxRSS=Math.max(maxRSS,batch.rss);
+      for(const page of pages){
+        assert.equal(page.status,200);
+        assert.equal(page.data.fallback,false);
+        assert.equal(page.data.items.length,20);
+        assert.equal(new Set(ids(page.data)).size,20);
+        assert(!JSON.stringify(page.data).includes(removed));
+        times.push(page.ms);bytes.push(page.bytes);
+      }
+    }
+  }
+  return {size,cold,waves,workers:peers.length,perWorker:concurrency,pages:times.length,
+    ms:summary(times),bytes:summary(bytes),sdkPerPage:Object.fromEntries(Object.entries(totals).map(([key,n])=>[key,n/times.length])),
+    hotWaves:hot,supervisorCpuMs:+ownerCpuMs.toFixed(2),supervisorMaxRSS:ownerRSS,modelCalls:calls,cpuMs:+cpuMs.toFixed(2),workerMaxRSS:maxRSS};
+}

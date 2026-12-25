@@ -6,6 +6,8 @@ Mở từ thư mục gốc trên máy phát triển đã cài công cụ M5 và 
 pwsh -NoProfile -File src/scripts/preview-disc.ps1 -Examples
 ```
 
+Thêm `-Parallel` để [mở bản thử hai tiến trình trên máy](PARALLEL.md). Mặc định một tiến trình API.
+
 Chỉ dùng dự án demo-tripmate-foundation và dịch vụ cục bộ. Thêm `-Economy` để chạy A hoặc `-Smoke` để tự kiểm rồi đóng. Khi môi trường mô hình không sẵn sàng, bỏ suy luận, không chuyển sang API thương mại. Ba cửa sổ đăng nhập thử tách biệt, đóng cả ba để dừng. Không dùng tài khoản thật.
 
 [Ảnh bản thử B](examples-b/reader.png) · [Bộ duyệt](examples-b/operator.png) · [Chi tiết A](examples-a/report.json) · [Chi tiết B](examples-b/report.json). Trong A, ảnh món và cảnh ít chữ chưa đủ ngưỡng. Trong B, cả hai có cơ hội thử. Tệp ảnh danh mục trùng bìa album sẽ được ẩn ở thẻ địa điểm cùng lưới, vẫn mở và lưu được địa điểm.
@@ -32,7 +34,7 @@ Chạy lần lượt, không chạy hai bộ emulator cùng lúc. Tại src, dù
 npm.cmd run typecheck
 npm.cmd run lint
 npm.cmd test --workspace services/api -- disc
-node --test scripts/disc/*.test.mjs
+node --experimental-strip-types --test scripts/disc/*.test.mjs
 node scripts/disc/check-label.mjs
 node scripts/disc/catalog-covers.mjs
 node --experimental-strip-types scripts/disc/measure-text.mjs
@@ -56,7 +58,7 @@ pwsh -NoProfile -Command {
 }
 ```
 
-Thay album bằng mixed, composition, editions, ui, intent, privacy, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
+Thay album bằng mixed, composition, editions, ui, intent, privacy, marketing, vision, feedback, visible, thread, trial, tung, consent, limits, admin, matrix, related, restore, scale, parallel, measure-a hoặc measure-b. Đọc report.json trong src/.local/next/disc theo tên ca. Không coi ảnh hay báo cáo sót lại ở thư mục tạm là kết quả đạt. Đối chiếu mã thoát, thời điểm chạy và các trường kết quả. Một lần thử dùng tài khoản, kho tệp và cơ sở dữ liệu tách biệt. Không chạy trực tiếp với biến môi trường production.
 
 ## Luồng dữ liệu và cách ngắt
 

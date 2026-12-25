@@ -1,4 +1,4 @@
-import {randomBytes} from 'node:crypto';
+import {delivery} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {Firestore,DocumentData,Transaction} from 'firebase-admin/firestore';
 import {bearer,entityId} from '@tripmate/api-contract';
@@ -60,24 +60,17 @@ function summary(r:DocumentData,now:number){
   return {state:r.review?.action==='restrict'?'restricted':r.review?.action==='verify' && r.review.until>now?'verified':r.summary.state,
     category:r.review?.category??r.summary.reasons[0]??'quality',appeal:!!r.appeal,generation:r.generation};
 }
-const boundaries=new Map<string,{scope:string;after:string;expires:number}>();
-function boundary(scope:string,after:string,now:number){
-  const token=randomBytes(18).toString('hex');
-  boundaries.set(token,{scope,after,expires:now+300000});
-  while(boundaries.size>256)boundaries.delete(boundaries.keys().next().value!);
-  return token;
-}
 async function inspect(db:Firestore,uid:string,filter:z.infer<typeof filters>){
   authorize(uid);
   const now=Date.now();
   const {cursor,...criteria}=filter;
   const scope=digest([uid,criteria]);
-  const position=cursor?boundaries.get(cursor):undefined;
-  if(cursor && (!position || position.expires<=now || position.scope!==scope))throw new ApiError(409,'refresh-discovery');
+  const after=cursor?await delivery.after('admin',scope,cursor):null;
+  if(cursor && !after)throw new ApiError(409,'refresh-discovery');
   return db.runTransaction(async tx=>{
     const ref=db.collection('discItems');
     let query=ref.orderBy('__name__').limit(12);
-    if(position)query=query.startAfter(position.after);
+    if(after)query=query.startAfter(after);
     const reader=pageReader(tx);
     const [batch,[settings,load,prefs],history]=await Promise.all([tx.get(query),
       reader.getAll(current(db),db.doc('discControl/load'),db.doc('beta2Accounts/'+uid+'/settings/discovery')),
@@ -103,7 +96,7 @@ async function inspect(db:Firestore,uid:string,filter:z.infer<typeof filters>){
       usage:{images:used?.day===Math.floor(now/day)?used?.images:0,bytes:used?.minute===Math.floor(now/60000)?used?.bytes:0,
         jobs:used?.minute===Math.floor(now/60000)?used?.jobs:0},
       items:rows.map(v=>v.details),history:history.docs.map(d=>changeSummary.parse(d.data())),
-      nextCursor:batch.size===12?boundary(scope,batch.docs.at(-1)!.id,now):null})};
+      nextCursor:batch.size===12?await delivery.boundary('admin',scope,batch.docs.at(-1)!.id):null})};
   },{readOnly:true});
 }
 async function editPolicy(db:Firestore,uid:string,input:z.infer<typeof configure>){

@@ -11,7 +11,7 @@
 | DISC-03 | Một phần | [Điểm và gỡ từng nguồn](SCORING.md), [phản hồi](feedback.json). Đã đo [phiên](feedback-final/report.json), [ý tưởng và lịch](tung/report.json), [copy và hủy](consent/report.json). Thiếu hiệu chỉnh độc lập, D7/D30 và phối hợp nhiều người. |
 | DISC-04 | Một phần | [Màn hình](matrix/report.json), [liên quan](related/report.json), [hai trang](scale/report.json). Tìm kiếm và bản đồ tái sử dụng M12. Chưa có đủ dữ liệu đồng lưu. |
 | DISC-05 | Một phần | [Quyền duyệt](admin/report.json), [chống lặp](trial/report.json). Chưa chứng minh nhận diện nhóm phối hợp thật. |
-| DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |
+| DISC-06 | Một phần | [Tài nguyên](COST.md), [ngân sách](limits.json). [Hai tiến trình](PARALLEL.md) dùng chung tập ứng viên. Thiếu hóa đơn, chỉ mục và lưu lượng thực tế. |
 | DISC-07 | Một phần | [Chấm mù](LABELS.md), [Edge](labels/report.json), [25 bài đối chứng](labels/demo-report.json). 0/900 mẫu chấm độc lập. |
 | DISC-08 | Một phần | [Đợt hồi quy](legacy-journeys.json), [preview](preview/report.json), [rollback](restore/report.json). Còn các giới hạn nêu dưới đây. |
 
@@ -37,14 +37,14 @@
 | K16 | Đạt cục bộ qua UI và API | [Chọn Cà phê Tùng](tung/choice.png), [dấu lưu, ý tưởng, lịch, retry, hoàn tác](tung/report.json) và [copy guide](consent/report.json). Chọn trên web, phần ghi và xác minh qua API thử. Lưu địa điểm cha, giữ đúng mã lựa chọn Tùng và không gán tọa độ giả. |
 | K17 | Đạt cục bộ | [Ngưỡng, tranh suất cuối và lease](limits.json), [encoder lỗi](vision-race.json). |
 | K18 | Một phần | [Tái sử dụng](album/report.json), [đổi phiên bản và chạy lại](restore-rgb2/report.json), [29 cặp ảnh](labels/norm-after.json), [ảnh giống và thay đại diện](../../src/services/api/test/disc-photos.test.ts), [chọn 5 vị trí trong 105](../../src/services/api/test/disc.test.ts). Không gửi album 105 tệp qua hợp đồng bài thường. |
-| K19 | Đạt cục bộ | [Hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json). |
+| K19 | Đạt cục bộ | [Qua hai tiến trình](parallel/report.json), [hai trang](scale/report.json), [bài mới](vision.json), [mở lại](album/report.json). |
 | K20 | Đạt cục bộ | [Quản trị](admin/report.json). Chỉ tài khoản thử được chọn, kiểm 403, hết hạn ghim, hoàn tác và quyền nguồn. |
-| K21 | Đạt cục bộ cho tải tuần tự | [1024 trang](scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
+| K21 | Đạt cục bộ cho tải tuần tự và đồng thời | [256 trang trên hai tiến trình](PARALLEL.md) và [1024 trang](scale/report.json) với kho 64 và 640 bài sinh. [Ba chế độ](COST.md) gồm C chỉ mô phỏng. |
 | K22 | Đạt cục bộ | [Ngắt giữa lô và phục hồi](restore/report.json) cùng nguồn, quyền, lịch, biên nhận và dấu lưu. |
 
 ## Điều kiện trước khi cân nhắc bật ngoài máy
 
-Cần số liệu đánh giá độc lập theo lớp và điểm đến, thử đồng thời và nhiều tiến trình, rà dọn sau xóa/thu hồi, kiểm chi phí thật theo gói và vùng được phép, kiểm quyền vận hành, giám sát, diễn tập quay lui trên môi trường được duyệt và quyết định phát hành riêng. Với số liệu hiện có chỉ kết luận được cơ chế hoạt động và lỗi đã quan sát. Không suy ra mức yêu thích, chi phí tiết kiệm thành tiền hoặc xu hướng từ mẫu giả lập.
+Cần số liệu đánh giá độc lập theo lớp và điểm đến, thử đồng thời với nhiều nhóm máy chủ và hồ sơ độc lập, rà dọn sau xóa/thu hồi, kiểm chi phí thật theo gói và vùng được phép, kiểm quyền vận hành, giám sát, diễn tập quay lui trên môi trường được duyệt và quyết định phát hành riêng. Với số liệu hiện có chỉ kết luận được cơ chế hoạt động và lỗi đã quan sát. Không suy ra mức yêu thích, chi phí tiết kiệm thành tiền hoặc xu hướng từ mẫu giả lập.
 
 ## Hồi quy trên máy ngày 24/12/2026
 
@@ -81,3 +81,9 @@ Cùng lệnh emulator ở trên, web 174/174, API Node 8/8 và Vitest 172/172, �
 Đã chạy lại Edge trên Auth và Firestore Emulator cho [composition](composition-rgb2/report.json), [mixed](mixed-rgb2/report.json), [vision](vision-rgb2/report.json), [restore](restore-rgb2/report.json). [Bìa theo kết quả mới](mixed-rgb2/third.png) mở ảnh 3, Back lệch 0 px. [Quy trình chấm](LABELS.md) chỉ dùng tệp cục bộ. Chưa có dữ liệu để xác nhận chất lượng xếp hạng trong sử dụng thực tế.
 
 [Demo hai hồ sơ và quản trị](preview-rgb2/report.json) với B đã chạy qua Edge. [Lưới người đọc](preview-rgb2/reader.png) hiển thị bìa 3/5. Bài có ở Cộng đồng trước phân tích, chân dung giữ phạm vi, ảnh núi và món có cơ hội thử. Khi chụp báo cáo, chưa có phiên đủ điều kiện ghi nhận chuyển đổi. Không suy ra tỷ lệ từ lượt chạy này.
+
+### 25/12/2026 · Sau f215a312 · Phân trang và phản hồi khi chạy đồng thời
+
+[Quy trình và kết quả](PARALLEL.md) · [Hai đầu đọc trên Edge](preview-parallel/report.json) · [Hai tiến trình Hono với cùng Auth và Firestore Emulator](parallel-final/report.json). Các ca đều dùng tài khoản thử. Trước sửa, mở trang hai ở tiến trình khác trả 409. Sau sửa, hai trang có 40 mã riêng biệt, đọc lại đúng thứ tự, từ chối con trỏ của người khác và khi thay bộ lọc. Tìm kiếm kiểm qua hai tiến trình. Kiểm thu hồi bài ở cả hai bên, gộp lượt xem, thêm và hủy lưu. Hai tiến trình nhận cùng một bài, chỉ một bên suy luận trên ba ảnh. Khi tổng hợp tải đọc không tính các thao tác ghi chủ đích này.
+
+Bộ chuẩn Auth và Firestore Emulator đạt 174/174 web, 8/8 Node API và 180/180 Vitest API trong 33 tệp. Đối chiếu hợp đồng thành công. 14 kiểm thử công cụ ngoại tuyến đều qua. Sau khi bổ sung chế độ sức chứa cao, chạy riêng ba tệp về phân trang, phiên và bộ đệm, trong đó có một ca mới về lưu thứ tự khi tải gấp mười. Typecheck, lint, sinh OpenAPI cùng SHA-256 và build web, API đã qua trên thư mục làm việc. Không thay đổi Rules hay phát hành.

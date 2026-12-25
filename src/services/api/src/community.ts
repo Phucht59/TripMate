@@ -406,7 +406,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
   const extra = !cursor && sources.length === 1 ? Number(options.restore ?? 0) : 0;
   const limit = pageSize * (1 + extra);
   if(mode==='discovery' && discEnabled()){
-    const boundary=searchPage(uid,'post',options);
+    const boundary=await searchPage(uid,'post',options);
     const result=await store.runTransaction(async tx=>{
       const page=await readPage(query,boundary.after,limit,tx);
       const screened=await screen(store,tx,uid,'post',page.rows,!!options.questions);
@@ -417,7 +417,7 @@ export async function readCommunityPage(store: Firestore, uid: string | undefine
       }
       return {items,nextCursor:page.nextCursor};
     },{readOnly:true});
-    return {...result,nextCursor:boundary.next(result.nextCursor),...(extra && {restoredPages:extra})};
+    return {...result,nextCursor:await boundary.next(result.nextCursor),...(extra && {restoredPages:extra})};
   }
   const pages = await Promise.all(sources.map(source => readPage(source, cursor, limit)));
   // Firestore can finish a query after the optional account page timed

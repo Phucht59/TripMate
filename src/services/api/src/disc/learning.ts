@@ -5,7 +5,6 @@ export const day=86400000;
 export const lifetime=7*day;
 export type Pointer={kind:Kind;id:string;generation?:string};
 export type Display={uid:string;entry:Pointer;version:number;profileVersion:number;at:number;rank:number;surface:string;session:string;trial?:boolean};
-export const displays=new Map<string,Display>();
 export type Counts={views:number;opens:number;kept:number;planned:number;converted:number};
 export type Receipt={kind:Kind;id:string;generation:string;version:number;surface:string;rank:number;slot:string;
   experiment:string;issued:number;seen:number;delivery:string;open:number;bookmark:number;map:boolean;saved:boolean;

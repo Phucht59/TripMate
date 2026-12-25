@@ -1,0 +1,16 @@
+{
+  "scenario": {
+    "dau": 10000,
+    "pagesPerPerson": 5,
+    "minutes": 15,
+    "cards": 20
+  },
+  "pages": 521,
+  "validCursors": 173,
+  "lostCursors": 0,
+  "sampledDisplays": 1042,
+  "lostDisplays": 0,
+  "elapsedMs": 112.3,
+  "heapGrowth": 19043880,
+  "afterSweepGrowth": 724512
+}
