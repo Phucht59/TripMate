@@ -50,7 +50,7 @@ if(smart){
   await copyFile(lockPath,join(dest,'package-lock.json'));
   const models='.local/disc-model/dedd1e35000301332db9d8d769b3c0f9d5af72ad';
   await mkdir(join(dest,'vision'),{recursive:true});
-  await copyFile(join(models,'onnx/vision_model_int8.onnx'),join(dest,'vision/model.onnx'));
+  if(process.env.TRIPMATE_DISC_FETCH!=='build')await copyFile(join(models,'onnx/vision_model_int8.onnx'),join(dest,'vision/model.onnx'));
   await copyFile(join(models,'siglip2-dedd1e3500-int8-single-d9760b114d.npy'),join(dest,'vision/centers.npy'));
   await copyFile(join(cloud,'NOTICE.txt'),join(dest,'vision/NOTICE.txt'));
   const check=await rolldown({input:join(cloud,'check.mjs'),platform:'node',
