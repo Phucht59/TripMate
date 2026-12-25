@@ -276,3 +276,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 ### 25/12/2026 · DISC-03, DISC-05, DISC-06, DISC-07, DISC-08 · K10, K11, K12, K20, K21 · từ 0d39e4cb
 
 [Đối chiếu trong lô, cảnh báo cho người duyệt và hẹn giờ](EXCHANGE.md). Chạy lại exchange với TRIPMATE_DISC_EXCHANGE bằng off và on, thêm wake, admin, privacy, feedback theo [hướng dẫn](README.md). Các bài có lưu qua lại vẫn giữ đủ số chuyển đổi. Phần thưởng vượt mức nền giảm một nửa trong ca thử bốn tài khoản. Chưa xử lý được nhóm tách lô và chưa có mẫu ngoài thực địa để đánh giá nhầm lẫn. Tiếp tục từ [bảng kiểm chứng](QA.md), ưu tiên ca món ăn có ghim xác thực và dữ liệu được phép cho chấm mù. Không push, không phát hành, không phát sinh phí dịch vụ mới.
+
+### 25/12/2026 · DISC-02, DISC-03, DISC-04, DISC-08 · K06, K10 · từ 1af6d571
+
+[Thử hai món có cùng lời giới thiệu](food-pin/report.json) qua ca composition theo [hướng dẫn](README.md). Bài Chợ Hội An mở đúng điểm, bài Huế giữ nguyên địa danh. Còn thiếu quán Huế đã được xác minh và dữ liệu độc lập. Chỉ thay kiểm thử và tài liệu. Đối chiếu lại hai mã phiên bản công khai của heytripmate.me và API đều là 74430604, /explore trả HTTP 200. Không đưa DISC lên máy chủ.

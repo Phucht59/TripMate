@@ -1,0 +1,132 @@
+{
+  "stage": "composition",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "hue",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        266,
+        366,
+        784
+      ]
+    },
+    {
+      "name": "mountain",
+      "width": 390,
+      "overflow": 0,
+      "grid": [
+        12,
+        156,
+        366,
+        576
+      ]
+    },
+    {
+      "name": "market",
+      "width": 390,
+      "overflow": 0,
+      "bar": [
+        16,
+        779,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "pinned": {
+    "market": {
+      "state": "testing",
+      "q": 68,
+      "scenes": [
+        "food"
+      ],
+      "topics": [
+        "Ẩm thực"
+      ],
+      "areas": [
+        "Hội An"
+      ],
+      "discussion": {
+        "distinct": 1,
+        "useful": 1,
+        "correction": false
+      }
+    },
+    "placeId": "hoi-an-cho",
+    "source": "author",
+    "sameCaptionDistinctPhotos": true,
+    "priceInBody": true,
+    "placeUnchanged": true,
+    "authorVisitNotInferred": true,
+    "isolatedDestinations": true,
+    "openedFromSearch": true
+  },
+  "composition": {
+    "personal": {
+      "state": "community_only",
+      "q": 35,
+      "scenes": [
+        "portrait",
+        "portrait",
+        "portrait",
+        "portrait",
+        "portrait"
+      ],
+      "topics": [
+        "Thiên nhiên"
+      ],
+      "areas": [
+        "Đà Lạt"
+      ],
+      "discussion": {
+        "distinct": 1,
+        "useful": 0,
+        "correction": false
+      }
+    },
+    "mountain": {
+      "state": "testing",
+      "q": 69,
+      "scenes": [
+        "scenic-person"
+      ],
+      "topics": [
+        "Thiên nhiên"
+      ],
+      "areas": [],
+      "discussion": {
+        "distinct": 0,
+        "useful": 0,
+        "correction": false
+      }
+    },
+    "dish": {
+      "state": "testing",
+      "q": 60,
+      "scenes": [
+        "food"
+      ],
+      "topics": [
+        "Ẩm thực"
+      ],
+      "areas": [
+        "Huế"
+      ],
+      "discussion": {
+        "distinct": 1,
+        "useful": 1,
+        "correction": false
+      }
+    },
+    "syntheticHearts": 500,
+    "syntheticPortraits": 5,
+    "communityPreserved": true,
+    "noAutomaticPin": true,
+    "priceOnlyInText": true,
+    "search": true
+  }
+}

@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {randomBytes} from 'node:crypto';
 import {portraits,clouds,noodles} from './examples.mjs';
-import {call} from '../m6-pilot.mjs';
+import {call,makePhotoPost} from '../m6-pilot.mjs';
 import {itemRef,jobRef} from '../../services/api/src/disc/outbox.ts';
 import {processJob} from '../../services/api/src/disc/worker.ts';
 const key=()=>randomBytes(10).toString('hex');
 
-export async function compositionTest({db,reader,writer,model,load,report,wait,p,shot}){
+export async function compositionTest({db,reader,writer,login,model,load,report,wait,p,shot}){
   const has=(page,id)=>page.items.some(c=>c.id===id);
   const reply=(id,body)=>call(reader,'/v1/posts/'+id+'/comments',{operationId:key(),body,placeIds:[]});
   const recommendations=(topic,destination)=>call(reader,'/v1/discovery?'+new URLSearchParams({session:key(),topic,...(destination?{destination}:{})}));
@@ -64,6 +64,48 @@ export async function compositionTest({db,reader,writer,model,load,report,wait,p
     assert.equal(await p.locator('[data-result="post-'+other+'"]').count(),0);
     await wait(550);await shot(name);
   }
+  // The Hue catalog has no matching eatery. Use a second, independent
+  // author and an existing market pin instead of assigning an invented POI.
+  const placeId='hoi-an-cho';
+  const facts=()=>call(reader,'/v1/places/'+placeId);
+  const before=await facts();
+  const marketAuthor=await login(2);
+  const pinned=await makePhotoPost(marketAuthor,{body:original.body,placeIds:[placeId],
+    files:[['m6-cao-lau','Cao lầu Hội An · Dragfyre · CC BY-SA 3.0']]});
+  await reply(pinned.id,'Xin địa chỉ quán');
+  const market=await analyse(pinned.id);
+  console.log('Food test',market);
+  assert.deepEqual(market.scenes,['food']);
+  assert.deepEqual(market.areas,['Hội An']);
+  assert.equal(market.discussion.useful,1);
+  const page=await recommendations('Ẩm thực','Hội An');
+  const card=page.items.find(i=>i.id===pinned.id)?.value;
+  assert(card && !has(page,food.id));
+  assert.deepEqual(card.placeIds,[placeId]);
+  assert.deepEqual(card.placeHints.map(h=>h.id),[placeId]);
+  assert.equal(card.body,original.body);
+  assert.equal(card.estimate,undefined);
+  assert.equal(card.sharedVisit,undefined);
+  const hue=await recommendations('Ẩm thực','Huế');
+  assert(has(hue,food.id) && !has(hue,pinned.id));
+  const both=await recommendations('Ẩm thực');
+  assert(has(both,food.id) && has(both,pinned.id),'different meals with the same short caption should coexist');
+  await field.fill('Chợ Hội An');
+  const result=p.locator('[data-result="post-'+pinned.id+'"]').first();
+  await result.waitFor({timeout:12000});
+  await result.locator('a[href*="'+pinned.id+'"]').first().click({timeout:5000});
+  const story=p.locator('.tm-place-story[data-feed-id="'+pinned.id+'"]');
+  await story.waitFor({timeout:10000});
+  assert.equal(await story.locator('.tm-story-copy').innerText(),original.body);
+  const stop=p.locator('.tm-story-place a[href="/places/'+placeId+'"]');
+  await stop.waitFor({timeout:5000});
+  await stop.scrollIntoViewIfNeeded();await wait(450);await shot('market');
+  await stop.click();
+  await p.waitForURL(url=>url.pathname==='/places/'+placeId && !url.searchParams.has('post'),{timeout:6000});
+  assert.deepEqual(await facts(),before);
+  assert(!JSON.stringify(before).includes('35k'));
+  report.pinned={market,placeId,source:'author',sameCaptionDistinctPhotos:true,priceInBody:true,placeUnchanged:true,
+    authorVisitNotInferred:true,isolatedDestinations:true,openedFromSearch:true};
   report.composition={personal,mountain,dish,syntheticHearts:500,syntheticPortraits:5,
     communityPreserved:true,noAutomaticPin:true,priceOnlyInText:true,search:true};
 }
