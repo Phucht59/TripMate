@@ -1,0 +1,70 @@
+{
+  "stage": "exchange",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "enabled": false,
+  "cost": {
+    "keys": 4,
+    "queries": 1,
+    "results": 4,
+    "found": 4,
+    "missing": 0,
+    "writes": 16
+  },
+  "batch": {
+    "viewers": 4,
+    "targets": 4,
+    "flushed": 12
+  },
+  "exchange": [
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 0,
+      "raw": 0.71,
+      "adjusted": 0.71
+    },
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 0,
+      "raw": 0.71,
+      "adjusted": 0.71
+    },
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 0,
+      "raw": 0.71,
+      "adjusted": 0.71
+    },
+    {
+      "counts": {
+        "views": 3,
+        "opens": 0,
+        "kept": 3,
+        "planned": 0,
+        "converted": 3
+      },
+      "matched": 0,
+      "raw": 0.71,
+      "adjusted": 0.71
+    }
+  ]
+}

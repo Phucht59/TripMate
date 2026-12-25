@@ -46,7 +46,7 @@ Mốc 4878f8d8. Khi bật DISC cục bộ, bài công khai ngoài nhóm có ch�
 
 [Worker](../../src/services/api/src/disc/worker.ts) xét tối đa 40 bình luận, chỉ đọc thêm tối đa 4 câu cha khác nhau ngoài mẫu khi có từ chỉ địa chỉ cần giải nghĩa. Không đi tiếp lên ông bà. Vẫn kiểm tài khoản và chặn theo chủ bài. Câu cha ngoài mẫu không đóng góp một phiếu nữa. Đọc trong giao dịch chốt kết quả, chỉ lưu số người, số người có đóng góp hữu ích và cờ đính chính. [Thử trên Edge](thread/report.json).
 
-[Điều chỉnh tín hiệu](../../src/services/api/src/disc/signals.ts) giữ tối đa 12 phút có nhiều chuyển đổi nhất ở mỗi nhóm ngày xem và vị trí, trong cửa sổ 7 ngày của bộ đếm. Một phút gần đây trong 24 giờ có ít nhất 12 chuyển đổi và chiếm ít nhất 60% tổng số thì giữ 40% phần tăng vượt mức nền 0,42. Khi có ít nhất ba ngày UTC, mỗi ngày có một phút đạt 8 chuyển đổi trở lên và tổng các phút đỉnh chiếm ít nhất 60%, giữ 55% phần tăng. Hai quy tắc không nhân chồng. Đảo ngược chuyển đổi được trừ theo phút ban đầu nếu phút đó còn trong mẫu. Không sửa số liệu phễu, không phạt tài khoản, không gán nhãn quan hệ. Giới hạn 12 phút có thể bỏ sót một cụm mới ở nhóm đã bão hòa. Đây là giả thuyết thử, chưa hiệu chỉnh bằng dữ liệu độc lập.
+[Điều chỉnh tín hiệu](../../src/services/api/src/disc/signals.ts) giữ tối đa 12 phút có nhiều chuyển đổi nhất ở mỗi nhóm ngày xem và vị trí, trong cửa sổ 7 ngày của bộ đếm. Một hoặc hai phút liền kề trong 24 giờ qua có tổng cộng ít nhất 12 chuyển đổi và chiếm ít nhất 60% tổng số thì giữ 40% phần tăng vượt mức nền 0,42. Khi có ít nhất ba ngày UTC, mỗi ngày có một phút đạt 8 chuyển đổi trở lên và tổng các phút đỉnh chiếm ít nhất 60%, giữ 55% phần tăng. Hai quy tắc không nhân chồng. Đảo ngược chuyển đổi được trừ theo phút ban đầu nếu phút đó còn trong mẫu. Không sửa số liệu phễu, không phạt tài khoản, không gán nhãn quan hệ. Giới hạn 12 phút có thể bỏ sót một cụm mới ở nhóm đã bão hòa. Đây là giả thuyết thử, chưa hiệu chỉnh bằng dữ liệu độc lập.
 
 ## Gộp bản trùng và xếp giãn bài gần giống
 
@@ -81,3 +81,9 @@ Tính riêng mức phạt tác giả theo lần gần nhất thay vì để đ�
 ### Lọc tín hiệu đã ẩn và thử lưu chung
 
 Áp dụng ẩn địa điểm, cẩm nang và chủ đề cho cả lịch sử ngắn hạn và dài hạn trước khi cộng điểm hoặc mở rộng tập ứng viên. Khớp đúng loại và ID qua khóa có sẵn. Hoàn tác không làm mới hạn. [K11 và so sánh theo thứ tự thời gian](TOGETHER.md) tách phần trên khỏi thử nghiệm cặp địa điểm. Điểm ngữ cảnh 0,45 cho cặp chỉ tồn tại trong mô phỏng. Khi tuyến thay đổi đột ngột, kiểm theo cửa sổ vẫn có thể làm giảm tỷ lệ đúng nên chưa bật.
+
+### K10 · Lưu qua lại và đợt dồn ngắn
+
+[Thử trên bốn tài khoản](EXCHANGE.md). Chỉ dùng lô gộp hiện tại để tìm nhóm bốn tác giả trong đó từng cặp đều có dấu lưu mới theo cả hai hướng trong 10 phút. Không xét lưu địa điểm, chuyến hay tương tác của chính tác giả. Không ghi sơ đồ hoặc nhãn vào tài khoản. Mỗi ô ngày và nhóm vị trí lưu tối đa một số ước lượng. Nếu có ít nhất ba lượt như vậy cho một nguồn, nhân phần vượt nền 0,42 với 1 trừ một nửa tỷ lệ lượt này trong các chuyển đổi. Một lượt chuyển sang lịch hoặc bỏ lưu trong cùng ô được trừ bảo thủ khỏi ước lượng, có thể trừ dư. Hệ số cũng chỉ giảm phần tăng từ lịch sử tác giả.
+
+Khi hai phút liền kề trong 24 giờ chiếm từ 12 chuyển đổi và từ 60% tổng số chuyển đổi, dùng hệ số 0,4. Vẫn giữ kiểm đợt dồn lặp trên nhiều ngày. Dùng hệ số nhỏ nhất khi các dấu hiệu trùng nhau, không nhân chồng. Báo cáo chờ xử lý nằm ngoài công thức. Những ngưỡng này dùng để đo trong bản thử, chưa đủ bằng chứng phân biệt một nhóm du khách thực sự thích bài của nhau với nhóm cố tình tăng điểm.

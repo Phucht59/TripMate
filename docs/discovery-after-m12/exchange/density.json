@@ -1,0 +1,107 @@
+{
+  "seed": 1729,
+  "synthetic": true,
+  "cases": [
+    {
+      "label": "popular",
+      "batches": 1,
+      "saves": 11,
+      "matched": 0,
+      "p50us": 8,
+      "p95us": 16
+    },
+    {
+      "label": "hub",
+      "batches": 1,
+      "saves": 22,
+      "matched": 0,
+      "p50us": 13,
+      "p95us": 25
+    },
+    {
+      "label": "reciprocal-trio",
+      "batches": 1,
+      "saves": 6,
+      "matched": 0,
+      "p50us": 4,
+      "p95us": 7
+    },
+    {
+      "label": "reciprocal-four",
+      "batches": 1,
+      "saves": 12,
+      "matched": 12,
+      "p50us": 10,
+      "p95us": 25
+    },
+    {
+      "label": "split-2-2",
+      "batches": 2,
+      "saves": 12,
+      "matched": 0,
+      "p50us": 3,
+      "p95us": 4
+    },
+    {
+      "label": "split-4-4",
+      "batches": 2,
+      "saves": 56,
+      "matched": 24,
+      "p50us": 16,
+      "p95us": 20
+    },
+    {
+      "label": "one-missing",
+      "batches": 1,
+      "saves": 11,
+      "matched": 0,
+      "p50us": 6,
+      "p95us": 8
+    },
+    {
+      "label": "12-viewers-48-items",
+      "batches": 1,
+      "saves": 528,
+      "matched": 528,
+      "p50us": 261,
+      "p95us": 435
+    }
+  ],
+  "density": [
+    {
+      "probability": 0.05,
+      "batches": 1000,
+      "saves": 6538,
+      "matched": 0,
+      "batchesMatched": 0
+    },
+    {
+      "probability": 0.15,
+      "batches": 1000,
+      "saves": 19784,
+      "matched": 0,
+      "batchesMatched": 0
+    },
+    {
+      "probability": 0.3,
+      "batches": 1000,
+      "saves": 39713,
+      "matched": 0,
+      "batchesMatched": 0
+    },
+    {
+      "probability": 0.5,
+      "batches": 1000,
+      "saves": 66206,
+      "matched": 1452,
+      "batchesMatched": 104
+    },
+    {
+      "probability": 0.8,
+      "batches": 1000,
+      "saves": 105616,
+      "matched": 76596,
+      "batchesMatched": 1000
+    }
+  ]
+}

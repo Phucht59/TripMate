@@ -1,0 +1,32 @@
+{
+  "stage": "wake",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "batch": {
+    "viewers": 1,
+    "targets": 1,
+    "flushed": 1
+  },
+  "wake": {
+    "writes": 9,
+    "ticks": [
+      30064
+    ],
+    "delay": 30000
+  },
+  "before": {
+    "views": 1,
+    "opens": 1,
+    "kept": 1,
+    "planned": 0,
+    "converted": 1
+  },
+  "after": {
+    "views": 1,
+    "opens": 1,
+    "kept": 0,
+    "planned": 0,
+    "converted": 0
+  }
+}

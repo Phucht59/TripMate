@@ -850,3 +850,8 @@ dialog.tm-question-sheet:not(.tm-question-has-map) {max-width:min(580px,calc(100
 .tm-review-compare figure{margin:0}
 .tm-review-compare img{width:100%;max-height:240px;object-fit:contain}
 .tm-review-compare ol{padding-inline-start:22px}
+
+.tm-activity-check>button{display:inline-flex;align-items:center;gap:.4rem;min-height:44px;font-weight:600}
+.tm-activity-check [role=status]{display:grid;gap:.55rem;border-inline-start:3px solid var(--tm-accent);padding:.25rem .85rem;line-height:1.45}
+.tm-activity-check [role=status] p{margin:0}
+.tm-activity-check [role=status] small{color:var(--tm-ink-secondary)}

@@ -5,24 +5,7 @@ import {itemRef} from '../../services/api/src/disc/outbox.ts';
 import {drain} from '../../services/api/src/disc/worker.ts';
 import {compact,sweep} from '../../services/api/src/disc/feedback.ts';
 
-// A single bounded listener wakes each worker. No polling idle collections.
-function monitor(db,name,delay,run,errors){
-  let timer,busy=false,closed=false,due;
-  function schedule(){
-    clearTimeout(timer);
-    if(closed || busy || due===undefined)return;
-    timer=setTimeout(async()=>{
-      busy=true;
-      try{await run()}catch(e){errors.push(e.name);console.warn(name,e.name);due=Date.now()+30000}
-      finally{busy=false;schedule()}
-    },Math.min(3600000,Math.max(delay,due-Date.now()+50)));
-  }
-  const cancel=db.collection(name).where('due','>=',0).orderBy('due').limit(1).onSnapshot(snapshot=>{
-    due=snapshot.docs[0]?.get('due');
-    schedule();
-  },e=>{errors.push(e.name);console.warn(name,e.name)});
-  return ()=>{closed=true;clearTimeout(timer);cancel()};
-}
+import {monitor} from './monitor.mjs';
 
 export async function openPreview({db,p,reader,writer,story,model,report,login,shot,wait,metrics}){
   const smoke=process.argv.includes('--preview-smoke');

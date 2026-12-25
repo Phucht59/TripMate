@@ -9,6 +9,8 @@ import {control,baseline,current,active,type Control} from './limits.ts';
 import {enabled,itemRef,subject} from './outbox.ts';
 import {available,editorial,fromRow,invalidate,resolveSource,venue} from './feed.ts';
 import {diversify,type Profile} from './rank.ts';
+import {reportLimit,reportStatus} from './reports.ts';
+import {burstFactor} from './signals.ts';
 import {day} from './learning.ts';
 
 const target=z.object({kind:z.enum(['post','guide']),id:entityId});
@@ -162,6 +164,25 @@ export function registerDiscoveryAdmin({app,db,member}:ApiScope){
     responses:responses(board,'Local review queue after ordinary access checks')}),async c=>{
     const result=await inspect(db(),c.get('actor').uid,c.req.valid('query'));
     return c.json(result.info,200);
+  });
+  const evidence=target.extend({generation:entityId,revision:version}).strict();
+  const signals=z.object({reports:z.enum(['none','pending','clustered','partial']),limitedLift:z.boolean()});
+  app.openapi(createRoute({...auth,method:'post',path:'/v1/discovery/admin/evidence',request:{body:jsonBody(evidence)},
+    responses:responses(signals,'On-demand activity summary for one currently reviewable source')}),async c=>{
+    const uid=c.get('actor').uid;
+    authorize(uid);
+    const input=c.req.valid('json'),store=db(),now=Date.now();
+    const result=await store.runTransaction(async tx=>{
+      const r=(await tx.get(itemRef(store,input.kind,input.id))).data();
+      if(!r?.summary || r.id!==input.id || r.kind!==input.kind || r.owner===uid || !await reviewable(store,tx,uid,r,now))
+        throw new ApiError(404,'unavailable');
+      if(r.generation!==input.generation || revisionOf(r)!==input.revision)throw new ApiError(409,'conflict');
+      const page=await tx.get(store.collection('beta2Reports').where('targetId','==',input.id)
+        .select('uid','type','status','createdAt').limit(reportLimit+1));
+      return signals.parse({reports:reportStatus(page.docs.map(d=>d.data()),input.kind,r.owner,r.createdAt,now),
+        limitedLift:burstFactor(r.buckets,now)<1});
+    },{readOnly:true});
+    return c.json(result,200);
   });
   app.openapi(createRoute({...auth,method:'post',path:'/v1/discovery/admin/policy',request:{body:jsonBody(configure)},
     responses:responses(acknowledgement,'Activate a local version or restore a prior version')}),async c=>{

@@ -169,3 +169,9 @@ Nếu lặp nguyên điều kiện 1.000 lần xem trước, dự kiến 2.000 y
 ### Lấy mẫu album dài ngoại tuyến
 
 [Ca 105 vị trí](LONG-ALBUM.md) dùng sáu tệp được phép. CPU khởi động mô hình 1.090 ms, suy luận 5 ảnh trong 1.182 ms. Thêm một ảnh khi mô hình còn trong RAM mất 218 ms suy luận, thêm 90.072 byte cho bộ phân tích. Bộ mã hóa báo đỉnh 208.166.912 byte. Nếu lặp đúng 1.000 bộ đầu vào như vậy với 10% cần thêm một ảnh, ước tính cần 5.100 lượt suy luận ảnh và 198.615.200 byte đầu vào, trước khi tính chuẩn bị dữ liệu, bộ nhớ đệm giữa các bài và thời gian khởi động. 10% là giả định. Mặc định không bật lượt bổ sung. Không gọi AI thương mại, không có chi phí suy luận theo lượt mở thẻ.
+
+### Phản hồi qua lại và báo cáo
+
+Lô thử có bốn tài khoản và bốn bài công khai. [Tắt](exchange/off.json) và [bật](exchange/report.json) đối chiếu lượt lưu qua lại đều dùng 1 truy vấn trả 4 tài liệu người xem, tìm 4 khóa bài và 16 thao tác ghi gồm các bộ đếm thử phân phối. Nếu lặp cùng điều kiện 1.000 lô sẽ có 1.000 truy vấn, 4.000 kết quả, 4.000 khóa tìm thấy và 16.000 thao tác ghi. Không tính chi phí người dùng tạo dấu lưu, listener, số mục chỉ mục quét hay việc thử lại giao dịch. Số đếm tổng hợp mới chỉ có khi dương, tối đa một số mỗi ô ngày và vị trí. Không tạo tài liệu theo cặp tài khoản. [Phép đo trong RAM](exchange/density.json) ghi p95 khoảng 25 µs cho 12 lượt lưu và 435 µs khi 528 lượt lưu có cùng dạng qua lại. Mỗi ca đo 100 lần sau 5 lần làm nóng, không tính tạo dữ liệu, đọc hoặc ghi.
+
+Kiểm tra báo cáo chỉ chạy khi người duyệt bấm nút. Trong ca năm bản ghi, tính cả kiểm quyền và phiên bản, có 13 khóa đọc gồm 9 tìm thấy, 4 thiếu, một truy vấn trả 5 kết quả và không ghi. Mỗi truy vấn báo cáo dừng ở tài liệu thứ 41. Không đọc nội dung báo cáo. Không thêm lượt đọc báo cáo vào danh sách Khám phá, không gọi AI. Không phải số liệu thu phí thực tế. [Giới hạn của phép thử](EXCHANGE.md).

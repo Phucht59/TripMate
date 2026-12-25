@@ -10,6 +10,7 @@ import {saveRef} from '../community.ts';
 import {ApiError,jsonBody,responses,type ApiScope} from '../http.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
 import {activeVisits,trackVisit,type Visit} from './funnel.ts';
+import {exchanges,feedbackKey,exchangeEnabled} from './exchange.ts';
 import {algorithm} from './evidence.ts';
 import {enabled,isolated,itemRef} from './outbox.ts';
 import {interestKey,activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
@@ -19,7 +20,7 @@ import type {Profile} from './rank.ts';
 type Event=z.infer<typeof discoveryFeedback>['events'][number];
 const capacity=128;
 
-const actorRef=(db:Firestore,uid:string)=>db.doc('discFeedback/'+digest(['feedback',uid]));
+const actorRef=(db:Firestore,uid:string)=>db.doc('discFeedback/'+feedbackKey(uid));
 const settings=(db:Firestore,uid:string)=>db.doc('beta2Accounts/'+uid+'/settings/discovery');
 const key=(p:Pointer)=>interestKey(p.kind,p.id);
 const matches=(a:Pointer,b:Pointer)=>a.kind===b.kind && a.id===b.id;
@@ -187,27 +188,42 @@ export async function compact(db:Firestore,now=Date.now()){
   const result=await db.runTransaction(async tx=>{
     const batch=await tx.get(db.collection('discFeedback').where('due','<=',now).orderBy('due').limit(12));
     const groups=new Map<string,{ref:DocumentReference;rows:Receipt[]}>();
+    const checkExchange=exchangeEnabled() && batch.size>=4;
+    const viewers=new Map<Receipt,string>();
     const changed=batch.docs.map(doc=>{
       const rows=validRows(doc.data(),now);
       for(const row of rows.filter(dirty)){
         const ref=row.kind==='place'?db.doc('discPlaces/'+row.id):itemRef(db,row.kind,row.id);
         if(!groups.has(ref.path) && groups.size>=48)continue;
         const group=groups.get(ref.path)??{ref,rows:[]};
+        if(checkExchange && row.kind!=='place' && row.saved && !row.sent?.converted)viewers.set(row,doc.id);
         group.rows.push(row);
         groups.set(ref.path,group);
       }
       return {ref:doc.ref,rows,visits:doc.get('visits')};
     });
     const docs=groups.size?await tx.getAll(...[...groups.values()].map(g=>g.ref)):[];
+    const paired=exchanges(viewers.size<12?[]:docs.flatMap(doc=>{
+      const item=doc.data();
+      if(!item?.owner || doc.ref.parent.id!=='discItems')return [];
+      const author=feedbackKey(item.owner);
+      return groups.get(doc.ref.path)!.rows.flatMap(row=>{
+        const viewer=viewers.get(row);
+        return viewer && row.generation===item.generation?[{viewer,author,row}]:[];
+      });
+    }),now);
     let flushed=0;
     for(const doc of docs){
       const current=doc.data();
       let buckets=current?.buckets;
       let updated=false,trialViews=0;
-      for(const row of groups.get(doc.ref.path)!.rows){
+      const changes=groups.get(doc.ref.path)!.rows;
+      // Settle old undos first so query order cannot cancel new evidence.
+      if(paired.size)changes.sort((a,b)=>Number(paired.has(a))-Number(paired.has(b)));
+      for(const row of changes){
         if(row.kind==='place' || current?.generation===row.generation){
           if(current?.trialStart && !row.sent)trialViews++;
-          buckets=updateBuckets(buckets,row,now);updated=true;flushed++;
+          buckets=updateBuckets(buckets,row,now,paired.has(row));updated=true;flushed++;
         }
         row.sent=counts(row);
       }

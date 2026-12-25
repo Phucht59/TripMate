@@ -12,7 +12,17 @@ export async function adminTest({db,report,wait,login,reader,writer,model,shot,l
   await call(reader,route,undefined,'GET',403);
   await call(operator,route,undefined,'GET',403);
   process.env.TRIPMATE_DISC_OPERATOR='beta2-demo-ux4';
-  const post=await makePhotoPost(writer,{body:'🌄',files:[['m6-morning','Ảnh hồ Xuân Hương · Diane Selwyn']],placeIds:['da-lat']});
+  const reason='Đã kiểm tra ảnh và chủ đề trong bản thử';
+  const lake=await makePhotoPost(writer,{body:'🌄',files:[['m6-morning','Ảnh hồ Xuân Hương · Diane Selwyn']],placeIds:['da-lat']});
+  await wait(550);
+  assert.equal((await processJob(db,jobRef(db,'post',lake.id).id,{model})).result,'ready');
+  const lower=(await board()).items.find(x=>x.id===lake.id);
+  const confidence=(await itemRef(db,'post',lake.id).get()).get('summary.confidence');
+  assert(lower && lower.score>=85 && !lower.reasons.length && confidence<.65 && !lower.canFeature);
+  await call(operator,route+'/review',{kind:'post',id:lake.id,revision:lower.revision,generation:lower.generation,
+    reason,category:'recheck',action:'feature',until:Date.now()+60000},'POST',422);
+  await call(writer,'/v1/posts/'+lake.id,{operationId:key(),visibility:'private',body:'🌄',baseRevision:0},'PATCH');
+  const post=await makePhotoPost(writer,{body:'🌄',files:[['m6-boat','Thuyền đánh cá · David Stanley · CC BY 4.0']],placeIds:['ha-long']});
   const id=post.id,path='/v1/posts/'+id;
   const ref=itemRef(db,'post',id);
   await wait(550);
@@ -32,7 +42,6 @@ export async function adminTest({db,report,wait,login,reader,writer,model,shot,l
   await card.scrollIntoViewIfNeeded();
   await card.locator('img').first().waitFor();
   await shot('review',tab);
-  const reason='Đã kiểm tra ảnh và chủ đề trong bản thử';
   const decision=(row,action,extra={})=>({kind:'post',id,revision:row.revision,generation:row.generation,reason,category:'recheck',action,...extra});
   const review=(row,action,extra={},code=200)=>call(operator,route+'/review',decision(row,action,extra),'POST',code);
   await call(reader,route+'/review',decision(item,'feature',{until:Date.now()+60000}),'POST',403);
@@ -103,7 +112,7 @@ export async function adminTest({db,report,wait,login,reader,writer,model,shot,l
   await call(operator,route+'?cursor='+page.nextCursor+'&kind=guide',undefined,'GET',409);
   await call(reader,route+'?cursor='+page.nextCursor,undefined,'GET',403);
   assert(!JSON.stringify(await call(operator,route+'?cursor='+page.nextCursor)).includes('hidden_cursor'));
-  report.admin={opaqueCursor:true,operatorOnly:true,score:item.score,model:item.model,preview,expires:true,appeal:true,configurationRestored:true,
+  report.admin={opaqueCursor:true,operatorOnly:true,rejected:{score:lower.score,confidence,status:422},score:item.score,confidence:featured.summary.confidence,model:item.model,preview,expires:true,appeal:true,configurationRestored:true,
     history:rolled.history.map(x=>x.action),sourceBlock:true,revoked:true,originalCommunity:true};
   assert(report.screens.every(s=>!s.overflow));
 }

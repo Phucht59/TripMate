@@ -22,6 +22,7 @@ export function blend(values:(number|null)[],stats:Stats,normalized?:number){
   return have?w.reduce((s,v,i)=>s+v*(input[i]??0),0)/have:0;
 }
 
+import {exchangeEnabled} from './exchange.ts';
 import {day,lifetime,independentOpens,totals,type Buckets} from './learning.ts';
 // Compare the same slot across items. Equal slot weights avoid rewarding
 // preferential placement. Missing slots contribute only their prior.
@@ -38,19 +39,25 @@ export function responseEvidence(buckets:Buckets|undefined,now:number){
 
 // Only reduce a positive lift. No public accusation, no exclusion, no changes to counts.
 export function burstFactor(buckets:Buckets|undefined,now:number){
+  let exchange=0;
   const minutes=new Map<number,number>();
   for(const [id,bucket] of Object.entries(buckets??{})){
     if(Number(id.split('_')[0])<Math.floor((now-lifetime)/day))continue;
+    exchange+=Math.min(Math.max(0,bucket.converted-bucket.planned),bucket.exchange??0);
     for(const [key,n] of Object.entries(bucket.minutes??{})){
       const at=Number(key)*60000;
       if(at<=now && at>now-lifetime)minutes.set(at,(minutes.get(at)??0)+n);
     }
   }
   const total=totals(buckets,now).converted;
-  if(total<12)return 1;
+  const reciprocal=exchange>=3 && total>0 && exchangeEnabled()?1-.5*Math.min(1,exchange/total):1;
+  if(total<12)return reciprocal;
   const peaks=new Map<number,number>();
   for(const [at,n] of minutes){
-    if(at>now-day && n>=12 && n>=.6*total)return .4;
+    // A dominant wave can straddle clock minutes. Each minute appears at
+    // most once in each window. Never stack multiple reductions on one post.
+    const adjacent=n+(at-60000>now-day?minutes.get(at-60000)??0:0);
+    if(at>now-day && adjacent>=12 && adjacent>=.6*total)return .4;
     if(n<8)continue;
     const date=Math.floor(at/day);
     peaks.set(date,Math.max(peaks.get(date)??0,n));
@@ -58,7 +65,7 @@ export function burstFactor(buckets:Buckets|undefined,now:number){
   // Repeated concentration is weaker evidence than one dominant live burst.
   // Do not count two slots or multiple peaks on one day as separate days.
   const clustered=[...peaks.values()].reduce((sum,n)=>sum+n,0);
-  return peaks.size>=3 && clustered>=.6*total?.55:1;
+  return Math.min(reciprocal,peaks.size>=3 && clustered>=.6*total?.55:1);
 }
 
 // Bounded, leave-one-out history in the already selected public sample.
@@ -76,7 +83,8 @@ export function contributorPrior(item:Sample,rows:Sample[],now:number){
     const stats=totals(r.buckets,now);
     if(stats.views<5)continue;
     const value=rate(stats.converted,stats.views,.05,40);
-    signal+=Math.max(-.25,Math.min(.25,(value-.05)*3))*burstFactor(r.buckets,now);
+    const lift=Math.max(-.25,Math.min(.25,(value-.05)*3));
+    signal+=lift>0?lift*burstFactor(r.buckets,now):lift;
     n++;
   }
   return Math.max(.25,Math.min(.75,.5+signal/(n+3)-Math.min(.12,Math.max(0,repeats-1)*.04)));

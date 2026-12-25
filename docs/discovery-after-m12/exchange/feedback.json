@@ -1,0 +1,207 @@
+{
+  "stage": "feedback",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "A": [
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 14105
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 14085
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12851
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 12883
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13027
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 13175
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 918440,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2817
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2880
+    },
+    {
+      "result": "ready",
+      "degraded": false,
+      "pressure": "normal",
+      "bytes": 0,
+      "reused": 0,
+      "attempted": 0,
+      "queueMs": 2866
+    }
+  ],
+  "consent": {
+    "optOutIgnored": true,
+    "resetIgnored": true,
+    "aggregateRetained": true,
+    "freshOptInLearned": true
+  },
+  "sessions": {
+    "session": {
+      "eligible": 1,
+      "converted": 1,
+      "rate": 1,
+      "people": 1,
+      "convertedPeople": 1,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 1,
+      "idea": 1,
+      "schedule": 0,
+      "copy": 0,
+      "openedPlace": 0,
+      "trialSessions": 1,
+      "distinctPlaces": 0,
+      "firstSaveMs": 6570,
+      "saveSamples": 1
+    },
+    "removed": {
+      "eligible": 1,
+      "converted": 0,
+      "rate": 0,
+      "people": 1,
+      "convertedPeople": 0,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 1,
+      "idea": 0,
+      "schedule": 0,
+      "copy": 0,
+      "openedPlace": 0,
+      "trialSessions": 1,
+      "distinctPlaces": 0,
+      "firstSaveMs": 6570,
+      "saveSamples": 1
+    },
+    "expired": {
+      "eligible": 0,
+      "converted": 0,
+      "rate": null,
+      "people": 0,
+      "convertedPeople": 0,
+      "repeatPeople": 0,
+      "savePlace": 0,
+      "saveOther": 0,
+      "idea": 0,
+      "schedule": 0,
+      "copy": 0,
+      "openedPlace": 0,
+      "trialSessions": 0,
+      "distinctPlaces": 0,
+      "firstSaveMs": null,
+      "saveSamples": 0
+    }
+  },
+  "feedback": {
+    "tooEarlyIgnored": true,
+    "selfIgnored": true,
+    "forgeryRejected": true,
+    "noPreexistingCredit": true,
+    "first": {
+      "viewers": 1,
+      "targets": 1,
+      "flushed": 1
+    },
+    "folded": [
+      {
+        "viewers": 1,
+        "targets": 1,
+        "flushed": 1
+      },
+      {
+        "viewers": 0,
+        "targets": 0,
+        "flushed": 0
+      }
+    ],
+    "attributed": {
+      "views": 1,
+      "opens": 1,
+      "kept": 1,
+      "planned": 0,
+      "converted": 1
+    },
+    "planned": {
+      "views": 1,
+      "opens": 1,
+      "kept": 1,
+      "planned": 1,
+      "converted": 1
+    },
+    "removedStop": true,
+    "undone": {
+      "views": 1,
+      "opens": 1,
+      "kept": 0,
+      "planned": 0,
+      "converted": 0
+    },
+    "optOut": true,
+    "resetThenSeen": true,
+    "topicHidden": true,
+    "revoked": true,
+    "purged": {
+      "expired": 1,
+      "profiles": 0,
+      "skipped": 0,
+      "batches": 1,
+      "more": false
+    }
+  }
+}

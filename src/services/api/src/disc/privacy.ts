@@ -1,7 +1,7 @@
 import {FieldPath,FieldValue,type Firestore,type Transaction} from 'firebase-admin/firestore';
 import {getFirebaseAdmin} from '../../lib/firebase-admin.mjs';
 import {isolated,itemRef,permitted,queueRecount,subject} from './outbox.ts';
-import {digest} from '../accounts.ts';
+import {feedbackKey} from './exchange.ts';
 
 // Invoked after the operator disables an account. Re-run from begin after
 // interruption. Only derived DISC records are removed, never the source.
@@ -16,7 +16,7 @@ export async function eraseDiscovery(db:Firestore,uid:string){
   };
   const account=db.doc('beta2Accounts/'+uid);
   const settings=account.collection('settings').doc('discovery');
-  const personal=db.doc('discFeedback/'+digest(['feedback',uid]));
+  const personal=db.doc('discFeedback/'+feedbackKey(uid));
   await db.runTransaction(async tx=>{
     await gate(tx);
     const [pref,receipt]=await tx.getAll(settings,personal);

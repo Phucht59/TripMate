@@ -61,8 +61,8 @@ export function delta(row:Receipt){
   return diff;
 }
 export const dirty=(row:Receipt)=>Object.values(delta(row)).some(x=>x!==0);
-export type Buckets=Record<string,Counts & {overlap?:number;minutes?:Record<string,number>}>;
-export function updateBuckets(prior:Buckets|undefined,row:Receipt,now:number){
+export type Buckets=Record<string,Counts & {overlap?:number;exchange?:number;minutes?:Record<string,number>}>;
+export function updateBuckets(prior:Buckets|undefined,row:Receipt,now:number,exchange=false){
   const buckets=Object.fromEntries(Object.entries(prior??{}).filter(([id])=>Number(id.split('_')[0])>=Math.floor((now-lifetime)/day)));
   const id=Math.floor(row.seen/day)+'_'+row.slot;
   const diff=delta(row);
@@ -70,6 +70,17 @@ export function updateBuckets(prior:Buckets|undefined,row:Receipt,now:number){
   const overlap=(x:Counts)=>Number(x.opens>0 && x.converted>0);
   entry.overlap=Math.max(0,(entry.overlap??0)+overlap(counts(row))-overlap(row.sent??zero()));
   for(const k of Object.keys(diff) as (keyof Counts)[])entry[k]+=diff[k];
+  // Never flag a viewer. Any removal of an unplanned save in the same
+  // day/slot reduces the estimate, including ambiguous undos. A transition
+  // to a real trip should not keep a save-only adjustment either.
+  if(exchange || entry.exchange){
+    const before=row.sent?.kept && !row.sent.planned;
+    const after=row.saved && !row.plans?.length;
+    const change=before && !after?-1:exchange && after && !row.sent?.converted?1:0;
+    const estimate=Math.min(entry.converted-entry.planned,(entry.exchange??0)+change);
+    if(estimate>0)entry.exchange=estimate;
+    else delete entry.exchange;
+  }
   if(diff.converted && row.convertedMinute!==undefined){
     const minute=String(row.convertedMinute);
     const minutes={...entry.minutes};

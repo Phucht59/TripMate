@@ -1,7 +1,8 @@
 import {useState} from 'react';
+import {ClipboardCheck} from 'lucide-react';
 import {Message} from '@/components/tripmate/Controls';
 import {PrivatePhoto} from '@/components/tripmate/PrivatePhoto';
-import {api,useMutation,useResource} from '@/lib/api';
+import {api,TripMateError,useMutation,useResource} from '@/lib/api';
 import {usePageHidden} from '@/lib/pageVisibility';
 import {discoveryEnabled} from './Distribution';
 
@@ -27,6 +28,38 @@ function Results({title,result}:{title:string;result:Variant}){
     <ol>{result.cards.map(c=><li key={c.id}>{c.id} · {c.reason} · {c.before.toFixed(3)} → {c.after.toFixed(3)}</li>)}</ol>
     {result.excluded.map(c=><p key={c.id}>{c.id} · {c.why}</p>)}
   </section>;
+}
+const reportMessages={
+  none:'Chưa thấy báo cáo nào đang chờ xử lý.',
+  pending:'Có báo cáo đang chờ xử lý.',
+  clustered:'Nhiều báo cáo đến gần nhau. Hãy kiểm tra nội dung trước khi quyết định.',
+  partial:'Số báo cáo vượt giới hạn xem nhanh. Cần kiểm tra trong hàng đợi kiểm duyệt.',
+};
+type Evidence={reports:keyof typeof reportMessages;limitedLift:boolean};
+function ActivityCheck({item,reload}:{item:Item;reload:()=>void}){
+  const [value,show]=useState<Evidence>();
+  const check=useMutation(async()=>{
+    show(undefined);
+    const {kind,id,generation,revision}=item;
+    try{
+      return await api<Evidence>(url+'/evidence',{method:'POST',body:{kind,id,generation,revision}});
+    }catch(error){
+      if(error instanceof TripMateError && [401,403,404,409,410].includes(error.status))reload();
+      throw error;
+    }
+  });
+  return <div className="tm-activity-check">
+    <button type="button" className="tm-inline-action" disabled={check.pending}
+      onClick={async()=>{const result=await check.run(undefined);if(result)show(result)}}>
+      <ClipboardCheck aria-hidden="true" size={17}/>{check.pending?'Đang kiểm tra…':value?'Kiểm tra lại phản hồi':'Kiểm tra phản hồi'}
+    </button>
+    <Message error={check.error}/>
+    {value && <div role="status">
+      <p>{reportMessages[value.reports]}</p>
+      {value.limitedLift && <p>Các lượt lưu tập trung được tính nhẹ hơn khi xếp hạng.</p>}
+      <small>Báo cáo không tự làm giảm phân phối hoặc xác nhận vi phạm.</small>
+    </div>}
+  </div>;
 }
 function Panel({board,reload}:{board:Summary;reload:()=>void}){
   const [config,edit]=useState(JSON.stringify(board.config,null,2));
@@ -79,7 +112,8 @@ function Panel({board,reload}:{board:Summary;reload:()=>void}){
         {item.appeal && <strong>Tác giả đề nghị xét lại</strong>}
         {item.original && <div className="tm-review-compare">{[item.original,item.cover===item.original?null:item.cover].map((id,i)=>id &&
           <figure key={i}><PrivatePhoto alt="" path={'/v1/posts/'+item.id+'/media/'+id} onDenied={reload}/><figcaption>{i?'Ảnh đề xuất':item.cover===item.original?'Giữ ảnh đầu':'Ảnh đầu'}</figcaption></figure>)}</div>}
-        <p>{item.topics.join(' · ')} · Rủi ro {Math.round(item.risk*100)}% · {item.reasons.join(', ') || reasons[item.category]}</p>
+        <p>{item.topics.join(' · ')} · Điểm rủi ro {Math.round(item.risk*100)}/100 · {item.reasons.join(', ') || reasons[item.category]}</p>
+        <ActivityCheck key={item.revision} item={item} reload={reload}/>
         {item.featureUntil && <small>Hết can thiệp {dates(item.featureUntil)}</small>}
         {item.expires && <small>Hết hạn nguồn {dates(item.expires)}</small>}
         <details><summary>Thành phần điểm</summary><p>{item.model??'Quy tắc cục bộ'} · {item.type} · {Object.entries(item.parts).map(([k,n])=>k+' '+n.toFixed(1)).join(' · ')}</p></details>
