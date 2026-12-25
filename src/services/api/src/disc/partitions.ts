@@ -1,4 +1,4 @@
-import type {Firestore,Query} from 'firebase-admin/firestore';
+import {Filter,type Firestore,type Query} from 'firebase-admin/firestore';
 import {z} from 'zod';
 import {discoveryTopics} from '@tripmate/api-contract/social';
 import {catalog} from '../catalog.ts';
@@ -81,7 +81,7 @@ export function primaryLimit(config:Policy,part?:Partition){
 
 // Inspect the primary index page before availability filtering. Expired
 // trials can still displace every other author but must never become cards.
-export function crowdedAuthor(rows:{owner?:string;summary?:{type?:string};review?:{action?:string}}[]){
+export function crowdedAuthors(rows:{owner?:string;summary?:{type?:string};review?:{action?:string}}[]){
   const counts=new Map<string,number>();
   let total=0;
   for(const r of rows){
@@ -90,17 +90,30 @@ export function crowdedAuthor(rows:{owner?:string;summary?:{type?:string};review
     total++;
   }
   if(total<6)return;
-  for(const [owner,n] of counts)if(n*3>=total*2)return owner;
+  const group=[...counts].filter(([,n])=>n>=3 && n*5>=total);
+  if(group.length>=2 && group.length<=3 && group.reduce((sum,[,n])=>sum+n,0)*5>=total*4)
+    return group.map(([owner])=>owner).sort();
+  for(const [owner,n] of counts)if(n*3>=total*2)return [owner];
 }
 
-// The inequality is first in the ordering, avoiding a walk past an entire
-// author's run of high scores. Bound results before live permission checks.
-export function otherAuthors(db:Firestore,config:Policy,owner:string,part?:Partition){
+// Firestore forbids not-in alongside the state in-list. Split the owner
+// index into disjoint open intervals in one query. IDs are sorted ASCII.
+// At most four ranges x four states, with a single limit across all ranges.
+function outside(owners:string[]){
+  if(owners.length===1)return Filter.where('owner','!=',owners[0]);
+  const ranges=[Filter.where('owner','<',owners[0])];
+  for(let i=1;i<owners.length;i++)
+    ranges.push(Filter.and(Filter.where('owner','>',owners[i-1]),Filter.where('owner','<',owners[i])));
+  ranges.push(Filter.where('owner','>',owners.at(-1)!));
+  return Filter.or(...ranges);
+}
+
+export function otherAuthors(db:Firestore,config:Policy,owners:string[],part?:Partition){
   let query:Query=db.collection('discItems');
   if(part?.kind==='related')query=query.where('place','==',part.key);
   else if(part?.kind==='area'||part?.kind==='topic')
     query=query.where(part.kind==='area'?'summary.areas':'summary.topics','array-contains',part.key);
   else if(part)throw new Error('unsupported author sample');
   return query.where('summary.state','in',['testing','recommended','featured','eligible'])
-    .where('owner','!=',owner).orderBy('owner').limit(Math.min(8,Math.floor(config.pool/4)));
+    .where(outside(owners)).orderBy('owner').limit(Math.min(8,Math.floor(config.pool/4)));
 }

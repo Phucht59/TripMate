@@ -142,3 +142,15 @@ it('K10 a burst cannot disappear after twelve sparse minutes within the bounded 
   expect(Object.keys(groups!['50_top'].minutes!)).toHaveLength(12);
   expect(burstFactor(groups,at)).toBeLessThan(1);
 });
+
+it('K13 distinguishes alternating authors even when every story shares a location and topic',()=>{
+  const place={...item,place:'ha-long',area:'Hạ Long',context:1,newcomer:true};
+  const pool=Array.from({length:12},(_,i)=>({...place,id:'trip'+i,author:'writer'+(i%2),quality:69}));
+  const third={...place,id:'walk',author:'walker',quality:65,createdAt:now-day};
+  const top=(candidate:Candidate,profile=viewer,config=standard)=>
+    diversify([...pool,candidate],profile,'sample',now,config).slice(0,3).map(c=>c.item.author);
+  expect(new Set(top(third)).size).toBe(3);
+  expect(top({...third,quality:20})).not.toContain('walker');
+  expect(top(third,{...viewer,authors:['walker']})).not.toContain('walker');
+  expect(top(third,viewer,{...standard,diversity:0})).not.toContain('walker');
+});

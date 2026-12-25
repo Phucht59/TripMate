@@ -4,6 +4,8 @@
 
 Ngày 25/12/2026, từ 90cf687b trên Tripmate_beta2. Dữ liệu được tạo trên Auth và Firestore emulator. Bản chính thức giữ nguyên M12.
 
+Đây là số đo của bản ecd46367. Xem [đợt thử tiếp theo](GROUPS.md) khi hai hoặc ba tác giả cùng chiếm phần lớn kết quả, gồm thay đổi cách xếp hạng và xử lý sau chặn.
+
 ## K11, K13 và K19
 
 Ba tài khoản demo đăng ba bài về vé tàu, đi bộ và chèo kayak ở Hạ Long qua API Cộng đồng. Dời thời gian tạo của từng bài về trước 1, 2 và 3 ngày. Bộ phân tích cho điểm 65, 65 và 67. Khi chưa thêm tải, mỗi ngữ cảnh trả đủ ba bài. Thêm 64 rồi 640 bài mới hơn, cùng tác giả, cùng nơi và điểm 69. Dữ liệu tải dùng bộ phân tích của ứng dụng nhưng tạo trực tiếp bản chiếu và dấu nhận dạng riêng theo ID. Phép đo này cô lập bước lấy ứng viên. Không dùng để kết luận về nhận dạng trùng ảnh, báo cáo phối hợp hay thao túng trong K10. [Trước sửa](authors-before/report.json), cả ba bài biến mất ở cả bốn ngữ cảnh ngay cả khi người đọc chặn tác giả đăng nhiều. Xếp lại trang không thể phục hồi bài chưa được đọc.

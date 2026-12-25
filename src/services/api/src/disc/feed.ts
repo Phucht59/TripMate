@@ -1,4 +1,4 @@
-import {crowdedAuthor,focus,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
+import {crowdedAuthors,focus,otherAuthors,partition,primaryLimit,queries,supplement,type Partition} from './partitions.ts';
 import {delivery,token} from './delivery.ts';
 import {createRoute,z} from '@hono/zod-openapi';
 import type {DocumentData,Firestore,Transaction,QueryDocumentSnapshot} from 'firebase-admin/firestore';
@@ -9,6 +9,7 @@ import {ApiError,responses,type ApiScope} from '../http.ts';
 import {discoveryState,digest} from '../accounts.ts';
 import {pageReader,type PageReader} from '../page-reader.ts';
 import {readPost} from '../community.ts';
+import {blocked} from '../trip-access.ts';
 import {readGuide} from '../guides.ts';
 import {catalogCover} from './catalog-covers.ts';
 import {catalog} from '../catalog.ts';
@@ -33,8 +34,8 @@ const feedEntry=z.discriminatedUnion('kind',[
 ]);
 const response=z.object({items:z.array(feedEntry),nextCursor:entityId.nullable(),fallback:z.boolean()});
 type Entry=z.infer<typeof feedEntry>;
-type PublicPool={dominant?:string;saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
-type PoolReader=(config:Policy,part?:Partition,exclude?:string)=>Promise<PublicPool>;
+type PublicPool={dominant?:string[];saturated?:boolean;candidates:(Candidate & {generation:string})[];places:[string,number][];fallback:boolean};
+type PoolReader=(config:Policy,part?:Partition,exclude?:string[])=>Promise<PublicPool>;
 let supervisor:PoolReader|undefined;
 let notify:(()=>void)|undefined;
 export function connectPool(read:PoolReader,refresh:()=>void){
@@ -59,11 +60,12 @@ function sharedStats(db:Firestore,ttl:number,now:number){
   void pending.catch(()=>{if(statistics.get(db)===row)statistics.delete(db)});
   return row;
 }
-// Exclusion, if needed, is an author from the public sample, never a viewer filter.
-export async function publicPool(db:Firestore,config:Policy,part?:Partition,exclude?:string):Promise<PublicPool>{
+// Only sorted, distinct authors from the ranked index are sent over worker IPC.
+const exclusions=z.array(entityId).min(1).max(3).refine(ids=>new Set(ids).size===ids.length);
+export async function publicPool(db:Firestore,config:Policy,part?:Partition,exclude?:string[]):Promise<PublicPool>{
   if(!enabled())throw new Error('requires the isolated emulator');
   if(part)part=partition.parse(part);
-  if(exclude!==undefined)exclude=entityId.parse(exclude);
+  if(exclude!==undefined)exclude=exclusions.parse(exclude).sort();
   const key=digest([config,part,exclude]),now=Date.now();
   const cache=grouped.get(db)??new Map<string,Slot>();
   grouped.set(db,cache);
@@ -83,7 +85,7 @@ export async function publicPool(db:Firestore,config:Policy,part?:Partition,excl
   void group.pending.then(value=>{if(supervisor || value.fallback)clear()},clear);
   return group.pending;
 }
-async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,exclude:string|undefined,expire:(until:number)=>void):Promise<PublicPool>{
+async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|undefined,exclude:string[]|undefined,expire:(until:number)=>void):Promise<PublicPool>{
   const select=['kind','id','owner','rank','createdAt','summary.type','summary.topics','summary.areas',
     'review.action','review.until','discussion','buckets','summary.labels','summary.hash','summary.state','fingerprint',
     'textSketch','generation','place','scene','image','expires','trialStart','trialViews'];
@@ -99,7 +101,7 @@ async function loadPool(db:Firestore,config:Policy,now:number,part:Partition|und
   const rows=[...new Map(pages.flatMap(page=>page?.docs.map(d=>[d.id,d.data()] as const)??[])).values()];
   const saturated=!exclude && pages[0]?.size===primaryLimit(config,part);
   // Map preserves insertion order. The first query has unique document IDs.
-  const dominant=saturated?crowdedAuthor(rows.slice(0,pages[0]!.size)):undefined;
+  const dominant=saturated?crowdedAuthors(rows.slice(0,pages[0]!.size)):undefined;
   const history=rows.filter(row=>available(row,now,config));
   for(const r of history){
     for(const until of [r.review?.until,r.expires,r.trialStart?r.trialStart+config.trialDays*86400000:null])
@@ -170,7 +172,7 @@ function contextReason(item:Candidate,input:Input,fallback:string){
   if(p && inArea(item,p.destination))return 'Cùng điểm đến · '+p.destination;
   return 'Cùng chủ đề · '+(p && themes(p.name+' '+p.category).find(t=>item.topics.includes(t)) || item.topics[0]);
 }
-export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false,detail:'grid'|'search'|'questions'='grid'){
+export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,uid:string|undefined,profile:Profile,now:number,config=standard,inspect=false,detail:'grid'|'search'|'questions'='grid',onDenied?:(owner:string)=>Promise<void>){
   const {kind,id}=ptr;
   if(kind==='place')return null;
   const [info,source,hidden]=await Promise.all([
@@ -189,12 +191,14 @@ export async function resolveSource(db:Firestore,reader:PageReader,ptr:Pointer,u
       r.owner!==(kind==='guide'?row.ownerUid:row.uid) || !permittedTopic(profile,r.summary.topics))return null;
   if(kind==='guide'){
     const guide=await readGuide(db,id,uid,r.revision,reader);
-    if(!guide || guide.data.tier!=='explore' || profile.authors.includes(guide.data.author.handle))return null;
+    if(!guide){await onDenied?.(r.owner);return null}
+    if(guide.data.tier!=='explore' || profile.authors.includes(guide.data.author.handle))return null;
     return {kind,id,r,value:detail!=='grid'?guide.data:{...guide.data,summary:guide.data.summary.slice(0,180),tips:'',
       itinerary:guide.data.itinerary.map(day=>({label:day.label,placeIds:day.placeIds.slice(0,8)}))}} as const;
   }
   const item=await readPost(db,id,row,uid,reader,'reference');
-  if(!item || profile.authors.includes(item.author.handle))return null;
+  if(!item){await onDenied?.(r.owner);return null}
+  if(profile.authors.includes(item.author.handle))return null;
   const cover=r.summary.cover;
   if(cover && (!item.mediaIds.includes(cover) || (row.lockCover!==false && item.mediaIds[0]!==cover)))return null;
   const assets=await Promise.all(item.mediaIds.map(media=>reader.get(db.doc('beta2Media/'+media))));
@@ -249,7 +253,7 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
   if(!order){
     const part=scoped?focus(input):undefined;
     const empty:PublicPool={candidates:[],places:[],fallback:false};
-    const read=(group?:Partition,exclude?:string)=>publicPool(db,config,group,exclude).catch(()=>({...empty,fallback:true}));
+    const read=(group?:Partition,exclude?:string[])=>publicPool(db,config,group,exclude).catch(()=>({...empty,fallback:true}));
     const main=part===null?empty:await read(part);
     // Spend at most one optional lookup. A missing preference takes priority.
     const canExpand=scoped && main.saturated && !input.query && !main.fallback;
@@ -275,7 +279,10 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       for(const c of candidates)if(c.topics.includes(season.topic))c.seasonal=true;
     }
     const ordered=diversify(candidates.filter(c=>contextMatch(c,input)),profile,input.session,now,config,!!input.destination)
-      .map(({item:{kind,id}})=>({kind,id,generation:generations.get(kind+'_'+id)}));
+      .map(({item:{kind,id,author}})=>{
+        const slot=author && dominant?dominant.indexOf(author):-1;
+        return {kind,id,generation:generations.get(kind+'_'+id),...(slot>=0?{authorSlot:slot}:{})};
+      });
     order=await delivery.publish(scope,ordered,fallback);
   }
   const selected=order;
@@ -289,11 +296,17 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
       if(current.version!==profile.version)throw new ApiError(409,'refresh-discovery');
     }
     const items:{card:Entry;ptr:Pointer;trial?:boolean}[]=[];
+    // Only a confirmed two-way block can skip later references with this
+    // ordinal. Hiding or revoking one post must not suppress its siblings.
+    const blockedSlots=new Set<number>();
     let index=start;
     for(let attempt=0;attempt<2 && items.length<limit;attempt++){
-      const batch=selected.ordered.slice(index,index+limit-items.length);
-      index+=batch.length;
-      const loaded=await Promise.all(batch.map(async ptr=>{
+      const batch=[];
+      while(index<selected.ordered.length && batch.length<limit-items.length){
+        const ref=selected.ordered[index++];
+        if(ref.authorSlot===undefined || !blockedSlots.has(ref.authorSlot))batch.push(ref);
+      }
+      const loaded=await Promise.all(batch.map(async ({authorSlot,...ptr})=>{
         const {id,kind}=ptr;
         const attributes={id,display:token(),save:!!uid};
         if(kind==='place'){
@@ -305,7 +318,11 @@ export async function serve(db:Firestore,uid:string|undefined,input:Input){
           if(!reason)return;
           return {ptr,card:feedEntry.parse({...attributes,kind,value,reason:contextReason(item,input,reason),version:0,topic:item.topics[0]})};
         }
-        const found=await resolveSource(db,reader,ptr,uid,profile,now,config);
+        // Reuse the reader's block snapshots already loaded by the author check.
+        const onDenied=uid && authorSlot!==undefined && attempt===0?async (owner:string)=>{
+          if(await blocked(db,reader,uid,owner))blockedSlots.add(authorSlot);
+        }:undefined;
+        const found=await resolveSource(db,reader,ptr,uid,profile,now,config,false,'grid',onDenied);
         if(!found)return;
         const {r,value}=found;
         if(input.query && !matchesSearch(input.query,...('body' in value?[value.body,value.location]:[value.title,value.summary])))return;

@@ -57,6 +57,10 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
   const matches=new Map<Candidate,Set<Candidate>>();
   while(remaining.length){
     const tail=output.slice(-5).map(r=>r.item);
+    // A recent author can be a different card from the strongest topic or
+    // place match. Count the closest occurrence once, across page boundaries.
+    const authors=new Map<string,number>();
+    tail.forEach((b,j)=>{if(b.author)authors.set(b.author,(j+1)/tail.length)});
     const last=tail.at(-1),prior=tail.at(-2);
     if(last?.textSketch){
       const related=new Set<Candidate>();
@@ -69,11 +73,12 @@ export function diversify(items:Candidate[],profile:Profile,seed:string,now:numb
       const a=row.item;
       if(seen.has(a.kind+'_'+a.id) || a.image && seen.has('i'+a.image) ||
         a.fingerprint && seen.has('f'+a.fingerprint))continue;
-      const penalty=Math.max(0,...tail.map((b,j)=>{
+      const authorPenalty=a.author?(authors.get(a.author)??0)*.5:0;
+      const penalty=authorPenalty+Math.max(0,...tail.map((b,j)=>{
         const factor=(j+1)/tail.length;
         const sameTopic=a.topics.some(t=>b.topics.includes(t));
         return factor*((a.place && a.place===b.place ? .6:0)+
-          (a.author && a.author===b.author ? .5:0)+(a.scene && a.scene===b.scene ? .35:0)+
+          (a.scene && a.scene===b.scene ? .35:0)+
           (sameTopic?.25:0)+(matches.get(b)?.has(a)?1:0)+(a.hash && b.hash && distance(a.hash,b.hash)<9?1:0));
       }));
       const role=a.type in targets?a.type:'story';

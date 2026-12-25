@@ -3,7 +3,10 @@ import type {Display,Pointer} from './learning.ts';
 import {enabled} from './outbox.ts';
 
 export const token=()=>randomBytes(18).toString('hex');
-type Order={scope:string;stamp:string;expires:number;ordered:Pointer[];fallback:boolean};
+// A small ordinal links a dominant author's pointers within one order.
+// It carries no identity or permission and is stripped before display attribution.
+type OrderedPointer=Pointer & {authorSlot?:number};
+type Order={scope:string;stamp:string;expires:number;ordered:OrderedPointer[];fallback:boolean};
 type Cursor={scope:string;stamp:string;index:number};
 type Boundary={scope:string;after:string;expires:number};
 type Surface='search'|'admin';
@@ -25,7 +28,7 @@ export function deliveryCache(clock=()=>Date.now(),capacity=16384){
   // Under sustained load avoid retaining every object and string fragment in
   // the request graphs. Only simple, server-created data is stored here.
   const packed=capacity>16384;
-  type StoredOrder=Omit<Order,'ordered'> & {ordered:Pointer[]|string};
+  type StoredOrder=Omit<Order,'ordered'> & {ordered:OrderedPointer[]|string};
   const orders=new Map<string,StoredOrder>();
   const cursors=new Map<string,Cursor>();
   const boundaries={admin:new Map<string,Boundary>(),search:new Map<string,Boundary>()};
@@ -48,7 +51,7 @@ export function deliveryCache(clock=()=>Date.now(),capacity=16384){
     if(now>=nextSweep){sweep(now);nextSweep=now+60000}
     const order=orders.get(scope);
     if(!order || order.expires<=now)return null;
-    const ordered=typeof order.ordered==='string'?JSON.parse(order.ordered) as Pointer[]:order.ordered;
+    const ordered=typeof order.ordered==='string'?JSON.parse(order.ordered) as OrderedPointer[]:order.ordered;
     return {...order,ordered};
   }
   return {
@@ -60,7 +63,7 @@ export function deliveryCache(clock=()=>Date.now(),capacity=16384){
       if(cursor && (!pos || pos.scope!==scope || pos.stamp!==order.stamp))return null;
       return {order,index:pos?.index??0};
     },
-    publish(scope:string,ordered:Pointer[],fallback:boolean){
+    publish(scope:string,ordered:OrderedPointer[],fallback:boolean){
       const prior=lookup(scope);
       if(prior)return prior;
       const order={scope,ordered,fallback,stamp:token(),expires:clock()+sessionMs};

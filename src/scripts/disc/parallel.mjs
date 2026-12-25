@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import {fork} from 'node:child_process';
 import {once} from 'node:events';
 import {installMeter} from '../m6-meter.mjs';
-import {invalidate} from '../../services/api/src/disc/feed.ts';
-import {seed} from './measure.mjs';
+import {invalidate,publicPool} from '../../services/api/src/disc/feed.ts';
+import {standard} from '../../services/api/src/disc/rank.ts';
+import {assignAuthors,seed} from './measure.mjs';
 import {itemRef,jobRef,sourceRef} from '../../services/api/src/disc/outbox.ts';
 import {drain} from '../../services/api/src/disc/worker.ts';
 import {compact} from '../../services/api/src/disc/feedback.ts';
@@ -58,6 +59,25 @@ export async function parallelTest({db,reader,writer,story,wait,report}){
       return page.data;
     }
     const url='/v1/discovery?session=across';
+    if(process.env.TRIPMATE_DISC_AUTHORS!=='off'){
+      const authors=['beta2-demo-ux7','beta2-demo-viewer','beta2-demo-ux4'];
+      await assignAuthors(db,64,authors);
+      invalidate(db);
+      const groupMeter=meter.start();
+      const pair=await Promise.all(peers.map((worker,i)=>one(worker,request(url+'-group'+i))));
+      assert(pair.every(page=>!page.fallback && page.items.length===20 && !JSON.stringify(page).includes('beta2-demo-')));
+      assert.equal(groupMeter.queries,4);
+      assert.equal(groupMeter.otherAuthors.queries,1);
+      const alternate=await publicPool(db,standard,undefined,authors.slice().reverse());
+      meter.end();
+      assert(!alternate.fallback && alternate.candidates.length>0);
+      assert(alternate.candidates.every(c=>!authors.includes(c.author)));
+      assert.equal(groupMeter.queries,4);
+      assert.equal(groupMeter.writes,0);
+      report.sharedGroup={sdk:groupMeter,reversedCacheHit:true};
+      await assignAuthors(db,64,[owner]);
+      invalidate(db);
+    }
     const first=await one(a,request(url));
     assert.equal(first.items.length,20);
     const card=first.items.find(x=>x.id.startsWith('scale-'));

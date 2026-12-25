@@ -133,3 +133,9 @@ Với chu kỳ một giờ và trần 32 lô, mỗi luồng hết hạn có th�
 [Đối chứng 176 lượt](AUTHORS.md) so bật và tắt với 3 bài cùng nơi từ tác giả khác. Trên trang chính với 640 bài tải, số bài đối chứng được chọn tăng từ 0 lên 2. Khi xóa cache, số truy vấn tăng 3 lên 4, kết quả từ 48 lên 52, khóa từ 31 lên 42. Khi giữ cache vẫn phải kiểm quyền cho các bài thêm. Không áp dụng hệ số này cho mọi trang vì chỉ lấy thêm khi mẫu tập trung và không cần bù chủ đề. Nhánh mới có trần một truy vấn và 8 kết quả, có thể tắt độc lập.
 
 Trong [1.024 lượt tuần tự](authors-scale/report.json) riêng, p95 lúc xóa cache là 31 khóa và 49 kết quả ở cả 64 và 640 bài. [256 lượt qua hai tiến trình](authors-parallel/report.json) kiểm một truy vấn loại tác giả cho 8 yêu cầu lạnh đồng thời. Chưa đo số mục chỉ mục và chi phí duy trì bốn chỉ mục đề xuất. Không cấp dịch vụ hay gọi AI trả phí.
+
+## Nhiều tác giả cùng địa điểm · 25/12/2026
+
+[Đối chứng 528 lượt](GROUPS.md) đo từ 64 đến 640 bài. Khi bật truy vấn bổ sung, mỗi lượt lạnh thêm một truy vấn, giới hạn tám tài liệu, thực tế trả 3–4. Ví dụ màn hình chính với ba tác giả chia đều 640 bài nhận thêm ba kết quả và đọc thêm bốn khóa, tương ứng thêm 1.000 truy vấn, 3.000 kết quả và 4.000 khóa nếu lặp đúng 1.000 trang lạnh độc lập. Khi cache ấm không phát sinh truy vấn danh sách trong mẫu này. Đọc khóa kiểm quyền vẫn cần thiết. Độ trễ p95 lạnh ở Biển đảo tăng rõ trong mẫu nhỏ nên giữ cờ tắt riêng.
+
+[Trước](groups-block-before/report.json) và [sau khi bù thẻ](groups/report.json) với quan hệ chặn đã xác nhận, trang Hạ Long giảm 48 khóa, Biển đảo giảm 42, mục liên quan tăng 4 để trả thêm một thẻ. Chỉ tính số đếm SDK trong emulator, chưa biết số mục chỉ mục quét, chi phí tiền hay phân bố tải thật.

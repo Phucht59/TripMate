@@ -82,6 +82,21 @@ export async function seed(db,owner,start,end,base){
     await batch.commit();
   }
 }
+// Only changes generated load fixtures, never real community posts.
+export async function assignAuthors(db,size,owners){
+  assert.equal(process.env.GCLOUD_PROJECT,'demo-tripmate-foundation');
+  assert.equal(process.env.FIRESTORE_EMULATOR_HOST,'127.0.0.1:19830');
+  for(let start=0;start<size;start+=200){
+    const batch=db.batch();
+    for(let i=start;i<Math.min(size,start+200);i++){
+      const id='scale-'+String(i).padStart(5,'0'),uid=owners[i%owners.length];
+      batch.update(sourceRef(db,'post',id),{uid});
+      batch.update(itemRef(db,'post',id),{owner:uid});
+    }
+    await batch.commit();
+  }
+}
+
 const ids=r=>r.items.map(x=>x.kind+'_'+x.id);
 async function scale({db,meter,reader,report,story}){
   const owner=(await sourceRef(db,'post',story.id).get()).get('uid');

@@ -234,3 +234,9 @@ Chạy lại các ca coverage, parallel, related, scale theo [README](README.md)
 [Đồng thuận](authors-consent/report.json) phát hiện thao tác lưu từ trang chi tiết sau khi bật lại cá nhân hóa có thể dùng lượt mở trước đó để học. Đã gắn lượt mở với phiên bản hồ sơ, giữ sự kiện tổng hợp và chỉ cho học khi còn đồng ý đúng phiên bản. Đã chạy lại luồng bật tắt và lưu mới. Chạy lại các ca authors, feedback, parallel, scale và coverage theo [README](README.md). Bật `TRIPMATE_DISC_AUTHORS=off` để tắt riêng truy vấn lấy tác giả khác.
 
 Cần kiểm tiếp trường hợp nhiều người cùng chiếm phần lớn danh sách và nhiều bài từ tác giả đứng đầu theo thứ tự mã. Chưa đo chi phí của chỉ mục trên hạ tầng thật. Chưa có nhãn độc lập. Toàn bộ thay đổi chỉ ở máy phát triển.
+
+### 25/12/2026 · DISC-04 và DISC-06 · K11, K12, K13, K19, K21 · từ ecd46367
+
+[Hồ sơ thử nhiều tác giả](GROUPS.md) tái hiện thiếu bài ở 24 tổ hợp. Đã sửa bước tìm bài ngoài nhóm hai hoặc ba tác giả, tách phạt lặp tác giả khỏi mức tương đồng nội dung và dùng lại kết quả kiểm chặn để bù thẻ trong cùng giao dịch. Mỗi lần đọc vẫn xác minh nguồn. [Đối chứng một người đăng nhiều](groups-single/report.json) vẫn giữ đủ ba bài đối chứng ở bốn màn hình sau khi chặn. Chạy lần lượt groups, authors, parallel theo [README](README.md). Không phát sinh dịch vụ trả phí, không phát hành.
+
+Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ tự mã tác giả. Cần đánh giá bộ bài ngoài Hạ Long, phân bố chủ đề nhiều vùng và nhãn độc lập. Tỷ lệ xuất hiện trong dữ liệu sinh chỉ đo khả năng tiếp cận của bộ lấy mẫu.

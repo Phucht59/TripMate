@@ -1,0 +1,219 @@
+{
+  "stage": "groups",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure",
+      "width": 754,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "quality": [
+    65,
+    65,
+    67
+  ],
+  "small": {
+    "home": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    }
+  },
+  "groups": [
+    {
+      "size": 64,
+      "shape": "pair",
+      "all": {
+        "home": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "topic": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 17
+        },
+        "area": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 19
+        }
+      }
+    },
+    {
+      "size": 64,
+      "shape": "skew",
+      "all": {
+        "home": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 3
+        },
+        "topic": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 16
+        },
+        "area": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 17
+        }
+      }
+    },
+    {
+      "size": 64,
+      "shape": "trio",
+      "all": {
+        "home": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 4
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 4
+        },
+        "topic": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 17
+        },
+        "area": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 19
+        }
+      }
+    },
+    {
+      "size": 640,
+      "shape": "pair",
+      "all": {
+        "home": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "topic": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 17
+        },
+        "area": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 19
+        }
+      }
+    },
+    {
+      "size": 640,
+      "shape": "skew",
+      "all": {
+        "home": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 3
+        },
+        "topic": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 16
+        },
+        "area": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 17
+        }
+      }
+    },
+    {
+      "size": 640,
+      "shape": "trio",
+      "all": {
+        "home": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 4
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 4
+        },
+        "topic": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 17
+        },
+        "area": {
+          "alternatives": 0,
+          "authors": 3,
+          "heavy": 19
+        }
+      }
+    }
+  ],
+  "blocked": {
+    "home": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 0,
+      "authors": 0,
+      "heavy": 0
+    }
+  }
+}

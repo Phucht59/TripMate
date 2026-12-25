@@ -63,3 +63,9 @@ Khi chuyển phiên bản, worker đưa phiên bản xử lý ảnh vào khóa n
 ## Đa dạng ở bước lấy ứng viên
 
 Ngoài phạt lặp ở bước xếp hạng, [mẫu bổ sung](AUTHORS.md) xét trang chỉ mục đầy có tối thiểu 6 mục có tác giả và một người chiếm từ hai phần ba. Có thể lấy thêm tối đa 8 mục cùng phạm vi từ tác giả khác. Đây là ngưỡng thử trên dữ liệu sinh. Tần suất xuất hiện không phải bằng chứng gian lận và không làm giảm điểm Q hay thay đổi trạng thái kiểm duyệt.
+
+### Mẫu gồm hai hoặc ba tác giả
+
+[Đợt sau ecd46367](GROUPS.md) xét thêm trường hợp hai hoặc ba người cùng chiếm từ 80% mẫu và mỗi người có ít nhất ba mục, đồng thời chiếm ít nhất 20%. Giữ trần một truy vấn bổ sung, tối đa tám tài liệu. Không kết luận hành vi bất thường từ tỷ lệ này.
+
+Tính riêng mức phạt tác giả theo lần gần nhất thay vì để độ tương đồng địa điểm hoặc chủ đề che mất. Trong cửa sổ có n thẻ, đánh số từ 1 đến n, mục gần nhất có số lớn nhất. Nếu tác giả xuất hiện gần nhất ở vị trí j, lấy 0,5 × j/n nhân hệ số đa dạng, mặc định 0,18. Cộng vào phần phạt tương đồng lớn nhất còn lại. Không cộng nhiều lần cho cùng tác giả. Khi hệ số đa dạng bằng 0, phần phạt mới cũng bằng 0. Quy tắc hạn chế hai bài cùng tác giả đặt liền nhau vẫn áp dụng.

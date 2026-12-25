@@ -1,0 +1,165 @@
+{
+  "stage": "groups",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "failure",
+      "width": 754,
+      "overflow": 0
+    }
+  ],
+  "errors": [],
+  "quality": [
+    65,
+    65,
+    67
+  ],
+  "small": {
+    "home": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    }
+  },
+  "groups": [
+    {
+      "size": 64,
+      "shape": "pair",
+      "all": {
+        "home": {
+          "alternatives": 1,
+          "authors": 3,
+          "heavy": 3
+        },
+        "related": {
+          "alternatives": 0,
+          "authors": 2,
+          "heavy": 4
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 5,
+          "heavy": 13
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 5,
+          "heavy": 15
+        }
+      }
+    }
+  ],
+  "cost": [
+    {
+      "size": 64,
+      "shape": "pair",
+      "name": "home",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 3,
+      "results": 48,
+      "keys": 38,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 102.61,
+      "p95": 134.96
+    },
+    {
+      "size": 64,
+      "shape": "pair",
+      "name": "home",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 38,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 89.87,
+      "p95": 110.03
+    },
+    {
+      "size": 64,
+      "shape": "pair",
+      "name": "home",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 4,
+      "results": 52,
+      "keys": 42,
+      "alternatives": 1,
+      "writes": 0,
+      "p50": 142.69,
+      "p95": 157.82
+    },
+    {
+      "size": 64,
+      "shape": "pair",
+      "name": "home",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 42,
+      "alternatives": 1,
+      "writes": 0,
+      "p50": 92.07,
+      "p95": 113.17
+    },
+    {
+      "size": 64,
+      "shape": "pair",
+      "name": "related",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 4,
+      "results": 36,
+      "keys": 24,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 100.6,
+      "p95": 101.16
+    },
+    {
+      "size": 64,
+      "shape": "pair",
+      "name": "related",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 24,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 76.55,
+      "p95": 90.61
+    }
+  ]
+}

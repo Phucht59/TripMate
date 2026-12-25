@@ -1,0 +1,660 @@
+{
+  "stage": "authors",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "authors",
+      "width": 390,
+      "overflow": 0,
+      "hero": [
+        16,
+        -338,
+        358,
+        239
+      ],
+      "bar": [
+        16,
+        856,
+        358,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "quality": [
+    65,
+    65,
+    67
+  ],
+  "small": {
+    "home": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    }
+  },
+  "load": [
+    {
+      "size": 64,
+      "all": {
+        "home": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 1
+        },
+        "related": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 1
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 13
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 15
+        }
+      },
+      "blocked": {
+        "home": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "related": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        }
+      }
+    },
+    {
+      "size": 640,
+      "all": {
+        "home": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 1
+        },
+        "related": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 1
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 13
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 4,
+          "heavy": 15
+        }
+      },
+      "blocked": {
+        "home": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "related": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "topic": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        },
+        "area": {
+          "alternatives": 3,
+          "authors": 3,
+          "heavy": 0
+        }
+      }
+    }
+  ],
+  "cost": [
+    {
+      "size": 64,
+      "name": "home",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 3,
+      "results": 48,
+      "keys": 31,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 111.08,
+      "p95": 116.04
+    },
+    {
+      "size": 64,
+      "name": "home",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 31,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 95.77,
+      "p95": 107.17
+    },
+    {
+      "size": 64,
+      "name": "home",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 4,
+      "results": 52,
+      "keys": 46,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 115.87,
+      "p95": 139.76
+    },
+    {
+      "size": 64,
+      "name": "home",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 46,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 86.79,
+      "p95": 109.78
+    },
+    {
+      "size": 64,
+      "name": "related",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 4,
+      "results": 36,
+      "keys": 17,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 100.96,
+      "p95": 104.53
+    },
+    {
+      "size": 64,
+      "name": "related",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 17,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 80.91,
+      "p95": 95.79
+    },
+    {
+      "size": 64,
+      "name": "related",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 5,
+      "results": 40,
+      "keys": 32,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 113.83,
+      "p95": 115.5
+    },
+    {
+      "size": 64,
+      "name": "related",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 32,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 84.46,
+      "p95": 93.73
+    },
+    {
+      "size": 64,
+      "name": "topic",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 2,
+      "results": 48,
+      "keys": 59,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 97.51,
+      "p95": 112.65
+    },
+    {
+      "size": 64,
+      "name": "topic",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 59,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 74.73,
+      "p95": 94.49
+    },
+    {
+      "size": 64,
+      "name": "topic",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 3,
+      "results": 52,
+      "keys": 74,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 116.81,
+      "p95": 120.07
+    },
+    {
+      "size": 64,
+      "name": "topic",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 74,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 80.04,
+      "p95": 91.25
+    },
+    {
+      "size": 64,
+      "name": "area",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 2,
+      "results": 48,
+      "keys": 65,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 102.17,
+      "p95": 106.97
+    },
+    {
+      "size": 64,
+      "name": "area",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 65,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 87.28,
+      "p95": 94.35
+    },
+    {
+      "size": 64,
+      "name": "area",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 3,
+      "results": 52,
+      "keys": 80,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 111.08,
+      "p95": 125.32
+    },
+    {
+      "size": 64,
+      "name": "area",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 80,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 86.84,
+      "p95": 94.14
+    },
+    {
+      "size": 640,
+      "name": "home",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 3,
+      "results": 48,
+      "keys": 31,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 112.31,
+      "p95": 122
+    },
+    {
+      "size": 640,
+      "name": "home",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 31,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 94.9,
+      "p95": 107.16
+    },
+    {
+      "size": 640,
+      "name": "home",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 4,
+      "results": 52,
+      "keys": 46,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 140.55,
+      "p95": 142.17
+    },
+    {
+      "size": 640,
+      "name": "home",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 46,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 88.54,
+      "p95": 111.25
+    },
+    {
+      "size": 640,
+      "name": "related",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 4,
+      "results": 36,
+      "keys": 17,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 109.05,
+      "p95": 110.54
+    },
+    {
+      "size": 640,
+      "name": "related",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 17,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 94.98,
+      "p95": 97.35
+    },
+    {
+      "size": 640,
+      "name": "related",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 5,
+      "results": 40,
+      "keys": 32,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 142.75,
+      "p95": 159.51
+    },
+    {
+      "size": 640,
+      "name": "related",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 32,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 80.13,
+      "p95": 95.14
+    },
+    {
+      "size": 640,
+      "name": "topic",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 2,
+      "results": 48,
+      "keys": 59,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 121.99,
+      "p95": 127.18
+    },
+    {
+      "size": 640,
+      "name": "topic",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 59,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 82.28,
+      "p95": 92.86
+    },
+    {
+      "size": 640,
+      "name": "topic",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 3,
+      "results": 52,
+      "keys": 74,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 180.11,
+      "p95": 187.44
+    },
+    {
+      "size": 640,
+      "name": "topic",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 74,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 69,
+      "p95": 94.26
+    },
+    {
+      "size": 640,
+      "name": "area",
+      "mode": "off",
+      "cold": true,
+      "additional": 0,
+      "requests": 3,
+      "queries": 2,
+      "results": 48,
+      "keys": 65,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 111.06,
+      "p95": 123.29
+    },
+    {
+      "size": 640,
+      "name": "area",
+      "mode": "off",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 65,
+      "alternatives": 0,
+      "writes": 0,
+      "p50": 93.13,
+      "p95": 95.84
+    },
+    {
+      "size": 640,
+      "name": "area",
+      "mode": "on",
+      "cold": true,
+      "additional": 4,
+      "requests": 3,
+      "queries": 3,
+      "results": 52,
+      "keys": 80,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 127.28,
+      "p95": 135.17
+    },
+    {
+      "size": 640,
+      "name": "area",
+      "mode": "on",
+      "cold": false,
+      "additional": 0,
+      "requests": 8,
+      "queries": 0,
+      "results": 0,
+      "keys": 80,
+      "alternatives": 3,
+      "writes": 0,
+      "p50": 64.71,
+      "p95": 95.18
+    }
+  ],
+  "expired": {
+    "home": {
+      "alternatives": 3,
+      "authors": 4,
+      "heavy": 0
+    },
+    "related": {
+      "alternatives": 3,
+      "authors": 3,
+      "heavy": 0
+    },
+    "topic": {
+      "alternatives": 3,
+      "authors": 3,
+      "heavy": 0
+    },
+    "area": {
+      "alternatives": 3,
+      "authors": 3,
+      "heavy": 0
+    }
+  },
+  "verified": {
+    "staleUndoDenied": true,
+    "hidden": true,
+    "undo": true,
+    "revoked": true,
+    "stable": true,
+    "pages": 2,
+    "opened": true
+  }
+}

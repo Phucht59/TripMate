@@ -46,3 +46,7 @@ node --experimental-strip-types scripts/disc/cleanup.mjs guide 1
 [Tồn đọng trước](retention-before/report.json) còn 28 biên nhận đến hạn và 47 hồ sơ có tín hiệu hết hạn. [Sau khi ngắt và chạy tiếp](retention/report.json) cả hai bằng 0. Giữ 24 tín hiệu lưu còn hạn và 21 cài đặt khác, dọn 23 trường hợp tắt cá nhân hóa, sửa một hạn sai, xử lý biên nhận có cả dữ liệu mới và cũ. [Ca tài khoản](privacy-rollback/report.json) khóa khi DISC tắt, chạy lại hai lần, dọn 23 quyết định thử của chủ cũ, giữ quyết định của người khác. [Ca mất nguồn](orphans/report.json) xóa 5 bản chiếu và 6 việc trong đợt đầu. Lệnh ngoài tiến trình kiểm lại đúng điểm tiếp tục, từ chối dự án khác.
 
 Tái hiện theo [hướng dẫn chạy từng ca](README.md) với `retention`, `privacy`, `orphans` rồi `restore`. Xem thêm [chi phí](COST.md). Chưa có chính sách lưu nhật ký dài hạn được thử ngoài máy, đo chỉ mục thật hay bảo đảm lịch chạy khi dịch vụ dừng. Các lượt thử không thay đổi miền chính thức.
+
+## Số thứ tự trong phiên
+
+[Mẫu nhiều tác giả](GROUPS.md) có thể gắn số thứ tự 0, 1 hoặc 2 vào con trỏ nội bộ khi trang dùng truy vấn bổ sung theo tác giả. Số chỉ có ý nghĩa trong danh sách của một phiên, hết hiệu lực cùng thứ tự sau năm phút. Không chuyển sang biên nhận, không ghi thêm vào Firestore. Việc bỏ qua các bài tiếp theo của người bị chặn chỉ có hiệu lực trong giao dịch đang đọc. Mỗi lần tải đều kiểm quyền lại.

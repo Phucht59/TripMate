@@ -1,0 +1,210 @@
+{
+  "stage": "parallel",
+  "browser": "159.0.4402.78",
+  "screens": [],
+  "errors": [],
+  "displayCapacity": 16384,
+  "jobs": [
+    {
+      "result": {
+        "result": "ready",
+        "degraded": false,
+        "pressure": "normal",
+        "bytes": 918440,
+        "reused": 0,
+        "attempted": 3,
+        "queueMs": 6698
+      },
+      "calls": 1
+    },
+    {
+      "result": {
+        "result": "skipped"
+      },
+      "calls": 0
+    }
+  ],
+  "sharedGroup": {
+    "sdk": {
+      "keys": 0,
+      "queries": 4,
+      "results": 50,
+      "found": 0,
+      "missing": 0,
+      "writes": 0,
+      "otherAuthors": {
+        "queries": 1,
+        "results": 2
+      }
+    },
+    "reversedCacheHit": true
+  },
+  "pagination": {
+    "distinct": 40,
+    "repeated": true,
+    "wrongOwnerBlocked": true,
+    "wrongFilterBlocked": true,
+    "revoked": true
+  },
+  "feedback": {
+    "seen": 1,
+    "duplicates": 0,
+    "revoked": 0,
+    "bookmark": 1,
+    "afterUndo": 0,
+    "afterBurst": 1
+  },
+  "search": {
+    "continued": true,
+    "wrongOwnerBlocked": true,
+    "wrongFilterBlocked": true,
+    "revoked": true
+  },
+  "sameSession": true,
+  "scoped": {
+    "sdk": {
+      "keys": 0,
+      "queries": 4,
+      "results": 50,
+      "found": 0,
+      "missing": 0,
+      "writes": 0,
+      "otherAuthors": {
+        "queries": 1,
+        "results": 1
+      }
+    },
+    "topicShared": true,
+    "separateArea": true
+  },
+  "loads": [
+    {
+      "size": 64,
+      "cold": true,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 160.05,
+        "p95": 185,
+        "max": 187.81
+      },
+      "bytes": {
+        "p50": 20422,
+        "p95": 20573,
+        "max": 20573
+      },
+      "sdkPerPage": {
+        "keys": 32.234375,
+        "results": 6.125,
+        "queries": 0.5,
+        "writes": 0,
+        "found": 20.15625,
+        "missing": 12.078125
+      },
+      "hotWaves": 0,
+      "supervisorCpuMs": 453,
+      "supervisorMaxRSS": 270778368,
+      "modelCalls": 0,
+      "cpuMs": 2924,
+      "workerMaxRSS": 261607424
+    },
+    {
+      "size": 64,
+      "cold": false,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 120.2,
+        "p95": 158.39,
+        "max": 159.32
+      },
+      "bytes": {
+        "p50": 20422,
+        "p95": 20573,
+        "max": 20573
+      },
+      "sdkPerPage": {
+        "keys": 32.1875,
+        "results": 0,
+        "queries": 0,
+        "writes": 0,
+        "found": 20.125,
+        "missing": 12.0625
+      },
+      "hotWaves": 8,
+      "supervisorCpuMs": 219,
+      "supervisorMaxRSS": 277012480,
+      "modelCalls": 0,
+      "cpuMs": 2796,
+      "workerMaxRSS": 299184128
+    },
+    {
+      "size": 640,
+      "cold": true,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 139.25,
+        "p95": 169.02,
+        "max": 172.49
+      },
+      "bytes": {
+        "p50": 20419,
+        "p95": 20570,
+        "max": 20570
+      },
+      "sdkPerPage": {
+        "keys": 35,
+        "results": 6.125,
+        "queries": 0.5,
+        "writes": 0,
+        "found": 22,
+        "missing": 13
+      },
+      "hotWaves": 0,
+      "supervisorCpuMs": 312,
+      "supervisorMaxRSS": 321576960,
+      "modelCalls": 0,
+      "cpuMs": 1593,
+      "workerMaxRSS": 309215232
+    },
+    {
+      "size": 640,
+      "cold": false,
+      "waves": 8,
+      "workers": 2,
+      "perWorker": 4,
+      "pages": 64,
+      "ms": {
+        "p50": 98.23,
+        "p95": 114.92,
+        "max": 118.41
+      },
+      "bytes": {
+        "p50": 20419,
+        "p95": 20570,
+        "max": 20570
+      },
+      "sdkPerPage": {
+        "keys": 35,
+        "results": 0,
+        "queries": 0,
+        "writes": 0,
+        "found": 22,
+        "missing": 13
+      },
+      "hotWaves": 8,
+      "supervisorCpuMs": 219,
+      "supervisorMaxRSS": 322547712,
+      "modelCalls": 0,
+      "cpuMs": 1765,
+      "workerMaxRSS": 324587520
+    }
+  ]
+}

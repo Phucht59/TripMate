@@ -3,7 +3,7 @@ import type {Firestore} from 'firebase-admin/firestore';
 import {available,publicPool,invalidate} from '../src/disc/feed.ts';
 import {discoveryTopics} from '@tripmate/api-contract/social';
 import {catalog} from '../src/catalog.ts';
-import {crowdedAuthor,focus,primaryLimit,supplement} from '../src/disc/partitions.ts';
+import {crowdedAuthors,focus,primaryLimit,supplement} from '../src/disc/partitions.ts';
 import {standard,type Profile,type Candidate} from '../src/disc/rank.ts';
 
 beforeEach(()=>{
@@ -143,10 +143,10 @@ it('K10 K13 checks dominance on the ranked page even when the trials expired',()
   const heavy={owner:'heavy',summary:{type:'story'},trialStart:1};
   const other={owner:'other',summary:{type:'story'}};
   const four=Array(4).fill(heavy);
-  expect(crowdedAuthor([...four,other])).toBeUndefined();
-  expect(crowdedAuthor([...four,other,other])).toBe('heavy');
-  expect(crowdedAuthor([...four,other,other,other])).toBeUndefined();
-  expect(crowdedAuthor([...four,other,{...heavy,review:{action:'restrict'}},
+  expect(crowdedAuthors([...four,other])).toBeUndefined();
+  expect(crowdedAuthors([...four,other,other])).toEqual(['heavy']);
+  expect(crowdedAuthors([...four,other,other,other])).toEqual(['heavy','other']);
+  expect(crowdedAuthors([...four,other,{...heavy,review:{action:'restrict'}},
     {...heavy,summary:{type:'notice'}},{owner:'heavy'}])).toBeUndefined();
   expect(primaryLimit(standard)).toBe(32);
   expect(primaryLimit(standard,{kind:'topic',key:'Biển đảo'})).toBe(48);
@@ -158,7 +158,7 @@ it('K10 K13 checks dominance on the ranked page even when the trials expired',()
 
 it('K21 isolates shared exclusion samples and retries failures without reloading statistics',async()=>{
   const {db,get,places}=fixture();
-  const sample=(owner:string)=>publicPool(db,standard,undefined,owner);
+  const sample=(owner:string)=>publicPool(db,standard,undefined,[owner]);
   const first=await Promise.all([sample('alpha'),sample('alpha')]);
   expect(first[0]).toBe(first[1]);
   expect(get).toHaveBeenCalledTimes(1);
@@ -167,7 +167,30 @@ it('K21 isolates shared exclusion samples and retries failures without reloading
   expect((await sample('beta')).fallback).toBe(false);
   expect(await sample('alpha')).toBe(first[0]);
   await expect(sample('invalid/path')).rejects.toThrow();
-  await expect(publicPool(db,standard,{kind:'before',key:'ha-long'},'alpha')).rejects.toThrow();
+  await expect(publicPool(db,standard,{kind:'before',key:'ha-long'},['alpha'])).rejects.toThrow();
+  expect(get).toHaveBeenCalledTimes(3);
+  expect(places).not.toHaveBeenCalled();
+});
+
+it('K13 detects pairs and trios, without excluding sparse or evenly represented tails',()=>{
+  const sample=(...counts:number[])=>counts.flatMap((n,i)=>Array.from({length:n},()=>({owner:'u'+i,summary:{type:'story'}})));
+  expect(crowdedAuthors(sample(6,6))).toEqual(['u0','u1']);
+  expect(crowdedAuthors(sample(9,3))).toEqual(['u0','u1']);
+  expect(crowdedAuthors(sample(4,4,4).reverse())).toEqual(['u0','u1','u2']);
+  expect(crowdedAuthors(sample(8,2,1,1))).toEqual(['u0']);
+  expect(crowdedAuthors(sample(3,3,3,3))).toBeUndefined();
+  expect(crowdedAuthors(sample(6,3,1,1,1))).toBeUndefined();
+  expect(crowdedAuthors(sample(4,2,2,2,2))).toBeUndefined();
+});
+
+it('K21 uses one cache key per set, rejects invalid lists before querying and isolates subsets',async()=>{
+  const {db,get,places}=fixture();
+  const load=(authors:string[])=>publicPool(db,standard,undefined,authors);
+  expect(await load(['z','a'])).toBe(await load(['a','z']));
+  expect(await load(['z','a'])).not.toBe(await load(['z']));
+  expect(await load(['z','a'])).not.toBe(await load(['z','a','b']));
+  for(const invalid of [[],['z','z'],['a','b','c','d'],['u','bad/id']])
+    await expect(load(invalid)).rejects.toThrow();
   expect(get).toHaveBeenCalledTimes(3);
   expect(places).not.toHaveBeenCalled();
 });
