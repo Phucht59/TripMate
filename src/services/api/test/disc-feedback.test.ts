@@ -154,3 +154,25 @@ it('K13 distinguishes alternating authors even when every story shares a locatio
   expect(top(third,{...viewer,authors:['walker']})).not.toContain('walker');
   expect(top(third,viewer,{...standard,diversity:0})).not.toContain('walker');
 });
+
+it('K11 masks both learned weights of a dismissed source without discarding independent saves or undo',async()=>{
+  const {createHash}=await import('node:crypto');
+  const {supplement}=await import('../src/disc/partitions.ts');
+  const key=(kind:string)=>createHash('sha256').update(JSON.stringify([kind,'test'])).digest('hex').slice(0,24);
+  const profile={...viewer,prefer:[]};
+  const tagged=learn([],key('place'),['Biển đảo','Thiên nhiên'],now,now,now);
+  const hidden=profileWithHistory({...profile,dismissed:['place:test']},{learning:tagged},now);
+  expect(supplement(hidden,[],'one')).toBeUndefined();
+  expect(hidden.recent).toBeUndefined();
+  expect(hidden.learned).toBeUndefined();
+  const learning=learn(tagged,key('guide'),['Thiên nhiên'],now,0,now);
+  for(const p of [{...profile,dismissed:['place:test']},{...profile,hidden:['Biển đảo'] as const}]){
+    const masked=profileWithHistory({...p,hidden:[...p.hidden]},{learning},now);
+    expect(masked.learned).toEqual({'Thiên nhiên':.5});
+    expect(masked.recent).toBeUndefined();
+  }
+  const restored=profileWithHistory(profile,{learning},now);
+  expect(restored.learned).toEqual({'Thiên nhiên':1,'Biển đảo':.5});
+  expect(restored.recent).toEqual({'Thiên nhiên':1,'Biển đảo':1});
+  expect(profileWithHistory(profile,{learning},now+31*day).learned).toBeUndefined();
+});

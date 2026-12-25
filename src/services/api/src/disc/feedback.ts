@@ -12,7 +12,7 @@ import {pageReader,type PageReader} from '../page-reader.ts';
 import {activeVisits,trackVisit,type Visit} from './funnel.ts';
 import {algorithm} from './evidence.ts';
 import {enabled,isolated,itemRef} from './outbox.ts';
-import {activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
+import {interestKey,activeInterests,cleanupAt,day,lifetime,learn,dirty,counts,updateBuckets,type Display,type Receipt,type Interest,type Pointer} from './learning.ts';
 import {resolveSource,venueTopics,invalidate} from './feed.ts';
 import {delivery} from './delivery.ts';
 import type {Profile} from './rank.ts';
@@ -21,7 +21,7 @@ const capacity=128;
 
 const actorRef=(db:Firestore,uid:string)=>db.doc('discFeedback/'+digest(['feedback',uid]));
 const settings=(db:Firestore,uid:string)=>db.doc('beta2Accounts/'+uid+'/settings/discovery');
-const key=(p:Pointer)=>digest([p.kind,p.id]).slice(0,24);
+const key=(p:Pointer)=>interestKey(p.kind,p.id);
 const matches=(a:Pointer,b:Pointer)=>a.kind===b.kind && a.id===b.id;
 const validRows=(raw:DocumentData|undefined,now:number):Receipt[]=>(raw?.rows??[]).filter((r:Receipt)=>r.seen>now-lifetime).map((r:Receipt)=>({...r}));
 function persist(tx:Transaction,ref:DocumentReference,rows:Receipt[],now:number,prior?:number,stored?:Visit[]){

@@ -1,9 +1,11 @@
+import {digest} from '../digest.ts';
 import type {DocumentData} from 'firebase-admin/firestore';
 import type {Profile} from './rank.ts';
 import type {Kind} from './evidence.ts';
 export const day=86400000;
 export const lifetime=7*day;
 export type Pointer={kind:Kind;id:string;generation?:string};
+export const interestKey=(kind:string,id:string)=>digest([kind,id]).slice(0,24);
 export type Display={uid:string;entry:Pointer;version:number;profileVersion:number;at:number;rank:number;surface:string;session:string;trial?:boolean};
 export type Counts={views:number;opens:number;kept:number;planned:number;converted:number};
 export type Receipt={kind:Kind;id:string;generation:string;version:number;surface:string;rank:number;slot:string;
@@ -21,8 +23,15 @@ export function cleanupAt(list:Interest[],now:number){
 }
 export function profileWithHistory(state:Profile,raw:DocumentData|undefined,now:number):Profile{
   if(!state.personalized || !Array.isArray(raw?.learning))return state;
+  // Match the existing opaque learning keys. A hidden source must not drive a
+  // second-topic lookup, but undo should work within the original lifetime.
+  const ignored=new Set(state.dismissed?.map(key=>{
+    const split=key.indexOf(':');
+    return interestKey(key.slice(0,split),key.slice(split+1));
+  }));
   const learned:Record<string,number>={},recent:Record<string,number>={};
   for(const event of raw.learning as Interest[]){
+    if(ignored.has(event.key) || state.hidden.some(t=>event.topics.includes(t)))continue;
     for(const topic of event.topics){
       if(event.recent && event.recent>now-6*3600000)
         recent[topic]=Math.max(recent[topic]??0,2**(-Math.max(0,now-event.recent)/1800000));

@@ -77,3 +77,7 @@ Tính riêng mức phạt tác giả theo lần gần nhất thay vì để đ�
 ### Quan hệ giữa địa điểm
 
 [Phân biệt ảnh tương tự, khoảng cách và chủ đề](CONNECTIONS.md). Điểm ngữ cảnh chiếm vị trí thứ ba trong công thức, trọng số gốc 0,15 trước khi chuẩn hóa. Chỉ chọn một quan hệ. Không cộng thêm cho việc vừa xem hay cho nhiều tín hiệu trùng nhau. Chủ đề và vùng lọc rõ ràng tiếp tục được ưu tiên. Khi không có liên kết ảnh, giữ đường cùng chủ đề nếu đủ điều kiện.
+
+### Lọc tín hiệu đã ẩn và thử lưu chung
+
+Áp dụng ẩn địa điểm, cẩm nang và chủ đề cho cả lịch sử ngắn hạn và dài hạn trước khi cộng điểm hoặc mở rộng tập ứng viên. Khớp đúng loại và ID qua khóa có sẵn. Hoàn tác không làm mới hạn. [K11 và so sánh theo thứ tự thời gian](TOGETHER.md) tách phần trên khỏi thử nghiệm cặp địa điểm. Điểm ngữ cảnh 0,45 cho cặp chỉ tồn tại trong mô phỏng. Khi tuyến thay đổi đột ngột, kiểm theo cửa sổ vẫn có thể làm giảm tỷ lệ đúng nên chưa bật.

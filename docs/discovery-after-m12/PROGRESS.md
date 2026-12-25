@@ -260,3 +260,7 @@ Còn rủi ro về chi phí lọc OR khi mất cache và độ lệch theo thứ
 ### 25/12/2026 · DISC-04, DISC-06, DISC-08 · K19 · từ 21fb8c96
 
 [Trải nghiệm liên quan](CONNECTIONS.md) dùng ảnh thu nhỏ công khai và khoảng cách giữa hai ghim. Chặn điểm xuất phát bị tắt, chỉ trả tiêu điểm cho thẻ còn quyền sau Quay lại. Chạy hai ca connections và related theo [hướng dẫn](README.md). Giữ kiểm thử tắt bằng -Economy, cơ chế rút phân phối và đối chứng quyền. Chưa có đủ hành vi độc lập đã đồng thuận để bật đồng lưu. Tiếp tục cần kiểm dữ liệu đủ quyền và nhãn độc lập. Web và API chính thức cùng trả mã M12 74430604 khi đối chiếu ngày 25/12. Không phát hành DISC, không push, không gọi dịch vụ tính phí.
+
+### 25/12/2026 · DISC-02, DISC-03, DISC-04, DISC-06, DISC-07, DISC-08 · K10, K11 · từ 09838253
+
+[Sửa tín hiệu từ nguồn ẩn và thử lưu chung](TOGETHER.md). Hai tài khoản thử qua API và Edge, đo lại trên 15 nơi và 6 kịch bản sinh. Kiểm định kỳ giúp khi tuyến ổn định nhưng còn rủi ro khi nhu cầu đổi đột ngột. Phần cặp lưu chung tách khỏi máy chủ. Để tái hiện, chạy hai ca together và feedback, đo bằng measure-together.mjs theo [hướng dẫn](README.md). Còn thiếu nguồn đồng thuận riêng, đánh giá người dùng và nhãn độc lập. Không dùng tài khoản thật, không push, không phát hành.

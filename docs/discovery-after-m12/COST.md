@@ -153,3 +153,9 @@ Trong [1.024 lượt tuần tự](authors-scale/report.json) riêng, p95 lúc x�
 ### So ảnh địa điểm
 
 [Đo ngoại tuyến](connections/model.json) trên 503.438 byte ảnh công khai có sẵn trong repo. Dựng lại khi thay ảnh hoặc điều kiện ghép. Chỉ đưa bảng bốn cặp vào API, không thêm tệp mô hình vào web. [Đối chứng bật và tắt](connections/report.json) trong hàm phục vụ trang khách, mẫu Bãi Sao chưa có bài động và cache trống. Nếu lặp đúng điều kiện này 1.000 trang sẽ có 4.000 truy vấn rỗng, 2.000 khóa không có tài liệu và 0 lượt ghi ở cả hai chế độ. Không có lượt suy luận trực tuyến hay dịch vụ mua thêm. Không bao gồm tải ảnh, luồng phản hồi, thông tin tài khoản hoặc đọc riêng của nút lưu. Truy vấn rỗng vẫn có thể tính phí. Chưa có số quét chỉ mục hoặc hóa đơn thật.
+
+### Cặp địa điểm được lưu cùng
+
+[Phép đo trên CPU](together/simulation.json) dùng đầu vào sinh sẵn trong RAM với bốn biên nhận mỗi tài khoản, hai lượt làm nóng rồi mười lượt đo. Trung vị ở 100, 1.000 và 10.000 tài khoản lần lượt là 0,136 ms, 1,529 ms và 15,808 ms. Ở 10.000 tài khoản, xét tối đa 60.000 cặp đóng góp, tối đa 17,469 ms trong mười lượt và 577 byte khi mã hóa bảng kết quả thử sang JSON. Đỉnh RSS 298.764 KiB của toàn tiến trình gồm cả các lượt xếp hạng trước đó. Không suy ra mức RAM tăng thêm hoặc thời gian đọc DB từ con số này.
+
+[Phép đối chiếu hai tài khoản](together/report.json) dùng một giao dịch chỉ đọc, 10 khóa tìm thấy, 0 truy vấn danh sách, 0 lượt ghi. Số đo là một lần đối chiếu, không bao gồm thao tác lưu, đổi lựa chọn hay các lần kiểm tiếp theo. Nếu sao chép nguyên cách kiểm hai dấu lưu cho 1.000 tài khoản sẽ cần 5.000 khóa mỗi lần tính. Đây là lý do giữ việc đó ngoài đường đọc trang. Mỗi 1.000 trang hiện có 0 lượt đọc hoặc ghi bổ sung cho cặp và 0 lần gọi AI cho cặp. Chỉ phép lọc nguồn ẩn chạy trong API với tối đa 80 mã ẩn và 48 tín hiệu cũ trong hồ sơ đã đọc. Không có hạ tầng mới hay số phí thực tế.

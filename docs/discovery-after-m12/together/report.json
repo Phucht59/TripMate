@@ -1,0 +1,63 @@
+{
+  "stage": "together",
+  "browser": "159.0.4402.78",
+  "screens": [
+    {
+      "name": "hidden",
+      "width": 360,
+      "overflow": 0,
+      "hero": [
+        16,
+        -300,
+        328,
+        219
+      ],
+      "bar": [
+        16,
+        580,
+        328,
+        51
+      ]
+    },
+    {
+      "name": "restored",
+      "width": 360,
+      "overflow": 0,
+      "hero": [
+        16,
+        -337,
+        328,
+        219
+      ],
+      "bar": [
+        16,
+        617,
+        328,
+        51
+      ]
+    }
+  ],
+  "errors": [],
+  "testOnlyReads": {
+    "keys": 10,
+    "queries": 0,
+    "results": 0,
+    "found": 10,
+    "missing": 0,
+    "writes": 0
+  },
+  "pairs": {
+    "simulatedPermission": true,
+    "bookmarksVerified": true,
+    "twoAloneSuppressed": true,
+    "withdrawal": true,
+    "expired": true,
+    "undo": true,
+    "masked": true,
+    "undoFromDetail": true,
+    "accountIsolation": true,
+    "restored": true,
+    "resetPreservesSave": true,
+    "served": false
+  }
+}

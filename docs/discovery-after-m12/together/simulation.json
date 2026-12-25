@@ -1,0 +1,740 @@
+{
+  "fixture": "generated-only",
+  "seeds": 8,
+  "validationPerSeed": 256,
+  "block": 125,
+  "places": 15,
+  "rules": {
+    "subjects": 10000,
+    "places": 32,
+    "rows": 128,
+    "recent": 4,
+    "between": 172800000,
+    "window": 604800000,
+    "minPeople": 40,
+    "minPair": 10,
+    "minHours": 3,
+    "peakFraction": 0.6,
+    "prior": 20,
+    "minGain": 0.05,
+    "neighbors": 2
+  },
+  "results": [
+    {
+      "kind": "steadyRoute",
+      "adopted": 6,
+      "rollingBlocks": 23,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 22.75,
+      "metrics": {
+        "topic": {
+          "hit1": 0.159,
+          "hit3": 0.38125,
+          "mrr3": 0.25442
+        },
+        "photo": {
+          "hit1": 0.1495,
+          "hit3": 0.35975,
+          "mrr3": 0.23833
+        },
+        "pair": {
+          "hit1": 0.185,
+          "hit3": 0.504,
+          "mrr3": 0.31842
+        },
+        "combined": {
+          "hit1": 0.18225,
+          "hit3": 0.47375,
+          "mrr3": 0.30404
+        },
+        "guarded": {
+          "hit1": 0.1745,
+          "hit3": 0.45375,
+          "mrr3": 0.2915
+        },
+        "rolling": {
+          "hit1": 0.1735,
+          "hit3": 0.45475,
+          "mrr3": 0.29133
+        }
+      },
+      "rollingDelta": 0.095,
+      "guardedDelta": 0.094,
+      "combinedVsPhoto": {
+        "won": 737,
+        "lost": 281,
+        "deltaHit3": 0.114,
+        "perSeed": [
+          0.142,
+          0.116,
+          0.136,
+          0.088,
+          0.072,
+          0.164,
+          0.06,
+          0.134
+        ]
+      }
+    },
+    {
+      "kind": "changedRoute",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 22.75,
+      "metrics": {
+        "topic": {
+          "hit1": 0.155,
+          "hit3": 0.3935,
+          "mrr3": 0.25663
+        },
+        "photo": {
+          "hit1": 0.1475,
+          "hit3": 0.373,
+          "mrr3": 0.24167
+        },
+        "pair": {
+          "hit1": 0.1505,
+          "hit3": 0.3575,
+          "mrr3": 0.23967
+        },
+        "combined": {
+          "hit1": 0.14825,
+          "hit3": 0.33175,
+          "mrr3": 0.22771
+        },
+        "guarded": {
+          "hit1": 0.1475,
+          "hit3": 0.373,
+          "mrr3": 0.24167
+        },
+        "rolling": {
+          "hit1": 0.1475,
+          "hit3": 0.373,
+          "mrr3": 0.24167
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 210,
+        "lost": 375,
+        "deltaHit3": -0.04125,
+        "perSeed": [
+          0.004,
+          -0.08,
+          -0.022,
+          -0.076,
+          -0.058,
+          -0.052,
+          0.014,
+          -0.06
+        ]
+      }
+    },
+    {
+      "kind": "suddenChange",
+      "adopted": 6,
+      "rollingBlocks": 9,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 22.75,
+      "metrics": {
+        "topic": {
+          "hit1": 0.155,
+          "hit3": 0.3935,
+          "mrr3": 0.25663
+        },
+        "photo": {
+          "hit1": 0.1475,
+          "hit3": 0.373,
+          "mrr3": 0.24167
+        },
+        "pair": {
+          "hit1": 0.1505,
+          "hit3": 0.3575,
+          "mrr3": 0.23967
+        },
+        "combined": {
+          "hit1": 0.14825,
+          "hit3": 0.33175,
+          "mrr3": 0.22771
+        },
+        "guarded": {
+          "hit1": 0.15175,
+          "hit3": 0.3485,
+          "mrr3": 0.23617
+        },
+        "rolling": {
+          "hit1": 0.1525,
+          "hit3": 0.36825,
+          "mrr3": 0.24363
+        }
+      },
+      "rollingDelta": -0.00475,
+      "guardedDelta": -0.0245,
+      "combinedVsPhoto": {
+        "won": 210,
+        "lost": 375,
+        "deltaHit3": -0.04125,
+        "perSeed": [
+          0.004,
+          -0.08,
+          -0.022,
+          -0.076,
+          -0.058,
+          -0.052,
+          0.014,
+          -0.06
+        ]
+      }
+    },
+    {
+      "kind": "noRoute",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 3.625,
+      "metrics": {
+        "topic": {
+          "hit1": 0.14925,
+          "hit3": 0.39225,
+          "mrr3": 0.25354
+        },
+        "photo": {
+          "hit1": 0.13925,
+          "hit3": 0.37475,
+          "mrr3": 0.23846
+        },
+        "pair": {
+          "hit1": 0.14925,
+          "hit3": 0.39225,
+          "mrr3": 0.25354
+        },
+        "combined": {
+          "hit1": 0.13975,
+          "hit3": 0.37475,
+          "mrr3": 0.23871
+        },
+        "guarded": {
+          "hit1": 0.13925,
+          "hit3": 0.37475,
+          "mrr3": 0.23846
+        },
+        "rolling": {
+          "hit1": 0.13925,
+          "hit3": 0.37475,
+          "mrr3": 0.23846
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 0,
+        "lost": 0,
+        "deltaHit3": 0,
+        "perSeed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "kind": "independent",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 0,
+      "metrics": {
+        "topic": {
+          "hit1": 0.073,
+          "hit3": 0.22575,
+          "mrr3": 0.13592
+        },
+        "photo": {
+          "hit1": 0.074,
+          "hit3": 0.218,
+          "mrr3": 0.13317
+        },
+        "pair": {
+          "hit1": 0.073,
+          "hit3": 0.22575,
+          "mrr3": 0.13592
+        },
+        "combined": {
+          "hit1": 0.074,
+          "hit3": 0.218,
+          "mrr3": 0.13317
+        },
+        "guarded": {
+          "hit1": 0.074,
+          "hit3": 0.218,
+          "mrr3": 0.13317
+        },
+        "rolling": {
+          "hit1": 0.074,
+          "hit3": 0.218,
+          "mrr3": 0.13317
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 0,
+        "lost": 0,
+        "deltaHit3": 0,
+        "perSeed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "kind": "small",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 32,
+      "evaluated": 4000,
+      "meanDirectedLinks": 0,
+      "metrics": {
+        "topic": {
+          "hit1": 0.159,
+          "hit3": 0.38125,
+          "mrr3": 0.25442
+        },
+        "photo": {
+          "hit1": 0.1495,
+          "hit3": 0.35975,
+          "mrr3": 0.23833
+        },
+        "pair": {
+          "hit1": 0.159,
+          "hit3": 0.38125,
+          "mrr3": 0.25442
+        },
+        "combined": {
+          "hit1": 0.1495,
+          "hit3": 0.35975,
+          "mrr3": 0.23833
+        },
+        "guarded": {
+          "hit1": 0.1495,
+          "hit3": 0.35975,
+          "mrr3": 0.23833
+        },
+        "rolling": {
+          "hit1": 0.1495,
+          "hit3": 0.35975,
+          "mrr3": 0.23833
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 0,
+        "lost": 0,
+        "deltaHit3": 0,
+        "perSeed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "replication": [
+    {
+      "kind": "steadyRoute",
+      "adopted": 6,
+      "rollingBlocks": 26,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 24.25,
+      "metrics": {
+        "topic": {
+          "hit1": 0.14975,
+          "hit3": 0.35925,
+          "mrr3": 0.23954
+        },
+        "photo": {
+          "hit1": 0.1435,
+          "hit3": 0.35025,
+          "mrr3": 0.23121
+        },
+        "pair": {
+          "hit1": 0.18025,
+          "hit3": 0.48675,
+          "mrr3": 0.30746
+        },
+        "combined": {
+          "hit1": 0.17975,
+          "hit3": 0.466,
+          "mrr3": 0.29667
+        },
+        "guarded": {
+          "hit1": 0.176,
+          "hit3": 0.441,
+          "mrr3": 0.28433
+        },
+        "rolling": {
+          "hit1": 0.17725,
+          "hit3": 0.44925,
+          "mrr3": 0.28821
+        }
+      },
+      "rollingDelta": 0.099,
+      "guardedDelta": 0.09075,
+      "combinedVsPhoto": {
+        "won": 773,
+        "lost": 310,
+        "deltaHit3": 0.11575,
+        "perSeed": [
+          0.076,
+          0.106,
+          0.124,
+          0.168,
+          0.102,
+          0.136,
+          0.102,
+          0.112
+        ]
+      }
+    },
+    {
+      "kind": "changedRoute",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 24.25,
+      "metrics": {
+        "topic": {
+          "hit1": 0.15825,
+          "hit3": 0.37225,
+          "mrr3": 0.25038
+        },
+        "photo": {
+          "hit1": 0.1375,
+          "hit3": 0.3615,
+          "mrr3": 0.23375
+        },
+        "pair": {
+          "hit1": 0.134,
+          "hit3": 0.3555,
+          "mrr3": 0.22804
+        },
+        "combined": {
+          "hit1": 0.12575,
+          "hit3": 0.3395,
+          "mrr3": 0.21438
+        },
+        "guarded": {
+          "hit1": 0.1375,
+          "hit3": 0.3615,
+          "mrr3": 0.23375
+        },
+        "rolling": {
+          "hit1": 0.1375,
+          "hit3": 0.3615,
+          "mrr3": 0.23375
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 254,
+        "lost": 342,
+        "deltaHit3": -0.022,
+        "perSeed": [
+          -0.066,
+          -0.032,
+          -0.028,
+          -0.038,
+          0.018,
+          -0.028,
+          -0.038,
+          0.036
+        ]
+      }
+    },
+    {
+      "kind": "suddenChange",
+      "adopted": 6,
+      "rollingBlocks": 8,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 24.25,
+      "metrics": {
+        "topic": {
+          "hit1": 0.15825,
+          "hit3": 0.37225,
+          "mrr3": 0.25038
+        },
+        "photo": {
+          "hit1": 0.1375,
+          "hit3": 0.3615,
+          "mrr3": 0.23375
+        },
+        "pair": {
+          "hit1": 0.134,
+          "hit3": 0.3555,
+          "mrr3": 0.22804
+        },
+        "combined": {
+          "hit1": 0.12575,
+          "hit3": 0.3395,
+          "mrr3": 0.21438
+        },
+        "guarded": {
+          "hit1": 0.12875,
+          "hit3": 0.35125,
+          "mrr3": 0.22121
+        },
+        "rolling": {
+          "hit1": 0.13175,
+          "hit3": 0.35925,
+          "mrr3": 0.22813
+        }
+      },
+      "rollingDelta": -0.00225,
+      "guardedDelta": -0.01025,
+      "combinedVsPhoto": {
+        "won": 254,
+        "lost": 342,
+        "deltaHit3": -0.022,
+        "perSeed": [
+          -0.066,
+          -0.032,
+          -0.028,
+          -0.038,
+          0.018,
+          -0.028,
+          -0.038,
+          0.036
+        ]
+      }
+    },
+    {
+      "kind": "noRoute",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 4.375,
+      "metrics": {
+        "topic": {
+          "hit1": 0.15425,
+          "hit3": 0.37125,
+          "mrr3": 0.24717
+        },
+        "photo": {
+          "hit1": 0.14525,
+          "hit3": 0.36125,
+          "mrr3": 0.23617
+        },
+        "pair": {
+          "hit1": 0.15375,
+          "hit3": 0.3715,
+          "mrr3": 0.24688
+        },
+        "combined": {
+          "hit1": 0.14575,
+          "hit3": 0.36125,
+          "mrr3": 0.23633
+        },
+        "guarded": {
+          "hit1": 0.14525,
+          "hit3": 0.36125,
+          "mrr3": 0.23617
+        },
+        "rolling": {
+          "hit1": 0.14525,
+          "hit3": 0.36125,
+          "mrr3": 0.23617
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 2,
+        "lost": 2,
+        "deltaHit3": 0,
+        "perSeed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "kind": "independent",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 640,
+      "evaluated": 4000,
+      "meanDirectedLinks": 0,
+      "metrics": {
+        "topic": {
+          "hit1": 0.07225,
+          "hit3": 0.21375,
+          "mrr3": 0.13208
+        },
+        "photo": {
+          "hit1": 0.071,
+          "hit3": 0.2105,
+          "mrr3": 0.12925
+        },
+        "pair": {
+          "hit1": 0.07225,
+          "hit3": 0.21375,
+          "mrr3": 0.13208
+        },
+        "combined": {
+          "hit1": 0.071,
+          "hit3": 0.2105,
+          "mrr3": 0.12925
+        },
+        "guarded": {
+          "hit1": 0.071,
+          "hit3": 0.2105,
+          "mrr3": 0.12925
+        },
+        "rolling": {
+          "hit1": 0.071,
+          "hit3": 0.2105,
+          "mrr3": 0.12925
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 0,
+        "lost": 0,
+        "deltaHit3": 0,
+        "perSeed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "kind": "small",
+      "adopted": 0,
+      "rollingBlocks": 0,
+      "trainingPerSeed": 32,
+      "evaluated": 4000,
+      "meanDirectedLinks": 0,
+      "metrics": {
+        "topic": {
+          "hit1": 0.14975,
+          "hit3": 0.35925,
+          "mrr3": 0.23954
+        },
+        "photo": {
+          "hit1": 0.1435,
+          "hit3": 0.35025,
+          "mrr3": 0.23121
+        },
+        "pair": {
+          "hit1": 0.14975,
+          "hit3": 0.35925,
+          "mrr3": 0.23954
+        },
+        "combined": {
+          "hit1": 0.1435,
+          "hit3": 0.35025,
+          "mrr3": 0.23121
+        },
+        "guarded": {
+          "hit1": 0.1435,
+          "hit3": 0.35025,
+          "mrr3": 0.23121
+        },
+        "rolling": {
+          "hit1": 0.1435,
+          "hit3": 0.35025,
+          "mrr3": 0.23121
+        }
+      },
+      "rollingDelta": 0,
+      "guardedDelta": 0,
+      "combinedVsPhoto": {
+        "won": 0,
+        "lost": 0,
+        "deltaHit3": 0,
+        "perSeed": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ],
+  "cost": [
+    {
+      "subjects": 100,
+      "receipts": 400,
+      "maxPairs": 600,
+      "medianMs": 0.13555,
+      "maxMs": 0.1384,
+      "outputBytes": 2,
+      "maxRSSKiB": 286944
+    },
+    {
+      "subjects": 1000,
+      "receipts": 4000,
+      "maxPairs": 6000,
+      "medianMs": 1.5286,
+      "maxMs": 2.2025,
+      "outputBytes": 577,
+      "maxRSSKiB": 287472
+    },
+    {
+      "subjects": 10000,
+      "receipts": 40000,
+      "maxPairs": 60000,
+      "medianMs": 15.80785,
+      "maxMs": 17.469,
+      "outputBytes": 577,
+      "maxRSSKiB": 298764
+    }
+  ],
+  "served": false
+}

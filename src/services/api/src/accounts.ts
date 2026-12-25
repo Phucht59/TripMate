@@ -1,3 +1,4 @@
+import {digest} from './digest.ts';
 import {activeInterests,cleanupAt} from './disc/learning.ts';
 import { createHash, randomBytes } from 'node:crypto';
 import { createRoute, z } from '@hono/zod-openapi';
@@ -27,9 +28,7 @@ export function offerEpoch(store: FirebaseFirestore.Firestore, left:string, righ
   return store.doc('beta2OfferEpochs/'+writeKey(a,b));
 }
 
-export function digest(value: unknown) {
-  return createHash('sha256').update(JSON.stringify(value)).digest('hex');
-}
+export {digest};
 
 export function exportEntry(store: FirebaseFirestore.Firestore, uid: string, kind: 'comments' | 'reviews' | 'expenses' | 'messages',
   record: FirebaseFirestore.DocumentReference) {
